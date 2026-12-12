@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <title>Mendoza Invadida - GitHub Pages</title>
+    <title>Mendoza Invadida: Camino al portal</title>
     <style>
         body {
             background-color: #1a1423;
@@ -111,7 +111,7 @@
 <body>
 
     <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
-    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [Espacio] Disparar Chorro de Soda | [Enter] Reiniciar | ¡Llega al final y derrota al Ente!</p>
+    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [Espacio] Disparar Chorro de Soda | [Enter] Reiniciar | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
     
     <div id="loading">Cargando recursos del juego...</div>
     <canvas id="gameCanvas" width="320" height="176"></canvas>
@@ -211,7 +211,25 @@
         const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
         const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
 
+        // El Ente (jefe): se mueve por su zona, salta y escupe bolas verdes
+        const BOSS = {
+            minX: 1250, maxX: MAP_LENGTH - 34,
+            speed: 0.45, speedAngry: 0.8,        // más rápido con menos de la mitad de vida
+            jumpSpeed: -3.4, jumpEvery: [140, 220],
+            shootEvery: [100, 150], shootEveryAngry: [60, 100],
+            chargeFrames: 24,                    // aviso antes de disparar (el ojo brilla)
+            shotSpeed: 1.5, shotLift: -1.6, shotGravity: 0.06, shotRadius: 3
+        };
+
+        // Lo que piensa Tomero al ver al primer viñatero poseído
+        const POSSESSED_THOUGHTS = [
+            '¡Parecen humanos, pero están diferentes!',
+            '...es como si algo los hubiera corrompido...'
+        ];
+        const DIALOG_LINE_FRAMES = 240;          // ~4 s por frase, o tocá para seguir
+
         let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
+        let enemyShots, dialog, seenPossessed, shake;
         let keys = {};
 
         function resetGame() {
@@ -240,7 +258,15 @@
                 { x: 1150, y: 120, w: 16, h: 24, type: 'zombi', vx: -0.3, alive: true, active: false }
             ];
 
-            boss = { x: 1380, y: 112, w: 32, h: 32, hp: 15, maxHp: 15, alive: true, hitFlash: 0 };
+            boss = {
+                x: 1380, y: GROUND_Y - 32, w: 32, h: 32, hp: 15, maxHp: 15, alive: true, hitFlash: 0,
+                active: false, vx: -BOSS.speed, vy: 0, onGround: true,
+                shootCd: 90, jumpCd: 150, charge: 0
+            };
+            enemyShots = [];
+            dialog = null;          // pensamiento de Tomero en pantalla (pausa el juego)
+            seenPossessed = false;  // la primera vez que aparece un viñatero poseído
+            shake = 0;              // temblor de cámara cuando el Ente cae de un salto
         }
         resetGame();
 
@@ -248,6 +274,7 @@
         window.addEventListener('keydown', e => {
             if (GAME_KEYS.includes(e.code)) e.preventDefault(); // que la página no haga scroll
             keys[e.code] = true;
+            if (dialog) { if (!e.repeat && ['Space', 'Enter', 'ArrowUp', 'KeyZ'].includes(e.code)) advanceDialog(); return; }
             if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda();
             if ((e.code === 'Enter' || e.code === 'KeyR') && gameState !== 'playing') resetGame();
         });
@@ -265,6 +292,7 @@
                 btn.setPointerCapture?.(e.pointerId);
                 btn.classList.add('pressed');
                 if (gameState !== 'playing') { resetGame(); return; }
+                if (dialog) { advanceDialog(); return; }
                 keys[code] = true;
                 if (code === 'Space') shootSoda();
             };
@@ -281,7 +309,24 @@
         });
 
         // Tocar la pantalla del juego al terminar la partida también reinicia
-        canvas.addEventListener('pointerdown', () => { if (gameState !== 'playing') resetGame(); });
+        canvas.addEventListener('pointerdown', () => {
+            if (gameState !== 'playing') resetGame();
+            else if (dialog) advanceDialog();
+        });
+
+        function startDialog(lines) {
+            dialog = { lines, index: 0, timer: DIALOG_LINE_FRAMES };
+            keys = {}; // que Tomero no siga caminando solo al volver
+        }
+        /** Pasa a la próxima frase. Si viene de un toque o tecla (manual), espera medio segundo
+         *  para que un dedo que ya estaba apretando no se saltee la frase sin leerla. */
+        function advanceDialog(manual = true) {
+            if (!dialog) return;
+            if (manual && dialog.timer > DIALOG_LINE_FRAMES - 30) return;
+            dialog.index++;
+            dialog.timer = DIALOG_LINE_FRAMES;
+            if (dialog.index >= dialog.lines.length) dialog = null;
+        }
 
         // =====================================================================
         // Ambiente animado: cielo con portal vivo, estrellas, ovnis, nubes,
@@ -341,9 +386,74 @@
             { type: 'prop_parra', x: 1080 }, { type: 'prop_alamo', x: 1210 }, { type: 'prop_alamo', x: 1228 }
         ];
         // Tramos donde corre la acequia en lugar de tierra (en tiles de 16 px)
+        // Tramos largos de acequia (20 tiles = 320 px) con cortes de tierra de 4 tiles
         function isAcequia(tileIndex) {
-            const m = tileIndex % 14;
-            return m >= 3 && m <= 9;
+            const m = tileIndex % 24;
+            return m >= 2 && m <= 21;
+        }
+
+        // Compuerta de acequia, como las de Mendoza: marco de hormigón, tablero de chapa
+        // y volante rojo para subirla o bajarla. 14x40 px, apoyada en el fondo de la acequia.
+        // c/C = hormigón (luz/sombra), p/P = chapa, k = borde, s = vástago, r = volante
+        const COMPUERTA_ART = [
+            '....rrrrrr....',
+            '...r..ss..r...',
+            '...r.rssr.r...',
+            '...rrrssrrr...',
+            '...r.rssr.r...',
+            '...r..ss..r...',
+            '....rrrrrr....',
+            '......ss......',
+            '......ss......',
+            'CCCCCCCCCCCCCC',
+            'cccccccccccccc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCkkkkkkkkkkCc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'CCCCCCCCCCCCCC'
+        ];
+        const COMPUERTA_COLORS = {
+            c: '#b8b4c4', C: '#6b6580', p: '#2a3c70', P: '#3f5fa8', k: '#1a1423', s: '#4a4658', r: '#c8423c'
+        };
+        let compuertaCanvas = null;
+        /** Arma una sola vez la compuerta como imagen, así se dibuja con un drawImage. */
+        function getCompuerta() {
+            if (compuertaCanvas) return compuertaCanvas;
+            compuertaCanvas = document.createElement('canvas');
+            compuertaCanvas.width = COMPUERTA_ART[0].length;
+            compuertaCanvas.height = COMPUERTA_ART.length;
+            const g = compuertaCanvas.getContext('2d');
+            COMPUERTA_ART.forEach((row, y) => [...row].forEach((ch, x) => {
+                if (ch === '.') return;
+                g.fillStyle = COMPUERTA_COLORS[ch];
+                g.fillRect(x, y, 1, 1);
+            }));
+            return compuertaCanvas;
         }
 
         // Ovni chiquito, dibujado píxel a píxel: g = cúpula, w = vidrio, d = casco, y = luces
@@ -472,6 +582,60 @@
             return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
         }
 
+        function randRange([a, b]) { return a + Math.floor(Math.random() * (b - a)); }
+
+        /** El Ente: patrulla su zona mirando a Tomero, salta y escupe bolas verdes. */
+        function updateBoss() {
+            if (!boss.active) {
+                if (boss.x < cameraX + VIEW_W - 8) boss.active = true;
+                else return;
+            }
+            const angry = boss.hp <= boss.maxHp / 2;
+            const speed = angry ? BOSS.speedAngry : BOSS.speed;
+
+            // Caminar: va y viene por su zona, y si Tomero está lejos se le acerca
+            if (boss.x <= BOSS.minX) boss.vx = speed;
+            else if (boss.x >= BOSS.maxX) boss.vx = -speed;
+            else boss.vx = Math.sign(boss.vx || -1) * speed;
+            boss.x += boss.vx;
+
+            // Saltar
+            if (boss.onGround && --boss.jumpCd <= 0) {
+                boss.vy = BOSS.jumpSpeed;
+                boss.onGround = false;
+                boss.jumpCd = randRange(BOSS.jumpEvery);
+            }
+            boss.vy += GRAVITY;
+            boss.y += boss.vy;
+            if (boss.y >= GROUND_Y - boss.h) {
+                if (!boss.onGround && boss.vy > 1) shake = 10; // aterrizaje pesado
+                boss.y = GROUND_Y - boss.h;
+                boss.vy = 0;
+                boss.onGround = true;
+            }
+
+            // Disparar: primero carga (el ojo brilla), después escupe
+            if (boss.charge > 0) {
+                if (--boss.charge === 0) bossShoot(angry);
+            } else if (--boss.shootCd <= 0) {
+                boss.charge = BOSS.chargeFrames;
+                boss.shootCd = randRange(angry ? BOSS.shootEveryAngry : BOSS.shootEvery);
+            }
+        }
+
+        function bossShoot(angry) {
+            const ox = boss.x + boss.w / 2, oy = boss.y + 12;
+            const dir = Math.sign((player.x + player.w / 2) - ox) || -1;
+            // Con poca vida tira tres bolas en abanico
+            const spreads = angry ? [-0.5, 0, 0.6] : [0];
+            spreads.forEach(sp => enemyShots.push({
+                x: ox, y: oy,
+                vx: dir * (BOSS.shotSpeed + sp * 0.6),
+                vy: BOSS.shotLift + sp * 0.5,
+                dead: false
+            }));
+        }
+
         function hurtPlayer(fromX) {
             if (player.invuln > 0) return;
             player.lives--;
@@ -508,7 +672,12 @@
 
         function update() {
             if (gameState !== 'playing') return;
+            if (dialog) {
+                if (--dialog.timer <= 0) advanceDialog(false);
+                return; // el mundo se congela mientras Tomero piensa
+            }
             gameFrame++;
+            if (shake > 0) shake--;
 
             // --- Movimiento horizontal ---
             player.vx = 0;
@@ -559,6 +728,11 @@
             enemies.forEach(en => {
                 if (!en.alive) return;
                 if (!en.active && en.x < cameraX + VIEW_W + ACTIVATION_MARGIN) en.active = true;
+                // Primer viñatero poseído a la vista: Tomero se detiene a pensar
+                if (!seenPossessed && en.type === 'zombi' && en.x < cameraX + VIEW_W - 24) {
+                    seenPossessed = true;
+                    startDialog(POSSESSED_THOUGHTS);
+                }
                 if (en.active) en.x += en.vx;
                 // si se van muy lejos por la izquierda, desaparecen
                 if (en.x < cameraX - 80) { en.alive = false; return; }
@@ -580,6 +754,7 @@
 
             if (boss.alive) {
                 if (boss.hitFlash > 0) boss.hitFlash--;
+                updateBoss();
                 bullets.forEach(b => {
                     if (b.dead || !boss.alive) return;
                     if (b.x + 4 > boss.x && b.x + 4 < boss.x + boss.w && b.y + 4 > boss.y && b.y + 4 < boss.y + boss.h) {
@@ -600,6 +775,28 @@
                 }
             }
 
+            // --- Bolas verdes del Ente: caen en arco, lastiman y se pueden apagar con soda ---
+            enemyShots.forEach(s => {
+                s.x += s.vx; s.vy += BOSS.shotGravity; s.y += s.vy;
+                if (s.y + BOSS.shotRadius >= GROUND_Y) {
+                    s.dead = true;
+                    explosions.push({ x: s.x - 8, y: GROUND_Y - 14, frame: 0, timer: 0 });
+                }
+                bullets.forEach(b => {
+                    if (b.dead || s.dead) return;
+                    if (Math.abs(b.x + 4 - s.x) < 6 && Math.abs(b.y + 4 - s.y) < 6) {
+                        b.dead = true; s.dead = true; player.score += 50;
+                        explosions.push({ x: s.x - 8, y: s.y - 8, frame: 0, timer: 0 });
+                    }
+                });
+                const r = BOSS.shotRadius;
+                if (!s.dead && overlaps(player, { x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 })) {
+                    s.dead = true;
+                    hurtPlayer(s.x);
+                }
+            });
+            enemyShots = enemyShots.filter(s => !s.dead && s.x > cameraX - 20 && s.x < cameraX + VIEW_W + 20);
+
             bullets = bullets.filter(b => !b.dead && b.x < cameraX + VIEW_W && b.x > cameraX - 8);
 
             explosions.forEach(ex => {
@@ -616,6 +813,8 @@
             const skyScale = Math.max(1, VIEW_W / BG_W);
             ctx.drawImage(bgSky, 0, 0, BG_W, VIEW_H / skyScale, 0, 0, VIEW_W, VIEW_H);
             const time = performance.now() / 1000;
+            ctx.save();
+            if (shake > 0) ctx.translate(0, (shake % 2 ? 1 : -1) * Math.ceil(shake / 4));
             drawSkyFx(time, skyScale);
             drawLayer(bgAndes, cameraX * 0.2);
             drawClouds();
@@ -631,6 +830,13 @@
                 let screenX = tx - cameraX;
                 drawSprite('tile_suelo_pasto', screenX, 144);
                 drawSprite(isAcequia(tx / 16) ? acequiaFrame : 'tile_tierra', screenX, 160);
+            }
+            // Compuertas donde la acequia corta
+            for (let tx = startTile - 16; tx < endTile + 16; tx += 16) {
+                const i = tx / 16;
+                if (isAcequia(i) !== isAcequia(i - 1)) {
+                    ctx.drawImage(getCompuerta(), tx - cameraX - 7, VIEW_H - COMPUERTA_ART.length);
+                }
             }
 
             items.forEach(item => {
@@ -674,6 +880,13 @@
                     let bFrame = boss.hitFlash > 0 ? 'el_ente_hit'
                         : (Math.floor(gameFrame / 15) % 2 === 0 ? 'el_ente_1' : 'el_ente_2');
                     drawSprite(bFrame, bossScreenX, boss.y);
+                    // Aviso de disparo: el ojo se carga de verde
+                    if (boss.charge > 0 && Math.floor(boss.charge / 3) % 2 === 0) {
+                        ctx.fillStyle = PAL.green;
+                        ctx.fillRect(Math.round(bossScreenX) + 13, Math.round(boss.y) + 6, 6, 6);
+                        ctx.fillStyle = PAL.yellow;
+                        ctx.fillRect(Math.round(bossScreenX) + 15, Math.round(boss.y) + 8, 2, 2);
+                    }
 
                     ctx.fillStyle = '#8a2a2e';
                     ctx.fillRect(bossScreenX, boss.y - 8, boss.w, 4);
@@ -682,14 +895,29 @@
                 }
             }
 
+            // Bolas verdes del Ente
+            enemyShots.forEach(s => {
+                const sx = Math.round(s.x - cameraX), sy = Math.round(s.y);
+                ctx.fillStyle = PAL.green2; ctx.fillRect(sx - 2, sy - 3, 5, 7); ctx.fillRect(sx - 3, sy - 2, 7, 5);
+                ctx.fillStyle = PAL.green; ctx.fillRect(sx - 2, sy - 2, 4, 4);
+                ctx.fillStyle = PAL.white; ctx.fillRect(sx - 1, sy - 2, 1, 1);
+            });
+
             explosions.forEach(ex => {
                 let screenX = ex.x - cameraX;
                 drawSprite(`fx_explosion_${ex.frame + 1}`, screenX, ex.y);
             });
 
+            ctx.restore(); // el HUD no tiembla
             for (let i = 0; i < MAX_LIVES; i++) {
                 drawSprite(i < player.lives ? 'ui_corazon' : 'ui_corazon_vacio', 8 + (i * 10), 8);
             }
+            ctx.fillStyle = '#f4f1ea';
+            ctx.font = '8px "Courier New"';
+            ctx.textAlign = 'left';
+            ctx.fillText('TOMERO', 40, 14);
+
+            if (dialog) drawThought(dialog.lines[dialog.index]);
 
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
@@ -722,6 +950,59 @@
                 ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 116);
             }
             ctx.textAlign = 'left';
+        }
+
+        /** Corta un texto en renglones que entren en maxWidth píxeles. */
+        function wrapText(text, maxWidth) {
+            const words = text.split(' ');
+            const lines = [];
+            let line = '';
+            for (const w of words) {
+                const test = line ? line + ' ' + w : w;
+                if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
+                else line = test;
+            }
+            if (line) lines.push(line);
+            return lines;
+        }
+
+        /** Globo de pensamiento de Tomero, con burbujitas que salen de su cabeza. */
+        function drawThought(text) {
+            ctx.font = '8px "Courier New"';
+            ctx.textAlign = 'left';
+            const lines = wrapText(text, 150);
+            const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 12;
+            const h = lines.length * 10 + 16;
+            const headX = Math.round(player.x - cameraX + 8);
+            const headY = Math.round(player.y);
+            let bx = Math.max(4, Math.min(VIEW_W - w - 4, headX - 20));
+            const by = Math.max(22, headY - h - 18);
+
+            // burbujitas de pensamiento
+            ctx.fillStyle = PAL.white;
+            ctx.fillRect(headX + 2, headY - 6, 2, 2);
+            ctx.fillRect(headX + 5, headY - 12, 3, 3);
+            ctx.fillRect(headX + 8, by + h + 1, 4, 4);
+
+            // globo con esquinas recortadas (pixel art)
+            ctx.fillStyle = PAL.dark;
+            ctx.fillRect(bx, by - 1, w, h + 2);
+            ctx.fillRect(bx - 1, by, w + 2, h);
+            ctx.fillStyle = PAL.white;
+            ctx.fillRect(bx + 1, by, w - 2, h);
+            ctx.fillRect(bx, by + 1, w, h - 2);
+
+            ctx.fillStyle = PAL.magenta2;
+            ctx.fillText('TOMERO PIENSA', bx + 6, by + 9);
+            ctx.fillStyle = PAL.dark;
+            lines.forEach((l, i) => ctx.fillText(l, bx + 6, by + 19 + i * 10));
+
+            // flechita que titila: tocá o apretá para seguir
+            if (Math.floor(performance.now() / 400) % 2 === 0) {
+                ctx.fillStyle = PAL.magenta2;
+                const ax = bx + w - 8, ay = by + h - 7;
+                ctx.fillRect(ax, ay, 3, 1); ctx.fillRect(ax + 1, ay + 1, 1, 1);
+            }
         }
 
         /** Dibuja una capa de fondo repetida en horizontal, desplazada según la cámara. */

@@ -8,7 +8,7 @@
 ## In your words
 Se tratá de un juego situado en Mza sobre una invasión que iremos descubriendo. Alguien trama algo. Alguien quiere algo. Mendoza tiene guardianes.
 
-**Pitch:** Un viñatero mendocino defiende su tierra a chorros de soda contra una invasión que baja de un portal sobre los Andes. *(inferred (strong))*
+**Pitch:** Tomero, un viñatero mendocino de sombrero, defiende su tierra a chorros de soda contra una invasión que baja de un portal sobre los Andes. *(inferred (strong))*
 
 **Genre:** Plataformas 2D de acción con scroll lateral (run and gun liviano). *(inferred (strong))*
 
@@ -47,14 +47,17 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 - [x] Jefe El Ente con barra de vida
 - [x] Ítems con puntaje, pantallas de victoria y derrota con reinicio
 - [ ] Plataformas y obstáculos en el nivel (acequias, barriles, techos de adobe) *(guessed)*
-- [ ] Ataque propio de El Ente *(guessed)*
+- [x] El Ente ataca: camina por su zona, salta (la cámara tiembla al caer) y escupe bolas verdes en arco, que la soda puede apagar; con media vida se apura y tira tres en abanico
+- [x] Acequias largas con compuertas de chapa y volante en cada corte (decorado)
+- [x] Primer viñatero poseído: Tomero piensa "¡Parecen humanos, pero están diferentes! ...es como si algo los hubiera corrompido..." 
 
 ## Your systems
-- invasión que se va descubriendo (historia) · later *(guessed)*
+- invasión que se va descubriendo (historia) · thin stand-in
 - guardianes de Mendoza · later *(guessed)*
 
 ## Keep
--
+- El protagonista se llama Tomero *(you said)*
+- Fondo animado: portal vivo, estrellas, ovnis, luciérnagas *(you said: "me gusta")*
 
 ## Avoid
 -
