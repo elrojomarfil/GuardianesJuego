@@ -17,7 +17,7 @@ Todo está dibujado desde cero: no hay personajes ni diseños de otros juegos.
 
 ## Sprites
 
-**Personajes (16x24):** el viñatero (`player`: idle, caminar x2, disparo, golpe) y un vecino de repuesto (`vecino`) con otros colores.
+**Personajes (16x24):** el viñatero Tomero (`player`: idle, caminar x2, disparo, golpe, agachado y agachado disparando) y un vecino de repuesto (`vecino`) con otros colores.
 
 **Invasores:**
 - `bicho_baboso` (16x16): ¿alien o monstruo? Tiene antenas y es baboso.

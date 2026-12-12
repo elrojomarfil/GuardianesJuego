@@ -194,6 +194,16 @@ LEGS_W2 = [
     "...kkkkkkkk.....",
 ]
 
+# agachado: el sombrero y la cara bajan, el torso se acorta y las rodillas se doblan
+LEGS_CROUCH = [
+    "..kbbbbbbbbbk...",
+    ".kbbkkbbbkkbbk..",
+    ".knnnk...knnnk..",
+    ".kkkkk...kkkkk..",
+]
+PLAYER_CROUCH = (["................"] * 6 + PLAYER_BODY[1:11]
+                 + [PLAYER_BODY[11], PLAYER_BODY[13], PLAYER_BODY[14], PLAYER_BODY[16]] + LEGS_CROUCH)
+
 # brazo estirado (pose de disparo con el sifon)
 SHOOT_ARM = [
     (12, 12, "s"), (13, 12, "s"), (14, 12, "g"), (15, 12, "g"),
@@ -817,6 +827,9 @@ def build_sprites():
     add("personajes", "player_walk_2", from_ascii("player_walk_2", p_w2))
     add("personajes", "player_shoot", from_ascii("player_shoot", patch(p_idle, SHOOT_ARM)))
     add("personajes", "player_hit", flash(S[0][2]))
+    add("personajes", "player_crouch", from_ascii("player_crouch", PLAYER_CROUCH))
+    add("personajes", "player_crouch_shoot", from_ascii(
+        "player_crouch_shoot", patch(PLAYER_CROUCH, [(x, y + 6, c) for x, y, c in SHOOT_ARM])))
     v_map = {"r": "b", "R": "B", "o": "y", "y": "t", "Y": "T", "b": "N", "B": "k"}
     for nm, rows in (("idle", p_idle), ("walk_1", p_w1), ("walk_2", p_w2)):
         add("personajes", "vecino_" + nm, from_ascii("vecino_" + nm, remap(rows, v_map)))

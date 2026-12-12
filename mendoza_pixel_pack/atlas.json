@@ -14,21 +14,21 @@
   },
   "frames": {
     "bicho_baboso_1": {
-      "x": 120,
+      "x": 154,
       "y": 50,
       "w": 16,
       "h": 16,
       "category": "invasores"
     },
     "bicho_baboso_2": {
-      "x": 137,
+      "x": 171,
       "y": 50,
       "w": 16,
       "h": 16,
       "category": "invasores"
     },
     "bicho_baboso_hit": {
-      "x": 154,
+      "x": 188,
       "y": 50,
       "w": 16,
       "h": 16,
@@ -56,134 +56,148 @@
       "category": "invasores"
     },
     "fx_chorro_1": {
-      "x": 84,
+      "x": 118,
       "y": 92,
       "w": 8,
       "h": 8,
       "category": "efectos"
     },
     "fx_chorro_2": {
-      "x": 93,
+      "x": 127,
       "y": 92,
       "w": 8,
       "h": 8,
       "category": "efectos"
     },
     "fx_explosion_1": {
-      "x": 171,
-      "y": 50,
-      "w": 16,
-      "h": 16,
-      "category": "efectos"
-    },
-    "fx_explosion_2": {
-      "x": 188,
-      "y": 50,
-      "w": 16,
-      "h": 16,
-      "category": "efectos"
-    },
-    "fx_explosion_3": {
       "x": 205,
       "y": 50,
       "w": 16,
       "h": 16,
       "category": "efectos"
     },
-    "fx_explosion_4": {
+    "fx_explosion_2": {
       "x": 222,
       "y": 50,
       "w": 16,
       "h": 16,
       "category": "efectos"
     },
-    "item_empanada": {
+    "fx_explosion_3": {
       "x": 239,
       "y": 50,
       "w": 16,
       "h": 16,
-      "category": "items"
+      "category": "efectos"
     },
-    "item_malbec": {
+    "fx_explosion_4": {
       "x": 1,
       "y": 75,
       "w": 16,
       "h": 16,
-      "category": "items"
+      "category": "efectos"
     },
-    "item_mate": {
+    "item_empanada": {
       "x": 18,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "items"
     },
-    "item_sifon": {
+    "item_malbec": {
       "x": 35,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "items"
     },
-    "item_uva": {
+    "item_mate": {
       "x": 52,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "items"
     },
-    "ojo_flotante_1": {
+    "item_sifon": {
       "x": 69,
       "y": 75,
       "w": 16,
       "h": 16,
-      "category": "invasores"
+      "category": "items"
     },
-    "ojo_flotante_2": {
+    "item_uva": {
       "x": 86,
       "y": 75,
       "w": 16,
       "h": 16,
-      "category": "invasores"
+      "category": "items"
     },
-    "ojo_flotante_hit": {
+    "ojo_flotante_1": {
       "x": 103,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "invasores"
     },
-    "player_hit": {
+    "ojo_flotante_2": {
+      "x": 120,
+      "y": 75,
+      "w": 16,
+      "h": 16,
+      "category": "invasores"
+    },
+    "ojo_flotante_hit": {
+      "x": 137,
+      "y": 75,
+      "w": 16,
+      "h": 16,
+      "category": "invasores"
+    },
+    "player_crouch": {
       "x": 166,
       "y": 1,
       "w": 16,
       "h": 24,
       "category": "personajes"
     },
-    "player_idle": {
+    "player_crouch_shoot": {
       "x": 183,
       "y": 1,
       "w": 16,
       "h": 24,
       "category": "personajes"
     },
-    "player_shoot": {
+    "player_hit": {
       "x": 200,
       "y": 1,
       "w": 16,
       "h": 24,
       "category": "personajes"
     },
-    "player_walk_1": {
+    "player_idle": {
       "x": 217,
       "y": 1,
       "w": 16,
       "h": 24,
       "category": "personajes"
     },
-    "player_walk_2": {
+    "player_shoot": {
       "x": 234,
       "y": 1,
+      "w": 16,
+      "h": 24,
+      "category": "personajes"
+    },
+    "player_walk_1": {
+      "x": 1,
+      "y": 50,
+      "w": 16,
+      "h": 24,
+      "category": "personajes"
+    },
+    "player_walk_2": {
+      "x": 18,
+      "y": 50,
       "w": 16,
       "h": 24,
       "category": "personajes"
@@ -196,7 +210,7 @@
       "category": "props"
     },
     "prop_barril": {
-      "x": 69,
+      "x": 103,
       "y": 92,
       "w": 14,
       "h": 16,
@@ -210,147 +224,147 @@
       "category": "props"
     },
     "prop_parra": {
-      "x": 120,
+      "x": 154,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "props"
     },
     "tile_acequia_1": {
-      "x": 137,
-      "y": 75,
-      "w": 16,
-      "h": 16,
-      "category": "tiles"
-    },
-    "tile_acequia_2": {
-      "x": 154,
-      "y": 75,
-      "w": 16,
-      "h": 16,
-      "category": "tiles"
-    },
-    "tile_acequia_3": {
       "x": 171,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
-    "tile_acequia_4": {
+    "tile_acequia_2": {
       "x": 188,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
-    "tile_adobe": {
+    "tile_acequia_3": {
       "x": 205,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
-    "tile_roca": {
+    "tile_acequia_4": {
       "x": 222,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
-    "tile_roca_nieve": {
+    "tile_adobe": {
       "x": 239,
       "y": 75,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
-    "tile_ruta": {
+    "tile_roca": {
       "x": 1,
+      "y": 92,
+      "w": 16,
+      "h": 16,
+      "category": "tiles"
+    },
+    "tile_roca_nieve": {
+      "x": 18,
+      "y": 92,
+      "w": 16,
+      "h": 16,
+      "category": "tiles"
+    },
+    "tile_ruta": {
+      "x": 35,
       "y": 92,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
     "tile_suelo_pasto": {
-      "x": 18,
+      "x": 52,
       "y": 92,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
     "tile_teja": {
-      "x": 35,
+      "x": 69,
       "y": 92,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
     "tile_tierra": {
-      "x": 52,
+      "x": 86,
       "y": 92,
       "w": 16,
       "h": 16,
       "category": "tiles"
     },
     "ui_corazon": {
-      "x": 102,
+      "x": 136,
       "y": 92,
       "w": 8,
       "h": 8,
       "category": "ui"
     },
     "ui_corazon_vacio": {
-      "x": 111,
+      "x": 145,
       "y": 92,
       "w": 8,
       "h": 8,
       "category": "ui"
     },
     "vecino_idle": {
-      "x": 1,
-      "y": 50,
-      "w": 16,
-      "h": 24,
-      "category": "personajes"
-    },
-    "vecino_walk_1": {
-      "x": 18,
-      "y": 50,
-      "w": 16,
-      "h": 24,
-      "category": "personajes"
-    },
-    "vecino_walk_2": {
       "x": 35,
       "y": 50,
       "w": 16,
       "h": 24,
       "category": "personajes"
     },
-    "zombi_vinatero_1": {
+    "vecino_walk_1": {
       "x": 52,
       "y": 50,
       "w": 16,
       "h": 24,
-      "category": "invasores"
+      "category": "personajes"
     },
-    "zombi_vinatero_2": {
+    "vecino_walk_2": {
       "x": 69,
       "y": 50,
       "w": 16,
       "h": 24,
-      "category": "invasores"
+      "category": "personajes"
     },
-    "zombi_vinatero_3": {
+    "zombi_vinatero_1": {
       "x": 86,
       "y": 50,
       "w": 16,
       "h": 24,
       "category": "invasores"
     },
-    "zombi_vinatero_hit": {
+    "zombi_vinatero_2": {
       "x": 103,
+      "y": 50,
+      "w": 16,
+      "h": 24,
+      "category": "invasores"
+    },
+    "zombi_vinatero_3": {
+      "x": 120,
+      "y": 50,
+      "w": 16,
+      "h": 24,
+      "category": "invasores"
+    },
+    "zombi_vinatero_hit": {
+      "x": 137,
       "y": 50,
       "w": 16,
       "h": 24,

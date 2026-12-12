@@ -12,7 +12,7 @@ Se tratá de un juego situado en Mza sobre una invasión que iremos descubriendo
 
 **Genre:** Plataformas 2D de acción con scroll lateral (run and gun liviano). *(inferred (strong))*
 
-**Controls:** ← → moverse · ↑ o Z saltar · Espacio disparar el chorro de soda · Enter reiniciar. *(inferred (strong))*
+**Controls:** ← → moverse · ↑ o Z saltar · ↓ o S agacharse · Espacio disparar el chorro de soda · Enter reiniciar. *(inferred (strong))*
 
 **Question:** ¿Es divertido avanzar por un viñedo esquivando y sopapeando invasores con soda durante 3 a 5 minutos? *(guessed)*
 
@@ -48,7 +48,8 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 - [x] Ítems con puntaje, pantallas de victoria y derrota con reinicio
 - [ ] Plataformas y obstáculos en el nivel (acequias, barriles, techos de adobe) *(guessed)*
 - [x] El Ente ataca: camina por su zona, salta (la cámara tiembla al caer) y escupe bolas verdes en arco, que la soda puede apagar; con media vida se apura y tira tres en abanico
-- [x] Poder especial de El Ente: rayo láser por el ojo, cada 5 a 9 s, con aviso (ojo rojo y mira punteada); quita 2 corazones y se esquiva saltando o pasando detrás
+- [x] Poder especial de El Ente: rayo láser por el ojo, cada 5 a 9 s, con aviso (ojo rojo y mira punteada); quita 2 corazones y apunta en diagonal a los tobillos de Tomero, así que se esquiva saltando (o pasando detrás); la primera vez Tomero piensa cómo esquivarlo
+- [x] Agacharse: sprite nuevo en el pack; agachado no camina ni salta, ocupa menos alto y dispara bajo
 - [x] Acequias largas con compuertas de chapa y volante en cada corte (decorado)
 - [x] Primer viñatero poseído: Tomero piensa "¡Parecen humanos, pero están diferentes! ...es como si algo los hubiera corrompido..." 
 
