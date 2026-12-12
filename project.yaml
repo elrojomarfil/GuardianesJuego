@@ -1,0 +1,33 @@
+# CCGS project configuration — single source of truth for project settings.
+# See .claude/docs/effects-map.md for full schema.
+
+schema_version: 1
+
+framework:
+  version: 1.3.0
+  last_upgraded: 2026-11-09
+
+modes:
+  rigor: minimal
+
+engine:
+  name: "Web"
+  language: "JavaScript"
+  rendering: "Canvas 2D"
+  physics: "none"
+  # Juego plano: index.html en la raíz, sin src/ ni bundler.
+  code_root: "."
+
+specialists:
+  code: "lead-programmer"
+  shader: "lead-programmer"
+  ui: "lead-programmer"
+  additional: []
+
+naming:
+  classes: PascalCase
+  variables: camelCase
+  constants: SCREAMING_SNAKE
+  signals: on_event_name
+  files: kebab-case
+  scenes: snake_case

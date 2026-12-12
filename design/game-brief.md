@@ -1,0 +1,78 @@
+# Game Brief: Mendoza Invadida: Camino al portal
+
+<!-- Escrito a partir del README del repo y del index.html actual (2026-12-12).
+     Lo marcado *(guessed)* o *(inferred (strong))* lo propuso Claude: revisalo y
+     corregilo con tus palabras. Los encabezados quedan en inglés porque las skills
+     de Claude Code Game Studios los leen. -->
+
+## In your words
+Se tratá de un juego situado en Mza sobre una invasión que iremos descubriendo. Alguien trama algo. Alguien quiere algo. Mendoza tiene guardianes.
+
+**Pitch:** Un viñatero mendocino defiende su tierra a chorros de soda contra una invasión que baja de un portal sobre los Andes. *(inferred (strong))*
+
+**Genre:** Plataformas 2D de acción con scroll lateral (run and gun liviano). *(inferred (strong))*
+
+**Controls:** ← → moverse · ↑ o Z saltar · Espacio disparar el chorro de soda · Enter reiniciar. *(inferred (strong))*
+
+**Question:** ¿Es divertido avanzar por un viñedo esquivando y sopapeando invasores con soda durante 3 a 5 minutos? *(guessed)*
+
+**Hooks:** Mendoza reconocible (viñedos, álamos, acequias, adobe, cordillera) y humor local: el héroe es un viñatero que dispara soda, los ítems son uva, Malbec y empanadas. El misterio de quién trama la invasión y quiénes son los guardianes. *(inferred (strong))*
+
+**Intent:** payoff builds · from your README ("una invasión que iremos descubriendo")
+
+## Look and references
+- Look: pixel art propio de 16 px, resolución interna 320x176 escalada 3x sin suavizado; paleta de 40 colores (`mendoza_pixel_pack/palette/`); cielo violeta con el portal verde y magenta como detalle firma; fondos en parallax (cielo, Andes, sierras, viñedo). *(inferred (strong))*
+- References: *(guessed)* plataformas 2D clásicos de scroll lateral con un jefe al final del nivel.
+- View: 2D · Camera: lateral, sigue al jugador en horizontal.
+
+## First minute
+Arrancás a la izquierda del viñedo. Caminás a la derecha, juntás una uva, aparece el primer bicho baboso arrastrándose hacia vos: lo saltás o lo bajás con soda. Más adelante un zombi viñatero. Al final del camino, bajo el portal, espera El Ente. *(inferred (strong))*
+
+## Challenge
+Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quitan un corazón al tocarlo (tres corazones, invulnerable un instante tras cada golpe). El Ente aguanta 15 chorros y también lastima al contacto. *(inferred (strong))*
+
+## Core loop
+- Avanzar por el nivel → juntar ítems (puntos) → enfrentar invasores (saltar o disparar) → seguir hacia el portal.
+- Perder un corazón obliga a jugar con más cuidado; perder todos reinicia.
+
+## Goal & fail state
+- Gana: derrotar a El Ente al final del nivel. Puntaje = ítems + invasores + jefe.
+- Pierde: quedarse sin los 3 corazones.
+
+## Features
+- [x] Movimiento lateral con cámara y fondos en parallax
+- [x] Salto con gravedad
+- [x] Disparo de soda en la dirección en que mira el jugador
+- [x] Invasores que caminan hacia el jugador y quitan vidas al contacto
+- [x] Jefe El Ente con barra de vida
+- [x] Ítems con puntaje, pantallas de victoria y derrota con reinicio
+- [ ] Plataformas y obstáculos en el nivel (acequias, barriles, techos de adobe) *(guessed)*
+- [ ] Ataque propio de El Ente *(guessed)*
+
+## Your systems
+- invasión que se va descubriendo (historia) · later *(guessed)*
+- guardianes de Mendoza · later *(guessed)*
+
+## Keep
+-
+
+## Avoid
+-
+
+## Out of scope
+- Más de un nivel, por ahora. *(guessed)*
+- Guardado de partida, menús de opciones, sonido. *(guessed)*
+- Historia y guardianes: entran después de que el nivel 1 sea divertido. *(guessed)*
+
+## Build order
+1. Nivel 1 jugable de punta a punta: moverse, saltar, disparar, recibir daño, ganar o perder. (Hecho en esta rama.)
+2. Darle forma al nivel: plataformas, acequias y obstáculos usando los tiles y props del pack.
+3. El Ente ataca (proyectiles o embestida) y usa los frames `_hit`.
+4. Primer guiño de historia: quién abrió el portal y quiénes son los guardianes.
+
+---
+**Kill condition:** *(guessed)* si después de agregar plataformas el nivel sigue sintiéndose plano, repensar el movimiento antes de sumar contenido.
+
+**Who it's for / what they feel:** *(guessed)* mendocinos y curiosos que quieren reírse con una partida corta y reconocer su tierra.
+
+**Games you love / don't:**

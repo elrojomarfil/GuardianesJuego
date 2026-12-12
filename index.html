@@ -46,7 +46,7 @@
 <body>
 
     <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
-    <p>[←] [→] Moverse | [Espacio] Disparar Chorro de Soda | ¡Llega al final y derrota al Ente!</p>
+    <p>[←] [→] Moverse | [↑] o [Z] Saltar | [Espacio] Disparar Chorro de Soda | [Enter] Reiniciar | ¡Llega al final y derrota al Ente!</p>
     
     <div id="loading">Cargando recursos del juego...</div>
     <canvas id="gameCanvas" width="320" height="176"></canvas>
@@ -64,6 +64,7 @@
             "player_walk_1": { x: 217, y: 1, w: 16, h: 24 },
             "player_walk_2": { x: 234, y: 1, w: 16, h: 24 },
             "player_shoot": { x: 200, y: 1, w: 16, h: 24 },
+            "player_hit": { x: 166, y: 1, w: 16, h: 24 },
             "fx_chorro_1": { x: 84, y: 92, w: 8, h: 8 },
             "fx_chorro_2": { x: 93, y: 92, w: 8, h: 8 },
             "bicho_baboso_1": { x: 120, y: 50, w: 16, h: 16 },
@@ -71,6 +72,7 @@
             "zombi_vinatero_1": { x: 52, y: 50, w: 16, h: 24 },
             "zombi_vinatero_2": { x: 69, y: 50, w: 16, h: 24 },
             "zombi_vinatero_3": { x: 86, y: 50, w: 16, h: 24 },
+            "el_ente_hit": { x: 133, y: 1, w: 32, h: 32 },
             "el_ente_1": { x: 67, y: 1, w: 32, h: 32 },
             "el_ente_2": { x: 100, y: 1, w: 32, h: 32 },
             "item_uva": { x: 52, y: 75, w: 16, h: 16 },
@@ -81,6 +83,7 @@
             "fx_explosion_3": { x: 205, y: 50, w: 16, h: 16 },
             "fx_explosion_4": { x: 222, y: 50, w: 16, h: 16 },
             "ui_corazon": { x: 102, y: 92, w: 8, h: 8 },
+            "ui_corazon_vacio": { x: 111, y: 92, w: 8, h: 8 },
             "tile_suelo_pasto": { x: 18, y: 92, w: 16, h: 16 },
             "tile_tierra": { x: 52, y: 92, w: 16, h: 16 }
         };
@@ -91,40 +94,77 @@
         const bgVine = new Image(); bgVine.src = "mendoza_pixel_pack/backgrounds/fondo_4_vinedo.png";
 
         const MAP_LENGTH = 1500;
-        let cameraX = 0;
-        let player = { x: 40, y: 120, vx: 0, speed: 1.5, lives: 3, score: 0, state: 'idle' };
+        const GROUND_Y = 144;          // borde superior del tile de pasto
+        const GRAVITY = 0.18;
+        const JUMP_SPEED = -3.6;
+        const MAX_LIVES = 3;
+        const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
+        const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
+
+        let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
         let keys = {};
-        let bullets = [];
-        let explosions = [];
-        let gameFrame = 0;
-        let gameState = 'playing';
 
-        let items = [
-            { x: 200, y: 128, type: 'item_uva', collected: false },
-            { x: 450, y: 128, type: 'item_malbec', collected: false },
-            { x: 700, y: 128, type: 'item_empanada', collected: false },
-            { x: 1000, y: 128, type: 'item_uva', collected: false }
-        ];
+        function resetGame() {
+            cameraX = 0;
+            player = {
+                x: 40, y: GROUND_Y - 24, w: 16, h: 24,
+                vx: 0, vy: 0, speed: 1.5, onGround: true, facing: 1,
+                lives: MAX_LIVES, score: 0, state: 'idle', shootTimer: 0, invuln: 0
+            };
+            bullets = [];
+            explosions = [];
+            gameFrame = 0;
+            gameState = 'playing';
 
-        let enemies = [
-            { x: 300, y: 128, type: 'bicho', vx: -0.4, alive: true },
-            { x: 550, y: 120, type: 'zombi', vx: -0.3, alive: true },
-            { x: 850, y: 128, type: 'bicho', vx: -0.5, alive: true },
-            { x: 1150, y: 120, type: 'zombi', vx: -0.3, alive: true }
-        ];
+            items = [
+                { x: 200, y: 128, type: 'item_uva', collected: false },
+                { x: 450, y: 128, type: 'item_malbec', collected: false },
+                { x: 700, y: 128, type: 'item_empanada', collected: false },
+                { x: 1000, y: 128, type: 'item_uva', collected: false }
+            ];
 
-        let boss = { x: 1380, y: 112, w: 32, h: 32, hp: 15, maxHp: 15, alive: true };
+            enemies = [
+                { x: 300, y: 128, w: 16, h: 16, type: 'bicho', vx: -0.4, alive: true, active: false },
+                { x: 550, y: 120, w: 16, h: 24, type: 'zombi', vx: -0.3, alive: true, active: false },
+                { x: 850, y: 128, w: 16, h: 16, type: 'bicho', vx: -0.5, alive: true, active: false },
+                { x: 1150, y: 120, w: 16, h: 24, type: 'zombi', vx: -0.3, alive: true, active: false }
+            ];
 
+            boss = { x: 1380, y: 112, w: 32, h: 32, hp: 15, maxHp: 15, alive: true, hitFlash: 0 };
+        }
+        resetGame();
+
+        const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'KeyZ', 'KeyW'];
         window.addEventListener('keydown', e => {
+            if (GAME_KEYS.includes(e.code)) e.preventDefault(); // que la página no haga scroll
             keys[e.code] = true;
-            if (e.code === 'Space' && gameState === 'playing') shootSoda();
+            if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda();
+            if ((e.code === 'Enter' || e.code === 'KeyR') && gameState !== 'playing') resetGame();
         });
         window.addEventListener('keyup', e => keys[e.code] = false);
 
+        function overlaps(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        function hurtPlayer(fromX) {
+            if (player.invuln > 0) return;
+            player.lives--;
+            player.invuln = INVULN_FRAMES;
+            // retroceso: lo empuja lejos de lo que lo golpeó y lo levanta un poco
+            player.x += (player.x + player.w / 2 < fromX) ? -12 : 12;
+            player.vy = -2;
+            player.onGround = false;
+            if (player.lives <= 0) {
+                player.lives = 0;
+                gameState = 'lose';
+            }
+        }
+
         function shootSoda() {
-            bullets.push({ x: player.x + 12, y: player.y + 8, vx: 3 });
-            player.state = 'shoot';
-            setTimeout(() => { if (player.state === 'shoot') player.state = 'idle'; }, 200);
+            const startX = player.facing > 0 ? player.x + 12 : player.x - 4;
+            bullets.push({ x: startX, y: player.y + 8, vx: 3 * player.facing, dead: false });
+            player.shootTimer = 12; // frames que se ve la pose de disparo
         }
 
         function drawSprite(name, dx, dy, flip = false) {
@@ -145,54 +185,96 @@
             if (gameState !== 'playing') return;
             gameFrame++;
 
+            // --- Movimiento horizontal ---
             player.vx = 0;
-            if (keys['ArrowLeft']) { player.vx = -player.speed; player.state = 'walk'; }
-            else if (keys['ArrowRight']) { player.vx = player.speed; player.state = 'walk'; }
-            else if (player.state !== 'shoot') { player.state = 'idle'; }
+            if (keys['ArrowLeft']) { player.vx = -player.speed; player.facing = -1; }
+            else if (keys['ArrowRight']) { player.vx = player.speed; player.facing = 1; }
+
+            // --- Salto y gravedad ---
+            const jumpPressed = keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW'];
+            if (jumpPressed && player.onGround) {
+                player.vy = JUMP_SPEED;
+                player.onGround = false;
+            }
+            player.vy += GRAVITY;
+            player.y += player.vy;
+            if (player.y >= GROUND_Y - player.h) {
+                player.y = GROUND_Y - player.h;
+                player.vy = 0;
+                player.onGround = true;
+            }
 
             player.x += player.vx;
             if (player.x < 0) player.x = 0;
             if (player.x > MAP_LENGTH - 16) player.x = MAP_LENGTH - 16;
+
+            if (player.shootTimer > 0) player.shootTimer--;
+            if (player.invuln > 0) player.invuln--;
+
+            if (player.invuln > INVULN_FRAMES - 15) player.state = 'hit';
+            else if (player.shootTimer > 0) player.state = 'shoot';
+            else if (player.vx !== 0 || !player.onGround) player.state = 'walk';
+            else player.state = 'idle';
 
             cameraX = player.x - 100;
             if (cameraX < 0) cameraX = 0;
             if (cameraX > MAP_LENGTH - 320) cameraX = MAP_LENGTH - 320;
 
             bullets.forEach(b => b.x += b.vx);
-            bullets = bullets.filter(b => b.x < cameraX + 320 && b.x > cameraX);
 
             items.forEach(item => {
-                if (!item.collected && Math.abs(player.x - item.x) < 12) {
+                if (!item.collected && overlaps(player, { x: item.x + 2, y: item.y + 2, w: 12, h: 12 })) {
                     item.collected = true;
                     player.score += 100;
                 }
             });
 
+            // --- Enemigos: caminan, reciben disparos y lastiman al tocar ---
             enemies.forEach(en => {
                 if (!en.alive) return;
-                bullets.forEach((b, bi) => {
-                    if (b.x > en.x && b.x < en.x + 14 && b.y > en.y && b.y < en.y + 16) {
-                        explosions.push({ x: en.x, y: en.y, frame: 0, timer: 0 });
+                if (!en.active && en.x < cameraX + 320 + ACTIVATION_MARGIN) en.active = true;
+                if (en.active) en.x += en.vx;
+                // si se van muy lejos por la izquierda, desaparecen
+                if (en.x < cameraX - 80) { en.alive = false; return; }
+
+                bullets.forEach(b => {
+                    if (b.dead || !en.alive) return;
+                    if (b.x + 4 > en.x && b.x + 4 < en.x + en.w && b.y + 4 > en.y && b.y + 4 < en.y + en.h) {
+                        explosions.push({ x: en.x, y: en.y + en.h - 16, frame: 0, timer: 0 });
                         en.alive = false;
                         player.score += 250;
-                        bullets.splice(bi, 1);
+                        b.dead = true;
                     }
                 });
+
+                if (en.alive && overlaps(player, { x: en.x + 2, y: en.y + 2, w: en.w - 4, h: en.h - 2 })) {
+                    hurtPlayer(en.x + en.w / 2);
+                }
             });
 
             if (boss.alive) {
-                bullets.forEach((b, bi) => {
-                    if (b.x > boss.x && b.x < boss.x + boss.w && b.y > boss.y && b.y < boss.y + boss.h) {
+                if (boss.hitFlash > 0) boss.hitFlash--;
+                bullets.forEach(b => {
+                    if (b.dead || !boss.alive) return;
+                    if (b.x + 4 > boss.x && b.x + 4 < boss.x + boss.w && b.y + 4 > boss.y && b.y + 4 < boss.y + boss.h) {
                         boss.hp--;
+                        boss.hitFlash = 6;
                         explosions.push({ x: b.x - 4, y: b.y - 4, frame: 0, timer: 0 });
-                        bullets.splice(bi, 1);
+                        b.dead = true;
                         if (boss.hp <= 0) {
                             boss.alive = false;
+                            player.score += 1000;
+                            explosions.push({ x: boss.x + 8, y: boss.y + 8, frame: 0, timer: 0 });
                             gameState = 'win';
                         }
                     }
                 });
+                if (boss.alive && overlaps(player, { x: boss.x + 4, y: boss.y + 4, w: boss.w - 8, h: boss.h - 4 })) {
+                    hurtPlayer(boss.x + boss.w / 2);
+                }
             }
+
+            bullets = bullets.filter(b => !b.dead && b.x < cameraX + 320 && b.x > cameraX - 8);
 
             explosions.forEach(ex => {
                 ex.timer++;
@@ -233,11 +315,15 @@
                 pFrameName = Math.floor(gameFrame / 8) % 2 === 0 ? 'player_walk_1' : 'player_walk_2';
             } else if (player.state === 'shoot') {
                 pFrameName = 'player_shoot';
+            } else if (player.state === 'hit') {
+                pFrameName = 'player_hit';
             }
-            drawSprite(pFrameName, player.x - cameraX, player.y);
+            // parpadea mientras es invulnerable
+            const blink = player.invuln > 0 && Math.floor(gameFrame / 4) % 2 === 0;
+            if (!blink) drawSprite(pFrameName, player.x - cameraX, player.y, player.facing < 0);
 
             let sodaFrame = Math.floor(gameFrame / 5) % 2 === 0 ? 'fx_chorro_1' : 'fx_chorro_2';
-            bullets.forEach(b => drawSprite(sodaFrame, b.x - cameraX, b.y));
+            bullets.forEach(b => drawSprite(sodaFrame, b.x - cameraX, b.y, b.vx < 0));
 
             enemies.forEach(en => {
                 if (!en.alive) return;
@@ -248,7 +334,7 @@
                         drawSprite(`bicho_baboso_${eFrame}`, screenX, en.y);
                     } else {
                         let zFrame = (Math.floor(gameFrame / 8) % 3) + 1;
-                        drawSprite(`zombi_vinatero_${zFrame}`, screenX, en.y, true);
+                        drawSprite(`zombi_vinatero_${zFrame}`, screenX, en.y, en.vx < 0);
                     }
                 }
             });
@@ -256,7 +342,8 @@
             if (boss.alive) {
                 let bossScreenX = boss.x - cameraX;
                 if (bossScreenX > -40 && bossScreenX < 350) {
-                    let bFrame = Math.floor(gameFrame / 15) % 2 === 0 ? 'el_ente_1' : 'el_ente_2';
+                    let bFrame = boss.hitFlash > 0 ? 'el_ente_hit'
+                        : (Math.floor(gameFrame / 15) % 2 === 0 ? 'el_ente_1' : 'el_ente_2');
                     drawSprite(bFrame, bossScreenX, boss.y);
 
                     ctx.fillStyle = '#8a2a2e';
@@ -271,9 +358,8 @@
                 drawSprite(`fx_explosion_${ex.frame + 1}`, screenX, ex.y);
             });
 
-            for (let i = 0; i < player.lives; i++) {
-                const h = atlas['ui_corazon'];
-                ctx.drawImage(spritesheet, h.x, h.y, h.w, h.h, 8 + (i * 10), 8, h.w, h.h);
+            for (let i = 0; i < MAX_LIVES; i++) {
+                drawSprite(i < player.lives ? 'ui_corazon' : 'ui_corazon_vacio', 8 + (i * 10), 8);
             }
 
             ctx.fillStyle = '#f4f1ea';
@@ -289,6 +375,19 @@
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
                 ctx.fillText(`Puntaje Final: ${player.score}`, 110, 100);
+                ctx.fillText("[Enter] para jugar de nuevo", 98, 116);
+            }
+
+            if (gameState === 'lose') {
+                ctx.fillStyle = 'rgba(26, 20, 35, 0.85)';
+                ctx.fillRect(0, 0, 320, 176);
+                ctx.fillStyle = '#c8423c';
+                ctx.font = '12px "Courier New"';
+                ctx.fillText("LA INVASIÓN AVANZA...", 74, 80);
+                ctx.fillStyle = '#f4f1ea';
+                ctx.font = '8px "Courier New"';
+                ctx.fillText(`Puntaje: ${player.score}`, 130, 100);
+                ctx.fillText("[Enter] para reintentar", 106, 116);
             }
         }
 
