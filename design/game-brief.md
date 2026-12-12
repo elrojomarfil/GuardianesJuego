@@ -48,6 +48,7 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 - [x] Ítems con puntaje, pantallas de victoria y derrota con reinicio
 - [ ] Plataformas y obstáculos en el nivel (acequias, barriles, techos de adobe) *(guessed)*
 - [x] El Ente ataca: camina por su zona, salta (la cámara tiembla al caer) y escupe bolas verdes en arco, que la soda puede apagar; con media vida se apura y tira tres en abanico
+- [x] Poder especial de El Ente: rayo láser por el ojo, cada 5 a 9 s, con aviso (ojo rojo y mira punteada); quita 2 corazones y se esquiva saltando o pasando detrás
 - [x] Acequias largas con compuertas de chapa y volante en cada corte (decorado)
 - [x] Primer viñatero poseído: Tomero piensa "¡Parecen humanos, pero están diferentes! ...es como si algo los hubiera corrompido..." 
 

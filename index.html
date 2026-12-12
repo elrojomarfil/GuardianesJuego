@@ -218,7 +218,12 @@
             jumpSpeed: -3.4, jumpEvery: [140, 220],
             shootEvery: [100, 150], shootEveryAngry: [60, 100],
             chargeFrames: 24,                    // aviso antes de disparar (el ojo brilla)
-            shotSpeed: 1.5, shotLift: -1.6, shotGravity: 0.06, shotRadius: 3
+            shotSpeed: 1.5, shotLift: -1.6, shotGravity: 0.06, shotRadius: 3,
+            // Poder especial: rayo láser por el ojo. Menos frecuente, avisa antes y quita 2 corazones.
+            laserEvery: [360, 540], laserEveryAngry: [280, 420], laserFirst: 300,
+            laserChargeFrames: 70,               // el ojo se pone rojo y aparece la mira punteada
+            laserFireFrames: 18,                 // lo que dura el rayo (se esquiva saltando o pasando detrás)
+            laserDamage: 2, laserEyeY: 9, laserThickness: 4
         };
 
         // Lo que piensa Tomero al ver al primer viñatero poseído
@@ -261,7 +266,8 @@
             boss = {
                 x: 1380, y: GROUND_Y - 32, w: 32, h: 32, hp: 15, maxHp: 15, alive: true, hitFlash: 0,
                 active: false, vx: -BOSS.speed, vy: 0, onGround: true,
-                shootCd: 90, jumpCd: 150, charge: 0
+                shootCd: 90, jumpCd: 150, charge: 0,
+                laserCd: BOSS.laserFirst, laser: null   // laser = { phase: 'charge' | 'fire', t, dir }
             };
             enemyShots = [];
             dialog = null;          // pensamiento de Tomero en pantalla (pausa el juego)
@@ -593,6 +599,15 @@
             const angry = boss.hp <= boss.maxHp / 2;
             const speed = angry ? BOSS.speedAngry : BOSS.speed;
 
+            // Rayo láser: mientras carga o dispara, el Ente se queda quieto
+            if (boss.laser) { updateLaser(); return; }
+            if (boss.onGround && boss.charge === 0 && --boss.laserCd <= 0) {
+                const dir = Math.sign((player.x + player.w / 2) - (boss.x + boss.w / 2)) || -1;
+                boss.laser = { phase: 'charge', t: BOSS.laserChargeFrames, dir };
+                boss.laserCd = randRange(angry ? BOSS.laserEveryAngry : BOSS.laserEvery);
+                return;
+            }
+
             // Caminar: va y viene por su zona, y si Tomero está lejos se le acerca
             if (boss.x <= BOSS.minX) boss.vx = speed;
             else if (boss.x >= BOSS.maxX) boss.vx = -speed;
@@ -623,6 +638,33 @@
             }
         }
 
+        /** Zona que ocupa el rayo: del ojo hasta el borde de la pantalla, hacia donde mira. */
+        function laserRect() {
+            const eyeX = boss.x + boss.w / 2;
+            const y = boss.y + BOSS.laserEyeY;
+            const dir = boss.laser.dir;
+            const end = dir < 0 ? cameraX - 10 : cameraX + VIEW_W + 10;
+            const x0 = Math.min(eyeX, end), x1 = Math.max(eyeX, end);
+            return { x: x0, y: y - BOSS.laserThickness / 2, w: x1 - x0, h: BOSS.laserThickness };
+        }
+
+        function updateLaser() {
+            const L = boss.laser;
+            if (--L.t > 0) {
+                if (L.phase === 'fire' && overlaps(player, laserRect())) {
+                    hurtPlayer(boss.x + boss.w / 2, BOSS.laserDamage);
+                }
+                return;
+            }
+            if (L.phase === 'charge') {
+                L.phase = 'fire';
+                L.t = BOSS.laserFireFrames;
+                shake = 8;
+            } else {
+                boss.laser = null;
+            }
+        }
+
         function bossShoot(angry) {
             const ox = boss.x + boss.w / 2, oy = boss.y + 12;
             const dir = Math.sign((player.x + player.w / 2) - ox) || -1;
@@ -636,9 +678,9 @@
             }));
         }
 
-        function hurtPlayer(fromX) {
+        function hurtPlayer(fromX, damage = 1) {
             if (player.invuln > 0) return;
-            player.lives--;
+            player.lives -= damage;
             player.invuln = INVULN_FRAMES;
             // retroceso: lo empuja lejos de lo que lo golpeó y lo levanta un poco
             player.x += (player.x + player.w / 2 < fromX) ? -12 : 12;
@@ -880,6 +922,7 @@
                     let bFrame = boss.hitFlash > 0 ? 'el_ente_hit'
                         : (Math.floor(gameFrame / 15) % 2 === 0 ? 'el_ente_1' : 'el_ente_2');
                     drawSprite(bFrame, bossScreenX, boss.y);
+                    if (boss.laser) drawLaser(bossScreenX);
                     // Aviso de disparo: el ojo se carga de verde
                     if (boss.charge > 0 && Math.floor(boss.charge / 3) % 2 === 0) {
                         ctx.fillStyle = PAL.green;
@@ -950,6 +993,48 @@
                 ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 116);
             }
             ctx.textAlign = 'left';
+        }
+
+        /** Rayo del Ente: mientras carga, ojo rojo y mira punteada; al disparar, un haz que vibra. */
+        function drawLaser(bossScreenX) {
+            const L = boss.laser;
+            const r = laserRect();
+            const sx = Math.round(r.x - cameraX), sy = Math.round(r.y), w = Math.round(r.w);
+            const eyeX = Math.round(bossScreenX) + 16, eyeY = Math.round(boss.y) + BOSS.laserEyeY;
+            if (L.phase === 'charge') {
+                const progress = 1 - L.t / BOSS.laserChargeFrames;
+                // ojo que se pone rojo, más rápido a medida que se carga
+                if (Math.floor(L.t / (progress > 0.6 ? 2 : 5)) % 2 === 0) {
+                    ctx.fillStyle = '#c8423c';
+                    ctx.fillRect(eyeX - 4, eyeY - 4, 8, 8);
+                    ctx.fillStyle = PAL.yellow;
+                    ctx.fillRect(eyeX - 1, eyeY - 1, 2, 2);
+                }
+                // mira punteada por donde va a pasar el rayo
+                const step = progress > 0.6 ? 4 : 8;
+                const shift = Math.floor(L.t / 3) % 2 ? step / 2 : 0; // la mira "corre" hacia Tomero
+                for (let x = shift; x < w; x += step) {
+                    ctx.fillStyle = PAL.dark;
+                    ctx.fillRect(sx + x - 1, eyeY - 1, 4, 3);
+                    ctx.fillStyle = progress > 0.6 ? PAL.yellow : '#e05cc8';
+                    ctx.fillRect(sx + x, eyeY, 2, 1);
+                }
+            } else {
+                const jitter = L.t % 2;
+                ctx.fillStyle = '#8a2a2e';
+                ctx.fillRect(sx, sy - 1 - jitter, w, BOSS.laserThickness + 2 + jitter * 2);
+                ctx.fillStyle = '#c8423c';
+                ctx.fillRect(sx, sy, w, BOSS.laserThickness);
+                ctx.fillStyle = '#e05cc8';
+                ctx.fillRect(sx, sy + 1, w, 1);
+                ctx.fillStyle = PAL.white;
+                ctx.fillRect(sx, sy + 2, w, 1);
+                // destello en el ojo
+                ctx.fillStyle = PAL.yellow;
+                ctx.fillRect(eyeX - 3, eyeY - 3, 6, 6);
+                ctx.fillStyle = PAL.white;
+                ctx.fillRect(eyeX - 1, eyeY - 1, 2, 2);
+            }
         }
 
         /** Corta un texto en renglones que entren en maxWidth píxeles. */
