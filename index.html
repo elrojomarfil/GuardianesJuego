@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title>Mendoza Invadida - GitHub Pages</title>
     <style>
         body {
@@ -13,8 +14,12 @@
             align-items: center;
             justify-content: center;
             height: 100vh;
+            height: 100dvh;
             margin: 0;
             overflow: hidden;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
         }
         h1 {
             font-size: 1.2rem;
@@ -32,8 +37,68 @@
             box-shadow: 0 0 20px rgba(140, 240, 122, 0.2);
             image-rendering: pixelated;
             image-rendering: crisp-edges;
-            width: 960px;
-            height: 528px;
+            /* escala entera de 320x176, achicándose para entrar en pantallas chicas */
+            width: min(960px, calc(100vw - 8px));
+            aspect-ratio: var(--view-aspect, 320 / 176);
+            height: auto;
+            box-sizing: border-box;
+        }
+        /* --- Controles táctiles: solo aparecen en pantallas táctiles --- */
+        #touchControls {
+            display: none;
+            width: min(960px, 100vw);
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            box-sizing: border-box;
+        }
+        .touch #touchControls { display: flex; }
+        .touch .keyboard-help { display: none; }
+        .pad { display: flex; gap: 12px; }
+        .btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 3px solid #4a2a74;
+            background: rgba(74, 42, 116, 0.55);
+            color: #f4f1ea;
+            font-family: inherit;
+            font-size: 1.4rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn.small { font-size: 0.8rem; }
+        #rotateHint { display: none; font-size: 0.8rem; color: #b8b4c4; margin-top: 4px; }
+        .touch #rotateHint { display: block; }
+        .btn.pressed { background: rgba(140, 240, 122, 0.45); border-color: #8cf07a; }
+        @media (max-width: 600px) {
+            h1 { font-size: 0.9rem; letter-spacing: 1px; text-align: center; padding: 0 8px; }
+        }
+        @media (max-height: 500px) and (orientation: landscape) {
+            /* celu acostado: botones a los costados del juego, encima del canvas */
+            h1, p { display: none; }
+            #touchControls {
+                position: fixed;
+                bottom: 8px;
+                left: 0;
+                width: 100vw;
+                pointer-events: none;
+            }
+            .btn { pointer-events: auto; opacity: 0.75; }
+            /* el canvas ocupa toda la pantalla; el ancho interno se ajusta a la proporción del celu */
+            canvas {
+                position: fixed;
+                inset: 0;
+                width: 100vw;
+                height: 100dvh;
+                border: none;
+                box-shadow: none;
+            }
+            #rotateHint { display: none !important; }
         }
         #loading {
             position: absolute;
@@ -46,10 +111,23 @@
 <body>
 
     <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
-    <p>[←] [→] Moverse | [↑] o [Z] Saltar | [Espacio] Disparar Chorro de Soda | [Enter] Reiniciar | ¡Llega al final y derrota al Ente!</p>
+    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [Espacio] Disparar Chorro de Soda | [Enter] Reiniciar | ¡Llega al final y derrota al Ente!</p>
     
     <div id="loading">Cargando recursos del juego...</div>
     <canvas id="gameCanvas" width="320" height="176"></canvas>
+
+    <div id="rotateHint">Girá el celu para jugar en pantalla completa</div>
+
+    <div id="touchControls">
+        <div class="pad">
+            <button class="btn" data-key="ArrowLeft" aria-label="Izquierda">◀</button>
+            <button class="btn" data-key="ArrowRight" aria-label="Derecha">▶</button>
+        </div>
+        <div class="pad">
+            <button class="btn small" data-key="Space" aria-label="Disparar soda">SODA</button>
+            <button class="btn" data-key="ArrowUp" aria-label="Saltar">▲</button>
+        </div>
+    </div>
 
     <script>
         const canvas = document.getElementById("gameCanvas");
@@ -94,6 +172,30 @@
         const bgVine = new Image(); bgVine.src = "mendoza_pixel_pack/backgrounds/fondo_4_vinedo.png";
 
         const MAP_LENGTH = 1500;
+        const VIEW_H = 176;            // alto interno fijo en píxeles del juego
+        const BG_W = 320;              // ancho de cada capa de fondo
+        let VIEW_W = 320;              // ancho interno: cambia según la proporción de la pantalla
+
+        // Celu acostado: el juego toma la proporción exacta de la pantalla (ve más mundo a los costados).
+        // En compu o celu parado se mantiene el 320x176 original.
+        function fitView() {
+            const landscapePhone = window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+            let w = 320;
+            if (landscapePhone) {
+                w = Math.round(VIEW_H * window.innerWidth / window.innerHeight);
+                w = Math.max(240, Math.min(480, w));
+            }
+            if (w !== canvas.width) {
+                VIEW_W = w;
+                canvas.width = w;
+                canvas.height = VIEW_H;
+                ctx.imageSmoothingEnabled = false; // cambiar el tamaño resetea el contexto
+                document.documentElement.style.setProperty('--view-aspect', `${w} / ${VIEW_H}`);
+            }
+        }
+        fitView();
+        window.addEventListener('resize', fitView);
+        window.addEventListener('orientationchange', () => setTimeout(fitView, 100));
         const GROUND_Y = 144;          // borde superior del tile de pasto
         const GRAVITY = 0.18;
         const JUMP_SPEED = -3.6;
@@ -142,6 +244,36 @@
             if ((e.code === 'Enter' || e.code === 'KeyR') && gameState !== 'playing') resetGame();
         });
         window.addEventListener('keyup', e => keys[e.code] = false);
+
+        // --- Controles táctiles ---
+        // Los botones imitan las teclas: mientras se mantienen apretados, la tecla está abajo.
+        const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+        if (isTouch) document.body.classList.add('touch');
+
+        document.querySelectorAll('#touchControls .btn').forEach(btn => {
+            const code = btn.dataset.key;
+            const press = e => {
+                e.preventDefault();
+                btn.setPointerCapture?.(e.pointerId);
+                btn.classList.add('pressed');
+                if (gameState !== 'playing') { resetGame(); return; }
+                keys[code] = true;
+                if (code === 'Space') shootSoda();
+            };
+            const release = e => {
+                e.preventDefault();
+                btn.classList.remove('pressed');
+                keys[code] = false;
+            };
+            btn.addEventListener('pointerdown', press);
+            btn.addEventListener('pointerup', release);
+            btn.addEventListener('pointercancel', release);
+            btn.addEventListener('lostpointercapture', release);
+            btn.addEventListener('contextmenu', e => e.preventDefault());
+        });
+
+        // Tocar la pantalla del juego al terminar la partida también reinicia
+        canvas.addEventListener('pointerdown', () => { if (gameState !== 'playing') resetGame(); });
 
         function overlaps(a, b) {
             return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -218,7 +350,7 @@
 
             cameraX = player.x - 100;
             if (cameraX < 0) cameraX = 0;
-            if (cameraX > MAP_LENGTH - 320) cameraX = MAP_LENGTH - 320;
+            if (cameraX > MAP_LENGTH - VIEW_W) cameraX = MAP_LENGTH - VIEW_W;
 
             bullets.forEach(b => b.x += b.vx);
 
@@ -232,7 +364,7 @@
             // --- Enemigos: caminan, reciben disparos y lastiman al tocar ---
             enemies.forEach(en => {
                 if (!en.alive) return;
-                if (!en.active && en.x < cameraX + 320 + ACTIVATION_MARGIN) en.active = true;
+                if (!en.active && en.x < cameraX + VIEW_W + ACTIVATION_MARGIN) en.active = true;
                 if (en.active) en.x += en.vx;
                 // si se van muy lejos por la izquierda, desaparecen
                 if (en.x < cameraX - 80) { en.alive = false; return; }
@@ -274,7 +406,7 @@
                 }
             }
 
-            bullets = bullets.filter(b => !b.dead && b.x < cameraX + 320 && b.x > cameraX - 8);
+            bullets = bullets.filter(b => !b.dead && b.x < cameraX + VIEW_W && b.x > cameraX - 8);
 
             explosions.forEach(ex => {
                 ex.timer++;
@@ -286,16 +418,15 @@
         function render() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            ctx.drawImage(bgSky, 0, 0);
-            ctx.drawImage(bgAndes, -(cameraX * 0.2) % 320, 0);
-            ctx.drawImage(bgAndes, -((cameraX * 0.2) % 320) + 320, 0);
-            ctx.drawImage(bgHills, -(cameraX * 0.5) % 320, 0);
-            ctx.drawImage(bgHills, -((cameraX * 0.5) % 320) + 320, 0);
-            ctx.drawImage(bgVine, -cameraX % 320, 0);
-            ctx.drawImage(bgVine, (-cameraX % 320) + 320, 0);
+            // El cielo no se repite: si la vista es más ancha, se agranda parejo y se recorta abajo
+            const skyScale = Math.max(1, VIEW_W / BG_W);
+            ctx.drawImage(bgSky, 0, 0, BG_W, VIEW_H / skyScale, 0, 0, VIEW_W, VIEW_H);
+            drawLayer(bgAndes, cameraX * 0.2);
+            drawLayer(bgHills, cameraX * 0.5);
+            drawLayer(bgVine, cameraX);
 
             let startTile = Math.floor(cameraX / 16) * 16;
-            let endTile = startTile + 340;
+            let endTile = startTile + VIEW_W + 20;
             for (let tx = startTile; tx < endTile; tx += 16) {
                 let screenX = tx - cameraX;
                 const p = atlas['tile_suelo_pasto'];
@@ -305,7 +436,7 @@
             }
 
             items.forEach(item => {
-                if (!item.collected && item.x > cameraX - 20 && item.x < cameraX + 340) {
+                if (!item.collected && item.x > cameraX - 20 && item.x < cameraX + VIEW_W + 20) {
                     drawSprite(item.type, item.x - cameraX, item.y);
                 }
             });
@@ -328,7 +459,7 @@
             enemies.forEach(en => {
                 if (!en.alive) return;
                 let screenX = en.x - cameraX;
-                if (screenX > -30 && screenX < 350) {
+                if (screenX > -30 && screenX < VIEW_W + 30) {
                     let eFrame = Math.floor(gameFrame / 10) % 2 === 0 ? 1 : 2;
                     if (en.type === 'bicho') {
                         drawSprite(`bicho_baboso_${eFrame}`, screenX, en.y);
@@ -341,7 +472,7 @@
 
             if (boss.alive) {
                 let bossScreenX = boss.x - cameraX;
-                if (bossScreenX > -40 && bossScreenX < 350) {
+                if (bossScreenX > -40 && bossScreenX < VIEW_W + 30) {
                     let bFrame = boss.hitFlash > 0 ? 'el_ente_hit'
                         : (Math.floor(gameFrame / 15) % 2 === 0 ? 'el_ente_1' : 'el_ente_2');
                     drawSprite(bFrame, bossScreenX, boss.y);
@@ -364,31 +495,41 @@
 
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
-            ctx.fillText(`PUNTOS: ${player.score}`, 250, 14);
+            ctx.textAlign = 'right';
+            ctx.fillText(`PUNTOS: ${player.score}`, VIEW_W - 8, 14);
+            ctx.textAlign = 'center';
+            const cx = VIEW_W / 2;
 
             if (gameState === 'win') {
                 ctx.fillStyle = 'rgba(26, 20, 35, 0.85)';
-                ctx.fillRect(0, 0, 320, 176);
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 ctx.fillStyle = '#8cf07a';
                 ctx.font = '12px "Courier New"';
-                ctx.fillText("¡MENDOZA ESTÁ SALVADA!", 60, 80);
+                ctx.fillText("¡MENDOZA ESTÁ SALVADA!", cx, 80);
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
-                ctx.fillText(`Puntaje Final: ${player.score}`, 110, 100);
-                ctx.fillText("[Enter] para jugar de nuevo", 98, 116);
+                ctx.fillText(`Puntaje Final: ${player.score}`, cx, 100);
+                ctx.fillText(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 116);
             }
 
             if (gameState === 'lose') {
                 ctx.fillStyle = 'rgba(26, 20, 35, 0.85)';
-                ctx.fillRect(0, 0, 320, 176);
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 ctx.fillStyle = '#c8423c';
                 ctx.font = '12px "Courier New"';
-                ctx.fillText("LA INVASIÓN AVANZA...", 74, 80);
+                ctx.fillText("LA INVASIÓN AVANZA...", cx, 80);
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
-                ctx.fillText(`Puntaje: ${player.score}`, 130, 100);
-                ctx.fillText("[Enter] para reintentar", 106, 116);
+                ctx.fillText(`Puntaje: ${player.score}`, cx, 100);
+                ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 116);
             }
+            ctx.textAlign = 'left';
+        }
+
+        /** Dibuja una capa de fondo repetida en horizontal, desplazada según la cámara. */
+        function drawLayer(img, offset) {
+            const start = -(offset % BG_W);
+            for (let x = start; x < VIEW_W; x += BG_W) ctx.drawImage(img, x, 0);
         }
 
         function gameLoop() {
