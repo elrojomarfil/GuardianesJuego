@@ -11,7 +11,7 @@
        background:rgba(10,18,20,.35);color:rgba(220,240,255,.85);font:bold 22px monospace;display:none;align-items:center;justify-content:center}
   .btn small{font-size:11px;letter-spacing:.5px}
   #bl{left:14px;bottom:14px} #br{left:84px;bottom:14px} #bd{left:49px;bottom:82px;width:52px;height:44px}
-  #bp{right:84px;bottom:14px} #bs{right:14px;bottom:14px}
+  #bp{right:84px;bottom:14px} #bs{right:14px;bottom:14px} #bj{right:84px;bottom:82px}
   body.touch .btn{display:flex}
   #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#bde;font:16px monospace;pointer-events:none}
 </style>
@@ -19,7 +19,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div class="btn" id="bl">◀</div><div class="btn" id="br">▶</div><div class="btn" id="bd">▼</div>
-<div class="btn" id="bp"><small>GOLPE</small></div><div class="btn" id="bs"><small>TIRO</small></div>
+<div class="btn" id="bj">▲</div><div class="btn" id="bp"><small>GOLPE</small></div><div class="btn" id="bs"><small>TIRO</small></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -34,7 +34,12 @@ const ACQ_TOP = 192, ACQ_BOT = 201; // acequia delante del camino
 
 // ---------- datos de juego (se ajustan acá) ----------
 const CFG = {
-  player: { speed: 46, hp: 6, punchRange: 22, punchDmg: 1, punchCd: .32, hurtTime: .5 },
+  player: { speed: 44, run: 92, runAfter: .35, jump: 185, gravity: 540, hp: 6, hurtTime: .5 },
+  combo: [ // golpe, golpe, patada: se encadenan tocando GOLPE durante el anterior
+    { anim: 'tomero_jab', dur: .25, hitAt: .12, range: 24, dmg: 1, push: 3 },
+    { anim: 'tomero_cruzado', dur: .25, hitAt: .13, range: 26, dmg: 1, push: 4 },
+    { anim: 'tomero_patada', dur: .36, hitAt: .17, range: 30, dmg: 2, push: 22 },
+  ],
   shotgun: { ammo: 15, cd: .75, range: 150, pellets: 5, spread: 10, dmgNear: 3, dmgFar: 1 },
   poseido: { hp: 3, speed: 15, sight: 170, reach: 20, dmg: 1, atkCd: 1.4 },
 };
@@ -209,28 +214,41 @@ function poplar(c, x, base, h, col, lit) { // álamo: copa alta y finita
   c.fillStyle = rgb(...col.map(v => v * .7)); c.fillRect(x, base - 3, 1, 3);
 }
 function buildFar() {
-  // cordillera de los Andes con nieve a la luz de la luna (picos con laderas en luz y en sombra)
+  // cordillera de los Andes: silueta irregular (picos grandes + ruido fractal) y caras de roca
+  // con luz de luna desde la izquierda; nieve arriba y en las canaletas.
   farLayer(.05, 0, (c, e, w) => {
-    const peaks = []; for (let x = -40; x < w + 80; x += ri(34, 70)) peaks.push({ x, h: ri(60, 108), s: .9 + rnd() * .7 });
-    const big = peaks[Math.floor(peaks.length * .45)]; big.h = 122; big.s = .8; // el Tupungato
-    const near = x => { let best = null, by = 1e9; for (const p of peaks) { const y = 150 - p.h + Math.abs(x - p.x) * p.s; if (y < by) { by = y; best = p; } } return [by, best]; };
-    const hsh = (a) => { const t = Math.sin(a * 91.7) * 4371.3; return t - Math.floor(t); };
+    const hs = (a, b) => { const t = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return t - Math.floor(t); };
+    const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = hs(ix, iy), b = hs(ix + 1, iy), c2 = hs(ix, iy + 1), d = hs(ix + 1, iy + 1); return a + (b - a) * ux + (c2 - a) * uy + (a - b - c2 + d) * ux * uy; };
+    const fbm = (x, y) => vn(x, y) * .55 + vn(x * 2.1, y * 2.1) * .3 + vn(x * 4.3, y * 4.3) * .15;
+    const peaks = []; for (let x = -60; x < w + 80; x += ri(40, 90)) peaks.push({ x, h: ri(52, 96), sl: .55 + rnd() * .5, sr: .55 + rnd() * .5 });
+    const big = peaks[Math.floor(peaks.length * .4)]; big.h = 118; big.sl = .6; big.sr = .75; // el Tupungato
+    const ridge = new Float32Array(w);
     for (let x = 0; x < w; x++) {
-      const [ry, p] = near(x); const y0 = Math.round(ry + (hsh(x) - .5) * 2);
-      const lit = x > p.x; // la luna está a la derecha
+      let y = 1e9;
+      for (const p of peaks) { const dx = x - p.x; const v = 150 - p.h + Math.pow(Math.abs(dx), 1.08) * (dx < 0 ? p.sl : p.sr); if (v < y) y = v; }
+      y += (fbm(x * .035, 3.1) - .5) * 22 + (fbm(x * .14, 7.7) - .5) * 7 + Math.abs(vn(x * .4, 1.3) - .5) * 3;
+      ridge[x] = y;
+    }
+    for (let x = 0; x < w; x++) {
+      const y0 = Math.round(ridge[x]);
+      const sideLit = (ridge[Math.max(0, x - 3)] - ridge[Math.min(w - 1, x + 3)]) < 0; // la luna está a la izquierda: brillan las caras que bajan a la derecha... y viceversa
       for (let y = Math.max(0, y0); y < 150; y++) {
-        const depth = y - y0, alt = 150 - y;
-        const snowLine = 64 + Math.sin(x * .05) * 6 + Math.sin(x * .17) * 3;
-        // canaletas: líneas que bajan siguiendo la pendiente
-        const gv = x * (lit ? 1 : -1) + y * 1.4, gully = ((gv % 13) + 13) % 13 < 1.5 && hsh(Math.floor(gv / 13) + (lit ? 0 : 50)) > .45 && depth > 3;
-        let colr;
-        if (alt > 150 - snowLine && depth < 40) colr = lit ? (gully ? [150, 170, 200] : [205, 220, 240]) : (gully ? [70, 84, 116] : [104, 122, 156]);
-        else colr = lit ? (gully ? [44, 54, 76] : [58, 70, 96]) : (gully ? [28, 34, 52] : [38, 46, 68]);
-        if (depth === 0) colr = lit ? [236, 244, 255] : [130, 146, 178];
-        const fogT = Math.max(0, (y - 95) / 55); colr = mixc(colr, [44, 60, 84], Math.min(1, fogT));
+        const depth = y - y0;
+        const F = (xx) => fbm(xx * .05 + y * .012, y * .085);
+        const dF = F(x + 1) - F(x - 1);
+        let light = (sideLit ? .62 : .28) - dF * 7 + (fbm(x * .02, y * .02) - .5) * .3;
+        const lvl = light > .62 ? 2 : light > .34 ? 1 : 0;
+        const crease = fbm(x * .09 + 5, y * .05) > .6;
+        const snowLine = 60 + (fbm(x * .03, 9) - .5) * 26;
+        const snow = (y < snowLine && depth < 46) || (crease && y < snowLine + 22 && depth < 60) || (depth < 3 && y < snowLine + 12);
+        const SN = [[96, 114, 150], [158, 176, 206], [214, 226, 244]], RK = [[30, 36, 54], [46, 54, 76], [66, 76, 102]];
+        let colr = (snow ? SN : RK)[lvl];
+        if (depth === 0 && lvl > 0) colr = snow ? [236, 244, 255] : [92, 104, 132];
+        const fogT = Math.max(0, (y - 92) / 58); colr = mixc(colr, [42, 58, 84], Math.min(1, fogT));
         c.fillStyle = rgb(...colr); c.fillRect(x, y, 1, 1);
       }
-      if (lit && y0 < 90) { e.fillStyle = rgb(130, 150, 190, .18); e.fillRect(x, y0, 1, 10); }
+      if (y0 < 95) { e.fillStyle = rgb(120, 140, 180, .14); e.fillRect(x, y0, 1, 8); }
     }
   });
   // precordillera
@@ -381,9 +399,11 @@ function buildFG() {
 const sheet = new Image(); sheet.src = 'arte/personajes.png';
 let FR = {};
 const ANIM = {
-  tomero_quieto: { n: 4, fps: 4 }, tomero_camina: { n: 8, fps: 12 }, tomero_pina: { n: 4, fps: 14 }, tomero_escopeta: { n: 4, fps: 10 },
-  tomero_golpeado: { n: 2, fps: 8 }, tomero_agachado: { n: 1, fps: 1 },
-  poseido_camina: { n: 6, fps: 7 }, poseido_ataca: { n: 4, fps: 8 }, poseido_golpeado: { n: 1, fps: 1 },
+  tomero_corre: { n: 10, fps: 16 }, tomero_salta: { n: 6, fps: 10 }, tomero_jab: { n: 4, fps: 16 }, tomero_cruzado: { n: 4, fps: 16 },
+  tomero_patada: { n: 5, fps: 14 }, tomero_cae: { n: 5, fps: 8 }, poseido_quieto: { n: 4, fps: 4 }, poseido_cae: { n: 5, fps: 9 },
+  tomero_quieto: { n: 6, fps: 5 }, tomero_camina: { n: 8, fps: 12 }, tomero_pina: { n: 4, fps: 14 }, tomero_escopeta: { n: 6, fps: 12 },
+  tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 },
+  poseido_camina: { n: 8, fps: 8 }, poseido_ataca: { n: 5, fps: 10 }, poseido_golpeado: { n: 2, fps: 8 },
   ente_quieto: { n: 6, fps: 6 }, ente_ataca: { n: 3, fps: 6 },
 };
 const [sprC, spr] = mk(70, 70), [rimC, rim] = mk(70, 70);
@@ -416,7 +436,7 @@ const blackOf = cv => { const [c, x] = mk(cv.width, cv.height); x.drawImage(cv, 
 const frameKey = (name, t, loop = true) => { const a = ANIM[name]; let i = Math.floor(t * a.fps); i = loop ? i % a.n : Math.min(a.n - 1, i); return `${name}_${i}`; };
 
 // ---------- estado ----------
-const P = { x: 80, face: 1, hp: CFG.player.hp, ammo: CFG.shotgun.ammo, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false };
+const P = { x: 80, y: 0, vy: 0, face: 1, hp: CFG.player.hp, ammo: CFG.shotgun.ammo, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false, hold: 0, combo: -1, queued: false };
 const ZS = [];
 for (const x of [520, 700, 900, 1080, 1250, 1400, 1560, 1640, 1820]) ZS.push({ x, hp: CFG.poseido.hp, st: 'camina', t: rnd() * 3, face: -1, cd: 0, hit: 0, alive: true, home: x });
 const ENTE = { x: 2060, t: 0 };
@@ -458,6 +478,7 @@ vec3 S(vec2 p){return texture2D(uS,p/uRes).rgb;}
 vec3 X(vec2 p){return texture2D(uXS,p/uRes).rgb;}
 void main(){
   vec2 p=vec2(v.x,1.-v.y)*uRes, pp=floor(p)+.5;
+  { vec2 dv=(p-uPortal)*vec2(1.,3.5); float L=length(dv); if(L<70.&&L>1.){ pp=floor(p-normalize(dv)*vec2(1.,.28)*(26./(L+6.))*smoothstep(70.,20.,L))+.5; } }
   float ca=(v.x-.5)*1.1;
   vec3 c=vec3(C(pp+vec2(ca,0.)).r,C(pp).g,C(pp-vec2(ca,0.)).b);
   float wx=pp.x+uCam, d=pp.y-uRefl;
@@ -483,6 +504,9 @@ void main(){
   vec3 gr=vec3(0.);vec2 q=p,dir=(uMoon-p)/28.;float dec=1.;
   for(int k=0;k<28;k++){q+=dir;gr+=X(q)*dec;dec*=.94;}
   c+=gr*.045;
+  vec3 gp=vec3(0.);q=p;dir=(uPortal-p)/26.;dec=1.;
+  for(int k=0;k<26;k++){q+=dir;gp+=X(q)*dec;dec*=.93;}
+  c+=gp*vec3(.3,1.,.6)*.05;
   // niebla volumétrica: bancos bajos que se mueven y se iluminan
   float band=smoothstep(95.,uRefl-4.,p.y)*(1.-smoothstep(uRefl+6.,uRes.y,p.y)*.7);
   float fn=n(vec2(wx*.018+uT*.10,p.y*.04))*.55+n(vec2(wx*.05-uT*.16,p.y*.1+uT*.05))*.45;
@@ -531,6 +555,7 @@ function sfx(kind) {
   const noise = (dur, f, q, vol, type = 'lowpass') => { const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur); };
   const tone = (f0, f1, dur, vol, type = 'sine') => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur); };
   if (kind === 'whoosh') noise(.12, 1800, .7, .15, 'bandpass');
+  if (kind === 'step') noise(.08, 300, 1, .25);
   if (kind === 'hit') { noise(.12, 600, 1, .5); tone(140, 50, .12, .4); }
   if (kind === 'shot') { noise(.5, 1400, .5, 1); noise(.9, 200, .7, .8); tone(90, 30, .3, .6); }
   if (kind === 'pump') { tone(900, 500, .05, .12, 'square'); setTimeout(() => sfx('click'), 160); }
@@ -558,45 +583,65 @@ function hurtPlayer(dmg, from) {
   if (P.inv > 0 || P.dead) return;
   P.hp -= dmg; P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
   P.x += Math.sign(P.x - from) * 10;
-  if (P.hp <= 0) { P.dead = true; msg = { t: 0, text: 'TE ALCANZARON · tocá para volver' }; }
+  if (P.hp <= 0) { P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; msg = { t: 0, text: 'TE ALCANZARON · tocá para volver' }; }
 }
-function attackHits(range, dmg, kind) {
+function attackHits(range, dmg, kind, push = 7) {
   let any = false;
   for (const z of ZS) {
     if (!z.alive) continue; const dx = (z.x - P.x) * P.face;
     if (dx > -4 && dx < range) {
       let dm = dmg;
       if (kind === 'shot') dm = dx < 50 ? CFG.shotgun.dmgNear : CFG.shotgun.dmgFar;
-      z.hp -= dm; z.hit = .25; z.x += P.face * (kind === 'shot' ? 16 : 7); z.st = 'golpeado'; z.t = 0; any = true;
+      if (z.st === 'cae') continue;
+      z.hp -= dm; z.hit = .25; z.x += P.face * (kind === 'shot' ? 16 : push); z.st = 'golpeado'; z.t = 0; any = true;
       for (let i = 0; i < 8; i++) parts.push({ x: z.x + 16, y: FEET - 30 + Math.random() * 10, vx: P.face * (20 + Math.random() * 40), vy: -Math.random() * 30, life: .4, c: [60, 120, 50], glow: false });
-      if (z.hp <= 0) { z.alive = false; disintegrate(frameKey('poseido_golpeado', 0), z.x, FEET - 50, z.face < 0); sfx('die'); }
+      if (z.hp <= 0) { z.st = 'cae'; z.t = 0; z.face = -P.face; }
       if (kind === 'punch') break;
     }
   }
   return any;
 }
+let hitStop = 0;
+function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x += P.face * 4; P.combo = i; P.st = 'ataque'; P.t = 0; P.queued = false; P.pendingHit = a.hitAt; P.cd = .05; sfx('whoosh'); }
 function step(dt) {
   time += dt;
-  if (!started) return;
+  if (!started) { portalStep(dt); return; }
+  if (hitStop > 0) { hitStop -= dt; return; }
   const cp = CFG.player;
   P.t += dt; P.cd -= dt; P.inv = Math.max(0, P.inv - dt);
   if (msg) msg.t += dt;
-  if (P.dead) { if (pressed.any) restart(); pressed.any = false; updateParts(dt); return; }
+  if (P.dead) { if (pressed.any && P.t > 1.2) restart(); pressed.any = false; updateParts(dt); return; }
   const dir = (keys.ArrowRight || keys.KeyD || keys.r ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || keys.l ? 1 : 0);
   P.crouch = !!(keys.ArrowDown || keys.KeyS || keys.d);
-  const busy = (P.st === 'pina' && P.t < .3) || (P.st === 'escopeta' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime);
+  const air = P.y > 0 || P.vy < 0;
+  const atk = P.combo >= 0 ? CFG.combo[P.combo] : null;
+  // durante un ataque: tocar GOLPE deja encolado el siguiente del combo
+  if (atk && pressed.punch) P.queued = true;
+  let busy = (atk && P.t < atk.dur) || (P.st === 'escopeta' && P.t < .5) || (P.st === 'golpeado' && P.t < cp.hurtTime);
+  if (atk && P.t >= atk.dur) {
+    if (P.queued && P.combo < CFG.combo.length - 1 && !air) { startAttack(P.combo + 1); busy = true; }
+    else { P.combo = -1; P.st = air ? 'salta' : 'quieto'; }
+  }
   if (!busy) {
-    if (pressed.punch && P.cd <= 0) { P.st = 'pina'; P.t = 0; P.cd = cp.punchCd; sfx('whoosh'); P.pendingHit = .12; }
-    else if (pressed.shoot && P.cd <= 0) {
-      if (P.ammo > 0) { P.ammo--; P.st = 'escopeta'; P.t = 0; P.cd = CFG.shotgun.cd; muzzle = 1; shake = .25; sfx('shot'); setTimeout(() => sfx('pump'), 380); P.pendingShot = .08; }
+    if (pressed.punch && P.cd <= 0) startAttack(air ? 2 : 0);
+    else if (pressed.shoot && P.cd <= 0 && !air) {
+      if (P.ammo > 0) { P.ammo--; P.st = 'escopeta'; P.t = 0; P.cd = CFG.shotgun.cd; muzzle = 1; shake = .25; sfx('shot'); setTimeout(() => sfx('pump'), 300); P.pendingShot = .08; }
       else { sfx('empty'); P.cd = .3; msg = { t: 0, text: 'SIN CARTUCHOS' }; }
     }
+    else if (pressed.jump && !air) { P.vy = -cp.jump; P.st = 'salta'; P.t = 0; sfx('whoosh'); }
+    else if (air) { P.st = 'salta'; }
     else if (P.crouch) P.st = 'agachado';
-    else if (dir) { P.st = 'camina'; P.face = dir; P.x += dir * cp.speed * dt; }
-    else P.st = 'quieto';
+    else if (dir) { P.hold += dt; const run = P.hold > cp.runAfter; if (P.st !== (run ? 'corre' : 'camina')) { P.st = run ? 'corre' : 'camina'; } P.face = dir; }
+    else { P.st = 'quieto'; P.hold = 0; }
   }
-  if (P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(cp.punchRange, cp.punchDmg, 'punch')) { sfx('hit'); shake = .12; } P.pendingHit = undefined; } }
-  if (P.pendingShot !== undefined) { P.pendingShot -= dt; if (P.pendingShot <= 0) { attackHits(CFG.shotgun.range, 0, 'shot'); for (let i = 0; i < 14; i++) parts.push({ x: P.x + 19 + P.face * 18, y: FEET - 33, vx: P.face * (80 + Math.random() * 120), vy: (Math.random() - .5) * 40, life: .25, c: [255, 210, 140], glow: true }); P.pendingShot = undefined; } }
+  if (!dir) P.hold = 0;
+  // movimiento horizontal (también en el aire)
+  if (dir && (P.st === 'camina' || P.st === 'corre' || P.st === 'salta' || (atk && air))) { P.face = dir; P.x += dir * (P.st === 'camina' ? cp.speed : cp.run * (air ? .85 : 1)) * dt; }
+  // gravedad
+  if (air) { P.vy += cp.gravity * dt; P.y -= P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; if (!atk) { P.st = 'aterriza'; P.t = 0; } sfx('step'); } }
+  if (P.st === 'aterriza' && P.t > .1) P.st = 'quieto';
+  if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
+  if (P.pendingShot !== undefined) { P.pendingShot -= dt; if (P.pendingShot <= 0) { attackHits(CFG.shotgun.range, 0, 'shot'); for (let i = 0; i < 14; i++) parts.push({ x: P.x + 22 + P.face * 20, y: FEET - 33, vx: P.face * (80 + Math.random() * 120), vy: (Math.random() - .5) * 40, life: .25, c: [255, 210, 140], glow: true }); P.pendingShot = undefined; } }
   P.x = Math.max(10, Math.min(WORLD - 60, P.x));
   muzzle = Math.max(0, muzzle - dt * 7); shake = Math.max(0, shake - dt);
   // poseídos
@@ -604,28 +649,29 @@ function step(dt) {
   for (const z of ZS) {
     if (!z.alive) continue; z.t += dt; z.cd -= dt; z.hit = Math.max(0, z.hit - dt);
     const dx = P.x - z.x, ad = Math.abs(dx);
+    if (z.st === 'cae') { if (z.t > .65) { z.alive = false; disintegrate('poseido_cae_4', z.x, FEET - 50, z.face < 0); sfx('die'); } continue; }
     if (z.st === 'golpeado') { if (z.t > .3) { z.st = 'camina'; z.t = 0; } continue; }
-    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < cz.reach + 6) { z.dealt = true; hurtPlayer(cz.dmg, z.x); } if (z.t > .55) { z.st = 'camina'; z.t = 0; } continue; }
+    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < cz.reach + 6 && P.y < 14) { z.dealt = true; hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
     if (ad < cz.sight) {
       z.face = Math.sign(dx) || 1;
       if (!z.seen) { z.seen = true; sfx('growl'); }
-      if (ad > cz.reach) z.x += z.face * cz.speed * dt * (Math.sin(z.t * 5) > -.2 ? 1.3 : .2);
+      if (P.dead) { z.st = 'quieto'; } else if (ad > cz.reach) z.x += z.face * cz.speed * dt * (Math.sin(z.t * 5) > -.2 ? 1.3 : .2);
       else if (z.cd <= 0) { z.st = 'ataca'; z.t = 0; z.cd = cz.atkCd; z.dealt = false; }
-    } else z.x += (z.home - z.x) * dt * .1;
+    } else { z.x += (z.home - z.x) * dt * .1; if (Math.abs(z.home - z.x) < 4) z.st = 'quieto'; else z.st = 'camina'; }
   }
-  ENTE.t += dt;
+  ENTE.t += dt; portalStep(dt);
   if (!msg && P.x > ENTE.x - 260 && !ENTE.seen) { ENTE.seen = true; msg = { t: 0, text: 'EL ENTE · continúa en la etapa 2' }; sfx('growl'); }
   // cámara
-  camX += ((P.x + 19 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min(WORLD - W, camX));
+  camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min(WORLD - W, camX));
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
-  pressed.punch = pressed.shoot = pressed.any = false;
+  pressed.punch = pressed.shoot = pressed.any = pressed.jump = false;
 }
 function updateParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.vy += 60 * dt * (q.glow ? -.3 : 1); q.vx *= .97; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.y > FEET + 2 && !q.glow) { q.y = FEET + 2; q.vy *= -.3; } if (q.life <= 0) parts.splice(i, 1); }
 }
-function restart() { P.x = 80; P.hp = CFG.player.hp; P.ammo = CFG.shotgun.ammo; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.poseido.hp, alive: true, st: 'camina', seen: false }); ENTE.seen = false; }
+function restart() { P.x = 80; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.ammo = CFG.shotgun.ammo; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.poseido.hp, alive: true, st: 'quieto', seen: false }); ENTE.seen = false; }
 
 // ---------- dibujo ----------
 function drawSky() {
@@ -634,18 +680,71 @@ function drawSky() {
   // estrellas
   for (let i = 0; i < 90; i++) { const x = (i * 137.5 - camX * .02) % W, y = (i * 53) % 90; const tw = .4 + .6 * Math.abs(Math.sin(time * (1 + i % 5) + i)); col.fillStyle = rgb(200, 215, 255, tw * .8); col.fillRect((x + W) % W | 0, y, 1, 1); }
   // luna
-  const mx = W * .78 - camX * .02, my = 30;
+  const mx = W * .32 - camX * .02, my = 22;
   col.fillStyle = '#e8eefc'; for (let r = 0; r < 9; r++) { const w = Math.round(Math.sqrt(81 - r * r)); col.fillRect(mx - w | 0, my - r, w * 2, 1); col.fillRect(mx - w | 0, my + r, w * 2, 1); }
   col.fillStyle = '#c3cde4'; col.fillRect(mx - 3 | 0, my - 2, 3, 2); col.fillRect(mx + 2 | 0, my + 3, 2, 2); col.fillRect(mx - 5 | 0, my + 4, 2, 1);
   emi.fillStyle = 'rgba(190,210,255,.9)'; emi.beginPath(); emi.arc(mx, my, 9, 0, 7); emi.fill();
   moonPos = [mx, my];
-  // portal sobre la cordillera, lejos
-  const px = W * .25 - camX * .04, py = 52;
-  for (let r = 18; r > 0; r--) { const k = .5 + .5 * Math.sin(time * 2 - r * .6); for (let i = 0; i < 40; i++) { if ((i + r) % 3 && r > 4) continue; const an = i / 40 * 6.283 + time * (.5 + (18 - r) * .04); const x = px + Math.cos(an) * r * 1.6, y = py + Math.sin(an) * r * .4; col.fillStyle = rgb(60 + 80 * k, 220, 140); col.fillRect(x | 0, y | 0, 1, 1); emi.fillStyle = rgb(40, 200, 110, .6); emi.fillRect(x | 0, y | 0, 1, 1); } }
+  drawPortal();
   // nubes finas cruzando la luna
   for (let i = 0; i < 8; i++) { const cx = ((i * 211 - camX * .03 + time * 1.5) % (W + 200)) - 100, cy = 20 + i * 7; col.fillStyle = rgb(30, 42, 64, .5); col.fillRect(cx | 0, cy, 90 + i * 9, 2); col.fillRect(cx + 20 | 0, cy - 1, 40, 1); }
 }
-let moonPos = [0, 0];
+let moonPos = [0, 0], portalPos = [0, 0];
+// ---------- el portal: remolino de partículas con física ----------
+const PORTAL = { disk: [], debris: [], sparks: [], clouds: [], arcs: [], pulse: 0 };
+for (let i = 0; i < 1500; i++) PORTAL.disk.push({ r: 4 + Math.random() * 46, a: Math.random() * 6.283, s: .6 + Math.random() * .8 });
+for (let i = 0; i < 220; i++) PORTAL.clouds.push({ r: 26 + Math.random() * 60, a: Math.random() * 6.283, w: 2 + (Math.random() * 4 | 0), y: (Math.random() - .5) * 6 });
+function portalStep(dt) {
+  const P0 = PORTAL; P0.pulse += dt;
+  for (const q of P0.disk) { // órbita que cae hacia el centro: más rápido cuanto más cerca
+    q.a += dt * q.s * 3.2 / Math.pow(q.r, .75); q.r -= dt * (2 + 26 / q.r) * q.s;
+    if (q.r < 3.2) { q.r = 38 + Math.random() * 14; q.a = Math.random() * 6.283; if (Math.random() < .08) sparkBurst(1); }
+  }
+  for (const q of P0.clouds) q.a += dt * .35 / Math.sqrt(q.r);
+  // escombros que suben de la cordillera y caen al portal
+  if (P0.debris.length < 70 && Math.random() < dt * 14) P0.debris.push({ x: (Math.random() - .5) * 320, y: 60 + Math.random() * 40, vx: 0, vy: 0, life: 9 });
+  for (let i = P0.debris.length - 1; i >= 0; i--) {
+    const q = P0.debris[i], d = Math.hypot(q.x, q.y) + 1, f = 2600 / (d * d + 120);
+    q.vx += (-q.x / d * f - q.y / d * f * .9) * dt * 60; q.vy += (-q.y / d * f + q.x / d * f * .9) * dt * 60 - 3 * dt;
+    q.vx *= .985; q.vy *= .985; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
+    if (d < 5 || q.life <= 0) { if (d < 5) P0.pulse = 0; P0.debris.splice(i, 1); }
+  }
+  // chispas que escupe el anillo: caen con gravedad
+  for (let i = P0.sparks.length - 1; i >= 0; i--) { const q = P0.sparks[i]; q.vy += 38 * dt; q.vx *= .99; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.life <= 0) P0.sparks.splice(i, 1); }
+  if (Math.random() < dt * .7) sparkBurst(14 + (Math.random() * 16 | 0));
+  // rayos que saltan del anillo
+  for (let i = P0.arcs.length - 1; i >= 0; i--) { P0.arcs[i].t -= dt; if (P0.arcs[i].t <= 0) P0.arcs.splice(i, 1); }
+  if (Math.random() < dt * 1.2) { const a = Math.random() * 6.283, pts = []; let r = 12; while (r < 40 + Math.random() * 20) { pts.push([Math.cos(a + (Math.random() - .5) * .3) * r * 1.6, Math.sin(a + (Math.random() - .5) * .3) * r * .45]); r += 2 + Math.random() * 2; } P0.arcs.push({ pts, t: .12 + Math.random() * .1 }); }
+}
+function sparkBurst(n) { const a0 = Math.random() * 6.283; for (let i = 0; i < n; i++) { const a = a0 + (Math.random() - .5) * 1.2, v = 20 + Math.random() * 45; PORTAL.sparks.push({ x: Math.cos(a) * 20, y: Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5 - 10, life: 1.5 + Math.random() * 2 }); } }
+function drawPortal() {
+  const cx = W * .74 - camX * .04, cy = 46, P0 = PORTAL; portalPos = [cx, cy];
+  const px = (x, y, c, a, e = 0, w = 1) => { col.fillStyle = rgb(...c, a); col.fillRect(x | 0, y | 0, w, 1); if (e) { emi.fillStyle = rgb(...c, e); emi.fillRect(x | 0, y | 0, w, 1); } };
+  // nubes que giran alrededor, iluminadas de verde por dentro
+  for (const q of P0.clouds) { const x = cx + Math.cos(q.a) * q.r * 1.7, y = cy + Math.sin(q.a) * q.r * .42 + q.y; const lit = Math.max(0, 1 - q.r / 80); px(x, y, [20 + 40 * lit, 40 + 120 * lit, 46 + 70 * lit], .55, 0, q.w); }
+  // haz que baja a la cordillera
+  const beamA = .25 + .15 * Math.sin(time * 7) * Math.sin(time * 2.3);
+  for (let y = cy + 3; y < 150; y++) { const wv = 1 + (Math.sin(y * .4 - time * 20) > .6 ? 1 : 0); px(cx - (wv >> 1), y, [140, 255, 190], beamA * (1 - (y - cy) / 120), beamA * .9, wv); }
+  const order = (back) => { for (const q of P0.disk) draw1(q, back); };
+  const draw1 = (q, back) => { { const sn = Math.sin(q.a); if ((sn < 0) !== back) return;
+    const x = cx + Math.cos(q.a) * q.r * 1.6, y = cy + sn * q.r * .42 + (q.r < 10 ? 0 : 0);
+    // tres brazos en espiral que giran: las partículas brillan cuando pasan por un brazo
+    const arm = .5 + .5 * Math.cos(3 * (q.a - 2.4 * Math.log(q.r) - time * 1.1));
+    if (q.r > 11 && arm < .45) return;
+    const t = 1 - Math.min(1, q.r / 48), k = arm * (.6 + t * .4), c = t > .82 ? [235, 255, 245] : k > .8 ? [150, 255, 190] : k > .6 ? [70, 220, 140] : [30, 120, 96];
+    px(x, y, c, .35 + k * .65, .15 + k * .85 * (.4 + t), 1); } };
+  order(true);
+  // horizonte de sucesos y anillo de luz que late
+  const pul = 1 + Math.max(0, 1 - P0.pulse * 4) * .6 + Math.sin(time * 3) * .08;
+  col.fillStyle = '#02100a'; col.beginPath(); col.ellipse(cx, cy, 9, 3.2, 0, 0, 7); col.fill();
+  for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283 + time * 1.5; const x = cx + Math.cos(a) * 9.5 * pul, y = cy + Math.sin(a) * 3.6 * pul; px(x, y, [200, 255, 220], 1, 1); }
+  order(false);
+  // escombros, chispas y rayos
+  for (const q of P0.debris) { const x = cx + q.x, y = cy + q.y * .55; px(x, y, [40, 60, 54], 1, 0); px(x, y - 1, [80, 220, 140], .5, .3); }
+  for (const q of P0.sparks) { const a = Math.min(1, q.life); px(cx + q.x, cy + q.y, [170, 255, 200], a, a * .9); }
+  for (const ar of P0.arcs) { col.fillStyle = emi.fillStyle = 'rgba(220,255,235,1)'; for (const [x, y] of ar.pts) { col.fillRect(cx + x | 0, cy + y | 0, 1, 1); emi.fillRect(cx + x | 0, cy + y | 0, 1, 1); } }
+  glowDot(emi, cx, cy, 36, [60, 255, 150], .28 * pul);
+}
 function drawLightsDynamic() {
   for (const L of LIGHTS) {
     const sx = L.x - camX; if (sx < -120 || sx > W + 120) continue;
@@ -662,26 +761,32 @@ function drawChars() {
   // poseídos
   for (const z of ZS) {
     if (!z.alive) continue; const sx = z.x - camX; if (sx < -50 || sx > W + 50) continue;
-    col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx + 8 | 0, FEET - 1, 18, 2);
-    const k = z.st === 'ataca' ? frameKey('poseido_ataca', z.t, false) : z.st === 'golpeado' ? 'poseido_golpeado_0' : frameKey('poseido_camina', z.t);
+    col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
+    const k = z.st === 'ataca' ? frameKey('poseido_ataca', z.t, false) : z.st === 'golpeado' ? frameKey('poseido_golpeado', z.t, false) : z.st === 'cae' ? frameKey('poseido_cae', z.t, false) : z.st === 'quieto' ? frameKey('poseido_quieto', z.t) : frameKey('poseido_camina', z.t);
     drawLit(col, k, sx, FEET - 50, z.face < 0, .35);
     if (z.hit > 0) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = z.hit * 2; drawLit(col, k, sx, FEET - 50, z.face < 0, 1); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over'; }
     // ojos que brillan en la oscuridad
-    const f = FR[k]; if (f) { const ex = sx + (z.face < 0 ? 38 - 24 : 24); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 13, 3, 2); }
+    const f = FR[k]; if (f && z.st !== 'cae') { const ex = sx + (z.face < 0 ? 46 - 29 : 29); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 13, 3, 2); }
   }
   // el Ente, esperando al final
   { const sx = ENTE.x - camX; if (sx > -80 && sx < W + 80) { col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 14 | 0, FEET - 1, 36, 2); drawLit(col, frameKey('ente_quieto', ENTE.t), sx, FEET - 63, true, .4); glowDot(emi, sx + 30, FEET - 63 + 13, 18, [80, 255, 150], .35 + .15 * Math.sin(time * 3)); } }
   // Tomero
-  const sx = P.x - camX; col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 8 | 0, FEET - 1, 18, 2);
+  const sx = P.x - camX; col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
   let k;
-  if (P.st === 'pina') k = frameKey('tomero_pina', P.t, false);
+  const atk = P.combo >= 0 ? CFG.combo[P.combo] : null;
+  if (atk) k = frameKey(atk.anim, P.t, false);
   else if (P.st === 'escopeta') k = frameKey('tomero_escopeta', P.t, false);
   else if (P.st === 'golpeado') k = frameKey('tomero_golpeado', P.t);
+  else if (P.st === 'cae') k = frameKey('tomero_cae', P.t, false);
+  else if (P.st === 'salta') k = P.t < .08 && P.vy < -120 ? 'tomero_salta_1' : P.vy < -60 ? 'tomero_salta_2' : P.vy < 60 ? 'tomero_salta_3' : 'tomero_salta_4';
+  else if (P.st === 'aterriza') k = 'tomero_salta_5';
   else if (P.st === 'agachado') k = 'tomero_agachado_0';
+  else if (P.st === 'corre') k = frameKey('tomero_corre', P.t);
   else if (P.st === 'camina') k = frameKey('tomero_camina', P.t);
   else k = frameKey('tomero_quieto', P.t);
-  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado')) drawLit(col, k, sx, FEET - 50, P.face < 0, .6);
-  if (muzzle > 0) glowDot(emi, sx + 19 + P.face * 22, FEET - 33, 30, [255, 200, 120], muzzle);
+  const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
+  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && !P.dead)) drawLit(col, k, sx, FEET - 50 - Math.round(P.y), P.face < 0, .6);
+  if (muzzle > 0) glowDot(emi, sx + 22 + P.face * 22, FEET - 33, 30, [255, 200, 120], muzzle);
 }
 function drawParts() {
   for (const q of parts) {
@@ -707,7 +812,7 @@ function drawHUD() {
     pt(col, s1, (W - textW(s1, 2)) / 2, 70, '#e6f2ff', 2); pt(emi, s1, (W - textW(s1, 2)) / 2, 70, 'rgba(120,180,255,.35)', 2);
     pt(col, s2, (W - textW(s2)) / 2, 92, '#9fb4cc');
     if (Math.sin(time * 4) > -.3) pt(col, s3, (W - textW(s3)) / 2, 106, '#cfe');
-    const k = 'Z golpe · X escopeta · ▼ agacharse'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
+    const k = 'Z golpe (x3 combo) · X escopeta · ESPACIO salto'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
   } else if (time - startT < 5) {
     const a = Math.min(1, (time - startT) * 2, (5 - (time - startT)) * 1.5);
     const s = 'Tunuyán · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
@@ -737,7 +842,7 @@ function frame() {
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
-  gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, moonPos[0], moonPos[1]);
+  gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, moonPos[0], moonPos[1]); gl.uniform2f(U.uPortal, portalPos[0], portalPos[1]);
   gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, FEET); gl.uniform1f(U.uAcqT, ACQ_TOP + 1); gl.uniform1f(U.uAcqB, ACQ_BOT);
   gl.uniform1f(U.uCam, cam); gl.uniform1f(U.uHurt, P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, muzzle);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -749,14 +854,15 @@ addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; pressed.any = true;
   if (e.code === 'KeyZ' || e.code === 'KeyJ') pressed.punch = true;
   if (e.code === 'KeyX' || e.code === 'KeyK') pressed.shoot = true;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyC') pressed.jump = true;
   begin();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('pointerdown', () => { pressed.any = true; begin(); });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
-for (const [id, k] of [['bl', 'l'], ['br', 'r'], ['bd', 'd'], ['bp', 'punch'], ['bs', 'shoot']]) {
+for (const [id, k] of [['bl', 'l'], ['br', 'r'], ['bd', 'd'], ['bp', 'punch'], ['bs', 'shoot'], ['bj', 'jump']]) {
   const el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; if (k === 'punch' || k === 'shoot') pressed[k] = true; else keys[k] = true; });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; if (k === 'punch' || k === 'shoot' || k === 'jump') pressed[k] = true; else keys[k] = true; });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { keys[k] = false; });
 }
 
