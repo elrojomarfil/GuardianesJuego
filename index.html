@@ -48,7 +48,7 @@ const ACQ_TOP = 192, ACQ_BOT = 201; // acequia delante del camino
 
 // ---------- datos de juego (se ajustan acá) ----------
 const CFG = {
-  player: { speed: 44, run: 92, dblTap: .3, crawl: 16, proneHold: .45, jump: 185, gravity: 540, hp: 6, hurtTime: .5 },
+  player: { speed: 44, run: 92, dblTap: .3, crawl: 16, proneHold: .45, jump: 185, gravity: 540, hp: 6, hurtTime: .5, vidas: 3 },
   combo: [ // piña, gancho, patada: se encadenan si el golpe anterior conectó y seguís apretando ACCIÓN
     { anim: 'tomero_jab', dur: .28, hitAt: .12, range: 24, dmg: 1, push: 3 },
     { anim: 'tomero_gancho', dur: .33, hitAt: .17, range: 24, dmg: 1, push: 5 },
@@ -687,7 +687,7 @@ function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GR
   if (P.inv > 0 || P.dead) return;
   P.hp -= dmg; P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
   P.x += Math.sign(P.x - from) * 10;
-  if (P.hp <= 0) { P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; msg = { t: 0, text: 'TE ALCANZARON · tocá para volver' }; }
+  if (P.hp <= 0) die('TE ALCANZARON');
 }
 // golpe de puño o patada: le pega al primer poseído al alcance (los que se arrastran también)
 function attackHits(range, dmg, kind, push = 7) {
@@ -782,7 +782,7 @@ function grabStep(dt) {
     G.bite = A.bite; P.hp -= A.dmg; P.inv = CFG.player.hurtTime + .6; shake = .4; sfx('bite'); sfx('hurt');
     const nx = P.x + 22 + P.face * 4, ny = FEET - 37;
     for (let i = 0; i < 16; i++) parts.push({ x: nx, y: ny, vx: (Math.random() - .3) * P.face * 70, vy: -30 - Math.random() * 70, life: .5 + Math.random() * .5, c: [150 + Math.random() * 40, 16, 20], glow: false, grav: 1 });
-    if (P.hp <= 0) { releaseGrab(); P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; msg = { t: 0, text: 'TE MORDIERON · tocá para volver' }; }
+    if (P.hp <= 0) { releaseGrab(); die('TE MORDIERON'); }
   }
 }
 function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x += P.face * 4; P.combo = i; P.st = 'ataque'; P.t = 0; P.queued = false; P.landed = false; P.pendingHit = a.hitAt; P.cd = .05; sfx('whoosh'); }
@@ -901,9 +901,42 @@ function updateParts(dt) {
   if (parts.length > 1400) parts.splice(0, parts.length - 1400); // tope para que no se trabe en el celu
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.vy += q.smoke ? -6 * dt : (q.grav ? 300 : 60) * dt * (q.glow && !q.grav ? -.3 : 1); q.vx *= .97; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.y > FEET + 2 && !q.glow) { q.y = FEET + 2; q.vy *= -.3; } if (q.life <= 0) parts.splice(i, 1); }
 }
-function restart() { GRAB.z = null; P.x = 80; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.ammo = INV.escopeta ? Math.max(P.ammo, CFG.shotgun.ammo) : 0; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0 }); limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
-  if (ENTE.awake && ENTE.st !== 'muerto') { P.x = CFG.ente.x - 220; enteReset(true); for (const z of ZS) if (z.x > P.x - 100) z.alive = false; } else enteReset(false); }
-
+// ---------- vidas y reintento ----------
+// 3 vidas. Al morir se vuelve en la última casa que pasaste (o frente al Ente si ya despertó), con los muertos bien muertos.
+// Frente al Ente: vuelve con la barra llena y la última compuerta se cierra, así se la puede volver a abrir.
+// Sin vidas, el valle vuelve a cero.
+let VIDAS = CFG.player.vidas;
+function die(text) {
+  P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; P.deathX = P.x; VIDAS--;
+  msg = { t: 0, text: VIDAS > 0 ? text + ' · ' + (VIDAS === 1 ? 'queda 1 vida' : 'quedan ' + VIDAS + ' vidas') + ' · tocá para volver' : text + ' · sin vidas · tocá para empezar de nuevo' };
+}
+function checkpointX(x) { let best = 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22); return best; }
+function restart() {
+  GRAB.z = null; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
+  limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
+  if (VIDAS <= 0) return resetLevel();
+  if (INV.escopeta) P.ammo = Math.max(P.ammo, 5); // unos cartuchos de yapa para no quedar a los puños
+  const boss = ENTE.awake && ENTE.st !== 'muerto' && ENTE.st !== 'muere';
+  P.x = boss ? CFG.ente.x - 220 : checkpointX(P.deathX ?? P.x);
+  // los vivos vuelven a su lugar (los muertos no reaparecen)
+  for (const z of ZS) if (z.st === 'muere') z.alive = false;
+  for (const z of ZS) if (z.alive) Object.assign(z, { x: z.home, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1, grabCd: 0 });
+  for (const z of ZS) if (z.alive && Math.abs(z.x - P.x) < 90) z.x = P.x + (z.x >= P.x ? 90 : -90);
+  if (boss) {
+    enteReset(true); ENTE.cd = 2.5;
+    const Wt = WATER, last = gates.length - 1; Wt.open[last] = false; Wt.openT[last] = -9; Wt.wave = null; Wt.hold = 0;
+    if (Wt.open[last - 1]) { Wt.target = gates[last]; Wt.wet = Math.min(Wt.wet, gates[last]); }
+  } else if (ENTE.st !== 'muerto') enteReset(false);
+  sfx('step');
+}
+function resetLevel() {
+  VIDAS = CFG.player.vidas; P.x = 80; P.ammo = 0; P.gun = false;
+  Object.assign(INV, { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0 });
+  UI.taken = {}; UI.seen = {}; UI.radioHeard = false; UI.radioOn = true; UI.bake = null; PICK.taken = false;
+  for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  Object.assign(WATER, { wet: gates[0], target: gates[0], open: gates.map(() => false), openT: gates.map(() => -9), hold: 0, wave: null });
+  enteReset(false); camX = 0; say(['El valle vuelve a empezar...', 'Otra vez a casa: la escopeta, la mochila, el mapa.']);
+}
 // ---------- EL ENTE: jefe del nivel ----------
 // Cuerpo, patas y brazos se dibujan por separado (anims del spritesheet) para poder cortarlos.
 // Las coordenadas de los enganches están en el cuadro del cuerpo (86x94, mirando a la derecha); el Ente mira a la izquierda.
@@ -1646,6 +1679,7 @@ function drawHUD() {
     col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = '#1d3a28'; col.fillRect(x, y, w, 4); col.fillStyle = '#7dff9a'; col.fillRect(x, y, w * f | 0, 4);
     emi.fillStyle = 'rgba(90,255,140,.6)'; emi.fillRect(x, y, w * f | 0, 4); if (ENTE.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
   for (let i = 0; i < CFG.player.hp; i++) pt(col, '♥', 8 + i * 8, 8, i < P.hp ? '#e04a4a' : '#3a2a2a');
+  pt(col, '×' + Math.max(0, VIDAS), 8 + CFG.player.hp * 8 + 4, 8, '#c8b8b8');
   const am = !INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
   if (INV.mochila) drawBagIcon(8, 28);
   if (GRAB.z) { const s = '¡ACCIÓN! ¡SACÁTELO DE ENCIMA!', on = Math.sin(time * 18) > -.2, w = 90, f = Math.min(1, GRAB.mash / CFG.agarre.mash[GRAB.z.type]);
