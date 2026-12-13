@@ -88,3 +88,15 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 **Who it's for / what they feel:** *(guessed)* mendocinos y curiosos que quieren reírse con una partida corta y reconocer su tierra.
 
 **Games you love / don't:**
+
+## Survival: casas, mochila y escopeta (pedido de Cris, 2026-12-13)
+- [x] Sin soda: el golpe básico son los puñetazos (alcance corto, empujan al enemigo). Pelear a las piñas es más difícil a propósito.
+- [x] Se entra a las casas con ▲ frente a la puerta. Solo se abren las dos primeras; las demás están cerradas con llave.
+- [x] Casa de Tomero: radio encendida con noticias de la invasión (quedarse en casa; zonas más afectadas: centro de Mendoza y Valle de Uco), escopeta del abuelo con 15 cartuchos y la mochila.
+- [x] Casa del vecino: mapa del Valle de Uco para el nivel 2. Sin mochila no se puede llevar.
+- [x] Mochila con inventario ([I] o botón MOCHILA); [Q] o botón ARMA cambia entre puños y escopeta para ahorrar balas.
+- [x] Lo que llevás se conserva al perder una vida; se pierde si el nivel empieza de cero.
+- [x] Interfaz estilo RPG (segunda ronda, pedido de Cris): letra de píxeles nítida en todo el juego, cuadro de diálogo abajo con retrato y nombre (Tomero / Radio 98.1) que se escribe letra por letra, menús con manito. Sigue el estilo "16-bit Pixel RPG" de lemo-opuscar (código MIT).
+- [x] Casas en primera persona: cada casa es una imagen dibujada en perspectiva; se elige un objeto (tocándolo o con las flechas) y se abre un menú de acciones (Tomar, Examinar, Escuchar, Leer, Salir...).
+- [x] Historia en las casas: foto del abuelo tomero, calendario, ventana al portal; en la de los vecinos, una nota que dice que se fueron al Valle de Uco por la ruta 40, la ventana rota y la baba verde.
+- [x] Mochila con casilleros: escopeta (equipar/guardar), cartuchos, mapa (Ver: mapa del Valle de Uco con Tupungato, Tunuyán y San Carlos) y botiquín (Usar: cura todos los corazones). El botiquín está en la casa de los vecinos.

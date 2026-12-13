@@ -111,6 +111,13 @@
             background: rgba(74, 42, 116, 0.7); border: 2px solid #8cf07a; border-radius: 6px;
             padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
         }
+        #bagBtn {
+            position: fixed; top: 6px; left: calc(50% + 52px); z-index: 5;
+            font: bold 0.7rem 'Courier New', monospace; color: #f4f1ea;
+            background: rgba(74, 42, 116, 0.7); border: 2px solid #fff06a; border-radius: 6px;
+            padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        .hidden { display: none !important; }
         #soundBtn.off { border-color: #b8b4c4; color: #b8b4c4; }
         #loading {
             position: absolute;
@@ -123,7 +130,7 @@
 <body>
 
     <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
-    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [Espacio] Disparar soda (mantené para seguir tirando) | [Enter] Reiniciar | [M] Sonido | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
+    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [↑] frente a una puerta: Entrar | En las casas: flechas para elegir y [Espacio] para la acción | [Espacio] Golpear o disparar | [Q] Cambiar arma | [I] Mochila | [Enter] Reiniciar | [M] Sonido | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
     
     <div id="loading">Cargando recursos del juego...</div>
     <canvas id="gameCanvas" width="320" height="176"></canvas>
@@ -131,6 +138,7 @@
     <div id="rotateHint">Girá el celu para jugar en pantalla completa</div>
 
     <button id="soundBtn" type="button" aria-label="Sonido: cambiar entre todo, solo efectos y silencio">♪ SONIDO</button>
+    <button id="bagBtn" type="button" class="hidden" aria-label="Abrir la mochila">MOCHILA</button>
     <div id="touchControls">
         <div class="pad">
             <button class="btn" data-key="ArrowLeft" aria-label="Izquierda">◀</button>
@@ -138,7 +146,8 @@
             <button class="btn" data-key="ArrowRight" aria-label="Derecha">▶</button>
         </div>
         <div class="pad">
-            <button class="btn small" data-key="Space" aria-label="Disparar soda">SODA</button>
+            <button class="btn small hidden" id="weaponBtn" data-key="KeyQ" aria-label="Cambiar arma">ARMA</button>
+            <button class="btn small" data-key="Space" aria-label="Golpear o disparar">GOLPE</button>
             <button class="btn" data-key="ArrowUp" aria-label="Saltar">▲</button>
         </div>
     </div>
@@ -231,9 +240,13 @@
         const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
         const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
 
-        // Soda: recarga entre tiros, pocos chorros a la vez y alcance de media pantalla
-        const SODA = { cooldown: 15, maxOnScreen: 3, range: 160, speed: 3 };
-        // Poseído fuerte: aguanta 2 tiros, se da vuelta y persigue a Tomero
+        // Puñetazo: el golpe básico. Corto alcance, empuja al enemigo
+        const PUNCH = { cooldown: 18, reach: 14, frames: 5, damage: 1, knockback: 10 };
+        // Escopeta del abuelo: tres perdigones de corto alcance y pocos cartuchos (survival)
+        const SHOTGUN = { cooldown: 42, pellets: 3, spread: 0.35, speed: 6, range: 110, damage: 1, ammo: 15 };
+        // Puertas de las casas: la puerta está en el medio del dibujo de la casa
+        const HOUSE = { doorOffset: 24, doorReach: 9, roomW: 320, exitX: 30 };
+        // Poseído fuerte: aguanta 2 golpes, se da vuelta y persigue a Tomero
         const STRONG = { hp: 2, speed: 0.45 };
         // Comida que cura: si ya tenés todos los corazones, da puntos
         const HEALING_ITEMS = ['item_empanada', 'item_mate'];
@@ -268,7 +281,7 @@
         // El Ente (jefe): se mueve por su zona, salta y escupe bolas verdes
         const BOSS = {
             minX: 2150, maxX: MAP_LENGTH - 34,
-            hitMargin: 80,                       // la soda solo le hace daño si Tomero ya entró a su zona
+            hitMargin: 80,                       // de lejos los golpes no le hacen nada: hay que entrar a su zona
             speed: 0.45, speedAngry: 0.8,        // más rápido con menos de la mitad de vida
             jumpSpeed: -3.4, jumpEvery: [140, 220],
             shootEvery: [100, 150], shootEveryAngry: [60, 100],
@@ -299,6 +312,28 @@
             '¡Parecen humanos, pero están diferentes!',
             '...es como si algo los hubiera corrompido...'
         ];
+        // Casa de Tomero: la radio encendida (los lugares son reales, la invasión es ficción)
+        const RADIO_LINES = [
+            { who: 'RADIO', text: '...interrumpimos la programación. Se confirma una invasión en Mendoza.' },
+            { who: 'RADIO', text: 'Hay vecinos que actúan de forma extraña. No se acerquen a ellos.' },
+            { who: 'RADIO', text: 'Se recomienda a la población quedarse en sus casas y tomar precauciones.' },
+            { who: 'RADIO', text: 'Las zonas más afectadas son el centro de Mendoza y el Valle de Uco.' },
+            { who: 'RADIO', text: '...rrrsh... repetimos: quédense en sus casas... rrrsh...' },
+            'Quedarme en casa... con eso suelto allá afuera, ni loco.',
+            'La escopeta del abuelo y la mochila. Me van a hacer falta.'
+        ];
+        const RADIO_REPEAT = [{ who: 'RADIO', text: '...rrrsh... quédense en sus casas. Eviten el centro y el Valle de Uco... rrrsh...' }];
+        const FOTO_LINES = ['El abuelo, con la pala en la acequia. Era tomero: repartía el agua por turnos.',
+            'Decía que en Mendoza el agua manda. Por eso me dicen Tomero a mí también.'];
+        const NOTE_LINES = ['"Nos vamos al Valle de Uco por la ruta 40. Dicen que allá el agua todavía está limpia."',
+            '"Si alguien lee esto: el mapa es para que nos encuentren."', 'El mapa... lo voy a necesitar.'];
+        const GUN_LINES = ['La escopeta del abuelo. 15 cartuchos, ni uno más: hay que cuidarlos.',
+            'Con [Q] o el botón ARMA vuelvo a los puños para ahorrar balas.'];
+        const BAG_LINES = ['Mi mochila. Acá puedo guardar lo que encuentre.', 'La abro con [I] o con el botón MOCHILA.'];
+        const NEIGHBOR_LINES = ['La casa de los vecinos. La puerta estaba abierta y no hay nadie...', '...y esa mancha verde no me gusta nada.'];
+        const MAP_NO_BAG = ['Un mapa del Valle de Uco con rutas marcadas.', 'No tengo dónde guardarlo... la mochila quedó en casa.'];
+        const MAP_LINES = ['Un mapa del Valle de Uco con rutas marcadas en rojo.', 'Lo guardo en la mochila: me va a servir más adelante.'];
+        const LOCKED_LINES = ['Está cerrada con llave. Mejor sigo.'];
         const DIALOG_LINE_FRAMES = 240;          // ~4 s por frase, o tocá para seguir
 
         let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
@@ -307,9 +342,20 @@
         let keys = {};
 
         let tries = MAX_TRIES, reachedBoss = false, respawnTimer = 0;
+        // Survival: lo que Tomero lleva encima. Se conserva al perder una vida; se pierde al empezar de cero.
+        let inv, weapon, taken, radioHeard, radioOn, room = null, bagOpen = false, mapView = false;
+        function resetInventory() {
+            inv = { mochila: false, escopeta: false, balas: 0, mapa: false, botiquin: 0 };
+            weapon = 'punos';
+            taken = {};          // objetos de las casas que ya se agarraron
+            radioHeard = false;
+            radioOn = true;
+        }
 
         /** Empieza el nivel de cero: vidas completas y sin punto de control. */
         function newGame() {
+            resetInventory();
+            if (document.getElementById('weaponBtn')) updateButtons();
             tries = MAX_TRIES;
             reachedBoss = false;
             resetGame();
@@ -340,6 +386,7 @@
                 bullets = []; enemyShots = []; explosions = [];
                 particles = []; rings = []; bossDeath = null; flash = 0;
                 flood = null; floodBanner = null; dialog = null; keys = {};
+                room = null; bagOpen = false; mapView = false;
                 gameState = 'playing';
             }
             seenGate = keep.seenGate; seenPossessed = keep.seenPossessed; seenLaser = keep.seenLaser;
@@ -366,6 +413,7 @@
             bullets = [];
             explosions = [];
             particles = []; rings = []; bossDeath = null; flash = 0;
+            room = null; bagOpen = false; mapView = false;
             gameFrame = 0;
             gameState = 'playing';
 
@@ -411,15 +459,23 @@
         }
         newGame();
 
-        const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS'];
+        const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS', 'KeyQ', 'KeyI', 'Escape', 'Backspace', 'KeyX'];
+        // Teclas de interfaz (diálogos, casas, mochila, mapa)
+        const UI_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
+            Space: 'ok', Enter: 'ok', KeyZ: 'ok', Escape: 'back', KeyX: 'back', Backspace: 'back' };
+        const uiBusy = () => dialog || bagOpen || room || mapView;
         window.addEventListener('keydown', e => {
             Sound.unlock();
             if (e.code === 'KeyM' && !e.repeat) { Sound.cycle(); return; }
             if (GAME_KEYS.includes(e.code)) e.preventDefault(); // que la página no haga scroll
+            if ((e.code === 'Enter' || e.code === 'KeyR') && (gameState === 'win' || gameState === 'lose')) { newGame(); return; }
+            if (e.code === 'KeyI' && !e.repeat && !dialog && !mapView) { toggleBag(); return; }
+            const ui = UI_KEYS[e.code];
+            if (uiBusy()) { if (ui && !e.repeat) uiInput(ui); else if (mapView && !e.repeat) uiInput('back'); return; }
             keys[e.code] = true;
-            if (dialog) { if (!e.repeat && ['Space', 'Enter', 'ArrowUp', 'KeyZ'].includes(e.code)) advanceDialog(); return; }
-            if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda(); // un toque tira al instante
-            if ((e.code === 'Enter' || e.code === 'KeyR') && (gameState === 'win' || gameState === 'lose')) newGame();
+            if ((e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat && tryDoor()) { keys[e.code] = false; return; }
+            if (e.code === 'Space' && !e.repeat && gameState === 'playing') attack(); // un toque pega al instante
+            if (e.code === 'KeyQ' && !e.repeat) switchWeapon();
         });
         window.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -428,6 +484,7 @@
         const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
         if (isTouch) document.body.classList.add('touch');
 
+        const TOUCH_UI = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'ok', KeyQ: 'back' };
         document.querySelectorAll('#touchControls .btn').forEach(btn => {
             const code = btn.dataset.key;
             const press = e => {
@@ -437,9 +494,11 @@
                 btn.classList.add('pressed');
                 if (gameState === 'win' || gameState === 'lose') { newGame(); return; }
                 if (gameState === 'respawn') return;
-                if (dialog) { advanceDialog(); return; }
+                if (uiBusy()) { uiInput(TOUCH_UI[code]); return; }
+                if (code === 'KeyQ') { switchWeapon(); return; }
+                if (code === 'ArrowUp' && tryDoor()) return;
                 keys[code] = true;
-                if (code === 'Space') shootSoda();
+                if (code === 'Space') attack();
             };
             const release = e => {
                 e.preventDefault();
@@ -454,10 +513,11 @@
         });
 
         // Tocar la pantalla del juego al terminar la partida también reinicia
-        canvas.addEventListener('pointerdown', () => {
+        canvas.addEventListener('pointerdown', e => {
             Sound.unlock();
-            if (gameState === 'win' || gameState === 'lose') newGame();
-            else if (dialog) advanceDialog();
+            if (gameState === 'win' || gameState === 'lose') { newGame(); return; }
+            const p = canvasPoint(e);
+            uiTap(p.x, p.y);
         });
 
         // =====================================================================
@@ -573,15 +633,37 @@
 
             // ---------- efectos ----------
             const SFX = {
-                soda() { // sifón: "tsk" de la válvula, chorro a presión y burbujas que chisporrotean
-                    noise({ dur: 0.03, vol: 0.18, short: true, type: 'bandpass', f0: 3200, q: 4 });
-                    noise({ dur: 0.32, vol: 0.26, type: 'highpass', f0: 5500, f1: 2600, q: 0.8, attack: 0.008 });
-                    noise({ dur: 0.22, vol: 0.12, type: 'bandpass', f0: 1600, f1: 900, q: 1.2, attack: 0.01 });
-                    for (let i = 0; i < 14; i++) { // efervescencia: chispitas cortas al azar
-                        const f = 2200 + Math.random() * 4200;
-                        tone({ wave: 'sine', f0: f, f1: f * (1.1 + Math.random() * 0.4), dur: 0.012 + Math.random() * 0.012,
-                            vol: 0.03 + Math.random() * 0.04, at: 0.02 + Math.random() * 0.4, attack: 0.001 });
-                    }
+                blip(p = 1) { tone({ duty: 0.5, f0: 520 * p + Math.random() * 40, dur: 0.025, vol: 0.035 }); }, // letra que se escribe
+                cursor() { tone({ duty: 0.25, f0: 1320, dur: 0.03, vol: 0.05 }); },
+                select() { tone({ duty: 0.25, f0: 880, dur: 0.04, vol: 0.06 }); tone({ duty: 0.25, f0: 1320, dur: 0.06, vol: 0.06, at: 0.04 }); },
+                cancel() { tone({ duty: 0.25, f0: 660, f1: 440, dur: 0.07, vol: 0.05 }); },
+                punch() { // puñetazo al aire: un "fsh" corto
+                    noise({ dur: 0.08, vol: 0.16, type: 'bandpass', f0: 900, f1: 2400, q: 1.5, attack: 0.01 });
+                },
+                punchHit() { // y cuando pega: golpe seco
+                    tone({ wave: 'triangle', f0: 160, f1: 60, dur: 0.1, vol: 0.35 });
+                    noise({ dur: 0.06, vol: 0.22, short: true, f0: 1800, f1: 500 });
+                },
+                shotgun() { // estampido, retumbo y el "cha-chak" de la corredera
+                    noise({ dur: 0.35, vol: 0.5, f0: 5000, f1: 300, attack: 0.001 });
+                    tone({ wave: 'triangle', f0: 110, f1: 35, dur: 0.3, vol: 0.5 });
+                    noise({ dur: 0.05, vol: 0.18, short: true, type: 'bandpass', f0: 1500, q: 3, at: 0.32 });
+                    noise({ dur: 0.06, vol: 0.2, short: true, type: 'bandpass', f0: 2400, q: 3, at: 0.43 });
+                },
+                empty() { tone({ duty: 0.125, f0: 1900, f1: 1700, dur: 0.03, vol: 0.1 }); }, // gatillo sin cartuchos
+                switchWeapon() { noise({ dur: 0.04, vol: 0.15, short: true, type: 'bandpass', f0: 2000, q: 4 }); tone({ duty: 0.25, f0: 600, dur: 0.04, vol: 0.06, at: 0.05 }); },
+                door() { // puerta de madera que cruje
+                    tone({ duty: 0.125, f0: 220, f1: 330, dur: 0.35, vol: 0.06, vib: 18 });
+                    noise({ dur: 0.08, vol: 0.18, f0: 600, at: 0.3 });
+                },
+                radio() { // estática de radio vieja
+                    noise({ dur: 0.45, vol: 0.12, type: 'bandpass', f0: 2600, f1: 1800, q: 0.6 });
+                    tone({ wave: 'sine', f0: 1000, dur: 0.05, vol: 0.04, at: 0.1 });
+                },
+                pickupGun() {
+                    noise({ dur: 0.05, vol: 0.2, short: true, type: 'bandpass', f0: 1500, q: 3 });
+                    noise({ dur: 0.06, vol: 0.22, short: true, type: 'bandpass', f0: 2400, q: 3, at: 0.12 });
+                    arp(['A4', 'D5', 'A5'], 0.07, { duty: 0.25, vol: 0.08, at: 0.25 });
                 },
                 jump() { tone({ duty: 0.25, f0: 240, f1: 640, dur: 0.14, vol: 0.15 }); },
                 hurt() {
@@ -628,7 +710,7 @@
                 },
                 splat() { noise({ dur: 0.2, vol: 0.2, f0: 1400, f1: 250 }); tone({ wave: 'sine', f0: 180, f1: 90, dur: 0.12, vol: 0.12 }); },
                 ballCancel() { tone({ duty: 0.125, f0: 1300, f1: 2300, dur: 0.06, vol: 0.09 }); noise({ dur: 0.08, vol: 0.12, f0: 7000 }); },
-                tink() { tone({ duty: 0.125, f0: 2500, f1: 2300, dur: 0.05, vol: 0.06 }); }, // soda que salpica sin hacer daño
+                tink() { tone({ duty: 0.125, f0: 2500, f1: 2300, dur: 0.05, vol: 0.06 }); }, // golpe que rebota sin hacer daño
                 laserLock() { tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09 }); tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09, at: 0.09 }); },
                 laserFire() {
                     tone({ duty: 0.125, f0: 1700, f1: 900, dur: 0.38, vol: 0.2, vib: 38 });
@@ -761,19 +843,34 @@
             Sound.startMusic(boss.active && boss.alive ? 'boss' : 'camino');
         }
 
-        function startDialog(lines) {
-            Sound.play('dialog');
-            dialog = { lines, index: 0, timer: DIALOG_LINE_FRAMES };
+        /** Abre el cuadro de diálogo. Las frases se escriben letra por letra; onEnd corre al cerrarlo. */
+        function startDialog(lines, onEnd) {
+            Sound.play(lines[0].who ? 'radio' : 'dialog');
+            dialog = { lines, index: 0, timer: DIALOG_LINE_FRAMES, shown: 0, age: 0, onEnd };
             keys = {}; // que Tomero no siga caminando solo al volver
+        }
+        /** Cada cuadro: avanza la escritura (con un "bip" por letra) y cuenta para pasar solo. */
+        function tickDialog() {
+            const d = dialog, L = lineInfo(d.lines[d.index]);
+            d.age++;
+            if (d.shown < L.text.length) {
+                const before = Math.floor(d.shown);
+                d.shown = Math.min(L.text.length, d.shown + UI.cps / 60);
+                const ch = L.text[Math.floor(d.shown) - 1];
+                if (Math.floor(d.shown) !== before && Math.floor(d.shown) % 2 === 0 && ch && ch !== ' ') Sound.play('blip', (SPEAKERS[L.who] || SPEAKERS.tomero).pitch);
+            } else if (--d.timer <= 0) advanceDialog(false);
         }
         /** Pasa a la próxima frase. Si viene de un toque o tecla (manual), espera medio segundo
          *  para que un dedo que ya estaba apretando no se saltee la frase sin leerla. */
         function advanceDialog(manual = true) {
             if (!dialog) return;
-            if (manual && dialog.timer > DIALOG_LINE_FRAMES - 30) return;
+            if (manual && dialog.age < 8) return;
+            const L = lineInfo(dialog.lines[dialog.index]);
+            if (dialog.shown < L.text.length) { dialog.shown = L.text.length; return; } // primero completa la frase
             dialog.index++;
-            dialog.timer = DIALOG_LINE_FRAMES;
-            if (dialog.index >= dialog.lines.length) dialog = null;
+            dialog.timer = DIALOG_LINE_FRAMES; dialog.shown = 0; dialog.age = 0;
+            if (dialog.index >= dialog.lines.length) { const end = dialog.onEnd; dialog = null; if (end) end(); return; }
+            Sound.play(dialog.lines[dialog.index].who ? 'radio' : 'select');
         }
 
         // =====================================================================
@@ -1302,14 +1399,76 @@
             }
         }
 
-        /** Tira un chorro de soda si ya recargó y no hay demasiados en pantalla. */
-        function shootSoda() {
-            if (player.shootCd > 0 || bullets.length >= SODA.maxOnScreen) return;
-            const startX = player.facing > 0 ? player.x + 12 : player.x - 4;
-            bullets.push({ x: startX, startX, y: player.y + (player.crouching ? 14 : 8), vx: SODA.speed * player.facing, dead: false });
-            player.shootTimer = 12; // frames que se ve la pose de disparo
-            player.shootCd = SODA.cooldown;
-            Sound.play('soda');
+        /** Ataque con el arma que tiene en la mano: puños, o la escopeta si quedan cartuchos. */
+        function attack() {
+            if (player.shootCd > 0 || gameState !== 'playing' || dialog || bagOpen) return;
+            if (weapon === 'escopeta' && inv.balas <= 0) { // sin cartuchos: click, y vuelve a los puños
+                Sound.play('empty'); weapon = 'punos'; updateButtons(); player.shootCd = 20; return;
+            }
+            if (weapon === 'escopeta') fireShotgun(); else punch();
+        }
+
+        function punch() {
+            player.shootTimer = PUNCH.frames + 4;
+            player.punchT = PUNCH.frames + 4;
+            player.shootCd = PUNCH.cooldown;
+            Sound.play('punch');
+            if (room) return; // adentro de las casas golpea el aire
+            const y = player.y + (player.crouching ? 12 : 6);
+            const x = player.facing > 0 ? player.x + 14 : player.x + 2 - PUNCH.reach;
+            bullets.push({ punch: true, x, y, w: PUNCH.reach, h: 12, life: PUNCH.frames, dmg: PUNCH.damage, vx: 0, dir: player.facing, dead: false });
+        }
+
+        function fireShotgun() {
+            if (room) return; // no se tira adentro de casa
+            inv.balas--;
+            const y = player.y + (player.crouching ? 14 : 8);
+            const startX = player.facing > 0 ? player.x + 16 : player.x - 8;
+            for (let k = 0; k < SHOTGUN.pellets; k++) {
+                const vy = (k - (SHOTGUN.pellets - 1) / 2) * SHOTGUN.spread + (Math.random() - 0.5) * 0.1;
+                bullets.push({ x: startX, startX, y, vx: SHOTGUN.speed * player.facing, vy, range: SHOTGUN.range, dmg: SHOTGUN.damage, dir: player.facing, dead: false });
+            }
+            player.shootTimer = 14;
+            player.shootCd = SHOTGUN.cooldown;
+            player.muzzle = 5;
+            player.x -= player.facing * 2; // culatazo
+            shake = Math.max(shake, 3);
+            // el cartucho vacío salta para atrás y rebota en el piso
+            particles.push({ x: player.x + 8, y: y + 2, vx: -player.facing * (0.6 + Math.random() * 0.4), vy: -1.6, c: '#c8423c',
+                ember: null, delay: 0, life: 90, size: 1 });
+            sparks(startX + 4 * player.facing + 4, y + 4, 6, PAL.yellow, 1.2);
+            Sound.play('shotgun');
+            if (inv.balas === 0) setTimeout(() => { if (!dialog && gameState === 'playing') startDialog(['Último cartucho. Ahora, a las piñas.']); }, 600);
+        }
+
+        /** Choque de un golpe con una caja: el puño es un rectángulo, los perdigones un punto. */
+        function hits(b, box) {
+            if (b.punch) return overlaps(b, box);
+            return b.x + 4 > box.x && b.x + 4 < box.x + box.w && b.y + 4 > box.y && b.y + 4 < box.y + box.h;
+        }
+
+        function switchWeapon() {
+            if (!inv.escopeta || dialog || bagOpen) return;
+            weapon = weapon === 'punos' ? 'escopeta' : 'punos';
+            Sound.play('switchWeapon');
+            updateButtons();
+        }
+
+        function updateButtons() {
+            document.getElementById('weaponBtn').classList.toggle('hidden', !inv.escopeta);
+            document.getElementById('weaponBtn').textContent = weapon === 'escopeta' ? 'PUÑOS' : 'ARMA';
+            document.getElementById('bagBtn').classList.toggle('hidden', !inv.mochila);
+        }
+
+        // ---------------- Casas ----------------
+        const HOUSES = PROPS_FIRST_HALF.concat(PROPS_FIRST_HALF.map(p => ({ ...p, x: p.x + 1200 })))
+            .filter(p => p.type === 'prop_casa_adobe' && p.x < MAP_LENGTH - 20);
+        // Solo se entra a las dos primeras; las demás están cerradas con llave
+        const ROOMS = { 360: 'casaTomero', 930: 'casaVecino' };
+
+        function nearDoor() {
+            if (!player.onGround) return null;
+            return HOUSES.find(h => Math.abs(player.x + 8 - (h.x + HOUSE.doorOffset)) < HOUSE.doorReach) || null;
         }
 
         /** Píxeles visibles de un sprite del atlas ({x, y, c}), cacheados. Si el canvas no deja leer, devuelve []. */
@@ -1441,16 +1600,8 @@
             ctx.restore();
         }
 
-        function update() {
-            if (gameState === 'respawn') { if (--respawnTimer <= 0) respawn(); return; }
-            if (gameState !== 'playing') return;
-            if (dialog) {
-                if (--dialog.timer <= 0) advanceDialog(false);
-                return; // el mundo se congela mientras Tomero piensa
-            }
-            gameFrame++;
-            if (shake > 0) shake--;
-
+        /** Movimiento de Tomero (afuera y adentro de las casas). */
+        function movePlayer(maxX) {
             // --- Agacharse (solo en el suelo; agachado no camina ni salta, pero puede girar y disparar) ---
             player.crouching = (keys['ArrowDown'] || keys['KeyS']) && player.onGround;
 
@@ -1476,24 +1627,42 @@
 
             player.x += player.vx;
             if (player.x < 0) player.x = 0;
-            if (player.x > MAP_LENGTH - 16) player.x = MAP_LENGTH - 16;
+            if (player.x > maxX) player.x = maxX;
 
             if (player.shootTimer > 0) player.shootTimer--;
             if (player.shootCd > 0) player.shootCd--;
-            if (keys['Space']) shootSoda();   // mantener apretado dispara al ritmo de la recarga
+            if (player.punchT > 0) player.punchT--;
+            if (player.muzzle > 0) player.muzzle--;
+            if (keys['Space'] && weapon === 'punos') attack();   // mantener apretado sigue pegando (la escopeta es de a un tiro)
             if (player.invuln > 0) player.invuln--;
 
             if (player.invuln > INVULN_FRAMES - 15) player.state = 'hit';
             else if (player.shootTimer > 0) player.state = 'shoot';
             else if (player.vx !== 0 || !player.onGround) player.state = 'walk';
             else player.state = 'idle';
+        }
+
+        function update() {
+            if (gameState === 'respawn') { if (--respawnTimer <= 0) respawn(); return; }
+            if (gameState !== 'playing') return;
+            if (dialog) { tickDialog(); if (room) updateScene(); return; } // el mundo se congela mientras hablan
+            if (bagOpen || mapView) return; // con la mochila o el mapa abiertos, todo en pausa
+            gameFrame++;
+            if (shake > 0) shake--;
+
+            if (room) { updateScene(); return; } // adentro de una casa: primera persona
+            movePlayer(MAP_LENGTH - 16);
 
             cameraX = player.x - 100;
             if (cameraX < 0) cameraX = 0;
             if (cameraX > MAP_LENGTH - VIEW_W) cameraX = MAP_LENGTH - VIEW_W;
             cameraX = Math.round(cameraX); // la cámara se mueve de a píxeles enteros (pixel art nítido)
 
-            bullets.forEach(b => { b.x += b.vx; if (Math.abs(b.x - b.startX) > SODA.range) b.dead = true; });
+            bullets.forEach(b => {
+                if (b.punch) { if (--b.life <= 0) b.dead = true; return; }
+                b.x += b.vx; b.y += b.vy || 0;
+                if (Math.abs(b.x - b.startX) > b.range || b.y > GROUND_Y) b.dead = true;
+            });
 
             updateGates();
 
@@ -1523,9 +1692,10 @@
 
                 bullets.forEach(b => {
                     if (b.dead || !en.alive) return;
-                    if (b.x + 4 > en.x && b.x + 4 < en.x + en.w && b.y + 4 > en.y && b.y + 4 < en.y + en.h) {
+                    if (hits(b, en)) {
                         b.dead = true;
-                        if (--en.hp > 0) { en.hitFlash = 8; player.score += 50; Sound.play('enemyHit'); return; }
+                        if (b.punch) { Sound.play('punchHit'); en.x += b.dir * PUNCH.knockback; }
+                        if ((en.hp -= b.dmg) > 0) { en.hitFlash = 8; player.score += 50; Sound.play('enemyHit'); return; }
                         Sound.play('enemyDie');
                         const frame = en.type === 'bicho' ? 'bicho_baboso_1' : 'zombi_vinatero_1';
                         disintegrate(frame, en.x, en.y, en.type !== 'bicho' && en.vx < 0, b.x, en.strong ? 1.4 : 1,
@@ -1545,12 +1715,13 @@
                 updateBoss();
                 bullets.forEach(b => {
                     if (b.dead || !boss.alive) return;
-                    if (b.x + 4 > boss.x && b.x + 4 < boss.x + boss.w && b.y + 4 > boss.y && b.y + 4 < boss.y + boss.h) {
+                    if (hits(b, boss)) {
                         b.dead = true;
                         // de lejos la soda le salpica sin hacerle nada: hay que entrar a su zona
                         if (player.x < BOSS.minX - BOSS.hitMargin) { explosions.push({ x: b.x - 4, y: b.y - 4, frame: 2, timer: 0 }); Sound.play('tink'); return; }
-                        explosions.push({ x: b.x - 4, y: b.y - 4, frame: 0, timer: 0 });
-                        damageBoss(1);
+                        explosions.push({ x: b.x - 4 + (b.punch ? (b.dir > 0 ? b.w : 0) : 0), y: b.y - 4, frame: 0, timer: 0 });
+                        if (b.punch) Sound.play('punchHit');
+                        damageBoss(b.dmg);
                     }
                 });
                 if (boss.alive && overlaps(playerBox(), { x: boss.x + 4, y: boss.y + 4, w: boss.w - 8, h: boss.h - 4 })) {
@@ -1558,7 +1729,7 @@
                 }
             }
 
-            // --- Bolas verdes del Ente: caen en arco, lastiman y se pueden apagar con soda ---
+            // --- Bolas verdes del Ente: caen en arco, lastiman y se pueden apagar a las piñas o a los tiros ---
             enemyShots.forEach(s => {
                 s.x += s.vx; s.vy += BOSS.shotGravity; s.y += s.vy;
                 if (s.y + BOSS.shotRadius >= GROUND_Y) {
@@ -1568,7 +1739,7 @@
                 }
                 bullets.forEach(b => {
                     if (b.dead || s.dead) return;
-                    if (Math.abs(b.x + 4 - s.x) < 6 && Math.abs(b.y + 4 - s.y) < 6) {
+                    if (b.punch ? overlaps(b, { x: s.x - 4, y: s.y - 4, w: 8, h: 8 }) : Math.abs(b.x + 4 - s.x) < 6 && Math.abs(b.y + 4 - s.y) < 6) {
                         b.dead = true; s.dead = true; player.score += 50;
                         Sound.play('ballCancel');
                         explosions.push({ x: s.x - 8, y: s.y - 8, frame: 0, timer: 0 });
@@ -1604,9 +1775,45 @@
             explosions = explosions.filter(ex => ex.frame < 4);
         }
 
+        /** Tomero, con el puño o la escopeta encima del sprite. sx = posición en pantalla. */
+        function drawPlayer(sx) {
+            let pFrameName = 'player_idle';
+            if (player.crouching && player.state !== 'hit') {
+                pFrameName = player.shootTimer > 0 ? 'player_crouch_shoot' : 'player_crouch';
+            } else if (player.state === 'walk') {
+                pFrameName = Math.floor(gameFrame / 8) % 2 === 0 ? 'player_walk_1' : 'player_walk_2';
+            } else if (player.state === 'shoot') {
+                pFrameName = 'player_shoot';
+            } else if (player.state === 'hit') {
+                pFrameName = 'player_hit';
+            }
+            // parpadea mientras es invulnerable
+            const blink = player.invuln > 0 && Math.floor(gameFrame / 4) % 2 === 0;
+            if (blink) return;
+            drawSprite(pFrameName, sx, player.y, player.facing < 0);
+            const dy = player.crouching ? 6 : 0, f = player.facing, px = Math.round(sx), py = Math.round(player.y) + dy;
+            // dibuja de izquierda a derecha según para dónde mira (dx = 0 es la espalda)
+            const at = (dx, y, w, h) => ctx.fillRect(f > 0 ? px + dx : px + 16 - dx - w, py + y, w, h);
+            if (player.punchT > 0 && player.state !== 'hit') { // puño que sale
+                const ext = player.punchT > PUNCH.frames ? 4 : 2;
+                ctx.fillStyle = '#e0a070'; at(15 + ext - 2, 11, 3, 3);
+                ctx.fillStyle = '#b8744a'; at(15 + ext - 2, 13, 3, 1);
+            } else if (weapon === 'escopeta' && player.state !== 'hit') { // escopeta en la mano
+                ctx.fillStyle = '#7a4a2a'; at(5, 12, 6, 2);      // culata de madera
+                ctx.fillStyle = '#3a3646'; at(10, 12, 10, 1);    // caño
+                ctx.fillStyle = '#5a5666'; at(11, 13, 4, 1);     // corredera
+                if (player.muzzle > 0) { // fogonazo
+                    ctx.fillStyle = PAL.white; at(20, 11, 3, 3);
+                    ctx.fillStyle = PAL.yellow; at(22, 10, 3, 5);
+                    if (player.muzzle > 2) { ctx.fillStyle = '#ffb03b'; at(25, 11, 3, 3); }
+                }
+            }
+        }
+
         function render() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+            if (room) drawScene(); else {
             // El cielo no se repite: si la vista es más ancha, se agranda parejo y se recorta abajo
             const skyScale = Math.max(1, VIEW_W / BG_W);
             ctx.drawImage(bgSky, 0, 0, BG_W, VIEW_H / skyScale, 0, 0, VIEW_W, VIEW_H);
@@ -1620,6 +1827,13 @@
             drawLayer(bgVine, cameraX);
             drawFireflies(time);
             drawProps();
+            const door = !dialog && nearDoor();
+            if (door) {
+                ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                ctx.fillStyle = ROOMS[door.x] ? (Math.floor(gameFrame / 15) % 2 ? PAL.yellow : PAL.white) : PAL.grey;
+                ft(ROOMS[door.x] ? '▲ ENTRAR' : 'CERRADA', door.x + HOUSE.doorOffset - cameraX, GROUND_Y - 44);
+                ctx.textAlign = 'left';
+            }
 
             const acequiaFrame = `tile_acequia_${Math.floor(time * 4) % 4 + 1}`;
             let startTile = Math.floor(cameraX / 16) * 16;
@@ -1653,12 +1867,12 @@
                     if (isBossGate && !bossGate.open && nearGate(bossGate) && Math.floor(gameFrame / 20) % 2) {
                         const ready = chainFull();
                         ctx.fillStyle = ready ? PAL.yellow : PAL.grey; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
-                        ctx.fillText(ready ? '▼ ¡LARGAR EL AGUA!' : 'SECA', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
+                        ft(ready ? '▼ ¡LARGAR EL AGUA!' : 'SECA', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
                         ctx.textAlign = 'left';
                     }
                     if (gate && !gate.open && nearGate(gate) && Math.floor(gameFrame / 20) % 2) {
                         ctx.fillStyle = PAL.yellow; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
-                        ctx.fillText('▼ ABRIR', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
+                        ft('▼ ABRIR', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
                         ctx.textAlign = 'left';
                     }
                 }
@@ -1672,22 +1886,15 @@
                 }
             });
 
-            let pFrameName = 'player_idle';
-            if (player.crouching && player.state !== 'hit') {
-                pFrameName = player.shootTimer > 0 ? 'player_crouch_shoot' : 'player_crouch';
-            } else if (player.state === 'walk') {
-                pFrameName = Math.floor(gameFrame / 8) % 2 === 0 ? 'player_walk_1' : 'player_walk_2';
-            } else if (player.state === 'shoot') {
-                pFrameName = 'player_shoot';
-            } else if (player.state === 'hit') {
-                pFrameName = 'player_hit';
-            }
-            // parpadea mientras es invulnerable
-            const blink = player.invuln > 0 && Math.floor(gameFrame / 4) % 2 === 0;
-            if (!blink) drawSprite(pFrameName, player.x - cameraX, player.y, player.facing < 0);
+            drawPlayer(player.x - cameraX);
 
-            let sodaFrame = Math.floor(gameFrame / 5) % 2 === 0 ? 'fx_chorro_1' : 'fx_chorro_2';
-            bullets.forEach(b => drawSprite(sodaFrame, b.x - cameraX, b.y, b.vx < 0));
+            // perdigones: punto amarillo con estela
+            bullets.forEach(b => {
+                if (b.punch) return;
+                const bx = Math.round(b.x + 4 - cameraX), by = Math.round(b.y + 4);
+                ctx.fillStyle = PAL.grey; ctx.fillRect(bx - 3 * b.dir, by, 3, 1);
+                ctx.fillStyle = PAL.yellow; ctx.fillRect(bx, by, 2, 1);
+            });
 
             enemies.forEach(en => {
                 if (!en.alive) return;
@@ -1749,6 +1956,7 @@
             });
 
             ctx.restore(); // el HUD no tiembla
+            }
             if (flash > 0) { // fogonazo blanco del estallido
                 ctx.fillStyle = `rgba(244, 241, 234, ${flash / BOSS_DEATH.flash * 0.8})`;
                 ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -1759,16 +1967,16 @@
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
             ctx.textAlign = 'left';
-            ctx.fillText(`TOMERO x${tries}`, 40, 14);
+            ft(`TOMERO x${tries}`, 40, 14);
             const opened = gates.filter(g => g.open).length;
             ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
-            ctx.fillText(`COMPUERTAS ${opened}/${gates.length}`, 8, 27);
+            ft(`COMPUERTAS ${opened}/${gates.length}`, 8, 27);
 
             // energía del Ente arriba a la derecha, debajo de los puntos (aparece cuando entra en escena)
             if (boss.active && boss.alive) {
                 const bw = 70, bx = VIEW_W - 8 - bw, by = 22;
                 ctx.textAlign = 'right'; ctx.fillStyle = PAL.white;
-                ctx.fillText('ENTE', bx - 4, by + 5);
+                ft('ENTE', bx - 4, by + 5);
                 ctx.textAlign = 'left';
                 ctx.fillStyle = '#1a1423'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7);
                 ctx.fillStyle = '#8a2a2e'; ctx.fillRect(bx, by, bw, 5);
@@ -1776,23 +1984,37 @@
                 ctx.fillRect(bx, by, Math.round(bw * boss.hp / boss.maxHp), 5);
             }
 
-            if (dialog) drawThought(dialog.lines[dialog.index]);
+            // arma en la mano
+            ctx.font = '8px "Courier New"'; ctx.textAlign = 'left';
+            if (weapon === 'escopeta') {
+                ctx.fillStyle = '#7a4a2a'; ctx.fillRect(8, 36, 4, 2);
+                ctx.fillStyle = '#5a5666'; ctx.fillRect(12, 36, 9, 1);
+                ctx.fillStyle = inv.balas <= 3 ? '#ff6b5b' : PAL.white;
+                ft(`ESCOPETA ${inv.balas}`, 24, 40);
+            } else {
+                ctx.fillStyle = '#e0a070'; ctx.fillRect(10, 34, 4, 4);
+                ctx.fillStyle = PAL.white;
+                ft(inv.escopeta ? `PUÑOS (${inv.balas} balas)` : 'PUÑOS', 24, 40);
+            }
+            if (bagOpen) drawBag();
+            if (mapView) drawMapView();
+            if (dialog) drawDialog();
             if (floodBanner) {
                 const k = floodBanner.t;
                 ctx.textAlign = 'center';
                 ctx.font = '12px "Courier New"';
-                ctx.fillStyle = '#1a1423'; ctx.fillText(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2 + 1, 61);
+                ctx.fillStyle = '#1a1423'; ft(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2 + 1, 61);
                 ctx.fillStyle = Math.floor(k / 6) % 2 ? PAL.cyan : PAL.white;
-                ctx.fillText(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2, 60);
+                ft(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2, 60);
                 ctx.font = '8px "Courier New"'; ctx.fillStyle = PAL.white;
-                ctx.fillText('Las acequias le sacaron más de la mitad', VIEW_W / 2, 72);
+                ft('Las acequias le sacaron más de la mitad', VIEW_W / 2, 72);
                 ctx.textAlign = 'left';
             }
 
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
             ctx.textAlign = 'right';
-            ctx.fillText(`PUNTOS: ${player.score}`, VIEW_W - 8, 14);
+            ft(`PUNTOS: ${player.score}`, VIEW_W - 8, 14);
             ctx.textAlign = 'center';
             const cx = VIEW_W / 2;
 
@@ -1801,18 +2023,18 @@
                 ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 ctx.fillStyle = '#8cf07a';
                 ctx.font = '12px "Courier New"';
-                ctx.fillText("¡MENDOZA ESTÁ SALVADA!", cx, 80);
+                ft("¡MENDOZA ESTÁ SALVADA!", cx, 80);
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
-                ctx.fillText(`Puntaje Final: ${player.score}`, cx, 100);
+                ft(`Puntaje Final: ${player.score}`, cx, 100);
                 const opened = gates.filter(g => g.open).length;
                 ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
-                ctx.fillText(opened === gates.length ? `¡RIEGO COMPLETO! ${opened}/${gates.length} compuertas (+${GATE.allBonus})`
+                ft(opened === gates.length ? `¡RIEGO COMPLETO! ${opened}/${gates.length} compuertas (+${GATE.allBonus})`
                     : `Compuertas abiertas: ${opened}/${gates.length}`, cx, 112);
                 ctx.fillStyle = '#f4f1ea';
-                if (bossGate.open) { ctx.fillStyle = PAL.cyan; ctx.fillText('¡Lo revolcaste con el agua de las acequias!', cx, 124); }
+                if (bossGate.open) { ctx.fillStyle = PAL.cyan; ft('¡Lo revolcaste con el agua de las acequias!', cx, 124); }
                 ctx.fillStyle = '#f4f1ea';
-                ctx.fillText(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 140);
+                ft(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 140);
             }
 
             if (gameState === 'respawn') {
@@ -1820,10 +2042,10 @@
                 ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 ctx.fillStyle = '#c8423c';
                 ctx.font = '12px "Courier New"';
-                ctx.fillText(tries === 1 ? '¡TE QUEDA 1 VIDA!' : `¡TE QUEDAN ${tries} VIDAS!`, cx, 80);
+                ft(tries === 1 ? '¡TE QUEDA 1 VIDA!' : `¡TE QUEDAN ${tries} VIDAS!`, cx, 80);
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
-                ctx.fillText(reachedBoss ? 'Volvés frente al Ente' : 'Volvés al principio del camino', cx, 98);
+                ft(reachedBoss ? 'Volvés frente al Ente' : 'Volvés al principio del camino', cx, 98);
             }
 
             if (gameState === 'lose') {
@@ -1831,12 +2053,12 @@
                 ctx.fillRect(0, 0, VIEW_W, VIEW_H);
                 ctx.fillStyle = '#c8423c';
                 ctx.font = '12px "Courier New"';
-                ctx.fillText("LA INVASIÓN AVANZA...", cx, 80);
+                ft("LA INVASIÓN AVANZA...", cx, 80);
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
-                ctx.fillText(`Puntaje: ${player.score}`, cx, 100);
-                ctx.fillText('Perdiste las 3 vidas: el nivel empieza de cero', cx, 112);
-                ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 126);
+                ft(`Puntaje: ${player.score}`, cx, 100);
+                ft('Perdiste las 3 vidas: el nivel empieza de cero', cx, 112);
+                ft(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 126);
             }
             ctx.textAlign = 'left';
         }
@@ -1949,57 +2171,846 @@
             }
         }
 
-        /** Corta un texto en renglones que entren en maxWidth píxeles. */
-        function wrapText(text, maxWidth) {
-            const words = text.split(' ');
-            const lines = [];
-            let line = '';
-            for (const w of words) {
-                const test = line ? line + ' ' + w : w;
-                if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; }
-                else line = test;
+        // =====================================================================
+        // Interfaz estilo RPG: letra de píxeles, ventanas con borde, cuadro de diálogo con retrato,
+        // menús con manito, mochila con casilleros y casas en primera persona.
+        // La letra, el borde de las ventanas y la manito siguen el estilo "16-bit Pixel RPG"
+        // de lemo-opuscar (código MIT, Lemomo / LemoLab 2026); se sumaron los acentos, la ñ, ¡ y ¿.
+        // =====================================================================
+        const FONT = {};
+        (() => {
+            const def = (ch, ...rows) => { FONT[ch] = { rows, dy: 0 }; };
+            const defUp = (ch, ...rows) => { FONT[ch] = { rows, dy: -2 }; }; // mayúscula con acento: sube 2 filas
+            def('A', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('B', '####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.');
+            def('C', '.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.');
+            def('D', '####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.');
+            def('E', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            def('F', '#####', '#....', '#....', '####.', '#....', '#....', '#....');
+            def('G', '.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####');
+            def('H', '#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('I', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('J', '..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..');
+            def('K', '#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#');
+            def('L', '#....', '#....', '#....', '#....', '#....', '#....', '#####');
+            def('M', '#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#');
+            def('N', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('O', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('P', '####.', '#...#', '#...#', '####.', '#....', '#....', '#....');
+            def('Q', '.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#');
+            def('R', '####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#');
+            def('S', '.####', '#....', '#....', '.###.', '....#', '....#', '####.');
+            def('T', '#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..');
+            def('U', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('V', '#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('W', '#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#');
+            def('X', '#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#');
+            def('Y', '#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..');
+            def('Z', '#####', '....#', '...#.', '..#..', '.#...', '#....', '#####');
+            def('a', '....', '....', '.##.', '...#', '.###', '#..#', '.###');
+            def('b', '#...', '#...', '###.', '#..#', '#..#', '#..#', '###.');
+            def('c', '...', '...', '.##', '#..', '#..', '#..', '.##');
+            def('d', '...#', '...#', '.###', '#..#', '#..#', '#..#', '.###');
+            def('e', '....', '....', '.##.', '#..#', '####', '#...', '.###');
+            def('f', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.');
+            def('g', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('h', '#...', '#...', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('i', '#', '.', '#', '#', '#', '#', '#');
+            def('j', '..#', '...', '..#', '..#', '..#', '..#', '..#', '#.#', '.#.');
+            def('k', '#...', '#...', '#..#', '#.#.', '##..', '#.#.', '#..#');
+            def('l', '#.', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('m', '.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#');
+            def('n', '....', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('o', '....', '....', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('p', '....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...');
+            def('q', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '...#');
+            def('r', '...', '...', '#.#', '##.', '#..', '#..', '#..');
+            def('s', '...', '...', '.##', '#..', '.#.', '..#', '##.');
+            def('t', '.#.', '.#.', '###', '.#.', '.#.', '.#.', '..#');
+            def('u', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('v', '.....', '.....', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('w', '.....', '.....', '#...#', '#...#', '#.#.#', '#.#.#', '.#.#.');
+            def('x', '....', '....', '#..#', '#..#', '.##.', '#..#', '#..#');
+            def('y', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('z', '....', '....', '####', '...#', '.##.', '#...', '####');
+            // castellano: acentos, ñ, ü, ¡ y ¿
+            def('á', '..#.', '.#..', '.##.', '...#', '.###', '#..#', '.###');
+            def('é', '..#.', '.#..', '.##.', '#..#', '####', '#...', '.###');
+            def('í', '.#', '#.', '.#', '.#', '.#', '.#', '.#');
+            def('ó', '..#.', '.#..', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('ú', '..#.', '.#..', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('ñ', '.##.', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('ü', '#..#', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            defUp('Á', '...#.', '..#..', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            defUp('É', '...#.', '..#..', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            defUp('Í', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            defUp('Ó', '...#.', '..#..', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ú', '...#.', '..#..', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ñ', '.##.#', '#..#.', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('¡', '#', '.', '#', '#', '#', '#', '#');
+            def('¿', '..#..', '.....', '..#..', '.##..', '#....', '#...#', '.###.');
+            def('0', '.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.');
+            def('1', '.#.', '##.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('2', '.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####');
+            def('3', '####.', '....#', '....#', '.###.', '....#', '....#', '####.');
+            def('4', '...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.');
+            def('5', '#####', '#....', '####.', '....#', '....#', '#...#', '.###.');
+            def('6', '.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.');
+            def('7', '#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...');
+            def('8', '.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.');
+            def('9', '.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.');
+            def('.', '.', '.', '.', '.', '.', '.', '#');
+            def(',', '..', '..', '..', '..', '..', '.#', '.#', '#.');
+            def('!', '#', '#', '#', '#', '#', '.', '#');
+            def('?', '.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..');
+            def("'", '#', '#', '.', '.', '.', '.', '.');
+            def('"', '#.#', '#.#', '...', '...', '...', '...', '...');
+            def('-', '...', '...', '...', '###', '...', '...', '...');
+            def(':', '.', '.', '#', '.', '.', '.', '#');
+            def(';', '..', '..', '.#', '..', '..', '.#', '#.');
+            def('/', '....#', '...#.', '...#.', '..#..', '.#...', '.#...', '#....');
+            def('×', '.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#');
+            def('·', '.', '.', '.', '#', '.', '.', '.');
+            def('(', '.#', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('[', '##', '#.', '#.', '#.', '#.', '#.', '##');
+            def(']', '##', '.#', '.#', '.#', '.#', '.#', '##');
+            def('<', '...#', '..#.', '.#..', '#...', '.#..', '..#.', '...#');
+            def('>', '#...', '.#..', '..#.', '...#', '..#.', '.#..', '#...');
+            def(')', '#.', '.#', '.#', '.#', '.#', '.#', '#.');
+            def('+', '...', '...', '.#.', '###', '.#.', '...', '...');
+            def('%', '##..#', '##.#.', '...#.', '..#..', '.#...', '.#.##', '#..##');
+            def('♥', '.....', '##.##', '#####', '#####', '.###.', '..#..', '.....');
+            def('▶', '#...', '##..', '###.', '####', '###.', '##..', '#...');
+            def('◀', '...#', '..##', '.###', '####', '.###', '..##', '...#');
+            def('▼', '.....', '.....', '#####', '.###.', '..#..', '.....', '.....');
+            def('▲', '.....', '.....', '..#..', '.###.', '#####', '.....', '.....');
+            def('■', '.....', '#####', '#####', '#####', '#####', '#####', '.....');
+            def('□', '.....', '#####', '#...#', '#...#', '#...#', '#####', '.....');
+            def('♪', '..##', '..#.', '..#.', '..#.', '.##.', '###.', '.#..');
+            def(' ', '..', '..', '..', '..', '..', '..', '..');
+            // las que faltan se dibujan sin acento (mejor que un signo de pregunta)
+            const plain = { 'à': 'a', 'è': 'e', 'ì': 'i', 'ò': 'o', 'ù': 'u', 'Ü': 'U', '…': '.' };
+            for (const [k, v] of Object.entries(plain)) FONT[k] = FONT[v];
+        })();
+        const glyph = ch => FONT[ch] || FONT['?'];
+        function textW(s, sc = 1) { let w = 0; for (const ch of s) w += (glyph(ch).rows[0].length + 1) * sc; return Math.max(0, w - sc); }
+
+        /** Escribe con la letra de píxeles. (x, y) = arriba a la izquierda; sombra de 1 px abajo a la derecha. */
+        function pxText(s, x, y, col, shadow = UI.shadow, sc = 1) {
+            x = Math.round(x); y = Math.round(y);
+            for (const pass of shadow ? [shadow, col] : [col]) {
+                const off = pass === shadow && shadow ? sc : 0;
+                ctx.fillStyle = pass;
+                let cx = x;
+                for (const ch of s) {
+                    const g = glyph(ch);
+                    for (let r = 0; r < g.rows.length; r++) {
+                        const row = g.rows[r];
+                        for (let b = 0; b < row.length; b++) if (row[b] === '#') ctx.fillRect(cx + b * sc + off, y + (r + g.dy) * sc + off, sc, sc);
+                    }
+                    cx += (g.rows[0].length + 1) * sc;
+                }
             }
-            if (line) lines.push(line);
+        }
+        /** Reemplazo de ctx.fillText: usa el color y la alineación del contexto; "12px" = letra doble. */
+        function ft(s, x, y) {
+            s = String(s);
+            const sc = /12px/.test(ctx.font) ? 2 : 1;
+            const w = textW(s, sc), al = ctx.textAlign;
+            const left = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+            const col = ctx.fillStyle;
+            pxText(s, left, y - 7 * sc, col, UI.shadow, sc);
+            ctx.fillStyle = col;
+        }
+        function wrapPx(s, maxW) {
+            const words = s.split(' '), lines = []; let cur = '';
+            for (const w of words) { const t = cur ? cur + ' ' + w : w; if (textW(t) > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+            if (cur) lines.push(cur);
             return lines;
         }
 
-        /** Globo de pensamiento de Tomero, con burbujitas que salen de su cabeza. */
-        function drawThought(text) {
-            ctx.font = '8px "Courier New"';
-            ctx.textAlign = 'left';
-            const lines = wrapText(text, 150);
-            const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 12;
-            const h = lines.length * 10 + 16;
-            const headX = Math.round(player.x - cameraX + 8);
-            const headY = Math.round(player.y);
-            let bx = Math.max(4, Math.min(VIEW_W - w - 4, headX - 20));
-            const by = Math.max(22, headY - h - 18);
+        const UI = {
+            ink: '#140c1c', white: '#f4f1ea', silver: '#b8b4c4', steel: '#7c7894',
+            blue: '#3b5dc9', navy: '#29366f', night: '#1a1c2c', yellow: '#ffe066', shadow: '#140c1c',
+            cps: 40,               // letras por segundo del cuadro de diálogo
+            dialogH: 48
+        };
+        const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-            // burbujitas de pensamiento
-            ctx.fillStyle = PAL.white;
-            ctx.fillRect(headX + 2, headY - 6, 2, 2);
-            ctx.fillRect(headX + 5, headY - 12, 3, 3);
-            ctx.fillRect(headX + 8, by + h + 1, 4, 4);
-
-            // globo con esquinas recortadas (pixel art)
-            ctx.fillStyle = PAL.dark;
-            ctx.fillRect(bx, by - 1, w, h + 2);
-            ctx.fillRect(bx - 1, by, w + 2, h);
-            ctx.fillStyle = PAL.white;
-            ctx.fillRect(bx + 1, by, w - 2, h);
-            ctx.fillRect(bx, by + 1, w, h - 2);
-
-            ctx.fillStyle = PAL.magenta2;
-            ctx.fillText('TOMERO PIENSA', bx + 6, by + 9);
-            ctx.fillStyle = PAL.dark;
-            lines.forEach((l, i) => ctx.fillText(l, bx + 6, by + 19 + i * 10));
-
-            // flechita que titila: tocá o apretá para seguir
-            if (Math.floor(performance.now() / 400) % 2 === 0) {
-                ctx.fillStyle = PAL.magenta2;
-                const ax = bx + w - 8, ay = by + h - 7;
-                ctx.fillRect(ax, ay, 3, 1); ctx.fillRect(ax + 1, ay + 1, 1, 1);
+        /** Ventana con borde redondeado (tinta / blanco / plata) y relleno azul degradado con tramado. */
+        function win(x, y, w, h) {
+            x = Math.round(x); y = Math.round(y);
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(a, b, c, d); };
+            R(x + 2, y, w - 4, h, UI.ink); R(x, y + 2, w, h - 4, UI.ink); R(x + 1, y + 1, w - 2, h - 2, UI.ink);
+            R(x + 2, y + 1, w - 4, h - 2, UI.white); R(x + 1, y + 2, w - 2, h - 4, UI.white);
+            R(x + 2, y + 2, w - 4, h - 4, UI.silver);
+            // degradado azul → noche en bandas, con tramado Bayer en los bordes de cada banda
+            const ix = x + 3, iy = y + 3, iw = w - 6, ih = h - 6, bands = [UI.blue, UI.navy, UI.navy, UI.night];
+            for (let r = 0; r < ih; r++) {
+                const f = r / ih * (bands.length - 1), k = Math.floor(f), frac = f - k;
+                const a = bands[k], b = bands[Math.min(k + 1, bands.length - 1)];
+                if (a === b || frac < 0.06) { R(ix, iy + r, iw, 1, a); continue; }
+                R(ix, iy + r, iw, 1, a);
+                ctx.fillStyle = b;
+                for (let c = 0; c < iw; c++) if (BAYER4[(r & 3) * 4 + (c & 3)] < frac * 16) ctx.fillRect(ix + c, iy + r, 1, 1);
             }
+            R(ix, iy, iw, 1, UI.blue);
+        }
+
+        // Manito que señala (sube y baja 1 px)
+        const HAND = ['.kk......', 'kwwk.....', 'kwwwkkkk.', 'kwwwwwwwk', 'kwwwwkkk.', 'kwwwwk...', '.kkkk....'];
+        function hand(x, y, bob = true) {
+            const dx = bob && Math.floor(performance.now() / 250) % 2 ? 1 : 0;
+            HAND.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] !== '.') {
+                ctx.fillStyle = row[c] === 'k' ? UI.ink : UI.white; ctx.fillRect(Math.round(x + c + dx), Math.round(y + r), 1, 1);
+            } });
+        }
+
+        /** Menú vertical con manito. Devuelve la caja de cada opción (para tocar). */
+        function menuWin(x, y, title, opts, sel) {
+            const w = Math.max(textW(title || ''), ...opts.map(o => textW(o))) + 30, h = 10 + opts.length * 12 + (title ? 11 : 0);
+            x = Math.max(4, Math.min(VIEW_W - w - 4, Math.round(x))); y = Math.max(4, Math.min(VIEW_H - h - 4, Math.round(y)));
+            win(x, y, w, h);
+            let oy = y + 7;
+            if (title) { pxText(title, x + 9, oy, UI.yellow, UI.night); oy += 11; }
+            const boxes = opts.map((o, i) => {
+                pxText(o, x + 20, oy + i * 12, i === sel ? UI.white : UI.silver, UI.night);
+                return { x, y: oy + i * 12 - 3, w, h: 12, i };
+            });
+            hand(x + 7, oy + sel * 12);
+            return boxes;
+        }
+
+        // ---------------- Retratos (32×32) ----------------
+        function portraitFrame(x, y) {
+            ctx.fillStyle = UI.ink; ctx.fillRect(x - 1, y - 1, 34, 34);
+            ctx.fillStyle = UI.navy; ctx.fillRect(x, y, 32, 32);
+            ctx.fillStyle = UI.night; ctx.fillRect(x, y + 16, 32, 16);
+        }
+        function portraitTomero(x, y) {
+            portraitFrame(x, y);
+            // la cabeza del sprite de Tomero, al doble y sin suavizar
+            const f = atlas.player_idle;
+            ctx.save(); ctx.beginPath(); ctx.rect(x, y, 32, 32); ctx.clip();
+            ctx.drawImage(spritesheet, f.x, f.y, f.w, 14, x, y + 3, 32, 28);
+            ctx.restore();
+            // parpadeo de vez en cuando
+            if (Math.floor(performance.now() / 120) % 30 === 0) { ctx.fillStyle = '#e0a070'; ctx.fillRect(x + 12, y + 17, 8, 2); }
+        }
+        function portraitRadio(x, y) {
+            portraitFrame(x, y);
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(x + a, y + b, c, d); };
+            R(22, 2, 1, 10, UI.silver);
+            R(3, 11, 26, 17, UI.ink); R(4, 12, 24, 15, '#8a5a32'); R(4, 12, 24, 2, '#a8743e');
+            R(6, 15, 11, 10, '#3a2416'); for (let k = 0; k < 5; k++) R(7, 16 + k * 2, 9, 1, '#a8743e');
+            R(19, 15, 7, 4, '#e8d8a0'); R(20 + Math.floor(performance.now() / 300) % 5, 15, 1, 4, '#c8423c');
+            R(19, 21, 3, 3, UI.ink); R(23, 21, 3, 3, UI.ink);
+            if (Math.floor(performance.now() / 250) % 2) R(26, 13, 1, 1, '#ff3b3b');
+            // ondas
+            const k = Math.floor(performance.now() / 160) % 3;
+            for (let i = 0; i <= k; i++) R(29 - 0, 15 - i * 2, 1, 4 + i * 4, i === k ? UI.white : UI.silver);
+        }
+
+        // ---------------- Cuadro de diálogo ----------------
+        const SPEAKERS = {
+            tomero: { name: 'TOMERO', portrait: portraitTomero, pitch: 1 },
+            radio: { name: 'RADIO 98.1', portrait: portraitRadio, pitch: 0.7 }
+        };
+        function lineInfo(line) {
+            if (typeof line === 'string') return { who: 'tomero', text: line };
+            return { who: (line.who || 'tomero').toLowerCase(), text: line.text };
+        }
+        /** En el celu acostado los botones van encima del juego, en las esquinas de abajo. */
+        function buttonsOverCanvas() { return isTouch && window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches; }
+        function dialogLayout() {
+            const w = Math.min(VIEW_W - 12, 360), x = Math.round((VIEW_W - w) / 2), h = UI.dialogH, y = buttonsOverCanvas() ? 16 : VIEW_H - h - 3;
+            return { x, y, w, h, tx: x + 46, maxW: w - 46 - 12 };
+        }
+        function drawDialog() {
+            const d = dialog, L = lineInfo(d.lines[d.index]), sp = SPEAKERS[L.who] || SPEAKERS.tomero, b = dialogLayout();
+            // pestaña con el nombre
+            const nw = textW(sp.name) + 16;
+            win(b.x + 4, b.y - 13, nw, 16);
+            pxText(sp.name, b.x + 12, b.y - 8, L.who === 'radio' ? '#ffb03b' : UI.yellow, UI.night);
+            win(b.x, b.y, b.w, b.h);
+            sp.portrait(b.x + 7, b.y + 8);
+            const lines = wrapPx(L.text, b.maxW);
+            let left = Math.floor(d.shown);
+            lines.forEach((ln, i) => {
+                const vis = ln.slice(0, Math.max(0, left));
+                left -= ln.length + 1;
+                pxText(vis, b.tx, b.y + 8 + i * 12, UI.white, UI.night);
+            });
+            if (d.shown >= L.text.length && Math.floor(performance.now() / 330) % 2 === 0) pxText('▼', b.x + b.w - 14, b.y + b.h - 11, UI.white, UI.night);
+        }
+
+        // ---------------- Casas en primera persona ----------------
+        // Cada casa es una "foto" dibujada a mano (fondo fijo cacheado) y encima los objetos, que se tocan.
+        const SCENE_W = 320;
+        function sceneOX() { return Math.floor((VIEW_W - SCENE_W) / 2); }
+        const sceneCache = {};
+
+        /** Pintor de píxeles sobre un ImageData (para el fondo fijo de cada casa). */
+        function painter(w, h) {
+            const img = ctx.createImageData(w, h), d = img.data;
+            const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+            const P = {
+                img, w, h,
+                set(x, y, c) { if (x < 0 || y < 0 || x >= w || y >= h) return; const i = (y * w + x) * 4, v = typeof c === 'string' ? hex(c) : c; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255; },
+                get(x, y) { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; },
+                rect(x, y, rw, rh, c) { for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) P.set(i, j, typeof c === 'function' ? c(i, j) : c); },
+                /** Polígono convexo relleno por líneas (bordes nítidos). c puede ser una función (x, y). */
+                poly(pts, c) {
+                    const ys = pts.map(p => p[1]), y0 = Math.ceil(Math.min(...ys)), y1 = Math.floor(Math.max(...ys));
+                    for (let y = y0; y <= y1; y++) {
+                        const xs = [];
+                        for (let k = 0; k < pts.length; k++) {
+                            const [ax, ay] = pts[k], [bx, by] = pts[(k + 1) % pts.length];
+                            if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + (y - ay) * (bx - ax) / (by - ay));
+                        }
+                        if (xs.length < 2) continue;
+                        const a = Math.round(Math.min(...xs)), b = Math.round(Math.max(...xs));
+                        for (let x = a; x < b; x++) P.set(x, y, typeof c === 'function' ? c(x, y) : c);
+                    }
+                },
+                line(x0, y0, x1, y1, c) {
+                    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+                    for (let k = 0; k <= n; k++) P.set(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), c);
+                },
+                /** Mezcla dos colores con tramado Bayer según t (0..1). */
+                dith(a, b, t, x, y) { return BAYER4[(y & 3) * 4 + (x & 3)] < t * 16 ? b : a; },
+                /** Aclara u oscurece lo ya pintado dentro de un círculo, con tramado (luz de una lámpara). */
+                glow(cx, cy, r, col, amt) {
+                    const v = hex(col);
+                    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                        const dd = Math.hypot(x - cx, (y - cy) * 1.2) / r;
+                        if (dd >= 1) continue;
+                        const t = (1 - dd) * amt;
+                        if (BAYER4[(y & 3) * 4 + (x & 3)] >= t * 16) continue;
+                        const o = P.get(x, y);
+                        P.set(x, y, [(o[0] + v[0]) >> 1, (o[1] + v[1]) >> 1, (o[2] + v[2]) >> 1]);
+                    }
+                }
+            };
+            return P;
+        }
+        // ruido fijo por píxel (textura del adobe y la madera)
+        const hash2 = (x, y) => { let n = x * 374761393 + y * 668265263; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+
+        /** Pieza en perspectiva: pared del fondo, paredes de los costados, techo con vigas y piso de tablas. */
+        function paintRoomShell(P, o) {
+            const BW = { x0: 72, x1: 248, y0: 30, y1: 116 };   // pared del fondo
+            const vx = 160, vy = 72;                            // punto de fuga
+            const adobe = (x, y, base, dark, light) => {
+                const n = hash2(x, y);
+                return n < 0.12 ? dark : n > 0.93 ? light : base;
+            };
+            // techo y vigas
+            P.poly([[0, 0], [320, 0], [BW.x1, BW.y0], [BW.x0, BW.y0]], (x, y) => P.dith(o.ceil, o.ceilDark, y / BW.y0 * 0.7, x, y));
+            for (let k = 0; k <= 6; k++) { const tx = k * 320 / 6, bx = BW.x0 + (BW.x1 - BW.x0) * k / 6; for (let t = -2; t <= 2; t++) P.line(tx + t * 2, 0, bx + t * 0.6, BW.y0, o.beam); }
+            P.rect(BW.x0, BW.y0 - 1, BW.x1 - BW.x0, 2, o.beam);
+            // paredes de los costados (más oscuras)
+            P.poly([[0, 0], [BW.x0, BW.y0], [BW.x0, BW.y1], [0, 176]], (x, y) => adobe(x, y, o.side, o.sideDark, o.wall));
+            P.poly([[320, 0], [BW.x1, BW.y0], [BW.x1, BW.y1], [320, 176]], (x, y) => adobe(x, y, o.side, o.sideDark, o.wall));
+            // pared del fondo con ladrillos de adobe
+            P.rect(BW.x0, BW.y0, BW.x1 - BW.x0, BW.y1 - BW.y0, (x, y) => {
+                const row = Math.floor((y - BW.y0) / 7), off = row % 2 ? 9 : 0;
+                if ((y - BW.y0) % 7 === 0 || (x - BW.x0 + off) % 18 === 0) return o.mortar;
+                return adobe(x, y, o.wall, o.wallDark, o.wallLight);
+            });
+            // piso de tablas que van hacia el punto de fuga
+            P.poly([[BW.x0, BW.y1], [BW.x1, BW.y1], [320, 176], [0, 176]], (x, y) => {
+                const t = (y - BW.y1) / (176 - BW.y1);
+                const fx = vx + (x - vx) * (vy - BW.y1) / (vy - y) * -1;      // x proyectado sobre la pared del fondo
+                const plank = Math.floor((fx - BW.x0) / 14);
+                const edge = Math.abs(((fx - BW.x0) % 14 + 14) % 14) < 0.9 + t * 0.4;
+                if (edge) return o.floorLine;
+                return P.dith(plank % 2 ? o.floor : o.floorAlt, o.floorDark, (1 - t) * 0.35 + hash2(plank, Math.floor(y / 9)) * 0.15, x, y);
+            });
+            // zócalo
+            P.rect(BW.x0, BW.y1 - 3, BW.x1 - BW.x0, 3, o.beam);
+            P.line(0, 176, BW.x0, BW.y1, o.beam); P.line(320, 176, BW.x1, BW.y1, o.beam);
+            return BW;
+        }
+        function paintWindow(P, x, y, w, h, frame, broken) {
+            P.rect(x - 3, y - 3, w + 6, h + 6, frame);
+            P.rect(x, y, w, h, (px, py) => P.dith('#1b1238', '#2c1a55', (py - y) / h, px, py));
+            // el portal latiendo detrás de la cordillera
+            const cx = x + w * 0.62, cy = y + h * 0.42, r = h * 0.32;
+            for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) {
+                const dd = Math.hypot(px - cx, py - cy) / r;
+                if (dd < 0.45) P.set(px, py, '#8cf07a'); else if (dd < 1) P.set(px, py, P.dith('#e05cc8', '#9c3a96', dd, px, py));
+                else if (dd < 1.4 && BAYER4[(py & 3) * 4 + (px & 3)] < (1.4 - dd) * 20) P.set(px, py, '#4a2a74');
+            }
+            for (let k = 0; k < 6; k++) P.set(x + Math.floor(hash2(k, x) * w), y + Math.floor(hash2(x, k) * h * 0.5), '#f4f1ea');
+            // cordillera
+            for (let px = x; px < x + w; px++) { const mh = 6 + Math.abs(Math.sin(px * 0.21)) * 7 + Math.sin(px * 0.07) * 3; P.rect(px, Math.round(y + h - mh), 1, Math.round(mh), '#3a3660'); if (mh > 11) P.set(px, Math.round(y + h - mh), '#d8d4e8'); }
+            P.rect(x + (w >> 1) - 1, y, 2, h, frame); P.rect(x, y + (h >> 1) - 1, w, 2, frame);
+            if (broken) { // vidrio roto
+                P.line(x + 4, y + 3, x + 14, y + 14, '#d8d4e8'); P.line(x + 14, y + 14, x + 9, y + 21, '#d8d4e8'); P.line(x + 14, y + 14, x + 20, y + 10, '#d8d4e8');
+                for (let k = 0; k < 4; k++) P.rect(x + 2 + k * 5, y + h + 3 + 30, 2, 1, '#d8d4e8');
+            }
+        }
+        function paintDoor(P, x, y, w, h, outside) {
+            P.rect(x - 3, y - 3, w + 6, h + 3, '#3a2416');
+            P.rect(x, y, w, h, (px, py) => outside ? P.dith('#1b1238', '#2c1a55', (py - y) / h, px, py) : '#5a3822');
+            if (outside) { for (let k = 0; k < 5; k++) P.set(x + 2 + Math.floor(hash2(k, 7) * (w - 4)), y + 3 + Math.floor(hash2(7, k) * h * 0.5), '#f4f1ea'); P.rect(x, y + h - 6, w, 6, '#2a4a2a'); }
+            // hoja de la puerta entreabierta
+            P.poly([[x + w, y], [x + w + 9, y + 5], [x + w + 9, y + h + 2], [x + w, y + h]], (px, py) => (px - x - w) % 4 === 0 ? '#3a2416' : '#6b4428');
+            P.set(x + w + 6, y + (h >> 1), '#e0c080');
+        }
+
+        const SCENES = {
+            casaTomero: {
+                title: 'CASA DE TOMERO',
+                paint() {
+                    const P = painter(SCENE_W, VIEW_H);
+                    paintRoomShell(P, { ceil: '#3a2416', ceilDark: '#24160e', beam: '#2e1c12', side: '#8a5a38', sideDark: '#74482c',
+                        wall: '#b07a4c', wallDark: '#9a663e', wallLight: '#c48a58', mortar: '#8a5a38',
+                        floor: '#6b4428', floorAlt: '#744a2c', floorDark: '#4e301c', floorLine: '#3a2416' });
+                    paintWindow(P, 86, 44, 40, 32, '#3a2416');
+                    paintDoor(P, 214, 62, 24, 54, true);
+                    // foto del abuelo y calendario
+                    P.rect(138, 38, 18, 22, '#3a2416'); P.rect(140, 40, 14, 18, '#c8b890'); P.rect(144, 43, 6, 5, '#8a6a4a'); P.rect(143, 48, 8, 8, '#6a5a4a'); P.rect(142, 41, 10, 2, '#c8a040');
+                    P.rect(166, 36, 18, 24, '#f4f1ea'); P.rect(166, 36, 18, 6, '#c8423c'); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) P.set(168 + c * 4, 45 + r * 4, '#7c7894');
+                    P.rect(180, 52, 2, 2, '#c8423c');
+                    // estante de los cartuchos
+                    P.rect(176, 96, 36, 3, '#4a2f1f'); P.rect(178, 99, 2, 4, '#3a2416'); P.rect(208, 99, 2, 4, '#3a2416');
+                    // clavos del arma
+                    P.rect(140, 70, 2, 3, '#24160e'); P.rect(196, 70, 2, 3, '#24160e');
+                    // cama a la derecha
+                    P.poly([[262, 120], [320, 118], [320, 150], [262, 146]], '#4a2f1f');
+                    P.poly([[262, 112], [320, 108], [320, 122], [262, 124]], '#c8b8a0'); P.rect(262, 108, 14, 8, '#f4f1ea');
+                    P.poly([[276, 114], [320, 110], [320, 121], [276, 123]], (x, y) => (x + y) % 6 < 3 ? '#9c3a3a' : '#c8423c'); // frazada a cuadros
+                    // mesa de la radio (en primer plano, a la izquierda)
+                    P.poly([[14, 118], [120, 118], [128, 128], [6, 128]], '#6b4428'); P.rect(6, 128, 122, 4, '#4a2f1f');
+                    P.rect(12, 132, 5, 40, '#3a2416'); P.rect(116, 132, 5, 40, '#3a2416'); P.rect(30, 124, 4, 30, '#2e1c12'); P.rect(100, 124, 4, 30, '#2e1c12');
+                    // lámpara colgando y su luz cálida
+                    P.rect(160, 0, 1, 20, '#24160e'); P.rect(156, 20, 9, 4, '#2e1c12');
+                    P.glow(160, 30, 70, '#ffd890', 0.55);
+                    P.glow(106, 60, 34, '#e05cc8', 0.3); // luz del portal que entra por la ventana
+                    return P;
+                },
+                hot: [
+                    { id: 'radio', x: 40, y: 86, w: 54, h: 34, name: 'Radio' },
+                    { id: 'escopeta', x: 134, y: 64, w: 70, h: 14, name: 'Escopeta', when: () => !taken.escopeta },
+                    { id: 'mochila', x: 240, y: 118, w: 40, h: 46, name: 'Mochila', when: () => !taken.mochila },
+                    { id: 'foto', x: 136, y: 36, w: 22, h: 26, name: 'Foto' },
+                    { id: 'calendario', x: 164, y: 34, w: 22, h: 28, name: 'Calendario' },
+                    { id: 'ventana', x: 82, y: 40, w: 48, h: 40, name: 'Ventana' },
+                    { id: 'puerta', x: 210, y: 58, w: 40, h: 60, name: 'Puerta' }
+                ]
+            },
+            casaVecino: {
+                title: 'CASA DEL VECINO',
+                paint() {
+                    const P = painter(SCENE_W, VIEW_H);
+                    paintRoomShell(P, { ceil: '#24182a', ceilDark: '#160e1c', beam: '#1c1210', side: '#5e4a48', sideDark: '#4a3a3a',
+                        wall: '#7a6258', wallDark: '#66504a', wallLight: '#8a7064', mortar: '#5e4a48',
+                        floor: '#4e3a2c', floorAlt: '#56402e', floorDark: '#36281e', floorLine: '#261a12' });
+                    paintWindow(P, 190, 42, 40, 32, '#2e1c12', true);
+                    paintDoor(P, 80, 62, 24, 54, true);
+                    // estantes revueltos
+                    P.rect(118, 50, 50, 3, '#2e1c12'); P.rect(122, 41, 6, 9, '#3fb36a'); P.rect(134, 45, 10, 5, '#c8b8a0'); P.rect(156, 40, 4, 10, '#5cc8e8');
+                    P.rect(118, 74, 50, 3, '#2e1c12'); P.rect(126, 68, 8, 6, '#c8423c'); P.poly([[150, 74], [162, 70], [163, 73], [151, 77]], '#c8b8a0');
+                    // foto familiar torcida
+                    P.poly([[234, 84], [252, 82], [253, 98], [235, 100]], '#2e1c12'); P.poly([[236, 86], [250, 84], [251, 96], [237, 98]], '#5cc8e8');
+                    P.rect(240, 90, 2, 5, '#3a2416'); P.rect(245, 89, 2, 6, '#3a2416'); P.poly([[236, 94], [251, 92], [251, 96], [237, 98]], '#3fb36a');
+                    // botiquín: el mueblecito
+                    P.rect(262, 52, 30, 26, '#3a2416'); P.rect(264, 54, 26, 22, '#5a3822');
+                    // mesa del mapa (centro)
+                    P.poly([[110, 118], [214, 118], [224, 130], [100, 130]], '#5a3822'); P.rect(100, 130, 124, 4, '#3a2416');
+                    P.rect(106, 134, 5, 38, '#2e1c12'); P.rect(212, 134, 5, 38, '#2e1c12');
+                    // silla tirada
+                    P.poly([[40, 150], [74, 142], [76, 146], [42, 154]], '#4a2f1f'); P.rect(66, 128, 4, 16, '#3a2416'); P.rect(44, 152, 3, 10, '#3a2416');
+                    // vela (luz amarilla débil) y luz verde de la baba
+                    P.glow(196, 108, 46, '#ffb03b', 0.5);
+                    P.glow(208, 60, 30, '#e05cc8', 0.3);
+                    return P;
+                },
+                hot: [
+                    { id: 'mapa', x: 128, y: 108, w: 46, h: 20, name: 'Mapa', when: () => !taken.mapa },
+                    { id: 'nota', x: 176, y: 112, w: 18, h: 14, name: 'Nota' },
+                    { id: 'botiquin', x: 262, y: 52, w: 30, h: 26, name: 'Botiquín', when: () => !taken.botiquin },
+                    { id: 'mancha', x: 110, y: 140, w: 120, h: 30, name: 'Mancha verde' },
+                    { id: 'fotoVecino', x: 232, y: 80, w: 24, h: 22, name: 'Foto' },
+                    { id: 'ventanaRota', x: 186, y: 38, w: 48, h: 40, name: 'Ventana' },
+                    { id: 'puerta', x: 76, y: 58, w: 40, h: 60, name: 'Puerta' }
+                ]
+            }
+        };
+
+        /** Objetos que cambian (se agarran, titilan): se dibujan encima del fondo fijo. */
+        function drawSceneObjects(id, ox) {
+            const t = performance.now() / 1000;
+            const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ox + x, y, w, h); };
+            if (id === 'casaTomero') {
+                // radio de madera sobre la mesa
+                R(40, 90, 54, 30, '#2e1c12'); R(41, 91, 52, 28, '#8a5a32'); R(41, 91, 52, 3, '#a8743e'); R(41, 116, 52, 3, '#6a4224');
+                R(45, 96, 22, 19, '#3a2416'); for (let k = 0; k < 9; k++) R(46, 97 + k * 2, 20, 1, '#a8743e');
+                R(71, 96, 18, 8, '#e8d8a0'); R(71, 96, 18, 1, '#c8b880');
+                for (let k = 0; k < 6; k++) R(73 + k * 3, 101, 1, 2, '#7c6a50');
+                R(72 + (radioOn ? (Math.floor(t * 2) % 14) : 4), 97, 1, 7, '#c8423c'); // aguja del dial
+                R(72, 107, 6, 6, '#2e1c12'); R(73, 108, 4, 4, '#c8b880'); R(82, 107, 6, 6, '#2e1c12'); R(83, 108, 4, 4, '#c8b880');
+                R(86, 70, 1, 21, UI.silver); R(85, 69, 3, 2, UI.silver);
+                if (radioOn) {
+                    if (Math.floor(t * 3) % 2) R(90, 93, 2, 2, '#ff3b3b');
+                    const k = Math.floor(t * 5) % 3; // ondas de sonido
+                    for (let i = 0; i <= k; i++) R(98 + i * 4, 96 - i * 3, 1, 10 + i * 6, '#f4e8c8');
+                }
+                if (!taken.escopeta) {
+                    R(134, 70, 22, 6, '#2e1c12'); R(135, 71, 20, 4, '#8a5432'); R(136, 71, 18, 1, '#a8703e');   // culata
+                    R(154, 71, 50, 3, '#2a2836'); R(154, 71, 50, 1, '#5a5666'); R(160, 74, 16, 3, '#4a4656');     // caños y corredera
+                    R(150, 75, 5, 4, '#2a2836');                                                                  // gatillo
+                    // caja de cartuchos en el estante
+                    R(184, 86, 20, 10, '#8a2a2e'); R(184, 86, 20, 2, '#c8423c'); R(187, 89, 14, 4, '#e8d8a0'); R(189, 90, 10, 2, '#8a2a2e');
+                    if (Math.floor(t * 2) % 2) R(168, 66, 2, 2, UI.yellow);
+                }
+                if (!taken.mochila) {
+                    R(244, 122, 34, 42, '#2e3a14'); R(245, 123, 32, 40, '#5a6b2e'); R(245, 123, 32, 4, '#6e8038');
+                    R(248, 136, 26, 18, '#4e5e24'); R(249, 137, 24, 2, '#6e8038'); R(259, 142, 4, 3, '#c8b060');  // bolsillo
+                    R(252, 116, 4, 8, '#3a4a1a'); R(266, 116, 4, 8, '#3a4a1a'); R(252, 115, 18, 2, '#3a4a1a');     // manija
+                    R(240, 130, 5, 28, '#4a5a24'); R(277, 130, 5, 28, '#4a5a24');                                  // bolsillos laterales
+                    if (Math.floor(t * 2) % 2) R(260, 110, 2, 2, UI.yellow);
+                }
+                // titila la lámpara
+                if (Math.floor(t * 7) % 23 === 0) { ctx.fillStyle = 'rgba(20,12,28,0.25)'; ctx.fillRect(ox, 0, SCENE_W, VIEW_H); }
+                else { R(158, 23, 5, 3, '#ffe8a0'); }
+            } else {
+                if (!taken.mapa) {
+                    R(132, 112, 40, 12, '#c8b888'); R(133, 112, 38, 11, '#e8d8a8');
+                    R(136, 114, 10, 1, '#5cc8e8'); R(140, 115, 1, 6, '#5cc8e8'); R(150, 113, 1, 9, '#8a7a5a'); R(150, 117, 14, 1, '#8a7a5a');
+                    R(158, 115, 3, 3, '#c8423c'); R(166, 119, 2, 2, '#3fb36a');
+                    if (Math.floor(t * 2) % 2) R(151, 106, 2, 2, UI.yellow);
+                }
+                R(178, 114, 12, 9, '#f4f1ea'); R(180, 116, 8, 1, '#7c7894'); R(180, 118, 6, 1, '#7c7894'); R(180, 120, 7, 1, '#7c7894');  // nota
+                R(198, 106, 3, 12, '#f4f1ea'); R(198, 102 + (Math.floor(t * 8) % 2), 3, 4, '#ffb03b'); R(199, 101 + (Math.floor(t * 8) % 2), 1, 2, '#ffe066'); // vela
+                if (!taken.botiquin) {
+                    R(266, 57, 22, 16, '#f4f1ea'); R(266, 57, 22, 2, '#d8d4e8'); R(275, 60, 4, 10, '#c8423c'); R(272, 63, 10, 4, '#c8423c'); R(275, 55, 4, 2, '#7c7894');
+                    if (Math.floor(t * 2) % 2) R(277, 48, 2, 2, UI.yellow);
+                }
+                // baba verde que brilla y va hacia la puerta
+                const p = Math.sin(t * 2) * 0.5 + 0.5;
+                ctx.fillStyle = p > 0.5 ? '#3fb36a' : '#2f8a52';
+                for (let k = 0; k < 14; k++) { const x = 226 - k * 9, y = 158 - k * 2 + Math.round(Math.sin(k) * 2); ctx.fillRect(ox + x, y, 8 - (k % 3), 2); }
+                R(116, 128, 10, 3, '#8cf07a');
+            }
+        }
+
+        function hotspots() { return SCENES[room.id].hot.filter(h => !h.when || h.when()); }
+
+        /** Lo que se puede hacer con cada cosa. Devuelve [{label, run}]. */
+        function actionsFor(id) {
+            const say = lines => () => startDialog(lines);
+            switch (id) {
+                case 'radio': return radioOn
+                    ? [{ label: 'Escuchar', run: () => startDialog(radioHeard ? RADIO_REPEAT : RADIO_LINES, () => radioHeard = true) }, { label: 'Apagar', run: () => { radioOn = false; Sound.play('switchWeapon'); } }]
+                    : [{ label: 'Prender', run: () => { radioOn = true; Sound.play('radio'); startDialog(RADIO_REPEAT); } }];
+                case 'escopeta': return [{ label: 'Tomar', run: takeShotgun }, { label: 'Examinar', run: say(['La escopeta del abuelo y una caja con 15 cartuchos. Nunca pensé que la iba a usar.']) }];
+                case 'mochila': return [{ label: 'Tomar', run: () => { taken.mochila = true; inv.mochila = true; Sound.play('item'); startDialog(BAG_LINES); updateButtons(); } },
+                    { label: 'Examinar', run: say(['Mi mochila de siempre. Tiene lugar para varias cosas.']) }];
+                case 'foto': return [{ label: 'Examinar', run: say(FOTO_LINES) }];
+                case 'calendario': return [{ label: 'Examinar', run: say(['Diciembre. Este año la cosecha venía buena...', '...hasta anoche.']) }];
+                case 'ventana': return [{ label: 'Mirar', run: say(['El portal sigue creciendo sobre la cordillera.', 'Las luces bajan hacia el valle.']) }];
+                case 'mapa': return [{ label: 'Tomar', run: takeMap }, { label: 'Examinar', run: say(['Un mapa del Valle de Uco: Tupungato, Tunuyán y San Carlos.', 'Alguien marcó una ruta en rojo.']) }];
+                case 'nota': return [{ label: 'Leer', run: say(NOTE_LINES) }];
+                case 'botiquin': return [{ label: 'Tomar', run: takeKit }, { label: 'Examinar', run: say(['Un botiquín de primeros auxilios. Me puede salvar el pellejo.']) }];
+                case 'mancha': return [{ label: 'Examinar', run: say(['Baba verde. Va hacia la puerta...', '...como si alguien se hubiera ido arrastrándose.']) }];
+                case 'fotoVecino': return [{ label: 'Examinar', run: say(['Los vecinos, de vacaciones en Tunuyán.', 'Ojalá hayan llegado a irse.']) }];
+                case 'ventanaRota': return [{ label: 'Mirar', run: say(['El vidrio está roto de afuera para adentro.', 'Algo entró por acá.']) }];
+                case 'puerta': return [{ label: 'Salir', run: exitRoom }, { label: 'Quedarse', run: () => {} }];
+            }
+            return [];
+        }
+        function takeShotgun() {
+            taken.escopeta = true; inv.escopeta = true; inv.balas += SHOTGUN.ammo; weapon = 'escopeta';
+            Sound.play('pickupGun'); startDialog(GUN_LINES); updateButtons();
+        }
+        function takeMap() {
+            if (!inv.mochila) { startDialog(MAP_NO_BAG); return; }
+            taken.mapa = true; inv.mapa = true; player.score += 500; Sound.play('item'); startDialog(MAP_LINES);
+        }
+        function takeKit() {
+            if (!inv.mochila) { startDialog(['Un botiquín. No tengo dónde llevarlo... la mochila quedó en casa.']); return; }
+            taken.botiquin = true; inv.botiquin++; Sound.play('item'); startDialog(['Un botiquín. A la mochila.', 'Lo uso desde la mochila cuando me lastimen.']);
+        }
+
+        function enterRoom(h) {
+            room = { id: ROOMS[h.x], outsideX: player.x, cursor: 0, menu: null, fade: 10 };
+            bullets = []; keys = {};
+            Sound.play('door');
+            if (room.id === 'casaTomero' && !radioHeard && radioOn) { room.cursor = 0; startDialog(RADIO_LINES, () => radioHeard = true); }
+            if (room.id === 'casaVecino' && !taken.vecinoVisto) { taken.vecinoVisto = true; startDialog(NEIGHBOR_LINES); }
+        }
+        function exitRoom() {
+            player.x = room.outsideX;
+            player.invuln = Math.max(player.invuln, 45);
+            room = null; keys = {};
+            Sound.play('door');
+        }
+
+        /** ▲ frente a una puerta: entra (o avisa que está cerrada). */
+        function tryDoor() {
+            if (gameState !== 'playing' || dialog || bagOpen || room) return false;
+            const h = nearDoor();
+            if (!h) return false;
+            if (!ROOMS[h.x]) { startDialog(LOCKED_LINES); return true; }
+            enterRoom(h);
+            return true;
+        }
+
+        // ---------------- Entrada de interfaz (teclado, botones y toques) ----------------
+        /** Acciones de interfaz: 'left' 'right' 'up' 'down' 'ok' 'back'. Devuelve true si la interfaz la usó. */
+        function uiInput(a) {
+            if (gameState !== 'playing') return false;
+            if (dialog) { if (a === 'ok' || a === 'up') advanceDialog(); return true; }
+            if (mapView) { mapView = false; Sound.play('switchWeapon'); return true; }
+            if (bagOpen) { bagInput(a); return true; }
+            if (room) { sceneInput(a); return true; }
+            return false;
+        }
+        function sceneInput(a) {
+            const hs = hotspots();
+            if (room.menu) {
+                const m = room.menu;
+                if (a === 'up') { m.sel = (m.sel + m.acts.length - 1) % m.acts.length; Sound.play('cursor'); }
+                else if (a === 'down') { m.sel = (m.sel + 1) % m.acts.length; Sound.play('cursor'); }
+                else if (a === 'ok') { const act = m.acts[m.sel]; room.menu = null; Sound.play('select'); act.run(); }
+                else if (a === 'back' || a === 'left' || a === 'right') { room.menu = null; Sound.play('cancel'); }
+                return;
+            }
+            room.cursor = Math.min(room.cursor, hs.length - 1);
+            if (a === 'left' || a === 'up') { room.cursor = (room.cursor + hs.length - 1) % hs.length; Sound.play('cursor'); }
+            else if (a === 'right' || a === 'down') { room.cursor = (room.cursor + 1) % hs.length; Sound.play('cursor'); }
+            else if (a === 'ok') openHotspot(hs[room.cursor]);
+            else if (a === 'back') { room.cursor = hs.findIndex(h => h.id === 'puerta'); Sound.play('cursor'); }
+        }
+        function openHotspot(h) {
+            const acts = actionsFor(h.id);
+            room.menu = { acts, sel: 0, hot: h };
+            Sound.play('select');
+        }
+
+        /** Toque en el canvas, en coordenadas del juego. */
+        function uiTap(x, y) {
+            if (gameState !== 'playing') return false;
+            if (dialog) { advanceDialog(); return true; }
+            if (mapView) { mapView = false; return true; }
+            if (bagOpen) { bagTap(x, y); return true; }
+            if (room) {
+                if (room.menu && room.menuBoxes) {
+                    const b = room.menuBoxes.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+                    if (b) { room.menu.sel = b.i; sceneInput('ok'); } else { room.menu = null; Sound.play('cancel'); }
+                    return true;
+                }
+                const ox = sceneOX(), hs = hotspots();
+                const i = hs.findIndex(h => x >= ox + h.x && x < ox + h.x + h.w && y >= h.y && y < h.y + h.h);
+                if (i >= 0) { room.cursor = i; openHotspot(hs[i]); }
+                return true;
+            }
+            return false;
+        }
+
+        function updateScene() { if (room.fade > 0) room.fade--; }
+
+        function drawScene() {
+            const ox = sceneOX();
+            if (!sceneCache[room.id]) {
+                const P = SCENES[room.id].paint(), c = document.createElement('canvas');
+                c.width = P.w; c.height = P.h; c.getContext('2d').putImageData(P.img, 0, 0);
+                sceneCache[room.id] = c;
+            }
+            ctx.fillStyle = '#0c0814'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            ctx.drawImage(sceneCache[room.id], ox, 0);
+            drawSceneObjects(room.id, ox);
+            const hs = hotspots();
+            const cur = hs[Math.min(room.cursor, hs.length - 1)];
+            if (!dialog && cur) {
+                // marco que titila sobre lo señalado y la manito
+                if (Math.floor(performance.now() / 300) % 2) {
+                    ctx.fillStyle = UI.white;
+                    const bx = ox + cur.x - 1, by = cur.y - 1, bw = cur.w + 2, bh = cur.h + 2;
+                    for (const [px, py] of [[bx, by], [bx + bw - 3, by], [bx, by + bh - 1], [bx + bw - 3, by + bh - 1]]) ctx.fillRect(px, py, 3, 1);
+                    for (const [px, py] of [[bx, by], [bx + bw - 1, by], [bx, by + bh - 3], [bx + bw - 1, by + bh - 3]]) ctx.fillRect(px, py, 1, 3);
+                }
+                hand(ox + cur.x - 10, cur.y + Math.min(cur.h / 2, 12) - 3);
+                if (!room.menu) {
+                    // cartelito con el nombre
+                    const tw = textW(cur.name) + 14, tx = Math.max(4, Math.min(VIEW_W - tw - 4, ox + cur.x + cur.w / 2 - tw / 2));
+                    const ty = cur.y > 40 ? cur.y - 18 : cur.y + cur.h + 3;
+                    win(tx, ty, tw, 15); pxText(cur.name, tx + 7, ty + 4, UI.white, UI.night);
+                }
+            }
+            if (room.menu && !dialog) {
+                const h = room.menu.hot;
+                const mx = ox + h.x + h.w + 6 > VIEW_W - 70 ? ox + h.x - 70 : ox + h.x + h.w + 6;
+                const mh = 21 + room.menu.acts.length * 12;
+                const my = h.y + mh > VIEW_H - 44 ? Math.max(4, h.y - mh - 4) : h.y;
+                room.menuBoxes = menuWin(buttonsOverCanvas() ? Math.max(VIEW_W / 2 - 50, Math.min(mx, VIEW_W - 110)) : mx, my, h.name.toUpperCase(), room.menu.acts.map(a => a.label), room.menu.sel);
+            } else room.menuBoxes = null;
+            // título de la casa abajo, y ayuda de controles
+            if (!dialog && !room.menu) {
+                pxText(SCENES[room.id].title, ox + 8, VIEW_H - 11, UI.yellow, UI.ink);
+                const help = isTouch ? 'Tocá las cosas' : '◀ ▶ elegir · Espacio: acción';
+                pxText(help, ox + SCENE_W - textW(help) - 8, VIEW_H - 11, UI.silver, UI.ink);
+            }
+            // entrada: fundido en 4 pasos (sin transparencias suaves)
+            if (room.fade > 0) { ctx.fillStyle = ['rgba(0,0,0,0.25)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.75)', '#000'][Math.min(3, Math.floor(room.fade / 3))]; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+        }
+
+        // ---------------- Mochila ----------------
+        const ITEMS = {
+            escopeta: { name: 'Escopeta del abuelo', desc: 'Tres perdigones de corto alcance. Cada tiro cuenta.' },
+            balas: { name: 'Cartuchos', desc: 'Para la escopeta. No hay dónde conseguir más.' },
+            mapa: { name: 'Mapa del Valle de Uco', desc: 'Tupungato, Tunuyán y San Carlos. Una ruta en rojo: para el nivel 2.' },
+            botiquin: { name: 'Botiquín', desc: 'Cura todos los corazones. Se gasta al usarlo.' }
+        };
+        function bagItems() {
+            const out = [];
+            if (inv.escopeta) out.push('escopeta');
+            if (inv.escopeta || inv.balas) out.push('balas');
+            if (inv.mapa) out.push('mapa');
+            if (inv.botiquin > 0) out.push('botiquin');
+            return out;
+        }
+        function bagActions(id) {
+            switch (id) {
+                case 'escopeta': return weapon === 'escopeta' ? [{ label: 'Guardar', run: () => switchWeapon() }] : [{ label: 'Equipar', run: () => switchWeapon() }];
+                case 'mapa': return [{ label: 'Ver', run: () => { bagOpen = false; mapView = true; Sound.play('item'); } }];
+                case 'botiquin': return [{ label: 'Usar', run: useKit }];
+                default: return [];
+            }
+        }
+        function useKit() {
+            if (player.lives >= MAX_LIVES) { bagOpen = false; startDialog(['Estoy entero. Mejor lo guardo para después.']); return; }
+            inv.botiquin--; player.lives = MAX_LIVES; Sound.play('heal');
+            bagOpen = false; startDialog(['Vendas y desinfectante. Listo, como nuevo.']);
+        }
+        function toggleBag() {
+            if (gameState !== 'playing' || dialog) return;
+            if (!inv.mochila) { startDialog(['Todavía no tengo mochila. Quedó en casa.']); return; }
+            bagOpen = !bagOpen;
+            bag.sel = 0; bag.menu = null;
+            keys = {};
+            Sound.play(bagOpen ? 'item' : 'cancel');
+        }
+        const bag = { sel: 0, menu: null, boxes: null, menuBoxes: null, layout: null };
+        function bagInput(a) {
+            const its = bagItems();
+            if (bag.menu) {
+                const n = bag.menu.acts.length;
+                if (a === 'up') { bag.menu.sel = (bag.menu.sel + n - 1) % n; Sound.play('cursor'); }
+                else if (a === 'down') { bag.menu.sel = (bag.menu.sel + 1) % n; Sound.play('cursor'); }
+                else if (a === 'ok') { const act = bag.menu.acts[bag.menu.sel]; bag.menu = null; Sound.play('select'); act.run(); }
+                else { bag.menu = null; Sound.play('cancel'); }
+                return;
+            }
+            if (a === 'back') { toggleBag(); return; }
+            if (!its.length) return;
+            const cols = 4;
+            if (a === 'left') bag.sel = Math.max(0, bag.sel - 1);
+            if (a === 'right') bag.sel = Math.min(its.length - 1, bag.sel + 1);
+            if (a === 'up') bag.sel = Math.max(0, bag.sel - cols);
+            if (a === 'down') bag.sel = Math.min(its.length - 1, bag.sel + cols);
+            if (a !== 'ok') { Sound.play('cursor'); return; }
+            const acts = bagActions(its[bag.sel]);
+            if (acts.length) { bag.menu = { acts, sel: 0 }; Sound.play('select'); } else Sound.play('empty');
+        }
+        function bagTap(x, y) {
+            if (bag.menu && bag.menuBoxes) {
+                const b = bag.menuBoxes.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+                if (b) { bag.menu.sel = b.i; bagInput('ok'); } else { bag.menu = null; Sound.play('cancel'); }
+                return;
+            }
+            const L = bag.layout;
+            if (L && (x < L.x || x > L.x + L.w || y < L.y || y > L.y + L.h)) { toggleBag(); return; }
+            const s = (bag.boxes || []).find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+            if (s) { bag.sel = s.i; bagInput('ok'); }
+        }
+        /** Ícono de 16×16 de cada cosa de la mochila (se dibuja al doble). */
+        function itemIcon(id, x, y, sc = 1) {
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(x + a * sc, y + b * sc, c * sc, d * sc); };
+            if (id === 'escopeta') { R(0, 7, 6, 3, '#8a5432'); R(0, 7, 6, 1, '#a8703e'); R(6, 7, 10, 2, '#2a2836'); R(6, 7, 10, 1, '#5a5666'); R(7, 9, 4, 2, '#4a4656'); R(5, 10, 2, 2, '#2a2836'); }
+            if (id === 'balas') { for (let k = 0; k < 3; k++) { R(2 + k * 4, 4, 3, 8, '#c8423c'); R(2 + k * 4, 4, 1, 8, '#e06a5a'); R(2 + k * 4, 11, 3, 2, '#e0c080'); } }
+            if (id === 'mapa') { R(1, 3, 14, 10, '#c8b888'); R(2, 3, 12, 9, '#e8d8a8'); R(3, 5, 5, 1, '#5cc8e8'); R(5, 6, 1, 4, '#5cc8e8'); R(9, 4, 1, 7, '#8a7a5a'); R(11, 7, 2, 2, '#c8423c'); }
+            if (id === 'botiquin') { R(2, 4, 12, 10, '#f4f1ea'); R(2, 4, 12, 1, '#d8d4e8'); R(7, 6, 2, 6, '#c8423c'); R(5, 8, 6, 2, '#c8423c'); R(6, 2, 4, 2, '#7c7894'); }
+        }
+        function drawBag() {
+            ctx.fillStyle = 'rgba(12, 8, 20, 0.7)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            const its = bagItems(), w = 300, h = 136, x = Math.round((VIEW_W - w) / 2), y = 18, S = 30, G = 34;
+            bag.layout = { x, y, w, h };
+            win(x, y, w, h);
+            pxText('MOCHILA', x + 10, y + 8, UI.yellow, UI.night);
+            pxText(isTouch ? 'Tocá afuera para cerrar' : '[I] cerrar', x + w - textW(isTouch ? 'Tocá afuera para cerrar' : '[I] cerrar') - 10, y + 8, UI.steel, UI.night);
+            // casilleros 4×2
+            bag.boxes = [];
+            for (let i = 0; i < 8; i++) {
+                const sx = x + 12 + (i % 4) * G, sy = y + 24 + Math.floor(i / 4) * G;
+                ctx.fillStyle = UI.ink; ctx.fillRect(sx - 1, sy - 1, S + 2, S + 2);
+                ctx.fillStyle = i === bag.sel && i < its.length ? '#3b4f9a' : UI.night; ctx.fillRect(sx, sy, S, S);
+                ctx.fillStyle = UI.navy; ctx.fillRect(sx, sy, S, 1);
+                if (i < its.length) {
+                    ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, S, S); ctx.clip();
+                    itemIcon(its[i], sx - 1, sy - 1, 2);
+                    ctx.restore();
+                    if (its[i] === 'balas') pxText(String(inv.balas), sx + S - 1 - textW(String(inv.balas)), sy + S - 9, UI.white, UI.ink);
+                    if (its[i] === 'botiquin' && inv.botiquin > 1) pxText(String(inv.botiquin), sx + S - 6, sy + S - 9, UI.white, UI.ink);
+                    bag.boxes.push({ x: sx, y: sy, w: S, h: S, i });
+                }
+            }
+            if (its.length) hand(x + 12 + (bag.sel % 4) * G - 6, y + 24 + Math.floor(bag.sel / 4) * G + 18);
+            // detalle a la derecha
+            const dx = x + 12 + 4 * G + 8, dw = w - (dx - x) - 10;
+            ctx.fillStyle = UI.ink; ctx.fillRect(dx - 4, y + 22, 1, 70);
+            if (!its.length) pxText('Vacía. Revisá las casas.', dx + 4, y + 26, UI.white, UI.night);
+            else {
+                const it = ITEMS[its[bag.sel]];
+                pxText(it.name, dx + 4, y + 26, UI.yellow, UI.night);
+                wrapPx(it.desc, dw - 6).forEach((l, i) => pxText(l, dx + 4, y + 40 + i * 11, UI.white, UI.night));
+                const acts = bagActions(its[bag.sel]);
+                if (acts.length && !bag.menu) pxText(isTouch ? 'Tocalo para usarlo' : 'Espacio: ' + acts.map(a => a.label).join(' / '), dx + 4, y + 82, UI.silver, UI.night);
+            }
+            // estado de Tomero abajo
+            const sy = y + h - 22;
+            ctx.fillStyle = UI.ink; ctx.fillRect(x + 8, sy - 3, w - 16, 1);
+            pxText('TOMERO', x + 12, sy + 2, UI.white, UI.night);
+            for (let i = 0; i < MAX_LIVES; i++) pxText('♥', x + 58 + i * 8, sy + 2, i < player.lives ? '#ff5a6a' : UI.steel, UI.night);
+            pxText(`EN LA MANO: ${weapon === 'escopeta' ? 'ESCOPETA' : 'PUÑOS'}`, x + 100, sy + 2, UI.silver, UI.night);
+            if (bag.menu) bag.menuBoxes = menuWin(dx + 2, y + 72, null, bag.menu.acts.map(a => a.label), bag.menu.sel);
+            else bag.menuBoxes = null;
+        }
+
+        /** El mapa del Valle de Uco a pantalla completa (los lugares son reales; la ruta marcada es del juego). */
+        function drawMapView() {
+            const w = 250, h = 150, x = Math.round((VIEW_W - w) / 2), y = 13;
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(x + a, y + b, c, d); };
+            R(-2, -2, w + 4, h + 4, '#5a4a30'); R(0, 0, w, h, '#e8d8a8');
+            for (let k = 0; k < 40; k++) R(Math.floor(hash2(k, 3) * w), Math.floor(hash2(3, k) * h), 2, 1, '#d8c898'); // manchas del papel
+            // cordillera al oeste
+            for (let yy = 4; yy < h - 4; yy += 6) for (let k = 0; k < 3; k++) { const mx = 8 + k * 12 + (yy % 12 ? 6 : 0); R(mx, yy + 4, 9, 1, '#8a7a6a'); R(mx + 2, yy + 2, 5, 2, '#8a7a6a'); R(mx + 4, yy, 1, 2, '#8a7a6a'); }
+            pxText('CORDILLERA', x + 8, y + h - 12, '#7a6a5a', null);
+            // río Tunuyán (de oeste a este) y ruta 40 (norte a sur)
+            for (let xx = 40; xx < w - 6; xx++) R(xx, 80 + Math.round(Math.sin(xx / 14) * 4), 1, 2, '#5cc8e8');
+            pxText('Río Tunuyán', x + 150, y + 90, '#3a88a8', null);
+            for (let yy = 6; yy < h - 6; yy++) R(118 + Math.round(Math.sin(yy / 30) * 6), yy, 2, 1, '#8a7a5a');
+            pxText('R40', x + 124, y + 10, '#6a5a3a', null);
+            const town = (tx, ty, name) => { R(tx - 2, ty - 2, 5, 5, '#3a2416'); R(tx - 1, ty - 1, 3, 3, '#c8a040'); pxText(name, x + tx + 6, y + ty - 3, '#3a2416', null); };
+            town(112, 34, 'TUPUNGATO'); town(126, 76, 'TUNUYÁN'); town(116, 122, 'SAN CARLOS');
+            // ruta marcada en rojo (ficción del juego) hasta una X
+            ctx.fillStyle = '#c8423c';
+            for (let k = 0; k < 54; k++) { const px = 228 - k * 1.5, py = 8 + k * 0.95; if (k % 4 < 2) ctx.fillRect(Math.round(x + px), Math.round(y + py), 2, 2); }
+            for (let k = -3; k <= 3; k++) { R(146 + k, 60 + k, 2, 2, '#c8423c'); R(146 + k, 60 - k, 2, 2, '#c8423c'); }
+            pxText('MENDOZA ▲', x + 196, y + 4, '#3a2416', null);
+            pxText('MAPA DEL VALLE DE UCO', x + 8, y + 4, '#3a2416', null);
+            pxText(isTouch ? 'Tocá para cerrar' : 'Cualquier tecla: cerrar', x + w - 110, y + h - 12, '#7a6a5a', null);
+        }
+
+        // ---------------- Pantalla → coordenadas del juego ----------------
+        function canvasPoint(e) {
+            const r = canvas.getBoundingClientRect();
+            const bx = canvas.clientLeft, by = canvas.clientTop;
+            return { x: (e.clientX - r.left - bx) / canvas.clientWidth * VIEW_W, y: (e.clientY - r.top - by) / canvas.clientHeight * VIEW_H };
         }
 
         /** Dibuja una capa de fondo repetida en horizontal, desplazada según la cámara. */
@@ -2019,6 +3030,10 @@
         soundBtn.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.unlock(); });
         soundBtn.addEventListener('click', () => { Sound.unlock(); Sound.cycle(); soundBtn.blur(); });
         Sound.updateButton();
+        const bagBtn = document.getElementById('bagBtn');
+        bagBtn.addEventListener('pointerdown', e => e.stopPropagation());
+        bagBtn.addEventListener('click', () => { toggleBag(); bagBtn.blur(); });
+        updateButtons();
 
         spritesheet.onload = () => {
             document.getElementById("loading").style.display = "none";
