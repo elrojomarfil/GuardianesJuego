@@ -89,7 +89,7 @@ const CFG = {
   volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
   cajaCartuchos: { x: 1840, n: 8 },
   // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
-  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55,
+  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
     // voces de los poseídos: se oyen hasta `oye` px, gruñen cada `cada` s mientras te ven (nunca dos a la vez: `entre`), la mujer usa la voz del viñatero más aguda
     zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
@@ -752,7 +752,8 @@ function footsteps() {
 }
 // ---------- música: music/camino suena en el recorrido y music/ente en la pelea (mp3, ogg o wav) ----------
 // Para usar otra música alcanza con reemplazar esos archivos por otros con el mismo nombre.
-const MUS = { buf: {}, voice: null, cur: null, want: 'camino', ready: false, bus: null, on: true, vol: .7 };
+const MUS = { hold: true, buf: {}, voice: null, cur: null, want: null, // hold: callada hasta que termina el grito del título
+  ready: false, bus: null, on: true, vol: .7 };
 try { MUS.on = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
 async function loadMusic() {
   MUS.bus = AC.createGain(); MUS.bus.gain.value = MUS.on ? MUS.vol : 0; MUS.bus.connect(master);
@@ -930,7 +931,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
@@ -2091,7 +2092,7 @@ function frame() {
 // ---------- entrada ----------
 function begin() { if (started) return; started = true; startT = time; startAudio(); showChapter(); }
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
-function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); }, 900); } // espera un poco a que cargue el grito grabado
+function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
 function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0) / 1000; const c = document.getElementById('cap'); // en tiempo real: aunque el celu vaya lento, el título dura lo mismo
   if (!C.out && (C.t > 4.6 || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
   if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; say(LINES.intro); } }
