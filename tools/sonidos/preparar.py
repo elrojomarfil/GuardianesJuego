@@ -78,6 +78,8 @@ escribir('compuerta.mp3', normal(fundido(recortar_inicio(leer('compuerta.mp3')),
 pu = leer('puerta.mp3')
 escribir('puerta-abre.mp3', parejo(fundido(recortar_inicio(pu[int(SR * .3):int(SR * 1.7)]), fin=.5), .14))
 escribir('puerta-cierra.mp3', parejo(fundido(recortar_inicio(pu[int(SR * 3.4):int(SR * 4.9)]), fin=.6), .14))
+# papel: leer la nota de los vecinos y agarrar el mapa
+escribir('papel.mp3', parejo(fundido(recortar_inicio(leer('papel.mp3')), fin=.3), .14))
 # entrar a la casa: los primeros pasos sobre el piso de madera
 casa = leer('pasos-casa.mp3'); escribir('pasos-casa.mp3', normal(fundido(casa[int(SR * 1.55):int(SR * 4.3)], fin=.7), .7))
 for f in sorted(os.listdir(SAL)): print(f, os.path.getsize(os.path.join(SAL, f)))
