@@ -105,6 +105,13 @@
             }
             #rotateHint { display: none !important; }
         }
+        #soundBtn {
+            position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 5; /* arriba al centro: no tapa corazones ni puntos */
+            font: bold 0.7rem 'Courier New', monospace; color: #f4f1ea;
+            background: rgba(74, 42, 116, 0.7); border: 2px solid #8cf07a; border-radius: 6px;
+            padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        #soundBtn.off { border-color: #b8b4c4; color: #b8b4c4; }
         #loading {
             position: absolute;
             color: #8cf07a;
@@ -116,13 +123,14 @@
 <body>
 
     <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
-    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [Espacio] Disparar soda (mantené para seguir tirando) | [Enter] Reiniciar | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
+    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [Espacio] Disparar soda (mantené para seguir tirando) | [Enter] Reiniciar | [M] Sonido | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
     
     <div id="loading">Cargando recursos del juego...</div>
     <canvas id="gameCanvas" width="320" height="176"></canvas>
 
     <div id="rotateHint">Girá el celu para jugar en pantalla completa</div>
 
+    <button id="soundBtn" type="button" aria-label="Sonido: cambiar entre todo, solo efectos y silencio">♪ SONIDO</button>
     <div id="touchControls">
         <div class="pad">
             <button class="btn" data-key="ArrowLeft" aria-label="Izquierda">◀</button>
@@ -277,6 +285,7 @@
         let keys = {};
 
         function resetGame() {
+            try { Sound.stopLaser(); } catch (e) { /* el sonido todavía no está armado */ }
             cameraX = 0;
             player = {
                 x: 4, y: GROUND_Y - 24, w: 16, h: 24,   // arranca antes de la primera compuerta
@@ -333,6 +342,8 @@
 
         const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS'];
         window.addEventListener('keydown', e => {
+            Sound.unlock();
+            if (e.code === 'KeyM' && !e.repeat) { Sound.cycle(); return; }
             if (GAME_KEYS.includes(e.code)) e.preventDefault(); // que la página no haga scroll
             keys[e.code] = true;
             if (dialog) { if (!e.repeat && ['Space', 'Enter', 'ArrowUp', 'KeyZ'].includes(e.code)) advanceDialog(); return; }
@@ -350,6 +361,7 @@
             const code = btn.dataset.key;
             const press = e => {
                 e.preventDefault();
+                Sound.unlock();
                 btn.setPointerCapture?.(e.pointerId);
                 btn.classList.add('pressed');
                 if (gameState !== 'playing') { resetGame(); return; }
@@ -371,11 +383,304 @@
 
         // Tocar la pantalla del juego al terminar la partida también reinicia
         canvas.addEventListener('pointerdown', () => {
+            Sound.unlock();
             if (gameState !== 'playing') resetGame();
             else if (dialog) advanceDialog();
         });
 
+        // =====================================================================
+        // Sonido chiptune hecho en el navegador (Web Audio, sin archivos).
+        // Paleta tomada de la idea del estilo "16-bit Pixel RPG" de lemo-opuscar (código MIT):
+        // ondas de pulso con distinto ancho, triángulo, ruido LFSR (largo = soplido, corto = metálico)
+        // y un eco corto. Botón 🔊 o tecla M: todo → solo efectos → silencio.
+        // =====================================================================
+        const Sound = (() => {
+            const MODES = ['todo', 'efectos', 'nada'];
+            const LABEL = { todo: '♪ SONIDO', efectos: '♪ SOLO EFECTOS', nada: '♪ SILENCIO' };
+            let mode = 'todo';
+            try { mode = localStorage.getItem('guardianes-sonido') || 'todo'; } catch (e) { /* sin storage */ }
+            if (!MODES.includes(mode)) mode = 'todo';
+            let ac = null, master, sfxBus, musicBus, noiseLong, noiseShort;
+            const waves = {};
+            let laserVoice = null;
+
+            const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+            /** 'A4', 'C#5'... → Hz */
+            function hz(n) {
+                let k = NOTE[n[0]], i = 1;
+                if (n[i] === '#') { k++; i++; } else if (n[i] === 'b') { k--; i++; }
+                const midi = k + 12 * (parseInt(n.slice(i), 10) + 1);
+                return 440 * Math.pow(2, (midi - 69) / 12);
+            }
+
+            /** Onda de pulso con ancho "duty" (0.125, 0.25 o 0.5 como en las consolas de 8 bits). */
+            function pulseWave(duty) {
+                if (waves[duty]) return waves[duty];
+                const N = 32, re = new Float32Array(N), im = new Float32Array(N);
+                for (let n = 1; n < N; n++) {
+                    re[n] = 2 / (n * Math.PI) * Math.sin(2 * Math.PI * n * duty);
+                    im[n] = 2 / (n * Math.PI) * (1 - Math.cos(2 * Math.PI * n * duty));
+                }
+                return (waves[duty] = ac.createPeriodicWave(re, im));
+            }
+            /** Ruido de registro LFSR: largo (silbido) o corto (zumbido metálico). */
+            function lfsrBuffer(short) {
+                const len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+                let reg = 1, out = 1;
+                const clock = short ? 8 : 2; // muestras por paso del registro
+                for (let i = 0; i < len; i++) {
+                    if (i % clock === 0) {
+                        const bit = (reg ^ (reg >> (short ? 6 : 1))) & 1;
+                        reg = (reg >> 1) | (bit << 14);
+                        out = (reg & 1) ? 1 : -1;
+                    }
+                    d[i] = out * 0.6;
+                }
+                return buf;
+            }
+
+            function init() {
+                if (ac) return;
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                ac = new AC();
+                master = ac.createGain(); master.gain.value = 0.7;
+                const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+                master.connect(comp); comp.connect(ac.destination);
+                sfxBus = ac.createGain(); sfxBus.connect(master);
+                musicBus = ac.createGain(); musicBus.gain.value = 0.6; musicBus.connect(master);
+                // eco corto, como el de las consolas de 16 bits
+                const delay = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), tone = ac.createBiquadFilter();
+                delay.delayTime.value = 0.13; fb.gain.value = 0.28; wet.gain.value = 0.22;
+                tone.type = 'lowpass'; tone.frequency.value = 2600;
+                sfxBus.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(wet); wet.connect(master);
+                noiseLong = lfsrBuffer(false); noiseShort = lfsrBuffer(true);
+                applyMode();
+                loadMusic();
+            }
+            function applyMode() {
+                if (!ac) return;
+                const t = ac.currentTime;
+                master.gain.setTargetAtTime(mode === 'nada' ? 0 : 0.7, t, 0.02);
+                musicBus.gain.setTargetAtTime(mode === 'todo' ? 0.6 : 0, t, 0.05);
+            }
+
+            // ---------- voces ----------
+            /** Tono: pulso o triángulo, con deslizamiento de altura y envolvente. */
+            function tone({ wave = 'pulse', duty = 0.5, f0, f1 = f0, dur = 0.1, vol = 0.2, at = 0, attack = 0.004, bus = sfxBus, vib = 0 }) {
+                const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+                if (wave === 'pulse') o.setPeriodicWave(pulseWave(duty)); else o.type = wave;
+                o.frequency.setValueAtTime(f0, t);
+                if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+                if (vib) { // vibrato rápido (para el rayo)
+                    const l = ac.createOscillator(), lg = ac.createGain();
+                    l.frequency.value = vib; lg.gain.value = f0 * 0.06; l.connect(lg); lg.connect(o.frequency);
+                    l.start(t); l.stop(t + dur + 0.05);
+                }
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(vol, t + attack);
+                g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+                o.connect(g); g.connect(bus);
+                o.start(t); o.stop(t + dur + 0.05);
+                return { o, g };
+            }
+            /** Ruido filtrado: el filtro se mueve de f0 a f1. */
+            function noise({ dur = 0.1, vol = 0.2, f0 = 3000, f1 = f0, type = 'lowpass', q = 1, short = false, at = 0, attack = 0.002, rate = 1, bus = sfxBus }) {
+                const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+                s.buffer = short ? noiseShort : noiseLong; s.loop = true; s.playbackRate.value = rate;
+                f.type = type; f.Q.value = q;
+                f.frequency.setValueAtTime(f0, t);
+                if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(vol, t + attack);
+                g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+                s.connect(f); f.connect(g); g.connect(bus);
+                s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+            }
+            function arp(notes, step, opts) { notes.forEach((n, i) => tone({ f0: hz(n), dur: step * 1.6, at: i * step, ...opts })); }
+
+            // ---------- efectos ----------
+            const SFX = {
+                soda() { // sifón: "tsk" de la válvula, chorro a presión y burbujas que chisporrotean
+                    noise({ dur: 0.03, vol: 0.18, short: true, type: 'bandpass', f0: 3200, q: 4 });
+                    noise({ dur: 0.32, vol: 0.26, type: 'highpass', f0: 5500, f1: 2600, q: 0.8, attack: 0.008 });
+                    noise({ dur: 0.22, vol: 0.12, type: 'bandpass', f0: 1600, f1: 900, q: 1.2, attack: 0.01 });
+                    for (let i = 0; i < 14; i++) { // efervescencia: chispitas cortas al azar
+                        const f = 2200 + Math.random() * 4200;
+                        tone({ wave: 'sine', f0: f, f1: f * (1.1 + Math.random() * 0.4), dur: 0.012 + Math.random() * 0.012,
+                            vol: 0.03 + Math.random() * 0.04, at: 0.02 + Math.random() * 0.4, attack: 0.001 });
+                    }
+                },
+                jump() { tone({ duty: 0.25, f0: 240, f1: 640, dur: 0.14, vol: 0.15 }); },
+                hurt() {
+                    tone({ duty: 0.5, f0: 520, f1: 95, dur: 0.3, vol: 0.2 });
+                    noise({ dur: 0.18, vol: 0.18, short: true, f0: 1800, f1: 400 });
+                },
+                enemyHit() { tone({ duty: 0.25, f0: 950, f1: 480, dur: 0.07, vol: 0.13 }); noise({ dur: 0.05, vol: 0.1, f0: 6000 }); },
+                enemyDie() {
+                    noise({ dur: 0.38, vol: 0.32, f0: 2600, f1: 160 });
+                    tone({ wave: 'triangle', f0: 190, f1: 55, dur: 0.28, vol: 0.3 });
+                },
+                item() { arp(['C6', 'E6', 'G6', 'C7'], 0.05, { duty: 0.25, vol: 0.11 }); },
+                heal() {
+                    arp(['G5', 'C6', 'E6', 'G6'], 0.07, { duty: 0.5, vol: 0.1 });
+                    arp(['C5', 'E5', 'G5', 'C6'], 0.07, { wave: 'triangle', vol: 0.18 });
+                },
+                gateTick() { // el volante de la compuerta, a los tirones
+                    noise({ dur: 0.035, vol: 0.12, short: true, type: 'bandpass', f0: 2200, q: 3 });
+                    tone({ duty: 0.5, f0: 130, f1: 110, dur: 0.05, vol: 0.07 });
+                },
+                gateOpen() {
+                    noise({ dur: 1.1, vol: 0.16, f0: 350, f1: 1900, attack: 0.25 }); // el agua que arranca
+                    arp(['G5', 'C6', 'E6'], 0.08, { duty: 0.25, vol: 0.1 });
+                    tone({ duty: 0.25, f0: hz('G6'), dur: 0.45, vol: 0.1, at: 0.24 });
+                },
+                gurgle() { // burbujas del agua que avanza
+                    const f = 260 + Math.random() * 420;
+                    tone({ wave: 'sine', f0: f, f1: f * 1.8, dur: 0.06, vol: 0.05 });
+                },
+                bossLand() {
+                    tone({ wave: 'triangle', f0: 120, f1: 38, dur: 0.35, vol: 0.45 });
+                    noise({ dur: 0.3, vol: 0.28, f0: 420, f1: 90 });
+                },
+                bossCharge() { tone({ duty: 0.125, f0: 380, f1: 950, dur: 0.38, vol: 0.07 }); },
+                bossSpit() {
+                    noise({ dur: 0.12, vol: 0.2, type: 'bandpass', f0: 900, f1: 500, q: 2 });
+                    tone({ wave: 'triangle', f0: 330, f1: 140, dur: 0.15, vol: 0.2 });
+                },
+                splat() { noise({ dur: 0.2, vol: 0.2, f0: 1400, f1: 250 }); tone({ wave: 'sine', f0: 180, f1: 90, dur: 0.12, vol: 0.12 }); },
+                ballCancel() { tone({ duty: 0.125, f0: 1300, f1: 2300, dur: 0.06, vol: 0.09 }); noise({ dur: 0.08, vol: 0.12, f0: 7000 }); },
+                tink() { tone({ duty: 0.125, f0: 2500, f1: 2300, dur: 0.05, vol: 0.06 }); }, // soda que salpica sin hacer daño
+                laserLock() { tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09 }); tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09, at: 0.09 }); },
+                laserFire() {
+                    tone({ duty: 0.125, f0: 1700, f1: 900, dur: 0.38, vol: 0.2, vib: 38 });
+                    noise({ dur: 0.36, vol: 0.2, short: true, f0: 4000, f1: 1200 });
+                },
+                bossHit() { tone({ duty: 0.5, f0: 330, f1: 210, dur: 0.07, vol: 0.14 }); noise({ dur: 0.04, vol: 0.1, short: true, f0: 3000 }); },
+                bossDie() {
+                    noise({ dur: 1.4, vol: 0.4, f0: 3000, f1: 80 });
+                    tone({ wave: 'triangle', f0: 300, f1: 30, dur: 1.2, vol: 0.4 });
+                },
+                dialog() { tone({ duty: 0.5, f0: 880, dur: 0.05, vol: 0.07 }); tone({ duty: 0.5, f0: 1320, dur: 0.08, vol: 0.07, at: 0.06 }); },
+                win(allGates) {
+                    const mel = [['C5', 0], ['E5', 0.12], ['G5', 0.24], ['C6', 0.36], ['G5', 0.6], ['C6', 0.72]];
+                    mel.forEach(([n, at]) => tone({ duty: 0.5, f0: hz(n), dur: at === 0.72 ? 0.7 : 0.16, vol: 0.13, at: at + 0.9 }));
+                    [['C3', 0], ['G2', 0.36], ['C3', 0.72]].forEach(([n, at]) => tone({ wave: 'triangle', f0: hz(n), dur: 0.34, vol: 0.28, at: at + 0.9 }));
+                    if (allGates) arp(['E6', 'G6', 'C7', 'E7', 'G7'], 0.06, { duty: 0.25, vol: 0.08, at: 1.9 });
+                },
+                lose() {
+                    [['G4', 0], ['F#4', 0.3], ['F4', 0.6], ['E4', 0.9]].forEach(([n, at], i) =>
+                        tone({ duty: 0.5, f0: hz(n), dur: i === 3 ? 1.0 : 0.28, vol: 0.13, at }));
+                    tone({ wave: 'triangle', f0: hz('E3'), f1: hz('A2'), dur: 1.6, vol: 0.25, at: 0.9 });
+                }
+            };
+            function play(name, ...args) {
+                if (!ac || mode === 'nada' || ac.state !== 'running') return;
+                SFX[name](...args);
+            }
+
+            /** Carga del rayo: un zumbido que sube durante "secs" y tiembla cada vez más rápido. */
+            function laserCharge(secs) {
+                stopLaser();
+                if (!ac || mode === 'nada' || ac.state !== 'running') return;
+                const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), trem = ac.createOscillator(), tg = ac.createGain(), v = ac.createGain();
+                o.setPeriodicWave(pulseWave(0.25));
+                o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(1150, t + secs);
+                trem.frequency.setValueAtTime(8, t); trem.frequency.linearRampToValueAtTime(32, t + secs);
+                tg.gain.value = 0.5; trem.connect(tg); tg.connect(g.gain);
+                g.gain.value = 0.5;
+                v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(0.1, t + secs);
+                o.connect(g); g.connect(v); v.connect(sfxBus);
+                o.start(t); trem.start(t); o.stop(t + secs + 0.1); trem.stop(t + secs + 0.1);
+                laserVoice = { o, trem, v };
+            }
+            function stopLaser() {
+                if (!laserVoice || !ac) return;
+                const t = ac.currentTime;
+                laserVoice.v.gain.cancelScheduledValues(t); laserVoice.v.gain.setTargetAtTime(0, t, 0.02);
+                try { laserVoice.o.stop(t + 0.1); laserVoice.trem.stop(t + 0.1); } catch (e) { /* ya paró */ }
+                laserVoice = null;
+            }
+
+            // ---------- música (archivos de Cris) ----------
+            // Se carga desde la carpeta music/: "camino" suena en el recorrido y "ente" en la pelea.
+            // Sirve mp3, ogg o wav. Si falta "ente", sigue sonando "camino". Si no hay ninguno, no hay música.
+            const MUSIC_FILES = { camino: 'music/camino', boss: 'music/ente' };
+            const MUSIC_EXT = ['mp3', 'ogg', 'wav'];
+            const musicBuffers = {};
+            let musicLoading = false, track = null, musicVoice = null;
+
+            async function loadTrack(name) {
+                for (const ext of MUSIC_EXT) {
+                    try {
+                        const r = await fetch(`${MUSIC_FILES[name]}.${ext}`);
+                        if (!r.ok) continue;
+                        musicBuffers[name] = await ac.decodeAudioData(await r.arrayBuffer());
+                        return;
+                    } catch (e) { /* probá la siguiente extensión */ }
+                }
+            }
+            function loadMusic() {
+                if (musicLoading || !ac) return;
+                musicLoading = true;
+                Promise.all(Object.keys(MUSIC_FILES).map(loadTrack)).then(() => {
+                    const want = track; track = null;      // arrancá lo que se pidió mientras cargaba
+                    if (want) startMusic(want);
+                });
+            }
+            /** Pasa a otra canción con un fundido corto. */
+            function startMusic(which) {
+                if (!ac) return;
+                if (track === which) return;
+                const buf = musicBuffers[which] || (which === 'boss' ? musicBuffers.camino : null);
+                if (musicVoice && musicVoice.buf === buf) { track = which; return; } // misma canción: no la cortes
+                stopMusic();
+                track = which;
+                if (!buf) return;
+                const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
+                src.buffer = buf; src.loop = true;
+                g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.6);
+                src.connect(g); g.connect(musicBus); src.start(t);
+                musicVoice = { src, g, buf };
+            }
+            function stopMusic() {
+                track = null;
+                if (!musicVoice) return;
+                const t = ac.currentTime, v = musicVoice;
+                v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 0.15);
+                v.src.stop(t + 0.8);
+                musicVoice = null;
+            }
+
+            /** Los navegadores solo dejan sonar después de un toque o una tecla. */
+            function unlock() {
+                init();
+                if (ac && ac.state === 'suspended') ac.resume();
+            }
+            function cycle() {
+                mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+                try { localStorage.setItem('guardianes-sonido', mode); } catch (e) { /* sin storage */ }
+                applyMode(); updateButton();
+            }
+            function updateButton() {
+                const b = document.getElementById('soundBtn');
+                if (b) { b.textContent = LABEL[mode]; b.classList.toggle('off', mode === 'nada'); }
+            }
+            document.addEventListener('visibilitychange', () => {
+                if (!ac) return;
+                if (document.hidden) ac.suspend(); else ac.resume();
+            });
+            return { play, unlock, cycle, updateButton, startMusic, stopMusic, laserCharge, stopLaser, get track() { return track; }, get mode() { return mode; }, get ctx() { return ac; } };
+        })();
+
+        /** Elige la música según lo que pasa: camino, pelea con el Ente o nada al terminar. */
+        function updateMusic() {
+            if (gameState !== 'playing') { Sound.stopMusic(); return; }
+            Sound.startMusic(boss.active && boss.alive ? 'boss' : 'camino');
+        }
+
         function startDialog(lines) {
+            Sound.play('dialog');
             dialog = { lines, index: 0, timer: DIALOG_LINE_FRAMES };
             keys = {}; // que Tomero no siga caminando solo al volver
         }
@@ -725,7 +1030,7 @@
             boss.vy += GRAVITY;
             boss.y += boss.vy;
             if (boss.y >= GROUND_Y - boss.h) {
-                if (!boss.onGround && boss.vy > 1) shake = 10; // aterrizaje pesado
+                if (!boss.onGround && boss.vy > 1) { shake = 10; Sound.play('bossLand'); } // aterrizaje pesado
                 boss.y = GROUND_Y - boss.h;
                 boss.vy = 0;
                 boss.onGround = true;
@@ -736,6 +1041,7 @@
                 if (--boss.charge === 0) bossShoot(angry);
             } else if (--boss.shootCd <= 0) {
                 boss.charge = BOSS.chargeFrames;
+                Sound.play('bossCharge');
                 boss.shootCd = randRange(angry ? BOSS.shootEveryAngry : BOSS.shootEvery);
             }
         }
@@ -776,6 +1082,9 @@
         function updateLaser() {
             const L = boss.laser;
             if (L.phase === 'charge' && L.t > BOSS.laserLockFrames) aimLaser(); // la mira sigue a Tomero
+            // sonido: arranca al primer cuadro de la carga (después del pensamiento de Tomero) y pita al fijar la mira
+            if (L.phase === 'charge' && L.t === BOSS.laserChargeFrames) Sound.laserCharge(BOSS.laserChargeFrames / 60);
+            if (L.phase === 'charge' && L.t === BOSS.laserLockFrames + 1) Sound.play('laserLock');
             if (--L.t > 0) {
                 if (L.phase === 'fire' && laserHits(playerBox())) {
                     hurtPlayer(boss.x + boss.w / 2, BOSS.laserDamage);
@@ -786,12 +1095,15 @@
                 L.phase = 'fire';
                 L.t = BOSS.laserFireFrames;
                 shake = 8;
+                Sound.stopLaser();
+                Sound.play('laserFire');
             } else {
                 boss.laser = null;
             }
         }
 
         function bossShoot(angry) {
+            Sound.play('bossSpit');
             const ox = boss.x + boss.w / 2, oy = boss.y + 12;
             const dir = Math.sign((player.x + player.w / 2) - ox) || -1;
             // Con poca vida tira tres bolas en abanico
@@ -808,6 +1120,7 @@
             if (player.invuln > 0) return;
             player.lives -= damage;
             player.invuln = INVULN_FRAMES;
+            Sound.play('hurt');
             // retroceso: lo empuja lejos de lo que lo golpeó y lo levanta un poco
             player.x += (player.x + player.w / 2 < fromX) ? -12 : 12;
             player.vy = -2;
@@ -815,6 +1128,8 @@
             if (player.lives <= 0) {
                 player.lives = 0;
                 gameState = 'lose';
+                Sound.stopLaser();
+                Sound.play('lose');
             }
         }
 
@@ -830,7 +1145,8 @@
                 if (!seenGate && nearGate(g) && gameFrame > 40) { seenGate = true; startDialog(GATE_THOUGHTS); return; }
                 if (player.crouching && nearGate(g)) {
                     g.progress = Math.min(1, g.progress + 1 / GATE.openFrames);
-                    if (g.progress >= 1) { g.open = true; player.score += GATE.points; }
+                    if (gameFrame % 6 === 0) Sound.play('gateTick');
+                    if (g.progress >= 1) { g.open = true; player.score += GATE.points; Sound.play('gateOpen'); }
                 }
             }
         }
@@ -842,6 +1158,7 @@
             bullets.push({ x: startX, startX, y: player.y + (player.crouching ? 14 : 8), vx: SODA.speed * player.facing, dead: false });
             player.shootTimer = 12; // frames que se ve la pose de disparo
             player.shootCd = SODA.cooldown;
+            Sound.play('soda');
         }
 
         function drawSprite(name, dx, dy, flip = false) {
@@ -879,6 +1196,7 @@
             const jumpPressed = keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW'];
             if (jumpPressed && player.onGround && !player.crouching) {
                 player.vy = JUMP_SPEED;
+                Sound.play('jump');
                 player.onGround = false;
             }
             player.vy += GRAVITY;
@@ -915,8 +1233,8 @@
             items.forEach(item => {
                 if (!item.collected && overlaps(playerBox(), { x: item.x + 2, y: item.y + 2, w: 12, h: 12 })) {
                     item.collected = true;
-                    if (HEALING_ITEMS.includes(item.type) && player.lives < MAX_LIVES) player.lives++;
-                    else player.score += 100;
+                    if (HEALING_ITEMS.includes(item.type) && player.lives < MAX_LIVES) { player.lives++; Sound.play('heal'); }
+                    else { player.score += 100; Sound.play('item'); }
                 }
             });
 
@@ -940,7 +1258,8 @@
                     if (b.dead || !en.alive) return;
                     if (b.x + 4 > en.x && b.x + 4 < en.x + en.w && b.y + 4 > en.y && b.y + 4 < en.y + en.h) {
                         b.dead = true;
-                        if (--en.hp > 0) { en.hitFlash = 8; player.score += 50; return; }
+                        if (--en.hp > 0) { en.hitFlash = 8; player.score += 50; Sound.play('enemyHit'); return; }
+                        Sound.play('enemyDie');
                         explosions.push({ x: en.x, y: en.y + en.h - 16, frame: 0, timer: 0 });
                         en.alive = false;
                         player.score += en.strong ? 500 : 250;
@@ -960,8 +1279,9 @@
                     if (b.x + 4 > boss.x && b.x + 4 < boss.x + boss.w && b.y + 4 > boss.y && b.y + 4 < boss.y + boss.h) {
                         b.dead = true;
                         // de lejos la soda le salpica sin hacerle nada: hay que entrar a su zona
-                        if (player.x < BOSS.minX - BOSS.hitMargin) { explosions.push({ x: b.x - 4, y: b.y - 4, frame: 2, timer: 0 }); return; }
+                        if (player.x < BOSS.minX - BOSS.hitMargin) { explosions.push({ x: b.x - 4, y: b.y - 4, frame: 2, timer: 0 }); Sound.play('tink'); return; }
                         boss.hp--;
+                        Sound.play(boss.hp > 0 ? 'bossHit' : 'bossDie');
                         boss.hitFlash = 6;
                         explosions.push({ x: b.x - 4, y: b.y - 4, frame: 0, timer: 0 });
                         b.dead = true;
@@ -971,6 +1291,8 @@
                             if (gates.every(g => g.open)) player.score += GATE.allBonus;
                             explosions.push({ x: boss.x + 8, y: boss.y + 8, frame: 0, timer: 0 });
                             gameState = 'win';
+                            Sound.stopLaser();
+                            Sound.play('win', gates.every(g => g.open));
                         }
                     }
                 });
@@ -984,12 +1306,14 @@
                 s.x += s.vx; s.vy += BOSS.shotGravity; s.y += s.vy;
                 if (s.y + BOSS.shotRadius >= GROUND_Y) {
                     s.dead = true;
+                    if (s.x > cameraX && s.x < cameraX + VIEW_W) Sound.play('splat');
                     explosions.push({ x: s.x - 8, y: GROUND_Y - 14, frame: 0, timer: 0 });
                 }
                 bullets.forEach(b => {
                     if (b.dead || s.dead) return;
                     if (Math.abs(b.x + 4 - s.x) < 6 && Math.abs(b.y + 4 - s.y) < 6) {
                         b.dead = true; s.dead = true; player.score += 50;
+                        Sound.play('ballCancel');
                         explosions.push({ x: s.x - 8, y: s.y - 8, frame: 0, timer: 0 });
                     }
                 });
@@ -1002,7 +1326,14 @@
             enemyShots = enemyShots.filter(s => !s.dead && s.x > cameraX - 20 && s.x < cameraX + VIEW_W + 20);
 
             bullets = bullets.filter(b => !b.dead && b.x < cameraX + VIEW_W && b.x > cameraX - 8);
-            gates.forEach(g => { if (g.open && g.flow < g.endX - g.x) g.flow += GATE.flowSpeed; });
+            gates.forEach(g => {
+                if (g.open && g.flow < g.endX - g.x) {
+                    g.flow += GATE.flowSpeed;
+                    // burbujas mientras el agua avanza (si se ve en pantalla)
+                    const front = g.x + g.flow;
+                    if (gameFrame % 7 === 0 && front > cameraX && front < cameraX + VIEW_W) Sound.play('gurgle');
+                }
+            });
 
             explosions.forEach(ex => {
                 ex.timer++;
@@ -1339,9 +1670,15 @@
 
         function gameLoop() {
             update();
+            updateMusic();
             render();
             requestAnimationFrame(gameLoop);
         }
+
+        const soundBtn = document.getElementById('soundBtn');
+        soundBtn.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.unlock(); });
+        soundBtn.addEventListener('click', () => { Sound.unlock(); Sound.cycle(); soundBtn.blur(); });
+        Sound.updateButton();
 
         spritesheet.onload = () => {
             document.getElementById("loading").style.display = "none";
