@@ -224,7 +224,10 @@
         const GROUND_Y = 144;          // borde superior del tile de pasto
         const GRAVITY = 0.18;
         const JUMP_SPEED = -3.6;
-        const MAX_LIVES = 3;
+        const MAX_LIVES = 3;           // corazones por vida
+        const MAX_TRIES = 3;           // vidas: al perderlas todas, el nivel empieza de cero
+        const RESPAWN_FRAMES = 120;    // cartel "te quedan N vidas" antes de volver
+        const BOSS_CHECKPOINT_X = 2080; // si ya llegaste al Ente, volvés desde acá
         const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
         const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
 
@@ -239,6 +242,24 @@
         // Tomero la abre agachándose al lado (▼) hasta que la chapa sube del todo.
         const ACEQUIA = { period: 24, first: 2, last: 21, segments: 6 }; // en tiles de 16 px
         const GATE = { reach: 14, openFrames: 45, lift: 8, flowSpeed: 2, points: 300, allBonus: 1000 };
+        // Cada acequia alimenta a la siguiente: el agua solo entra a un tramo cuando el anterior está lleno.
+        // La última compuerta da al Ente: si la cadena llegó llena, al abrirla le larga el agua encima.
+        // Desintegración: cada píxel del sprite se vuelve una partícula con gravedad y rebote
+        const DUST = {
+            gravity: 0.11, bounce: 0.35, friction: 0.6, life: 70, crumble: 0.9, // crumble: cuadros de demora por fila (se deshace de arriba abajo)
+            spread: 1.4, lift: 1.6, sparks: 14, max: 3500
+        };
+        // Muerte del Ente: tiembla y se agrieta de luz, después estalla en mil pedazos
+        const BOSS_DEATH = { crackFrames: 80, boomSparks: 220, ringSpeed: 4.5, winAt: 200, flash: 14 };
+        const FLOOD = { damage: 13, speed: 3.5, frames: 80, height: 16, stun: 120, points: 800, openFrames: 25, bannerFrames: 150 };
+        const FLOOD_READY_THOUGHTS = [
+            '¡El agua de las acequias llegó hasta acá!',
+            'Si abro esta compuerta (▼) se la largo toda encima al Ente.'
+        ];
+        const FLOOD_DRY_THOUGHTS = [
+            'Esta compuerta da justo al Ente... pero la acequia está seca.',
+            'Si hubiera abierto todas las de atrás, el agua llegaba hasta acá.'
+        ];
         const GATE_THOUGHTS = [
             'Una compuerta cerrada... la acequia está seca.',
             'Si me agacho al lado (▼) giro el volante y el agua va a llegar a las fincas.'
@@ -281,8 +302,58 @@
         const DIALOG_LINE_FRAMES = 240;          // ~4 s por frase, o tocá para seguir
 
         let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
-        let enemyShots, dialog, seenPossessed, seenLaser, shake, gates, seenGate;
+        let particles = [], rings = [], bossDeath = null, flash = 0;
+        let enemyShots, dialog, seenPossessed, seenLaser, shake, gates, seenGate, bossGate, flood, floodBanner;
         let keys = {};
+
+        let tries = MAX_TRIES, reachedBoss = false, respawnTimer = 0;
+
+        /** Empieza el nivel de cero: vidas completas y sin punto de control. */
+        function newGame() {
+            tries = MAX_TRIES;
+            reachedBoss = false;
+            resetGame();
+        }
+
+        /** Perdiste todos los corazones: se gasta una vida. Sin vidas, fin de la partida. */
+        function loseTry() {
+            tries--;
+            Sound.stopLaser();
+            if (tries <= 0) { tries = 0; gameState = 'lose'; Sound.play('lose'); return; }
+            gameState = 'respawn';
+            respawnTimer = RESPAWN_FRAMES;
+            Sound.play('hurt');
+        }
+
+        /** Vuelve a jugar después de perder una vida: desde el Ente si ya llegaste, si no desde el principio. */
+        function respawn() {
+            const keep = { score: player.score, seenGate, seenPossessed, seenLaser };
+            if (!reachedBoss) {
+                resetGame();
+                Object.assign(player, { score: keep.score });
+            } else {
+                // se queda el agua y las compuertas; el Ente vuelve entero y la compuerta del Ente se puede usar otra vez
+                Object.assign(player, { x: BOSS_CHECKPOINT_X, y: GROUND_Y - 24, vx: 0, vy: 0, onGround: true, facing: 1,
+                    lives: MAX_LIVES, invuln: INVULN_FRAMES, shootTimer: 0, shootCd: 0, crouching: false });
+                Object.assign(boss, newBoss(), { active: true });
+                bossGate.progress = 0; bossGate.open = false;
+                bullets = []; enemyShots = []; explosions = [];
+                particles = []; rings = []; bossDeath = null; flash = 0;
+                flood = null; floodBanner = null; dialog = null; keys = {};
+                gameState = 'playing';
+            }
+            seenGate = keep.seenGate; seenPossessed = keep.seenPossessed; seenLaser = keep.seenLaser;
+        }
+
+        function newBoss() {
+            return {
+                x: 2280, y: GROUND_Y - 32, w: 32, h: 32, hp: 24, maxHp: 24, alive: true, hitFlash: 0,
+                active: false, vx: -BOSS.speed, vy: 0, onGround: true,
+                shootCd: 90, jumpCd: 150, charge: 0,
+                stun: 0,                                // cuadros que queda revolcado por la ola
+                laserCd: BOSS.laserFirst, laser: null   // laser = { phase: 'charge' | 'fire', t, dir }
+            };
+        }
 
         function resetGame() {
             try { Sound.stopLaser(); } catch (e) { /* el sonido todavía no está armado */ }
@@ -294,6 +365,7 @@
             };
             bullets = [];
             explosions = [];
+            particles = []; rings = []; bossDeath = null; flash = 0;
             gameFrame = 0;
             gameState = 'playing';
 
@@ -325,20 +397,19 @@
                 return { x: startTile * 16, endX: (k * ACEQUIA.period + ACEQUIA.last + 1) * 16, progress: 0, open: false, flow: 0 };
             });
             seenGate = false;
+            // compuerta final, al final del último tramo, dentro de la zona del Ente
+            bossGate = { x: gates[gates.length - 1].endX, progress: 0, open: false, seen: false };
+            flood = null;   // ola de agua: { left, right, t, hitBoss }
+            floodBanner = null; // cartel de cuánto le sacó el agua
 
-            boss = {
-                x: 2280, y: GROUND_Y - 32, w: 32, h: 32, hp: 24, maxHp: 24, alive: true, hitFlash: 0,
-                active: false, vx: -BOSS.speed, vy: 0, onGround: true,
-                shootCd: 90, jumpCd: 150, charge: 0,
-                laserCd: BOSS.laserFirst, laser: null   // laser = { phase: 'charge' | 'fire', t, dir }
-            };
+            boss = newBoss();
             enemyShots = [];
             dialog = null;          // pensamiento de Tomero en pantalla (pausa el juego)
             seenPossessed = false;  // la primera vez que aparece un viñatero poseído
             seenLaser = false;      // la primera vez que el Ente carga el rayo
             shake = 0;              // temblor de cámara cuando el Ente cae de un salto
         }
-        resetGame();
+        newGame();
 
         const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS'];
         window.addEventListener('keydown', e => {
@@ -348,7 +419,7 @@
             keys[e.code] = true;
             if (dialog) { if (!e.repeat && ['Space', 'Enter', 'ArrowUp', 'KeyZ'].includes(e.code)) advanceDialog(); return; }
             if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda(); // un toque tira al instante
-            if ((e.code === 'Enter' || e.code === 'KeyR') && gameState !== 'playing') resetGame();
+            if ((e.code === 'Enter' || e.code === 'KeyR') && (gameState === 'win' || gameState === 'lose')) newGame();
         });
         window.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -364,7 +435,8 @@
                 Sound.unlock();
                 btn.setPointerCapture?.(e.pointerId);
                 btn.classList.add('pressed');
-                if (gameState !== 'playing') { resetGame(); return; }
+                if (gameState === 'win' || gameState === 'lose') { newGame(); return; }
+                if (gameState === 'respawn') return;
                 if (dialog) { advanceDialog(); return; }
                 keys[code] = true;
                 if (code === 'Space') shootSoda();
@@ -384,7 +456,7 @@
         // Tocar la pantalla del juego al terminar la partida también reinicia
         canvas.addEventListener('pointerdown', () => {
             Sound.unlock();
-            if (gameState !== 'playing') resetGame();
+            if (gameState === 'win' || gameState === 'lose') newGame();
             else if (dialog) advanceDialog();
         });
 
@@ -539,6 +611,12 @@
                     const f = 260 + Math.random() * 420;
                     tone({ wave: 'sine', f0: f, f1: f * 1.8, dur: 0.06, vol: 0.05 });
                 },
+                flood() { // la compuerta del Ente: rugido de agua que se viene encima
+                    noise({ dur: 2.2, vol: 0.4, f0: 250, f1: 2400, attack: 0.15 });
+                    noise({ dur: 1.6, vol: 0.25, type: 'bandpass', f0: 600, f1: 1800, q: 0.7, attack: 0.3 });
+                    tone({ wave: 'triangle', f0: 70, f1: 40, dur: 1.4, vol: 0.4 });
+                    arp(['D5', 'A5', 'D6', 'F6', 'A6'], 0.07, { duty: 0.25, vol: 0.09, at: 0.2 });
+                },
                 bossLand() {
                     tone({ wave: 'triangle', f0: 120, f1: 38, dur: 0.35, vol: 0.45 });
                     noise({ dur: 0.3, vol: 0.28, f0: 420, f1: 90 });
@@ -557,6 +635,10 @@
                     noise({ dur: 0.36, vol: 0.2, short: true, f0: 4000, f1: 1200 });
                 },
                 bossHit() { tone({ duty: 0.5, f0: 330, f1: 210, dur: 0.07, vol: 0.14 }); noise({ dur: 0.04, vol: 0.1, short: true, f0: 3000 }); },
+                bossCrack(k) { // grieta de luz: cada vez más aguda a medida que se rompe
+                    tone({ duty: 0.125, f0: 300 + 900 * k, f1: 120 + 500 * k, dur: 0.12, vol: 0.12 });
+                    noise({ dur: 0.1, vol: 0.12, short: true, f0: 2500 + 3000 * k, f1: 900 });
+                },
                 bossDie() {
                     noise({ dur: 1.4, vol: 0.4, f0: 3000, f1: 80 });
                     tone({ wave: 'triangle', f0: 300, f1: 30, dur: 1.2, vol: 0.4 });
@@ -998,8 +1080,15 @@
         /** El Ente: patrulla su zona mirando a Tomero, salta y escupe bolas verdes. */
         function updateBoss() {
             if (!boss.active) {
-                if (boss.x < cameraX + VIEW_W - 8) boss.active = true;
+                if (boss.x < cameraX + VIEW_W - 8) { boss.active = true; reachedBoss = true; }
                 else return;
+            }
+            // revolcado por la ola: no ataca ni camina por un rato
+            if (boss.stun > 0) {
+                boss.stun--;
+                boss.vy += GRAVITY; boss.y = Math.min(GROUND_Y - boss.h, boss.y + boss.vy);
+                if (boss.y >= GROUND_Y - boss.h) { boss.vy = 0; boss.onGround = true; }
+                return;
             }
             const angry = boss.hp <= boss.maxHp / 2;
             const speed = angry ? BOSS.speedAngry : BOSS.speed;
@@ -1127,9 +1216,7 @@
             player.onGround = false;
             if (player.lives <= 0) {
                 player.lives = 0;
-                gameState = 'lose';
-                Sound.stopLaser();
-                Sound.play('lose');
+                loseTry();
             }
         }
 
@@ -1138,8 +1225,72 @@
             return Math.abs(player.x + player.w / 2 - gate.x) < GATE.reach;
         }
 
+        /** ¿Está lleno este tramo de acequia? */
+        function gateFull(g) { return g.flow >= g.endX - g.x; }
+        /** ¿El agua llegó llena hasta la compuerta del Ente? (todas las acequias encadenadas) */
+        function chainFull() { return gates.every(gateFull); }
+
+        /** Compuerta del Ente: con la cadena llena, abrirla larga una ola que le baja más de media vida. */
+        function updateBossGate() {
+            const g = bossGate;
+            if (g.open || !nearGate(g)) return;
+            if (!g.seen) { g.seen = true; startDialog(chainFull() ? FLOOD_READY_THOUGHTS : FLOOD_DRY_THOUGHTS); return; }
+            if (!player.crouching) return;
+            if (!chainFull()) { if (gameFrame % 30 === 0) Sound.play('tink'); return; }  // seca: el volante no hace nada
+            g.progress = Math.min(1, g.progress + 1 / FLOOD.openFrames);
+            if (gameFrame % 6 === 0) Sound.play('gateTick');
+            if (g.progress >= 1) {
+                g.open = true;
+                player.score += FLOOD.points;
+                flood = { left: g.x, right: g.x, t: 0, hitBoss: false };
+                shake = 14;
+                Sound.play('flood');
+            }
+        }
+
+        /** La ola se abre para los dos lados, apaga las bolas verdes y revuelca al Ente una sola vez. */
+        function updateFlood() {
+            if (!flood) return;
+            flood.t++;
+            flood.left -= FLOOD.speed; flood.right += FLOOD.speed;
+            const top = GROUND_Y - floodHeight();
+            enemyShots.forEach(s => { if (s.x > flood.left && s.x < flood.right && s.y > top - 4) s.dead = true; });
+            if (boss.alive && !flood.hitBoss && boss.x + boss.w > flood.left && boss.x < flood.right) {
+                flood.hitBoss = true;
+                boss.stun = FLOOD.stun;
+                boss.laser = null; boss.charge = 0;
+                Sound.stopLaser();
+                const before = boss.hp;
+                damageBoss(FLOOD.damage);
+                shake = 16;
+                floodBanner = { t: FLOOD.bannerFrames, amount: before - boss.hp };
+            }
+            if (flood.t > FLOOD.frames) flood = null;
+        }
+        function floodHeight() {
+            if (!flood) return 0;
+            const k = flood.t / FLOOD.frames;
+            return Math.round(FLOOD.height * Math.sin(Math.min(1, k * 1.4) * Math.PI) * (k < 0.7 ? 1 : (1 - k) / 0.3 + 0.2));
+        }
+
+        /** Le saca vida al Ente; si llega a cero, se gana. */
+        function damageBoss(n) {
+            boss.hp = Math.max(0, boss.hp - n);
+            boss.hitFlash = n > 1 ? 30 : 6;
+            Sound.play(boss.hp > 0 ? 'bossHit' : 'bossDie');
+            if (boss.hp <= 0) {
+                boss.alive = false;
+                player.score += 1000;
+                if (gates.every(g => g.open)) player.score += GATE.allBonus;
+                boss.laser = null; enemyShots = [];
+                Sound.stopLaser();
+                bossDeath = { t: 0, cracks: [] };
+            }
+        }
+
         /** Misión de las compuertas: agachado al lado de una cerrada, la va abriendo. */
         function updateGates() {
+            updateBossGate();
             for (const g of gates) {
                 if (g.open) continue;
                 if (!seenGate && nearGate(g) && gameFrame > 40) { seenGate = true; startDialog(GATE_THOUGHTS); return; }
@@ -1161,6 +1312,121 @@
             Sound.play('soda');
         }
 
+        /** Píxeles visibles de un sprite del atlas ({x, y, c}), cacheados. Si el canvas no deja leer, devuelve []. */
+        const pixelCache = {};
+        function spritePixels(name) {
+            if (pixelCache[name]) return pixelCache[name];
+            const f = atlas[name], out = [];
+            try {
+                const c = document.createElement('canvas');
+                c.width = f.w; c.height = f.h;
+                const g = c.getContext('2d');
+                g.drawImage(spritesheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+                const d = g.getImageData(0, 0, f.w, f.h).data;
+                for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+                    const i = (y * f.w + x) * 4;
+                    if (d[i + 3] > 128) out.push({ x, y, c: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` });
+                }
+            } catch (e) { /* sin acceso a los píxeles: quedan solo las chispas */ }
+            return (pixelCache[name] = out);
+        }
+
+        /** Deshace un sprite en partículas, de arriba abajo, empujadas desde (pushX). power multiplica la fuerza. */
+        function disintegrate(name, x, y, flip, pushX, power = 1, glow = PAL.green) {
+            const f = atlas[name];
+            if (!f) return;
+            const cx = x + f.w / 2, cy = y + f.h / 2;
+            for (const px of spritePixels(name)) {
+                if (particles.length > DUST.max) break;
+                const wx = x + (flip ? f.w - 1 - px.x : px.x), wy = y + px.y;
+                const dx = (wx - cx) / f.w, away = Math.sign(cx - pushX) || 1;
+                particles.push({
+                    x: wx, y: wy,
+                    vx: (dx * DUST.spread + away * 0.6 + (Math.random() - 0.5) * 0.8) * power,
+                    vy: (-Math.random() * DUST.lift - 0.3 + (wy - cy) / f.h) * power,
+                    c: px.c, ember: Math.random() < 0.25 ? glow : null,
+                    delay: Math.floor(px.y * DUST.crumble / power + Math.random() * 4),
+                    life: DUST.life + Math.random() * 40 * power, size: 1
+                });
+            }
+            sparks(cx, cy, DUST.sparks * power, glow, 2 * power);
+        }
+
+        /** Chispas sueltas que salen en todas direcciones. */
+        function sparks(x, y, n, color, speed) {
+            for (let i = 0; i < n && particles.length < DUST.max; i++) {
+                const a = Math.random() * Math.PI * 2, v = (0.4 + Math.random()) * speed;
+                particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.6, c: color, ember: PAL.yellow,
+                    delay: 0, life: 25 + Math.random() * 35, size: Math.random() < 0.3 ? 2 : 1 });
+            }
+        }
+
+        function updateParticles() {
+            for (const p of particles) {
+                if (p.delay > 0) { p.delay--; continue; }
+                p.vy += DUST.gravity; p.x += p.vx; p.y += p.vy;
+                if (p.y >= GROUND_Y - 1 && p.vy > 0) { // rebota en el pasto y se va frenando
+                    p.y = GROUND_Y - 1; p.vy *= -DUST.bounce; p.vx *= DUST.friction;
+                    if (Math.abs(p.vy) < 0.3) p.vy = 0;
+                }
+                p.life--;
+            }
+            particles = particles.filter(p => p.life > 0 && p.x > cameraX - 60 && p.x < cameraX + VIEW_W + 60);
+            for (const r of rings) { r.r += r.v; r.v *= 0.97; r.life--; }
+            rings = rings.filter(r => r.life > 0);
+            if (flash > 0) flash--;
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                const fading = p.delay <= 0 && p.life < 30;
+                if (fading && (p.life & 1)) continue; // titila al apagarse
+                // el polvo se va encendiendo del color del portal antes de desaparecer
+                ctx.fillStyle = p.ember && p.delay <= 0 && p.life < 45 ? p.ember : p.c;
+                ctx.fillRect(Math.round(p.x - cameraX), Math.round(p.y), p.size, p.size);
+            }
+            for (const r of rings) {
+                ctx.strokeStyle = r.life % 4 < 2 ? r.c : PAL.white;
+                ctx.globalAlpha = Math.min(1, r.life / 20);
+                ctx.lineWidth = r.w;
+                ctx.beginPath(); ctx.ellipse(r.x - cameraX, r.y, r.r, r.r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        /** Secuencia de muerte del Ente: tiembla y se agrieta, estalla, y recién después se gana. */
+        function updateBossDeath() {
+            const d = bossDeath;
+            if (!d) return;
+            d.t++;
+            player.invuln = Math.max(player.invuln, 10); // nadie se muere en el festejo
+            const C = BOSS_DEATH.crackFrames;
+            if (d.t < C) {
+                shake = Math.max(shake, 2 + Math.floor(d.t / 12));
+                if (d.t % Math.max(3, 14 - Math.floor(d.t / 7)) === 0) { // grietas de luz cada vez más seguidas
+                    const sx = boss.x + 4 + Math.random() * 24, sy = boss.y + 4 + Math.random() * 24;
+                    sparks(sx, sy, 8, Math.random() < 0.5 ? PAL.green : PAL.magenta, 1.6);
+                    const v = Math.random() < 0.5;
+                    d.cracks.push({ x: sx - boss.x, y: sy - boss.y, w: v ? 1 : 2 + Math.floor(Math.random() * 4), h: v ? 2 + Math.floor(Math.random() * 4) : 1 });
+                    explosions.push({ x: sx - 8, y: sy - 8, frame: 1, timer: 0 });
+                    Sound.play('bossCrack', d.t / C);
+                }
+            } else if (d.t === C) {
+                disintegrate('el_ente_1', boss.x, boss.y, false, boss.x + 16, 2.6, PAL.magenta);
+                sparks(boss.x + 16, boss.y + 16, BOSS_DEATH.boomSparks, PAL.green, 3.2);
+                sparks(boss.x + 16, boss.y + 16, 60, PAL.white, 4.5);
+                rings.push({ x: boss.x + 16, y: boss.y + 18, r: 4, v: BOSS_DEATH.ringSpeed, life: 45, w: 2, c: PAL.green });
+                rings.push({ x: boss.x + 16, y: boss.y + 18, r: 2, v: BOSS_DEATH.ringSpeed * 0.6, life: 55, w: 1, c: PAL.magenta });
+                for (let k = 0; k < 5; k++) explosions.push({ x: boss.x + Math.random() * 24 - 4, y: boss.y + Math.random() * 24 - 4, frame: 0, timer: -k * 3 });
+                flash = BOSS_DEATH.flash; shake = 24;
+                Sound.play('bossDie');
+            } else if (d.t >= BOSS_DEATH.winAt) {
+                bossDeath = null;
+                gameState = 'win';
+                Sound.play('win', gates.every(g => g.open));
+            }
+        }
+
         function drawSprite(name, dx, dy, flip = false) {
             const f = atlas[name];
             if (!f) return;
@@ -1176,6 +1442,7 @@
         }
 
         function update() {
+            if (gameState === 'respawn') { if (--respawnTimer <= 0) respawn(); return; }
             if (gameState !== 'playing') return;
             if (dialog) {
                 if (--dialog.timer <= 0) advanceDialog(false);
@@ -1260,7 +1527,9 @@
                         b.dead = true;
                         if (--en.hp > 0) { en.hitFlash = 8; player.score += 50; Sound.play('enemyHit'); return; }
                         Sound.play('enemyDie');
-                        explosions.push({ x: en.x, y: en.y + en.h - 16, frame: 0, timer: 0 });
+                        const frame = en.type === 'bicho' ? 'bicho_baboso_1' : 'zombi_vinatero_1';
+                        disintegrate(frame, en.x, en.y, en.type !== 'bicho' && en.vx < 0, b.x, en.strong ? 1.4 : 1,
+                            en.strong ? '#ff3b3b' : PAL.green);
                         en.alive = false;
                         player.score += en.strong ? 500 : 250;
                     }
@@ -1280,20 +1549,8 @@
                         b.dead = true;
                         // de lejos la soda le salpica sin hacerle nada: hay que entrar a su zona
                         if (player.x < BOSS.minX - BOSS.hitMargin) { explosions.push({ x: b.x - 4, y: b.y - 4, frame: 2, timer: 0 }); Sound.play('tink'); return; }
-                        boss.hp--;
-                        Sound.play(boss.hp > 0 ? 'bossHit' : 'bossDie');
-                        boss.hitFlash = 6;
                         explosions.push({ x: b.x - 4, y: b.y - 4, frame: 0, timer: 0 });
-                        b.dead = true;
-                        if (boss.hp <= 0) {
-                            boss.alive = false;
-                            player.score += 1000;
-                            if (gates.every(g => g.open)) player.score += GATE.allBonus;
-                            explosions.push({ x: boss.x + 8, y: boss.y + 8, frame: 0, timer: 0 });
-                            gameState = 'win';
-                            Sound.stopLaser();
-                            Sound.play('win', gates.every(g => g.open));
-                        }
+                        damageBoss(1);
                     }
                 });
                 if (boss.alive && overlaps(playerBox(), { x: boss.x + 4, y: boss.y + 4, w: boss.w - 8, h: boss.h - 4 })) {
@@ -1326,8 +1583,11 @@
             enemyShots = enemyShots.filter(s => !s.dead && s.x > cameraX - 20 && s.x < cameraX + VIEW_W + 20);
 
             bullets = bullets.filter(b => !b.dead && b.x < cameraX + VIEW_W && b.x > cameraX - 8);
-            gates.forEach(g => {
-                if (g.open && g.flow < g.endX - g.x) {
+            updateFlood();
+            if (floodBanner && --floodBanner.t <= 0) floodBanner = null;
+            gates.forEach((g, k) => {
+                const fed = k === 0 || gateFull(gates[k - 1]);   // cada acequia alimenta a la siguiente
+                if (g.open && fed && !gateFull(g)) {
                     g.flow += GATE.flowSpeed;
                     // burbujas mientras el agua avanza (si se ve en pantalla)
                     const front = g.x + g.flow;
@@ -1335,6 +1595,8 @@
                 }
             });
 
+            updateBossDeath();
+            updateParticles();
             explosions.forEach(ex => {
                 ex.timer++;
                 if (ex.timer > 4) { ex.frame++; ex.timer = 0; }
@@ -1385,8 +1647,15 @@
                 const i = tx / 16;
                 if (isAcequia(i) !== isAcequia(i - 1)) {
                     const gate = gates.find(g => g.x === tx);
-                    const lift = gate ? Math.round(GATE.lift * gate.progress) : 0;
+                    const isBossGate = tx === bossGate.x;
+                    const lift = gate ? Math.round(GATE.lift * gate.progress) : isBossGate ? Math.round(GATE.lift * bossGate.progress) : 0;
                     ctx.drawImage(getCompuerta(lift), tx - cameraX - 7, VIEW_H - COMPUERTA_ART.length);
+                    if (isBossGate && !bossGate.open && nearGate(bossGate) && Math.floor(gameFrame / 20) % 2) {
+                        const ready = chainFull();
+                        ctx.fillStyle = ready ? PAL.yellow : PAL.grey; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                        ctx.fillText(ready ? '▼ ¡LARGAR EL AGUA!' : 'SECA', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
+                        ctx.textAlign = 'left';
+                    }
                     if (gate && !gate.open && nearGate(gate) && Math.floor(gameFrame / 20) % 2) {
                         ctx.fillStyle = PAL.yellow; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
                         ctx.fillText('▼ ABRIR', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
@@ -1394,6 +1663,8 @@
                     }
                 }
             }
+
+            drawFlood();
 
             items.forEach(item => {
                 if (!item.collected && item.x > cameraX - 20 && item.x < cameraX + VIEW_W + 20) {
@@ -1451,12 +1722,18 @@
                         ctx.fillRect(Math.round(bossScreenX) + 15, Math.round(boss.y) + 8, 2, 2);
                     }
 
-                    ctx.fillStyle = '#8a2a2e';
-                    ctx.fillRect(bossScreenX, boss.y - 8, boss.w, 4);
-                    ctx.fillStyle = '#8cf07a';
-                    ctx.fillRect(bossScreenX, boss.y - 8, (boss.w * (boss.hp / boss.maxHp)), 4);
                 }
             }
+
+            if (bossDeath && bossDeath.t < BOSS_DEATH.crackFrames) {
+                const j = Math.ceil(bossDeath.t / 20);
+                const bx = boss.x - cameraX + (Math.random() - 0.5) * j * 2, by = boss.y + (Math.random() - 0.5) * j;
+                drawSprite(bossDeath.t % Math.max(6, 24 - j * 4) < 2 ? 'el_ente_hit' : (Math.floor(gameFrame / 15) % 2 ? 'el_ente_1' : 'el_ente_2'), bx, by);
+                // grietas de luz verde que se le abren en el cuerpo
+                ctx.fillStyle = Math.floor(gameFrame / 3) % 2 ? PAL.green : PAL.yellow;
+                for (const c of bossDeath.cracks) ctx.fillRect(Math.round(bx + c.x), Math.round(by + c.y), c.w, c.h);
+            }
+            drawParticles();
 
             // Bolas verdes del Ente
             enemyShots.forEach(s => {
@@ -1472,18 +1749,45 @@
             });
 
             ctx.restore(); // el HUD no tiembla
+            if (flash > 0) { // fogonazo blanco del estallido
+                ctx.fillStyle = `rgba(244, 241, 234, ${flash / BOSS_DEATH.flash * 0.8})`;
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            }
             for (let i = 0; i < MAX_LIVES; i++) {
                 drawSprite(i < player.lives ? 'ui_corazon' : 'ui_corazon_vacio', 8 + (i * 10), 8);
             }
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
             ctx.textAlign = 'left';
-            ctx.fillText('TOMERO', 40, 14);
+            ctx.fillText(`TOMERO x${tries}`, 40, 14);
             const opened = gates.filter(g => g.open).length;
             ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
             ctx.fillText(`COMPUERTAS ${opened}/${gates.length}`, 8, 27);
 
+            // energía del Ente arriba a la derecha, debajo de los puntos (aparece cuando entra en escena)
+            if (boss.active && boss.alive) {
+                const bw = 70, bx = VIEW_W - 8 - bw, by = 22;
+                ctx.textAlign = 'right'; ctx.fillStyle = PAL.white;
+                ctx.fillText('ENTE', bx - 4, by + 5);
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#1a1423'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7);
+                ctx.fillStyle = '#8a2a2e'; ctx.fillRect(bx, by, bw, 5);
+                ctx.fillStyle = boss.hitFlash > 0 && Math.floor(gameFrame / 3) % 2 ? PAL.white : PAL.green;
+                ctx.fillRect(bx, by, Math.round(bw * boss.hp / boss.maxHp), 5);
+            }
+
             if (dialog) drawThought(dialog.lines[dialog.index]);
+            if (floodBanner) {
+                const k = floodBanner.t;
+                ctx.textAlign = 'center';
+                ctx.font = '12px "Courier New"';
+                ctx.fillStyle = '#1a1423'; ctx.fillText(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2 + 1, 61);
+                ctx.fillStyle = Math.floor(k / 6) % 2 ? PAL.cyan : PAL.white;
+                ctx.fillText(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2, 60);
+                ctx.font = '8px "Courier New"'; ctx.fillStyle = PAL.white;
+                ctx.fillText('Las acequias le sacaron más de la mitad', VIEW_W / 2, 72);
+                ctx.textAlign = 'left';
+            }
 
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
@@ -1506,7 +1810,20 @@
                 ctx.fillText(opened === gates.length ? `¡RIEGO COMPLETO! ${opened}/${gates.length} compuertas (+${GATE.allBonus})`
                     : `Compuertas abiertas: ${opened}/${gates.length}`, cx, 112);
                 ctx.fillStyle = '#f4f1ea';
-                ctx.fillText(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 128);
+                if (bossGate.open) { ctx.fillStyle = PAL.cyan; ctx.fillText('¡Lo revolcaste con el agua de las acequias!', cx, 124); }
+                ctx.fillStyle = '#f4f1ea';
+                ctx.fillText(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 140);
+            }
+
+            if (gameState === 'respawn') {
+                ctx.fillStyle = 'rgba(26, 20, 35, 0.75)';
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                ctx.fillStyle = '#c8423c';
+                ctx.font = '12px "Courier New"';
+                ctx.fillText(tries === 1 ? '¡TE QUEDA 1 VIDA!' : `¡TE QUEDAN ${tries} VIDAS!`, cx, 80);
+                ctx.fillStyle = '#f4f1ea';
+                ctx.font = '8px "Courier New"';
+                ctx.fillText(reachedBoss ? 'Volvés frente al Ente' : 'Volvés al principio del camino', cx, 98);
             }
 
             if (gameState === 'lose') {
@@ -1518,9 +1835,32 @@
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
                 ctx.fillText(`Puntaje: ${player.score}`, cx, 100);
-                ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 116);
+                ctx.fillText('Perdiste las 3 vidas: el nivel empieza de cero', cx, 112);
+                ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 126);
             }
             ctx.textAlign = 'left';
+        }
+
+        /** La ola de la compuerta del Ente: agua que corre por el suelo, con espuma arriba. */
+        function drawFlood() {
+            if (!flood) return;
+            const h = floodHeight();
+            if (h <= 0) return;
+            const x0 = Math.round(flood.left - cameraX), x1 = Math.round(flood.right - cameraX);
+            for (let x = Math.max(0, x0); x < Math.min(VIEW_W, x1); x++) {
+                const edge = Math.min(x - x0, x1 - x);                       // más baja en las puntas
+                const hh = Math.round(h * Math.min(1, edge / 18) + Math.sin((x + cameraX) / 6 + gameFrame / 4) * 1.5);
+                if (hh <= 0) continue;
+                ctx.fillStyle = 'rgba(63, 120, 200, 0.85)'; ctx.fillRect(x, GROUND_Y - hh, 1, hh + 16);
+                ctx.fillStyle = (x + gameFrame) % 5 === 0 ? PAL.white : PAL.cyan; ctx.fillRect(x, GROUND_Y - hh, 1, 2);
+            }
+            // gotas que saltan en los frentes de la ola
+            ctx.fillStyle = PAL.white;
+            for (let k = 0; k < 6; k++) {
+                const dx = (k * 7 + gameFrame * 2) % 14;
+                ctx.fillRect(x0 + dx - 4, GROUND_Y - h - 3 - (k % 3) * 3, 1, 1);
+                ctx.fillRect(x1 - dx + 4, GROUND_Y - h - 3 - (k % 3) * 3, 1, 1);
+            }
         }
 
         /** Rayo del Ente. Carga: la energía se junta en el ojo y una mira punteada marca la diagonal.
