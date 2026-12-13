@@ -548,6 +548,14 @@ for (const [nm, cols] of [["ente_pata", ["A", "a", "L", "l"]], ["ente_pata_atras
   anim(nm, { w: 30, h: 36, frames: 8, fps: 7, outline: "k" }, (c) => { const k = Math.sin(c.phase * Math.PI * 2)
     tentacle(c, 14, 2, 0.15 * k, 11, 3.1, 8, (t) => t > 0.6 ? 0.42 : -0.05 + 0.04 * k, cols) })
 }
+// patas caminando: apoyo (la pata queda clavada y el cuerpo pasa por encima, se inclina hacia atrás)
+// y vuelo (se enrosca, se levanta y vuelve a estirarse hacia adelante). 8 cuadros = un paso de cada pata.
+for (const [nm, cols] of [["ente_pata_paso", ["A", "a", "L", "l"]], ["ente_pata_atras_paso", ["A", "d", "a", "a"]]]) {
+  anim(nm, { w: 30, h: 36, frames: 8, fps: 8, outline: "k" }, (c) => { const p = c.frame / 8
+    const st = p < .6, u = st ? p / .6 : (p - .6) / .4, lift = st ? 0 : Math.sin(u * Math.PI)
+    const ang = st ? 0.38 - 0.7 * u : -0.32 + 0.7 * (u * u * (3 - 2 * u))
+    tentacle(c, 14, 2, ang, 11, 3.1 - lift * .35, 8, (t) => t > 0.55 ? 0.42 + 0.3 * lift : -0.05 + 0.1 * lift, cols) })
+}
 // brazo: tentáculo largo del hombro, quieto ondulando y latigazo al piso
 const ARM_COLS = ["A", "a", "L", "l"]
 anim("ente_brazo", { w: 66, h: 62, frames: 8, fps: 7, outline: "k" }, (c) => { const k = Math.sin(c.phase * Math.PI * 2)
