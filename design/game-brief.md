@@ -54,6 +54,7 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 - [x] Primer viñatero poseído: Tomero piensa "¡Parecen humanos, pero están diferentes! ...es como si algo los hubiera corrompido..." 
 - [x] Balance (revisión de QA, 2026-12-13): soda con recarga (1 tiro cada 1/4 s, máximo 3 en pantalla, alcance de media pantalla; mantener apretado sigue tirando); El Ente con 24 de vida y solo se lo daña desde su zona; 10 enemigos en escalera con un poseído fuerte (ojos rojos, 2 tiros, persigue); empanada y mate curan 1 corazón; nivel de 2400 px con respiro antes del Ente
 - [x] Misión de las compuertas (idea de Cris): las 6 acequias arrancan secas; agachado al lado de la compuerta Tomero gira el volante, la chapa sube y el agua avanza por el tramo. +300 por compuerta y +1000 si al ganar están todas abiertas ("¡Riego completo!"). Contador en el HUD
+- [x] Sonido chiptune hecho en el navegador (Web Audio, sin archivos; paleta de pulso, triángulo y ruido LFSR con eco, idea del estilo "16-bit Pixel RPG" de lemo-opuscar): efectos de soda, salto, golpes, ítems, comida, volante y agua de las compuertas, salto, bolas y rayo del Ente, victoria ("riego completo") y derrota; música en 6/8 con aire de cueca y versión rápida para la pelea con el Ente. Botón ♪ o tecla M: todo / solo efectos / silencio (se recuerda)
 
 ## Your systems
 - invasión que se va descubriendo (historia) · thin stand-in
