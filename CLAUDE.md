@@ -12,10 +12,11 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 ## Technology Stack
 
 - **Engine**: Web (Canvas 2D, JavaScript sin bundler ni librerías)
-- **Language**: JavaScript (todo el juego vive en `index.html`, en la raíz)
+- **Language**: JavaScript (todo el juego vive en `index.html`, en la raíz; la versión clásica en `clasico.html`)
 - **Version Control**: Git with trunk-based development
 - **Build System**: ninguno. Se publica tal cual con GitHub Pages; para probar en local: `python3 -m http.server` y abrir http://localhost:8000
-- **Asset Pipeline**: `mendoza_pixel_pack/` (spritesheet + `atlas.json`, regenerable con `mendoza_pixel_pack/source/build.py`). Las coordenadas del atlas en `index.html` deben coincidir con `atlas.json`.
+- **Asset Pipeline**: personajes en `arte/personajes.px.js` (pxl: esqueleto con poses); el build genera `arte/out/personajes.png` + `.json`, que se copian a `arte/` (y el build imprime `MUZZLE`, que va en `index.html`). Música en `music/camino` y `music/ente`. `mendoza_pixel_pack/` es solo de `clasico.html`.
+- **Render**: Canvas 2D a 216 px de alto + un shader WebGL (niebla, bloom, rayos de luna, reflejos). Calidad adaptable en el celu, sin grano.
 
 > **Note**: Engine-specialist agents exist for Godot, Unity, and Unreal with
 > dedicated sub-specialists. Use the set matching your engine.

@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mendoza Invadida · Calle con lluvia</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #gl{position:absolute;image-rendering:pixelated}
+  .btn{position:absolute;bottom:14px;width:64px;height:64px;border-radius:14px;border:2px solid rgba(255,255,255,.25);
+       background:rgba(10,20,18,.35);color:rgba(220,255,235,.8);font:bold 26px monospace;display:none;align-items:center;justify-content:center}
+  #bl{left:14px} #br{left:90px}
+  body.touch .btn{display:flex}
+  #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#9fd;font:16px monospace;text-align:center;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="btn" id="bl">◀</div><div class="btn" id="br">▶</div>
+<div id="rot">girá el celu ↻</div>
+<script>
+// PROTOTYPE - NOT FOR PRODUCTION
+// Prueba de estética: pixel art detallado con luz "moderna" (niebla iluminada,
+// bloom, reflejos en el piso mojado, lluvia, grano). Se dibuja todo en un lienzo
+// chico de píxeles (alto 216) y un shader WebGL hace la luz encima, a resolución de pantalla.
+'use strict';
+const H = 216;
+let W = 384;
+const WORLD = 1900;
+const V_TOP = 168;      // donde empieza la vereda (pie de las fachadas)
+const FEET = 177;       // línea de los pies; eje del reflejo
+const ACQ_Y = 181;      // acequia
+const STREET_Y = 191;   // calle
+
+// ---------- azar con semilla ----------
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const ri = (a, b) => Math.floor(a + rnd() * (b - a + 1));
+const pick = a => a[Math.floor(rnd() * a.length)];
+
+// ---------- letra de píxeles (la misma del juego) ----------
+const FONT = {};
+(() => {
+  const def = (ch, ...rows) => { FONT[ch] = { rows, dy: 0 }; };
+  const defUp = (ch, ...rows) => { FONT[ch] = { rows, dy: -2 }; };
+            def('A', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('B', '####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.');
+            def('C', '.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.');
+            def('D', '####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.');
+            def('E', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            def('F', '#####', '#....', '#....', '####.', '#....', '#....', '#....');
+            def('G', '.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####');
+            def('H', '#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('I', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('J', '..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..');
+            def('K', '#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#');
+            def('L', '#....', '#....', '#....', '#....', '#....', '#....', '#####');
+            def('M', '#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#');
+            def('N', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('O', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('P', '####.', '#...#', '#...#', '####.', '#....', '#....', '#....');
+            def('Q', '.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#');
+            def('R', '####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#');
+            def('S', '.####', '#....', '#....', '.###.', '....#', '....#', '####.');
+            def('T', '#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..');
+            def('U', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('V', '#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('W', '#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#');
+            def('X', '#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#');
+            def('Y', '#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..');
+            def('Z', '#####', '....#', '...#.', '..#..', '.#...', '#....', '#####');
+            def('a', '....', '....', '.##.', '...#', '.###', '#..#', '.###');
+            def('b', '#...', '#...', '###.', '#..#', '#..#', '#..#', '###.');
+            def('c', '...', '...', '.##', '#..', '#..', '#..', '.##');
+            def('d', '...#', '...#', '.###', '#..#', '#..#', '#..#', '.###');
+            def('e', '....', '....', '.##.', '#..#', '####', '#...', '.###');
+            def('f', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.');
+            def('g', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('h', '#...', '#...', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('i', '#', '.', '#', '#', '#', '#', '#');
+            def('j', '..#', '...', '..#', '..#', '..#', '..#', '..#', '#.#', '.#.');
+            def('k', '#...', '#...', '#..#', '#.#.', '##..', '#.#.', '#..#');
+            def('l', '#.', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('m', '.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#');
+            def('n', '....', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('o', '....', '....', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('p', '....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...');
+            def('q', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '...#');
+            def('r', '...', '...', '#.#', '##.', '#..', '#..', '#..');
+            def('s', '...', '...', '.##', '#..', '.#.', '..#', '##.');
+            def('t', '.#.', '.#.', '###', '.#.', '.#.', '.#.', '..#');
+            def('u', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('v', '.....', '.....', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('w', '.....', '.....', '#...#', '#...#', '#.#.#', '#.#.#', '.#.#.');
+            def('x', '....', '....', '#..#', '#..#', '.##.', '#..#', '#..#');
+            def('y', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('z', '....', '....', '####', '...#', '.##.', '#...', '####');
+            def('á', '..#.', '.#..', '.##.', '...#', '.###', '#..#', '.###');
+            def('é', '..#.', '.#..', '.##.', '#..#', '####', '#...', '.###');
+            def('í', '.#', '#.', '.#', '.#', '.#', '.#', '.#');
+            def('ó', '..#.', '.#..', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('ú', '..#.', '.#..', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('ñ', '.##.', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('ü', '#..#', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            defUp('Á', '...#.', '..#..', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            defUp('É', '...#.', '..#..', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            defUp('Í', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            defUp('Ó', '...#.', '..#..', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ú', '...#.', '..#..', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ñ', '.##.#', '#..#.', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('¡', '#', '.', '#', '#', '#', '#', '#');
+            def('¿', '..#..', '.....', '..#..', '.##..', '#....', '#...#', '.###.');
+            def('0', '.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.');
+            def('1', '.#.', '##.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('2', '.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####');
+            def('3', '####.', '....#', '....#', '.###.', '....#', '....#', '####.');
+            def('4', '...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.');
+            def('5', '#####', '#....', '####.', '....#', '....#', '#...#', '.###.');
+            def('6', '.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.');
+            def('7', '#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...');
+            def('8', '.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.');
+            def('9', '.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.');
+            def('.', '.', '.', '.', '.', '.', '.', '#');
+            def(',', '..', '..', '..', '..', '..', '.#', '.#', '#.');
+            def('!', '#', '#', '#', '#', '#', '.', '#');
+            def('?', '.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..');
+            def("'", '#', '#', '.', '.', '.', '.', '.');
+            def('"', '#.#', '#.#', '...', '...', '...', '...', '...');
+            def('-', '...', '...', '...', '###', '...', '...', '...');
+            def(':', '.', '.', '#', '.', '.', '.', '#');
+            def(';', '..', '..', '.#', '..', '..', '.#', '#.');
+            def('/', '....#', '...#.', '...#.', '..#..', '.#...', '.#...', '#....');
+            def('×', '.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#');
+            def('·', '.', '.', '.', '#', '.', '.', '.');
+            def('(', '.#', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('[', '##', '#.', '#.', '#.', '#.', '#.', '##');
+            def(']', '##', '.#', '.#', '.#', '.#', '.#', '##');
+            def('<', '...#', '..#.', '.#..', '#...', '.#..', '..#.', '...#');
+            def('>', '#...', '.#..', '..#.', '...#', '..#.', '.#..', '#...');
+            def(')', '#.', '.#', '.#', '.#', '.#', '.#', '#.');
+            def('+', '...', '...', '.#.', '###', '.#.', '...', '...');
+            def('%', '##..#', '##.#.', '...#.', '..#..', '.#...', '.#.##', '#..##');
+            def('♥', '.....', '##.##', '#####', '#####', '.###.', '..#..', '.....');
+            def('▶', '#...', '##..', '###.', '####', '###.', '##..', '#...');
+            def('◀', '...#', '..##', '.###', '####', '.###', '..##', '...#');
+            def('▼', '.....', '.....', '#####', '.###.', '..#..', '.....', '.....');
+            def('▲', '.....', '.....', '..#..', '.###.', '#####', '.....', '.....');
+            def('■', '.....', '#####', '#####', '#####', '#####', '#####', '.....');
+            def('□', '.....', '#####', '#...#', '#...#', '#...#', '#####', '.....');
+            def('♪', '..##', '..#.', '..#.', '..#.', '.##.', '###.', '.#..');
+            def(' ', '..', '..', '..', '..', '..', '..', '..');
+})();
+const glyph = ch => FONT[ch] || FONT['?'];
+const textW = (s, sc = 1) => { let w = 0; for (const ch of s) w += (glyph(ch).rows[0].length + 1) * sc; return Math.max(0, w - sc); };
+function pt(c, s, x, y, col, sc = 1) {
+  c.fillStyle = col; x = Math.round(x); y = Math.round(y);
+  for (const ch of s) {
+    const g = glyph(ch);
+    for (let r = 0; r < g.rows.length; r++) for (let b = 0; b < g.rows[r].length; b++)
+      if (g.rows[r][b] === '#') c.fillRect(x + b * sc, y + (r + g.dy) * sc, sc, sc);
+    x += (g.rows[0].length + 1) * sc;
+  }
+}
+function ptV(c, s, x, y, col) { // vertical, letra por letra
+  for (const ch of s) { pt(c, ch, x + (5 - glyph(ch).rows[0].length) / 2, y, col); y += 9; }
+}
+
+// ---------- utilidades de dibujo ----------
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
+const rgb = (r, g, b, a = 1) => `rgba(${r | 0},${g | 0},${b | 0},${a})`;
+function noiseRect(c, x, y, w, h, [r, g, b], amp, speck = 0) {
+  x |= 0; y |= 0; w |= 0; h |= 0; if (w <= 0 || h <= 0) return;
+  const d = c.getImageData(x, y, w, h), p = d.data;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = (j * w + i) * 4;
+    let n = (rnd() - .5) * amp;
+    if (speck && rnd() < speck) n -= amp * 1.5;
+    p[k] = r + n; p[k + 1] = g + n; p[k + 2] = b + n; p[k + 3] = 255;
+  }
+  c.putImageData(d, x, y);
+}
+function glowDot(c, x, y, r, col, a) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgb(...col, a)); g.addColorStop(1, rgb(...col, 0));
+  c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// ---------- mundo: luces ----------
+const SODIUM = [255, 165, 80];
+const lamps = [];      // faroles
+for (let x = 120; x < WORLD; x += 210) lamps.push({ x: x + ri(-12, 12), flick: rnd() < .2 });
+const neons = [
+  { x: 150,  y: 66, text: 'KIOSCO',   col: [255, 60, 70],   kind: 'h' },
+  { x: 440,  y: 70,  text: 'FARMACIA', col: [60, 255, 140],  kind: 'h', cross: true },
+  { x: 838,  y: 66,  text: 'HOTEL',    col: [80, 200, 255],  kind: 'v' },
+  { x: 1010, y: 74, text: 'VINOS',    col: [255, 180, 60],  kind: 'h' },
+  { x: 1300, y: 66, text: 'BAR',      col: [255, 80, 200],  kind: 'h' },
+  { x: 1660, y: 72,  text: 'ALMACÉN',  col: [255, 210, 120], kind: 'h' },
+];
+for (const n of neons) { n.w = n.kind === 'h' ? textW(n.text) + 8 : 11; n.h = n.kind === 'h' ? 13 : n.text.length * 9 + 6; n.on = 1; n.bad = rnd() < .5 ? ri(0, n.text.length - 1) : -1; }
+const lightsFor = () => [
+  ...lamps.map(l => ({ x: l.x, y: 120, col: SODIUM, r: 85, k: 1 })),
+  ...neons.map(n => ({ x: n.x + n.w / 2, y: n.y + 6, col: n.col, r: 60, k: .8 })),
+];
+
+// ---------- capas lejanas (paralaje) ----------
+const LAYERS = [];
+function farLayer(f, draw) {
+  const w = Math.ceil(WORLD * f + 520);
+  const [cc, cx] = mk(w, H), [ec, ex] = mk(w, H);
+  draw(cx, ex, w);
+  LAYERS.push({ f, cc, ec });
+}
+const PORTAL_WX = 1500; // posición del portal en el mundo
+function buildFar() {
+  // cielo
+  farLayer(0, (c, e, w) => { /* se pinta en vivo */ });
+  // precordillera
+  farLayer(.12, (c, e, w) => {
+    for (const [base, amp, col, fog] of [[118, 34, [34, 48, 62], .0], [132, 22, [26, 38, 48], .0]]) {
+      let y = base;
+      for (let x = 0; x < w; x++) {
+        y = base - amp * (.55 + .45 * Math.sin(x * .013 + base) * Math.sin(x * .031)) - Math.abs(Math.sin(x * .09)) * 4;
+        c.fillStyle = rgb(...col); c.fillRect(x, y | 0, 1, H - (y | 0));
+        if (base === 118 && rnd() < .7) { c.fillStyle = rgb(80, 105, 120); c.fillRect(x, y | 0, 1, 1); } // nieve en la cresta
+      }
+    }
+  });
+  // ciudad lejana
+  farLayer(.38, (c, e, w) => {
+    let x = 0;
+    while (x < w) {
+      const bw = ri(18, 46), bh = ri(30, 80), top = 150 - bh;
+      c.fillStyle = rgb(20 + ri(0, 6), 28 + ri(0, 6), 36 + ri(0, 6)); c.fillRect(x, top, bw, H - top);
+      for (let wy = top + 4; wy < 146; wy += 6) for (let wx = x + 3; wx < x + bw - 3; wx += 5)
+        if (rnd() < .08) { const cl = pick([[255, 190, 110], [200, 230, 255], [255, 220, 160]]); c.fillStyle = rgb(...cl); c.fillRect(wx, wy, 2, 2); e.fillStyle = rgb(...cl, .55); e.fillRect(wx, wy, 2, 2); }
+      if (rnd() < .15) { c.fillStyle = rgb(18, 24, 30); c.fillRect(x + bw / 2 | 0, top - 14, 1, 14); e.fillStyle = rgb(255, 40, 40); e.fillRect(x + bw / 2 | 0, top - 15, 1, 1); c.fillStyle = rgb(255, 60, 60); c.fillRect(x + bw / 2 | 0, top - 15, 1, 1); }
+      if (rnd() < .07) { // cúpula
+        const cx0 = x + bw / 2 | 0; c.fillStyle = rgb(24, 32, 40);
+        for (let r = 0; r < 10; r++) c.fillRect(cx0 - Math.round(Math.sqrt(100 - r * r)), top - r, Math.round(Math.sqrt(100 - r * r)) * 2, 1);
+        c.fillRect(cx0, top - 16, 1, 6);
+      }
+      x += bw + ri(0, 4);
+    }
+  });
+  // arboleda media (plátanos lejanos)
+  farLayer(.65, (c, e, w) => {
+    for (let x = 0; x < w; x += ri(10, 22)) {
+      const r = ri(12, 22), cy = ri(96, 116);
+      for (let k = 0; k < 40; k++) {
+        const a = rnd() * 6.28, d = rnd() * r;
+        c.fillStyle = rgb(14 + ri(0, 8), 26 + ri(0, 10), 26 + ri(0, 8));
+        c.fillRect(x + Math.cos(a) * d | 0, cy + Math.sin(a) * d * .7 | 0, ri(2, 4), ri(2, 3));
+      }
+    }
+  });
+}
+
+// ---------- capa principal: fachadas, vereda, acequia, calle ----------
+let MAIN, FRONT;
+const PAL = [[176, 132, 92], [190, 120, 110], [120, 140, 110], [168, 96, 70], [110, 130, 150], [196, 168, 110], [130, 86, 76], [90, 120, 120]];
+function building(c, e, x, w, h, kind, sign) {
+  const top = V_TOP - h, wall = pick(PAL);
+  noiseRect(c, x, top, w, h, wall, 14, .02);
+  // ladrillo a la vista en algunas
+  if (kind === 'ladrillo') for (let y = top + 10; y < V_TOP - 10; y += 3) { c.fillStyle = rgb(0, 0, 0, .18); c.fillRect(x, y, w, 1); for (let xx = x + ((y / 3) % 2) * 3; xx < x + w; xx += 6) c.fillRect(xx, y - 2, 1, 2); }
+  // revoque caído
+  for (let k = 0; k < w / 25; k++) { const sx = x + ri(4, w - 14), sy = ri(top + 14, V_TOP - 30), sw = ri(4, 12), sh = ri(3, 8); c.fillStyle = rgb(wall[0] * .7, wall[1] * .55, wall[2] * .45); c.fillRect(sx, sy, sw, sh); for (let yy = sy; yy < sy + sh; yy += 2) { c.fillStyle = rgb(0, 0, 0, .25); c.fillRect(sx, yy, sw, 1); } }
+  // chorreaduras de agua
+  for (let k = 0; k < w / 5; k++) { c.fillStyle = rgb(0, 0, 0, .12 + rnd() * .12); c.fillRect(x + ri(0, w - 1), top + 8, 1, ri(10, h - 12)); }
+  // zócalo
+  noiseRect(c, x, V_TOP - 12, w, 12, [wall[0] * .55, wall[1] * .55, wall[2] * .58], 10);
+  c.fillStyle = rgb(255, 255, 255, .12); c.fillRect(x, V_TOP - 12, w, 1);
+  // cornisa
+  const cor = [wall[0] * 1.1, wall[1] * 1.1, wall[2] * 1.08];
+  noiseRect(c, x - 2, top, w + 4, 3, cor, 8); c.fillStyle = rgb(0, 0, 0, .45); c.fillRect(x - 2, top + 3, w + 4, 1);
+  noiseRect(c, x - 1, top + 4, w + 2, 2, cor, 8); c.fillStyle = rgb(0, 0, 0, .35); c.fillRect(x, top + 6, w, 2);
+  for (let xx = x + 2; xx < x + w - 2; xx += 4) { c.fillStyle = rgb(0, 0, 0, .3); c.fillRect(xx, top + 8, 2, 2); } // dentículos
+  // balaustrada
+  if (rnd() < .6) { noiseRect(c, x - 2, top - 9, w + 4, 2, cor, 8); for (let xx = x; xx < x + w; xx += 3) { c.fillStyle = rgb(...cor); c.fillRect(xx, top - 7, 2, 7); c.fillStyle = rgb(0, 0, 0, .35); c.fillRect(xx + 1, top - 7, 1, 7); } }
+  const lit = [];
+  if (kind === 'local') {
+    const ox = x + 6, ow = w - 12, oy = V_TOP - 46;
+    // cartel pintado
+    if (sign) { c.fillStyle = rgb(40, 30, 26); c.fillRect(ox, oy - 14, ow, 11); pt(c, sign, ox + (ow - textW(sign)) / 2, oy - 12, rgb(210, 190, 150)); }
+    if (rnd() < .55) { // cortina metálica
+      for (let y = oy; y < V_TOP - 12; y += 2) { c.fillStyle = rgb(92, 96, 98); c.fillRect(ox, y, ow, 1); c.fillStyle = rgb(60, 62, 66); c.fillRect(ox, y + 1, ow, 1); }
+      c.fillStyle = rgb(48, 48, 50); c.fillRect(ox, oy - 3, ow, 3);
+      const gr = pick(['EL ENTE NOS MIRA', 'NO SALGAN', '¿Y EL AGUA?', 'RUTA 40']); const gc = pick([[60, 200, 110], [220, 70, 70], [230, 230, 230]]);
+      pt(c, gr, ox + 3, oy + 14 + ri(0, 10), rgb(...gc, .8));
+    } else { lit.push({ x: ox, y: oy, w: ow, h: V_TOP - 12 - oy, shop: true }); }
+  } else {
+    const n = Math.max(1, Math.floor((w - 8) / 24)), gap = (w - n * 13) / (n + 1);
+    const door = ri(0, n - 1), two = h > 98;
+    for (let i = 0; i < n; i++) {
+      const ox = Math.round(x + gap + i * (13 + gap));
+      const isDoor = i === door, oh = isDoor ? 48 : 36, oy = V_TOP - 12 - oh + (isDoor ? 12 : 0) - (isDoor ? 0 : 6);
+      // marco
+      c.fillStyle = rgb(wall[0] * 1.15, wall[1] * 1.15, wall[2] * 1.1); c.fillRect(ox - 2, oy - 4, 17, oh + 4);
+      c.fillStyle = rgb(0, 0, 0, .4); c.fillRect(ox - 2, oy - 4, 17, 1);
+      if (isDoor) {
+        noiseRect(c, ox, oy, 13, oh, [70, 46, 32], 12);
+        for (let y = oy + 3; y < oy + oh - 3; y += 11) { c.fillStyle = rgb(0, 0, 0, .35); c.fillRect(ox + 2, y, 4, 8); c.fillRect(ox + 7, y, 4, 8); }
+        c.fillStyle = rgb(200, 170, 80); c.fillRect(ox + 10, oy + 24, 1, 2);
+      } else if (rnd() < .3) { lit.push({ x: ox, y: oy, w: 13, h: oh }); }
+      else if (rnd() < .6) { for (let y = oy; y < oy + oh; y += 2) { c.fillStyle = rgb(84, 70, 58); c.fillRect(ox, y, 13, 1); c.fillStyle = rgb(52, 42, 36); c.fillRect(ox, y + 1, 13, 1); } }
+      else { c.fillStyle = rgb(18, 24, 30); c.fillRect(ox, oy, 13, oh); c.fillStyle = rgb(70, 90, 110, .5); c.fillRect(ox + 2, oy + 2, 2, oh - 6); }
+      if (!isDoor) { for (let xx = ox + 1; xx < ox + 13; xx += 3) { c.fillStyle = rgb(20, 20, 22); c.fillRect(xx, oy, 1, oh); } c.fillStyle = rgb(20, 20, 22); c.fillRect(ox, oy + oh - 1, 13, 1); c.fillRect(ox, oy + 10, 13, 1); }
+      if (two) { // planta alta con balcón
+        const uy = oy - 44; c.fillStyle = rgb(wall[0] * 1.15, wall[1] * 1.15, wall[2] * 1.1); c.fillRect(ox - 2, uy - 3, 17, 33);
+        if (rnd() < .25) lit.push({ x: ox, y: uy, w: 13, h: 30 }); else { c.fillStyle = rgb(16, 20, 26); c.fillRect(ox, uy, 13, 30); }
+        c.fillStyle = rgb(wall[0] * .8, wall[1] * .8, wall[2] * .8); c.fillRect(ox - 4, uy + 30, 21, 2);
+        c.fillStyle = rgb(18, 18, 20); c.fillRect(ox - 4, uy + 20, 21, 1); for (let xx = ox - 4; xx < ox + 17; xx += 2) c.fillRect(xx, uy + 20, 1, 10);
+      }
+    }
+    if (rnd() < .4) { const ax = x + ri(4, w - 18); c.fillStyle = rgb(150, 150, 146); c.fillRect(ax, top + 22, 14, 9); c.fillStyle = rgb(80, 80, 80); for (let k = 0; k < 4; k++) c.fillRect(ax + 2 + k * 3, top + 24, 1, 5); c.fillStyle = rgb(0, 0, 0, .2); c.fillRect(ax, top + 31, 14, 30); }
+  }
+  return lit;
+}
+function buildMain() {
+  const [cc, c] = mk(WORLD, H), [ec, e] = mk(WORLD, H);
+  // cielo transparente arriba; fachadas
+  const plan = [
+    [0, 96, 96, 'casa'], [96, 112, 76, 'local', 'KIOSCO EL TOMERO'], [208, 120, 118, 'casa'], [328, 26, 0, 'hueco'],
+    [354, 150, 90, 'local', 'FARMACIA DEL ZANJÓN'], [504, 104, 110, 'ladrillo'], [608, 90, 84, 'casa'], [698, 30, 0, 'hueco'],
+    [728, 140, 128, 'casa'], [868, 120, 84, 'local', 'DESPENSA LOS ANDES'], [988, 96, 100, 'local', 'BODEGA PARRA'],
+    [1084, 120, 112, 'ladrillo'], [1204, 40, 0, 'hueco'], [1244, 160, 92, 'local', 'BAR LA ACEQUIA'], [1404, 120, 70, 'casa'],
+    [1524, 100, 0, 'hueco'], [1624, 128, 96, 'local', 'ALMACÉN SAN MARTÍN'], [1752, 148, 118, 'casa'],
+  ];
+  const lit = [];
+  for (const [x, w, h, k, s] of plan) {
+    if (k === 'hueco') { // baldío con tapia
+      noiseRect(c, x, V_TOP - 26, w, 26, [96, 84, 72], 16, .05);
+      for (let xx = x; xx < x + w; xx += 4) { c.fillStyle = rgb(30, 40, 30); c.fillRect(xx, V_TOP - 28 - ri(0, 3), 2, 3); }
+      continue;
+    }
+    lit.push(...building(c, e, x, w, h, k === 'local' ? 'local' : k, s));
+  }
+  // cables
+  c.fillStyle = rgb(10, 10, 12);
+  for (let x = 0; x < WORLD; x++) { c.fillRect(x, 54 + Math.round(6 * Math.sin((x % 210) / 210 * Math.PI)), 1, 1); c.fillRect(x, 60 + Math.round(4 * Math.sin(((x + 70) % 210) / 210 * Math.PI)), 1, 1); }
+  // vereda de baldosas
+  noiseRect(c, 0, V_TOP, WORLD, ACQ_Y - V_TOP, [96, 92, 86], 14);
+  for (let x = 0; x < WORLD; x += 8) { c.fillStyle = rgb(0, 0, 0, .3); c.fillRect(x, V_TOP, 1, ACQ_Y - V_TOP); }
+  c.fillStyle = rgb(0, 0, 0, .3); c.fillRect(0, V_TOP + 6, WORLD, 1);
+  c.fillStyle = rgb(0, 0, 0, .55); c.fillRect(0, V_TOP, WORLD, 2); // sombra al pie del muro
+  // acequia (canal de piedra; el agua se pinta en vivo)
+  noiseRect(c, 0, ACQ_Y, WORLD, STREET_Y - ACQ_Y, [60, 58, 56], 18);
+  c.fillStyle = rgb(150, 146, 136); c.fillRect(0, ACQ_Y, WORLD, 1);
+  for (let x = 0; x < WORLD; x += ri(40, 90)) { noiseRect(c, x, ACQ_Y - 1, 16, 4, [120, 116, 108], 12); } // puentecitos
+  // cordón y calle
+  c.fillStyle = rgb(170, 166, 156); c.fillRect(0, STREET_Y, WORLD, 2);
+  noiseRect(c, 0, STREET_Y + 2, WORLD, H - STREET_Y - 2, [52, 54, 58], 12, .03);
+  for (let x = 0; x < WORLD; x += 30) { c.fillStyle = rgb(160, 140, 60); c.fillRect(x, 208, 14, 1); }
+  // auto abandonado
+  car(c, 560, STREET_Y + 5);
+  // --- luz: ambiente de noche y charcos de luz ---
+  const [mC, m] = mk(WORLD, H); m.drawImage(cc, 0, 0);
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = rgb(46, 60, 86); c.fillRect(0, 0, WORLD, H);
+  c.globalCompositeOperation = 'lighter';
+  for (const L of lightsFor()) {
+    const g = c.createRadialGradient(L.x, L.y + 40, 2, L.x, L.y + 40, L.r * 1.25);
+    g.addColorStop(0, rgb(...L.col, .75 * L.k)); g.addColorStop(.5, rgb(...L.col, .26 * L.k)); g.addColorStop(1, rgb(...L.col, 0));
+    c.fillStyle = g; c.fillRect(L.x - L.r * 1.3, 0, L.r * 2.6, H);
+  }
+  // ventanas encendidas: derraman luz al muro
+  for (const o of lit) { glowDot(c, o.x + o.w / 2, o.y + o.h / 2, 26, [255, 190, 110], .25); }
+  c.globalCompositeOperation = 'destination-in'; c.drawImage(mC, 0, 0); // recorta lo pintado fuera de las fachadas
+  c.globalCompositeOperation = 'source-over';
+  // ventanas y vidrieras encendidas (emisivo)
+  for (const o of lit) {
+    const warm = o.shop ? [165, 155, 120] : pick([[255, 196, 110], [255, 170, 90], [240, 220, 170]]);
+    c.fillStyle = rgb(...warm); c.fillRect(o.x, o.y, o.w, o.h);
+    e.fillStyle = rgb(...warm, o.shop ? .22 : .4); e.fillRect(o.x, o.y, o.w, o.h);
+    if (o.shop) { // estantes con siluetas
+      for (let y = o.y + 6; y < o.y + o.h; y += 9) { c.fillStyle = rgb(60, 44, 30); c.fillRect(o.x, y, o.w, 1); for (let xx = o.x + 1; xx < o.x + o.w - 2; xx += 3) if (rnd() < .7) { c.fillStyle = rgb(...pick([[120, 40, 40], [60, 80, 40], [40, 60, 110], [140, 110, 50]])); c.fillRect(xx, y - ri(3, 5), 2, ri(3, 5)); } }
+      c.fillStyle = rgb(30, 22, 20); c.fillRect(o.x + o.w / 2 - 3 | 0, o.y + o.h - 18, 6, 18); c.fillRect(o.x + o.w / 2 - 4 | 0, o.y + o.h - 22, 8, 5);
+    } else {
+      c.fillStyle = rgb(120, 60, 40, .6); c.fillRect(o.x, o.y, 4, o.h); c.fillRect(o.x + o.w - 4, o.y, 4, o.h); // cortinas
+      for (let xx = o.x + 1; xx < o.x + o.w; xx += 3) { c.fillStyle = rgb(20, 20, 22); c.fillRect(xx, o.y, 1, o.h); }
+      c.fillStyle = rgb(20, 20, 22); c.fillRect(o.x, o.y + 10, o.w, 1);
+    }
+  }
+  MAIN = { cc, ec };
+}
+function car(c, x, y) {
+  // sedán viejo, de costado
+  const body = [[0, 10, 64, 9], [10, 3, 40, 8]];
+  noiseRect(c, x, y + 10, 64, 9, [120, 40, 36], 10); noiseRect(c, x + 12, y + 2, 36, 9, [110, 36, 32], 10);
+  c.fillStyle = rgb(30, 40, 50); c.fillRect(x + 15, y + 4, 13, 6); c.fillRect(x + 31, y + 4, 14, 6);
+  c.fillStyle = rgb(150, 170, 190, .5); c.fillRect(x + 16, y + 4, 2, 5);
+  c.fillStyle = rgb(190, 190, 190); c.fillRect(x, y + 14, 64, 1);
+  for (const wx of [x + 12, x + 50]) { c.fillStyle = rgb(14, 14, 16); c.fillRect(wx - 6, y + 15, 12, 8); c.fillRect(wx - 5, y + 14, 10, 10); c.fillStyle = rgb(120, 120, 120); c.fillRect(wx - 2, y + 18, 4, 3); }
+  c.fillStyle = rgb(40, 30, 30); c.fillRect(x + 1, y + 11, 3, 3);
+}
+function buildFront() {
+  const [cc, c] = mk(WORLD, H), [ec, e] = mk(WORLD, H);
+  // plátanos (corteza manchada) al borde de la acequia
+  const trees = [];
+  for (let i = 0; i < lamps.length; i++) trees.push(lamps[i].x + 105 + ri(-20, 20));
+  for (const tx of trees) {
+    for (let y = 14; y < ACQ_Y + 2; y++) {
+      const w = 7 + (y > ACQ_Y - 8 ? 2 : 0) + Math.round(Math.sin(y * .05) * 1);
+      for (let i = 0; i < w; i++) { const n = Math.sin((tx + i) * 1.7 + y * .23) * Math.sin(i * 2.1 - y * .11); c.fillStyle = n > .35 ? rgb(170, 168, 140) : n > -.2 ? rgb(118, 120, 98) : rgb(82, 84, 70); c.fillRect(tx - (w >> 1) + i, y, 1, 1); }
+    }
+    for (const [bx, by, dx] of [[0, 40, -1], [0, 28, 1]]) for (let k = 0; k < 26; k++) { c.fillStyle = rgb(100, 100, 84); c.fillRect(tx + dx * k, by - k * .8 | 0, 3, 3); }
+    // copa (sube fuera de pantalla)
+    for (let k = 0; k < 900; k++) {
+      const a = rnd() * 6.28, d = Math.sqrt(rnd()) * 40;
+      const px = tx + Math.cos(a) * d * 1.3, py = 4 + Math.sin(a) * d * .6;
+      c.fillStyle = rgb(...pick([[38, 70, 40], [30, 58, 34], [52, 86, 46], [24, 44, 28]]));
+      c.fillRect(px | 0, py | 0, ri(2, 4), ri(1, 3));
+    }
+  }
+  // faroles: poste, brazo curvo, farol
+  for (const L of lamps) {
+    c.fillStyle = rgb(30, 34, 36); c.fillRect(L.x + 14, 78, 2, ACQ_Y - 78); c.fillRect(L.x + 13, ACQ_Y - 4, 4, 4);
+    for (let k = 0; k <= 14; k++) c.fillRect(L.x + 14 - k, 78 - Math.round(Math.sin(k / 14 * Math.PI) * 6) - (k > 10 ? 0 : 0), 1, 2);
+    c.fillStyle = rgb(40, 44, 46); c.fillRect(L.x - 3, 82, 7, 3); c.fillRect(L.x - 2, 85, 5, 4);
+  }
+  // luz de noche
+  const [mC, m] = mk(WORLD, H); m.drawImage(cc, 0, 0);
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = rgb(56, 70, 92); c.fillRect(0, 0, WORLD, H);
+  c.globalCompositeOperation = 'source-atop';
+  for (const L of lightsFor()) { const g = c.createRadialGradient(L.x, L.y - 20, 2, L.x, L.y - 20, L.r); g.addColorStop(0, rgb(...L.col, .5 * L.k)); g.addColorStop(1, rgb(...L.col, 0)); c.fillStyle = g; c.fillRect(L.x - L.r, 0, L.r * 2, H); }
+  c.globalCompositeOperation = 'destination-in'; c.drawImage(mC, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  FRONT = { cc, ec };
+}
+
+// ---------- primer plano oscuro (paralaje > 1) ----------
+let FG;
+function buildFG() {
+  const w = Math.ceil(WORLD * 1.35 + 520); const [cc, c] = mk(w, H);
+  for (let x = 200; x < w; x += ri(380, 520)) {
+    c.fillStyle = rgb(6, 8, 10); c.fillRect(x, 0, 10, H); c.fillStyle = rgb(40, 70, 70); c.fillRect(x + 9, 0, 1, H);
+    for (let y = 20; y < H; y += 26) { c.fillStyle = rgb(14, 16, 18); c.fillRect(x - 2, y, 14, 2); }
+  }
+  FG = { cc, f: 1.35 };
+}
+
+// ---------- sprites ----------
+const sheet = new Image();
+sheet.src = location.pathname.includes('/prototypes/') ? '../../mendoza_pixel_pack/spritesheet.png' : 'mendoza_pixel_pack/spritesheet.png';
+const ATLAS = {
+  player_idle: [217, 1], player_walk_1: [1, 50], player_walk_2: [18, 50], player_hit: [200, 1],
+  zombi_1: [86, 50], zombi_2: [103, 50], zombi_3: [120, 50],
+};
+const [sprC, spr] = mk(40, 24), [rimC, rim] = mk(40, 24);
+function drawLit(ctx, name, x, y, flip, lightsArr, eyes) {
+  const [sx, sy] = ATLAS[name];
+  spr.clearRect(0, 0, 40, 24); spr.save(); if (flip) { spr.translate(28, 0); spr.scale(-1, 1); } spr.drawImage(sheet, sx, sy, 16, 24, flip ? 0 : 12, 0, 16, 24); spr.restore();
+  // luz que recibe: suma de luces cercanas
+  let r = 0, g = 0, b = 0, dirx = 0;
+  for (const L of lightsArr) { const d = Math.abs(L.x - (x + 8)); if (d < L.r) { const k = (1 - d / L.r) ** 1.5 * L.k; r += L.col[0] * k; g += L.col[1] * k; b += L.col[2] * k; dirx += Math.sign(L.x - (x + 8)) * k; } }
+  const amb = [60, 74, 96];
+  const tr = Math.min(255, amb[0] + r * .8), tg = Math.min(255, amb[1] + g * .8), tb = Math.min(255, amb[2] + b * .8);
+  spr.globalCompositeOperation = 'multiply'; spr.fillStyle = rgb(tr, tg, tb); spr.fillRect(0, 0, 40, 24);
+  spr.globalCompositeOperation = 'destination-in'; spr.save(); if (flip) { spr.translate(28, 0); spr.scale(-1, 1); } spr.drawImage(sheet, sx, sy, 16, 24, flip ? 0 : 12, 0, 16, 24); spr.restore();
+  // borde iluminado del lado de la luz
+  const side = dirx >= 0 ? 1 : -1, power = Math.min(1, Math.abs(dirx) + .25);
+  rim.clearRect(0, 0, 40, 24); rim.globalCompositeOperation = 'source-over'; rim.drawImage(sprC, 0, 0);
+  rim.globalCompositeOperation = 'source-in'; rim.fillStyle = rgb(Math.min(255, 90 + r), Math.min(255, 110 + g), Math.min(255, 130 + b), power); rim.fillRect(0, 0, 40, 24);
+  rim.globalCompositeOperation = 'destination-out'; rim.drawImage(sprC, -side, 0);
+  spr.globalCompositeOperation = 'source-over'; spr.drawImage(rimC, 0, 0);
+  ctx.drawImage(sprC, Math.round(x) - 12, Math.round(y));
+  return [side, power];
+}
+
+// ---------- estado del juego ----------
+const P = { x: 60, vx: 0, face: 1, t: 0 };
+const Z = [
+  { x: 740, home: 740, t: 0, face: -1 }, { x: 1180, home: 1180, t: 1.3, face: -1 }, { x: 1590, home: 1590, t: .6, face: 1 },
+];
+let camX = 0, time = 0, flash = 0, nextBolt = 6, bolt = null, started = false, hurt = 0;
+const keys = {};
+const rain = [];
+for (let i = 0; i < 360; i++) rain.push({ x: Math.random() * 600, y: Math.random() * H, s: 3 + Math.random() * 3, z: Math.random() });
+const splashes = [];
+
+// ---------- lienzos de trabajo ----------
+const [colC, col] = mk(W, H), [emiC, emi] = mk(W, H);
+const [eSC, eS] = mk(W >> 2, H >> 2), [eXSC, eXS] = mk(W >> 3, H >> 3);
+eS.imageSmoothingEnabled = eXS.imageSmoothingEnabled = true;
+
+function resize() {
+  const a = innerWidth / innerHeight;
+  W = Math.round(Math.min(540, Math.max(300, H * a)));
+  for (const c of [colC, emiC]) c.width = W, c.height = H;
+  eSC.width = Math.ceil(W / 4); eSC.height = H / 4; eXSC.width = Math.ceil(W / 8); eXSC.height = Math.ceil(H / 8);
+  col.imageSmoothingEnabled = emi.imageSmoothingEnabled = false; eS.imageSmoothingEnabled = eXS.imageSmoothingEnabled = true;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  let cw = innerWidth, ch = innerWidth * H / W; if (ch > innerHeight) { ch = innerHeight; cw = ch * W / H; }
+  gl.canvas.style.width = cw + 'px'; gl.canvas.style.height = ch + 'px';
+  gl.canvas.style.left = (innerWidth - cw) / 2 + 'px'; gl.canvas.style.top = (innerHeight - ch) / 2 + 'px';
+  gl.canvas.width = Math.round(Math.min(cw * dpr, W * 3)); gl.canvas.height = Math.round(Math.min(ch * dpr, H * 3));
+  gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+  document.getElementById('rot').style.display = a < 1 ? 'flex' : 'none';
+}
+
+// ---------- WebGL: la luz ----------
+const gl = document.getElementById('gl').getContext('webgl', { antialias: false, premultipliedAlpha: false });
+const VS = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`;
+const FS = `precision highp float;
+varying vec2 v;
+uniform sampler2D uCol,uEmi,uS,uXS;
+uniform vec2 uRes,uPortal;
+uniform float uT,uRefl,uFlash,uCam,uHurt;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+vec3 C(vec2 p){return texture2D(uCol,p/uRes).rgb;}
+vec3 E(vec2 p){return texture2D(uEmi,p/uRes).rgb;}
+vec3 S(vec2 p){return texture2D(uS,p/uRes).rgb;}
+vec3 X(vec2 p){return texture2D(uXS,p/uRes).rgb;}
+void main(){
+  vec2 p=vec2(v.x,1.-v.y)*uRes;
+  vec2 pp=floor(p)+.5;
+  // aberración cromática leve hacia los bordes
+  float ca=(v.x-.5)*1.2;
+  vec3 c=vec3(C(pp+vec2(ca,0.)).r,C(pp).g,C(pp-vec2(ca,0.)).b);
+  float wx=pp.x+uCam;
+  float d=pp.y-uRefl;
+  if(d>0.){
+    // piso mojado: charcos (máscara pixelada) + reflejo general
+    float m=n(vec2(floor(wx/2.)*.06,floor(pp.y)*.16));
+    float puddle=step(.52,m)*(d>4.?1.:.35);
+    float rip=floor((n(vec2(wx*.35,pp.y*.7+uT*3.))-.5)*3.+sin(pp.y*1.7+uT*5.)*.6);
+    vec2 rp=vec2(pp.x+rip,uRefl-d);
+    float fade=exp(-d*.018);
+    vec3 r=C(rp)+E(rp)*1.3;
+    c=mix(c,r*.85,puddle*fade*.9);
+    c=mix(c,max(c,r*.5),(1.-puddle)*fade*.35*step(4.,d));
+    // estelas verticales de las luces sobre el asfalto mojado
+    vec3 st=vec3(0.);
+    for(int k=0;k<8;k++){float o=float(k)*3.;st+=S(vec2(pp.x+rip*.5,uRefl-d+o-6.));}
+    c+=st*(.16+.3*puddle)*fade;
+  }
+  // bloom en tres escalas
+  vec3 b=E(pp)*.45+S(p)*.8+X(p)*.9;
+  vec3 bx=vec3(0.);
+  for(int k=0;k<8;k++){float a=float(k)*.785+.3;bx+=X(p+vec2(cos(a),sin(a))*10.);}
+  b+=bx*.1;
+  // rayos de luz desde el portal
+  vec3 gr=vec3(0.);vec2 dir=(uPortal-p)/24.;vec2 q=p;float dec=1.;
+  for(int k=0;k<24;k++){q+=dir;gr+=X(q)*dec;dec*=.93;}
+  c+=gr*vec3(.25,1.,.55)*.045;
+  c+=b*.85;
+  // niebla baja que se ilumina con las luces cercanas
+  float fogH=smoothstep(60.,uRefl+6.,p.y)*(1.-smoothstep(uRefl+10.,uRes.y,p.y)*.6);
+  float fn=n(vec2(wx*.025+uT*.12,p.y*.05))*.6+n(vec2(wx*.06-uT*.2,p.y*.12+uT*.1))*.4;
+  vec3 fogLit=vec3(.06,.09,.11)+X(p)*1.0+S(p)*.3;
+  c=mix(c,fogLit,clamp(fogH*fn*.35,0.,.45));
+  // relámpago
+  c+=vec3(.55,.75,.7)*uFlash*(1.-p.y/uRes.y*.5);
+  // daño
+  c=mix(c,vec3(.9,.05,.05),uHurt*.35*smoothstep(.3,.9,length(v-.5)*1.4));
+  // tono de cine: sombras verde azuladas, luces cálidas
+  c=1.-exp(-c*1.35);
+  float l=dot(c,vec3(.299,.587,.114));
+  c=mix(c,c*vec3(.82,1.02,1.08)+vec3(0.,.012,.02),1.-smoothstep(.0,.5,l));
+  c=mix(c,c*c*(3.-2.*c),.45);
+  // viñeta y grano
+  c*=1.-smoothstep(.45,1.05,length((v-.5)*vec2(1.25,1.)));
+  c+=(h(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.07;
+  gl_FragColor=vec4(c,1.);
+}`;
+function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; }
+const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uPortal', 'uT', 'uRefl', 'uFlash', 'uCam', 'uHurt']) U[k] = gl.getUniformLocation(prog, k);
+const TEX = [colC, emiC, eSC, eXSC].map((cv, i) => {
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+  const f = i === 0 ? gl.NEAREST : gl.LINEAR;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(U[['uCol', 'uEmi', 'uS', 'uXS'][i]], i); return { t, cv, i };
+});
+
+// ---------- dibujo de cada cuadro ----------
+function drawSky(t) {
+  const g = col.createLinearGradient(0, 0, 0, 150);
+  g.addColorStop(0, '#05080c'); g.addColorStop(.6, '#0c1a1c'); g.addColorStop(1, '#16302a');
+  col.fillStyle = g; col.fillRect(0, 0, W, H);
+  // portal en el cielo
+  const px = PORTAL_WX * .1 - camX * .1 + W * .2, py = 38;
+  portalPos = [px, py];
+  for (let r = 44; r > 0; r -= 1) {
+    const a = r / 44; const k = .5 + .5 * Math.sin(t * 2 - r * .5);
+    const cc = [40 + 80 * k * (1 - a), 200 * (1 - a * .6), 120 * (1 - a * .4)];
+    for (let i = 0; i < 90; i++) {
+      const an = i / 90 * 6.283 + t * (.6 + (44 - r) * .03) + r * .35;
+      if (((i + r) % 3) && r > 8) continue;
+      const x = px + Math.cos(an) * r * 1.5, y = py + Math.sin(an) * r * .42;
+      col.fillStyle = rgb(...cc); col.fillRect(x | 0, y | 0, 1, 1);
+      emi.fillStyle = rgb(cc[0] * .5, cc[1] * .7, cc[2] * .6, .8); emi.fillRect(x | 0, y | 0, 1, 1);
+    }
+  }
+  emi.fillStyle = rgb(120, 255, 170, .9); emi.fillRect(px - 2 | 0, py - 1 | 0, 4, 2);
+  // nubes bajas, iluminadas de verde cerca del portal
+  const cw = CLOUD.width, ox = ((camX * .06 + t * 3) % cw + cw) % cw;
+  col.drawImage(CLOUD, ox, 0, Math.min(W, cw - ox), 100, 0, 0, Math.min(W, cw - ox), 100);
+  if (cw - ox < W) col.drawImage(CLOUD, 0, 0, W - (cw - ox), 100, cw - ox, 0, W - (cw - ox), 100);
+  col.globalCompositeOperation = 'source-atop';
+  const pg = col.createRadialGradient(px, py, 4, px, py, 150); pg.addColorStop(0, 'rgba(90,255,160,.55)'); pg.addColorStop(1, 'rgba(90,255,160,0)');
+  col.globalCompositeOperation = 'lighter'; col.fillStyle = pg; col.fillRect(px - 150, 0, 300, 120); col.globalCompositeOperation = 'source-over';
+  if (bolt) { // relámpago verde que baja del portal
+    col.fillStyle = emi.fillStyle = 'rgba(220,255,235,1)';
+    for (const [x, y] of bolt.pts) { col.fillRect(x - camX * .1 + W * .2 | 0, y | 0, 1, 2); emi.fillRect(x - camX * .1 + W * .2 | 0, y | 0, 1, 2); }
+  }
+}
+let portalPos = [0, 0];
+const CLOUD = (() => {
+  const w = 640, [cc, c] = mk(w, 100); const d = c.createImageData(w, 100), p = d.data;
+  const hsh = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const vn = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; const a = hsh(ix % 40, iy), b = hsh((ix + 1) % 40, iy), c2 = hsh(ix % 40, iy + 1), e2 = hsh((ix + 1) % 40, iy + 1); const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); return a + (b - a) * ux + (c2 - a) * uy + (a - b - c2 + e2) * ux * uy; };
+  const B = [[0,0,0,0,],[8,12,2,10],[4,14,6,0],[15,3,9,1]];
+  for (let y = 0; y < 100; y++) for (let x = 0; x < w; x++) {
+    const n = vn(x / 16, y / 9) * .6 + vn(x / 6.4, y / 4) * .3 + vn(x / 3.2, y / 2) * .1;
+    const dens = n - .38 - Math.abs(y - 40) / 140; const k = (y * w + x) * 4;
+    const th = ((B[y % 4] || [0])[x % 4] || 0) / 16 * .12;
+    if (dens > th) { const lvl = dens > .16 ? 2 : dens > .08 ? 1 : 0; const C = [[22, 34, 38], [30, 46, 50], [40, 60, 62]][lvl]; p[k] = C[0]; p[k + 1] = C[1]; p[k + 2] = C[2]; p[k + 3] = 200; }
+  }
+  c.putImageData(d, 0, 0); return cc;
+})();
+function drawNeon(n, t) {
+  const sx = Math.round(n.x - camX); if (sx > W + 60 || sx + n.w < -60) return;
+  // parpadeo: alguna letra falla
+  const flick = n.flickT > 0;
+  for (const [ctx, k] of [[col, 1], [emi, 1]]) {
+    const isE = ctx === emi;
+    ctx.fillStyle = isE ? rgb(...n.col, .25) : rgb(20, 20, 24);
+    ctx.fillRect(sx, n.y, n.w, n.h);
+    if (!isE) { ctx.fillStyle = rgb(...n.col, .25); ctx.fillRect(sx, n.y, n.w, 1); ctx.fillRect(sx, n.y + n.h - 1, n.w, 1); }
+    let x = sx + 4;
+    if (n.kind === 'h') {
+      [...n.text].forEach((ch, i) => {
+        const off = flick && i === n.bad;
+        const cc = off ? [40, 40, 44] : (isE ? n.col : n.col.map(v => Math.min(255, v * .5 + 140)));
+        pt(ctx, ch, x, n.y + 3, rgb(...cc, isE && !off ? 1 : 1)); x += (glyph(ch).rows[0].length + 1);
+      });
+    } else ptV(ctx, n.text, sx + 3, n.y + 3, isE ? rgb(...n.col) : rgb(...n.col.map(v => Math.min(255, v * .5 + 140))));
+    if (n.cross) { const on = Math.sin(t * 3) > -.3; const cx = sx + n.w + 6, cy = n.y - 2; ctx.fillStyle = on ? (isE ? rgb(60, 255, 140) : rgb(170, 255, 200)) : rgb(20, 40, 30); ctx.fillRect(cx + 5, cy, 5, 15); ctx.fillRect(cx, cy + 5, 15, 5); }
+  }
+}
+function drawLampLight(L, t) {
+  const sx = L.x - camX; if (sx < -100 || sx > W + 100) return;
+  let k = 1; if (L.flick) k = (Math.sin(t * 23) > .7 || Math.sin(t * 3.1) > .95) ? .15 : 1;
+  // foco
+  col.fillStyle = rgb(255, 230, 180); col.fillRect(sx - 2 | 0, 88, 5, 2);
+  emi.fillStyle = rgb(255, 190, 110, k); emi.fillRect(sx - 3 | 0, 87, 7, 4);
+  // cono de luz en la niebla y la lluvia
+  for (let y = 90; y < FEET + 2; y++) {
+    const half = (y - 88) * .42, a = .05 * k * (1 - (y - 90) / 110);
+    emi.fillStyle = rgb(...SODIUM, a); emi.fillRect(sx - half | 0, y, half * 2 | 0, 1);
+    col.fillStyle = rgb(...SODIUM, a * .5); col.fillRect(sx - half | 0, y, half * 2 | 0, 1);
+  }
+  L.k = k;
+}
+function drawWater(t) {
+  for (let x = 0; x < W; x++) {
+    const wx = x + camX;
+    for (let y = ACQ_Y + 3; y < STREET_Y - 1; y++) {
+      const v = Math.sin(wx * .25 - t * 6 + y) * .5 + Math.sin(wx * .07 - t * 3.3) * .5;
+      col.fillStyle = v > .6 ? rgb(70, 110, 120) : v > -.2 ? rgb(30, 54, 64) : rgb(18, 34, 42);
+      col.fillRect(x, y, 1, 1);
+    }
+  }
+}
+function step(dt) {
+  time += dt;
+  // jugador
+  const dir = (keys.ArrowRight || keys.KeyD || keys.r ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || keys.l ? 1 : 0);
+  P.vx = dir * 38; if (dir) P.face = dir; P.x = Math.max(16, Math.min(WORLD - 30, P.x + P.vx * dt)); P.t += dt * (dir ? 1 : 0);
+  camX += ((P.x - W * .4) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min(WORLD - W, camX));
+  // poseídos
+  for (const z of Z) {
+    z.t += dt; const d = P.x - z.x;
+    if (Math.abs(d) < 90) { z.face = Math.sign(d); z.x += Math.sign(d) * 11 * dt * (Math.sin(z.t * 4) > 0 ? 1.4 : .3); }
+    else z.x += (z.home - z.x) * dt * .2;
+    if (Math.abs(d) < 9 && hurt <= 0) { hurt = 1; P.x -= Math.sign(d) * 26; }
+  }
+  hurt = Math.max(0, hurt - dt * 1.6);
+  // neones que fallan
+  for (const n of neons) { n.flickT = (n.flickT || 0) - dt; if (n.bad >= 0 && Math.random() < dt * .8) n.flickT = .05 + Math.random() * .3; }
+  // relámpagos
+  nextBolt -= dt; if (nextBolt <= 0) {
+    nextBolt = 7 + Math.random() * 9; flash = 1;
+    const pts = []; let x = PORTAL_WX * .1 + (Math.random() - .5) * 30, y = 46;
+    while (y < 140) { pts.push([x, y]); y += 2; x += (Math.random() - .5) * 4; }
+    bolt = { pts, t: .25 }; thunder();
+  }
+  if (bolt) { bolt.t -= dt; if (bolt.t <= 0) bolt = null; }
+  flash = Math.max(0, flash - dt * 3.5) * (Math.random() < .2 ? 1.3 : 1);
+  // lluvia
+  for (const r of rain) {
+    r.y += r.s * 60 * dt * (1 + r.z); r.x -= 25 * dt * (1 + r.z);
+    if (r.y > (r.z > .5 ? STREET_Y + 10 + r.z * 14 : FEET + 6)) { if (Math.random() < .5) splashes.push({ x: r.x + camX * (.6 + r.z * .6), y: r.y, t: .18 }); r.y = -10 - Math.random() * 40; r.x = Math.random() * (W + 60); }
+  }
+  for (let i = splashes.length - 1; i >= 0; i--) { splashes[i].t -= dt; if (splashes[i].t <= 0) splashes.splice(i, 1); }
+}
+function frame() {
+  const t = time;
+  emi.globalCompositeOperation = 'source-over';
+  emi.fillStyle = '#000'; emi.fillRect(0, 0, W, H);
+  drawSky(t);
+  for (const L of LAYERS.slice(1)) { const ox = Math.round(camX * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); }
+  // niebla entre capas
+  const fg = col.createLinearGradient(0, 60, 0, 170); fg.addColorStop(0, 'rgba(20,40,38,0)'); fg.addColorStop(1, 'rgba(26,48,46,.35)'); col.fillStyle = fg; col.fillRect(0, 60, W, 110);
+  const cx = Math.round(camX);
+  col.drawImage(MAIN.cc, cx, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(MAIN.ec, cx, 0, W, H, 0, 0, W, H);
+  drawWater(t);
+  for (const n of neons) drawNeon(n, t);
+  const lights = lightsFor();
+  // sombras y personajes
+  for (const z of Z) {
+    const sx = z.x - camX; if (sx < -30 || sx > W + 30) continue;
+    col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx + 2 | 0, FEET - 1, 12, 2);
+    const fr = ['zombi_1', 'zombi_2', 'zombi_3'][Math.floor(z.t * 3) % 3];
+    drawLit(col, fr, sx, FEET - 24 + Math.round(Math.sin(z.t * 2) * .5), z.face < 0, lights);
+    // ojos verdes
+    const ex = Math.round(sx + (z.face < 0 ? 5 : 9)); emi.fillStyle = 'rgb(80,255,140)'; emi.fillRect(ex - 1, FEET - 24 + 5, 4, 3); col.fillStyle = 'rgb(170,255,200)'; col.fillRect(ex, FEET - 24 + 6, 2, 1);
+  }
+  { const sx = P.x - camX; col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 2 | 0, FEET - 1, 12, 2);
+    const fr = hurt > .5 ? 'player_hit' : P.vx ? (Math.floor(P.t * 8) % 2 ? 'player_walk_1' : 'player_walk_2') : 'player_idle';
+    drawLit(col, fr, sx, FEET - 24, P.face < 0, lights); }
+  // faroles (conos) y frente
+  for (const L of lamps) drawLampLight(L, t);
+  col.drawImage(FRONT.cc, cx, 0, W, H, 0, 0, W, H); emi.drawImage(FRONT.ec, cx, 0, W, H, 0, 0, W, H);
+  // lluvia
+  for (const r of rain) {
+    const x = r.x | 0, y = r.y | 0, len = 3 + r.z * 5 | 0;
+    let lit = 0; for (const L of lamps) { const d = Math.abs(L.x - camX - x); if (d < 30 + (y - 88) * .42 && y > 86) lit = Math.max(lit, 1 - d / 60); }
+    const a = .18 + r.z * .25 + lit * .5;
+    col.fillStyle = lit > 0 ? rgb(255, 200, 140, a) : rgb(150, 190, 200, a);
+    for (let k = 0; k < len; k++) col.fillRect(x + (k * .4 | 0), y - k, 1, 1);
+    if (lit > .3) { emi.fillStyle = rgb(255, 170, 90, lit * .35); emi.fillRect(x, y - len, 1, len); }
+  }
+  col.fillStyle = 'rgba(190,220,230,.6)';
+  for (const s of splashes) { const x = s.x - camX | 0; col.fillRect(x - 1, s.y | 0, 1, 1); col.fillRect(x + 1, s.y | 0, 1, 1); if (s.t > .1) col.fillRect(x, (s.y | 0) - 1, 1, 1); }
+  // primer plano
+  col.drawImage(FG.cc, Math.round(camX * FG.f), 0, W, H, 0, 0, W, H);
+  emi.globalCompositeOperation = 'source-over';
+  // textos
+  if (!started) {
+    col.fillStyle = 'rgba(0,0,0,.35)'; col.fillRect(0, 70, W, 46);
+    const s1 = 'MENDOZA INVADIDA', s2 = 'tocá para empezar';
+    pt(col, s1, (W - textW(s1, 2)) / 2, 76, '#d8ffe8', 2); pt(emi, s1, (W - textW(s1, 2)) / 2, 76, 'rgba(60,255,140,.55)', 2);
+    if (Math.sin(t * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 100, '#9fc');
+  } else if (time - startT < 5) {
+    const a = Math.min(1, (time - startT) * 2, (5 - (time - startT)) * 1.5);
+    pt(col, 'Av. San Martín · 03:12', 8, 8, rgb(220, 240, 230, a));
+  }
+  // bajar el emisivo para el bloom
+  eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
+  eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
+  for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
+  gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uPortal, portalPos[0], portalPos[1]);
+  gl.uniform1f(U.uT, t); gl.uniform1f(U.uRefl, FEET); gl.uniform1f(U.uFlash, flash); gl.uniform1f(U.uCam, camX); gl.uniform1f(U.uHurt, hurt);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+// ---------- sonido: lluvia y truenos ----------
+let AC = null, master = null;
+function startAudio() {
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .5; master.connect(AC.destination);
+    const len = AC.sampleRate * 2, b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = AC.createBufferSource(); src.buffer = b; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = .4;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5000;
+    const g = AC.createGain(); g.gain.value = .22; src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(master); src.start();
+    const src2 = AC.createBufferSource(); src2.buffer = b; src2.loop = true; src2.playbackRate.value = .5;
+    const lp2 = AC.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 400; const g2 = AC.createGain(); g2.gain.value = .25;
+    src2.connect(lp2); lp2.connect(g2); g2.connect(master); src2.start();
+  } catch (e) { AC = null; }
+}
+function thunder() {
+  if (!AC) return;
+  const delay = .4 + Math.random() * 1.5, len = AC.sampleRate * 4, b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0);
+  let last = 0; for (let i = 0; i < len; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5 * Math.pow(1 - i / len, 2) * (1 + .6 * Math.sin(i / 3000)); }
+  const s = AC.createBufferSource(); s.buffer = b; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160;
+  const g = AC.createGain(); g.gain.value = 1.4; s.connect(lp); lp.connect(g); g.connect(master); s.start(AC.currentTime + delay);
+}
+
+// ---------- entrada ----------
+let startT = 0;
+function begin() { if (started) return; started = true; startT = time; startAudio(); }
+addEventListener('keydown', e => { keys[e.code] = true; begin(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('pointerdown', begin);
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
+for (const [id, k] of [['bl', 'l'], ['br', 'r']]) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; begin(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { keys[k] = false; });
+}
+
+// ---------- arranque ----------
+function boot() {
+  buildFar(); buildMain(); buildFront(); buildFG();
+  resize(); addEventListener('resize', resize);
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    step(dt); frame(); requestAnimationFrame(loop);
+  })(last);
+}
+sheet.onload = boot;
+sheet.onerror = boot;
+</script>
+</body>
+</html>

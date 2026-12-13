@@ -1,0 +1,3049 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Mendoza Invadida: Camino al portal</title>
+    <style>
+        body {
+            background-color: #1a1423;
+            color: #f4f1ea;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        h1 {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+        }
+        p {
+            font-size: 0.8rem;
+            color: #b8b4c4;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        canvas {
+            border: 4px solid #4a2a74;
+            box-shadow: 0 0 20px rgba(140, 240, 122, 0.2);
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            /* escala entera de 320x176, achicándose para entrar en pantallas chicas */
+            width: min(960px, calc(100vw - 8px));
+            aspect-ratio: var(--view-aspect, 320 / 176);
+            height: auto;
+            box-sizing: border-box;
+        }
+        /* --- Controles táctiles: solo aparecen en pantallas táctiles --- */
+        #touchControls {
+            display: none;
+            width: min(960px, 100vw);
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            box-sizing: border-box;
+        }
+        .touch #touchControls { display: flex; }
+        .touch .keyboard-help { display: none; }
+        .pad { display: flex; gap: 12px; }
+        .btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 3px solid #4a2a74;
+            background: rgba(74, 42, 116, 0.55);
+            color: #f4f1ea;
+            font-family: inherit;
+            font-size: 1.4rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn.small { font-size: 0.8rem; }
+        #rotateHint { display: none; font-size: 0.8rem; color: #b8b4c4; margin-top: 4px; }
+        .touch #rotateHint { display: block; }
+        .btn.pressed { background: rgba(140, 240, 122, 0.45); border-color: #8cf07a; }
+        @media (max-width: 600px) {
+            h1 { font-size: 0.9rem; letter-spacing: 1px; text-align: center; padding: 0 8px; }
+        }
+        @media (max-width: 440px) {
+            .btn { width: 54px; height: 54px; }
+            .pad { gap: 8px; }
+            #touchControls { padding: 12px 8px; }
+        }
+        @media (max-height: 500px) and (orientation: landscape) {
+            /* celu acostado: botones a los costados del juego, encima del canvas */
+            h1, p { display: none; }
+            #touchControls {
+                position: fixed;
+                bottom: 8px;
+                left: 0;
+                width: 100vw;
+                pointer-events: none;
+            }
+            .btn { pointer-events: auto; opacity: 0.75; }
+            /* el canvas ocupa toda la pantalla; el ancho interno se ajusta a la proporción del celu */
+            canvas {
+                position: fixed;
+                inset: 0;
+                width: 100vw;
+                height: 100dvh;
+                border: none;
+                box-shadow: none;
+            }
+            #rotateHint { display: none !important; }
+        }
+        #soundBtn {
+            position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 5; /* arriba al centro: no tapa corazones ni puntos */
+            font: bold 0.7rem 'Courier New', monospace; color: #f4f1ea;
+            background: rgba(74, 42, 116, 0.7); border: 2px solid #8cf07a; border-radius: 6px;
+            padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        #bagBtn {
+            position: fixed; top: 6px; left: calc(50% + 52px); z-index: 5;
+            font: bold 0.7rem 'Courier New', monospace; color: #f4f1ea;
+            background: rgba(74, 42, 116, 0.7); border: 2px solid #fff06a; border-radius: 6px;
+            padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        .hidden { display: none !important; }
+        #soundBtn.off { border-color: #b8b4c4; color: #b8b4c4; }
+        #loading {
+            position: absolute;
+            color: #8cf07a;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
+    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [↑] frente a una puerta: Entrar | En las casas: flechas para elegir y [Espacio] para la acción | [Espacio] Golpear o disparar | [Q] Cambiar arma | [I] Mochila | [Enter] Reiniciar | [M] Sonido | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
+    
+    <div id="loading">Cargando recursos del juego...</div>
+    <canvas id="gameCanvas" width="320" height="176"></canvas>
+
+    <div id="rotateHint">Girá el celu para jugar en pantalla completa</div>
+
+    <button id="soundBtn" type="button" aria-label="Sonido: cambiar entre todo, solo efectos y silencio">♪ SONIDO</button>
+    <button id="bagBtn" type="button" class="hidden" aria-label="Abrir la mochila">MOCHILA</button>
+    <div id="touchControls">
+        <div class="pad">
+            <button class="btn" data-key="ArrowLeft" aria-label="Izquierda">◀</button>
+            <button class="btn" data-key="ArrowDown" aria-label="Agacharse">▼</button>
+            <button class="btn" data-key="ArrowRight" aria-label="Derecha">▶</button>
+        </div>
+        <div class="pad">
+            <button class="btn small hidden" id="weaponBtn" data-key="KeyQ" aria-label="Cambiar arma">ARMA</button>
+            <button class="btn small" data-key="Space" aria-label="Golpear o disparar">GOLPE</button>
+            <button class="btn" data-key="ArrowUp" aria-label="Saltar">▲</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+
+        const spritesheet = new Image();
+        spritesheet.src = "mendoza_pixel_pack/spritesheet.png";
+
+        const atlas = {
+            "player_idle": { x: 217, y: 1, w: 16, h: 24 },
+            "player_walk_1": { x: 1, y: 50, w: 16, h: 24 },
+            "player_walk_2": { x: 18, y: 50, w: 16, h: 24 },
+            "player_shoot": { x: 234, y: 1, w: 16, h: 24 },
+            "player_crouch": { x: 166, y: 1, w: 16, h: 24 },
+            "player_crouch_shoot": { x: 183, y: 1, w: 16, h: 24 },
+            "player_hit": { x: 200, y: 1, w: 16, h: 24 },
+            "fx_chorro_1": { x: 118, y: 92, w: 8, h: 8 },
+            "fx_chorro_2": { x: 127, y: 92, w: 8, h: 8 },
+            "bicho_baboso_1": { x: 154, y: 50, w: 16, h: 16 },
+            "bicho_baboso_2": { x: 171, y: 50, w: 16, h: 16 },
+            "zombi_vinatero_1": { x: 86, y: 50, w: 16, h: 24 },
+            "zombi_vinatero_2": { x: 103, y: 50, w: 16, h: 24 },
+            "zombi_vinatero_3": { x: 120, y: 50, w: 16, h: 24 },
+            "el_ente_hit": { x: 133, y: 1, w: 32, h: 32 },
+            "el_ente_1": { x: 67, y: 1, w: 32, h: 32 },
+            "el_ente_2": { x: 100, y: 1, w: 32, h: 32 },
+            "item_uva": { x: 86, y: 75, w: 16, h: 16 },
+            "item_malbec": { x: 35, y: 75, w: 16, h: 16 },
+            "item_empanada": { x: 18, y: 75, w: 16, h: 16 },
+            "item_mate": { x: 52, y: 75, w: 16, h: 16 },
+            "fx_explosion_1": { x: 205, y: 50, w: 16, h: 16 },
+            "fx_explosion_2": { x: 222, y: 50, w: 16, h: 16 },
+            "fx_explosion_3": { x: 239, y: 50, w: 16, h: 16 },
+            "fx_explosion_4": { x: 1, y: 75, w: 16, h: 16 },
+            "ui_corazon": { x: 136, y: 92, w: 8, h: 8 },
+            "ui_corazon_vacio": { x: 145, y: 92, w: 8, h: 8 },
+            "tile_suelo_pasto": { x: 52, y: 92, w: 16, h: 16 },
+            "tile_tierra": { x: 86, y: 92, w: 16, h: 16 },
+            "tile_acequia_1": { x: 171, y: 75, w: 16, h: 16 },
+            "tile_acequia_2": { x: 188, y: 75, w: 16, h: 16 },
+            "tile_acequia_3": { x: 205, y: 75, w: 16, h: 16 },
+            "tile_acequia_4": { x: 222, y: 75, w: 16, h: 16 },
+            "prop_alamo": { x: 1, y: 1, w: 16, h: 48 },
+            "prop_casa_adobe": { x: 18, y: 1, w: 48, h: 40 },
+            "prop_parra": { x: 154, y: 75, w: 16, h: 16 },
+            "prop_barril": { x: 103, y: 92, w: 14, h: 16 }
+        };
+
+        const bgSky = new Image(); bgSky.src = "mendoza_pixel_pack/backgrounds/fondo_1_cielo_portal.png";
+        const bgAndes = new Image(); bgAndes.src = "mendoza_pixel_pack/backgrounds/fondo_2_andes.png";
+        const bgHills = new Image(); bgHills.src = "mendoza_pixel_pack/backgrounds/fondo_3_sierras.png";
+        const bgVine = new Image(); bgVine.src = "mendoza_pixel_pack/backgrounds/fondo_4_vinedo.png";
+
+        const MAP_LENGTH = 2400;        // nivel más largo: arranque tranquilo, dificultad en escalera y un respiro antes del Ente
+        const VIEW_H = 176;            // alto interno fijo en píxeles del juego
+        const BG_W = 320;              // ancho de cada capa de fondo
+        let VIEW_W = 320;              // ancho interno: cambia según la proporción de la pantalla
+
+        // Celu acostado: el juego toma la proporción exacta de la pantalla (ve más mundo a los costados).
+        // En compu o celu parado se mantiene el 320x176 original.
+        function fitView() {
+            const landscapePhone = window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+            let w = 320;
+            if (landscapePhone) {
+                w = Math.round(VIEW_H * window.innerWidth / window.innerHeight);
+                w = Math.max(240, Math.min(480, w));
+            }
+            if (w !== canvas.width) {
+                VIEW_W = w;
+                canvas.width = w;
+                canvas.height = VIEW_H;
+                ctx.imageSmoothingEnabled = false; // cambiar el tamaño resetea el contexto
+                document.documentElement.style.setProperty('--view-aspect', `${w} / ${VIEW_H}`);
+            }
+        }
+        fitView();
+        window.addEventListener('resize', fitView);
+        window.addEventListener('orientationchange', () => setTimeout(fitView, 100));
+        const GROUND_Y = 144;          // borde superior del tile de pasto
+        const GRAVITY = 0.18;
+        const JUMP_SPEED = -3.6;
+        const MAX_LIVES = 3;           // corazones por vida
+        const MAX_TRIES = 3;           // vidas: al perderlas todas, el nivel empieza de cero
+        const RESPAWN_FRAMES = 120;    // cartel "te quedan N vidas" antes de volver
+        const BOSS_CHECKPOINT_X = 2080; // si ya llegaste al Ente, volvés desde acá
+        const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
+        const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
+
+        // Puñetazo: el golpe básico. Corto alcance, empuja al enemigo
+        const PUNCH = { cooldown: 18, reach: 14, frames: 5, damage: 1, knockback: 10 };
+        // Escopeta del abuelo: tres perdigones de corto alcance y pocos cartuchos (survival)
+        const SHOTGUN = { cooldown: 42, pellets: 3, spread: 0.35, speed: 6, range: 110, damage: 1, ammo: 15 };
+        // Puertas de las casas: la puerta está en el medio del dibujo de la casa
+        const HOUSE = { doorOffset: 24, doorReach: 9, roomW: 320, exitX: 30 };
+        // Poseído fuerte: aguanta 2 golpes, se da vuelta y persigue a Tomero
+        const STRONG = { hp: 2, speed: 0.45 };
+        // Comida que cura: si ya tenés todos los corazones, da puntos
+        const HEALING_ITEMS = ['item_empanada', 'item_mate'];
+
+        // Misión de las compuertas: cada acequia arranca seca y se llena al abrir su compuerta.
+        // Tomero la abre agachándose al lado (▼) hasta que la chapa sube del todo.
+        const ACEQUIA = { period: 24, first: 2, last: 21, segments: 6 }; // en tiles de 16 px
+        const GATE = { reach: 14, openFrames: 45, lift: 8, flowSpeed: 2, points: 300, allBonus: 1000 };
+        // Cada acequia alimenta a la siguiente: el agua solo entra a un tramo cuando el anterior está lleno.
+        // La última compuerta da al Ente: si la cadena llegó llena, al abrirla le larga el agua encima.
+        // Desintegración: cada píxel del sprite se vuelve una partícula con gravedad y rebote
+        const DUST = {
+            gravity: 0.11, bounce: 0.35, friction: 0.6, life: 70, crumble: 0.9, // crumble: cuadros de demora por fila (se deshace de arriba abajo)
+            spread: 1.4, lift: 1.6, sparks: 14, max: 3500
+        };
+        // Muerte del Ente: tiembla y se agrieta de luz, después estalla en mil pedazos
+        const BOSS_DEATH = { crackFrames: 80, boomSparks: 220, ringSpeed: 4.5, winAt: 200, flash: 14 };
+        const FLOOD = { damage: 13, speed: 3.5, frames: 80, height: 16, stun: 120, points: 800, openFrames: 25, bannerFrames: 150 };
+        const FLOOD_READY_THOUGHTS = [
+            '¡El agua de las acequias llegó hasta acá!',
+            'Si abro esta compuerta (▼) se la largo toda encima al Ente.'
+        ];
+        const FLOOD_DRY_THOUGHTS = [
+            'Esta compuerta da justo al Ente... pero la acequia está seca.',
+            'Si hubiera abierto todas las de atrás, el agua llegaba hasta acá.'
+        ];
+        const GATE_THOUGHTS = [
+            'Una compuerta cerrada... la acequia está seca.',
+            'Si me agacho al lado (▼) giro el volante y el agua va a llegar a las fincas.'
+        ];
+
+        // El Ente (jefe): se mueve por su zona, salta y escupe bolas verdes
+        const BOSS = {
+            minX: 2150, maxX: MAP_LENGTH - 34,
+            hitMargin: 80,                       // de lejos los golpes no le hacen nada: hay que entrar a su zona
+            speed: 0.45, speedAngry: 0.8,        // más rápido con menos de la mitad de vida
+            jumpSpeed: -3.4, jumpEvery: [140, 220],
+            shootEvery: [100, 150], shootEveryAngry: [60, 100],
+            chargeFrames: 24,                    // aviso antes de disparar (el ojo brilla)
+            shotSpeed: 1.5, shotLift: -1.6, shotGravity: 0.06, shotRadius: 3,
+            // Poder especial: rayo láser por el ojo. Menos frecuente, avisa antes y quita 2 corazones.
+            laserEvery: [360, 540], laserEveryAngry: [280, 420], laserFirst: 300,
+            laserChargeFrames: 90,               // carga: la energía se junta en el ojo y aparece la mira
+            laserLockFrames: 24,                 // en el último tramo la mira se queda fija (ya no sigue a Tomero)
+            laserFireFrames: 18,                 // lo que dura el rayo
+            laserTargetHeight: 6,                // apunta a 6 px del suelo: a los tobillos de Tomero.
+                                                 // Así el rayo baja en diagonal y la forma de esquivarlo es SALTAR
+                                                 // (agachado también te pega)
+            laserDamage: 2, laserEyeY: 9, laserThickness: 3
+        };
+
+        // Tomero agachado: no camina ni salta, y su cuerpo ocupa menos alto
+        const CROUCH_CUT = 10;                   // px que se achica la caja de golpe desde arriba
+
+        // La primera vez que el Ente carga el rayo, Tomero se da cuenta de cómo esquivarlo
+        const LASER_THOUGHTS = [
+            '¡Está juntando energía en el ojo!',
+            'Apunta a mis pies... ¡si salto justo a tiempo, lo esquivo!'
+        ];
+
+        // Lo que piensa Tomero al ver al primer viñatero poseído
+        const POSSESSED_THOUGHTS = [
+            '¡Parecen humanos, pero están diferentes!',
+            '...es como si algo los hubiera corrompido...'
+        ];
+        // Casa de Tomero: la radio encendida (los lugares son reales, la invasión es ficción)
+        const RADIO_LINES = [
+            { who: 'RADIO', text: '...interrumpimos la programación. Se confirma una invasión en Mendoza.' },
+            { who: 'RADIO', text: 'Hay vecinos que actúan de forma extraña. No se acerquen a ellos.' },
+            { who: 'RADIO', text: 'Se recomienda a la población quedarse en sus casas y tomar precauciones.' },
+            { who: 'RADIO', text: 'Las zonas más afectadas son el centro de Mendoza y el Valle de Uco.' },
+            { who: 'RADIO', text: '...rrrsh... repetimos: quédense en sus casas... rrrsh...' },
+            'Quedarme en casa... con eso suelto allá afuera, ni loco.',
+            'La escopeta del abuelo y la mochila. Me van a hacer falta.'
+        ];
+        const RADIO_REPEAT = [{ who: 'RADIO', text: '...rrrsh... quédense en sus casas. Eviten el centro y el Valle de Uco... rrrsh...' }];
+        const FOTO_LINES = ['El abuelo, con la pala en la acequia. Era tomero: repartía el agua por turnos.',
+            'Decía que en Mendoza el agua manda. Por eso me dicen Tomero a mí también.'];
+        const NOTE_LINES = ['"Nos vamos al Valle de Uco por la ruta 40. Dicen que allá el agua todavía está limpia."',
+            '"Si alguien lee esto: el mapa es para que nos encuentren."', 'El mapa... lo voy a necesitar.'];
+        const GUN_LINES = ['La escopeta del abuelo. 15 cartuchos, ni uno más: hay que cuidarlos.',
+            'Con [Q] o el botón ARMA vuelvo a los puños para ahorrar balas.'];
+        const BAG_LINES = ['Mi mochila. Acá puedo guardar lo que encuentre.', 'La abro con [I] o con el botón MOCHILA.'];
+        const NEIGHBOR_LINES = ['La casa de los vecinos. La puerta estaba abierta y no hay nadie...', '...y esa mancha verde no me gusta nada.'];
+        const MAP_NO_BAG = ['Un mapa del Valle de Uco con rutas marcadas.', 'No tengo dónde guardarlo... la mochila quedó en casa.'];
+        const MAP_LINES = ['Un mapa del Valle de Uco con rutas marcadas en rojo.', 'Lo guardo en la mochila: me va a servir más adelante.'];
+        const LOCKED_LINES = ['Está cerrada con llave. Mejor sigo.'];
+        const DIALOG_LINE_FRAMES = 240;          // ~4 s por frase, o tocá para seguir
+
+        let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
+        let particles = [], rings = [], bossDeath = null, flash = 0;
+        let enemyShots, dialog, seenPossessed, seenLaser, shake, gates, seenGate, bossGate, flood, floodBanner;
+        let keys = {};
+
+        let tries = MAX_TRIES, reachedBoss = false, respawnTimer = 0;
+        // Survival: lo que Tomero lleva encima. Se conserva al perder una vida; se pierde al empezar de cero.
+        let inv, weapon, taken, radioHeard, radioOn, room = null, bagOpen = false, mapView = false;
+        function resetInventory() {
+            inv = { mochila: false, escopeta: false, balas: 0, mapa: false, botiquin: 0 };
+            weapon = 'punos';
+            taken = {};          // objetos de las casas que ya se agarraron
+            radioHeard = false;
+            radioOn = true;
+        }
+
+        /** Empieza el nivel de cero: vidas completas y sin punto de control. */
+        function newGame() {
+            resetInventory();
+            if (document.getElementById('weaponBtn')) updateButtons();
+            tries = MAX_TRIES;
+            reachedBoss = false;
+            resetGame();
+        }
+
+        /** Perdiste todos los corazones: se gasta una vida. Sin vidas, fin de la partida. */
+        function loseTry() {
+            tries--;
+            Sound.stopLaser();
+            if (tries <= 0) { tries = 0; gameState = 'lose'; Sound.play('lose'); return; }
+            gameState = 'respawn';
+            respawnTimer = RESPAWN_FRAMES;
+            Sound.play('hurt');
+        }
+
+        /** Vuelve a jugar después de perder una vida: desde el Ente si ya llegaste, si no desde el principio. */
+        function respawn() {
+            const keep = { score: player.score, seenGate, seenPossessed, seenLaser };
+            if (!reachedBoss) {
+                resetGame();
+                Object.assign(player, { score: keep.score });
+            } else {
+                // se queda el agua y las compuertas; el Ente vuelve entero y la compuerta del Ente se puede usar otra vez
+                Object.assign(player, { x: BOSS_CHECKPOINT_X, y: GROUND_Y - 24, vx: 0, vy: 0, onGround: true, facing: 1,
+                    lives: MAX_LIVES, invuln: INVULN_FRAMES, shootTimer: 0, shootCd: 0, crouching: false });
+                Object.assign(boss, newBoss(), { active: true });
+                bossGate.progress = 0; bossGate.open = false;
+                bullets = []; enemyShots = []; explosions = [];
+                particles = []; rings = []; bossDeath = null; flash = 0;
+                flood = null; floodBanner = null; dialog = null; keys = {};
+                room = null; bagOpen = false; mapView = false;
+                gameState = 'playing';
+            }
+            seenGate = keep.seenGate; seenPossessed = keep.seenPossessed; seenLaser = keep.seenLaser;
+        }
+
+        function newBoss() {
+            return {
+                x: 2280, y: GROUND_Y - 32, w: 32, h: 32, hp: 24, maxHp: 24, alive: true, hitFlash: 0,
+                active: false, vx: -BOSS.speed, vy: 0, onGround: true,
+                shootCd: 90, jumpCd: 150, charge: 0,
+                stun: 0,                                // cuadros que queda revolcado por la ola
+                laserCd: BOSS.laserFirst, laser: null   // laser = { phase: 'charge' | 'fire', t, dir }
+            };
+        }
+
+        function resetGame() {
+            try { Sound.stopLaser(); } catch (e) { /* el sonido todavía no está armado */ }
+            cameraX = 0;
+            player = {
+                x: 4, y: GROUND_Y - 24, w: 16, h: 24,   // arranca antes de la primera compuerta
+                vx: 0, vy: 0, speed: 1.5, onGround: true, facing: 1,
+                lives: MAX_LIVES, score: 0, state: 'idle', shootTimer: 0, invuln: 0, shootCd: 0
+            };
+            bullets = [];
+            explosions = [];
+            particles = []; rings = []; bossDeath = null; flash = 0;
+            room = null; bagOpen = false; mapView = false;
+            gameFrame = 0;
+            gameState = 'playing';
+
+            items = [
+                { x: 200, y: 128, type: 'item_uva', collected: false },
+                { x: 640, y: 128, type: 'item_malbec', collected: false },
+                { x: 1300, y: 128, type: 'item_uva', collected: false },
+                { x: 1990, y: 128, type: 'item_empanada', collected: false },  // respiro antes del Ente
+                { x: 2070, y: 128, type: 'item_mate', collected: false }
+            ];
+
+            // Dificultad en escalera: primero de a uno, después de a dos, y al final un poseído fuerte
+            const bicho = (x, vx) => ({ x, y: 128, w: 16, h: 16, type: 'bicho', vx, hp: 1 });
+            const zombi = (x, vx, strong = false) => ({ x, y: 120, w: 16, h: 24, type: 'zombi', vx, hp: strong ? STRONG.hp : 1, strong });
+            enemies = [
+                bicho(320, -0.4),
+                zombi(540, -0.3),
+                bicho(780, -0.5),
+                zombi(940, -0.35),
+                bicho(1120, -0.5), zombi(1175, -0.35),
+                zombi(1420, -0.4), bicho(1460, -0.6),
+                bicho(1640, -0.6),
+                zombi(1790, -0.4, true)
+            ].map(en => ({ ...en, alive: true, active: false, hitFlash: 0 }));
+
+            // Acequias: cada tramo con su compuerta a la izquierda, todas cerradas al empezar
+            gates = Array.from({ length: ACEQUIA.segments }, (_, k) => {
+                const startTile = k * ACEQUIA.period + ACEQUIA.first;
+                return { x: startTile * 16, endX: (k * ACEQUIA.period + ACEQUIA.last + 1) * 16, progress: 0, open: false, flow: 0 };
+            });
+            seenGate = false;
+            // compuerta final, al final del último tramo, dentro de la zona del Ente
+            bossGate = { x: gates[gates.length - 1].endX, progress: 0, open: false, seen: false };
+            flood = null;   // ola de agua: { left, right, t, hitBoss }
+            floodBanner = null; // cartel de cuánto le sacó el agua
+
+            boss = newBoss();
+            enemyShots = [];
+            dialog = null;          // pensamiento de Tomero en pantalla (pausa el juego)
+            seenPossessed = false;  // la primera vez que aparece un viñatero poseído
+            seenLaser = false;      // la primera vez que el Ente carga el rayo
+            shake = 0;              // temblor de cámara cuando el Ente cae de un salto
+        }
+        newGame();
+
+        const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS', 'KeyQ', 'KeyI', 'Escape', 'Backspace', 'KeyX'];
+        // Teclas de interfaz (diálogos, casas, mochila, mapa)
+        const UI_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down',
+            Space: 'ok', Enter: 'ok', KeyZ: 'ok', Escape: 'back', KeyX: 'back', Backspace: 'back' };
+        const uiBusy = () => dialog || bagOpen || room || mapView;
+        window.addEventListener('keydown', e => {
+            Sound.unlock();
+            if (e.code === 'KeyM' && !e.repeat) { Sound.cycle(); return; }
+            if (GAME_KEYS.includes(e.code)) e.preventDefault(); // que la página no haga scroll
+            if ((e.code === 'Enter' || e.code === 'KeyR') && (gameState === 'win' || gameState === 'lose')) { newGame(); return; }
+            if (e.code === 'KeyI' && !e.repeat && !dialog && !mapView) { toggleBag(); return; }
+            const ui = UI_KEYS[e.code];
+            if (uiBusy()) { if (ui && !e.repeat) uiInput(ui); else if (mapView && !e.repeat) uiInput('back'); return; }
+            keys[e.code] = true;
+            if ((e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat && tryDoor()) { keys[e.code] = false; return; }
+            if (e.code === 'Space' && !e.repeat && gameState === 'playing') attack(); // un toque pega al instante
+            if (e.code === 'KeyQ' && !e.repeat) switchWeapon();
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        // --- Controles táctiles ---
+        // Los botones imitan las teclas: mientras se mantienen apretados, la tecla está abajo.
+        const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+        if (isTouch) document.body.classList.add('touch');
+
+        const TOUCH_UI = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Space: 'ok', KeyQ: 'back' };
+        document.querySelectorAll('#touchControls .btn').forEach(btn => {
+            const code = btn.dataset.key;
+            const press = e => {
+                e.preventDefault();
+                Sound.unlock();
+                btn.setPointerCapture?.(e.pointerId);
+                btn.classList.add('pressed');
+                if (gameState === 'win' || gameState === 'lose') { newGame(); return; }
+                if (gameState === 'respawn') return;
+                if (uiBusy()) { uiInput(TOUCH_UI[code]); return; }
+                if (code === 'KeyQ') { switchWeapon(); return; }
+                if (code === 'ArrowUp' && tryDoor()) return;
+                keys[code] = true;
+                if (code === 'Space') attack();
+            };
+            const release = e => {
+                e.preventDefault();
+                btn.classList.remove('pressed');
+                keys[code] = false;
+            };
+            btn.addEventListener('pointerdown', press);
+            btn.addEventListener('pointerup', release);
+            btn.addEventListener('pointercancel', release);
+            btn.addEventListener('lostpointercapture', release);
+            btn.addEventListener('contextmenu', e => e.preventDefault());
+        });
+
+        // Tocar la pantalla del juego al terminar la partida también reinicia
+        canvas.addEventListener('pointerdown', e => {
+            Sound.unlock();
+            if (gameState === 'win' || gameState === 'lose') { newGame(); return; }
+            const p = canvasPoint(e);
+            uiTap(p.x, p.y);
+        });
+
+        // =====================================================================
+        // Sonido chiptune hecho en el navegador (Web Audio, sin archivos).
+        // Paleta tomada de la idea del estilo "16-bit Pixel RPG" de lemo-opuscar (código MIT):
+        // ondas de pulso con distinto ancho, triángulo, ruido LFSR (largo = soplido, corto = metálico)
+        // y un eco corto. Botón 🔊 o tecla M: todo → solo efectos → silencio.
+        // =====================================================================
+        const Sound = (() => {
+            const MODES = ['todo', 'efectos', 'nada'];
+            const LABEL = { todo: '♪ SONIDO', efectos: '♪ SOLO EFECTOS', nada: '♪ SILENCIO' };
+            let mode = 'todo';
+            try { mode = localStorage.getItem('guardianes-sonido') || 'todo'; } catch (e) { /* sin storage */ }
+            if (!MODES.includes(mode)) mode = 'todo';
+            let ac = null, master, sfxBus, musicBus, noiseLong, noiseShort;
+            const waves = {};
+            let laserVoice = null;
+
+            const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+            /** 'A4', 'C#5'... → Hz */
+            function hz(n) {
+                let k = NOTE[n[0]], i = 1;
+                if (n[i] === '#') { k++; i++; } else if (n[i] === 'b') { k--; i++; }
+                const midi = k + 12 * (parseInt(n.slice(i), 10) + 1);
+                return 440 * Math.pow(2, (midi - 69) / 12);
+            }
+
+            /** Onda de pulso con ancho "duty" (0.125, 0.25 o 0.5 como en las consolas de 8 bits). */
+            function pulseWave(duty) {
+                if (waves[duty]) return waves[duty];
+                const N = 32, re = new Float32Array(N), im = new Float32Array(N);
+                for (let n = 1; n < N; n++) {
+                    re[n] = 2 / (n * Math.PI) * Math.sin(2 * Math.PI * n * duty);
+                    im[n] = 2 / (n * Math.PI) * (1 - Math.cos(2 * Math.PI * n * duty));
+                }
+                return (waves[duty] = ac.createPeriodicWave(re, im));
+            }
+            /** Ruido de registro LFSR: largo (silbido) o corto (zumbido metálico). */
+            function lfsrBuffer(short) {
+                const len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+                let reg = 1, out = 1;
+                const clock = short ? 8 : 2; // muestras por paso del registro
+                for (let i = 0; i < len; i++) {
+                    if (i % clock === 0) {
+                        const bit = (reg ^ (reg >> (short ? 6 : 1))) & 1;
+                        reg = (reg >> 1) | (bit << 14);
+                        out = (reg & 1) ? 1 : -1;
+                    }
+                    d[i] = out * 0.6;
+                }
+                return buf;
+            }
+
+            function init() {
+                if (ac) return;
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                ac = new AC();
+                master = ac.createGain(); master.gain.value = 0.7;
+                const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+                master.connect(comp); comp.connect(ac.destination);
+                sfxBus = ac.createGain(); sfxBus.connect(master);
+                musicBus = ac.createGain(); musicBus.gain.value = 0.6; musicBus.connect(master);
+                // eco corto, como el de las consolas de 16 bits
+                const delay = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), tone = ac.createBiquadFilter();
+                delay.delayTime.value = 0.13; fb.gain.value = 0.28; wet.gain.value = 0.22;
+                tone.type = 'lowpass'; tone.frequency.value = 2600;
+                sfxBus.connect(delay); delay.connect(tone); tone.connect(fb); fb.connect(delay); tone.connect(wet); wet.connect(master);
+                noiseLong = lfsrBuffer(false); noiseShort = lfsrBuffer(true);
+                applyMode();
+                loadMusic();
+            }
+            function applyMode() {
+                if (!ac) return;
+                const t = ac.currentTime;
+                master.gain.setTargetAtTime(mode === 'nada' ? 0 : 0.7, t, 0.02);
+                musicBus.gain.setTargetAtTime(mode === 'todo' ? 0.6 : 0, t, 0.05);
+            }
+
+            // ---------- voces ----------
+            /** Tono: pulso o triángulo, con deslizamiento de altura y envolvente. */
+            function tone({ wave = 'pulse', duty = 0.5, f0, f1 = f0, dur = 0.1, vol = 0.2, at = 0, attack = 0.004, bus = sfxBus, vib = 0 }) {
+                const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+                if (wave === 'pulse') o.setPeriodicWave(pulseWave(duty)); else o.type = wave;
+                o.frequency.setValueAtTime(f0, t);
+                if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+                if (vib) { // vibrato rápido (para el rayo)
+                    const l = ac.createOscillator(), lg = ac.createGain();
+                    l.frequency.value = vib; lg.gain.value = f0 * 0.06; l.connect(lg); lg.connect(o.frequency);
+                    l.start(t); l.stop(t + dur + 0.05);
+                }
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(vol, t + attack);
+                g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+                o.connect(g); g.connect(bus);
+                o.start(t); o.stop(t + dur + 0.05);
+                return { o, g };
+            }
+            /** Ruido filtrado: el filtro se mueve de f0 a f1. */
+            function noise({ dur = 0.1, vol = 0.2, f0 = 3000, f1 = f0, type = 'lowpass', q = 1, short = false, at = 0, attack = 0.002, rate = 1, bus = sfxBus }) {
+                const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+                s.buffer = short ? noiseShort : noiseLong; s.loop = true; s.playbackRate.value = rate;
+                f.type = type; f.Q.value = q;
+                f.frequency.setValueAtTime(f0, t);
+                if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(vol, t + attack);
+                g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+                s.connect(f); f.connect(g); g.connect(bus);
+                s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+            }
+            function arp(notes, step, opts) { notes.forEach((n, i) => tone({ f0: hz(n), dur: step * 1.6, at: i * step, ...opts })); }
+
+            // ---------- efectos ----------
+            const SFX = {
+                blip(p = 1) { tone({ duty: 0.5, f0: 520 * p + Math.random() * 40, dur: 0.025, vol: 0.035 }); }, // letra que se escribe
+                cursor() { tone({ duty: 0.25, f0: 1320, dur: 0.03, vol: 0.05 }); },
+                select() { tone({ duty: 0.25, f0: 880, dur: 0.04, vol: 0.06 }); tone({ duty: 0.25, f0: 1320, dur: 0.06, vol: 0.06, at: 0.04 }); },
+                cancel() { tone({ duty: 0.25, f0: 660, f1: 440, dur: 0.07, vol: 0.05 }); },
+                punch() { // puñetazo al aire: un "fsh" corto
+                    noise({ dur: 0.08, vol: 0.16, type: 'bandpass', f0: 900, f1: 2400, q: 1.5, attack: 0.01 });
+                },
+                punchHit() { // y cuando pega: golpe seco
+                    tone({ wave: 'triangle', f0: 160, f1: 60, dur: 0.1, vol: 0.35 });
+                    noise({ dur: 0.06, vol: 0.22, short: true, f0: 1800, f1: 500 });
+                },
+                shotgun() { // estampido, retumbo y el "cha-chak" de la corredera
+                    noise({ dur: 0.35, vol: 0.5, f0: 5000, f1: 300, attack: 0.001 });
+                    tone({ wave: 'triangle', f0: 110, f1: 35, dur: 0.3, vol: 0.5 });
+                    noise({ dur: 0.05, vol: 0.18, short: true, type: 'bandpass', f0: 1500, q: 3, at: 0.32 });
+                    noise({ dur: 0.06, vol: 0.2, short: true, type: 'bandpass', f0: 2400, q: 3, at: 0.43 });
+                },
+                empty() { tone({ duty: 0.125, f0: 1900, f1: 1700, dur: 0.03, vol: 0.1 }); }, // gatillo sin cartuchos
+                switchWeapon() { noise({ dur: 0.04, vol: 0.15, short: true, type: 'bandpass', f0: 2000, q: 4 }); tone({ duty: 0.25, f0: 600, dur: 0.04, vol: 0.06, at: 0.05 }); },
+                door() { // puerta de madera que cruje
+                    tone({ duty: 0.125, f0: 220, f1: 330, dur: 0.35, vol: 0.06, vib: 18 });
+                    noise({ dur: 0.08, vol: 0.18, f0: 600, at: 0.3 });
+                },
+                radio() { // estática de radio vieja
+                    noise({ dur: 0.45, vol: 0.12, type: 'bandpass', f0: 2600, f1: 1800, q: 0.6 });
+                    tone({ wave: 'sine', f0: 1000, dur: 0.05, vol: 0.04, at: 0.1 });
+                },
+                pickupGun() {
+                    noise({ dur: 0.05, vol: 0.2, short: true, type: 'bandpass', f0: 1500, q: 3 });
+                    noise({ dur: 0.06, vol: 0.22, short: true, type: 'bandpass', f0: 2400, q: 3, at: 0.12 });
+                    arp(['A4', 'D5', 'A5'], 0.07, { duty: 0.25, vol: 0.08, at: 0.25 });
+                },
+                jump() { tone({ duty: 0.25, f0: 240, f1: 640, dur: 0.14, vol: 0.15 }); },
+                hurt() {
+                    tone({ duty: 0.5, f0: 520, f1: 95, dur: 0.3, vol: 0.2 });
+                    noise({ dur: 0.18, vol: 0.18, short: true, f0: 1800, f1: 400 });
+                },
+                enemyHit() { tone({ duty: 0.25, f0: 950, f1: 480, dur: 0.07, vol: 0.13 }); noise({ dur: 0.05, vol: 0.1, f0: 6000 }); },
+                enemyDie() {
+                    noise({ dur: 0.38, vol: 0.32, f0: 2600, f1: 160 });
+                    tone({ wave: 'triangle', f0: 190, f1: 55, dur: 0.28, vol: 0.3 });
+                },
+                item() { arp(['C6', 'E6', 'G6', 'C7'], 0.05, { duty: 0.25, vol: 0.11 }); },
+                heal() {
+                    arp(['G5', 'C6', 'E6', 'G6'], 0.07, { duty: 0.5, vol: 0.1 });
+                    arp(['C5', 'E5', 'G5', 'C6'], 0.07, { wave: 'triangle', vol: 0.18 });
+                },
+                gateTick() { // el volante de la compuerta, a los tirones
+                    noise({ dur: 0.035, vol: 0.12, short: true, type: 'bandpass', f0: 2200, q: 3 });
+                    tone({ duty: 0.5, f0: 130, f1: 110, dur: 0.05, vol: 0.07 });
+                },
+                gateOpen() {
+                    noise({ dur: 1.1, vol: 0.16, f0: 350, f1: 1900, attack: 0.25 }); // el agua que arranca
+                    arp(['G5', 'C6', 'E6'], 0.08, { duty: 0.25, vol: 0.1 });
+                    tone({ duty: 0.25, f0: hz('G6'), dur: 0.45, vol: 0.1, at: 0.24 });
+                },
+                gurgle() { // burbujas del agua que avanza
+                    const f = 260 + Math.random() * 420;
+                    tone({ wave: 'sine', f0: f, f1: f * 1.8, dur: 0.06, vol: 0.05 });
+                },
+                flood() { // la compuerta del Ente: rugido de agua que se viene encima
+                    noise({ dur: 2.2, vol: 0.4, f0: 250, f1: 2400, attack: 0.15 });
+                    noise({ dur: 1.6, vol: 0.25, type: 'bandpass', f0: 600, f1: 1800, q: 0.7, attack: 0.3 });
+                    tone({ wave: 'triangle', f0: 70, f1: 40, dur: 1.4, vol: 0.4 });
+                    arp(['D5', 'A5', 'D6', 'F6', 'A6'], 0.07, { duty: 0.25, vol: 0.09, at: 0.2 });
+                },
+                bossLand() {
+                    tone({ wave: 'triangle', f0: 120, f1: 38, dur: 0.35, vol: 0.45 });
+                    noise({ dur: 0.3, vol: 0.28, f0: 420, f1: 90 });
+                },
+                bossCharge() { tone({ duty: 0.125, f0: 380, f1: 950, dur: 0.38, vol: 0.07 }); },
+                bossSpit() {
+                    noise({ dur: 0.12, vol: 0.2, type: 'bandpass', f0: 900, f1: 500, q: 2 });
+                    tone({ wave: 'triangle', f0: 330, f1: 140, dur: 0.15, vol: 0.2 });
+                },
+                splat() { noise({ dur: 0.2, vol: 0.2, f0: 1400, f1: 250 }); tone({ wave: 'sine', f0: 180, f1: 90, dur: 0.12, vol: 0.12 }); },
+                ballCancel() { tone({ duty: 0.125, f0: 1300, f1: 2300, dur: 0.06, vol: 0.09 }); noise({ dur: 0.08, vol: 0.12, f0: 7000 }); },
+                tink() { tone({ duty: 0.125, f0: 2500, f1: 2300, dur: 0.05, vol: 0.06 }); }, // golpe que rebota sin hacer daño
+                laserLock() { tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09 }); tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09, at: 0.09 }); },
+                laserFire() {
+                    tone({ duty: 0.125, f0: 1700, f1: 900, dur: 0.38, vol: 0.2, vib: 38 });
+                    noise({ dur: 0.36, vol: 0.2, short: true, f0: 4000, f1: 1200 });
+                },
+                bossHit() { tone({ duty: 0.5, f0: 330, f1: 210, dur: 0.07, vol: 0.14 }); noise({ dur: 0.04, vol: 0.1, short: true, f0: 3000 }); },
+                bossCrack(k) { // grieta de luz: cada vez más aguda a medida que se rompe
+                    tone({ duty: 0.125, f0: 300 + 900 * k, f1: 120 + 500 * k, dur: 0.12, vol: 0.12 });
+                    noise({ dur: 0.1, vol: 0.12, short: true, f0: 2500 + 3000 * k, f1: 900 });
+                },
+                bossDie() {
+                    noise({ dur: 1.4, vol: 0.4, f0: 3000, f1: 80 });
+                    tone({ wave: 'triangle', f0: 300, f1: 30, dur: 1.2, vol: 0.4 });
+                },
+                dialog() { tone({ duty: 0.5, f0: 880, dur: 0.05, vol: 0.07 }); tone({ duty: 0.5, f0: 1320, dur: 0.08, vol: 0.07, at: 0.06 }); },
+                win(allGates) {
+                    const mel = [['C5', 0], ['E5', 0.12], ['G5', 0.24], ['C6', 0.36], ['G5', 0.6], ['C6', 0.72]];
+                    mel.forEach(([n, at]) => tone({ duty: 0.5, f0: hz(n), dur: at === 0.72 ? 0.7 : 0.16, vol: 0.13, at: at + 0.9 }));
+                    [['C3', 0], ['G2', 0.36], ['C3', 0.72]].forEach(([n, at]) => tone({ wave: 'triangle', f0: hz(n), dur: 0.34, vol: 0.28, at: at + 0.9 }));
+                    if (allGates) arp(['E6', 'G6', 'C7', 'E7', 'G7'], 0.06, { duty: 0.25, vol: 0.08, at: 1.9 });
+                },
+                lose() {
+                    [['G4', 0], ['F#4', 0.3], ['F4', 0.6], ['E4', 0.9]].forEach(([n, at], i) =>
+                        tone({ duty: 0.5, f0: hz(n), dur: i === 3 ? 1.0 : 0.28, vol: 0.13, at }));
+                    tone({ wave: 'triangle', f0: hz('E3'), f1: hz('A2'), dur: 1.6, vol: 0.25, at: 0.9 });
+                }
+            };
+            function play(name, ...args) {
+                if (!ac || mode === 'nada' || ac.state !== 'running') return;
+                SFX[name](...args);
+            }
+
+            /** Carga del rayo: un zumbido que sube durante "secs" y tiembla cada vez más rápido. */
+            function laserCharge(secs) {
+                stopLaser();
+                if (!ac || mode === 'nada' || ac.state !== 'running') return;
+                const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), trem = ac.createOscillator(), tg = ac.createGain(), v = ac.createGain();
+                o.setPeriodicWave(pulseWave(0.25));
+                o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(1150, t + secs);
+                trem.frequency.setValueAtTime(8, t); trem.frequency.linearRampToValueAtTime(32, t + secs);
+                tg.gain.value = 0.5; trem.connect(tg); tg.connect(g.gain);
+                g.gain.value = 0.5;
+                v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(0.1, t + secs);
+                o.connect(g); g.connect(v); v.connect(sfxBus);
+                o.start(t); trem.start(t); o.stop(t + secs + 0.1); trem.stop(t + secs + 0.1);
+                laserVoice = { o, trem, v };
+            }
+            function stopLaser() {
+                if (!laserVoice || !ac) return;
+                const t = ac.currentTime;
+                laserVoice.v.gain.cancelScheduledValues(t); laserVoice.v.gain.setTargetAtTime(0, t, 0.02);
+                try { laserVoice.o.stop(t + 0.1); laserVoice.trem.stop(t + 0.1); } catch (e) { /* ya paró */ }
+                laserVoice = null;
+            }
+
+            // ---------- música (archivos de Cris) ----------
+            // Se carga desde la carpeta music/: "camino" suena en el recorrido y "ente" en la pelea.
+            // Sirve mp3, ogg o wav. Si falta "ente", sigue sonando "camino". Si no hay ninguno, no hay música.
+            const MUSIC_FILES = { camino: 'music/camino', boss: 'music/ente' };
+            const MUSIC_EXT = ['mp3', 'ogg', 'wav'];
+            const musicBuffers = {};
+            let musicLoading = false, track = null, musicVoice = null;
+
+            async function loadTrack(name) {
+                for (const ext of MUSIC_EXT) {
+                    try {
+                        const r = await fetch(`${MUSIC_FILES[name]}.${ext}`);
+                        if (!r.ok) continue;
+                        musicBuffers[name] = await ac.decodeAudioData(await r.arrayBuffer());
+                        return;
+                    } catch (e) { /* probá la siguiente extensión */ }
+                }
+            }
+            function loadMusic() {
+                if (musicLoading || !ac) return;
+                musicLoading = true;
+                Promise.all(Object.keys(MUSIC_FILES).map(loadTrack)).then(() => {
+                    const want = track; track = null;      // arrancá lo que se pidió mientras cargaba
+                    if (want) startMusic(want);
+                });
+            }
+            /** Pasa a otra canción con un fundido corto. */
+            function startMusic(which) {
+                if (!ac) return;
+                if (track === which) return;
+                const buf = musicBuffers[which] || (which === 'boss' ? musicBuffers.camino : null);
+                if (musicVoice && musicVoice.buf === buf) { track = which; return; } // misma canción: no la cortes
+                stopMusic();
+                track = which;
+                if (!buf) return;
+                const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
+                src.buffer = buf; src.loop = true;
+                g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.6);
+                src.connect(g); g.connect(musicBus); src.start(t);
+                musicVoice = { src, g, buf };
+            }
+            function stopMusic() {
+                track = null;
+                if (!musicVoice) return;
+                const t = ac.currentTime, v = musicVoice;
+                v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 0.15);
+                v.src.stop(t + 0.8);
+                musicVoice = null;
+            }
+
+            /** Los navegadores solo dejan sonar después de un toque o una tecla. */
+            function unlock() {
+                init();
+                if (ac && ac.state === 'suspended') ac.resume();
+            }
+            function cycle() {
+                mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+                try { localStorage.setItem('guardianes-sonido', mode); } catch (e) { /* sin storage */ }
+                applyMode(); updateButton();
+            }
+            function updateButton() {
+                const b = document.getElementById('soundBtn');
+                if (b) { b.textContent = LABEL[mode]; b.classList.toggle('off', mode === 'nada'); }
+            }
+            document.addEventListener('visibilitychange', () => {
+                if (!ac) return;
+                if (document.hidden) ac.suspend(); else ac.resume();
+            });
+            return { play, unlock, cycle, updateButton, startMusic, stopMusic, laserCharge, stopLaser, get track() { return track; }, get mode() { return mode; }, get ctx() { return ac; } };
+        })();
+
+        /** Elige la música según lo que pasa: camino, pelea con el Ente o nada al terminar. */
+        function updateMusic() {
+            if (gameState !== 'playing') { Sound.stopMusic(); return; }
+            Sound.startMusic(boss.active && boss.alive ? 'boss' : 'camino');
+        }
+
+        /** Abre el cuadro de diálogo. Las frases se escriben letra por letra; onEnd corre al cerrarlo. */
+        function startDialog(lines, onEnd) {
+            Sound.play(lines[0].who ? 'radio' : 'dialog');
+            dialog = { lines, index: 0, timer: DIALOG_LINE_FRAMES, shown: 0, age: 0, onEnd };
+            keys = {}; // que Tomero no siga caminando solo al volver
+        }
+        /** Cada cuadro: avanza la escritura (con un "bip" por letra) y cuenta para pasar solo. */
+        function tickDialog() {
+            const d = dialog, L = lineInfo(d.lines[d.index]);
+            d.age++;
+            if (d.shown < L.text.length) {
+                const before = Math.floor(d.shown);
+                d.shown = Math.min(L.text.length, d.shown + UI.cps / 60);
+                const ch = L.text[Math.floor(d.shown) - 1];
+                if (Math.floor(d.shown) !== before && Math.floor(d.shown) % 2 === 0 && ch && ch !== ' ') Sound.play('blip', (SPEAKERS[L.who] || SPEAKERS.tomero).pitch);
+            } else if (--d.timer <= 0) advanceDialog(false);
+        }
+        /** Pasa a la próxima frase. Si viene de un toque o tecla (manual), espera medio segundo
+         *  para que un dedo que ya estaba apretando no se saltee la frase sin leerla. */
+        function advanceDialog(manual = true) {
+            if (!dialog) return;
+            if (manual && dialog.age < 8) return;
+            const L = lineInfo(dialog.lines[dialog.index]);
+            if (dialog.shown < L.text.length) { dialog.shown = L.text.length; return; } // primero completa la frase
+            dialog.index++;
+            dialog.timer = DIALOG_LINE_FRAMES; dialog.shown = 0; dialog.age = 0;
+            if (dialog.index >= dialog.lines.length) { const end = dialog.onEnd; dialog = null; if (end) end(); return; }
+            Sound.play(dialog.lines[dialog.index].who ? 'radio' : 'select');
+        }
+
+        // =====================================================================
+        // Ambiente animado: cielo con portal vivo, estrellas, ovnis, nubes,
+        // luciérnagas y el nivel vestido con acequia, álamos y casas de adobe.
+        // Todo se dibuja en la grilla de píxeles del juego (sin suavizado).
+        // =====================================================================
+        const PAL = {
+            dark: '#1b1238', night: '#2c1a55', violet: '#4a2a74', lilac: '#a06fa8',
+            white: '#f4f1ea', grey: '#b8b4c4', green: '#8cf07a', green2: '#3fb36a',
+            magenta: '#e05cc8', magenta2: '#9c3a96', yellow: '#fff06a', cyan: '#5cc8e8'
+        };
+        // Centro y radio del portal dentro de fondo_1_cielo_portal.png (320x176)
+        const PORTAL = { x: 234, y: 55, r: 27 };
+
+        /** Generador pseudoaleatorio con semilla: el ambiente es igual en cada partida. */
+        function makeRng(seed) {
+            return () => {
+                seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+                let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        const ambient = (() => {
+            const rnd = makeRng(1810); // año de la Revolución de Mayo: guiño cuyano
+            const stars = Array.from({ length: 46 }, () => ({
+                x: rnd() * 480, y: 3 + rnd() * 72, speed: 1 + rnd() * 3, phase: rnd() * 6.28,
+                big: rnd() < 0.15
+            }));
+            const swirl = Array.from({ length: 34 }, (_, i) => ({
+                a: rnd() * 6.28, r: 6 + rnd() * 30, spin: 0.6 + rnd() * 0.9,
+                color: i % 3 === 0 ? PAL.magenta : (i % 3 === 1 ? PAL.green : PAL.yellow)
+            }));
+            const ufos = Array.from({ length: 3 }, (_, i) => ({
+                x: rnd() * 480, y: 14 + i * 13 + rnd() * 6, vx: (0.08 + rnd() * 0.12) * (i % 2 ? -1 : 1),
+                phase: rnd() * 6.28
+            }));
+            const clouds = Array.from({ length: 6 }, () => ({
+                x: rnd() * 560, y: 66 + rnd() * 26, w: 18 + Math.floor(rnd() * 26), speed: 0.04 + rnd() * 0.05
+            }));
+            const fireflies = Array.from({ length: 16 }, () => ({
+                x: rnd() * 480, y: 104 + rnd() * 34, phase: rnd() * 6.28, speed: 0.5 + rnd()
+            }));
+            const spores = [];
+            return { stars, swirl, ufos, clouds, fireflies, spores, rnd };
+        })();
+
+        // Decorado del nivel (coordenadas de mundo). Va detrás del jugador, no choca con nada.
+        const PROPS_FIRST_HALF = [
+            { type: 'prop_alamo', x: 120 }, { type: 'prop_parra', x: 160 },
+            { type: 'prop_casa_adobe', x: 360 }, { type: 'prop_barril', x: 412 },
+            { type: 'prop_alamo', x: 470 }, { type: 'prop_alamo', x: 488 },
+            { type: 'prop_parra', x: 610 }, { type: 'prop_parra', x: 626 },
+            { type: 'prop_alamo', x: 760 }, { type: 'prop_barril', x: 800 }, { type: 'prop_barril', x: 815 },
+            { type: 'prop_casa_adobe', x: 930 }, { type: 'prop_alamo', x: 990 },
+            { type: 'prop_parra', x: 1080 }, { type: 'prop_alamo', x: 1150 }, { type: 'prop_alamo', x: 1168 }
+        ];
+        // La segunda mitad repite el decorado corrido 1200 px (el nivel ahora mide 2400)
+        const PROPS = PROPS_FIRST_HALF.concat(PROPS_FIRST_HALF.map(p => ({ ...p, x: p.x + 1200 })))
+            .filter(p => p.x < MAP_LENGTH - 20);
+        // Tramos donde corre la acequia en lugar de tierra (en tiles de 16 px)
+        // Tramos largos de acequia (20 tiles = 320 px) con cortes de tierra de 4 tiles
+        function isAcequia(tileIndex) {
+            if (tileIndex < 0 || tileIndex >= ACEQUIA.period * ACEQUIA.segments) return false;
+            const m = tileIndex % ACEQUIA.period;
+            return m >= ACEQUIA.first && m <= ACEQUIA.last;
+        }
+        /** Tramo de acequia (compuerta) al que pertenece un tile, o null. */
+        function gateForTile(tileIndex) {
+            if (!isAcequia(tileIndex)) return null;
+            return gates[Math.floor(tileIndex / ACEQUIA.period)] || null;
+        }
+
+        // Compuerta de acequia, como las de Mendoza: marco de hormigón, tablero de chapa
+        // y volante rojo para subirla o bajarla. 14x40 px, apoyada en el fondo de la acequia.
+        // c/C = hormigón (luz/sombra), p/P = chapa, k = borde, s = vástago, r = volante
+        const COMPUERTA_ART = [
+            '....rrrrrr....',
+            '...r..ss..r...',
+            '...r.rssr.r...',
+            '...rrrssrrr...',
+            '...r.rssr.r...',
+            '...r..ss..r...',
+            '....rrrrrr....',
+            '......ss......',
+            '......ss......',
+            'CCCCCCCCCCCCCC',
+            'cccccccccccccc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCppppppppppCc',
+            'cCPPPPPPPPPPCc',
+            'cCppppppppppCc',
+            'cCkkkkkkkkkkCc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'cC..........Cc',
+            'CCCCCCCCCCCCCC'
+        ];
+        const COMPUERTA_COLORS = {
+            c: '#b8b4c4', C: '#6b6580', p: '#2a3c70', P: '#3f5fa8', k: '#1a1423', s: '#4a4658', r: '#c8423c'
+        };
+        const compuertaCanvases = [];
+        /** Arma una vez la compuerta como imagen para cada altura de la chapa (0 = cerrada).
+         *  Al abrirla, la chapa sube por detrás de la viga y abajo queda el hueco por donde pasa el agua. */
+        function getCompuerta(lift = 0) {
+            if (compuertaCanvases[lift]) return compuertaCanvases[lift];
+            const PLATE_TOP = 11, PLATE_BOTTOM = 28, EMPTY = 'cC..........Cc';
+            const art = COMPUERTA_ART.map((row, y) => {
+                if (y < PLATE_TOP || y > PLATE_BOTTOM) return row;
+                const src = y + lift;
+                return src <= PLATE_BOTTOM ? COMPUERTA_ART[src] : EMPTY;
+            });
+            const c = document.createElement('canvas');
+            c.width = art[0].length;
+            c.height = art.length;
+            const g = c.getContext('2d');
+            art.forEach((row, y) => [...row].forEach((ch, x) => {
+                if (ch === '.') return;
+                g.fillStyle = COMPUERTA_COLORS[ch];
+                g.fillRect(x, y, 1, 1);
+            }));
+            compuertaCanvases[lift] = c;
+            return c;
+        }
+
+        let dryAcequia = null;
+        /** Acequia seca: el mismo tile pero con tierra donde iría el agua. */
+        function getDryAcequia() {
+            if (dryAcequia) return dryAcequia;
+            const f = atlas['tile_acequia_1'];
+            const c = document.createElement('canvas');
+            c.width = f.w; c.height = f.h;
+            const g = c.getContext('2d');
+            g.drawImage(spritesheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+            const img = g.getImageData(0, 0, f.w, f.h), d = img.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], gg = d[i + 1], b = d[i + 2];
+                if (d[i + 3] && b > r + 15 && b >= gg) {          // píxeles de agua → barro seco
+                    const light = (r + gg + b) / 3 > 120;
+                    d[i] = light ? 122 : 92; d[i + 1] = light ? 88 : 64; d[i + 2] = light ? 60 : 44;
+                }
+            }
+            g.putImageData(img, 0, 0);
+            dryAcequia = c;
+            return c;
+        }
+
+        // Ovni chiquito, dibujado píxel a píxel: g = cúpula, w = vidrio, d = casco, y = luces
+        const UFO_ART = [
+            '...ggg...',
+            '..gwwwg..',
+            'ddddddddd',
+            '.y.y.y.y.'
+        ];
+        const UFO_COLORS = { g: PAL.green2, w: PAL.cyan, d: PAL.grey, y: PAL.yellow };
+
+        function px(x, y, color, size = 1) {
+            ctx.fillStyle = color;
+            ctx.fillRect(Math.round(x), Math.round(y), size, size);
+        }
+
+        /** Cielo: estrellas que titilan, portal que gira y late, ovnis que patrullan, esporas. */
+        function drawSkyFx(time, skyScale) {
+            // Estrellas (casi fijas, apenas se corren con la cámara)
+            for (const s of ambient.stars) {
+                const sx = ((s.x - cameraX * 0.05) % 480 + 480) % 480;
+                if (sx > VIEW_W) continue;
+                const b = Math.sin(time * s.speed + s.phase);
+                if (b < -0.3) continue;
+                px(sx, s.y, b > 0.6 ? PAL.white : PAL.grey);
+                if (s.big && b > 0.85) {
+                    px(sx - 1, s.y, PAL.grey); px(sx + 1, s.y, PAL.grey);
+                    px(sx, s.y - 1, PAL.grey); px(sx, s.y + 1, PAL.grey);
+                }
+            }
+
+            const cx = PORTAL.x * skyScale, cy = PORTAL.y * skyScale, R = PORTAL.r * skyScale;
+
+            // Anillo que late hacia afuera cada ~2,4 s (punteado, se desvanece)
+            const pulse = (time % 2.4) / 2.4;
+            const ringR = R + pulse * 18;
+            const dots = 56;
+            for (let i = 0; i < dots; i++) {
+                if ((i + Math.floor(pulse * 8)) % 2 && pulse > 0.5) continue; // se ralea al alejarse
+                if (pulse > 0.85 && i % 3) continue;
+                const a = (i / dots) * 6.283 + time * 0.3;
+                px(cx + Math.cos(a) * ringR, cy + Math.sin(a) * ringR * 0.92, i % 4 === 0 ? PAL.magenta : PAL.magenta2);
+            }
+
+            // Remolino: partículas que giran y se van chupando hacia el centro
+            for (const p of ambient.swirl) {
+                p.a += p.spin * 0.03;
+                p.r -= 0.06;
+                if (p.r < 3) p.r = 26 + ambient.rnd() * 8;
+                const rr = p.r * skyScale;
+                px(cx + Math.cos(p.a) * rr, cy + Math.sin(p.a) * rr * 0.92, p.color, p.r > 20 ? 1 : 2);
+            }
+
+            // Núcleo que respira
+            const core = 2 + Math.round((Math.sin(time * 3) + 1) * 1.5);
+            ctx.fillStyle = PAL.yellow;
+            ctx.fillRect(Math.round(cx - core / 2), Math.round(cy - core / 2), core, core);
+
+            // Esporas: de vez en cuando el portal suelta algo que cae hacia Mendoza
+            if (ambient.rnd() < 0.04) {
+                const a = ambient.rnd() * 6.283;
+                ambient.spores.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: Math.cos(a) * 0.15, vy: 0.12 + ambient.rnd() * 0.15, life: 260 });
+            }
+            ambient.spores.forEach(s => { s.x += s.vx + Math.sin((s.life + s.y) * 0.05) * 0.1; s.y += s.vy; s.life--; });
+            ambient.spores = ambient.spores.filter(s => s.life > 0 && s.y < 120);
+            for (const s of ambient.spores) px(s.x, s.y, s.life % 20 < 10 ? PAL.green : PAL.green2);
+
+            // Ovnis patrullando (las luces parpadean en secuencia)
+            for (const u of ambient.ufos) {
+                u.x += u.vx;
+                if (u.x > 500) u.x = -20;
+                if (u.x < -20) u.x = 500;
+                const ux = u.x - cameraX * 0.08 % 480;
+                const uy = u.y + Math.sin(time * 1.5 + u.phase) * 2;
+                const lit = Math.floor(time * 6) % 4;
+                UFO_ART.forEach((row, ry) => {
+                    for (let rx = 0; rx < row.length; rx++) {
+                        const c = row[rx];
+                        if (c === '.') continue;
+                        if (c === 'y' && ((rx >> 1) % 4) !== lit) { px(ux + rx, uy + ry, PAL.magenta2); continue; }
+                        px(ux + rx, uy + ry, UFO_COLORS[c]);
+                    }
+                });
+            }
+        }
+
+        /** Nubes finas que cruzan delante de la cordillera. */
+        function drawClouds() {
+            ctx.globalAlpha = 0.55;
+            for (const c of ambient.clouds) {
+                c.x -= c.speed;
+                if (c.x < -60) c.x = 560;
+                const x = Math.round(c.x - cameraX * 0.15 % 560);
+                ctx.fillStyle = PAL.lilac;
+                ctx.fillRect(x + 4, c.y, c.w - 8, 1);
+                ctx.fillStyle = PAL.violet;
+                ctx.fillRect(x, c.y + 1, c.w, 2);
+                ctx.fillRect(x + 6, c.y + 3, c.w - 14, 1);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        /** Luciérnagas sobre el viñedo. */
+        function drawFireflies(time) {
+            for (const f of ambient.fireflies) {
+                const fx = ((f.x + Math.sin(time * f.speed + f.phase) * 10 - cameraX * 0.8) % 480 + 480) % 480;
+                if (fx > VIEW_W) continue;
+                const fy = f.y + Math.cos(time * f.speed * 1.3 + f.phase) * 4;
+                const glow = Math.sin(time * 2.2 + f.phase);
+                if (glow < 0) continue;
+                px(fx, fy, glow > 0.7 ? PAL.yellow : PAL.green);
+            }
+        }
+
+        /** Álamos, parras, barriles y casas de adobe sobre el suelo. */
+        function drawProps() {
+            for (const p of PROPS) {
+                const f = atlas[p.type];
+                const sx = p.x - cameraX;
+                if (sx < -f.w || sx > VIEW_W) continue;
+                drawSprite(p.type, sx, GROUND_Y - f.h);
+            }
+        }
+
+        /** Caja de golpe de Tomero (más baja si está agachado). */
+        function playerBox() {
+            if (!player.crouching) return player;
+            return { x: player.x, y: player.y + CROUCH_CUT, w: player.w, h: player.h - CROUCH_CUT };
+        }
+
+        function overlaps(a, b) {
+            return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+        }
+
+        function randRange([a, b]) { return a + Math.floor(Math.random() * (b - a)); }
+
+        /** El Ente: patrulla su zona mirando a Tomero, salta y escupe bolas verdes. */
+        function updateBoss() {
+            if (!boss.active) {
+                if (boss.x < cameraX + VIEW_W - 8) { boss.active = true; reachedBoss = true; }
+                else return;
+            }
+            // revolcado por la ola: no ataca ni camina por un rato
+            if (boss.stun > 0) {
+                boss.stun--;
+                boss.vy += GRAVITY; boss.y = Math.min(GROUND_Y - boss.h, boss.y + boss.vy);
+                if (boss.y >= GROUND_Y - boss.h) { boss.vy = 0; boss.onGround = true; }
+                return;
+            }
+            const angry = boss.hp <= boss.maxHp / 2;
+            const speed = angry ? BOSS.speedAngry : BOSS.speed;
+
+            // Rayo láser: mientras carga o dispara, el Ente se queda quieto
+            if (boss.laser) { updateLaser(); return; }
+            if (boss.onGround && boss.charge === 0 && --boss.laserCd <= 0) {
+                const dir = Math.sign((player.x + player.w / 2) - (boss.x + boss.w / 2)) || -1;
+                boss.laser = { phase: 'charge', t: BOSS.laserChargeFrames, dir, slope: 0 };
+                aimLaser();
+                if (!seenLaser) { seenLaser = true; startDialog(LASER_THOUGHTS); }
+                boss.laserCd = randRange(angry ? BOSS.laserEveryAngry : BOSS.laserEvery);
+                return;
+            }
+
+            // Caminar: va y viene por su zona, y si Tomero está lejos se le acerca
+            if (boss.x <= BOSS.minX) boss.vx = speed;
+            else if (boss.x >= BOSS.maxX) boss.vx = -speed;
+            else boss.vx = Math.sign(boss.vx || -1) * speed;
+            boss.x += boss.vx;
+
+            // Saltar
+            if (boss.onGround && --boss.jumpCd <= 0) {
+                boss.vy = BOSS.jumpSpeed;
+                boss.onGround = false;
+                boss.jumpCd = randRange(BOSS.jumpEvery);
+            }
+            boss.vy += GRAVITY;
+            boss.y += boss.vy;
+            if (boss.y >= GROUND_Y - boss.h) {
+                if (!boss.onGround && boss.vy > 1) { shake = 10; Sound.play('bossLand'); } // aterrizaje pesado
+                boss.y = GROUND_Y - boss.h;
+                boss.vy = 0;
+                boss.onGround = true;
+            }
+
+            // Disparar: primero carga (el ojo brilla), después escupe
+            if (boss.charge > 0) {
+                if (--boss.charge === 0) bossShoot(angry);
+            } else if (--boss.shootCd <= 0) {
+                boss.charge = BOSS.chargeFrames;
+                Sound.play('bossCharge');
+                boss.shootCd = randRange(angry ? BOSS.shootEveryAngry : BOSS.shootEvery);
+            }
+        }
+
+        function laserEye() {
+            return { x: boss.x + boss.w / 2, y: boss.y + BOSS.laserEyeY };
+        }
+
+        /** Apunta el rayo a los tobillos de Tomero: pendiente = (bajada) / (distancia). */
+        function aimLaser() {
+            const L = boss.laser, eye = laserEye();
+            const tx = player.x + player.w / 2;
+            const ty = GROUND_Y - BOSS.laserTargetHeight;
+            let dx = tx - eye.x;
+            if (Math.sign(dx) !== L.dir || Math.abs(dx) < 24) dx = 24 * L.dir; // si está pegado, apunta al piso cerca
+            L.slope = (ty - eye.y) / Math.abs(dx);      // cuánto baja el rayo por cada píxel que avanza
+        }
+
+        /** Altura del rayo en la coordenada x del mundo, o null si ahí no hay rayo. */
+        function laserYAt(x) {
+            const L = boss.laser, eye = laserEye();
+            const d = (x - eye.x) * L.dir;               // distancia hacia adelante desde el ojo
+            if (d < 0) return null;                      // detrás del Ente no hay rayo
+            const y = eye.y + d * L.slope;
+            return y <= GROUND_Y ? y : null;             // el rayo muere al tocar el suelo
+        }
+
+        /** ¿El rayo cruza la caja de Tomero? Se revisa columna por columna. */
+        function laserHits(box) {
+            const half = BOSS.laserThickness / 2;
+            for (let x = box.x; x <= box.x + box.w; x += 2) {
+                const y = laserYAt(x);
+                if (y !== null && y + half > box.y && y - half < box.y + box.h) return true;
+            }
+            return false;
+        }
+
+        function updateLaser() {
+            const L = boss.laser;
+            if (L.phase === 'charge' && L.t > BOSS.laserLockFrames) aimLaser(); // la mira sigue a Tomero
+            // sonido: arranca al primer cuadro de la carga (después del pensamiento de Tomero) y pita al fijar la mira
+            if (L.phase === 'charge' && L.t === BOSS.laserChargeFrames) Sound.laserCharge(BOSS.laserChargeFrames / 60);
+            if (L.phase === 'charge' && L.t === BOSS.laserLockFrames + 1) Sound.play('laserLock');
+            if (--L.t > 0) {
+                if (L.phase === 'fire' && laserHits(playerBox())) {
+                    hurtPlayer(boss.x + boss.w / 2, BOSS.laserDamage);
+                }
+                return;
+            }
+            if (L.phase === 'charge') {
+                L.phase = 'fire';
+                L.t = BOSS.laserFireFrames;
+                shake = 8;
+                Sound.stopLaser();
+                Sound.play('laserFire');
+            } else {
+                boss.laser = null;
+            }
+        }
+
+        function bossShoot(angry) {
+            Sound.play('bossSpit');
+            const ox = boss.x + boss.w / 2, oy = boss.y + 12;
+            const dir = Math.sign((player.x + player.w / 2) - ox) || -1;
+            // Con poca vida tira tres bolas en abanico
+            const spreads = angry ? [-0.5, 0, 0.6] : [0];
+            spreads.forEach(sp => enemyShots.push({
+                x: ox, y: oy,
+                vx: dir * (BOSS.shotSpeed + sp * 0.6),
+                vy: BOSS.shotLift + sp * 0.5,
+                dead: false
+            }));
+        }
+
+        function hurtPlayer(fromX, damage = 1) {
+            if (player.invuln > 0) return;
+            player.lives -= damage;
+            player.invuln = INVULN_FRAMES;
+            Sound.play('hurt');
+            // retroceso: lo empuja lejos de lo que lo golpeó y lo levanta un poco
+            player.x += (player.x + player.w / 2 < fromX) ? -12 : 12;
+            player.vy = -2;
+            player.onGround = false;
+            if (player.lives <= 0) {
+                player.lives = 0;
+                loseTry();
+            }
+        }
+
+        /** ¿Tomero está parado al lado de esta compuerta? */
+        function nearGate(gate) {
+            return Math.abs(player.x + player.w / 2 - gate.x) < GATE.reach;
+        }
+
+        /** ¿Está lleno este tramo de acequia? */
+        function gateFull(g) { return g.flow >= g.endX - g.x; }
+        /** ¿El agua llegó llena hasta la compuerta del Ente? (todas las acequias encadenadas) */
+        function chainFull() { return gates.every(gateFull); }
+
+        /** Compuerta del Ente: con la cadena llena, abrirla larga una ola que le baja más de media vida. */
+        function updateBossGate() {
+            const g = bossGate;
+            if (g.open || !nearGate(g)) return;
+            if (!g.seen) { g.seen = true; startDialog(chainFull() ? FLOOD_READY_THOUGHTS : FLOOD_DRY_THOUGHTS); return; }
+            if (!player.crouching) return;
+            if (!chainFull()) { if (gameFrame % 30 === 0) Sound.play('tink'); return; }  // seca: el volante no hace nada
+            g.progress = Math.min(1, g.progress + 1 / FLOOD.openFrames);
+            if (gameFrame % 6 === 0) Sound.play('gateTick');
+            if (g.progress >= 1) {
+                g.open = true;
+                player.score += FLOOD.points;
+                flood = { left: g.x, right: g.x, t: 0, hitBoss: false };
+                shake = 14;
+                Sound.play('flood');
+            }
+        }
+
+        /** La ola se abre para los dos lados, apaga las bolas verdes y revuelca al Ente una sola vez. */
+        function updateFlood() {
+            if (!flood) return;
+            flood.t++;
+            flood.left -= FLOOD.speed; flood.right += FLOOD.speed;
+            const top = GROUND_Y - floodHeight();
+            enemyShots.forEach(s => { if (s.x > flood.left && s.x < flood.right && s.y > top - 4) s.dead = true; });
+            if (boss.alive && !flood.hitBoss && boss.x + boss.w > flood.left && boss.x < flood.right) {
+                flood.hitBoss = true;
+                boss.stun = FLOOD.stun;
+                boss.laser = null; boss.charge = 0;
+                Sound.stopLaser();
+                const before = boss.hp;
+                damageBoss(FLOOD.damage);
+                shake = 16;
+                floodBanner = { t: FLOOD.bannerFrames, amount: before - boss.hp };
+            }
+            if (flood.t > FLOOD.frames) flood = null;
+        }
+        function floodHeight() {
+            if (!flood) return 0;
+            const k = flood.t / FLOOD.frames;
+            return Math.round(FLOOD.height * Math.sin(Math.min(1, k * 1.4) * Math.PI) * (k < 0.7 ? 1 : (1 - k) / 0.3 + 0.2));
+        }
+
+        /** Le saca vida al Ente; si llega a cero, se gana. */
+        function damageBoss(n) {
+            boss.hp = Math.max(0, boss.hp - n);
+            boss.hitFlash = n > 1 ? 30 : 6;
+            Sound.play(boss.hp > 0 ? 'bossHit' : 'bossDie');
+            if (boss.hp <= 0) {
+                boss.alive = false;
+                player.score += 1000;
+                if (gates.every(g => g.open)) player.score += GATE.allBonus;
+                boss.laser = null; enemyShots = [];
+                Sound.stopLaser();
+                bossDeath = { t: 0, cracks: [] };
+            }
+        }
+
+        /** Misión de las compuertas: agachado al lado de una cerrada, la va abriendo. */
+        function updateGates() {
+            updateBossGate();
+            for (const g of gates) {
+                if (g.open) continue;
+                if (!seenGate && nearGate(g) && gameFrame > 40) { seenGate = true; startDialog(GATE_THOUGHTS); return; }
+                if (player.crouching && nearGate(g)) {
+                    g.progress = Math.min(1, g.progress + 1 / GATE.openFrames);
+                    if (gameFrame % 6 === 0) Sound.play('gateTick');
+                    if (g.progress >= 1) { g.open = true; player.score += GATE.points; Sound.play('gateOpen'); }
+                }
+            }
+        }
+
+        /** Ataque con el arma que tiene en la mano: puños, o la escopeta si quedan cartuchos. */
+        function attack() {
+            if (player.shootCd > 0 || gameState !== 'playing' || dialog || bagOpen) return;
+            if (weapon === 'escopeta' && inv.balas <= 0) { // sin cartuchos: click, y vuelve a los puños
+                Sound.play('empty'); weapon = 'punos'; updateButtons(); player.shootCd = 20; return;
+            }
+            if (weapon === 'escopeta') fireShotgun(); else punch();
+        }
+
+        function punch() {
+            player.shootTimer = PUNCH.frames + 4;
+            player.punchT = PUNCH.frames + 4;
+            player.shootCd = PUNCH.cooldown;
+            Sound.play('punch');
+            if (room) return; // adentro de las casas golpea el aire
+            const y = player.y + (player.crouching ? 12 : 6);
+            const x = player.facing > 0 ? player.x + 14 : player.x + 2 - PUNCH.reach;
+            bullets.push({ punch: true, x, y, w: PUNCH.reach, h: 12, life: PUNCH.frames, dmg: PUNCH.damage, vx: 0, dir: player.facing, dead: false });
+        }
+
+        function fireShotgun() {
+            if (room) return; // no se tira adentro de casa
+            inv.balas--;
+            const y = player.y + (player.crouching ? 14 : 8);
+            const startX = player.facing > 0 ? player.x + 16 : player.x - 8;
+            for (let k = 0; k < SHOTGUN.pellets; k++) {
+                const vy = (k - (SHOTGUN.pellets - 1) / 2) * SHOTGUN.spread + (Math.random() - 0.5) * 0.1;
+                bullets.push({ x: startX, startX, y, vx: SHOTGUN.speed * player.facing, vy, range: SHOTGUN.range, dmg: SHOTGUN.damage, dir: player.facing, dead: false });
+            }
+            player.shootTimer = 14;
+            player.shootCd = SHOTGUN.cooldown;
+            player.muzzle = 5;
+            player.x -= player.facing * 2; // culatazo
+            shake = Math.max(shake, 3);
+            // el cartucho vacío salta para atrás y rebota en el piso
+            particles.push({ x: player.x + 8, y: y + 2, vx: -player.facing * (0.6 + Math.random() * 0.4), vy: -1.6, c: '#c8423c',
+                ember: null, delay: 0, life: 90, size: 1 });
+            sparks(startX + 4 * player.facing + 4, y + 4, 6, PAL.yellow, 1.2);
+            Sound.play('shotgun');
+            if (inv.balas === 0) setTimeout(() => { if (!dialog && gameState === 'playing') startDialog(['Último cartucho. Ahora, a las piñas.']); }, 600);
+        }
+
+        /** Choque de un golpe con una caja: el puño es un rectángulo, los perdigones un punto. */
+        function hits(b, box) {
+            if (b.punch) return overlaps(b, box);
+            return b.x + 4 > box.x && b.x + 4 < box.x + box.w && b.y + 4 > box.y && b.y + 4 < box.y + box.h;
+        }
+
+        function switchWeapon() {
+            if (!inv.escopeta || dialog || bagOpen) return;
+            weapon = weapon === 'punos' ? 'escopeta' : 'punos';
+            Sound.play('switchWeapon');
+            updateButtons();
+        }
+
+        function updateButtons() {
+            document.getElementById('weaponBtn').classList.toggle('hidden', !inv.escopeta);
+            document.getElementById('weaponBtn').textContent = weapon === 'escopeta' ? 'PUÑOS' : 'ARMA';
+            document.getElementById('bagBtn').classList.toggle('hidden', !inv.mochila);
+        }
+
+        // ---------------- Casas ----------------
+        const HOUSES = PROPS_FIRST_HALF.concat(PROPS_FIRST_HALF.map(p => ({ ...p, x: p.x + 1200 })))
+            .filter(p => p.type === 'prop_casa_adobe' && p.x < MAP_LENGTH - 20);
+        // Solo se entra a las dos primeras; las demás están cerradas con llave
+        const ROOMS = { 360: 'casaTomero', 930: 'casaVecino' };
+
+        function nearDoor() {
+            if (!player.onGround) return null;
+            return HOUSES.find(h => Math.abs(player.x + 8 - (h.x + HOUSE.doorOffset)) < HOUSE.doorReach) || null;
+        }
+
+        /** Píxeles visibles de un sprite del atlas ({x, y, c}), cacheados. Si el canvas no deja leer, devuelve []. */
+        const pixelCache = {};
+        function spritePixels(name) {
+            if (pixelCache[name]) return pixelCache[name];
+            const f = atlas[name], out = [];
+            try {
+                const c = document.createElement('canvas');
+                c.width = f.w; c.height = f.h;
+                const g = c.getContext('2d');
+                g.drawImage(spritesheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+                const d = g.getImageData(0, 0, f.w, f.h).data;
+                for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+                    const i = (y * f.w + x) * 4;
+                    if (d[i + 3] > 128) out.push({ x, y, c: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})` });
+                }
+            } catch (e) { /* sin acceso a los píxeles: quedan solo las chispas */ }
+            return (pixelCache[name] = out);
+        }
+
+        /** Deshace un sprite en partículas, de arriba abajo, empujadas desde (pushX). power multiplica la fuerza. */
+        function disintegrate(name, x, y, flip, pushX, power = 1, glow = PAL.green) {
+            const f = atlas[name];
+            if (!f) return;
+            const cx = x + f.w / 2, cy = y + f.h / 2;
+            for (const px of spritePixels(name)) {
+                if (particles.length > DUST.max) break;
+                const wx = x + (flip ? f.w - 1 - px.x : px.x), wy = y + px.y;
+                const dx = (wx - cx) / f.w, away = Math.sign(cx - pushX) || 1;
+                particles.push({
+                    x: wx, y: wy,
+                    vx: (dx * DUST.spread + away * 0.6 + (Math.random() - 0.5) * 0.8) * power,
+                    vy: (-Math.random() * DUST.lift - 0.3 + (wy - cy) / f.h) * power,
+                    c: px.c, ember: Math.random() < 0.25 ? glow : null,
+                    delay: Math.floor(px.y * DUST.crumble / power + Math.random() * 4),
+                    life: DUST.life + Math.random() * 40 * power, size: 1
+                });
+            }
+            sparks(cx, cy, DUST.sparks * power, glow, 2 * power);
+        }
+
+        /** Chispas sueltas que salen en todas direcciones. */
+        function sparks(x, y, n, color, speed) {
+            for (let i = 0; i < n && particles.length < DUST.max; i++) {
+                const a = Math.random() * Math.PI * 2, v = (0.4 + Math.random()) * speed;
+                particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.6, c: color, ember: PAL.yellow,
+                    delay: 0, life: 25 + Math.random() * 35, size: Math.random() < 0.3 ? 2 : 1 });
+            }
+        }
+
+        function updateParticles() {
+            for (const p of particles) {
+                if (p.delay > 0) { p.delay--; continue; }
+                p.vy += DUST.gravity; p.x += p.vx; p.y += p.vy;
+                if (p.y >= GROUND_Y - 1 && p.vy > 0) { // rebota en el pasto y se va frenando
+                    p.y = GROUND_Y - 1; p.vy *= -DUST.bounce; p.vx *= DUST.friction;
+                    if (Math.abs(p.vy) < 0.3) p.vy = 0;
+                }
+                p.life--;
+            }
+            particles = particles.filter(p => p.life > 0 && p.x > cameraX - 60 && p.x < cameraX + VIEW_W + 60);
+            for (const r of rings) { r.r += r.v; r.v *= 0.97; r.life--; }
+            rings = rings.filter(r => r.life > 0);
+            if (flash > 0) flash--;
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                const fading = p.delay <= 0 && p.life < 30;
+                if (fading && (p.life & 1)) continue; // titila al apagarse
+                // el polvo se va encendiendo del color del portal antes de desaparecer
+                ctx.fillStyle = p.ember && p.delay <= 0 && p.life < 45 ? p.ember : p.c;
+                ctx.fillRect(Math.round(p.x - cameraX), Math.round(p.y), p.size, p.size);
+            }
+            for (const r of rings) {
+                ctx.strokeStyle = r.life % 4 < 2 ? r.c : PAL.white;
+                ctx.globalAlpha = Math.min(1, r.life / 20);
+                ctx.lineWidth = r.w;
+                ctx.beginPath(); ctx.ellipse(r.x - cameraX, r.y, r.r, r.r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        /** Secuencia de muerte del Ente: tiembla y se agrieta, estalla, y recién después se gana. */
+        function updateBossDeath() {
+            const d = bossDeath;
+            if (!d) return;
+            d.t++;
+            player.invuln = Math.max(player.invuln, 10); // nadie se muere en el festejo
+            const C = BOSS_DEATH.crackFrames;
+            if (d.t < C) {
+                shake = Math.max(shake, 2 + Math.floor(d.t / 12));
+                if (d.t % Math.max(3, 14 - Math.floor(d.t / 7)) === 0) { // grietas de luz cada vez más seguidas
+                    const sx = boss.x + 4 + Math.random() * 24, sy = boss.y + 4 + Math.random() * 24;
+                    sparks(sx, sy, 8, Math.random() < 0.5 ? PAL.green : PAL.magenta, 1.6);
+                    const v = Math.random() < 0.5;
+                    d.cracks.push({ x: sx - boss.x, y: sy - boss.y, w: v ? 1 : 2 + Math.floor(Math.random() * 4), h: v ? 2 + Math.floor(Math.random() * 4) : 1 });
+                    explosions.push({ x: sx - 8, y: sy - 8, frame: 1, timer: 0 });
+                    Sound.play('bossCrack', d.t / C);
+                }
+            } else if (d.t === C) {
+                disintegrate('el_ente_1', boss.x, boss.y, false, boss.x + 16, 2.6, PAL.magenta);
+                sparks(boss.x + 16, boss.y + 16, BOSS_DEATH.boomSparks, PAL.green, 3.2);
+                sparks(boss.x + 16, boss.y + 16, 60, PAL.white, 4.5);
+                rings.push({ x: boss.x + 16, y: boss.y + 18, r: 4, v: BOSS_DEATH.ringSpeed, life: 45, w: 2, c: PAL.green });
+                rings.push({ x: boss.x + 16, y: boss.y + 18, r: 2, v: BOSS_DEATH.ringSpeed * 0.6, life: 55, w: 1, c: PAL.magenta });
+                for (let k = 0; k < 5; k++) explosions.push({ x: boss.x + Math.random() * 24 - 4, y: boss.y + Math.random() * 24 - 4, frame: 0, timer: -k * 3 });
+                flash = BOSS_DEATH.flash; shake = 24;
+                Sound.play('bossDie');
+            } else if (d.t >= BOSS_DEATH.winAt) {
+                bossDeath = null;
+                gameState = 'win';
+                Sound.play('win', gates.every(g => g.open));
+            }
+        }
+
+        function drawSprite(name, dx, dy, flip = false) {
+            const f = atlas[name];
+            if (!f) return;
+            ctx.save();
+            if (flip) {
+                ctx.translate(dx + f.w, dy);
+                ctx.scale(-1, 1);
+                ctx.drawImage(spritesheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+            } else {
+                ctx.drawImage(spritesheet, f.x, f.y, f.w, f.h, dx, dy, f.w, f.h);
+            }
+            ctx.restore();
+        }
+
+        /** Movimiento de Tomero (afuera y adentro de las casas). */
+        function movePlayer(maxX) {
+            // --- Agacharse (solo en el suelo; agachado no camina ni salta, pero puede girar y disparar) ---
+            player.crouching = (keys['ArrowDown'] || keys['KeyS']) && player.onGround;
+
+            // --- Movimiento horizontal ---
+            player.vx = 0;
+            if (keys['ArrowLeft']) { player.facing = -1; if (!player.crouching) player.vx = -player.speed; }
+            else if (keys['ArrowRight']) { player.facing = 1; if (!player.crouching) player.vx = player.speed; }
+
+            // --- Salto y gravedad ---
+            const jumpPressed = keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW'];
+            if (jumpPressed && player.onGround && !player.crouching) {
+                player.vy = JUMP_SPEED;
+                Sound.play('jump');
+                player.onGround = false;
+            }
+            player.vy += GRAVITY;
+            player.y += player.vy;
+            if (player.y >= GROUND_Y - player.h) {
+                player.y = GROUND_Y - player.h;
+                player.vy = 0;
+                player.onGround = true;
+            }
+
+            player.x += player.vx;
+            if (player.x < 0) player.x = 0;
+            if (player.x > maxX) player.x = maxX;
+
+            if (player.shootTimer > 0) player.shootTimer--;
+            if (player.shootCd > 0) player.shootCd--;
+            if (player.punchT > 0) player.punchT--;
+            if (player.muzzle > 0) player.muzzle--;
+            if (keys['Space'] && weapon === 'punos') attack();   // mantener apretado sigue pegando (la escopeta es de a un tiro)
+            if (player.invuln > 0) player.invuln--;
+
+            if (player.invuln > INVULN_FRAMES - 15) player.state = 'hit';
+            else if (player.shootTimer > 0) player.state = 'shoot';
+            else if (player.vx !== 0 || !player.onGround) player.state = 'walk';
+            else player.state = 'idle';
+        }
+
+        function update() {
+            if (gameState === 'respawn') { if (--respawnTimer <= 0) respawn(); return; }
+            if (gameState !== 'playing') return;
+            if (dialog) { tickDialog(); if (room) updateScene(); return; } // el mundo se congela mientras hablan
+            if (bagOpen || mapView) return; // con la mochila o el mapa abiertos, todo en pausa
+            gameFrame++;
+            if (shake > 0) shake--;
+
+            if (room) { updateScene(); return; } // adentro de una casa: primera persona
+            movePlayer(MAP_LENGTH - 16);
+
+            cameraX = player.x - 100;
+            if (cameraX < 0) cameraX = 0;
+            if (cameraX > MAP_LENGTH - VIEW_W) cameraX = MAP_LENGTH - VIEW_W;
+            cameraX = Math.round(cameraX); // la cámara se mueve de a píxeles enteros (pixel art nítido)
+
+            bullets.forEach(b => {
+                if (b.punch) { if (--b.life <= 0) b.dead = true; return; }
+                b.x += b.vx; b.y += b.vy || 0;
+                if (Math.abs(b.x - b.startX) > b.range || b.y > GROUND_Y) b.dead = true;
+            });
+
+            updateGates();
+
+            items.forEach(item => {
+                if (!item.collected && overlaps(playerBox(), { x: item.x + 2, y: item.y + 2, w: 12, h: 12 })) {
+                    item.collected = true;
+                    if (HEALING_ITEMS.includes(item.type) && player.lives < MAX_LIVES) { player.lives++; Sound.play('heal'); }
+                    else { player.score += 100; Sound.play('item'); }
+                }
+            });
+
+            // --- Enemigos: caminan, reciben disparos y lastiman al tocar ---
+            enemies.forEach(en => {
+                if (!en.alive) return;
+                if (!en.active && en.x < cameraX + VIEW_W + ACTIVATION_MARGIN) en.active = true;
+                // Primer viñatero poseído a la vista: Tomero se detiene a pensar
+                if (!seenPossessed && en.type === 'zombi' && en.x < cameraX + VIEW_W - 24) {
+                    seenPossessed = true;
+                    startDialog(POSSESSED_THOUGHTS);
+                }
+                if (en.hitFlash > 0) en.hitFlash--;
+                // el poseído fuerte se da vuelta y persigue a Tomero
+                if (en.active && en.strong) en.vx = Math.sign(player.x - en.x || -1) * STRONG.speed;
+                if (en.active) en.x += en.vx;
+                // si se van muy lejos por la izquierda, desaparecen (el fuerte no se rinde)
+                if (!en.strong && en.x < cameraX - 80) { en.alive = false; return; }
+
+                bullets.forEach(b => {
+                    if (b.dead || !en.alive) return;
+                    if (hits(b, en)) {
+                        b.dead = true;
+                        if (b.punch) { Sound.play('punchHit'); en.x += b.dir * PUNCH.knockback; }
+                        if ((en.hp -= b.dmg) > 0) { en.hitFlash = 8; player.score += 50; Sound.play('enemyHit'); return; }
+                        Sound.play('enemyDie');
+                        const frame = en.type === 'bicho' ? 'bicho_baboso_1' : 'zombi_vinatero_1';
+                        disintegrate(frame, en.x, en.y, en.type !== 'bicho' && en.vx < 0, b.x, en.strong ? 1.4 : 1,
+                            en.strong ? '#ff3b3b' : PAL.green);
+                        en.alive = false;
+                        player.score += en.strong ? 500 : 250;
+                    }
+                });
+
+                if (en.alive && overlaps(playerBox(), { x: en.x + 2, y: en.y + 2, w: en.w - 4, h: en.h - 2 })) {
+                    hurtPlayer(en.x + en.w / 2);
+                }
+            });
+
+            if (boss.alive) {
+                if (boss.hitFlash > 0) boss.hitFlash--;
+                updateBoss();
+                bullets.forEach(b => {
+                    if (b.dead || !boss.alive) return;
+                    if (hits(b, boss)) {
+                        b.dead = true;
+                        // de lejos la soda le salpica sin hacerle nada: hay que entrar a su zona
+                        if (player.x < BOSS.minX - BOSS.hitMargin) { explosions.push({ x: b.x - 4, y: b.y - 4, frame: 2, timer: 0 }); Sound.play('tink'); return; }
+                        explosions.push({ x: b.x - 4 + (b.punch ? (b.dir > 0 ? b.w : 0) : 0), y: b.y - 4, frame: 0, timer: 0 });
+                        if (b.punch) Sound.play('punchHit');
+                        damageBoss(b.dmg);
+                    }
+                });
+                if (boss.alive && overlaps(playerBox(), { x: boss.x + 4, y: boss.y + 4, w: boss.w - 8, h: boss.h - 4 })) {
+                    hurtPlayer(boss.x + boss.w / 2);
+                }
+            }
+
+            // --- Bolas verdes del Ente: caen en arco, lastiman y se pueden apagar a las piñas o a los tiros ---
+            enemyShots.forEach(s => {
+                s.x += s.vx; s.vy += BOSS.shotGravity; s.y += s.vy;
+                if (s.y + BOSS.shotRadius >= GROUND_Y) {
+                    s.dead = true;
+                    if (s.x > cameraX && s.x < cameraX + VIEW_W) Sound.play('splat');
+                    explosions.push({ x: s.x - 8, y: GROUND_Y - 14, frame: 0, timer: 0 });
+                }
+                bullets.forEach(b => {
+                    if (b.dead || s.dead) return;
+                    if (b.punch ? overlaps(b, { x: s.x - 4, y: s.y - 4, w: 8, h: 8 }) : Math.abs(b.x + 4 - s.x) < 6 && Math.abs(b.y + 4 - s.y) < 6) {
+                        b.dead = true; s.dead = true; player.score += 50;
+                        Sound.play('ballCancel');
+                        explosions.push({ x: s.x - 8, y: s.y - 8, frame: 0, timer: 0 });
+                    }
+                });
+                const r = BOSS.shotRadius;
+                if (!s.dead && overlaps(playerBox(), { x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 })) {
+                    s.dead = true;
+                    hurtPlayer(s.x);
+                }
+            });
+            enemyShots = enemyShots.filter(s => !s.dead && s.x > cameraX - 20 && s.x < cameraX + VIEW_W + 20);
+
+            bullets = bullets.filter(b => !b.dead && b.x < cameraX + VIEW_W && b.x > cameraX - 8);
+            updateFlood();
+            if (floodBanner && --floodBanner.t <= 0) floodBanner = null;
+            gates.forEach((g, k) => {
+                const fed = k === 0 || gateFull(gates[k - 1]);   // cada acequia alimenta a la siguiente
+                if (g.open && fed && !gateFull(g)) {
+                    g.flow += GATE.flowSpeed;
+                    // burbujas mientras el agua avanza (si se ve en pantalla)
+                    const front = g.x + g.flow;
+                    if (gameFrame % 7 === 0 && front > cameraX && front < cameraX + VIEW_W) Sound.play('gurgle');
+                }
+            });
+
+            updateBossDeath();
+            updateParticles();
+            explosions.forEach(ex => {
+                ex.timer++;
+                if (ex.timer > 4) { ex.frame++; ex.timer = 0; }
+            });
+            explosions = explosions.filter(ex => ex.frame < 4);
+        }
+
+        /** Tomero, con el puño o la escopeta encima del sprite. sx = posición en pantalla. */
+        function drawPlayer(sx) {
+            let pFrameName = 'player_idle';
+            if (player.crouching && player.state !== 'hit') {
+                pFrameName = player.shootTimer > 0 ? 'player_crouch_shoot' : 'player_crouch';
+            } else if (player.state === 'walk') {
+                pFrameName = Math.floor(gameFrame / 8) % 2 === 0 ? 'player_walk_1' : 'player_walk_2';
+            } else if (player.state === 'shoot') {
+                pFrameName = 'player_shoot';
+            } else if (player.state === 'hit') {
+                pFrameName = 'player_hit';
+            }
+            // parpadea mientras es invulnerable
+            const blink = player.invuln > 0 && Math.floor(gameFrame / 4) % 2 === 0;
+            if (blink) return;
+            drawSprite(pFrameName, sx, player.y, player.facing < 0);
+            const dy = player.crouching ? 6 : 0, f = player.facing, px = Math.round(sx), py = Math.round(player.y) + dy;
+            // dibuja de izquierda a derecha según para dónde mira (dx = 0 es la espalda)
+            const at = (dx, y, w, h) => ctx.fillRect(f > 0 ? px + dx : px + 16 - dx - w, py + y, w, h);
+            if (player.punchT > 0 && player.state !== 'hit') { // puño que sale
+                const ext = player.punchT > PUNCH.frames ? 4 : 2;
+                ctx.fillStyle = '#e0a070'; at(15 + ext - 2, 11, 3, 3);
+                ctx.fillStyle = '#b8744a'; at(15 + ext - 2, 13, 3, 1);
+            } else if (weapon === 'escopeta' && player.state !== 'hit') { // escopeta en la mano
+                ctx.fillStyle = '#7a4a2a'; at(5, 12, 6, 2);      // culata de madera
+                ctx.fillStyle = '#3a3646'; at(10, 12, 10, 1);    // caño
+                ctx.fillStyle = '#5a5666'; at(11, 13, 4, 1);     // corredera
+                if (player.muzzle > 0) { // fogonazo
+                    ctx.fillStyle = PAL.white; at(20, 11, 3, 3);
+                    ctx.fillStyle = PAL.yellow; at(22, 10, 3, 5);
+                    if (player.muzzle > 2) { ctx.fillStyle = '#ffb03b'; at(25, 11, 3, 3); }
+                }
+            }
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (room) drawScene(); else {
+            // El cielo no se repite: si la vista es más ancha, se agranda parejo y se recorta abajo
+            const skyScale = Math.max(1, VIEW_W / BG_W);
+            ctx.drawImage(bgSky, 0, 0, BG_W, VIEW_H / skyScale, 0, 0, VIEW_W, VIEW_H);
+            const time = performance.now() / 1000;
+            ctx.save();
+            if (shake > 0) ctx.translate(0, (shake % 2 ? 1 : -1) * Math.ceil(shake / 4));
+            drawSkyFx(time, skyScale);
+            drawLayer(bgAndes, cameraX * 0.2);
+            drawClouds();
+            drawLayer(bgHills, cameraX * 0.5);
+            drawLayer(bgVine, cameraX);
+            drawFireflies(time);
+            drawProps();
+            const door = !dialog && nearDoor();
+            if (door) {
+                ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                ctx.fillStyle = ROOMS[door.x] ? (Math.floor(gameFrame / 15) % 2 ? PAL.yellow : PAL.white) : PAL.grey;
+                ft(ROOMS[door.x] ? '▲ ENTRAR' : 'CERRADA', door.x + HOUSE.doorOffset - cameraX, GROUND_Y - 44);
+                ctx.textAlign = 'left';
+            }
+
+            const acequiaFrame = `tile_acequia_${Math.floor(time * 4) % 4 + 1}`;
+            let startTile = Math.floor(cameraX / 16) * 16;
+            let endTile = startTile + VIEW_W + 20;
+            for (let tx = startTile; tx < endTile; tx += 16) {
+                let screenX = tx - cameraX;
+                drawSprite('tile_suelo_pasto', screenX, 144);
+                const gate = gateForTile(tx / 16);
+                if (!gate) { drawSprite('tile_tierra', screenX, 160); continue; }
+                // el agua avanza desde la compuerta: seco adelante, mojado atrás
+                const wet = gate.flow - (tx - gate.x);
+                if (wet < 16) ctx.drawImage(getDryAcequia(), screenX, 160);
+                if (wet > 0) {
+                    const f = atlas[acequiaFrame], w = Math.min(16, Math.floor(wet));
+                    ctx.drawImage(spritesheet, f.x, f.y, w, f.h, screenX, 160, w, f.h);
+                    if (wet < 16) { // espuma en la punta del agua
+                        ctx.fillStyle = PAL.white;
+                        ctx.fillRect(screenX + w - 1, 163 + (gameFrame >> 3) % 3, 1, 2);
+                        ctx.fillRect(screenX + w - 2, 166, 1, 1);
+                    }
+                }
+            }
+            // Compuertas donde la acequia corta: la de la izquierda de cada tramo se abre
+            for (let tx = startTile - 16; tx < endTile + 16; tx += 16) {
+                const i = tx / 16;
+                if (isAcequia(i) !== isAcequia(i - 1)) {
+                    const gate = gates.find(g => g.x === tx);
+                    const isBossGate = tx === bossGate.x;
+                    const lift = gate ? Math.round(GATE.lift * gate.progress) : isBossGate ? Math.round(GATE.lift * bossGate.progress) : 0;
+                    ctx.drawImage(getCompuerta(lift), tx - cameraX - 7, VIEW_H - COMPUERTA_ART.length);
+                    if (isBossGate && !bossGate.open && nearGate(bossGate) && Math.floor(gameFrame / 20) % 2) {
+                        const ready = chainFull();
+                        ctx.fillStyle = ready ? PAL.yellow : PAL.grey; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                        ft(ready ? '▼ ¡LARGAR EL AGUA!' : 'SECA', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
+                        ctx.textAlign = 'left';
+                    }
+                    if (gate && !gate.open && nearGate(gate) && Math.floor(gameFrame / 20) % 2) {
+                        ctx.fillStyle = PAL.yellow; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                        ft('▼ ABRIR', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
+                        ctx.textAlign = 'left';
+                    }
+                }
+            }
+
+            drawFlood();
+
+            items.forEach(item => {
+                if (!item.collected && item.x > cameraX - 20 && item.x < cameraX + VIEW_W + 20) {
+                    drawSprite(item.type, item.x - cameraX, item.y);
+                }
+            });
+
+            drawPlayer(player.x - cameraX);
+
+            // perdigones: punto amarillo con estela
+            bullets.forEach(b => {
+                if (b.punch) return;
+                const bx = Math.round(b.x + 4 - cameraX), by = Math.round(b.y + 4);
+                ctx.fillStyle = PAL.grey; ctx.fillRect(bx - 3 * b.dir, by, 3, 1);
+                ctx.fillStyle = PAL.yellow; ctx.fillRect(bx, by, 2, 1);
+            });
+
+            enemies.forEach(en => {
+                if (!en.alive) return;
+                let screenX = en.x - cameraX;
+                if (screenX > -30 && screenX < VIEW_W + 30) {
+                    let eFrame = Math.floor(gameFrame / 10) % 2 === 0 ? 1 : 2;
+                    if (en.type === 'bicho') {
+                        drawSprite(`bicho_baboso_${eFrame}`, screenX, en.y);
+                    } else {
+                        let zFrame = (Math.floor(gameFrame / 8) % 3) + 1;
+                        drawSprite(en.hitFlash > 0 ? 'zombi_vinatero_hit' : `zombi_vinatero_${zFrame}`, screenX, en.y, en.vx < 0);
+                        if (en.strong) { // ojos rojos: este aguanta más
+                            ctx.fillStyle = Math.floor(gameFrame / 10) % 2 ? '#ff3b3b' : '#ffb03b';
+                            ctx.fillRect(Math.round(screenX) + (en.vx < 0 ? 5 : 9), Math.round(en.y) + 7, 2, 1);
+                        }
+                    }
+                }
+            });
+
+            if (boss.alive) {
+                let bossScreenX = boss.x - cameraX;
+                if (bossScreenX > -40 && bossScreenX < VIEW_W + 30) {
+                    let bFrame = boss.hitFlash > 0 ? 'el_ente_hit'
+                        : (Math.floor(gameFrame / 15) % 2 === 0 ? 'el_ente_1' : 'el_ente_2');
+                    drawSprite(bFrame, bossScreenX, boss.y);
+                    if (boss.laser) drawLaser(bossScreenX);
+                    // Aviso de disparo: el ojo se carga de verde
+                    if (boss.charge > 0 && Math.floor(boss.charge / 3) % 2 === 0) {
+                        ctx.fillStyle = PAL.green;
+                        ctx.fillRect(Math.round(bossScreenX) + 13, Math.round(boss.y) + 6, 6, 6);
+                        ctx.fillStyle = PAL.yellow;
+                        ctx.fillRect(Math.round(bossScreenX) + 15, Math.round(boss.y) + 8, 2, 2);
+                    }
+
+                }
+            }
+
+            if (bossDeath && bossDeath.t < BOSS_DEATH.crackFrames) {
+                const j = Math.ceil(bossDeath.t / 20);
+                const bx = boss.x - cameraX + (Math.random() - 0.5) * j * 2, by = boss.y + (Math.random() - 0.5) * j;
+                drawSprite(bossDeath.t % Math.max(6, 24 - j * 4) < 2 ? 'el_ente_hit' : (Math.floor(gameFrame / 15) % 2 ? 'el_ente_1' : 'el_ente_2'), bx, by);
+                // grietas de luz verde que se le abren en el cuerpo
+                ctx.fillStyle = Math.floor(gameFrame / 3) % 2 ? PAL.green : PAL.yellow;
+                for (const c of bossDeath.cracks) ctx.fillRect(Math.round(bx + c.x), Math.round(by + c.y), c.w, c.h);
+            }
+            drawParticles();
+
+            // Bolas verdes del Ente
+            enemyShots.forEach(s => {
+                const sx = Math.round(s.x - cameraX), sy = Math.round(s.y);
+                ctx.fillStyle = PAL.green2; ctx.fillRect(sx - 2, sy - 3, 5, 7); ctx.fillRect(sx - 3, sy - 2, 7, 5);
+                ctx.fillStyle = PAL.green; ctx.fillRect(sx - 2, sy - 2, 4, 4);
+                ctx.fillStyle = PAL.white; ctx.fillRect(sx - 1, sy - 2, 1, 1);
+            });
+
+            explosions.forEach(ex => {
+                let screenX = ex.x - cameraX;
+                drawSprite(`fx_explosion_${ex.frame + 1}`, screenX, ex.y);
+            });
+
+            ctx.restore(); // el HUD no tiembla
+            }
+            if (flash > 0) { // fogonazo blanco del estallido
+                ctx.fillStyle = `rgba(244, 241, 234, ${flash / BOSS_DEATH.flash * 0.8})`;
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            }
+            for (let i = 0; i < MAX_LIVES; i++) {
+                drawSprite(i < player.lives ? 'ui_corazon' : 'ui_corazon_vacio', 8 + (i * 10), 8);
+            }
+            ctx.fillStyle = '#f4f1ea';
+            ctx.font = '8px "Courier New"';
+            ctx.textAlign = 'left';
+            ft(`TOMERO x${tries}`, 40, 14);
+            const opened = gates.filter(g => g.open).length;
+            ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
+            ft(`COMPUERTAS ${opened}/${gates.length}`, 8, 27);
+
+            // energía del Ente arriba a la derecha, debajo de los puntos (aparece cuando entra en escena)
+            if (boss.active && boss.alive) {
+                const bw = 70, bx = VIEW_W - 8 - bw, by = 22;
+                ctx.textAlign = 'right'; ctx.fillStyle = PAL.white;
+                ft('ENTE', bx - 4, by + 5);
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#1a1423'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7);
+                ctx.fillStyle = '#8a2a2e'; ctx.fillRect(bx, by, bw, 5);
+                ctx.fillStyle = boss.hitFlash > 0 && Math.floor(gameFrame / 3) % 2 ? PAL.white : PAL.green;
+                ctx.fillRect(bx, by, Math.round(bw * boss.hp / boss.maxHp), 5);
+            }
+
+            // arma en la mano
+            ctx.font = '8px "Courier New"'; ctx.textAlign = 'left';
+            if (weapon === 'escopeta') {
+                ctx.fillStyle = '#7a4a2a'; ctx.fillRect(8, 36, 4, 2);
+                ctx.fillStyle = '#5a5666'; ctx.fillRect(12, 36, 9, 1);
+                ctx.fillStyle = inv.balas <= 3 ? '#ff6b5b' : PAL.white;
+                ft(`ESCOPETA ${inv.balas}`, 24, 40);
+            } else {
+                ctx.fillStyle = '#e0a070'; ctx.fillRect(10, 34, 4, 4);
+                ctx.fillStyle = PAL.white;
+                ft(inv.escopeta ? `PUÑOS (${inv.balas} balas)` : 'PUÑOS', 24, 40);
+            }
+            if (bagOpen) drawBag();
+            if (mapView) drawMapView();
+            if (dialog) drawDialog();
+            if (floodBanner) {
+                const k = floodBanner.t;
+                ctx.textAlign = 'center';
+                ctx.font = '12px "Courier New"';
+                ctx.fillStyle = '#1a1423'; ft(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2 + 1, 61);
+                ctx.fillStyle = Math.floor(k / 6) % 2 ? PAL.cyan : PAL.white;
+                ft(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2, 60);
+                ctx.font = '8px "Courier New"'; ctx.fillStyle = PAL.white;
+                ft('Las acequias le sacaron más de la mitad', VIEW_W / 2, 72);
+                ctx.textAlign = 'left';
+            }
+
+            ctx.fillStyle = '#f4f1ea';
+            ctx.font = '8px "Courier New"';
+            ctx.textAlign = 'right';
+            ft(`PUNTOS: ${player.score}`, VIEW_W - 8, 14);
+            ctx.textAlign = 'center';
+            const cx = VIEW_W / 2;
+
+            if (gameState === 'win') {
+                ctx.fillStyle = 'rgba(26, 20, 35, 0.85)';
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                ctx.fillStyle = '#8cf07a';
+                ctx.font = '12px "Courier New"';
+                ft("¡MENDOZA ESTÁ SALVADA!", cx, 80);
+                ctx.fillStyle = '#f4f1ea';
+                ctx.font = '8px "Courier New"';
+                ft(`Puntaje Final: ${player.score}`, cx, 100);
+                const opened = gates.filter(g => g.open).length;
+                ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
+                ft(opened === gates.length ? `¡RIEGO COMPLETO! ${opened}/${gates.length} compuertas (+${GATE.allBonus})`
+                    : `Compuertas abiertas: ${opened}/${gates.length}`, cx, 112);
+                ctx.fillStyle = '#f4f1ea';
+                if (bossGate.open) { ctx.fillStyle = PAL.cyan; ft('¡Lo revolcaste con el agua de las acequias!', cx, 124); }
+                ctx.fillStyle = '#f4f1ea';
+                ft(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 140);
+            }
+
+            if (gameState === 'respawn') {
+                ctx.fillStyle = 'rgba(26, 20, 35, 0.75)';
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                ctx.fillStyle = '#c8423c';
+                ctx.font = '12px "Courier New"';
+                ft(tries === 1 ? '¡TE QUEDA 1 VIDA!' : `¡TE QUEDAN ${tries} VIDAS!`, cx, 80);
+                ctx.fillStyle = '#f4f1ea';
+                ctx.font = '8px "Courier New"';
+                ft(reachedBoss ? 'Volvés frente al Ente' : 'Volvés al principio del camino', cx, 98);
+            }
+
+            if (gameState === 'lose') {
+                ctx.fillStyle = 'rgba(26, 20, 35, 0.85)';
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                ctx.fillStyle = '#c8423c';
+                ctx.font = '12px "Courier New"';
+                ft("LA INVASIÓN AVANZA...", cx, 80);
+                ctx.fillStyle = '#f4f1ea';
+                ctx.font = '8px "Courier New"';
+                ft(`Puntaje: ${player.score}`, cx, 100);
+                ft('Perdiste las 3 vidas: el nivel empieza de cero', cx, 112);
+                ft(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 126);
+            }
+            ctx.textAlign = 'left';
+        }
+
+        /** La ola de la compuerta del Ente: agua que corre por el suelo, con espuma arriba. */
+        function drawFlood() {
+            if (!flood) return;
+            const h = floodHeight();
+            if (h <= 0) return;
+            const x0 = Math.round(flood.left - cameraX), x1 = Math.round(flood.right - cameraX);
+            for (let x = Math.max(0, x0); x < Math.min(VIEW_W, x1); x++) {
+                const edge = Math.min(x - x0, x1 - x);                       // más baja en las puntas
+                const hh = Math.round(h * Math.min(1, edge / 18) + Math.sin((x + cameraX) / 6 + gameFrame / 4) * 1.5);
+                if (hh <= 0) continue;
+                ctx.fillStyle = 'rgba(63, 120, 200, 0.85)'; ctx.fillRect(x, GROUND_Y - hh, 1, hh + 16);
+                ctx.fillStyle = (x + gameFrame) % 5 === 0 ? PAL.white : PAL.cyan; ctx.fillRect(x, GROUND_Y - hh, 1, 2);
+            }
+            // gotas que saltan en los frentes de la ola
+            ctx.fillStyle = PAL.white;
+            for (let k = 0; k < 6; k++) {
+                const dx = (k * 7 + gameFrame * 2) % 14;
+                ctx.fillRect(x0 + dx - 4, GROUND_Y - h - 3 - (k % 3) * 3, 1, 1);
+                ctx.fillRect(x1 - dx + 4, GROUND_Y - h - 3 - (k % 3) * 3, 1, 1);
+            }
+        }
+
+        /** Rayo del Ente. Carga: la energía se junta en el ojo y una mira punteada marca la diagonal.
+         *  Disparo: un haz que baja en diagonal hasta el suelo y salpica chispas donde pega. */
+        function drawLaser(bossScreenX) {
+            const L = boss.laser, eye = laserEye();
+            const eyeX = Math.round(eye.x - cameraX), eyeY = Math.round(eye.y);
+            const leftX = Math.max(cameraX, L.dir < 0 ? -Infinity : eye.x);
+            const rightX = Math.min(cameraX + VIEW_W, L.dir < 0 ? eye.x : Infinity);
+
+            if (L.phase === 'charge') {
+                const progress = 1 - L.t / BOSS.laserChargeFrames;
+                const locked = L.t <= BOSS.laserLockFrames;
+                const now = performance.now() / 1000;
+
+                // Energía que se junta: chispas que vienen de un círculo hacia el ojo, cada vez más
+                const sparks = 6 + Math.floor(progress * 14);
+                for (let i = 0; i < sparks; i++) {
+                    const a = i * 2.39996 + now * 2;                      // ángulo áureo: bien repartidas
+                    const k = (now * 1.6 + i * 0.137) % 1;                // 0 = lejos, 1 = llegó al ojo
+                    const rr = (1 - k) * (26 - progress * 8);
+                    ctx.fillStyle = i % 3 === 0 ? PAL.yellow : (i % 3 === 1 ? '#c8423c' : '#e05cc8');
+                    ctx.fillRect(Math.round(eyeX + Math.cos(a) * rr), Math.round(eyeY + Math.sin(a) * rr), k > 0.7 ? 2 : 1, k > 0.7 ? 2 : 1);
+                }
+                // Anillo que se cierra sobre el ojo
+                const ring = Math.round(18 * (1 - ((now * 2) % 1)));
+                for (let i = 0; i < 16; i++) {
+                    const a = (i / 16) * 6.283;
+                    ctx.fillStyle = '#c8423c';
+                    ctx.fillRect(Math.round(eyeX + Math.cos(a) * ring), Math.round(eyeY + Math.sin(a) * ring), 1, 1);
+                }
+                // Ojo que se llena de rojo y crece con la carga
+                const glow = 2 + Math.round(progress * 5);
+                ctx.fillStyle = '#8a2a2e';
+                ctx.fillRect(eyeX - glow - 1, eyeY - glow - 1, glow * 2 + 2, glow * 2 + 2);
+                ctx.fillStyle = '#c8423c';
+                ctx.fillRect(eyeX - glow, eyeY - glow, glow * 2, glow * 2);
+                if (Math.floor(L.t / (locked ? 2 : 5)) % 2 === 0) {
+                    ctx.fillStyle = PAL.yellow;
+                    ctx.fillRect(eyeX - 1, eyeY - 1, 2, 2);
+                }
+                // Barra de carga sobre la vida del Ente
+                ctx.fillStyle = PAL.dark;
+                ctx.fillRect(Math.round(bossScreenX), Math.round(boss.y) - 13, boss.w, 3);
+                ctx.fillStyle = locked ? PAL.yellow : '#c8423c';
+                ctx.fillRect(Math.round(bossScreenX), Math.round(boss.y) - 13, Math.round(boss.w * progress), 3);
+
+                // Mira punteada por la diagonal; en el tramo final queda fija y titila en amarillo
+                const step = locked ? 4 : 7;
+                const shift = Math.floor(L.t / 3) % step;
+                for (let x = Math.ceil(leftX); x < rightX; x++) {
+                    const d = Math.round((x - eye.x) * L.dir);
+                    if ((d + shift) % step) continue;
+                    const y = laserYAt(x);
+                    if (y === null) continue;
+                    ctx.fillStyle = PAL.dark;
+                    ctx.fillRect(x - cameraX - 1, Math.round(y) - 1, 3, 3);
+                    ctx.fillStyle = locked ? PAL.yellow : '#e05cc8';
+                    ctx.fillRect(x - cameraX, Math.round(y), 1, 1);
+                }
+            } else {
+                const jitter = L.t % 2;
+                const th = BOSS.laserThickness;
+                let hitX = null;
+                for (let x = Math.ceil(leftX); x < rightX; x++) {
+                    const y = laserYAt(x);
+                    if (y === null) continue;
+                    hitX = x;
+                    const sx = x - cameraX, sy = Math.round(y - th / 2);
+                    ctx.fillStyle = '#8a2a2e'; ctx.fillRect(sx, sy - 1 - jitter, 1, th + 2 + jitter * 2);
+                    ctx.fillStyle = '#c8423c'; ctx.fillRect(sx, sy, 1, th);
+                    ctx.fillStyle = PAL.white; ctx.fillRect(sx, sy + 1, 1, 1);
+                }
+                // chispas donde el rayo pega en el suelo
+                if (hitX !== null && laserYAt(hitX) > GROUND_Y - 4) {
+                    for (let i = 0; i < 6; i++) {
+                        ctx.fillStyle = i % 2 ? PAL.yellow : '#c8423c';
+                        ctx.fillRect(hitX - cameraX + Math.round((Math.random() - 0.5) * 10), GROUND_Y - 1 - Math.round(Math.random() * 6), 1, 1);
+                    }
+                }
+                // destello en el ojo
+                ctx.fillStyle = PAL.yellow;
+                ctx.fillRect(eyeX - 3, eyeY - 3, 6, 6);
+                ctx.fillStyle = PAL.white;
+                ctx.fillRect(eyeX - 1, eyeY - 1, 2, 2);
+            }
+        }
+
+        // =====================================================================
+        // Interfaz estilo RPG: letra de píxeles, ventanas con borde, cuadro de diálogo con retrato,
+        // menús con manito, mochila con casilleros y casas en primera persona.
+        // La letra, el borde de las ventanas y la manito siguen el estilo "16-bit Pixel RPG"
+        // de lemo-opuscar (código MIT, Lemomo / LemoLab 2026); se sumaron los acentos, la ñ, ¡ y ¿.
+        // =====================================================================
+        const FONT = {};
+        (() => {
+            const def = (ch, ...rows) => { FONT[ch] = { rows, dy: 0 }; };
+            const defUp = (ch, ...rows) => { FONT[ch] = { rows, dy: -2 }; }; // mayúscula con acento: sube 2 filas
+            def('A', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('B', '####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.');
+            def('C', '.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.');
+            def('D', '####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.');
+            def('E', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            def('F', '#####', '#....', '#....', '####.', '#....', '#....', '#....');
+            def('G', '.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####');
+            def('H', '#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('I', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('J', '..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..');
+            def('K', '#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#');
+            def('L', '#....', '#....', '#....', '#....', '#....', '#....', '#####');
+            def('M', '#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#');
+            def('N', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('O', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('P', '####.', '#...#', '#...#', '####.', '#....', '#....', '#....');
+            def('Q', '.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#');
+            def('R', '####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#');
+            def('S', '.####', '#....', '#....', '.###.', '....#', '....#', '####.');
+            def('T', '#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..');
+            def('U', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('V', '#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('W', '#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#');
+            def('X', '#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#');
+            def('Y', '#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..');
+            def('Z', '#####', '....#', '...#.', '..#..', '.#...', '#....', '#####');
+            def('a', '....', '....', '.##.', '...#', '.###', '#..#', '.###');
+            def('b', '#...', '#...', '###.', '#..#', '#..#', '#..#', '###.');
+            def('c', '...', '...', '.##', '#..', '#..', '#..', '.##');
+            def('d', '...#', '...#', '.###', '#..#', '#..#', '#..#', '.###');
+            def('e', '....', '....', '.##.', '#..#', '####', '#...', '.###');
+            def('f', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.');
+            def('g', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('h', '#...', '#...', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('i', '#', '.', '#', '#', '#', '#', '#');
+            def('j', '..#', '...', '..#', '..#', '..#', '..#', '..#', '#.#', '.#.');
+            def('k', '#...', '#...', '#..#', '#.#.', '##..', '#.#.', '#..#');
+            def('l', '#.', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('m', '.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#');
+            def('n', '....', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('o', '....', '....', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('p', '....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...');
+            def('q', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '...#');
+            def('r', '...', '...', '#.#', '##.', '#..', '#..', '#..');
+            def('s', '...', '...', '.##', '#..', '.#.', '..#', '##.');
+            def('t', '.#.', '.#.', '###', '.#.', '.#.', '.#.', '..#');
+            def('u', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('v', '.....', '.....', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('w', '.....', '.....', '#...#', '#...#', '#.#.#', '#.#.#', '.#.#.');
+            def('x', '....', '....', '#..#', '#..#', '.##.', '#..#', '#..#');
+            def('y', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('z', '....', '....', '####', '...#', '.##.', '#...', '####');
+            // castellano: acentos, ñ, ü, ¡ y ¿
+            def('á', '..#.', '.#..', '.##.', '...#', '.###', '#..#', '.###');
+            def('é', '..#.', '.#..', '.##.', '#..#', '####', '#...', '.###');
+            def('í', '.#', '#.', '.#', '.#', '.#', '.#', '.#');
+            def('ó', '..#.', '.#..', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('ú', '..#.', '.#..', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('ñ', '.##.', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('ü', '#..#', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            defUp('Á', '...#.', '..#..', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            defUp('É', '...#.', '..#..', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            defUp('Í', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            defUp('Ó', '...#.', '..#..', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ú', '...#.', '..#..', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ñ', '.##.#', '#..#.', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('¡', '#', '.', '#', '#', '#', '#', '#');
+            def('¿', '..#..', '.....', '..#..', '.##..', '#....', '#...#', '.###.');
+            def('0', '.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.');
+            def('1', '.#.', '##.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('2', '.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####');
+            def('3', '####.', '....#', '....#', '.###.', '....#', '....#', '####.');
+            def('4', '...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.');
+            def('5', '#####', '#....', '####.', '....#', '....#', '#...#', '.###.');
+            def('6', '.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.');
+            def('7', '#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...');
+            def('8', '.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.');
+            def('9', '.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.');
+            def('.', '.', '.', '.', '.', '.', '.', '#');
+            def(',', '..', '..', '..', '..', '..', '.#', '.#', '#.');
+            def('!', '#', '#', '#', '#', '#', '.', '#');
+            def('?', '.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..');
+            def("'", '#', '#', '.', '.', '.', '.', '.');
+            def('"', '#.#', '#.#', '...', '...', '...', '...', '...');
+            def('-', '...', '...', '...', '###', '...', '...', '...');
+            def(':', '.', '.', '#', '.', '.', '.', '#');
+            def(';', '..', '..', '.#', '..', '..', '.#', '#.');
+            def('/', '....#', '...#.', '...#.', '..#..', '.#...', '.#...', '#....');
+            def('×', '.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#');
+            def('·', '.', '.', '.', '#', '.', '.', '.');
+            def('(', '.#', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('[', '##', '#.', '#.', '#.', '#.', '#.', '##');
+            def(']', '##', '.#', '.#', '.#', '.#', '.#', '##');
+            def('<', '...#', '..#.', '.#..', '#...', '.#..', '..#.', '...#');
+            def('>', '#...', '.#..', '..#.', '...#', '..#.', '.#..', '#...');
+            def(')', '#.', '.#', '.#', '.#', '.#', '.#', '#.');
+            def('+', '...', '...', '.#.', '###', '.#.', '...', '...');
+            def('%', '##..#', '##.#.', '...#.', '..#..', '.#...', '.#.##', '#..##');
+            def('♥', '.....', '##.##', '#####', '#####', '.###.', '..#..', '.....');
+            def('▶', '#...', '##..', '###.', '####', '###.', '##..', '#...');
+            def('◀', '...#', '..##', '.###', '####', '.###', '..##', '...#');
+            def('▼', '.....', '.....', '#####', '.###.', '..#..', '.....', '.....');
+            def('▲', '.....', '.....', '..#..', '.###.', '#####', '.....', '.....');
+            def('■', '.....', '#####', '#####', '#####', '#####', '#####', '.....');
+            def('□', '.....', '#####', '#...#', '#...#', '#...#', '#####', '.....');
+            def('♪', '..##', '..#.', '..#.', '..#.', '.##.', '###.', '.#..');
+            def(' ', '..', '..', '..', '..', '..', '..', '..');
+            // las que faltan se dibujan sin acento (mejor que un signo de pregunta)
+            const plain = { 'à': 'a', 'è': 'e', 'ì': 'i', 'ò': 'o', 'ù': 'u', 'Ü': 'U', '…': '.' };
+            for (const [k, v] of Object.entries(plain)) FONT[k] = FONT[v];
+        })();
+        const glyph = ch => FONT[ch] || FONT['?'];
+        function textW(s, sc = 1) { let w = 0; for (const ch of s) w += (glyph(ch).rows[0].length + 1) * sc; return Math.max(0, w - sc); }
+
+        /** Escribe con la letra de píxeles. (x, y) = arriba a la izquierda; sombra de 1 px abajo a la derecha. */
+        function pxText(s, x, y, col, shadow = UI.shadow, sc = 1) {
+            x = Math.round(x); y = Math.round(y);
+            for (const pass of shadow ? [shadow, col] : [col]) {
+                const off = pass === shadow && shadow ? sc : 0;
+                ctx.fillStyle = pass;
+                let cx = x;
+                for (const ch of s) {
+                    const g = glyph(ch);
+                    for (let r = 0; r < g.rows.length; r++) {
+                        const row = g.rows[r];
+                        for (let b = 0; b < row.length; b++) if (row[b] === '#') ctx.fillRect(cx + b * sc + off, y + (r + g.dy) * sc + off, sc, sc);
+                    }
+                    cx += (g.rows[0].length + 1) * sc;
+                }
+            }
+        }
+        /** Reemplazo de ctx.fillText: usa el color y la alineación del contexto; "12px" = letra doble. */
+        function ft(s, x, y) {
+            s = String(s);
+            const sc = /12px/.test(ctx.font) ? 2 : 1;
+            const w = textW(s, sc), al = ctx.textAlign;
+            const left = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+            const col = ctx.fillStyle;
+            pxText(s, left, y - 7 * sc, col, UI.shadow, sc);
+            ctx.fillStyle = col;
+        }
+        function wrapPx(s, maxW) {
+            const words = s.split(' '), lines = []; let cur = '';
+            for (const w of words) { const t = cur ? cur + ' ' + w : w; if (textW(t) > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+            if (cur) lines.push(cur);
+            return lines;
+        }
+
+        const UI = {
+            ink: '#140c1c', white: '#f4f1ea', silver: '#b8b4c4', steel: '#7c7894',
+            blue: '#3b5dc9', navy: '#29366f', night: '#1a1c2c', yellow: '#ffe066', shadow: '#140c1c',
+            cps: 40,               // letras por segundo del cuadro de diálogo
+            dialogH: 48
+        };
+        const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+        /** Ventana con borde redondeado (tinta / blanco / plata) y relleno azul degradado con tramado. */
+        function win(x, y, w, h) {
+            x = Math.round(x); y = Math.round(y);
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(a, b, c, d); };
+            R(x + 2, y, w - 4, h, UI.ink); R(x, y + 2, w, h - 4, UI.ink); R(x + 1, y + 1, w - 2, h - 2, UI.ink);
+            R(x + 2, y + 1, w - 4, h - 2, UI.white); R(x + 1, y + 2, w - 2, h - 4, UI.white);
+            R(x + 2, y + 2, w - 4, h - 4, UI.silver);
+            // degradado azul → noche en bandas, con tramado Bayer en los bordes de cada banda
+            const ix = x + 3, iy = y + 3, iw = w - 6, ih = h - 6, bands = [UI.blue, UI.navy, UI.navy, UI.night];
+            for (let r = 0; r < ih; r++) {
+                const f = r / ih * (bands.length - 1), k = Math.floor(f), frac = f - k;
+                const a = bands[k], b = bands[Math.min(k + 1, bands.length - 1)];
+                if (a === b || frac < 0.06) { R(ix, iy + r, iw, 1, a); continue; }
+                R(ix, iy + r, iw, 1, a);
+                ctx.fillStyle = b;
+                for (let c = 0; c < iw; c++) if (BAYER4[(r & 3) * 4 + (c & 3)] < frac * 16) ctx.fillRect(ix + c, iy + r, 1, 1);
+            }
+            R(ix, iy, iw, 1, UI.blue);
+        }
+
+        // Manito que señala (sube y baja 1 px)
+        const HAND = ['.kk......', 'kwwk.....', 'kwwwkkkk.', 'kwwwwwwwk', 'kwwwwkkk.', 'kwwwwk...', '.kkkk....'];
+        function hand(x, y, bob = true) {
+            const dx = bob && Math.floor(performance.now() / 250) % 2 ? 1 : 0;
+            HAND.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] !== '.') {
+                ctx.fillStyle = row[c] === 'k' ? UI.ink : UI.white; ctx.fillRect(Math.round(x + c + dx), Math.round(y + r), 1, 1);
+            } });
+        }
+
+        /** Menú vertical con manito. Devuelve la caja de cada opción (para tocar). */
+        function menuWin(x, y, title, opts, sel) {
+            const w = Math.max(textW(title || ''), ...opts.map(o => textW(o))) + 30, h = 10 + opts.length * 12 + (title ? 11 : 0);
+            x = Math.max(4, Math.min(VIEW_W - w - 4, Math.round(x))); y = Math.max(4, Math.min(VIEW_H - h - 4, Math.round(y)));
+            win(x, y, w, h);
+            let oy = y + 7;
+            if (title) { pxText(title, x + 9, oy, UI.yellow, UI.night); oy += 11; }
+            const boxes = opts.map((o, i) => {
+                pxText(o, x + 20, oy + i * 12, i === sel ? UI.white : UI.silver, UI.night);
+                return { x, y: oy + i * 12 - 3, w, h: 12, i };
+            });
+            hand(x + 7, oy + sel * 12);
+            return boxes;
+        }
+
+        // ---------------- Retratos (32×32) ----------------
+        function portraitFrame(x, y) {
+            ctx.fillStyle = UI.ink; ctx.fillRect(x - 1, y - 1, 34, 34);
+            ctx.fillStyle = UI.navy; ctx.fillRect(x, y, 32, 32);
+            ctx.fillStyle = UI.night; ctx.fillRect(x, y + 16, 32, 16);
+        }
+        function portraitTomero(x, y) {
+            portraitFrame(x, y);
+            // la cabeza del sprite de Tomero, al doble y sin suavizar
+            const f = atlas.player_idle;
+            ctx.save(); ctx.beginPath(); ctx.rect(x, y, 32, 32); ctx.clip();
+            ctx.drawImage(spritesheet, f.x, f.y, f.w, 14, x, y + 3, 32, 28);
+            ctx.restore();
+            // parpadeo de vez en cuando
+            if (Math.floor(performance.now() / 120) % 30 === 0) { ctx.fillStyle = '#e0a070'; ctx.fillRect(x + 12, y + 17, 8, 2); }
+        }
+        function portraitRadio(x, y) {
+            portraitFrame(x, y);
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(x + a, y + b, c, d); };
+            R(22, 2, 1, 10, UI.silver);
+            R(3, 11, 26, 17, UI.ink); R(4, 12, 24, 15, '#8a5a32'); R(4, 12, 24, 2, '#a8743e');
+            R(6, 15, 11, 10, '#3a2416'); for (let k = 0; k < 5; k++) R(7, 16 + k * 2, 9, 1, '#a8743e');
+            R(19, 15, 7, 4, '#e8d8a0'); R(20 + Math.floor(performance.now() / 300) % 5, 15, 1, 4, '#c8423c');
+            R(19, 21, 3, 3, UI.ink); R(23, 21, 3, 3, UI.ink);
+            if (Math.floor(performance.now() / 250) % 2) R(26, 13, 1, 1, '#ff3b3b');
+            // ondas
+            const k = Math.floor(performance.now() / 160) % 3;
+            for (let i = 0; i <= k; i++) R(29 - 0, 15 - i * 2, 1, 4 + i * 4, i === k ? UI.white : UI.silver);
+        }
+
+        // ---------------- Cuadro de diálogo ----------------
+        const SPEAKERS = {
+            tomero: { name: 'TOMERO', portrait: portraitTomero, pitch: 1 },
+            radio: { name: 'RADIO 98.1', portrait: portraitRadio, pitch: 0.7 }
+        };
+        function lineInfo(line) {
+            if (typeof line === 'string') return { who: 'tomero', text: line };
+            return { who: (line.who || 'tomero').toLowerCase(), text: line.text };
+        }
+        /** En el celu acostado los botones van encima del juego, en las esquinas de abajo. */
+        function buttonsOverCanvas() { return isTouch && window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches; }
+        function dialogLayout() {
+            const w = Math.min(VIEW_W - 12, 360), x = Math.round((VIEW_W - w) / 2), h = UI.dialogH, y = buttonsOverCanvas() ? 16 : VIEW_H - h - 3;
+            return { x, y, w, h, tx: x + 46, maxW: w - 46 - 12 };
+        }
+        function drawDialog() {
+            const d = dialog, L = lineInfo(d.lines[d.index]), sp = SPEAKERS[L.who] || SPEAKERS.tomero, b = dialogLayout();
+            // pestaña con el nombre
+            const nw = textW(sp.name) + 16;
+            win(b.x + 4, b.y - 13, nw, 16);
+            pxText(sp.name, b.x + 12, b.y - 8, L.who === 'radio' ? '#ffb03b' : UI.yellow, UI.night);
+            win(b.x, b.y, b.w, b.h);
+            sp.portrait(b.x + 7, b.y + 8);
+            const lines = wrapPx(L.text, b.maxW);
+            let left = Math.floor(d.shown);
+            lines.forEach((ln, i) => {
+                const vis = ln.slice(0, Math.max(0, left));
+                left -= ln.length + 1;
+                pxText(vis, b.tx, b.y + 8 + i * 12, UI.white, UI.night);
+            });
+            if (d.shown >= L.text.length && Math.floor(performance.now() / 330) % 2 === 0) pxText('▼', b.x + b.w - 14, b.y + b.h - 11, UI.white, UI.night);
+        }
+
+        // ---------------- Casas en primera persona ----------------
+        // Cada casa es una "foto" dibujada a mano (fondo fijo cacheado) y encima los objetos, que se tocan.
+        const SCENE_W = 320;
+        function sceneOX() { return Math.floor((VIEW_W - SCENE_W) / 2); }
+        const sceneCache = {};
+
+        /** Pintor de píxeles sobre un ImageData (para el fondo fijo de cada casa). */
+        function painter(w, h) {
+            const img = ctx.createImageData(w, h), d = img.data;
+            const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+            const P = {
+                img, w, h,
+                set(x, y, c) { if (x < 0 || y < 0 || x >= w || y >= h) return; const i = (y * w + x) * 4, v = typeof c === 'string' ? hex(c) : c; d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255; },
+                get(x, y) { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; },
+                rect(x, y, rw, rh, c) { for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) P.set(i, j, typeof c === 'function' ? c(i, j) : c); },
+                /** Polígono convexo relleno por líneas (bordes nítidos). c puede ser una función (x, y). */
+                poly(pts, c) {
+                    const ys = pts.map(p => p[1]), y0 = Math.ceil(Math.min(...ys)), y1 = Math.floor(Math.max(...ys));
+                    for (let y = y0; y <= y1; y++) {
+                        const xs = [];
+                        for (let k = 0; k < pts.length; k++) {
+                            const [ax, ay] = pts[k], [bx, by] = pts[(k + 1) % pts.length];
+                            if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + (y - ay) * (bx - ax) / (by - ay));
+                        }
+                        if (xs.length < 2) continue;
+                        const a = Math.round(Math.min(...xs)), b = Math.round(Math.max(...xs));
+                        for (let x = a; x < b; x++) P.set(x, y, typeof c === 'function' ? c(x, y) : c);
+                    }
+                },
+                line(x0, y0, x1, y1, c) {
+                    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+                    for (let k = 0; k <= n; k++) P.set(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), c);
+                },
+                /** Mezcla dos colores con tramado Bayer según t (0..1). */
+                dith(a, b, t, x, y) { return BAYER4[(y & 3) * 4 + (x & 3)] < t * 16 ? b : a; },
+                /** Aclara u oscurece lo ya pintado dentro de un círculo, con tramado (luz de una lámpara). */
+                glow(cx, cy, r, col, amt) {
+                    const v = hex(col);
+                    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                        const dd = Math.hypot(x - cx, (y - cy) * 1.2) / r;
+                        if (dd >= 1) continue;
+                        const t = (1 - dd) * amt;
+                        if (BAYER4[(y & 3) * 4 + (x & 3)] >= t * 16) continue;
+                        const o = P.get(x, y);
+                        P.set(x, y, [(o[0] + v[0]) >> 1, (o[1] + v[1]) >> 1, (o[2] + v[2]) >> 1]);
+                    }
+                }
+            };
+            return P;
+        }
+        // ruido fijo por píxel (textura del adobe y la madera)
+        const hash2 = (x, y) => { let n = x * 374761393 + y * 668265263; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+
+        /** Pieza en perspectiva: pared del fondo, paredes de los costados, techo con vigas y piso de tablas. */
+        function paintRoomShell(P, o) {
+            const BW = { x0: 72, x1: 248, y0: 30, y1: 116 };   // pared del fondo
+            const vx = 160, vy = 72;                            // punto de fuga
+            const adobe = (x, y, base, dark, light) => {
+                const n = hash2(x, y);
+                return n < 0.12 ? dark : n > 0.93 ? light : base;
+            };
+            // techo y vigas
+            P.poly([[0, 0], [320, 0], [BW.x1, BW.y0], [BW.x0, BW.y0]], (x, y) => P.dith(o.ceil, o.ceilDark, y / BW.y0 * 0.7, x, y));
+            for (let k = 0; k <= 6; k++) { const tx = k * 320 / 6, bx = BW.x0 + (BW.x1 - BW.x0) * k / 6; for (let t = -2; t <= 2; t++) P.line(tx + t * 2, 0, bx + t * 0.6, BW.y0, o.beam); }
+            P.rect(BW.x0, BW.y0 - 1, BW.x1 - BW.x0, 2, o.beam);
+            // paredes de los costados (más oscuras)
+            P.poly([[0, 0], [BW.x0, BW.y0], [BW.x0, BW.y1], [0, 176]], (x, y) => adobe(x, y, o.side, o.sideDark, o.wall));
+            P.poly([[320, 0], [BW.x1, BW.y0], [BW.x1, BW.y1], [320, 176]], (x, y) => adobe(x, y, o.side, o.sideDark, o.wall));
+            // pared del fondo con ladrillos de adobe
+            P.rect(BW.x0, BW.y0, BW.x1 - BW.x0, BW.y1 - BW.y0, (x, y) => {
+                const row = Math.floor((y - BW.y0) / 7), off = row % 2 ? 9 : 0;
+                if ((y - BW.y0) % 7 === 0 || (x - BW.x0 + off) % 18 === 0) return o.mortar;
+                return adobe(x, y, o.wall, o.wallDark, o.wallLight);
+            });
+            // piso de tablas que van hacia el punto de fuga
+            P.poly([[BW.x0, BW.y1], [BW.x1, BW.y1], [320, 176], [0, 176]], (x, y) => {
+                const t = (y - BW.y1) / (176 - BW.y1);
+                const fx = vx + (x - vx) * (vy - BW.y1) / (vy - y) * -1;      // x proyectado sobre la pared del fondo
+                const plank = Math.floor((fx - BW.x0) / 14);
+                const edge = Math.abs(((fx - BW.x0) % 14 + 14) % 14) < 0.9 + t * 0.4;
+                if (edge) return o.floorLine;
+                return P.dith(plank % 2 ? o.floor : o.floorAlt, o.floorDark, (1 - t) * 0.35 + hash2(plank, Math.floor(y / 9)) * 0.15, x, y);
+            });
+            // zócalo
+            P.rect(BW.x0, BW.y1 - 3, BW.x1 - BW.x0, 3, o.beam);
+            P.line(0, 176, BW.x0, BW.y1, o.beam); P.line(320, 176, BW.x1, BW.y1, o.beam);
+            return BW;
+        }
+        function paintWindow(P, x, y, w, h, frame, broken) {
+            P.rect(x - 3, y - 3, w + 6, h + 6, frame);
+            P.rect(x, y, w, h, (px, py) => P.dith('#1b1238', '#2c1a55', (py - y) / h, px, py));
+            // el portal latiendo detrás de la cordillera
+            const cx = x + w * 0.62, cy = y + h * 0.42, r = h * 0.32;
+            for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) {
+                const dd = Math.hypot(px - cx, py - cy) / r;
+                if (dd < 0.45) P.set(px, py, '#8cf07a'); else if (dd < 1) P.set(px, py, P.dith('#e05cc8', '#9c3a96', dd, px, py));
+                else if (dd < 1.4 && BAYER4[(py & 3) * 4 + (px & 3)] < (1.4 - dd) * 20) P.set(px, py, '#4a2a74');
+            }
+            for (let k = 0; k < 6; k++) P.set(x + Math.floor(hash2(k, x) * w), y + Math.floor(hash2(x, k) * h * 0.5), '#f4f1ea');
+            // cordillera
+            for (let px = x; px < x + w; px++) { const mh = 6 + Math.abs(Math.sin(px * 0.21)) * 7 + Math.sin(px * 0.07) * 3; P.rect(px, Math.round(y + h - mh), 1, Math.round(mh), '#3a3660'); if (mh > 11) P.set(px, Math.round(y + h - mh), '#d8d4e8'); }
+            P.rect(x + (w >> 1) - 1, y, 2, h, frame); P.rect(x, y + (h >> 1) - 1, w, 2, frame);
+            if (broken) { // vidrio roto
+                P.line(x + 4, y + 3, x + 14, y + 14, '#d8d4e8'); P.line(x + 14, y + 14, x + 9, y + 21, '#d8d4e8'); P.line(x + 14, y + 14, x + 20, y + 10, '#d8d4e8');
+                for (let k = 0; k < 4; k++) P.rect(x + 2 + k * 5, y + h + 3 + 30, 2, 1, '#d8d4e8');
+            }
+        }
+        function paintDoor(P, x, y, w, h, outside) {
+            P.rect(x - 3, y - 3, w + 6, h + 3, '#3a2416');
+            P.rect(x, y, w, h, (px, py) => outside ? P.dith('#1b1238', '#2c1a55', (py - y) / h, px, py) : '#5a3822');
+            if (outside) { for (let k = 0; k < 5; k++) P.set(x + 2 + Math.floor(hash2(k, 7) * (w - 4)), y + 3 + Math.floor(hash2(7, k) * h * 0.5), '#f4f1ea'); P.rect(x, y + h - 6, w, 6, '#2a4a2a'); }
+            // hoja de la puerta entreabierta
+            P.poly([[x + w, y], [x + w + 9, y + 5], [x + w + 9, y + h + 2], [x + w, y + h]], (px, py) => (px - x - w) % 4 === 0 ? '#3a2416' : '#6b4428');
+            P.set(x + w + 6, y + (h >> 1), '#e0c080');
+        }
+
+        const SCENES = {
+            casaTomero: {
+                title: 'CASA DE TOMERO',
+                paint() {
+                    const P = painter(SCENE_W, VIEW_H);
+                    paintRoomShell(P, { ceil: '#3a2416', ceilDark: '#24160e', beam: '#2e1c12', side: '#8a5a38', sideDark: '#74482c',
+                        wall: '#b07a4c', wallDark: '#9a663e', wallLight: '#c48a58', mortar: '#8a5a38',
+                        floor: '#6b4428', floorAlt: '#744a2c', floorDark: '#4e301c', floorLine: '#3a2416' });
+                    paintWindow(P, 86, 44, 40, 32, '#3a2416');
+                    paintDoor(P, 214, 62, 24, 54, true);
+                    // foto del abuelo y calendario
+                    P.rect(138, 38, 18, 22, '#3a2416'); P.rect(140, 40, 14, 18, '#c8b890'); P.rect(144, 43, 6, 5, '#8a6a4a'); P.rect(143, 48, 8, 8, '#6a5a4a'); P.rect(142, 41, 10, 2, '#c8a040');
+                    P.rect(166, 36, 18, 24, '#f4f1ea'); P.rect(166, 36, 18, 6, '#c8423c'); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) P.set(168 + c * 4, 45 + r * 4, '#7c7894');
+                    P.rect(180, 52, 2, 2, '#c8423c');
+                    // estante de los cartuchos
+                    P.rect(176, 96, 36, 3, '#4a2f1f'); P.rect(178, 99, 2, 4, '#3a2416'); P.rect(208, 99, 2, 4, '#3a2416');
+                    // clavos del arma
+                    P.rect(140, 70, 2, 3, '#24160e'); P.rect(196, 70, 2, 3, '#24160e');
+                    // cama a la derecha
+                    P.poly([[262, 120], [320, 118], [320, 150], [262, 146]], '#4a2f1f');
+                    P.poly([[262, 112], [320, 108], [320, 122], [262, 124]], '#c8b8a0'); P.rect(262, 108, 14, 8, '#f4f1ea');
+                    P.poly([[276, 114], [320, 110], [320, 121], [276, 123]], (x, y) => (x + y) % 6 < 3 ? '#9c3a3a' : '#c8423c'); // frazada a cuadros
+                    // mesa de la radio (en primer plano, a la izquierda)
+                    P.poly([[14, 118], [120, 118], [128, 128], [6, 128]], '#6b4428'); P.rect(6, 128, 122, 4, '#4a2f1f');
+                    P.rect(12, 132, 5, 40, '#3a2416'); P.rect(116, 132, 5, 40, '#3a2416'); P.rect(30, 124, 4, 30, '#2e1c12'); P.rect(100, 124, 4, 30, '#2e1c12');
+                    // lámpara colgando y su luz cálida
+                    P.rect(160, 0, 1, 20, '#24160e'); P.rect(156, 20, 9, 4, '#2e1c12');
+                    P.glow(160, 30, 70, '#ffd890', 0.55);
+                    P.glow(106, 60, 34, '#e05cc8', 0.3); // luz del portal que entra por la ventana
+                    return P;
+                },
+                hot: [
+                    { id: 'radio', x: 40, y: 86, w: 54, h: 34, name: 'Radio' },
+                    { id: 'escopeta', x: 134, y: 64, w: 70, h: 14, name: 'Escopeta', when: () => !taken.escopeta },
+                    { id: 'mochila', x: 240, y: 118, w: 40, h: 46, name: 'Mochila', when: () => !taken.mochila },
+                    { id: 'foto', x: 136, y: 36, w: 22, h: 26, name: 'Foto' },
+                    { id: 'calendario', x: 164, y: 34, w: 22, h: 28, name: 'Calendario' },
+                    { id: 'ventana', x: 82, y: 40, w: 48, h: 40, name: 'Ventana' },
+                    { id: 'puerta', x: 210, y: 58, w: 40, h: 60, name: 'Puerta' }
+                ]
+            },
+            casaVecino: {
+                title: 'CASA DEL VECINO',
+                paint() {
+                    const P = painter(SCENE_W, VIEW_H);
+                    paintRoomShell(P, { ceil: '#24182a', ceilDark: '#160e1c', beam: '#1c1210', side: '#5e4a48', sideDark: '#4a3a3a',
+                        wall: '#7a6258', wallDark: '#66504a', wallLight: '#8a7064', mortar: '#5e4a48',
+                        floor: '#4e3a2c', floorAlt: '#56402e', floorDark: '#36281e', floorLine: '#261a12' });
+                    paintWindow(P, 190, 42, 40, 32, '#2e1c12', true);
+                    paintDoor(P, 80, 62, 24, 54, true);
+                    // estantes revueltos
+                    P.rect(118, 50, 50, 3, '#2e1c12'); P.rect(122, 41, 6, 9, '#3fb36a'); P.rect(134, 45, 10, 5, '#c8b8a0'); P.rect(156, 40, 4, 10, '#5cc8e8');
+                    P.rect(118, 74, 50, 3, '#2e1c12'); P.rect(126, 68, 8, 6, '#c8423c'); P.poly([[150, 74], [162, 70], [163, 73], [151, 77]], '#c8b8a0');
+                    // foto familiar torcida
+                    P.poly([[234, 84], [252, 82], [253, 98], [235, 100]], '#2e1c12'); P.poly([[236, 86], [250, 84], [251, 96], [237, 98]], '#5cc8e8');
+                    P.rect(240, 90, 2, 5, '#3a2416'); P.rect(245, 89, 2, 6, '#3a2416'); P.poly([[236, 94], [251, 92], [251, 96], [237, 98]], '#3fb36a');
+                    // botiquín: el mueblecito
+                    P.rect(262, 52, 30, 26, '#3a2416'); P.rect(264, 54, 26, 22, '#5a3822');
+                    // mesa del mapa (centro)
+                    P.poly([[110, 118], [214, 118], [224, 130], [100, 130]], '#5a3822'); P.rect(100, 130, 124, 4, '#3a2416');
+                    P.rect(106, 134, 5, 38, '#2e1c12'); P.rect(212, 134, 5, 38, '#2e1c12');
+                    // silla tirada
+                    P.poly([[40, 150], [74, 142], [76, 146], [42, 154]], '#4a2f1f'); P.rect(66, 128, 4, 16, '#3a2416'); P.rect(44, 152, 3, 10, '#3a2416');
+                    // vela (luz amarilla débil) y luz verde de la baba
+                    P.glow(196, 108, 46, '#ffb03b', 0.5);
+                    P.glow(208, 60, 30, '#e05cc8', 0.3);
+                    return P;
+                },
+                hot: [
+                    { id: 'mapa', x: 128, y: 108, w: 46, h: 20, name: 'Mapa', when: () => !taken.mapa },
+                    { id: 'nota', x: 176, y: 112, w: 18, h: 14, name: 'Nota' },
+                    { id: 'botiquin', x: 262, y: 52, w: 30, h: 26, name: 'Botiquín', when: () => !taken.botiquin },
+                    { id: 'mancha', x: 110, y: 140, w: 120, h: 30, name: 'Mancha verde' },
+                    { id: 'fotoVecino', x: 232, y: 80, w: 24, h: 22, name: 'Foto' },
+                    { id: 'ventanaRota', x: 186, y: 38, w: 48, h: 40, name: 'Ventana' },
+                    { id: 'puerta', x: 76, y: 58, w: 40, h: 60, name: 'Puerta' }
+                ]
+            }
+        };
+
+        /** Objetos que cambian (se agarran, titilan): se dibujan encima del fondo fijo. */
+        function drawSceneObjects(id, ox) {
+            const t = performance.now() / 1000;
+            const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ox + x, y, w, h); };
+            if (id === 'casaTomero') {
+                // radio de madera sobre la mesa
+                R(40, 90, 54, 30, '#2e1c12'); R(41, 91, 52, 28, '#8a5a32'); R(41, 91, 52, 3, '#a8743e'); R(41, 116, 52, 3, '#6a4224');
+                R(45, 96, 22, 19, '#3a2416'); for (let k = 0; k < 9; k++) R(46, 97 + k * 2, 20, 1, '#a8743e');
+                R(71, 96, 18, 8, '#e8d8a0'); R(71, 96, 18, 1, '#c8b880');
+                for (let k = 0; k < 6; k++) R(73 + k * 3, 101, 1, 2, '#7c6a50');
+                R(72 + (radioOn ? (Math.floor(t * 2) % 14) : 4), 97, 1, 7, '#c8423c'); // aguja del dial
+                R(72, 107, 6, 6, '#2e1c12'); R(73, 108, 4, 4, '#c8b880'); R(82, 107, 6, 6, '#2e1c12'); R(83, 108, 4, 4, '#c8b880');
+                R(86, 70, 1, 21, UI.silver); R(85, 69, 3, 2, UI.silver);
+                if (radioOn) {
+                    if (Math.floor(t * 3) % 2) R(90, 93, 2, 2, '#ff3b3b');
+                    const k = Math.floor(t * 5) % 3; // ondas de sonido
+                    for (let i = 0; i <= k; i++) R(98 + i * 4, 96 - i * 3, 1, 10 + i * 6, '#f4e8c8');
+                }
+                if (!taken.escopeta) {
+                    R(134, 70, 22, 6, '#2e1c12'); R(135, 71, 20, 4, '#8a5432'); R(136, 71, 18, 1, '#a8703e');   // culata
+                    R(154, 71, 50, 3, '#2a2836'); R(154, 71, 50, 1, '#5a5666'); R(160, 74, 16, 3, '#4a4656');     // caños y corredera
+                    R(150, 75, 5, 4, '#2a2836');                                                                  // gatillo
+                    // caja de cartuchos en el estante
+                    R(184, 86, 20, 10, '#8a2a2e'); R(184, 86, 20, 2, '#c8423c'); R(187, 89, 14, 4, '#e8d8a0'); R(189, 90, 10, 2, '#8a2a2e');
+                    if (Math.floor(t * 2) % 2) R(168, 66, 2, 2, UI.yellow);
+                }
+                if (!taken.mochila) {
+                    R(244, 122, 34, 42, '#2e3a14'); R(245, 123, 32, 40, '#5a6b2e'); R(245, 123, 32, 4, '#6e8038');
+                    R(248, 136, 26, 18, '#4e5e24'); R(249, 137, 24, 2, '#6e8038'); R(259, 142, 4, 3, '#c8b060');  // bolsillo
+                    R(252, 116, 4, 8, '#3a4a1a'); R(266, 116, 4, 8, '#3a4a1a'); R(252, 115, 18, 2, '#3a4a1a');     // manija
+                    R(240, 130, 5, 28, '#4a5a24'); R(277, 130, 5, 28, '#4a5a24');                                  // bolsillos laterales
+                    if (Math.floor(t * 2) % 2) R(260, 110, 2, 2, UI.yellow);
+                }
+                // titila la lámpara
+                if (Math.floor(t * 7) % 23 === 0) { ctx.fillStyle = 'rgba(20,12,28,0.25)'; ctx.fillRect(ox, 0, SCENE_W, VIEW_H); }
+                else { R(158, 23, 5, 3, '#ffe8a0'); }
+            } else {
+                if (!taken.mapa) {
+                    R(132, 112, 40, 12, '#c8b888'); R(133, 112, 38, 11, '#e8d8a8');
+                    R(136, 114, 10, 1, '#5cc8e8'); R(140, 115, 1, 6, '#5cc8e8'); R(150, 113, 1, 9, '#8a7a5a'); R(150, 117, 14, 1, '#8a7a5a');
+                    R(158, 115, 3, 3, '#c8423c'); R(166, 119, 2, 2, '#3fb36a');
+                    if (Math.floor(t * 2) % 2) R(151, 106, 2, 2, UI.yellow);
+                }
+                R(178, 114, 12, 9, '#f4f1ea'); R(180, 116, 8, 1, '#7c7894'); R(180, 118, 6, 1, '#7c7894'); R(180, 120, 7, 1, '#7c7894');  // nota
+                R(198, 106, 3, 12, '#f4f1ea'); R(198, 102 + (Math.floor(t * 8) % 2), 3, 4, '#ffb03b'); R(199, 101 + (Math.floor(t * 8) % 2), 1, 2, '#ffe066'); // vela
+                if (!taken.botiquin) {
+                    R(266, 57, 22, 16, '#f4f1ea'); R(266, 57, 22, 2, '#d8d4e8'); R(275, 60, 4, 10, '#c8423c'); R(272, 63, 10, 4, '#c8423c'); R(275, 55, 4, 2, '#7c7894');
+                    if (Math.floor(t * 2) % 2) R(277, 48, 2, 2, UI.yellow);
+                }
+                // baba verde que brilla y va hacia la puerta
+                const p = Math.sin(t * 2) * 0.5 + 0.5;
+                ctx.fillStyle = p > 0.5 ? '#3fb36a' : '#2f8a52';
+                for (let k = 0; k < 14; k++) { const x = 226 - k * 9, y = 158 - k * 2 + Math.round(Math.sin(k) * 2); ctx.fillRect(ox + x, y, 8 - (k % 3), 2); }
+                R(116, 128, 10, 3, '#8cf07a');
+            }
+        }
+
+        function hotspots() { return SCENES[room.id].hot.filter(h => !h.when || h.when()); }
+
+        /** Lo que se puede hacer con cada cosa. Devuelve [{label, run}]. */
+        function actionsFor(id) {
+            const say = lines => () => startDialog(lines);
+            switch (id) {
+                case 'radio': return radioOn
+                    ? [{ label: 'Escuchar', run: () => startDialog(radioHeard ? RADIO_REPEAT : RADIO_LINES, () => radioHeard = true) }, { label: 'Apagar', run: () => { radioOn = false; Sound.play('switchWeapon'); } }]
+                    : [{ label: 'Prender', run: () => { radioOn = true; Sound.play('radio'); startDialog(RADIO_REPEAT); } }];
+                case 'escopeta': return [{ label: 'Tomar', run: takeShotgun }, { label: 'Examinar', run: say(['La escopeta del abuelo y una caja con 15 cartuchos. Nunca pensé que la iba a usar.']) }];
+                case 'mochila': return [{ label: 'Tomar', run: () => { taken.mochila = true; inv.mochila = true; Sound.play('item'); startDialog(BAG_LINES); updateButtons(); } },
+                    { label: 'Examinar', run: say(['Mi mochila de siempre. Tiene lugar para varias cosas.']) }];
+                case 'foto': return [{ label: 'Examinar', run: say(FOTO_LINES) }];
+                case 'calendario': return [{ label: 'Examinar', run: say(['Diciembre. Este año la cosecha venía buena...', '...hasta anoche.']) }];
+                case 'ventana': return [{ label: 'Mirar', run: say(['El portal sigue creciendo sobre la cordillera.', 'Las luces bajan hacia el valle.']) }];
+                case 'mapa': return [{ label: 'Tomar', run: takeMap }, { label: 'Examinar', run: say(['Un mapa del Valle de Uco: Tupungato, Tunuyán y San Carlos.', 'Alguien marcó una ruta en rojo.']) }];
+                case 'nota': return [{ label: 'Leer', run: say(NOTE_LINES) }];
+                case 'botiquin': return [{ label: 'Tomar', run: takeKit }, { label: 'Examinar', run: say(['Un botiquín de primeros auxilios. Me puede salvar el pellejo.']) }];
+                case 'mancha': return [{ label: 'Examinar', run: say(['Baba verde. Va hacia la puerta...', '...como si alguien se hubiera ido arrastrándose.']) }];
+                case 'fotoVecino': return [{ label: 'Examinar', run: say(['Los vecinos, de vacaciones en Tunuyán.', 'Ojalá hayan llegado a irse.']) }];
+                case 'ventanaRota': return [{ label: 'Mirar', run: say(['El vidrio está roto de afuera para adentro.', 'Algo entró por acá.']) }];
+                case 'puerta': return [{ label: 'Salir', run: exitRoom }, { label: 'Quedarse', run: () => {} }];
+            }
+            return [];
+        }
+        function takeShotgun() {
+            taken.escopeta = true; inv.escopeta = true; inv.balas += SHOTGUN.ammo; weapon = 'escopeta';
+            Sound.play('pickupGun'); startDialog(GUN_LINES); updateButtons();
+        }
+        function takeMap() {
+            if (!inv.mochila) { startDialog(MAP_NO_BAG); return; }
+            taken.mapa = true; inv.mapa = true; player.score += 500; Sound.play('item'); startDialog(MAP_LINES);
+        }
+        function takeKit() {
+            if (!inv.mochila) { startDialog(['Un botiquín. No tengo dónde llevarlo... la mochila quedó en casa.']); return; }
+            taken.botiquin = true; inv.botiquin++; Sound.play('item'); startDialog(['Un botiquín. A la mochila.', 'Lo uso desde la mochila cuando me lastimen.']);
+        }
+
+        function enterRoom(h) {
+            room = { id: ROOMS[h.x], outsideX: player.x, cursor: 0, menu: null, fade: 10 };
+            bullets = []; keys = {};
+            Sound.play('door');
+            if (room.id === 'casaTomero' && !radioHeard && radioOn) { room.cursor = 0; startDialog(RADIO_LINES, () => radioHeard = true); }
+            if (room.id === 'casaVecino' && !taken.vecinoVisto) { taken.vecinoVisto = true; startDialog(NEIGHBOR_LINES); }
+        }
+        function exitRoom() {
+            player.x = room.outsideX;
+            player.invuln = Math.max(player.invuln, 45);
+            room = null; keys = {};
+            Sound.play('door');
+        }
+
+        /** ▲ frente a una puerta: entra (o avisa que está cerrada). */
+        function tryDoor() {
+            if (gameState !== 'playing' || dialog || bagOpen || room) return false;
+            const h = nearDoor();
+            if (!h) return false;
+            if (!ROOMS[h.x]) { startDialog(LOCKED_LINES); return true; }
+            enterRoom(h);
+            return true;
+        }
+
+        // ---------------- Entrada de interfaz (teclado, botones y toques) ----------------
+        /** Acciones de interfaz: 'left' 'right' 'up' 'down' 'ok' 'back'. Devuelve true si la interfaz la usó. */
+        function uiInput(a) {
+            if (gameState !== 'playing') return false;
+            if (dialog) { if (a === 'ok' || a === 'up') advanceDialog(); return true; }
+            if (mapView) { mapView = false; Sound.play('switchWeapon'); return true; }
+            if (bagOpen) { bagInput(a); return true; }
+            if (room) { sceneInput(a); return true; }
+            return false;
+        }
+        function sceneInput(a) {
+            const hs = hotspots();
+            if (room.menu) {
+                const m = room.menu;
+                if (a === 'up') { m.sel = (m.sel + m.acts.length - 1) % m.acts.length; Sound.play('cursor'); }
+                else if (a === 'down') { m.sel = (m.sel + 1) % m.acts.length; Sound.play('cursor'); }
+                else if (a === 'ok') { const act = m.acts[m.sel]; room.menu = null; Sound.play('select'); act.run(); }
+                else if (a === 'back' || a === 'left' || a === 'right') { room.menu = null; Sound.play('cancel'); }
+                return;
+            }
+            room.cursor = Math.min(room.cursor, hs.length - 1);
+            if (a === 'left' || a === 'up') { room.cursor = (room.cursor + hs.length - 1) % hs.length; Sound.play('cursor'); }
+            else if (a === 'right' || a === 'down') { room.cursor = (room.cursor + 1) % hs.length; Sound.play('cursor'); }
+            else if (a === 'ok') openHotspot(hs[room.cursor]);
+            else if (a === 'back') { room.cursor = hs.findIndex(h => h.id === 'puerta'); Sound.play('cursor'); }
+        }
+        function openHotspot(h) {
+            const acts = actionsFor(h.id);
+            room.menu = { acts, sel: 0, hot: h };
+            Sound.play('select');
+        }
+
+        /** Toque en el canvas, en coordenadas del juego. */
+        function uiTap(x, y) {
+            if (gameState !== 'playing') return false;
+            if (dialog) { advanceDialog(); return true; }
+            if (mapView) { mapView = false; return true; }
+            if (bagOpen) { bagTap(x, y); return true; }
+            if (room) {
+                if (room.menu && room.menuBoxes) {
+                    const b = room.menuBoxes.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+                    if (b) { room.menu.sel = b.i; sceneInput('ok'); } else { room.menu = null; Sound.play('cancel'); }
+                    return true;
+                }
+                const ox = sceneOX(), hs = hotspots();
+                const i = hs.findIndex(h => x >= ox + h.x && x < ox + h.x + h.w && y >= h.y && y < h.y + h.h);
+                if (i >= 0) { room.cursor = i; openHotspot(hs[i]); }
+                return true;
+            }
+            return false;
+        }
+
+        function updateScene() { if (room.fade > 0) room.fade--; }
+
+        function drawScene() {
+            const ox = sceneOX();
+            if (!sceneCache[room.id]) {
+                const P = SCENES[room.id].paint(), c = document.createElement('canvas');
+                c.width = P.w; c.height = P.h; c.getContext('2d').putImageData(P.img, 0, 0);
+                sceneCache[room.id] = c;
+            }
+            ctx.fillStyle = '#0c0814'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            ctx.drawImage(sceneCache[room.id], ox, 0);
+            drawSceneObjects(room.id, ox);
+            const hs = hotspots();
+            const cur = hs[Math.min(room.cursor, hs.length - 1)];
+            if (!dialog && cur) {
+                // marco que titila sobre lo señalado y la manito
+                if (Math.floor(performance.now() / 300) % 2) {
+                    ctx.fillStyle = UI.white;
+                    const bx = ox + cur.x - 1, by = cur.y - 1, bw = cur.w + 2, bh = cur.h + 2;
+                    for (const [px, py] of [[bx, by], [bx + bw - 3, by], [bx, by + bh - 1], [bx + bw - 3, by + bh - 1]]) ctx.fillRect(px, py, 3, 1);
+                    for (const [px, py] of [[bx, by], [bx + bw - 1, by], [bx, by + bh - 3], [bx + bw - 1, by + bh - 3]]) ctx.fillRect(px, py, 1, 3);
+                }
+                hand(ox + cur.x - 10, cur.y + Math.min(cur.h / 2, 12) - 3);
+                if (!room.menu) {
+                    // cartelito con el nombre
+                    const tw = textW(cur.name) + 14, tx = Math.max(4, Math.min(VIEW_W - tw - 4, ox + cur.x + cur.w / 2 - tw / 2));
+                    const ty = cur.y > 40 ? cur.y - 18 : cur.y + cur.h + 3;
+                    win(tx, ty, tw, 15); pxText(cur.name, tx + 7, ty + 4, UI.white, UI.night);
+                }
+            }
+            if (room.menu && !dialog) {
+                const h = room.menu.hot;
+                const mx = ox + h.x + h.w + 6 > VIEW_W - 70 ? ox + h.x - 70 : ox + h.x + h.w + 6;
+                const mh = 21 + room.menu.acts.length * 12;
+                const my = h.y + mh > VIEW_H - 44 ? Math.max(4, h.y - mh - 4) : h.y;
+                room.menuBoxes = menuWin(buttonsOverCanvas() ? Math.max(VIEW_W / 2 - 50, Math.min(mx, VIEW_W - 110)) : mx, my, h.name.toUpperCase(), room.menu.acts.map(a => a.label), room.menu.sel);
+            } else room.menuBoxes = null;
+            // título de la casa abajo, y ayuda de controles
+            if (!dialog && !room.menu) {
+                pxText(SCENES[room.id].title, ox + 8, VIEW_H - 11, UI.yellow, UI.ink);
+                const help = isTouch ? 'Tocá las cosas' : '◀ ▶ elegir · Espacio: acción';
+                pxText(help, ox + SCENE_W - textW(help) - 8, VIEW_H - 11, UI.silver, UI.ink);
+            }
+            // entrada: fundido en 4 pasos (sin transparencias suaves)
+            if (room.fade > 0) { ctx.fillStyle = ['rgba(0,0,0,0.25)', 'rgba(0,0,0,0.5)', 'rgba(0,0,0,0.75)', '#000'][Math.min(3, Math.floor(room.fade / 3))]; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
+        }
+
+        // ---------------- Mochila ----------------
+        const ITEMS = {
+            escopeta: { name: 'Escopeta del abuelo', desc: 'Tres perdigones de corto alcance. Cada tiro cuenta.' },
+            balas: { name: 'Cartuchos', desc: 'Para la escopeta. No hay dónde conseguir más.' },
+            mapa: { name: 'Mapa del Valle de Uco', desc: 'Tupungato, Tunuyán y San Carlos. Una ruta en rojo: para el nivel 2.' },
+            botiquin: { name: 'Botiquín', desc: 'Cura todos los corazones. Se gasta al usarlo.' }
+        };
+        function bagItems() {
+            const out = [];
+            if (inv.escopeta) out.push('escopeta');
+            if (inv.escopeta || inv.balas) out.push('balas');
+            if (inv.mapa) out.push('mapa');
+            if (inv.botiquin > 0) out.push('botiquin');
+            return out;
+        }
+        function bagActions(id) {
+            switch (id) {
+                case 'escopeta': return weapon === 'escopeta' ? [{ label: 'Guardar', run: () => switchWeapon() }] : [{ label: 'Equipar', run: () => switchWeapon() }];
+                case 'mapa': return [{ label: 'Ver', run: () => { bagOpen = false; mapView = true; Sound.play('item'); } }];
+                case 'botiquin': return [{ label: 'Usar', run: useKit }];
+                default: return [];
+            }
+        }
+        function useKit() {
+            if (player.lives >= MAX_LIVES) { bagOpen = false; startDialog(['Estoy entero. Mejor lo guardo para después.']); return; }
+            inv.botiquin--; player.lives = MAX_LIVES; Sound.play('heal');
+            bagOpen = false; startDialog(['Vendas y desinfectante. Listo, como nuevo.']);
+        }
+        function toggleBag() {
+            if (gameState !== 'playing' || dialog) return;
+            if (!inv.mochila) { startDialog(['Todavía no tengo mochila. Quedó en casa.']); return; }
+            bagOpen = !bagOpen;
+            bag.sel = 0; bag.menu = null;
+            keys = {};
+            Sound.play(bagOpen ? 'item' : 'cancel');
+        }
+        const bag = { sel: 0, menu: null, boxes: null, menuBoxes: null, layout: null };
+        function bagInput(a) {
+            const its = bagItems();
+            if (bag.menu) {
+                const n = bag.menu.acts.length;
+                if (a === 'up') { bag.menu.sel = (bag.menu.sel + n - 1) % n; Sound.play('cursor'); }
+                else if (a === 'down') { bag.menu.sel = (bag.menu.sel + 1) % n; Sound.play('cursor'); }
+                else if (a === 'ok') { const act = bag.menu.acts[bag.menu.sel]; bag.menu = null; Sound.play('select'); act.run(); }
+                else { bag.menu = null; Sound.play('cancel'); }
+                return;
+            }
+            if (a === 'back') { toggleBag(); return; }
+            if (!its.length) return;
+            const cols = 4;
+            if (a === 'left') bag.sel = Math.max(0, bag.sel - 1);
+            if (a === 'right') bag.sel = Math.min(its.length - 1, bag.sel + 1);
+            if (a === 'up') bag.sel = Math.max(0, bag.sel - cols);
+            if (a === 'down') bag.sel = Math.min(its.length - 1, bag.sel + cols);
+            if (a !== 'ok') { Sound.play('cursor'); return; }
+            const acts = bagActions(its[bag.sel]);
+            if (acts.length) { bag.menu = { acts, sel: 0 }; Sound.play('select'); } else Sound.play('empty');
+        }
+        function bagTap(x, y) {
+            if (bag.menu && bag.menuBoxes) {
+                const b = bag.menuBoxes.find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+                if (b) { bag.menu.sel = b.i; bagInput('ok'); } else { bag.menu = null; Sound.play('cancel'); }
+                return;
+            }
+            const L = bag.layout;
+            if (L && (x < L.x || x > L.x + L.w || y < L.y || y > L.y + L.h)) { toggleBag(); return; }
+            const s = (bag.boxes || []).find(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+            if (s) { bag.sel = s.i; bagInput('ok'); }
+        }
+        /** Ícono de 16×16 de cada cosa de la mochila (se dibuja al doble). */
+        function itemIcon(id, x, y, sc = 1) {
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(x + a * sc, y + b * sc, c * sc, d * sc); };
+            if (id === 'escopeta') { R(0, 7, 6, 3, '#8a5432'); R(0, 7, 6, 1, '#a8703e'); R(6, 7, 10, 2, '#2a2836'); R(6, 7, 10, 1, '#5a5666'); R(7, 9, 4, 2, '#4a4656'); R(5, 10, 2, 2, '#2a2836'); }
+            if (id === 'balas') { for (let k = 0; k < 3; k++) { R(2 + k * 4, 4, 3, 8, '#c8423c'); R(2 + k * 4, 4, 1, 8, '#e06a5a'); R(2 + k * 4, 11, 3, 2, '#e0c080'); } }
+            if (id === 'mapa') { R(1, 3, 14, 10, '#c8b888'); R(2, 3, 12, 9, '#e8d8a8'); R(3, 5, 5, 1, '#5cc8e8'); R(5, 6, 1, 4, '#5cc8e8'); R(9, 4, 1, 7, '#8a7a5a'); R(11, 7, 2, 2, '#c8423c'); }
+            if (id === 'botiquin') { R(2, 4, 12, 10, '#f4f1ea'); R(2, 4, 12, 1, '#d8d4e8'); R(7, 6, 2, 6, '#c8423c'); R(5, 8, 6, 2, '#c8423c'); R(6, 2, 4, 2, '#7c7894'); }
+        }
+        function drawBag() {
+            ctx.fillStyle = 'rgba(12, 8, 20, 0.7)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            const its = bagItems(), w = 300, h = 136, x = Math.round((VIEW_W - w) / 2), y = 18, S = 30, G = 34;
+            bag.layout = { x, y, w, h };
+            win(x, y, w, h);
+            pxText('MOCHILA', x + 10, y + 8, UI.yellow, UI.night);
+            pxText(isTouch ? 'Tocá afuera para cerrar' : '[I] cerrar', x + w - textW(isTouch ? 'Tocá afuera para cerrar' : '[I] cerrar') - 10, y + 8, UI.steel, UI.night);
+            // casilleros 4×2
+            bag.boxes = [];
+            for (let i = 0; i < 8; i++) {
+                const sx = x + 12 + (i % 4) * G, sy = y + 24 + Math.floor(i / 4) * G;
+                ctx.fillStyle = UI.ink; ctx.fillRect(sx - 1, sy - 1, S + 2, S + 2);
+                ctx.fillStyle = i === bag.sel && i < its.length ? '#3b4f9a' : UI.night; ctx.fillRect(sx, sy, S, S);
+                ctx.fillStyle = UI.navy; ctx.fillRect(sx, sy, S, 1);
+                if (i < its.length) {
+                    ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, S, S); ctx.clip();
+                    itemIcon(its[i], sx - 1, sy - 1, 2);
+                    ctx.restore();
+                    if (its[i] === 'balas') pxText(String(inv.balas), sx + S - 1 - textW(String(inv.balas)), sy + S - 9, UI.white, UI.ink);
+                    if (its[i] === 'botiquin' && inv.botiquin > 1) pxText(String(inv.botiquin), sx + S - 6, sy + S - 9, UI.white, UI.ink);
+                    bag.boxes.push({ x: sx, y: sy, w: S, h: S, i });
+                }
+            }
+            if (its.length) hand(x + 12 + (bag.sel % 4) * G - 6, y + 24 + Math.floor(bag.sel / 4) * G + 18);
+            // detalle a la derecha
+            const dx = x + 12 + 4 * G + 8, dw = w - (dx - x) - 10;
+            ctx.fillStyle = UI.ink; ctx.fillRect(dx - 4, y + 22, 1, 70);
+            if (!its.length) pxText('Vacía. Revisá las casas.', dx + 4, y + 26, UI.white, UI.night);
+            else {
+                const it = ITEMS[its[bag.sel]];
+                pxText(it.name, dx + 4, y + 26, UI.yellow, UI.night);
+                wrapPx(it.desc, dw - 6).forEach((l, i) => pxText(l, dx + 4, y + 40 + i * 11, UI.white, UI.night));
+                const acts = bagActions(its[bag.sel]);
+                if (acts.length && !bag.menu) pxText(isTouch ? 'Tocalo para usarlo' : 'Espacio: ' + acts.map(a => a.label).join(' / '), dx + 4, y + 82, UI.silver, UI.night);
+            }
+            // estado de Tomero abajo
+            const sy = y + h - 22;
+            ctx.fillStyle = UI.ink; ctx.fillRect(x + 8, sy - 3, w - 16, 1);
+            pxText('TOMERO', x + 12, sy + 2, UI.white, UI.night);
+            for (let i = 0; i < MAX_LIVES; i++) pxText('♥', x + 58 + i * 8, sy + 2, i < player.lives ? '#ff5a6a' : UI.steel, UI.night);
+            pxText(`EN LA MANO: ${weapon === 'escopeta' ? 'ESCOPETA' : 'PUÑOS'}`, x + 100, sy + 2, UI.silver, UI.night);
+            if (bag.menu) bag.menuBoxes = menuWin(dx + 2, y + 72, null, bag.menu.acts.map(a => a.label), bag.menu.sel);
+            else bag.menuBoxes = null;
+        }
+
+        /** El mapa del Valle de Uco a pantalla completa (los lugares son reales; la ruta marcada es del juego). */
+        function drawMapView() {
+            const w = 250, h = 150, x = Math.round((VIEW_W - w) / 2), y = 13;
+            const R = (a, b, c, d, col) => { ctx.fillStyle = col; ctx.fillRect(x + a, y + b, c, d); };
+            R(-2, -2, w + 4, h + 4, '#5a4a30'); R(0, 0, w, h, '#e8d8a8');
+            for (let k = 0; k < 40; k++) R(Math.floor(hash2(k, 3) * w), Math.floor(hash2(3, k) * h), 2, 1, '#d8c898'); // manchas del papel
+            // cordillera al oeste
+            for (let yy = 4; yy < h - 4; yy += 6) for (let k = 0; k < 3; k++) { const mx = 8 + k * 12 + (yy % 12 ? 6 : 0); R(mx, yy + 4, 9, 1, '#8a7a6a'); R(mx + 2, yy + 2, 5, 2, '#8a7a6a'); R(mx + 4, yy, 1, 2, '#8a7a6a'); }
+            pxText('CORDILLERA', x + 8, y + h - 12, '#7a6a5a', null);
+            // río Tunuyán (de oeste a este) y ruta 40 (norte a sur)
+            for (let xx = 40; xx < w - 6; xx++) R(xx, 80 + Math.round(Math.sin(xx / 14) * 4), 1, 2, '#5cc8e8');
+            pxText('Río Tunuyán', x + 150, y + 90, '#3a88a8', null);
+            for (let yy = 6; yy < h - 6; yy++) R(118 + Math.round(Math.sin(yy / 30) * 6), yy, 2, 1, '#8a7a5a');
+            pxText('R40', x + 124, y + 10, '#6a5a3a', null);
+            const town = (tx, ty, name) => { R(tx - 2, ty - 2, 5, 5, '#3a2416'); R(tx - 1, ty - 1, 3, 3, '#c8a040'); pxText(name, x + tx + 6, y + ty - 3, '#3a2416', null); };
+            town(112, 34, 'TUPUNGATO'); town(126, 76, 'TUNUYÁN'); town(116, 122, 'SAN CARLOS');
+            // ruta marcada en rojo (ficción del juego) hasta una X
+            ctx.fillStyle = '#c8423c';
+            for (let k = 0; k < 54; k++) { const px = 228 - k * 1.5, py = 8 + k * 0.95; if (k % 4 < 2) ctx.fillRect(Math.round(x + px), Math.round(y + py), 2, 2); }
+            for (let k = -3; k <= 3; k++) { R(146 + k, 60 + k, 2, 2, '#c8423c'); R(146 + k, 60 - k, 2, 2, '#c8423c'); }
+            pxText('MENDOZA ▲', x + 196, y + 4, '#3a2416', null);
+            pxText('MAPA DEL VALLE DE UCO', x + 8, y + 4, '#3a2416', null);
+            pxText(isTouch ? 'Tocá para cerrar' : 'Cualquier tecla: cerrar', x + w - 110, y + h - 12, '#7a6a5a', null);
+        }
+
+        // ---------------- Pantalla → coordenadas del juego ----------------
+        function canvasPoint(e) {
+            const r = canvas.getBoundingClientRect();
+            const bx = canvas.clientLeft, by = canvas.clientTop;
+            return { x: (e.clientX - r.left - bx) / canvas.clientWidth * VIEW_W, y: (e.clientY - r.top - by) / canvas.clientHeight * VIEW_H };
+        }
+
+        /** Dibuja una capa de fondo repetida en horizontal, desplazada según la cámara. */
+        function drawLayer(img, offset) {
+            const start = -(offset % BG_W);
+            for (let x = start; x < VIEW_W; x += BG_W) ctx.drawImage(img, x, 0);
+        }
+
+        function gameLoop() {
+            update();
+            updateMusic();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        const soundBtn = document.getElementById('soundBtn');
+        soundBtn.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.unlock(); });
+        soundBtn.addEventListener('click', () => { Sound.unlock(); Sound.cycle(); soundBtn.blur(); });
+        Sound.updateButton();
+        const bagBtn = document.getElementById('bagBtn');
+        bagBtn.addEventListener('pointerdown', e => e.stopPropagation());
+        bagBtn.addEventListener('click', () => { toggleBag(); bagBtn.blur(); });
+        updateButtons();
+
+        spritesheet.onload = () => {
+            document.getElementById("loading").style.display = "none";
+            gameLoop();
+        };
+
+        spritesheet.onerror = () => {
+            document.getElementById("loading").innerText = "Error: No se pudo cargar 'mendoza_pixel_pack/spritesheet.png'. Revisa la ruta en GitHub.";
+            document.getElementById("loading").style.color = "#c8423c";
+        };
+    </script>
+</body>
+</html>

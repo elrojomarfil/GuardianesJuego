@@ -100,3 +100,5 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 - [x] Casas en primera persona: cada casa es una imagen dibujada en perspectiva; se elige un objeto (tocándolo o con las flechas) y se abre un menú de acciones (Tomar, Examinar, Escuchar, Leer, Salir...).
 - [x] Historia en las casas: foto del abuelo tomero, calendario, ventana al portal; en la de los vecinos, una nota que dice que se fueron al Valle de Uco por la ruta 40, la ventana rota y la baba verde.
 - [x] Mochila con casilleros: escopeta (equipar/guardar), cartuchos, mapa (Ver: mapa del Valle de Uco con Tupungato, Tunuyán y San Carlos) y botiquín (Usar: cura todos los corazones). El botiquín está en la casa de los vecinos.
+
+- v2 (en construcción, carpeta `v2/`): rehacer el juego con pixel art detallado sobre escenario con profundidad, niebla volumétrica y luz por shader. Etapa 1: personajes nuevos (Tomero survival, poseídos con parra, el Ente de un ojo) y un tramo nocturno del Valle de Uco (cordillera, álamos, viñas, acequia, fogata). Los neones quedan para un nivel de ciudad (Av. San Martín).
