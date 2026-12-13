@@ -793,14 +793,14 @@ function startGrab(z) {
   P.face = Math.sign(z.x - P.x) || 1; Object.assign(GRAB, { z, t: 0, bite: A.first, mash: 0, jolt: 0 });
   z.st = 'muerde'; z.t = 0; P.st = 'agarrado'; P.t = 0; sfx('growl'); shake = .3; document.getElementById('ba').classList.add('mash');
 }
-function releaseGrab() { const z = GRAB.z; if (!z) return; GRAB.z = null; z.st = 'camina'; z.t = 0; z.grabCd = CFG.agarre.cd; document.getElementById('ba').classList.remove('mash'); }
+function releaseGrab() { const z = GRAB.z; GRAB.jolt = 0; if (!z) return; GRAB.z = null; z.st = 'camina'; z.t = 0; z.grabCd = CFG.agarre.cd; document.getElementById('ba').classList.remove('mash'); }
 function grabStep(dt) {
   const G = GRAB, z = G.z, A = CFG.agarre; if (!z) return;
   G.t += dt; G.bite -= dt; G.jolt = Math.max(0, G.jolt - dt); G.mash = Math.max(0, G.mash - A.decay * dt);
   if (pressed.mash) { G.mash += 1; G.jolt = .12; sfx('whoosh'); shake = Math.max(shake, .1); }
   z.x = P.x + P.face * A.off[z.type]; z.face = -P.face;
   if (G.mash >= A.mash[z.type]) { // ¡afuera! lo empuja y lo deja tambaleando
-    G.z = null; document.getElementById('ba').classList.remove('mash');
+    G.z = null; G.jolt = 0; document.getElementById('ba').classList.remove('mash');
     P.st = 'empuja'; P.t = 0; P.inv = Math.max(P.inv, .6);
     z.st = 'empujado'; z.t = 0; z.vx = P.face * A.push; z.grabCd = A.stun + A.cd; z.cd = A.stun + .4; z.hit = .2;
     sfx('hit'); shake = .3; hitStop = .07; return;
@@ -820,6 +820,7 @@ function step(dt) {
     if (MUS.on) { const v = UI.room ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
+  if (tutoCheck()) return;
   if (hitStop > 0) { hitStop -= dt; return; }
   const cp = CFG.player;
   P.t += dt; P.cd -= dt; P.inv = Math.max(0, P.inv - dt);
@@ -941,7 +942,7 @@ function die(text) {
 }
 function checkpointX(x) { let best = 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22); return best; }
 function restart() {
-  GRAB.z = null; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
+  GRAB.z = null; GRAB.jolt = 0; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
   limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
   if (VIDAS <= 0) return resetLevel();
   if (INV.escopeta) P.ammo = Math.max(P.ammo, 5); // unos cartuchos de yapa para no quedar a los puños
@@ -1611,6 +1612,64 @@ function drawRoom() {
   }
 }
 // avanza la interfaz: diálogos, cursor de la casa, mochila y mapa. Mientras hay interfaz el mundo queda en pausa.
+// ---------- tutoriales: una tarjeta la primera vez que se usa una mecánica ----------
+// Se muestran una sola vez por partida. El juego queda quieto hasta que se toca para seguir.
+const TUTO = { seen: {} };
+const TUTOS = {
+  escopeta: { title: 'ESCOPETA DEL ABUELO',
+    touch: ['Mantené ACCIÓN apretado para apuntar.', 'Mové la palanca en media luna: arriba sube el caño, abajo lo baja.', 'Soltá ACCIÓN para disparar.', 'Agachado o cuerpo a tierra también se apunta. ARMA vuelve a los puños.'],
+    keys: ['Mantené X para apuntar.', '▲ y ▼ suben y bajan el caño.', 'Soltá X para disparar.', 'Agachado o cuerpo a tierra también se apunta. Q vuelve a los puños.'] },
+  compuerta: { title: 'COMPUERTA',
+    touch: ['Parate frente al volante y tocá ACCIÓN.', 'Cada toque es media vuelta: con 3 toques se abre.', 'El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden.'],
+    keys: ['Parate frente al volante y tocá Z.', 'Cada toque es media vuelta: con 3 toques se abre.', 'El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden.'] },
+};
+function showTuto(id) { TUTO.seen[id] = true; UI.mode = 'tuto'; UI.tuto = { id, t: 0 }; P.aiming = false; AIMIN.held = false; AIMIN.release = false; document.getElementById('arc').classList.remove('on'); sfx('sel'); }
+function tutoCheck() { if (P.dead || GRAB.z || inVolante()) return false;
+  if (P.gun && !TUTO.seen.escopeta) { showTuto('escopeta'); return true; }
+  if (!TUTO.seen.compuerta && gateHere() >= 0) { showTuto('compuerta'); return true; }
+  return false; }
+function sprAt(k, x, y) { const f = FR[k]; if (f) col.drawImage(sheet, f.x, f.y, f.w, f.h, x | 0, y | 0, f.w, f.h); }
+// botón redondo de la ilustración (como los del celu) o tecla del teclado
+function tutoBtn(x, y, label, on) { const touch = QUAL.touch, w = Math.max(touch ? 22 : 11, textW(label) + 6), h = touch ? 22 : 11;
+  col.fillStyle = on ? 'rgba(255,224,138,.35)' : 'rgba(20,30,46,.9)'; col.fillRect(x, y, w, h); col.fillStyle = on ? '#ffe08a' : '#5a6c8c';
+  col.fillRect(x, y, w, 1); col.fillRect(x, y + h - 1, w, 1); col.fillRect(x, y, 1, h); col.fillRect(x + w - 1, y, 1, h);
+  pt(col, label, x + ((w - textW(label)) / 2 | 0), y + ((h - 7) / 2 | 0), on ? '#ffe08a' : '#b8c4d0'); }
+// palanca: aro con la bolita donde está el dedo
+function tutoStick(x, y, a) { col.fillStyle = 'rgba(20,30,46,.9)'; col.fillRect(x - 11, y - 11, 22, 22); col.fillStyle = '#5a6c8c';
+  for (let i = 0; i < 40; i++) { const t = i / 40 * Math.PI * 2; col.fillRect(x + Math.cos(t) * 10 | 0, y + Math.sin(t) * 10 | 0, 1, 1); }
+  col.fillStyle = '#3c4a66'; for (let t = -.5; t <= 1.6; t += .08) col.fillRect(x + Math.cos(t) * 7 | 0, y - Math.sin(t) * 7 | 0, 1, 1); // la media luna
+  col.fillStyle = '#ffe08a'; col.fillRect((x + Math.cos(a) * 7 | 0) - 2, (y - Math.sin(a) * 7 | 0) - 2, 4, 4); }
+function drawTuto() {
+  const T = UI.tuto, D = TUTOS[T.id], lines = QUAL.touch ? D.touch : D.keys, t = T.t;
+  col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.8)'; emi.fillRect(0, 0, W, H);
+  const w = Math.min(W - 16 - (QUAL.touch ? 86 : 0), 300), x = QUAL.touch ? 8 + ((W - 102 - w) / 2 | 0) : (W - w) / 2 | 0, ix = x + 8, tx = x + 112, tw = w - 120;
+  const wrapped = lines.map(l => wrapText(l, tw - 10)), h = Math.max(104, 26 + wrapped.reduce((n, l) => n + l.length * 9 + 4, 0) + 14), y = Math.max(20, (H - h) / 2 | 0);
+  win(x, y, w, h); win(x + 6, y - 9, textW(D.title) + 10, 11, .95); pt(col, D.title, x + 11, y - 7, '#ffe08a');
+  // ilustración animada: Tomero haciendo lo que dice la tarjeta
+  col.fillStyle = 'rgba(30,40,60,.6)'; col.fillRect(ix, y + 8, 98, h - 16);
+  let step = 0;
+  if (T.id === 'escopeta') { const c = t % 3.2, held = c > .3 && c < 2.3, list = CFG.aim.stand;
+    const a = c < .5 ? 0 : c < 2.3 ? Math.sin((c - .5) / 1.8 * Math.PI) * 1.5 : 0; let bi = 0; list.forEach((v, i) => { if (Math.abs(v - a) < Math.abs(list[bi] - a)) bi = i; });
+    const fire = c >= 2.3 && c < 2.42, k = c < .3 || c > 2.7 ? 'tomero_quieto_0' : 'tomero_apunta' + bi + (fire ? '_1' : '_0'), f = FR[k] || { w: 46, h: 52 };
+    sprAt(k, ix + 4 + (k.startsWith('tomero_quieto') ? 7 : 0), y + 10 + (56 - f.h));
+    step = c < .3 ? -1 : c < .5 ? 0 : c < 2.3 ? 1 : c < 2.7 ? 2 : -1;
+    const by = y + h - 32;
+    if (QUAL.touch) { tutoStick(ix + 22, by + 12, held ? a : 0); tutoBtn(ix + 56, by + 1, 'ACCIÓN', held); }
+    else { tutoBtn(ix + 10, by + 6, '▲', held && c > .5 && c < 1.4); tutoBtn(ix + 24, by + 6, '▼', held && c >= 1.4 && c < 2.3); tutoBtn(ix + 60, by + 6, 'X', held); }
+  } else { const c = t % 3.6, q = c < .4 ? -1 : Math.min(2, Math.floor((c - .4) / .7)), sub = (c - .4) % .7, press = c > .4 && c < 2.5 && sub < .2;
+    const k = c < .4 ? 'tomero_volante_0' : c < 2.5 ? 'tomero_volante_' + Math.min(7, Math.floor(sub / .7 * 8)) : 'tomero_volante_suelta_' + Math.min(5, Math.floor((c - 2.5) / .18));
+    const f = FR[k] || { w: 46, h: 52 }; sprAt(k, ix + 14, y + 10 + (56 - f.h));
+    const ang = c < .4 ? 0 : c < 2.5 ? (q + Math.min(1, sub / .45)) * 8 : 24; sprAt('volante_' + ((Math.round(ang) % 16) + 16) % 16, ix + 44, y + 47);
+    step = c < .4 ? 0 : c < 2.5 ? 1 : 2;
+    const by = y + h - 32; tutoBtn(ix + 4, by + (QUAL.touch ? 1 : 6), QUAL.touch ? 'ACCIÓN' : 'Z', press);
+    for (let i = 0; i < 3; i++) pt(col, String(i + 1), ix + 54 + i * 12, by + 8, q >= i && c < 3.2 ? '#ffe08a' : '#4a5a78');
+    if (c >= 2.5 && c < 3.2) pt(col, '¡abierta!', ix + 50, by - 2, '#9fe0ff');
+  }
+  // pasos: el que muestra la ilustración se ilumina
+  let ly = y + 10; wrapped.forEach((ls, i) => { const on = i === step; pt(col, (i + 1) + '.', tx, ly, on ? '#ffe08a' : '#7f93a8');
+    ls.forEach((ln, j) => pt(col, ln, tx + 10, ly + j * 9, on ? '#ffffff' : '#c8d2e0')); ly += ls.length * 9 + 4; });
+  if (T.t > .6 && Math.sin(time * 5) > -.3) { const s2 = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s2, x + w - 8 - textW(s2), y + h - 10, '#7fa0c0'); }
+}
 function uiStep(dt) {
   if (UI.fade > 0) UI.fade = Math.max(0, UI.fade - dt * 2.5);
   const ok = UI.ok, back = UI.back, tap = UI.tap; let mv = UI.mv, mvy = UI.mvy; UI.ok = UI.back = false; UI.tap = null; UI.mv = UI.mvy = 0;
@@ -1621,6 +1680,7 @@ function uiStep(dt) {
   if (D) { const L = D.lines[D.i]; D.ch = Math.min(L.text.length, D.ch + dt * 48);
     if (ok || tap || back) { if (D.ch < L.text.length) D.ch = L.text.length; else { D.i++; D.ch = 0; if (D.i >= D.lines.length) { UI.dlg = null; if (UI.mode === 'talk') UI.mode = null; D.then && D.then(); } else if (D.lines[D.i].who.startsWith('RADIO')) sfx('radio'); else sfx('sel'); } }
     return; }
+  if (UI.mode === 'tuto') { UI.tuto.t += dt; if ((ok || back || tap) && UI.tuto.t > .6) { UI.mode = null; UI.tuto = null; sfx('sel'); } return; }
   if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
   if (UI.mode === 'talk') { UI.mode = null; return; }
   if (UI.mode === 'map') { if (ok || back || tap) UI.mode = UI.prev || null; return; }
@@ -1790,7 +1850,7 @@ function drawChars() {
   else k = frameKey('tomero_quieto', P.t);
   if (!INV.mochila) k = k.replace('tomero_', 'tomerosin_'); // arranca sin mochila hasta que la agarra en su casa
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
-  const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
+  const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.z && GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
   if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
   if (GRAB.z) { const z = GRAB.z, zk = frameKey(z.type + '_muerde', GRAB.t), zx = z.x - camX + (GRAB.jolt > 0 ? P.face : 0);
     drawLit(col, zk, zx, FEET - 50, z.face < 0, .35);
@@ -1881,6 +1941,7 @@ function frame() {
   col.drawImage(FG.cc, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H); emi.drawImage(FG.bk, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H);
   drawHUD(); }
   if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
+  if (UI.mode === 'tuto') drawTuto();
   if (UI.mode === 'pausa') { col.fillStyle = 'rgba(0,0,0,.55)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.85)'; emi.fillRect(0, 0, W, H); const s = 'PAUSA', s2 = QUAL.touch ? 'tocá para seguir' : 'P, Esc o Z para seguir';
     pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
   if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
