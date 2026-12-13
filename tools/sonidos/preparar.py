@@ -61,6 +61,17 @@ escribir('ente-pasos.mp3', normal(fundido(recortar_inicio(leer('ente-pasos.mp3')
 # pasos de Tomero: tiras de pisadas sueltas
 cam = leer('pasos-camina.mp3'); escribir('pasos-camina.mp3', tira(cam, golpes(cam), .3, PASO_CAMINA, 6))
 cor = leer('pasos-corre.mp3')[:int(SR * 20)]; escribir('pasos-corre.mp3', tira(cor, golpes(cor, .45, .2), .22, PASO_CORRE, 8))
+# poseídos (grabados por Cris): gruñido del viñatero (la mujer usa el mismo, más agudo), del gordo,
+# mordida en el cuello y quejido al morir. Se cortan a un largo que no tape el resto y se igualan por energía (RMS),
+# porque vienen grabados muy bajos y con picos distintos.
+def parejo(x, rms=.16, pico=.95):
+    x = x * (rms / (np.sqrt((x ** 2).mean()) + 1e-9)); m = np.abs(x).max()
+    return x * (pico / m) if m > pico else x
+def corto(nombre, largo, fin): return fundido(recortar_inicio(leer(nombre))[:int(SR * largo)], fin=fin)
+escribir('zombi-normal.mp3', parejo(corto('zombi-normal.mp3', 2.4, .6)))
+escribir('zombi-gordo.mp3', parejo(corto('zombi-gordo.mp3', 2.8, .7)))
+escribir('zombi-muerde.mp3', parejo(corto('zombi-muerde.mp3', 2.2, .5), .2))
+escribir('zombi-moribundo.mp3', parejo(corto('zombi-moribundo.mp3', 3.0, .6), .14))
 # entrar a la casa: los primeros pasos sobre el piso de madera
 casa = leer('pasos-casa.mp3'); escribir('pasos-casa.mp3', normal(fundido(casa[int(SR * 1.55):int(SR * 4.3)], fin=.7), .7))
 for f in sorted(os.listdir(SAL)): print(f, os.path.getsize(os.path.join(SAL, f)))
