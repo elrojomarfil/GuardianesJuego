@@ -11,3 +11,14 @@ También sirven `.ogg` o `.wav` con el mismo nombre. Si no hay ningún archivo, 
 El botón ♪ (o la tecla M) cambia entre todo / solo efectos / silencio.
 
 Consejo: que el archivo termine donde empieza (loop sin corte) y que pese poco (un MP3 de 128 kbps de 1 a 2 minutos anda bien en el celu).
+
+## Música de respaldo (tecno oscuro)
+
+Los `camino.mp3` y `ente.mp3` que están ahora los generó `tools/music/tecno_oscuro.py` (tecno oscuro con
+momentos atmosféricos y un motivo de metales de "asombro", original). Cuando Cris tenga su música,
+se reemplazan esos dos archivos con los suyos y listo. Para regenerarlos:
+
+    pip install numpy scipy
+    python3 tools/music/tecno_oscuro.py
+    ffmpeg -i music/camino.wav -b:a 160k music/camino.mp3
+    ffmpeg -i music/ente.wav -b:a 160k music/ente.mp3
