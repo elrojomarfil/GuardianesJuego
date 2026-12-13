@@ -38,3 +38,10 @@ cada tentáculo aguanta unos tiros y se cae, y al perder vida se le van cayendo 
 
 Mecánica oculta: las compuertas de la acequia se abren agachado, en orden, solo si el agua llegó.
 La última suelta una ola que le saca 13 de 24 al Ente. Hay una caja de cartuchos antes del jefe.
+
+## Historia, casas y agarre (etapa 1, 5ª vuelta)
+- Tomero arranca sin mochila ni escopeta. En **su casa** (primera puerta, ▲ ENTRAR) están la radio con las noticias, la foto del abuelo, la pala, la **escopeta** (15 cartuchos) y la **mochila**. En la **casa de los vecinos** está el **mapa** del Valle de Uco (hace falta la mochila), la nota y un botiquín. La tercera casa está cerrada.
+- Las casas por dentro son en primera persona, pintadas en pixel art y iluminadas por el mismo shader (quinqué, velas, luz de luna por la ventana). Se toca un objeto y aparece el menú (Tomar, Examinar, Escuchar...). En la compu: flechas, Z para elegir, X o Esc para volver.
+- Mochila: tocar el ícono de arriba a la izquierda o tecla I (escopeta, mapa, botiquín para curarse).
+- Agarre: cuando un poseído te alcanza, te agarra y muerde el cuello (1 corazón por mordida). ACCIÓN repetido lo empuja (viñatero 3 toques, mujer 2, gordo 5). Valores en `CFG.agarre`.
+- El ojo del Ente es el punto débil: 6 de daño de cerca (4,5 de lejos), de 24.

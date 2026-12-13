@@ -29,6 +29,7 @@ pal({
   // Ente: carne húmeda gris violácea, ojo enfermo, venas verdes que brillan por dentro
   a: "#2c2733", A: "#16131a", l: "#564c60", L: "#8a7d94", d: "#1f1a24",
   i: "#d8d0b0", I: "#050805", D: "#a89f84",
+  Q: "#a01c1c",                                      // sangre (mordida)
 })
 
 const D = Math.PI / 180
@@ -210,6 +211,16 @@ anim("tomero_golpeado", { ...T, frames: 3, fps: 10 }, (c) => {
   const f = c.frame
   tomero(c, { lean: [-0.2, -0.4, -0.3][f], hx: [-1, -3, -2][f], legs: [[0.4, 0.5], [-0.2, 0.3]], arms: [[-0.9, 0.4], [-1.2, 0.3]], hy: 2, head: 1 })
 })
+// lo agarra un poseído: se echa para atrás, lo sostiene del pecho con los dos brazos y forcejea
+anim("tomero_agarrado", { ...T, frames: 6, fps: 9 }, (c) => { const f = c.frame
+  tomero(c, { lean: [-0.25, -0.32, -0.4, -0.36, -0.28, -0.24][f], hx: [-1, -2, -3, -2, -1, -1][f], hy: 2, legs: [[0.5, 0.45], [-0.55, 0.2]],
+    arms: [[[1.35, 0.7], [1.3, 0.8], [1.2, 0.95], [1.25, 0.9], [1.35, 0.7], [1.4, 0.6]][f], [[1.6, 0.6], [1.55, 0.7], [1.45, 0.85], [1.5, 0.8], [1.6, 0.6], [1.65, 0.5]][f]],
+    head: [0, 1, 2, 1, 0, 0][f], fist: true }) })
+// el empujón: junta fuerza, estira los brazos de golpe y vuelve a la guardia
+anim("tomero_empuja", { ...T, frames: 6, fps: 14, loop: false }, (c) => { const f = c.frame
+  tomero(c, { lean: [-0.2, 0.05, 0.38, 0.42, 0.25, 0.12][f], hx: [-2, -1, 3, 4, 2, 0][f], hy: [3, 3, 1, 1, 1, 1][f],
+    legs: [[[0.5, 0.6], [0.55, 0.7], [0.75, 0.5], [0.8, 0.45], [0.6, 0.4], [0.45, 0.35]][f], [[-0.5, 0.3], [-0.5, 0.25], [-0.7, 0.05], [-0.7, 0.05], [-0.55, 0.1], [-0.42, 0.12]][f]],
+    arms: [[[1.0, 1.5], [0.8, 1.8], [1.55, 0.1], [1.6, 0.0], [1.2, 0.8], [0.5, 1.95]][f], [[1.2, 1.4], [1.0, 1.7], [1.7, 0.1], [1.75, 0.0], [1.3, 0.8], [0.75, 1.75]][f]], crossFront: f >= 2 && f <= 3, fist: true, fist2: f >= 2 && f <= 3 }) })
 anim("tomero_agachado", { ...T, frames: 1 }, (c) => {
   tomero(c, { lean: 0.35, legs: [[1.4, 2.4], [0.9, 2.2]], arms: [[0.6, 0.8], [0.3, 0.9]], hy: 8 })
 })
@@ -306,6 +317,7 @@ function poseido(c, ps, K = TYPES.poseido) {
     const sk = K.head === "pelado" ? 1 : 0
     c.rect(hx - 2 - sk, hy - 4, 6 + sk, 7 + sk, "z"); c.rect(hx - 2 - sk, hy - 4, 2, 7 + sk, "Z"); c.px(hx + 4, hy - 1, "z")
     c.px(hx + 2, hy - 2, "g"); c.px(hx + 3, hy - 2, "G"); c.hline(hx + 1, hy + 1, 3, "k"); c.px(hx + 2, hy + 2, "k") // ojo verde, boca
+    if (ps.bite) { c.rect(hx + 1, hy, 4, 3 + (ps.bite > 1 ? 1 : 0), "k"); c.px(hx + 2, hy, "i"); c.px(hx + 4, hy, "i"); c.px(hx + 3, hy + 2 + (ps.bite > 1 ? 1 : 0), "i"); if (ps.blood) { c.px(hx + 2, hy + 3, "Q"); c.px(hx + 3, hy + 4, "Q"); c.px(hx + 4, hy + 1, "Q") } } // boca abierta, dientes
     c.line(hx - 2, hy - 1, hx - 2, hy + 2, "v")                                           // vena de parra en la cara
     if (K.head === "boina") { c.rect(hx - 3, hy - 6, 7, 2, "T"); c.hline(hx - 3, hy - 4, 8, "T"); c.px(hx + 4, hy - 5, "T") }
     if (K.head === "pelo") { c.rect(hx - 3, hy - 6, 8, 3, "U"); c.hline(hx - 3, hy - 6, 6, "W"); c.px(hx + 4, hy - 4, "U") }
@@ -335,6 +347,18 @@ for (const [pre, K] of Object.entries(TYPES)) {
   })
   anim(pre + "_golpeado", { ...Z, frames: 2, fps: 8 }, (c) => {
     draw(c, { lean: [-0.1, -0.25][c.frame], hx: [-1, -3][c.frame], legs: [[0.4, 0.5], [-0.1, 0.3]], arms: [[-0.6, 0.3], [-0.9, 0.2]], hy: 1, head: 1 })
+  })
+  // agarre: te alcanza, te toma de los hombros y tira tarascones al cuello
+  anim(pre + "_muerde", { ...Z, frames: 6, fps: 9 }, (c) => {
+    const f = c.frame
+    draw(c, { lean: [0.42, 0.5, 0.62, 0.58, 0.46, 0.42][f], hx: [2, 3, 5, 4, 2, 2][f], hy: [0, 0, 1, 1, 0, 0][f], legs: [[0.45, 0.35], [-0.4, 0.15]],
+      arms: [[[1.6, 0.45], [1.55, 0.5], [1.45, 0.6], [1.5, 0.55], [1.6, 0.45], [1.65, 0.4]][f], [[1.8, 0.35], [1.75, 0.4], [1.65, 0.5], [1.7, 0.45], [1.8, 0.35], [1.85, 0.3]][f]],
+      head: [0, 1, 2, 2, 1, 0][f], bite: [1, 2, 2, 1, 0, 1][f], blood: f === 2 || f === 3 })
+  })
+  // lo empujan: sale despedido para atrás, trastabilla
+  anim(pre + "_empujado", { ...Z, frames: 4, fps: 10, loop: false }, (c) => {
+    const f = c.frame
+    draw(c, { lean: [-0.25, -0.45, -0.3, 0.1][f], hx: [-2, -4, -3, -1][f], hy: [1, 2, 1, 1][f], legs: [[0.55, 0.6], [-0.2, 0.3]], arms: [[[0.4, 0.3], [-0.5, 0.4], [-0.3, 0.6], [0.6, 0.4]][f], [[0.2, 0.3], [-0.8, 0.3], [-0.6, 0.5], [0.4, 0.4]][f]], head: [1, 2, 1, 0][f] })
   })
   // muerte a golpes: cae de espaldas
   anim(pre + "_cae", { ...ZW, frames: 5, fps: 9, loop: false }, (c) => {

@@ -21,6 +21,10 @@
        -webkit-mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px);mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px)}
   #arc.on{display:block}
   #ba.on{border-color:rgba(255,210,140,.8);background:rgba(60,40,10,.45)}
+  #ba.mash{animation:mash .18s infinite alternate;border-color:rgba(255,160,90,.95)}
+  @keyframes mash{from{transform:scale(1)}to{transform:scale(1.12)}}
+  body.touch #bw.off,#bw.off{display:none}
+  body.touch.ui #joy{display:none}
   #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#bde;font:16px monospace;pointer-events:none}
 </style>
 </head>
@@ -59,8 +63,10 @@ const CFG = {
   zonas: { cabeza: 37, piernas: 19, cojoCabeza: 33, cojoPiernas: 16, reptaAlto: 12 },
   cojo: { speed: .6 }, repta: { speed: .45 },
   // el Ente: 24 de vida; el ojo es el punto débil; cada tentáculo se puede cortar
-  ente: { x: 2040, hp: 24, wake: 250, cd: 1.7, eye: 3, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
+  ente: { x: 2040, hp: 24, wake: 250, cd: 1.7, eye: 6, eyeFar: .75, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
     acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, rayo: { charge: 1.0, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
+  // agarre: el poseído te alcanza, te toma de los hombros y muerde el cuello; ACCIÓN repetido lo empuja
+  agarre: { first: .6, bite: 1.05, dmg: 1, mash: { poseido: 3, mujer: 2, gordo: 5 }, decay: .8, push: 160, stun: 1.2, cd: 2.2, off: { poseido: 14, mujer: 14, gordo: 16 } },
   agua: { speed: 80, opening: .5, ola: 13, olaSpeed: 170 },
   cajaCartuchos: { x: 1840, n: 8 },
   portal: { parallax: .3 },
@@ -433,13 +439,14 @@ const ANIM = {
   tomero_quieto: { n: 6, fps: 5 }, tomero_camina: { n: 12, fps: 14 },
   tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 }, tomero_repta: { n: 8, fps: 9 }, tomero_tierra: { n: 4, fps: 12 },
   ente_quieto: { n: 8, fps: 6 }, ente_escupe: { n: 7, fps: 10 }, ente_rayo: { n: 8, fps: 8 }, ente_herido: { n: 3, fps: 10 }, ente_muere: { n: 10, fps: 8 },
+  tomero_agarrado: { n: 6, fps: 9 }, tomero_empuja: { n: 6, fps: 14 },
   ente_brazo: { n: 8, fps: 7 }, ente_brazo_golpe: { n: 6, fps: 10 }, ente_pata: { n: 8, fps: 7 },
 };
 for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
   [t + '_camina']: { n: 8, fps: 8 }, [t + '_quieto']: { n: 4, fps: 4 }, [t + '_ataca']: { n: 5, fps: 10 }, [t + '_golpeado']: { n: 2, fps: 8 },
   [t + '_cae']: { n: 5, fps: 9 }, [t + '_vuela']: { n: 6, fps: 12 }, [t + '_sincabeza']: { n: 7, fps: 10 },
   [t + '_cojo_camina']: { n: 8, fps: 8 }, [t + '_cojo_ataca']: { n: 4, fps: 10 },
-  [t + '_repta']: { n: 6, fps: 7 }, [t + '_repta_ataca']: { n: 3, fps: 9 }, [t + '_repta_cae']: { n: 3, fps: 8 }, [t + '_pierna']: { n: 4, fps: 12 },
+  [t + '_repta']: { n: 6, fps: 7 }, [t + '_repta_ataca']: { n: 3, fps: 9 }, [t + '_repta_cae']: { n: 3, fps: 8 }, [t + '_pierna']: { n: 4, fps: 12 }, [t + '_muerde']: { n: 6, fps: 9 }, [t + '_empujado']: { n: 4, fps: 10 },
 });
 const [sprC, spr] = mk(210, 160), [rimC, rim] = mk(210, 160);
 // boca del caño en cada cuadro de apuntar (lo calcula arte/personajes.px.js al armar el spritesheet)
@@ -474,7 +481,7 @@ const blackOf = cv => { const [c, x] = mk(cv.width, cv.height); x.drawImage(cv, 
 const frameKey = (name, t, loop = true) => { const a = ANIM[name]; let i = Math.floor(t * a.fps); i = loop ? i % a.n : Math.min(a.n - 1, i); return `${name}_${i}`; };
 
 // ---------- estado ----------
-const P = { x: 80, y: 0, vy: 0, face: 1, hp: CFG.player.hp, ammo: CFG.shotgun.ammo, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false, hold: 0, combo: -1, queued: false, prone: false, run: false, aiming: false, aim: 0, aimPose: 'stand', aimT: 0, downT: 0, gun: false, landed: false };
+const P = { x: 80, y: 0, vy: 0, face: 1, hp: CFG.player.hp, ammo: 0, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false, hold: 0, combo: -1, queued: false, prone: false, run: false, aiming: false, aim: 0, aimPose: 'stand', aimT: 0, downT: 0, gun: false, landed: false };
 const limbs = [];
 const JOY = { on: false, x: 0, y: 0 };
 const tracers = [];
@@ -486,6 +493,9 @@ const ENTE = { t: 0 };
 const acid = [], pools = [], beams = [];
 const WATER = { wet: gates[0], target: gates[0], open: gates.map(() => false), hold: 0, wave: null };
 const PICK = { taken: false };
+const GRAB = { z: null, t: 0, bite: 0, mash: 0 };
+// lo que Tomero lleva encima: empieza sin nada; la escopeta y la mochila están en su casa, el mapa en la de los vecinos
+const INV = { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0 };
 let camX = 0, time = 0, started = false, startT = 0, muzzle = 0, shake = 0, msg = null;
 const keys = {}, pressed = {};
 const parts = [], motes = [];
@@ -605,6 +615,7 @@ function startAudio() {
     const s2 = AC.createBufferSource(); s2.buffer = noiseBuf; s2.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 1.5; const g2 = AC.createGain(); g2.gain.value = .05; s2.connect(bp); bp.connect(g2); g2.connect(master); s2.start();
   } catch (e) { AC = null; }
 }
+function tone2(f0, f1, d, v) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05); }
 function sfx(kind) {
   if (!AC) return; const t = AC.currentTime;
   const noise = (dur, f, q, vol, type = 'lowpass') => { const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur); };
@@ -628,6 +639,11 @@ function sfx(kind) {
   if (kind === 'gate') { tone(300, 180, .5, .12, 'square'); noise(.6, 1200, 1, .15, 'bandpass'); }
   if (kind === 'flow') noise(2.5, 700, .3, .25);
   if (kind === 'boom') { noise(1.6, 120, .7, 1); noise(1.2, 2500, .5, .4, 'highpass'); tone(60, 25, 1.4, .7); }
+  if (kind === 'bite') { noise(.2, 900, 2.5, .7, 'bandpass'); tone(210, 60, .22, .35, 'sawtooth'); }
+  if (kind === 'radio') noise(.3, 1900, 2.5, .18, 'bandpass');
+  if (kind === 'item') { tone(660, 990, .1, .12, 'triangle'); setTimeout(() => tone2(990, 1480, .14, .1), 90); }
+  if (kind === 'door') { noise(.45, 260, 1, .45); tone(110, 70, .35, .18, 'square'); }
+  if (kind === 'sel') tone(1200, 1000, .03, .06, 'square');
   if (kind === 'die') { noise(.8, 3000, .4, .35, 'highpass'); tone(400, 1200, .6, .12, 'triangle'); }
 }
 
@@ -644,7 +660,7 @@ function disintegrate(key, x, y, flip) {
 }
 
 // ---------- juego ----------
-function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false;
+function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GRAB.z && P.inv <= 0 && !P.dead) releaseGrab();
   if (P.inv > 0 || P.dead) return;
   P.hp -= dmg; P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
   P.x += Math.sign(P.x - from) * 10;
@@ -721,10 +737,37 @@ function gore(x, y, n, head) {
   for (let i = 0; i < n; i++) { const g = Math.random() < .6; parts.push({ x, y: y + (Math.random() - .5) * 4, vx: P.face * (10 + Math.random() * 70) + (Math.random() - .5) * 60, vy: -40 - Math.random() * (head ? 110 : 60), life: .8 + Math.random() * .8, c: g ? [70, 200, 90] : [140, 150, 110], glow: g && Math.random() < .4, grav: 1 }); }
 }
 let hitStop = 0;
+// ---------- agarre: el poseído te toma de los hombros y busca el cuello ----------
+function startGrab(z) {
+  const A = CFG.agarre; P.aiming = false; AIMIN.release = false; P.combo = -1; P.prone = false; P.y = 0; P.vy = 0;
+  P.face = Math.sign(z.x - P.x) || 1; Object.assign(GRAB, { z, t: 0, bite: A.first, mash: 0, jolt: 0 });
+  z.st = 'muerde'; z.t = 0; P.st = 'agarrado'; P.t = 0; sfx('growl'); shake = .3; document.getElementById('ba').classList.add('mash');
+}
+function releaseGrab() { const z = GRAB.z; if (!z) return; GRAB.z = null; z.st = 'camina'; z.t = 0; z.grabCd = CFG.agarre.cd; document.getElementById('ba').classList.remove('mash'); }
+function grabStep(dt) {
+  const G = GRAB, z = G.z, A = CFG.agarre; if (!z) return;
+  G.t += dt; G.bite -= dt; G.jolt = Math.max(0, G.jolt - dt); G.mash = Math.max(0, G.mash - A.decay * dt);
+  if (pressed.mash) { G.mash += 1; G.jolt = .12; sfx('whoosh'); shake = Math.max(shake, .1); }
+  z.x = P.x + P.face * A.off[z.type]; z.face = -P.face;
+  if (G.mash >= A.mash[z.type]) { // ¡afuera! lo empuja y lo deja tambaleando
+    G.z = null; document.getElementById('ba').classList.remove('mash');
+    P.st = 'empuja'; P.t = 0; P.inv = Math.max(P.inv, .6);
+    z.st = 'empujado'; z.t = 0; z.vx = P.face * A.push; z.grabCd = A.stun + A.cd; z.cd = A.stun + .4; z.hit = .2;
+    sfx('hit'); shake = .3; hitStop = .07; return;
+  }
+  if (G.bite <= 0) { // mordida en el cuello
+    G.bite = A.bite; P.hp -= A.dmg; P.inv = CFG.player.hurtTime + .6; shake = .4; sfx('bite'); sfx('hurt');
+    const nx = P.x + 22 + P.face * 4, ny = FEET - 37;
+    for (let i = 0; i < 16; i++) parts.push({ x: nx, y: ny, vx: (Math.random() - .3) * P.face * 70, vy: -30 - Math.random() * 70, life: .5 + Math.random() * .5, c: [150 + Math.random() * 40, 16, 20], glow: false, grav: 1 });
+    if (P.hp <= 0) { releaseGrab(); P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; msg = { t: 0, text: 'TE MORDIERON · tocá para volver' }; }
+  }
+}
 function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x += P.face * 4; P.combo = i; P.st = 'ataque'; P.t = 0; P.queued = false; P.landed = false; P.pendingHit = a.hitAt; P.cd = .05; sfx('whoosh'); }
 function step(dt) {
   time += dt;
+  syncButtons();
   if (!started) { portalStep(dt); return; }
+  if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = false; return; }
   if (hitStop > 0) { hitStop -= dt; return; }
   const cp = CFG.player;
   P.t += dt; P.cd -= dt; P.inv = Math.max(0, P.inv - dt);
@@ -745,7 +788,7 @@ function step(dt) {
   const wantRun = P.run || keys.ShiftLeft || keys.ShiftRight;
   // cuerpo a tierra: mantener ▼ agachado
   P.downT = P.crouch ? P.downT + dt : 0;
-  let busy = (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
+  let busy = !!GRAB.z || (P.st === 'empuja' && P.t < .43) || (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
   if (P.st === 'tierra' && P.t >= .34) { P.st = 'pecho'; P.t = 0; }
   if (P.st === 'levanta' && P.t >= .34) { P.prone = false; P.st = 'quieto'; }
   if (atk && P.t >= atk.dur) {
@@ -767,6 +810,8 @@ function step(dt) {
     else if (pressed.shoot) { sfx('empty'); P.cd = .3; msg = { t: 0, text: 'SIN CARTUCHOS' }; }
   }
   if (!AIMIN.held) AIMIN.release = false;
+  const door = nearDoor();
+  if (door && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; enterDoor(door); return; }
   if (!busy && P.prone) {
     if (pressed.jump || pressed.down || pressed.up) { P.st = 'levanta'; P.t = 0; sfx('step'); }
     else if (dir) { P.face = dir; if (P.st !== 'repta') { P.st = 'repta'; P.t = 0; } P.x += dir * cp.crawl * dt; }
@@ -790,6 +835,7 @@ function step(dt) {
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) tracers.splice(i, 1); }
   P.x = Math.max(10, Math.min(WORLD - 60, P.x));
   muzzle = Math.max(0, muzzle - dt * 7); shake = Math.max(0, shake - dt);
+  grabStep(dt);
   // poseídos
   const cz = CFG.poseido;
   for (const z of ZS) {
@@ -800,9 +846,12 @@ function step(dt) {
       if (z.muerte === 'sincabeza' && z.t < .35 && Math.random() < .6) parts.push({ x: z.x + 22 + (z.face < 0 ? 2 : -2), y: FEET - 40, vx: (Math.random() - .5) * 30, vy: -50 - Math.random() * 40, life: .6, c: [70, 210, 95], glow: true, grav: 1 });
       const a = ANIM[z.type + '_' + z.muerte]; if (z.t > a.n / a.fps + .35) { z.alive = false; disintegrate(z.type + '_' + z.muerte + '_' + (a.n - 1), z.x, FEET - 50, z.face < 0); sfx('die'); } continue;
     }
+    z.grabCd = Math.max(0, (z.grabCd || 0) - dt);
+    if (z.st === 'muerde') continue; // lo maneja grabStep
+    if (z.st === 'empujado') { z.x += z.vx * dt; z.vx *= Math.max(0, 1 - 4 * dt); if (z.t > CFG.agarre.stun) { z.st = 'camina'; z.t = 0; } continue; }
     if (z.st === 'golpeado') { if (z.t > .3) { z.st = 'camina'; z.t = 0; } continue; }
     const reach = cz.reach + (z.type === 'gordo' ? 3 : 0);
-    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < reach + 6 && P.y < 14) { z.dealt = true; hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
+    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < reach + 6 && P.y < 14) { z.dealt = true; if (z.legs === 2 && !GRAB.z && P.y < 4 && P.inv <= 0 && !z.grabCd && P.st !== 'empuja' && !P.dead) startGrab(z); else hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
     const spd = T.speed * (z.legs === 1 ? CFG.cojo.speed : z.legs === 0 ? CFG.repta.speed : 1);
     if (ad < cz.sight) {
       z.face = Math.sign(dx) || 1;
@@ -821,13 +870,13 @@ function step(dt) {
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
-  pressed.punch = pressed.shoot = pressed.any = pressed.jump = pressed.down = pressed.up = false;
+  pressed.punch = pressed.shoot = pressed.any = pressed.jump = pressed.down = pressed.up = pressed.mash = false;
 }
 function updateParts(dt) {
   if (parts.length > 1400) parts.splice(0, parts.length - 1400); // tope para que no se trabe en el celu
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.vy += q.smoke ? -6 * dt : (q.grav ? 300 : 60) * dt * (q.glow && !q.grav ? -.3 : 1); q.vx *= .97; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.y > FEET + 2 && !q.glow) { q.y = FEET + 2; q.vy *= -.3; } if (q.life <= 0) parts.splice(i, 1); }
 }
-function restart() { P.x = 80; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.ammo = CFG.shotgun.ammo; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0 }); limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
+function restart() { GRAB.z = null; P.x = 80; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.ammo = INV.escopeta ? Math.max(P.ammo, CFG.shotgun.ammo) : 0; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0 }); limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
   if (ENTE.awake && ENTE.st !== 'muerto') { P.x = CFG.ente.x - 220; enteReset(true); for (const z of ZS) if (z.x > P.x - 100) z.alive = false; } else enteReset(false); }
 
 // ---------- EL ENTE: jefe del nivel ----------
@@ -863,7 +912,7 @@ function enteDamage(part, near, x, y) {
   const E = ENTE, C = CFG.ente; if (E.st === 'muere' || E.st === 'muerto') return;
   if (!E.awake) enteWake();
   const before = E.hp;
-  if (part === 'ojo') { E.hp -= C.eye * (near > 1 ? 1 : .67); neonSplash(x, y, 18); sfx('hit'); }
+  if (part === 'ojo') { E.hp -= C.eye * (near > 1 ? 1 : C.eyeFar); E.eyeHit = .5; neonSplash(x, y, 34); neonSplash(x, y, 12, -.4); sfx('hit'); sfx('roar'); hitStop = .07; shake = .4; }
   else if (part === 'cuerpo') { E.hp -= C.body; neonSplash(x, y, 8); }
   else if (part && part.kind) { part.hp -= 1; neonSplash(x, y, 10); if (part.hp <= 0) sever(part); }
   E.hit = .2; shake = Math.max(shake, .15);
@@ -884,7 +933,7 @@ function sever(t, free) {
 function enteWake() { const E = ENTE; if (E.awake) return; E.awake = true; E.st = 'quieto'; E.cd = 1.4; sfx('roar'); shake = .6; }
 function enteDie() { const E = ENTE; E.st = 'muere'; E.at = 0; E.hp = 0; acid.length = 0; beams.length = 0; sfx('roar'); shake = .8; }
 function enteStep(dt) {
-  const E = ENTE, C = CFG.ente; E.t += dt; E.at += dt; E.hit = Math.max(0, E.hit - dt);
+  const E = ENTE, C = CFG.ente; E.t += dt; E.at += dt; E.hit = Math.max(0, E.hit - dt); E.eyeHit = Math.max(0, (E.eyeHit || 0) - dt);
   const px = P.x + 22, face = efx(70), eye = [efx(ESLOT.ojo[0]), efy(ESLOT.ojo[1])], mouth = [efx(ESLOT.boca[0]), efy(ESLOT.boca[1])];
   // cartuchos de reserva antes del jefe
   if (!PICK.taken && Math.abs(px - CFG.cajaCartuchos.x) < 10 && P.y < 6) { PICK.taken = true; P.ammo += CFG.cajaCartuchos.n; msg = { t: 0, text: '+' + CFG.cajaCartuchos.n + ' CARTUCHOS' }; sfx('pump'); }
@@ -987,7 +1036,8 @@ function enteDraw() {
   if (E.st !== 'muere') { const ex = efx(ESLOT.ojo[0]) - camX, ey = efy(ESLOT.ojo[1]), ch = E.st === 'rayo' ? Math.min(1, E.at / R0.charge) : 0;
     glowDot(emi, ex, ey, 10 + ch * 26, [90, 255, 150], .3 + ch * .6 + .08 * Math.sin(time * 3));
     if (E.st === 'escupe' && E.at < .5) glowDot(emi, efx(ESLOT.boca[0]) - camX, efy(ESLOT.boca[1]), 16, [90, 255, 130], .6);
-    glowDot(emi, efx(30) - camX, efy(60), 12, [60, 220, 110], .15 + .1 * Math.sin(time * 2.3)); }
+    glowDot(emi, efx(30) - camX, efy(60), 12, [60, 220, 110], .15 + .1 * Math.sin(time * 2.3));
+    if (E.eyeHit > 0) { const k = E.eyeHit / .5; glowDot(emi, ex, ey, 14 + 30 * k, [200, 255, 210], k); col.globalAlpha = k * .8; col.fillStyle = '#eaffef'; col.fillRect(ex - 3 | 0, ey - 2 | 0, 6, 4); col.globalAlpha = 1; } }
   // aviso del rayo mientras carga
   if (E.st === 'rayo' && E.at < R0.charge) { const p = E.at / R0.charge, a = .15 + .35 * p * (Math.sin(time * 30) > 0 ? 1 : .5), eye = [efx(ESLOT.ojo[0]), efy(ESLOT.ojo[1])];
     emi.fillStyle = rgb(90, 255, 140, a);
@@ -1035,6 +1085,361 @@ function drawWater() {
     col.fillStyle = 'rgb(110,90,70)'; col.fillRect(x | 0, y, 16, 14); col.fillStyle = 'rgb(140,70,40)'; for (let k = 0; k < 6; k++) col.fillRect(x + (k * 7 % 15) | 0, y + (k * 5 % 12), 1, 1 + k % 3); col.fillStyle = 'rgb(80,84,90)'; col.fillRect(x + 6 | 0, y - 6, 3, 6); });
   const wv = Wt.wave; if (wv) { const x = wv.x - camX; for (let k = 0; k < 34; k++) { const h = Math.max(0, 16 * Math.sin(k / 34 * Math.PI) * (k > 26 ? 1.2 : 1)); col.fillStyle = rgb(60 + k * 3, 90 + k * 3, 120 + k * 2, .85); col.fillRect(x - k | 0, ACQ_BOT - h | 0, 1, h | 0); col.fillStyle = 'rgba(225,240,255,.9)'; col.fillRect(x - k | 0, ACQ_BOT - h - 1 | 0, 1, 1); } glowDot(emi, x - 10, ACQ_TOP, 24, [120, 160, 220], .25); }
   if (!PICK.taken) { const x = CFG.cajaCartuchos.x - camX; col.fillStyle = '#5a3a20'; col.fillRect(x - 5 | 0, FEET - 6, 10, 6); col.fillStyle = '#8a5a30'; col.fillRect(x - 5 | 0, FEET - 6, 10, 1); col.fillStyle = '#c33'; col.fillRect(x - 1 | 0, FEET - 4, 3, 2); glowDot(emi, x, FEET - 3, 8, [255, 200, 120], .15); }
+}
+
+// ---------- historia: lo que se dice, se lee y se escucha (los lugares son reales, la invasión es ficción) ----------
+const LINES = {
+  intro: ['Las 02:47. Un estruendo en la cordillera y se cortó la luz en todo el valle.', 'En casa quedó la radio a pilas prendida... mejor me fijo qué pasa.'],
+  casaTomero: ['Mi casa. Sin luz, solo el quinqué del abuelo.', 'La radio sigue hablando sola.'],
+  radio: [{ who: 'RADIO 98.1', text: '...interrumpimos la programación. Se confirma una invasión en Mendoza.' },
+    { who: 'RADIO 98.1', text: 'Hay vecinos que actúan de forma extraña. No se acerquen a ellos.' },
+    { who: 'RADIO 98.1', text: 'Se recomienda a la población quedarse en sus casas y tomar precauciones.' },
+    { who: 'RADIO 98.1', text: 'Las zonas más afectadas son el centro de Mendoza y el Valle de Uco.' },
+    { who: 'RADIO 98.1', text: '...rrrsh... repetimos: quédense en sus casas... rrrsh...' },
+    'Quedarme en casa... con eso suelto allá afuera, ni loco.', 'La escopeta del abuelo y la mochila. Me van a hacer falta.'],
+  radioOtra: [{ who: 'RADIO 98.1', text: '...rrrsh... quédense en sus casas. Eviten el centro y el Valle de Uco... rrrsh...' }],
+  foto: ['El abuelo, con la pala en la acequia. Era tomero: repartía el agua por turnos.', 'Decía que en Mendoza el agua manda. Por eso me dicen Tomero a mí también.'],
+  pala: ['La pala del abuelo. Con esta levantaba las compuertas de la acequia.', 'Decía: "el agua bien largada no la para nadie".'],
+  calendario: ['Diciembre. Este año la cosecha venía buena...', '...hasta anoche.'],
+  ventana: ['Sobre la cordillera hay una luz verde que no es de este mundo.', 'Y algo camina entre las viñas.'],
+  quinque: ['El quinqué del abuelo. Por suerte le quedaba querosén.'],
+  escopeta: ['La escopeta del abuelo. 15 cartuchos, ni uno más: hay que cuidarlos.', 'Con ARMA (o Q) cambio entre la escopeta y los puños.'],
+  escopetaVer: ['La escopeta del abuelo, colgada sobre el baúl. Nunca pensé que la iba a usar.'],
+  mochila: ['Mi mochila. Acá puedo guardar lo que encuentre.', 'La abro tocándola arriba a la izquierda (o con I).'],
+  mochilaVer: ['Mi mochila de siempre, con la bolsa de dormir atada arriba.'],
+  casaVecino: ['La casa de los vecinos. La puerta estaba abierta y no hay nadie...', '...y esa mancha verde no me gusta nada.'],
+  nota: [{ who: 'NOTA', text: '"Nos vamos para el sur por la ruta 40. Dicen que en San Carlos el agua todavía está limpia."' },
+    { who: 'NOTA', text: '"Si alguien lee esto: el mapa es para que nos encuentren."' }, 'El mapa... lo voy a necesitar.'],
+  mapaSinMochila: ['Un mapa del Valle de Uco con una ruta marcada.', 'No tengo dónde guardarlo... la mochila quedó en casa.'],
+  mapa: ['Un mapa del Valle de Uco con una ruta marcada en rojo.', 'Lo guardo en la mochila: me va a servir más adelante.'],
+  mapaVer: ['Un mapa del Valle de Uco: Tupungato, Tunuyán y San Carlos.', 'Alguien marcó una ruta en rojo.'],
+  botiquinSinMochila: ['Un botiquín. No tengo dónde llevarlo... la mochila quedó en casa.'],
+  botiquin: ['Un botiquín. A la mochila.', 'Lo uso desde la mochila cuando me lastimen.'],
+  botiquinVer: ['Un botiquín de primeros auxilios. Me puede salvar el pellejo.'],
+  mancha: ['Baba verde. Todavía brilla, y huele a uva podrida.', 'Va hacia la puerta... como si alguien se hubiera ido arrastrándose.'],
+  fotoVecino: ['Los vecinos, el verano pasado en el dique.', 'Ojalá hayan llegado a irse.'],
+  ventanaRota: ['El vidrio está roto de afuera para adentro.', 'Algo entró por acá.'],
+  cerrada: ['Cerrada con llave. Adentro algo respira...', 'Mejor sigo.'],
+};
+// puertas: la primera casa es la de Tomero, la segunda la de los vecinos, la tercera está cerrada
+const DOORS = houses.map((h, i) => ({ x: h.x + h.w * .5 | 0, room: ['casaTomero', 'casaVecino', null][i] }));
+function nearDoor() { if (P.y > 0 || P.prone || GRAB.z || P.dead) return null; return DOORS.find(d => Math.abs(P.x + 22 - d.x) < 11) || null; }
+
+// interfaz: modos 'talk' (diálogo sobre el mundo), 'room' (dentro de una casa), 'bag' (mochila), 'map' (mapa)
+const UI = { mode: null, prev: null, room: null, sel: 0, menu: null, msel: 0, dlg: null, fade: 0, seen: {}, taken: {}, radioOn: true, radioHeard: false, bake: null, ok: false, back: false, mv: 0, mvy: 0, tap: null, jx: 0, jy: 0, bsel: 0 };
+function say(lines, then) { msg = null; UI.dlg = { lines: lines.map(l => typeof l === 'string' ? { who: 'TOMERO', text: l } : l), i: 0, ch: 0, then }; if (!UI.mode) UI.mode = 'talk'; if (UI.dlg.lines[0].who.startsWith('RADIO')) sfx('radio'); }
+function enterDoor(d) {
+  if (!d.room) { say(LINES.cerrada); return; }
+  sfx('door'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
+  if (!UI.seen[d.room]) { UI.seen[d.room] = true; say(LINES[d.room]); }
+}
+function exitRoom() { sfx('door'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1; }
+function takeItem(id) { UI.taken[id] = true; UI.bake = null; sfx('item'); }
+// lo que se puede hacer con cada cosa: [{ label, run }]
+function actionsFor(id) {
+  const ver = k => () => say(LINES[k]);
+  switch (id) {
+    case 'radio': return UI.radioOn ? [{ label: 'Escuchar', run: () => say(UI.radioHeard ? LINES.radioOtra : LINES.radio, () => UI.radioHeard = true) }, { label: 'Apagar', run: () => { UI.radioOn = false; UI.bake = null; sfx('click'); } }]
+      : [{ label: 'Prender', run: () => { UI.radioOn = true; UI.bake = null; say(LINES.radioOtra); } }];
+    case 'escopeta': return [{ label: 'Tomar', run: () => { takeItem('escopeta'); INV.escopeta = true; P.ammo += CFG.shotgun.ammo; P.gun = true; sfx('pump'); say(LINES.escopeta); syncButtons(); } }, { label: 'Examinar', run: ver('escopetaVer') }];
+    case 'mochila': return [{ label: 'Tomar', run: () => { takeItem('mochila'); INV.mochila = true; say(LINES.mochila); } }, { label: 'Examinar', run: ver('mochilaVer') }];
+    case 'mapa': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.mapaSinMochila); takeItem('mapa'); INV.mapa = true; say(LINES.mapa, () => { UI.prev = UI.mode; UI.mode = 'map'; }); } }, { label: 'Examinar', run: ver('mapaVer') }];
+    case 'botiquin': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.botiquinSinMochila); takeItem('botiquin'); INV.botiquin++; say(LINES.botiquin); } }, { label: 'Examinar', run: ver('botiquinVer') }];
+    case 'nota': return [{ label: 'Leer', run: ver('nota') }];
+    case 'ventana': case 'ventanaRota': return [{ label: 'Mirar', run: ver(id) }];
+    case 'salir': return null;
+  }
+  return [{ label: 'Examinar', run: ver(id) }];
+}
+
+// ---------- casas por dentro: primera persona, pixel art iluminado por el mismo shader ----------
+// La habitación es una caja en perspectiva: pared del fondo, paredes de costado, techo de rollizos y caña, piso de ladrillo.
+const BOX = { y0: 34, y1: 150, hw: 120, vy: 100 };
+function roomBox(c, cx, k) {
+  const { y0, y1, hw, vy } = BOX, x0 = cx - hw, x1 = cx + hw, sL = cx / hw, sR = (W - cx) / hw;
+  const at = (x, y, side) => [side < 0 ? 0 : W, vy + (y - vy) * (side < 0 ? sL : sR)]; // proyecta un punto de la pared del fondo hasta el borde
+  const poly = (pts, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); };
+  const [, lt] = at(x0, y0, -1), [, lb] = at(x0, y1, -1), [, rt] = at(x1, y0, 1), [, rb] = at(x1, y1, 1);
+  // techo de caña con rollizos de álamo
+  poly([0, 0, W, 0, W, rt, x1, y0, x0, y0, 0, lt], rgb(...k.cane));
+  for (let y = 1; y < y0 + 60; y += 2) { c.fillStyle = rgb(...k.cane.map(v => v * .78)); c.fillRect(0, y, W, 1); }
+  for (let i = 0; i <= 8; i++) { const bx = x0 + i * 30, sx = (bx - cx), w0 = 3, w1 = 12; // rollizo: va de la pared del fondo hacia nosotros
+    const far = [bx, y0], near = [cx + sx * 3.2, vy + (y0 - vy) * 3.2];
+    poly([far[0] - w0 / 2, far[1], far[0] + w0 / 2, far[1], near[0] + w1 / 2, near[1], near[0] - w1 / 2, near[1]], rgb(...k.beam));
+    c.strokeStyle = rgb(...k.beam.map(v => v * 1.35)); c.lineWidth = 1; c.beginPath(); c.moveTo(far[0] - 1, far[1]); c.lineTo(near[0] - w1 / 2 + 2, near[1]); c.stroke(); }
+  // paredes de costado y piso
+  poly([0, lt, x0, y0, x0, y1, 0, lb], rgb(...k.side)); poly([W, rt, x1, y0, x1, y1, W, rb], rgb(...k.side));
+  poly([0, lb, x0, y1, x1, y1, W, rb, W, H, 0, H], rgb(...k.floor));
+  // pared del fondo
+  c.fillStyle = rgb(...k.wall); c.fillRect(x0, y0, hw * 2, y1 - y0);
+  c.fillStyle = rgb(...k.wall.map(v => v * .86)); c.fillRect(x0, y0, hw * 2, 3); // sombra bajo el techo
+  // zócalo pintado (fondo y costados)
+  const zh = 20; c.fillStyle = rgb(...k.zoc); c.fillRect(x0, y1 - zh, hw * 2, zh); c.fillStyle = rgb(...k.zoc.map(v => v * 1.3)); c.fillRect(x0, y1 - zh, hw * 2, 1);
+  const [, lz] = at(x0, y1 - zh, -1), [, rz] = at(x1, y1 - zh, 1);
+  poly([0, lz, x0, y1 - zh, x0, y1, 0, lb], rgb(...k.zoc.map(v => v * .8))); poly([W, rz, x1, y1 - zh, x1, y1, W, rb], rgb(...k.zoc.map(v => v * .8)));
+  // esquinas y zócalo con humedad que sube del piso
+  c.fillStyle = rgb(0, 0, 0, .25); c.fillRect(x0, y0, 1, y1 - y0); c.fillRect(x1 - 1, y0, 1, y1 - y0);
+  for (let x = x0; x < x1; x++) { const hh = 3 + Math.round(Math.sin(x * .27) * 1.5 + Math.sin(x * .06) * 2); c.fillStyle = rgb(0, 0, 0, .18); c.fillRect(x, y1 - hh, 1, hh); }
+  // piso de ladrillo: hiladas en perspectiva y juntas que fugan al centro
+  const rows = []; for (let z = 1; z > .3; z -= .085) rows.push(vy + (y1 - vy) / z);
+  rows.forEach((y, r) => { if (y > H) return; c.fillStyle = rgb(...k.floor.map(v => v * .7)); c.fillRect(0, y | 0, W, 1);
+    const yn = Math.min(H, rows[r + 1] || H), s0 = (y - vy) / (y1 - vy), s1 = (yn - vy) / (y1 - vy);
+    for (let bx = x0 - 400 + (r % 2) * 9; bx < x1 + 400; bx += 18) { const xa = cx + (bx - cx) * s0, xb = cx + (bx - cx) * s1; c.strokeStyle = rgb(...k.floor.map(v => v * .72)); c.beginPath(); c.moveTo(xa, y + 1); c.lineTo(xb, yn); c.stroke(); }
+    if (r % 3 === 1) { c.fillStyle = rgb(...k.floor.map(v => v * 1.15)); c.fillRect(0, (y | 0) + 1, W, 1); } });
+  return { x0, x1, y0, y1, lt, lb, rt, rb, at };
+}
+// marco con vista de noche: el cielo, la cordillera, los álamos y la luz verde del portal
+function nightView(c, e, x, y, w, h, broken) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, rgb(14, 20, 40)); g.addColorStop(1, rgb(46, 60, 96)); c.fillStyle = g; c.fillRect(x, y, w, h);
+  c.fillStyle = rgb(30, 36, 60); for (let i = 0; i < w; i++) { const m = Math.max(0, 14 - Math.abs(((i * 7) % 23) - 11) - (i % 5)); c.fillRect(x + i, y + h * .55 - m * .6, 1, h); }
+  c.fillStyle = rgb(70, 230, 140); c.fillRect(x + w * .7 | 0, y + h * .3 | 0, 2, 2); e.fillStyle = rgb(70, 255, 150, .9); e.fillRect(x + w * .7 - 1 | 0, y + h * .3 - 1 | 0, 4, 4);
+  for (const px of [.15, .32, .85]) { c.fillStyle = rgb(10, 14, 22); c.fillRect(x + w * px | 0, y + h * .25 | 0, 3, h); c.fillRect(x + w * px - 1 | 0, y + h * .4 | 0, 5, h * .4); }
+  c.fillStyle = rgb(16, 20, 28); c.fillRect(x, y + h * .85 | 0, w, h * .15 + 1); // viña en primer plano
+  c.restore(); e.fillStyle = rgb(60, 80, 130, .35); e.fillRect(x, y, w, h * .6);
+}
+const ROOMDEF = {
+  casaTomero: {
+    title: 'CASA DE TOMERO', k: { cane: [150, 118, 72], beam: [92, 64, 42], side: [150, 116, 82], floor: [128, 72, 52], wall: [178, 142, 102], zoc: [112, 54, 42] },
+    amb: [62, 68, 98], moon: { x: -72, y: 78 },
+    lights: (cx) => [{ x: cx - 110, y: 138, r: 190, col: [255, 170, 90], k: 1 }, { x: cx + 104, y: 118, r: 165, col: [255, 165, 85], k: .8 }, { x: cx + 150, y: 150, r: 70, col: [255, 165, 85], k: .45 }, { x: cx - 175, y: 150, r: 60, col: [255, 160, 70], k: UI.radioOn ? .35 : 0 }],
+    objs: [
+      { id: 'radio', name: 'Radio', dx: -184, y: 134, w: 42, h: 28 }, { id: 'quinque', name: 'Quinqué', dx: -120, y: 118, w: 20, h: 40 },
+      { id: 'ventana', name: 'Ventana', dx: -96, y: 52, w: 48, h: 52 }, { id: 'foto', name: 'Foto del abuelo', dx: -24, y: 56, w: 28, h: 32 },
+      { id: 'calendario', name: 'Calendario', dx: 10, y: 62, w: 18, h: 22 },
+      { id: 'escopeta', name: 'Escopeta', dx: 36, y: 88, w: 78, h: 18, when: () => !UI.taken.escopeta },
+      { id: 'pala', name: 'Pala', dx: 104, y: 86, w: 16, h: 66 },
+      { id: 'mochila', name: 'Mochila', dx: 132, y: 134, w: 44, h: 48, when: () => !UI.taken.mochila },
+    ],
+    draw(c, e, cx) {
+      const B = roomBox(c, cx, this.k);
+      // revoque caído que deja ver los adobes, y grietas desde la ventana
+      c.fillStyle = rgb(132, 92, 64); c.fillRect(cx + 26, 104, 22, 14); for (let yy = 106; yy < 118; yy += 4) { c.fillStyle = rgb(98, 66, 46); c.fillRect(cx + 26, yy, 22, 1); for (let xx = cx + 26 + (yy / 4 % 2) * 5; xx < cx + 48; xx += 10) c.fillRect(xx, yy - 3, 1, 3); }
+      c.strokeStyle = rgb(110, 84, 60); c.beginPath(); c.moveTo(cx - 50, 100); c.lineTo(cx - 44, 108); c.lineTo(cx - 46, 116); c.lineTo(cx - 40, 124); c.moveTo(cx - 96, 56); c.lineTo(cx - 104, 48); c.lineTo(cx - 103, 40); c.stroke();
+      // ventana
+      c.fillStyle = rgb(96, 66, 42); c.fillRect(cx - 96, 52, 48, 52); nightView(c, e, cx - 92, 56, 40, 44);
+      c.fillStyle = rgb(96, 66, 42); c.fillRect(cx - 73, 56, 2, 44); c.fillRect(cx - 92, 76, 40, 2); c.fillStyle = rgb(130, 94, 60); c.fillRect(cx - 98, 104, 52, 3);
+      // foto del abuelo con la pala en la acequia (sepia)
+      c.fillStyle = rgb(70, 44, 26); c.fillRect(cx - 24, 56, 28, 32); c.fillStyle = rgb(160, 128, 86); c.fillRect(cx - 21, 59, 22, 26);
+      c.fillStyle = rgb(120, 92, 60); c.fillRect(cx - 21, 77, 22, 8); c.fillStyle = rgb(90, 66, 42); c.fillRect(cx - 21, 79, 22, 2); // acequia
+      c.fillStyle = rgb(60, 42, 28); c.fillRect(cx - 13, 64, 6, 1); c.fillRect(cx - 12, 62, 4, 2); c.fillRect(cx - 12, 66, 4, 3); c.fillRect(cx - 12, 69, 4, 6); c.fillRect(cx - 12, 75, 1, 4); c.fillRect(cx - 9, 75, 1, 4);
+      c.fillRect(cx - 6, 64, 1, 15); c.fillRect(cx - 7, 78, 3, 3); // pala
+      // calendario
+      c.fillStyle = rgb(206, 196, 172); c.fillRect(cx + 10, 62, 18, 22); c.fillStyle = rgb(170, 50, 40); c.fillRect(cx + 10, 62, 18, 5); pt(c, '12', cx + 14, 70, rgb(90, 80, 70));
+      // baúl y escopeta del abuelo colgada en dos clavos
+      c.fillStyle = rgb(92, 60, 36); c.fillRect(cx + 40, 124, 68, 26); c.fillStyle = rgb(120, 82, 50); c.fillRect(cx + 40, 120, 68, 6); c.fillStyle = rgb(70, 70, 76); for (const bx of [cx + 50, cx + 96]) c.fillRect(bx, 120, 3, 30); c.fillStyle = rgb(170, 140, 70); c.fillRect(cx + 72, 128, 4, 4);
+      c.fillStyle = rgb(60, 50, 40); c.fillRect(cx + 52, 98, 2, 3); c.fillRect(cx + 96, 98, 2, 3);
+      c.fillStyle = rgb(220, 210, 180); c.fillRect(cx + 96, 112, 4, 8); c.fillStyle = rgb(190, 176, 140); c.fillRect(cx + 94, 119, 8, 2); c.fillStyle = rgb(230, 220, 190); c.fillRect(cx + 96, 112, 1, 8); // vela
+      if (!UI.taken.escopeta) { c.fillStyle = rgb(108, 68, 38); c.beginPath(); c.moveTo(cx + 38, 100); c.lineTo(cx + 58, 95); c.lineTo(cx + 60, 99); c.lineTo(cx + 42, 104); c.fill();
+        c.fillStyle = rgb(60, 58, 66); c.fillRect(cx + 58, 94, 12, 5); c.fillStyle = rgb(38, 36, 42); c.fillRect(cx + 70, 94, 42, 2); c.fillStyle = rgb(90, 88, 98); c.fillRect(cx + 70, 94, 42, 1);
+        c.fillStyle = rgb(108, 68, 38); c.fillRect(cx + 76, 96, 12, 3); c.fillStyle = rgb(150, 40, 30); c.fillRect(cx + 62, 114, 12, 6); c.fillStyle = rgb(210, 180, 90); c.fillRect(cx + 64, 116, 8, 1); } // caja de cartuchos
+      // pala apoyada en el rincón
+      c.fillStyle = rgb(122, 90, 56); c.beginPath(); c.moveTo(cx + 114, 88); c.lineTo(cx + 116, 88); c.lineTo(cx + 112, 138); c.lineTo(cx + 110, 138); c.fill();
+      c.fillStyle = rgb(92, 94, 100); c.beginPath(); c.moveTo(cx + 105, 137); c.lineTo(cx + 117, 137); c.lineTo(cx + 115, 151); c.lineTo(cx + 108, 152); c.fill(); c.fillStyle = rgb(140, 142, 148); c.fillRect(cx + 106, 137, 10, 1);
+      // mesa de la izquierda con la radio y el quinqué
+      c.fillStyle = rgb(84, 54, 34); c.fillRect(cx - 196, 166, 8, 50); c.fillRect(cx - 88, 166, 7, 50);
+      c.fillStyle = rgb(120, 80, 48); c.beginPath(); c.moveTo(cx - 204, 158); c.lineTo(cx - 80, 158); c.lineTo(cx - 72, 168); c.lineTo(cx - 212, 168); c.fill();
+      c.fillStyle = rgb(90, 58, 36); c.fillRect(cx - 212, 168, 140, 5); c.fillStyle = rgb(150, 104, 64); c.fillRect(cx - 204, 158, 124, 1);
+      // radio de madera
+      c.fillStyle = rgb(110, 66, 36); c.fillRect(cx - 182, 140, 38, 20); c.fillRect(cx - 180, 137, 34, 3); c.fillStyle = rgb(140, 90, 50); c.fillRect(cx - 180, 137, 34, 1);
+      c.fillStyle = rgb(150, 124, 86); c.fillRect(cx - 178, 143, 15, 13); c.fillStyle = rgb(120, 96, 66); for (let xx = cx - 177; xx < cx - 163; xx += 2) c.fillRect(xx, 143, 1, 13);
+      c.fillStyle = rgb(40, 30, 20); c.fillRect(cx - 160, 144, 13, 6); c.fillStyle = rgb(60, 46, 30); c.fillRect(cx - 159, 153, 4, 4); c.fillRect(cx - 151, 153, 4, 4);
+      // quinqué: base de bronce, tubo de vidrio
+      c.fillStyle = rgb(170, 128, 60); c.fillRect(cx - 116, 152, 12, 6); c.fillRect(cx - 114, 146, 8, 6); c.fillStyle = rgb(210, 170, 90); c.fillRect(cx - 114, 146, 2, 6);
+      c.fillStyle = rgb(190, 200, 200); c.fillRect(cx - 113, 128, 6, 18); c.fillStyle = rgb(150, 160, 160); c.fillRect(cx - 108, 128, 1, 18);
+      // silla con la mochila
+      c.fillStyle = rgb(96, 64, 40); c.fillRect(cx + 132, 120, 5, 96); c.fillRect(cx + 174, 120, 5, 96); c.fillRect(cx + 132, 126, 47, 4); c.fillRect(cx + 132, 140, 47, 3);
+      c.fillStyle = rgb(124, 84, 52); c.fillRect(cx + 126, 178, 60, 6); c.fillStyle = rgb(80, 52, 32); c.fillRect(cx + 126, 184, 60, 3);
+      if (!UI.taken.mochila) { c.fillStyle = rgb(170, 120, 72); c.fillRect(cx + 138, 146, 32, 32); c.fillRect(cx + 140, 144, 28, 2); c.fillStyle = rgb(118, 80, 46); c.fillRect(cx + 138, 146, 32, 10); c.fillRect(cx + 138, 146, 2, 32);
+        c.fillStyle = rgb(156, 114, 70); c.fillRect(cx + 140, 156, 28, 1); c.fillStyle = rgb(85, 57, 31); c.fillRect(cx + 144, 164, 20, 10); c.fillStyle = rgb(156, 114, 70); c.fillRect(cx + 152, 167, 4, 2);
+        c.fillStyle = rgb(70, 92, 60); c.fillRect(cx + 136, 136, 36, 9); c.fillStyle = rgb(92, 120, 80); c.fillRect(cx + 136, 136, 36, 2); c.fillStyle = rgb(50, 36, 24); c.fillRect(cx + 146, 136, 2, 9); c.fillRect(cx + 160, 136, 2, 9); }
+      // luz de luna que entra por la ventana y cae al piso
+      this.spill = [cx - 92, B.y1 + 2, cx - 52, B.y1 + 2, cx - 30, B.y1 + 40, cx - 78, B.y1 + 40];
+    },
+    lit(c, e, cx) { // lo que brilla solo: llama del quinqué y dial de la radio
+      c.fillStyle = rgb(255, 230, 150); c.fillRect(cx - 111, 136, 2, 5); c.fillStyle = rgb(255, 160, 60); c.fillRect(cx - 111, 140, 2, 2);
+      c.fillStyle = rgb(255, 225, 150); c.fillRect(cx + 97, 108, 2, 4);
+      if (UI.radioOn) { c.fillStyle = rgb(255, 190, 90); c.fillRect(cx - 159, 145, 11, 4); e.fillStyle = rgb(255, 150, 60, .8); e.fillRect(cx - 160, 144, 13, 6); }
+    },
+    live(cx) { const fl = .85 + .15 * Math.sin(time * 11 + Math.sin(time * 7)) + Math.random() * .05;
+      glowDot(emi, cx - 110, 138, 34 * fl, [255, 170, 80], .55 * fl); glowDot(emi, cx - 110, 139, 8, [255, 230, 160], .9);
+      const f2 = .8 + .2 * Math.sin(time * 14 + 2) + Math.random() * .06; glowDot(emi, cx + 98, 109, 16 * f2, [255, 170, 80], .5 * f2);
+      if (UI.radioOn) { const n = (Math.floor(time * 2) % 10); col.fillStyle = '#c8423c'; col.fillRect(cx - 158 + n, 145, 1, 4); glowDot(emi, cx - 154, 147, 10, [255, 150, 60], .3 + .1 * Math.sin(time * 9)); } },
+  },
+  casaVecino: {
+    title: 'CASA DE LOS VECINOS', k: { cane: [132, 112, 80], beam: [80, 60, 44], side: [128, 130, 120], floor: [110, 70, 54], wall: [160, 162, 150], zoc: [58, 84, 72] },
+    amb: [58, 66, 100], moon: { x: 62, y: 78 },
+    lights: (cx) => [{ x: cx + 44, y: 148, r: 170, col: [255, 160, 80], k: .9 }, { x: cx - 64, y: 198, r: 130, col: [60, 255, 120], k: .4 }, { x: cx + 62, y: 84, r: 120, col: [120, 140, 200], k: .5 }],
+    objs: [
+      { id: 'botiquin', name: 'Botiquín', dx: -100, y: 66, w: 28, h: 26, when: () => !UI.taken.botiquin },
+      { id: 'fotoVecino', name: 'Foto', dx: -54, y: 58, w: 26, h: 24 },
+      { id: 'ventanaRota', name: 'Ventana rota', dx: 36, y: 50, w: 52, h: 56 },
+      { id: 'mapa', name: 'Mapa', dx: -44, y: 148, w: 52, h: 20, when: () => !UI.taken.mapa },
+      { id: 'nota', name: 'Nota', dx: 12, y: 150, w: 18, h: 16 },
+      { id: 'mancha', name: 'Mancha verde', dx: -150, y: 178, w: 120, h: 36 },
+    ],
+    draw(c, e, cx) {
+      const B = roomBox(c, cx, this.k);
+      // ventana rota: el vidrio estalló hacia adentro, cortina arrancada
+      c.fillStyle = rgb(90, 72, 56); c.fillRect(cx + 36, 50, 52, 56); nightView(c, e, cx + 40, 54, 44, 48, true);
+      c.strokeStyle = rgb(190, 210, 230); c.lineWidth = 1; c.beginPath(); for (const [a, b] of [[[62, 70], [44, 56]], [[62, 70], [82, 58]], [[62, 70], [50, 100]], [[62, 70], [84, 92]], [[62, 70], [40, 80]]]) { c.moveTo(cx + a[0], a[1]); c.lineTo(cx + b[0], b[1]); } c.stroke();
+      c.fillStyle = rgb(16, 20, 32); c.beginPath(); c.moveTo(cx + 54, 64); c.lineTo(cx + 70, 62); c.lineTo(cx + 72, 80); c.lineTo(cx + 58, 84); c.fill(); // el agujero
+      c.fillStyle = rgb(90, 72, 56); c.fillRect(cx + 34, 106, 56, 3);
+      c.fillStyle = rgb(128, 44, 44); c.beginPath(); c.moveTo(cx + 36, 50); c.lineTo(cx + 46, 50); c.lineTo(cx + 44, 80); c.lineTo(cx + 40, 98); c.lineTo(cx + 36, 92); c.fill(); c.fillStyle = rgb(96, 30, 32); c.fillRect(cx + 37, 52, 2, 40);
+      // botiquín de pared, la puerta quedó entreabierta
+      c.fillStyle = rgb(206, 206, 196); c.fillRect(cx - 98, 68, 24, 22); c.fillStyle = rgb(160, 160, 150); c.fillRect(cx - 98, 88, 24, 2); c.fillStyle = rgb(190, 40, 40); c.fillRect(cx - 89, 72, 6, 14); c.fillRect(cx - 93, 76, 14, 6);
+      if (UI.taken.botiquin) { c.fillStyle = rgb(40, 40, 44); c.fillRect(cx - 96, 70, 20, 18); c.fillStyle = rgb(206, 206, 196); c.fillRect(cx - 74, 68, 6, 22); }
+      // foto de los vecinos, torcida
+      c.save(); c.translate(cx - 41, 70); c.rotate(-.12); c.fillStyle = rgb(70, 50, 34); c.fillRect(-12, -10, 24, 20); c.fillStyle = rgb(110, 150, 170); c.fillRect(-10, -8, 20, 9); c.fillStyle = rgb(120, 130, 90); c.fillRect(-10, 1, 20, 7);
+      c.fillStyle = rgb(60, 40, 30); for (const fx of [-6, -1, 4]) { c.fillRect(fx, -3, 2, 7); c.fillRect(fx, -5, 2, 2); } c.restore();
+      // silla tumbada
+      c.fillStyle = rgb(96, 64, 40); c.save(); c.translate(cx - 150, 196); c.rotate(-1.3); c.fillRect(0, 0, 40, 4); c.fillRect(0, 14, 40, 3); c.fillRect(36, -4, 4, 26); c.fillRect(0, -2, 3, 22); c.restore();
+      // mesa del centro con el mapa, la nota y una vela
+      c.fillStyle = rgb(84, 56, 36); c.fillRect(cx - 66, 168, 7, 48); c.fillRect(cx + 58, 168, 7, 48);
+      c.fillStyle = rgb(116, 80, 50); c.beginPath(); c.moveTo(cx - 70, 158); c.lineTo(cx + 70, 158); c.lineTo(cx + 78, 168); c.lineTo(cx - 78, 168); c.fill(); c.fillStyle = rgb(88, 58, 36); c.fillRect(cx - 78, 168, 156, 4);
+      if (!UI.taken.mapa) { c.fillStyle = rgb(206, 190, 142); c.beginPath(); c.moveTo(cx - 40, 152); c.lineTo(cx + 4, 150); c.lineTo(cx + 8, 164); c.lineTo(cx - 44, 166); c.fill();
+        c.fillStyle = rgb(90, 130, 170); c.fillRect(cx - 34, 158, 30, 1); c.fillStyle = rgb(110, 100, 80); c.fillRect(cx - 20, 152, 1, 13); c.fillStyle = rgb(190, 40, 40); for (let i = 0; i < 9; i++) c.fillRect(cx - 30 + i * 3, 155 + (i % 3), 2, 1); c.fillRect(cx - 4, 160, 3, 3); }
+      c.fillStyle = rgb(226, 222, 206); c.beginPath(); c.moveTo(cx + 14, 154); c.lineTo(cx + 28, 152); c.lineTo(cx + 29, 162); c.lineTo(cx + 15, 164); c.fill(); c.fillStyle = rgb(120, 120, 130); for (let i = 0; i < 3; i++) c.fillRect(cx + 17, 156 + i * 2, 9, 1);
+      c.fillStyle = rgb(220, 210, 180); c.fillRect(cx + 42, 150, 4, 8); c.fillStyle = rgb(180, 170, 140); c.fillRect(cx + 40, 157, 8, 2); // vela
+      // la mancha verde: un rastro de baba hacia la puerta (hacia nosotros)
+      c.fillStyle = rgb(50, 120, 70); c.beginPath(); c.moveTo(cx - 30, 176); c.bezierCurveTo(cx - 60, 184, cx - 70, 200, cx - 120, 216); c.lineTo(cx - 70, 216); c.bezierCurveTo(cx - 50, 200, cx - 30, 188, cx - 18, 178); c.fill();
+      this.spill = [cx + 40, B.y1 + 2, cx + 84, B.y1 + 2, cx + 110, B.y1 + 44, cx + 56, B.y1 + 44];
+    },
+    lit(c, e, cx) {
+      c.fillStyle = rgb(255, 220, 140); c.fillRect(cx + 43, 146, 2, 4);
+      // rastro: manchones que se agrandan hacia la puerta, con brillos húmedos
+      for (const [x, y, rx, ry] of [[-24, 178, 5, 2], [-36, 183, 7, 2], [-52, 190, 9, 3], [-70, 199, 11, 3], [-92, 209, 13, 4], [-118, 218, 15, 5]]) {
+        c.fillStyle = rgb(34, 104, 62); c.beginPath(); c.ellipse(cx + x, y, rx, ry, -.3, 0, 7); c.fill();
+        c.fillStyle = rgb(70, 190, 110); c.beginPath(); c.ellipse(cx + x - 1, y - 1, rx * .55, ry * .45, -.3, 0, 7); c.fill(); }
+      c.fillStyle = rgb(150, 255, 180); for (const [x, y] of [[-38, 181], [-52, 187], [-66, 194], [-82, 202], [-102, 210]]) c.fillRect(cx + x, y, 2, 1);
+    },
+    live(cx) { const fl = .8 + .2 * Math.sin(time * 13) + Math.random() * .08; glowDot(emi, cx + 44, 147, 18 * fl, [255, 170, 80], .5 * fl);
+      const pu = .22 + .1 * Math.sin(time * 1.7); glowDot(emi, cx - 55, 192, 34, [60, 255, 120], pu); glowDot(emi, cx - 92, 210, 28, [60, 255, 120], pu * .8); },
+  },
+};
+// arma la habitación una vez (y cada vez que cambia algo): albedo × luz, más lo que brilla solo
+function bakeRoom() {
+  const R = ROOMDEF[UI.room], cx = W / 2 | 0, [cc, c] = mk(W, H), [ec, e] = mk(W, H), [lc, l] = mk(W, H);
+  R.draw(c, e, cx);
+  l.fillStyle = rgb(...R.amb); l.fillRect(0, 0, W, H); l.globalCompositeOperation = 'lighter';
+  for (const L of R.lights(cx)) { if (!L.k) continue; const g = l.createRadialGradient(L.x, L.y, 2, L.x, L.y, L.r); g.addColorStop(0, rgb(...L.col, .95 * L.k)); g.addColorStop(.35, rgb(...L.col, .45 * L.k)); g.addColorStop(1, rgb(...L.col, 0)); l.fillStyle = g; l.fillRect(0, 0, W, H); }
+  if (R.spill) { const s = R.spill; l.fillStyle = rgb(110, 130, 190, .55); l.beginPath(); l.moveTo(s[0], s[1]); for (let i = 2; i < s.length; i += 2) l.lineTo(s[i], s[i + 1]); l.closePath(); l.fill();
+    e.fillStyle = rgb(70, 90, 140, .12); e.beginPath(); e.moveTo(s[0], s[1]); for (let i = 2; i < s.length; i += 2) e.lineTo(s[i], s[i + 1]); e.closePath(); e.fill(); }
+  c.globalCompositeOperation = 'multiply'; c.drawImage(lc, 0, 0); c.globalCompositeOperation = 'source-over';
+  // lo que brilla solo va después de la luz (la vista por la ventana se redibuja con su propio brillo)
+  if (UI.room === 'casaTomero') { nightView(c, e, cx - 92, 56, 40, 44); c.fillStyle = rgb(60, 42, 28); c.fillRect(cx - 73, 56, 2, 44); c.fillRect(cx - 92, 76, 40, 2); }
+  else { const [vc, v] = mk(W, H); nightView(v, e, cx + 40, 54, 44, 48); v.fillStyle = rgb(16, 20, 32); v.beginPath(); v.moveTo(cx + 54, 64); v.lineTo(cx + 70, 62); v.lineTo(cx + 72, 80); v.lineTo(cx + 58, 84); v.fill();
+    c.save(); c.beginPath(); c.rect(cx + 46, 54, 38, 48); c.clip(); c.drawImage(vc, 0, 0); c.restore();
+    c.strokeStyle = rgb(170, 190, 215); c.beginPath(); for (const [a, b] of [[[62, 70], [82, 58]], [[62, 70], [84, 92]], [[62, 70], [50, 100]]]) { c.moveTo(cx + a[0], a[1]); c.lineTo(cx + b[0], b[1]); } c.stroke(); }
+  if (UI.room === 'casaVecino') { const [mc, m] = mk(W, H); ROOMDEF.casaVecino.lit(m, mk(1, 1)[1], cx); c.globalAlpha = .6; c.drawImage(mc, 0, 0); c.globalAlpha = 1; e.globalAlpha = .12; e.drawImage(mc, 0, 0); e.globalAlpha = 1; }
+  else R.lit(c, e, cx);
+  UI.bake = { cc, ec, w: W };
+}
+const roomObjs = () => [...ROOMDEF[UI.room].objs.filter(o => !o.when || o.when()), { id: 'salir', name: 'Salir', exit: true }];
+function objRect(o) { if (o.exit) return [8, H - 26, 46, 16]; return [(W / 2 | 0) + o.dx, o.y, o.w, o.h]; }
+
+// ---------- dibujo de la interfaz: ventanas oscuras con borde fino y la letra de píxeles ----------
+function win(x, y, w, h, a = .86) { emi.fillStyle = rgb(0, 0, 0, Math.min(1, a + .1)); emi.fillRect(x, y, w, h); col.fillStyle = rgb(6, 10, 20, a); col.fillRect(x, y, w, h); col.fillStyle = rgb(140, 160, 200, .9); col.fillRect(x, y, w, 1); col.fillRect(x, y + h - 1, w, 1); col.fillRect(x, y, 1, h); col.fillRect(x + w - 1, y, 1, h); col.fillStyle = rgb(60, 74, 110); col.fillRect(x + 1, y + 1, w - 2, 1); }
+function wrapText(t, maxW) { const out = []; let line = ''; for (const w of t.split(' ')) { const s = line ? line + ' ' + w : w; if (textW(s) > maxW && line) { out.push(line); line = w; } else line = s; } if (line) out.push(line); return out; }
+function drawDialog() {
+  const D = UI.dlg; if (!D) return; const L = D.lines[D.i], x = 8, w = W - 16 - (QUAL.touch ? 86 : 0), h = 42, y = UI.room ? H - h - 6 : 40; // afuera va arriba: abajo se reflejaría en los charcos
+  win(x, y, w, h); const who = L.who, ww = textW(who) + 10, radio = who.startsWith('RADIO'), nota = who === 'NOTA';
+  win(x + 6, y - 9, ww, 11, .95); pt(col, who, x + 11, y - 7, radio ? '#ffb03b' : nota ? '#e8e0c8' : '#ffe08a'); if (radio) pt(emi, who, x + 11, y - 7, 'rgba(255,150,60,.5)');
+  const lines = wrapText(L.text, w - 16); let left = Math.floor(D.ch);
+  lines.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; pt(col, part, x + 8, y + 7 + i * 10, radio ? '#ffd9a8' : '#e8eef8'); });
+  if (D.ch >= L.text.length && Math.sin(time * 6) > 0) pt(col, '▼', x + w - 12, y + h - 10, '#ffe08a');
+}
+function drawBagIcon(x, y) { col.fillStyle = '#7b5634'; col.fillRect(x, y + 2, 9, 9); col.fillStyle = '#55391f'; col.fillRect(x, y + 2, 9, 3); col.fillStyle = '#46603c'; col.fillRect(x - 1, y, 11, 3); col.fillStyle = '#9c7246'; col.fillRect(x + 3, y + 7, 3, 1); pt(col, 'MOCHILA', x + 13, y + 3, '#b8c4d0'); }
+function itemIcon(id, x, y) {
+  if (id === 'escopeta') { col.fillStyle = '#6b4426'; col.fillRect(x, y + 6, 7, 3); col.fillStyle = '#4a4650'; col.fillRect(x + 7, y + 5, 5, 3); col.fillStyle = '#262326'; col.fillRect(x + 12, y + 5, 10, 2); col.fillStyle = '#8a8890'; col.fillRect(x + 12, y + 5, 10, 1); }
+  if (id === 'mapa') { col.fillStyle = '#cebe8e'; col.fillRect(x + 3, y + 1, 16, 12); col.fillStyle = '#5a82aa'; col.fillRect(x + 5, y + 6, 12, 1); col.fillStyle = '#be2828'; for (let i = 0; i < 5; i++) col.fillRect(x + 5 + i * 3, y + 3 + (i % 2) * 2, 2, 1); }
+  if (id === 'botiquin') { col.fillStyle = '#ceceC4'; col.fillRect(x + 4, y + 2, 14, 11); col.fillStyle = '#be2828'; col.fillRect(x + 10, y + 4, 3, 7); col.fillRect(x + 7, y + 6, 9, 3); }
+}
+function bagSlots() { return [INV.escopeta && { id: 'escopeta', name: 'Escopeta del abuelo', n: P.ammo + ' cartuchos' }, INV.mapa && { id: 'mapa', name: 'Mapa del Valle de Uco', n: 'ver' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' }].filter(Boolean); }
+function bagRect(i) { const w = 200, x = (W - w) / 2 | 0; return [x + 8, 52 + i * 22, w - 16, 20]; }
+function drawBag() {
+  const w = 200, x = (W - w) / 2 | 0, sl = bagSlots(); col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.7)'; emi.fillRect(0, 0, W, H); win(x, 30, w, 34 + Math.max(1, sl.length) * 22 + 14);
+  pt(col, 'MOCHILA', x + 8, 36, '#ffe08a'); pt(col, 'tocá afuera para cerrar', x + w - 8 - textW('tocá afuera para cerrar'), 36, '#7f93a8');
+  if (!sl.length) pt(col, 'Vacía.', x + 12, 58, '#b8c4d0');
+  sl.forEach((it, i) => { const [rx, ry, rw, rh] = bagRect(i), on = i === UI.bsel; col.fillStyle = on ? 'rgba(80,100,150,.45)' : 'rgba(30,40,60,.5)'; col.fillRect(rx, ry, rw, rh);
+    itemIcon(it.id, rx + 4, ry + 3); pt(col, it.name, rx + 30, ry + 7, '#e8eef8'); pt(col, it.n, rx + rw - 6 - textW(it.n), ry + 7, '#ffd890'); if (on) pt(col, '▶', rx - 7, ry + 7, '#ffe08a'); });
+}
+function drawMap() { // mapa del Valle de Uco dibujado a mano (ubicaciones reales, ruta marcada por los vecinos: ficción)
+  col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.92)'; emi.fillRect(0, 0, W, H); const w = 236, h = 168, x = (W - w) / 2 | 0, y = 20;
+  col.fillStyle = '#cdbb8a'; col.fillRect(x, y, w, h); col.fillStyle = '#b39f6c'; col.fillRect(x, y, w, 2); col.fillRect(x, y + h - 2, w, 2); col.fillRect(x + w * .33 | 0, y, 1, h); col.fillRect(x + w * .66 | 0, y, 1, h); col.fillRect(x, y + h / 2 | 0, w, 1);
+  col.fillStyle = '#8c7a52'; for (let i = 0; i < 8; i++) { const mx = x + 12 + (i % 2) * 8, my = y + 16 + i * 18; col.fillRect(mx, my + 4, 10, 1); col.fillRect(mx + 2, my + 2, 6, 2); col.fillRect(mx + 4, my, 2, 2); } // cordillera al oeste
+  pt(col, 'CORDILLERA', x + 6, y + h - 12, '#6b5a3a');
+  col.fillStyle = '#4f7ea8'; for (let k = 0; k < 120; k++) { const t = k / 120; col.fillRect(x + 30 + t * 150 + Math.sin(t * 9) * 6 | 0, y + 96 + Math.sin(t * 4) * 10 + t * 30 | 0, 2, 1); } pt(col, 'río Tunuyán', x + 120, y + 130, '#3d6488');
+  col.fillStyle = '#7a6440'; for (let k = 0; k < h - 10; k += 3) col.fillRect(x + 170 + Math.sin(k * .03) * 6 | 0, y + 5 + k, 1, 2); pt(col, 'RN 40', x + 178, y + 8, '#6b5a3a');
+  for (const [n, dx, dy] of [['Tupungato', 120, 30], ['Tunuyán', 150, 88], ['San Carlos', 140, 148]]) { col.fillStyle = '#3a2e20'; col.fillRect(x + dx - 2, y + dy - 2, 4, 4); pt(col, n, x + dx - textW(n) - 5, y + dy - 3, '#3a2e20'); }
+  col.fillStyle = '#c02a2a'; for (let k = 0; k < 130; k += 2) col.fillRect(x + 168 + Math.sin(k * .05) * 5 | 0, y + 20 + k, 2, 1);
+  col.strokeStyle = '#c02a2a'; col.lineWidth = 1; col.beginPath(); col.arc(x + 140, y + 148, 8, 0, 7); col.stroke(); pt(col, 'ACÁ', x + 104, y + 154, '#c02a2a');
+  pt(col, 'VALLE DE UCO', x + 60, y + 8, '#3a2e20');
+  if (Math.sin(time * 4) > -.3) pt(col, 'tocá para cerrar', (W - textW('tocá para cerrar')) / 2, y + h + 6, '#cfe');
+}
+function drawRoom() {
+  if (!UI.bake || UI.bake.w !== W) bakeRoom();
+  col.drawImage(UI.bake.cc, 0, 0); emi.globalCompositeOperation = 'lighter'; emi.drawImage(UI.bake.ec, 0, 0); emi.globalCompositeOperation = 'source-over';
+  const R = ROOMDEF[UI.room], cx = W / 2 | 0; R.live(cx);
+  // polvo que flota en la luz de la ventana
+  for (const m of motes) { const x = ((m.x * .7 + Math.sin(m.ph) * 8) % W + W) % W, y = 50 + (m.y - 60) * .9 + Math.sin(m.ph * .7) * 5; m.ph += .006; col.fillStyle = 'rgba(220,226,240,.28)'; col.fillRect(x | 0, y | 0, 1, 1); }
+  pt(col, R.title, 8, 8, '#c8d4e4');
+  if (UI.mode === 'room' && !UI.dlg) {
+    const objs = roomObjs(), o = objs[Math.min(UI.sel, objs.length - 1)], [x, y, w, h] = objRect(o), a = .6 + .4 * Math.sin(time * 6);
+    if (!o.exit) { for (const c of [col, emi]) { c.fillStyle = c === col ? rgb(255, 230, 170, a) : rgb(255, 170, 90, .5 * a); for (const [qx, qy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) { c.fillRect(qx - (sx < 0 ? 4 : 0), qy - (sy < 0 ? 1 : 0), 4, 1); c.fillRect(qx - (sx < 0 ? 1 : 0), qy - (sy < 0 ? 4 : 0), 1, 4); } }
+      const nw = textW(o.name) + 8, nx = Math.max(4, Math.min(W - nw - 4, x + w / 2 - nw / 2)), ny = y > 30 ? y - 14 : y + h + 3; win(nx, ny, nw, 11, .8); pt(col, o.name, nx + 4, ny + 2, '#ffe08a'); }
+    win(8, H - 26, 46, 16, o.exit ? .95 : .7); pt(col, '◀ SALIR', 13, H - 21, o.exit ? '#ffe08a' : '#b8c4d0');
+    if (UI.menu) { const mw = 70, mh = UI.menu.length * 12 + 6, mx = Math.min(W - mw - 6, Math.max(6, x + w + 4)), my = Math.min(H - mh - 30, Math.max(20, y)); UI.menuBox = [mx, my, mw];
+      win(mx, my, mw, mh, .92); UI.menu.forEach((m, i) => { pt(col, m.label, mx + 14, my + 5 + i * 12, i === UI.msel ? '#ffe08a' : '#c8d4e4'); if (i === UI.msel) pt(col, '▶', mx + 5, my + 5 + i * 12, '#ffe08a'); }); }
+    else if (QUAL.touch) pt(col, 'tocá un objeto', W - textW('tocá un objeto') - 8, 8, '#7f93a8');
+  }
+}
+// avanza la interfaz: diálogos, cursor de la casa, mochila y mapa. Mientras hay interfaz el mundo queda en pausa.
+function uiStep(dt) {
+  if (UI.fade > 0) UI.fade = Math.max(0, UI.fade - dt * 2.5);
+  const ok = UI.ok, back = UI.back, tap = UI.tap; let mv = UI.mv, mvy = UI.mvy; UI.ok = UI.back = false; UI.tap = null; UI.mv = UI.mvy = 0;
+  // palanca: un empujón de costado o arriba/abajo mueve el cursor una vez
+  const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0;
+  if (Math.abs(jx) > .6 && Math.abs(UI.jx) <= .6) mv = Math.sign(jx); if (Math.abs(jy) > .6 && Math.abs(UI.jy) <= .6) mvy = Math.sign(jy); UI.jx = jx; UI.jy = jy;
+  const D = UI.dlg;
+  if (D) { const L = D.lines[D.i]; D.ch = Math.min(L.text.length, D.ch + dt * 48);
+    if (ok || tap || back) { if (D.ch < L.text.length) D.ch = L.text.length; else { D.i++; D.ch = 0; if (D.i >= D.lines.length) { UI.dlg = null; if (UI.mode === 'talk') UI.mode = null; D.then && D.then(); } else if (D.lines[D.i].who.startsWith('RADIO')) sfx('radio'); else sfx('sel'); } }
+    return; }
+  if (UI.mode === 'talk') { UI.mode = null; return; }
+  if (UI.mode === 'map') { if (ok || back || tap) UI.mode = UI.prev || null; return; }
+  if (UI.mode === 'bag') { const sl = bagSlots();
+    if (mvy || mv) { UI.bsel = (UI.bsel + (mvy || mv) + sl.length) % Math.max(1, sl.length); sfx('sel'); }
+    let pick = ok ? UI.bsel : -1;
+    if (tap) { pick = -2; sl.forEach((_, i) => { const [x, y, w, h] = bagRect(i); if (tap[0] > x && tap[0] < x + w && tap[1] > y && tap[1] < y + h) pick = i; }); if (pick === -2) { UI.mode = UI.prev; return; } }
+    if (back) { UI.mode = UI.prev; return; }
+    const it = sl[pick]; if (!it) return;
+    if (it.id === 'mapa') { UI.mode = 'map'; UI.prev = UI.prev; }
+    if (it.id === 'botiquin') { if (P.hp >= CFG.player.hp) say(['Estoy entero. Lo guardo para cuando haga falta.']); else { INV.botiquin--; P.hp = Math.min(CFG.player.hp, P.hp + 3); sfx('item'); say(['Me vendo como puedo. Mucho mejor.']); } UI.mode = 'bag'; }
+    if (it.id === 'escopeta') say(['La escopeta del abuelo. Me quedan ' + P.ammo + ' cartuchos.']);
+    return; }
+  if (UI.mode !== 'room') return;
+  const objs = roomObjs();
+  if (UI.menu) {
+    if (mvy || mv) { UI.msel = (UI.msel + (mvy || mv) + UI.menu.length) % UI.menu.length; sfx('sel'); }
+    let pick = ok ? UI.msel : -1;
+    if (tap && UI.menuBox) { const [mx, my, mw] = UI.menuBox; UI.menu.forEach((m, i) => { if (tap[0] > mx && tap[0] < mx + mw && tap[1] > my + 2 + i * 12 && tap[1] < my + 14 + i * 12) pick = i; }); if (pick < 0) { UI.menu = null; } }
+    if (back) { UI.menu = null; return; }
+    if (pick >= 0 && UI.menu) { const m = UI.menu[pick]; UI.menu = null; sfx('sel'); m.run(); UI.sel = Math.min(UI.sel, roomObjs().length - 1); }
+    return; }
+  if (mv || mvy) { UI.sel = (UI.sel + (mv || mvy) + objs.length) % objs.length; sfx('sel'); }
+  let pick = ok ? UI.sel : -1;
+  if (tap) objs.forEach((o, i) => { const [x, y, w, h] = objRect(o); if (tap[0] > x - 3 && tap[0] < x + w + 3 && tap[1] > y - 3 && tap[1] < y + h + 3) pick = i; });
+  if (back) { exitRoom(); return; }
+  if (pick >= 0) { UI.sel = pick; const o = objs[pick]; if (o.exit) { exitRoom(); return; } UI.menu = actionsFor(o.id); UI.msel = 0; sfx('sel'); }
+}
+// botones del celu según el momento: ARMA solo con escopeta; ▲ dice ENTRAR frente a una puerta
+let btnState = '';
+function syncButtons() {
+  const bw = document.getElementById('bw'), bj = document.getElementById('bj'), d = !UI.mode && started ? nearDoor() : null;
+  const st = (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j');
+  if (st === btnState) return; btnState = st; document.body.classList.toggle('ui', !!UI.mode);
+  bw.classList.toggle('off', !(INV.escopeta && !UI.mode));
+  bj.innerHTML = UI.mode ? '<small>VOLVER</small>' : d ? '<small>ENTRAR</small>' : '▲';
 }
 
 // ---------- dibujo ----------
@@ -1123,10 +1528,11 @@ function drawLightsDynamic() {
 function drawChars() {
   // poseídos
   for (const z of ZS) {
-    if (!z.alive) continue; const sx = z.x - camX; if (sx < -50 || sx > W + 50) continue;
+    if (!z.alive || z === GRAB.z) continue; const sx = z.x - camX; if (sx < -50 || sx > W + 50) continue;
     col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
     const pre = z.type + (z.legs === 1 ? '_cojo' : z.legs === 0 ? '_repta' : '');
     const k = z.st === 'muere' ? frameKey(z.type + '_' + z.muerte, z.t, false)
+      : z.st === 'empujado' ? frameKey(z.type + '_empujado', z.t, false)
       : z.st === 'ataca' ? frameKey(pre + '_ataca', z.t, false)
       : z.legs < 2 ? frameKey(z.legs === 1 ? pre + '_camina' : pre, z.st === 'quieto' ? 0 : z.t)
       : z.st === 'golpeado' ? frameKey(pre + '_golpeado', z.t, false) : z.st === 'quieto' ? frameKey(pre + '_quieto', z.t) : frameKey(pre + '_camina', z.t);
@@ -1144,6 +1550,8 @@ function drawChars() {
   let k;
   const atk = P.combo >= 0 ? CFG.combo[P.combo] : null;
   if (atk) k = frameKey(atk.anim, P.t, false);
+  else if (P.st === 'agarrado') k = frameKey('tomero_agarrado', GRAB.t);
+  else if (P.st === 'empuja') k = frameKey('tomero_empuja', P.t, false);
   else if (P.st === 'apunta' || P.st === 'dispara') k = aimKey() + (P.st === 'dispara' && P.t < .08 ? '_1' : '_0');
   else if (P.st === 'tierra') k = frameKey('tomero_tierra', P.t, false);
   else if (P.st === 'levanta') k = 'tomero_tierra_' + Math.max(0, 3 - Math.floor(P.t * 12));
@@ -1159,8 +1567,11 @@ function drawChars() {
   else if (P.st === 'camina') k = frameKey('tomero_camina', P.t);
   else k = frameKey('tomero_quieto', P.t);
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
-  const [dx0, dy0] = tomeroDrawPos(k), recoil = P.st === 'dispara' && P.t < .1 ? -P.face : 0;
-  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
+  const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
+  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
+  if (GRAB.z) { const z = GRAB.z, zk = frameKey(z.type + '_muerde', GRAB.t), zx = z.x - camX + (GRAB.jolt > 0 ? P.face : 0);
+    drawLit(col, zk, zx, FEET - 50, z.face < 0, .35);
+    const ex = zx + (z.face < 0 ? 46 - 31 : 31); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 14, 3, 2); }
   // mira: una línea tenue que sale del caño mientras apunta
   if (P.aiming) { const [mx, my] = muzzleWorld(), a = P.aim, ux = Math.cos(a) * P.face, uy = -Math.sin(a), pulse = .35 + .15 * Math.sin(time * 8);
     for (let d = 4; d < 70; d += 3) { const x = mx + ux * d - camX, y = my + uy * d; emi.fillStyle = rgb(255, 190, 120, pulse * (1 - d / 70)); emi.fillRect(x | 0, y | 0, 1, 1); } }
@@ -1195,7 +1606,13 @@ function drawHUD() {
     col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = '#1d3a28'; col.fillRect(x, y, w, 4); col.fillStyle = '#7dff9a'; col.fillRect(x, y, w * f | 0, 4);
     emi.fillStyle = 'rgba(90,255,140,.6)'; emi.fillRect(x, y, w * f | 0, 4); if (ENTE.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
   for (let i = 0; i < CFG.player.hp; i++) pt(col, '♥', 8 + i * 8, 8, i < P.hp ? '#e04a4a' : '#3a2a2a');
-  const am = P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
+  const am = !INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
+  if (INV.mochila) drawBagIcon(8, 28);
+  if (GRAB.z) { const s = '¡ACCIÓN! ¡SACÁTELO DE ENCIMA!', on = Math.sin(time * 18) > -.2, w = 90, f = Math.min(1, GRAB.mash / CFG.agarre.mash[GRAB.z.type]);
+    if (on) { pt(col, s, (W - textW(s)) / 2, 34, '#ffe3c0'); pt(emi, s, (W - textW(s)) / 2, 34, 'rgba(255,150,90,.5)'); }
+    col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect((W - w) / 2 - 1, 45, w + 2, 5); col.fillStyle = '#ffb060'; col.fillRect((W - w) / 2, 46, w * f | 0, 3); }
+  const d = started && !UI.mode && !GRAB.z ? nearDoor() : null;
+  if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
   if (!started) {
     col.fillStyle = 'rgba(0,0,0,.4)'; col.fillRect(0, 64, W, 60);
     const s1 = 'MENDOZA INVADIDA', s2 = 'Valle de Uco · prueba v2', s3 = 'tocá para empezar';
@@ -1212,7 +1629,8 @@ function drawHUD() {
 function frame() {
   emi.globalCompositeOperation = 'source-over'; emi.fillStyle = '#000'; emi.fillRect(0, 0, W, H);
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
-  const cam = camX + shx;
+  const cam = camX + shx, inRoom = !!UI.room;
+  if (inRoom) drawRoom(); else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
   // haz de luna: columnas de luz entre los álamos (van al emisivo: la niebla las hace visibles)
@@ -1228,37 +1646,51 @@ function frame() {
   drawParts();
   drawMotes();
   col.drawImage(FG.cc, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H); emi.drawImage(FG.bk, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H);
-  drawHUD();
+  drawHUD(); }
+  if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
+  if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
-  gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, moonPos[0], moonPos[1]); gl.uniform2f(U.uPortal, portalPos[0], portalPos[1]);
-  gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, FEET); gl.uniform1f(U.uAcqT, ACQ_TOP + 1); gl.uniform1f(U.uAcqB, ACQ_BOT);
-  gl.uniform1f(U.uCam, cam); gl.uniform1f(U.uHurt, P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, muzzle); gl.uniform1f(U.uWet, WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
+  // adentro de una casa: los rayos salen de la ventana, no hay acequia ni charcos, y el portal queda lejos
+  const RM = inRoom ? ROOMDEF[UI.room] : null, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : moonPos, pp = RM ? [-4000, -4000] : portalPos;
+  gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
+  gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM ? 900 : FEET); gl.uniform1f(U.uAcqT, RM ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM ? -10 : ACQ_BOT);
+  gl.uniform1f(U.uCam, RM ? 0 : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
 // ---------- entrada ----------
-function begin() { if (started) return; started = true; startT = time; startAudio(); }
+function begin() { if (started) return; started = true; startT = time; startAudio(); say(LINES.intro); }
+function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; pressed.any = true;
+  if (UI.mode && started) { // en la interfaz: flechas mueven el cursor, Z/Enter/Espacio eligen, X/Esc vuelven
+    if (['KeyZ', 'KeyJ', 'Enter', 'Space'].includes(e.code)) UI.ok = true; if (['KeyX', 'KeyK', 'Escape', 'Backspace'].includes(e.code) || (e.code === 'KeyI' && UI.mode === 'bag')) UI.back = true;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
+  if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
   if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
-  if (e.code === 'KeyX' || e.code === 'KeyK') { P.gun = true; actionDown(); }
+  if (e.code === 'KeyX' || e.code === 'KeyK') { if (INV.escopeta && !GRAB.z) P.gun = true; actionDown(); }
   if (e.code === 'KeyQ') toggleGun();
   if (e.code === 'ArrowDown' || e.code === 'KeyS') pressed.down = true;
   for (const [c, d] of [['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1]]) if (e.code === c) tapDir(d);
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyC') pressed.jump = true;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') pressed.up = true;
   begin();
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (['KeyX', 'KeyK', 'KeyZ', 'KeyJ'].includes(e.code)) actionUp(); });
 // ACCIÓN: con puños, piñas (mantener = sigue el combo); con escopeta, mantener apunta y soltar dispara
 const ACT = { held: false };
-function actionDown() { ACT.held = true; pressed.any = true; if (P.gun) { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; document.getElementById('arc').classList.add('on'); } else pressed.punch = true; }
+function actionDown() { ACT.held = true; pressed.any = true; if (UI.mode) { UI.ok = true; return; } if (GRAB.z) { pressed.mash = true; return; } if (P.gun) { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; document.getElementById('arc').classList.add('on'); } else pressed.punch = true; }
 function actionUp() { ACT.held = false; if (AIMIN.held) { AIMIN.held = false; AIMIN.release = true; } document.getElementById('arc').classList.remove('on'); }
-function toggleGun() { if (P.aiming) return; P.gun = !P.gun; P.combo = -1; sfx(P.gun ? 'pump' : 'whoosh'); msg = { t: 0, text: P.gun ? 'ESCOPETA EN MANO' : 'A LOS PUÑOS' }; }
+function toggleGun() { if (P.aiming || GRAB.z || UI.mode) return; if (!INV.escopeta) { msg = { t: 0, text: 'NO TENGO ARMA' }; return; } P.gun = !P.gun; P.combo = -1; sfx(P.gun ? 'pump' : 'whoosh'); msg = { t: 0, text: P.gun ? 'ESCOPETA EN MANO' : 'A LOS PUÑOS' }; }
 // doble toque en una dirección = correr
 const lastTap = { '-1': -9, '1': -9 };
 function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] < CFG.player.dblTap) P.run = true; lastTap[d] = now; }
+// tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
+document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  if (UI.mode) { UI.tap = [x, y]; return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
 addEventListener('pointerdown', () => { pressed.any = true; begin(); });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 // botones de la derecha: ACCIÓN, SALTO y ARMA
@@ -1266,7 +1698,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   const ba = document.getElementById('ba'), bj = document.getElementById('bj'), bw = document.getElementById('bw');
   ba.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); ba.setPointerCapture(e.pointerId); ba.classList.add('on'); actionDown(); });
   for (const ev of ['pointerup', 'pointercancel']) ba.addEventListener(ev, () => { ba.classList.remove('on'); actionUp(); });
-  bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; pressed.jump = true; });
+  bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode && started) { UI.back = true; return; } begin(); pressed.any = true; pressed.jump = true; });
   bw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; toggleGun(); });
 }
 // palanca de la izquierda: mover, agacharse, y apuntar en media luna mientras se mantiene ACCIÓN con la escopeta
