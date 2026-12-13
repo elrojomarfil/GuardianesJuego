@@ -26,10 +26,9 @@ pal({
   K: "#7a4f63", M: "#4f3242", O: "#9a6f82",          // vestido
   U: "#2a1e17", W: "#4a3527",                        // pelo
   Y: "#c9c3a8", X: "#8f8a70",                        // musculosa manchada
-  // Ente
-  a: "#3c6b5e", A: "#24443c", l: "#5f9c86", L: "#9ad8bc", // cuerpo
-  i: "#e9fff2", I: "#0b1a14",                        // ojo
-  d: "#1a2f29",                                      // sombra profunda
+  // Ente: carne húmeda gris violácea, ojo enfermo, venas verdes que brillan por dentro
+  a: "#2c2733", A: "#16131a", l: "#564c60", L: "#8a7d94", d: "#1f1a24",
+  i: "#d8d0b0", I: "#050805", D: "#a89f84",
 })
 
 const D = Math.PI / 180
@@ -382,44 +381,106 @@ for (const [pre, K] of Object.entries(TYPES)) {
 }
 
 // ---------------- EL ENTE ----------------
-// alto, flaco, cuerpo verde translúcido, un solo ojo enorme y tentáculos en vez de piernas.
-function ente(c, ph, atk) {
-  const cx = 32, by = 60, k = Math.sin(ph), k2 = Math.cos(ph)
-  // tentáculos (piernas)
-  for (let i = 0; i < 5; i++) {
-    let x = cx - 8 + i * 4, y = 42
-    for (let s = 0; s < 18; s++) {
-      const nx = x + Math.sin(ph + i * 1.3 + s * .35) * .9 + (i - 2) * .35, ny = y + 1
-      c.line(R(x), R(y), R(nx), R(ny), s > 12 ? "A" : i % 2 ? "a" : "A", s < 8 ? 3 : 2); x = nx; y = ny
-    }
+// Monstruo de un solo ojo: un saco de carne con púas en el lomo, un ojo enorme con párpados,
+// una boca vertical llena de dientes y tentáculos que se dibujan aparte (el juego los puede cortar).
+// Mira a la derecha. Cuerpo 84x92; patas y brazos en anims propias, enganchadas en puntos fijos.
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+function enteBody(c, o) {
+  const b = o.breathe || 0, sag = o.sag || 0, hx = o.hx || 0
+  const cx = 38 + hx, cy = 50 + b + sag * 20, RX = 31 * (1 + .12 * sag), RY = 36 * (1 - .5 * sag)
+  const shape = (x, y) => { // carne con bultos, inclinada hacia adelante; devuelve [adentro, sombreado]
+    const xl = x - cx - (cy - y) * 0.18, yl = y - cy, th = Math.atan2(yl, xl)
+    let r = 1 + 0.09 * Math.sin(3 * th + 1) + 0.05 * Math.sin(7 * th + 2) + 0.04 * Math.sin(11 * th)
+    r += 0.16 * Math.exp(-((th + 2.2) ** 2) * 3)       // joroba del lomo
+    if (yl > 0) r -= 0.12 * (yl / RY)                    // se afina abajo
+    const q = Math.hypot(xl / RX, yl / RY) / r
+    if (q > 1) return null
+    const nx = xl / RX, ny = yl / RY
+    let v = 0.5 + 0.35 * nx - 0.45 * ny - 0.55 * q ** 4 + 0.13 * Math.sin(x * .45 + y * .2) * Math.sin(y * .38 - x * .1)
+    return v
   }
-  // torso: gota alargada
-  const top = 8 + R(k)
-  c.ellipse(cx, 30 + R(k * .5), 11, 15, "a")
-  c.ellipse(cx + 2, 28 + R(k * .5), 7, 11, "l")
-  c.ellipse(cx + 4, 24 + R(k * .5), 2, 4, "L")
-  // costillas / venas
-  for (let r = 0; r < 4; r++) c.line(cx - 8, 30 + r * 4, cx + 1, 28 + r * 4, "A")
-  // brazos largos
-  const arm = (side, back) => {
-    const sx = cx + side * 9, sy = 22
-    const a1 = atk ? (side > 0 ? -1.7 + atk * .4 : 2.6) : side * .25 + k * .1
-    const el = P(sx, sy, a1 + (side > 0 ? .3 : -.3), 11), wr = P(el[0], el[1], a1 + (atk ? .6 : .15), 12)
-    tube(c, [sx, sy], el, 3, back ? "A" : "a", "d", null); tube(c, el, wr, 2, back ? "A" : "l", "d", null)
-    for (let f = -1; f <= 1; f++) c.line(R(wr[0]), R(wr[1]), R(wr[0] + f * 2 + (side > 0 ? 2 : -2)), R(wr[1]) + 4, back ? "A" : "L")
+  // apéndices óseos y tendones del lomo
+  if (sag < 0.8) for (const [an, L, cu] of [[-2.0, 10, -.3], [-2.35, 13, -.4], [-2.7, 9, -.2], [-1.65, 7, -.2], [-3.0, 6, .1]]) {
+    const r0 = [cx + Math.cos(an) * RX * 1.05 - 3, cy + Math.sin(an) * RY * 1.0 + 4]; let px = r0[0], py = r0[1], a2 = an
+    for (let k = 0; k < L; k++) { a2 += cu * .12; const nx2 = px + Math.cos(a2), ny2 = py + Math.sin(a2); c.line(R(px), R(py), R(nx2), R(ny2), k < L - 3 ? "A" : "d", k < L * .4 ? 3 : k < L * .75 ? 2 : 1); px = nx2; py = ny2 }
+    c.px(R(px), R(py), "D")
   }
-  arm(-1, true)
-  // cabeza = ojo
-  const ex = cx + 2, ey = top + 6
-  c.circ(ex, ey, 9, "a"); c.circ(ex, ey, 7, "i"); c.circ(ex + 2 + (atk ? 1 : 0), ey, 4, "g"); c.circ(ex + 2 + (atk ? 1 : 0), ey, 2, "I"); c.px(ex - 2, ey - 3, "i")
-  c.ring(ex, ey, 7, "G")
-  for (const [a0, l] of [[2.4, 4], [3.6, 3], [0.9, 3], [4.6, 4]]) c.line(R(ex + Math.cos(a0) * 7), R(ey + Math.sin(a0) * 7), R(ex + Math.cos(a0) * (7 - l)), R(ey + Math.sin(a0) * (7 - l) + 1), "r")
-  const my = ey + 12; c.rect(ex - 3, my, 8, 4, "I"); for (let tx = ex - 3; tx < ex + 5; tx += 2) { c.px(tx, my, "i"); c.px(tx + 1, my + 3, "i") }
-  for (let i = 0; i < 6; i++) { const an = -2.6 + i * .3; c.line(R(ex + Math.cos(an) * 9), R(ey + Math.sin(an) * 9), R(ex + Math.cos(an) * 13), R(ey + Math.sin(an) * 13 + k2), "A") } // púas
-  if (atk === 2) { c.circ(ex + 12, ey, 3, "g"); c.circ(ex + 12, ey, 1, "i") }
-  arm(1, false)
+  // cuerpo sombreado con trama
+  const LV = ["A", "d", "a", "l", "L"]
+  for (let y = 0; y < 92; y++) for (let x = 0; x < 84; x++) { const v = shape(x, y); if (v === null) continue
+    const t = Math.max(0, Math.min(.999, v)) * 4 + (BAYER[y & 3][x & 3] / 16 - .5) * .9; c.px(x, y, LV[Math.max(0, Math.min(4, Math.floor(t)))]) }
+  // costillas bajo la piel, del lado de atrás
+  if (sag < 0.7) for (let k = 0; k < 4; k++) { const y0 = R(cy - 4 + k * 6), x0 = R(cx - 22 + k), x1 = R(cx - 8 + k * 2); c.line(x0, y0, x1, y0 + 4, "A"); c.line(x0 + 1, y0 - 1, x1, y0 + 3, "l") }
+  // pústulas, algunas con brillo verde adentro
+  for (const [dx, dy, r, gl] of [[-14, -16, 2, 0], [-18, 12, 3, 1], [-6, 22, 2, 0], [14, 14, 2, 1], [-22, -2, 2, 0], [4, -26, 2, 0]]) { const px = R(cx + dx), py = R(cy + dy * (1 - sag * .5)); if (shape(px, py) === null) continue; c.circ(px, py, r, "l"); c.px(px - 1, py - 1, "L"); if (gl) c.px(px, py, "G") }
+  // venas verdes que laten
+  for (const pts of [[[-12, 4], [-8, 10], [-10, 18], [-4, 24]], [[-20, -6], [-16, 0], [-20, 6]], [[10, 20], [6, 26], [9, 31]]]) for (let k = 0; k < pts.length - 1; k++) { const p0 = pts[k], p1 = pts[k + 1]; c.line(R(cx + p0[0]), R(cy + p0[1] * (1 - sag * .5)), R(cx + p1[0]), R(cy + p1[1] * (1 - sag * .5)), (o.glow || 0) > .5 || k === 1 ? "g" : "G") }
+  // ojo hundido bajo una ceja de hueso
+  const ex = R(cx + 14 + (o.ehx || 0)), ey = R(cy - 17 * (1 - sag) + sag * 4), open = o.open ?? 1
+  if (o.burst) {
+    c.ellipse(ex, ey, 14, 12, "A"); c.ellipse(ex, ey, 10, 8, "I"); c.ellipse(ex + 1, ey + 2, 6, 4, "G"); for (let k = 0; k < 7; k++) c.line(ex, ey, ex + R(Math.cos(k * .9) * 10), ey + R(Math.sin(k * .9) * 9), k % 2 ? "R" : "r"); c.px(ex - 3, ey - 2, "g"); c.vline(ex - 1, ey + 8, 6, "g"); c.vline(ex + 3, ey + 7, 4, "G")
+  } else {
+    c.ellipse(ex, ey + 1, 16, 14, "A")                                // cuenca
+    c.circ(ex, ey, 12, "i"); c.ellipse(ex - 1, ey + 6, 10, 5, "D"); c.ellipse(ex - 5, ey + 3, 4, 7, "D") // esclerótica amarillenta, sombra
+    for (const [a0, l] of [[0.3, 6], [1.0, 4], [1.7, 7], [2.5, 5], [3.2, 6], [3.9, 4], [4.6, 5], [5.4, 6], [5.9, 3]]) c.line(R(ex + Math.cos(a0) * 12), R(ey + Math.sin(a0) * 12), R(ex + Math.cos(a0 + .25) * (12 - l)), R(ey + Math.sin(a0 + .25) * (12 - l)), "r") // venas rojas
+    const ix = ex + 2 + (o.look || 0), gl = o.glow || 0
+    c.circ(ix, ey, 7, gl > .6 ? "g" : "G"); c.ring(ix, ey, 7, "V"); c.circ(ix, ey, 4, gl > .3 ? "g" : "G"); for (let k = 0; k < 8; k++) c.px(R(ix + Math.cos(k * .8) * 5), R(ey + Math.sin(k * .8) * 5), "V")
+    if (gl > .8) c.circ(ix, ey, 2, "i"); else { c.vline(ix, ey - 6, 13, "I"); c.vline(ix + 1, ey - 4, 9, "I") } // pupila de rendija
+    c.px(ix - 3, ey - 4, "i"); c.px(ix - 4, ey - 3, "i"); c.px(ex - 8, ey - 6, "i") // brillo húmedo
+    const cover = R((1 - open) * 13)
+    for (let y = ey - 14; y < ey - 13 + cover; y++) { const w = R(Math.sqrt(Math.max(0, 169 - (y - ey) ** 2)) + 2); c.hline(ex - w, y, w * 2 + 1, "a") }
+    for (let y = ey + 14; y > ey + 13 - cover; y--) { const w = R(Math.sqrt(Math.max(0, 169 - (y - ey) ** 2)) + 2); c.hline(ex - w, y, w * 2 + 1, "d") }
+    const ly = ey - 13 + cover, w1 = R(Math.sqrt(Math.max(0, 169 - (ly - ey) ** 2)) + 2); c.hline(ex - w1, ly, w1 * 2 + 1, "A"); c.hline(ex - w1 + 2, ly + 1, w1 * 2 - 3, "R")
+  }
+  // ceja de hueso encima del ojo
+  for (let k = -16; k <= 14; k++) { const y = R(ey - 14 - 3 * Math.cos(k / 16 * 1.4) + (k < -8 ? (-8 - k) * .4 : 0)); c.px(ex + k, y, "A"); c.px(ex + k, y - 1, "l"); if (k % 5 === 0) c.px(ex + k, y - 2, "L") }
+  // boca vertical, labios abiertos para atrás
+  const m = o.maw || 0, mx = R(cx + 16), my0 = R(ey + 16), my1 = R(cy + 30 * (1 - sag * .5)), mw = R(1.5 + m * 6), mid = R((my0 + my1) / 2)
+  c.poly([mx, my0 - 2, mx + mw + 3, mid, mx, my1 + 2, mx - mw - 3, mid], "R")
+  c.poly([mx, my0, mx + mw + 1, mid, mx, my1, mx - mw - 1, mid], "r")
+  c.poly([mx, my0 + 2, mx + mw - 1, mid, mx, my1 - 2, mx - mw + 1, mid], m > .5 && o.throat ? "G" : "I")
+  if (m > .5 && o.throat) { c.ellipse(mx, mid, R(mw * .45), 5, "g"); c.px(mx, mid, "i") }
+  for (let y = my0 + 2; y < my1 - 1; y += 2) { const t = 1 - Math.abs((y - mid) / ((my1 - my0) / 2)), ww = R((mw - 1) * t); c.px(mx - ww, y, "x"); c.px(mx - ww + 1, y, "x"); c.px(mx + ww, y + 1, "x"); c.px(mx + ww - 1, y + 1, "x") } // colmillos
+  if (m > .3) for (const [dx, l] of [[-2, 5], [1, 8], [3, 4]]) { c.vline(mx + dx, my1 + 1, R(l * m), "g"); c.px(mx + dx, my1 + 1 + R(l * m), "G") } // baba ácida
+  if (o.spit) { c.circ(mx + mw + 4, mid, 3, "g"); c.px(mx + mw + 4, mid, "i") }
 }
-anim("ente_quieto", { w: 64, h: 64, frames: 6, fps: 6, outline: "k" }, (c) => ente(c, c.phase * Math.PI * 2, 0))
-anim("ente_ataca", { w: 64, h: 64, frames: 3, fps: 6, loop: false, outline: "k" }, (c) => ente(c, c.frame, c.frame))
+const EB = { w: 84, h: 92, outline: "k" }
+anim("ente_quieto", { ...EB, frames: 8, fps: 6 }, (c) => { const k = Math.sin(c.phase * Math.PI * 2)
+  enteBody(c, { breathe: R(k * 1.2), look: [0, 0, 1, 1, 0, -1, -1, 0][c.frame], open: c.frame === 6 ? 0.4 : 0.95, maw: 0.15 + 0.1 * k, glow: 0.2 }) })
+anim("ente_escupe", { ...EB, frames: 7, fps: 10, loop: false }, (c) => { const f = c.frame
+  enteBody(c, { hx: [-1, -2, -2, 2, 1, 0, 0][f], breathe: [0, -1, -1, 1, 0, 0, 0][f], maw: [0.2, 0.5, 0.9, 1, 0.8, 0.4, 0.15][f], throat: f >= 1 && f <= 4, spit: f === 3, open: [0.9, 0.7, 0.6, 1, 1, 0.95, 0.95][f], glow: 0.3 }) })
+anim("ente_rayo", { ...EB, frames: 8, fps: 8, loop: false }, (c) => { const f = c.frame
+  enteBody(c, { open: [0.9, 1, 1, 1, 1, 1, 1, 1][f], glow: [0.2, 0.35, 0.55, 0.75, 0.9, 1, 1, 1][f], look: 1, ehx: f >= 5 ? 1 : 0, hx: f >= 5 ? -1 : 0, maw: 0.3 }) })
+anim("ente_herido", { ...EB, frames: 3, fps: 10, loop: false }, (c) => { const f = c.frame
+  enteBody(c, { hx: [-2, -3, -1][f], open: [0.25, 0.1, 0.5][f], maw: [0.6, 0.9, 0.4][f], glow: 0.2, breathe: 1 }) })
+anim("ente_muere", { ...EB, frames: 10, fps: 8, loop: false }, (c) => { const f = c.frame
+  enteBody(c, { hx: [2, -2, 2, 0, 0, 0, 0, 0, 0, 0][f], open: 1, look: [1, -1, 0, 0][f] || 0, maw: [1, 1, 1, .8, .6, .5, .4, .3, .3, .2][f], throat: f < 3, burst: f >= 3, sag: Math.max(0, (f - 3) / 6), glow: f < 3 ? 1 : 0 }) })
+
+// tentáculos: cadena de segmentos que se afinan, con ventosas claras abajo
+function tentacle(c, x, y, ang, segs, len, w0, curl, cols) {
+  let px = x, py = y, a = ang, pts = []
+  for (let k = 0; k < segs; k++) { const t = k / segs; a += curl(t); const nx = px + Math.sin(a) * len, ny = py + Math.cos(a) * len; pts.push([px, py, nx, ny, Math.max(1.5, w0 * (1 - t * 0.8)), a]); px = nx; py = ny }
+  for (const [x0, y0, x1, y1, w] of pts) c.line(R(x0), R(y0), R(x1), R(y1), cols[0], R(w + 1))
+  for (const [x0, y0, x1, y1, w] of pts) c.line(R(x0), R(y0), R(x1), R(y1), cols[1], R(Math.max(1, w - 1)))
+  pts.forEach(([x0, y0, x1, y1, w, a], k) => { if (k % 2 || w < 2.5) return; const sx = R((x0 + x1) / 2 + Math.cos(a) * w * .45), sy = R((y0 + y1) / 2 - Math.sin(a) * w * .45); c.px(sx, sy, cols[2]) }) // ventosas
+  pts.forEach(([x0, y0, x1, y1, w, a], k) => { if (k % 3 !== 1 || w < 3) return; c.px(R((x0 + x1) / 2 - Math.cos(a) * w * .3), R((y0 + y1) / 2 + Math.sin(a) * w * .3), cols[3]) }) // brillo húmedo
+  return [px, py]
+}
+// patas: cuelgan desde abajo del cuerpo y se apoyan enroscadas en el piso
+for (const [nm, cols] of [["ente_pata", ["A", "a", "L", "l"]], ["ente_pata_atras", ["A", "d", "a", "a"]]]) {
+  anim(nm, { w: 30, h: 36, frames: 8, fps: 7, outline: "k" }, (c) => { const k = Math.sin(c.phase * Math.PI * 2)
+    tentacle(c, 14, 2, 0.15 * k, 11, 3.1, 8, (t) => t > 0.6 ? 0.42 : -0.05 + 0.04 * k, cols) })
+}
+// brazo: tentáculo largo del hombro, quieto ondulando y latigazo al piso
+const ARM_COLS = ["A", "a", "L", "l"]
+anim("ente_brazo", { w: 66, h: 62, frames: 8, fps: 7, outline: "k" }, (c) => { const k = Math.sin(c.phase * Math.PI * 2)
+  tentacle(c, 8, 8, 0.45 + 0.1 * k, 16, 3.3, 9, (t) => (t < .45 ? 0.03 : 0.24) + 0.05 * Math.sin(t * 7 + c.phase * 6.28), ARM_COLS) })
+anim("ente_brazo_golpe", { w: 66, h: 62, frames: 6, fps: 10, loop: false }, (c) => { const f = c.frame
+  const ang = [2.4, 3.0, 3.3, 1.6, 1.15, 1.25][f], cu = [0.06, 0.09, 0.1, -0.01, -0.02, 0.02][f]
+  tentacle(c, 8, 8, ang, 16, f === 4 ? 3.6 : 3.3, 9, (t) => cu + (f === 4 ? (t > .75 ? -0.12 : 0) : 0), ARM_COLS) })
+anim("ente_munon", { w: 14, h: 12, frames: 2, fps: 4, outline: "k" }, (c) => {
+  c.ellipse(7, 4, 5, 4, "a"); c.ellipse(7, 6, 4, 3, "d"); c.ellipse(7, 7, 2, 2, "G"); c.vline(6, 8, 2 + c.frame, "g"); c.px(8, 9, "g") })
+anim("ente_trozo", { w: 32, h: 32, frames: 4, fps: 10, outline: "k" }, (c) => { const a0 = c.frame * Math.PI / 2
+  const e = tentacle(c, 16 - Math.sin(a0) * 9, 16 - Math.cos(a0) * 9, a0, 7, 3.2, 6, () => 0.32, ARM_COLS); c.circ(R(16 - Math.sin(a0) * 9), R(16 - Math.cos(a0) * 9), 2, "G") })
 
 sheet("personajes", ["tomero_*", "poseido_*", "mujer_*", "gordo_*", "ente_*"], { pad: 1 })

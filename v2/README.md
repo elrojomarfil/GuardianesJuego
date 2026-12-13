@@ -27,3 +27,14 @@ Teclado: flechas para moverse (Shift para correr), Z acción, Q cambiar arma, X 
 
 Disparos: a la cabeza revienta la cabeza, a las piernas se desprende una (dos tiros, las dos y se arrastra), al pecho sale volando.
 Poseídos: viñatero, mujer (rápida, frágil) y gordo (lento, aguanta más).
+
+## El Ente (jefe)
+
+Monstruo de un ojo con tentáculos. Cuerpo, patas y brazos son anims separadas del spritesheet
+(`ente_*`), enganchadas en puntos fijos (`ESLOT` en index.html), así se pueden cortar.
+Ataques: escupe ácido verde (charcos que humean y queman), rayo del ojo bajo (se salta) o alto
+(agacharse o cuerpo a tierra) y latigazo con el brazo si estás cerca. El ojo es el punto débil;
+cada tentáculo aguanta unos tiros y se cae, y al perder vida se le van cayendo patas.
+
+Mecánica oculta: las compuertas de la acequia se abren agachado, en orden, solo si el agua llegó.
+La última suelta una ola que le saca 13 de 24 al Ente. Hay una caja de cartuchos antes del jefe.
