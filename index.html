@@ -89,7 +89,7 @@ const CFG = {
   volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
   cajaCartuchos: { x: 1840, n: 8 },
   // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
-  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
+  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, volCerrada: .85, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
     // voces de los poseídos: se oyen hasta `oye` px, gruñen cada `cada` s mientras te ven (nunca dos a la vez: `entre`), la mujer usa la voz del viñatero más aguda
     zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
@@ -717,7 +717,7 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel'].map(async n => {
+  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
 /** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
@@ -808,6 +808,7 @@ function sfx(kind) {
   if (kind === 'door' && !snd('puerta-abre', { vol: CFG.sonidos.volPuerta, rev: .12 })) { noise(.45, 260, 1, .45); tone(110, 70, .35, .18, 'square'); }
   if (kind === 'doorClose' && !snd('puerta-cierra', { vol: CFG.sonidos.volPuerta, rev: .12 })) sfx('door');
   if (kind === 'papel' && !snd('papel', { vol: CFG.sonidos.volPapel, rev: .08 })) noise(.3, 3000, .6, .15, 'bandpass');
+  if (kind === 'cerrada' && !snd('puerta-cerrada', { vol: CFG.sonidos.volCerrada, rev: .12 })) { noise(.12, 900, 2, .3, 'bandpass'); tone(300, 200, .1, .1, 'square'); }
   if (kind === 'sel') tone(1200, 1000, .03, .06, 'square');
   if (kind === 'die') { noise(.8, 3000, .4, .35, 'highpass'); tone(400, 1200, .6, .12, 'triangle'); }
 }
@@ -1396,7 +1397,7 @@ function nearDoor() { if (P.y > 0 || P.prone || GRAB.z || P.dead) return null; r
 const UI = { mode: null, prev: null, room: null, sel: 0, menu: null, msel: 0, dlg: null, fade: 0, seen: {}, taken: {}, radioOn: true, radioHeard: false, bake: null, ok: false, back: false, mv: 0, mvy: 0, tap: null, jx: 0, jy: 0, bsel: 0 };
 function say(lines, then) { msg = null; UI.dlg = { lines: lines.map(l => typeof l === 'string' ? { who: 'TOMERO', text: l } : l), i: 0, ch: 0, then }; if (!UI.mode) UI.mode = 'talk'; if (UI.dlg.lines[0].who.startsWith('RADIO')) sfx('radio'); }
 function enterDoor(d) {
-  if (!d.room) { say(LINES.cerrada); return; }
+  if (!d.room) { sfx('cerrada'); say(LINES.cerrada); return; }
   sfx('door'); sfx('casa'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen[d.room]) { UI.seen[d.room] = true; say(LINES[d.room]); }
 }
