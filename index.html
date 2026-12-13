@@ -2420,8 +2420,10 @@
             if (typeof line === 'string') return { who: 'tomero', text: line };
             return { who: (line.who || 'tomero').toLowerCase(), text: line.text };
         }
+        /** En el celu acostado los botones van encima del juego, en las esquinas de abajo. */
+        function buttonsOverCanvas() { return isTouch && window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches; }
         function dialogLayout() {
-            const w = Math.min(VIEW_W - 12, 360), x = Math.round((VIEW_W - w) / 2), h = UI.dialogH, y = VIEW_H - h - 3;
+            const w = Math.min(VIEW_W - 12, 360), x = Math.round((VIEW_W - w) / 2), h = UI.dialogH, y = buttonsOverCanvas() ? 16 : VIEW_H - h - 3;
             return { x, y, w, h, tx: x + 46, maxW: w - 46 - 12 };
         }
         function drawDialog() {
@@ -2843,7 +2845,9 @@
             if (room.menu && !dialog) {
                 const h = room.menu.hot;
                 const mx = ox + h.x + h.w + 6 > VIEW_W - 70 ? ox + h.x - 70 : ox + h.x + h.w + 6;
-                room.menuBoxes = menuWin(mx, h.y, h.name.toUpperCase(), room.menu.acts.map(a => a.label), room.menu.sel);
+                const mh = 21 + room.menu.acts.length * 12;
+                const my = h.y + mh > VIEW_H - 44 ? Math.max(4, h.y - mh - 4) : h.y;
+                room.menuBoxes = menuWin(buttonsOverCanvas() ? Math.max(VIEW_W / 2 - 50, Math.min(mx, VIEW_W - 110)) : mx, my, h.name.toUpperCase(), room.menu.acts.map(a => a.label), room.menu.sel);
             } else room.menuBoxes = null;
             // título de la casa abajo, y ayuda de controles
             if (!dialog && !room.menu) {
