@@ -50,8 +50,8 @@ function groundHip(ps, base = 30) {
 function tomero(c, ps) {
   const hip = [18 + (ps.hx || 0), groundHip(ps)]
   const lean = ps.lean || 0
-  const neck = P(hip[0], hip[1], Math.PI + lean, 13)
-  const sh = P(hip[0], hip[1], Math.PI + lean, 11)
+  const neck = P(hip[0], hip[1], Math.PI - lean, 13)
+  const sh = P(hip[0], hip[1], Math.PI - lean, 11)
   const leg = (th, kn, back) => {
     const knee = P(hip[0], hip[1], th, 8), ank = P(knee[0], knee[1], th - kn, 8)
     tube(c, hip, knee, 4, back ? "N" : "n", "N", back ? null : "m")
@@ -182,7 +182,7 @@ anim("tomero_cae", { ...T, frames: 5, fps: 8, loop: false }, (c) => {
 // ---------------- POSEÍDO (viñatero) ----------------
 function poseido(c, ps) {
   const hip = [18 + (ps.hx || 0), groundHip(ps)], lean = ps.lean ?? 0.35
-  const sh = P(hip[0], hip[1], Math.PI + lean, 11), neck = P(hip[0], hip[1], Math.PI + lean, 12)
+  const sh = P(hip[0], hip[1], Math.PI - lean, 11), neck = P(hip[0], hip[1], Math.PI - lean, 12)
   const leg = (th, kn, back) => {
     const knee = P(hip[0], hip[1], th, 8), ank = P(knee[0], knee[1], th - kn, 8)
     tube(c, hip, knee, 4, back ? "T" : "t", "T", null); tube(c, knee, ank, 3, back ? "T" : "t", "T", null)
