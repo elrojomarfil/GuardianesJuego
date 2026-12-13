@@ -793,14 +793,14 @@ function startGrab(z) {
   P.face = Math.sign(z.x - P.x) || 1; Object.assign(GRAB, { z, t: 0, bite: A.first, mash: 0, jolt: 0 });
   z.st = 'muerde'; z.t = 0; P.st = 'agarrado'; P.t = 0; sfx('growl'); shake = .3; document.getElementById('ba').classList.add('mash');
 }
-function releaseGrab() { const z = GRAB.z; if (!z) return; GRAB.z = null; z.st = 'camina'; z.t = 0; z.grabCd = CFG.agarre.cd; document.getElementById('ba').classList.remove('mash'); }
+function releaseGrab() { const z = GRAB.z; GRAB.jolt = 0; if (!z) return; GRAB.z = null; z.st = 'camina'; z.t = 0; z.grabCd = CFG.agarre.cd; document.getElementById('ba').classList.remove('mash'); }
 function grabStep(dt) {
   const G = GRAB, z = G.z, A = CFG.agarre; if (!z) return;
   G.t += dt; G.bite -= dt; G.jolt = Math.max(0, G.jolt - dt); G.mash = Math.max(0, G.mash - A.decay * dt);
   if (pressed.mash) { G.mash += 1; G.jolt = .12; sfx('whoosh'); shake = Math.max(shake, .1); }
   z.x = P.x + P.face * A.off[z.type]; z.face = -P.face;
   if (G.mash >= A.mash[z.type]) { // ¡afuera! lo empuja y lo deja tambaleando
-    G.z = null; document.getElementById('ba').classList.remove('mash');
+    G.z = null; G.jolt = 0; document.getElementById('ba').classList.remove('mash');
     P.st = 'empuja'; P.t = 0; P.inv = Math.max(P.inv, .6);
     z.st = 'empujado'; z.t = 0; z.vx = P.face * A.push; z.grabCd = A.stun + A.cd; z.cd = A.stun + .4; z.hit = .2;
     sfx('hit'); shake = .3; hitStop = .07; return;
@@ -942,7 +942,7 @@ function die(text) {
 }
 function checkpointX(x) { let best = 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22); return best; }
 function restart() {
-  GRAB.z = null; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
+  GRAB.z = null; GRAB.jolt = 0; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
   limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
   if (VIDAS <= 0) return resetLevel();
   if (INV.escopeta) P.ammo = Math.max(P.ammo, 5); // unos cartuchos de yapa para no quedar a los puños
@@ -1850,7 +1850,7 @@ function drawChars() {
   else k = frameKey('tomero_quieto', P.t);
   if (!INV.mochila) k = k.replace('tomero_', 'tomerosin_'); // arranca sin mochila hasta que la agarra en su casa
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
-  const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
+  const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.z && GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
   if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
   if (GRAB.z) { const z = GRAB.z, zk = frameKey(z.type + '_muerde', GRAB.t), zx = z.x - camX + (GRAB.jolt > 0 ? P.face : 0);
     drawLit(col, zk, zx, FEET - 50, z.face < 0, .35);
