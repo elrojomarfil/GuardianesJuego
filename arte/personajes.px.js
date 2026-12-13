@@ -93,6 +93,7 @@ function tomero(c, ps) {
     c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? "S" : "s")
   }
   if (G) armTo(G.grip, true)
+  else if (ps.grip && ps.grip[1]) armTo(ps.grip[1], true)
   else if (!ps.crossFront) arm(ps.arms[1][0], ps.arms[1][1], true)
   leg(ps.legs[1][0], ps.legs[1][1], true)
   if (ps.prone) { // torso y mochila acostados: se dibujan a lo largo del cuerpo
@@ -132,6 +133,7 @@ function tomero(c, ps) {
   // adelante
   if (ps.crossFront) { const w2 = arm(ps.arms[1][0], ps.arms[1][1], true); if (ps.fist2) c.rect(R(w2[0]) - 1, R(w2[1]) - 2, 4, 4, "S") }
   if (G) { drawAimedGun(c, G, ps.flash); armTo(G.fore, false); return }
+  if (ps.grip && ps.grip[0]) { armTo(ps.grip[0], false); return }
   const wr = arm(ps.arms[0][0], ps.arms[0][1], false)
   if (ps.gunHand) { const gx = R(wr[0]), gy = R(wr[1]) - 1; c.hline(gx - 7, gy, 5, "w"); c.hline(gx - 2, gy, 4, "E"); c.hline(gx + 2, gy, 9, "e"); c.hline(gx + 3, gy + 1, 4, "w") }
   if (ps.gun) { // escopeta apoyada en el hombro, apuntando adelante
@@ -221,6 +223,49 @@ anim("tomero_empuja", { ...T, frames: 6, fps: 14, loop: false }, (c) => { const 
   tomero(c, { lean: [-0.2, 0.05, 0.38, 0.42, 0.25, 0.12][f], hx: [-2, -1, 3, 4, 2, 0][f], hy: [3, 3, 1, 1, 1, 1][f],
     legs: [[[0.5, 0.6], [0.55, 0.7], [0.75, 0.5], [0.8, 0.45], [0.6, 0.4], [0.45, 0.35]][f], [[-0.5, 0.3], [-0.5, 0.25], [-0.7, 0.05], [-0.7, 0.05], [-0.55, 0.1], [-0.42, 0.12]][f]],
     arms: [[[1.0, 1.5], [0.8, 1.8], [1.55, 0.1], [1.6, 0.0], [1.2, 0.8], [0.5, 1.95]][f], [[1.2, 1.4], [1.0, 1.7], [1.7, 0.1], [1.75, 0.0], [1.3, 0.8], [0.75, 1.75]][f]], crossFront: f >= 2 && f <= 3, fist: true, fist2: f >= 2 && f <= 3 }) })
+// ---------------- EL VOLANTE DE LA COMPUERTA ----------------
+// Lo que hace un tomero: se para al lado de la compuerta, se inclina sobre el volante y lo gira
+// con las dos manos, empujando con el cuerpo, una media vuelta por vez. El volante lo dibuja el juego
+// (está en la acequia, delante de Tomero); acá van las manos sobre su aro.
+// Volante en el cuadro de Tomero: centro (32, 31), radio 6 de ancho y 2,5 de alto (visto un poco desde arriba).
+const VOL = { x: 32, y: 31, rx: 6, ry: 2.5, paso: Math.PI * 0.8 }
+const rim = (a, up = 0) => [VOL.x + VOL.rx * Math.cos(a), VOL.y + VOL.ry * Math.sin(a) - up]
+const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+const A0 = Math.PI * 0.9 // mano de adelante: arranca a la izquierda del aro, del lado de la cámara
+const volBody = { lean: 0.72, hx: 3, hy: 3, legs: [[0.55, 0.75], [-0.5, 0.2]], head: 1 }
+// agarrar el volante: se acerca, se inclina y apoya las manos
+anim("tomero_volante_toma", { ...T, frames: 4, fps: 12, loop: false }, (c) => { const f = c.frame, t = [0, .35, .75, 1][f]
+  const rest0 = [22, 40], rest1 = [19, 40]
+  tomero(c, { lean: 0.1 + (volBody.lean - 0.1) * t, hx: Math.round(volBody.hx * t), hy: Math.round(volBody.hy * t), head: f > 1 ? 1 : 0,
+    legs: [[0.1 + 0.45 * t, 0.05 + 0.7 * t], [-0.12 - 0.38 * t, 0.05 + 0.15 * t]],
+    grip: [lerp2(rest0, rim(A0, f === 2 ? 1 : 0), t), lerp2(rest1, rim(A0 + Math.PI, f === 2 ? 1 : 0), t)], arms: [[0.1, 0.3], [-0.1, 0.2]] }) })
+// una media vuelta (cada toque de ACCIÓN): empuja con el cuerpo (cuadros 0-5) y vuelve a agarrar (6-7)
+anim("tomero_volante", { ...T, frames: 8, fps: 16, loop: false }, (c) => { const f = c.frame
+  const ph = f <= 5 ? f / 5 : 1 - (f - 5) / 3 // avance de las manos sobre el aro; en 6-7 vuelven
+  const a = A0 - VOL.paso * ph, up = f >= 6 ? 2 : 0
+  const push = Math.sin(Math.min(1, f / 5) * Math.PI) // el peso va adelante a mitad de la vuelta
+  tomero(c, { ...volBody, lean: volBody.lean + 0.1 * push, hx: volBody.hx + Math.round(push * 2), hy: volBody.hy + (f === 2 || f === 3 ? 1 : 0),
+    legs: [[0.55 + 0.1 * push, 0.75 + 0.15 * push], [-0.5 - 0.12 * push, 0.2 - 0.1 * push]], head: f >= 2 && f <= 4 ? 2 : 1,
+    grip: [rim(a, up), rim(a + Math.PI, up)], arms: [[0, 0], [0, 0]] }) })
+// soltar: se endereza, se acomoda el sombrero y mira cómo corre el agua
+anim("tomero_volante_suelta", { ...T, frames: 6, fps: 9, loop: false }, (c) => { const f = c.frame, t = [0, .4, .8, 1, 1, 1][f]
+  const lean = volBody.lean * (1 - t) + 0.05 * t, hx = Math.round(volBody.hx * (1 - t)), hy = Math.round(volBody.hy * (1 - t))
+  const hip = [18 + hx, 30 + hy], neck = P(hip[0], hip[1], Math.PI - lean, 13), hat = [Math.round(neck[0]) + 4, Math.round(neck[1]) - 9]
+  const front = f < 2 ? lerp2(rim(A0 - VOL.paso), [24, 34], t) : f < 5 ? [hat[0] + (f === 3 ? 1 : 0), hat[1] + (f === 4 ? 1 : 0)] : [23, 40]
+  tomero(c, { lean, hx, hy, head: f >= 3 ? 0 : 1, legs: [[0.55 * (1 - t) + 0.1 * t, 0.75 * (1 - t) + 0.05 * t], [-0.5 * (1 - t) - 0.12 * t, 0.2 * (1 - t) + 0.05 * t]],
+    grip: [front, f < 2 ? lerp2(rim(A0 - VOL.paso + Math.PI), [19, 40], t) : null], arms: [[0.1, 0.3], [-0.1, 0.2]] }) })
+// el volante de hierro, visto un poco desde arriba: aro, 4 rayos, cubo y una manija. 16 cuadros = una vuelta.
+pal({ "1": "#3a3d44", "2": "#6a6f78", "3": "#9aa0a8", "4": "#7a4a2a" })
+anim("volante", { w: 16, h: 9, frames: 16, fps: 12 }, (c) => {
+  const cx = 7.5, cy = 4, rx = 6.5, ry = 3, a0 = -c.frame / 16 * Math.PI * 2
+  const pt2 = (a, r = 1) => [Math.round(cx + rx * r * Math.cos(a)), Math.round(cy + ry * r * Math.sin(a))]
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, [x, y] = pt2(a); c.px(x, y + 1, "1") } // sombra del aro
+  for (let k = 0; k < 4; k++) { const a = a0 + k * Math.PI / 2, [x, y] = pt2(a, .95); c.line(Math.round(cx), Math.round(cy), x, y, Math.sin(a) > 0 ? "2" : "1") }
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, [x, y] = pt2(a); c.px(x, y, Math.sin(a) > 0.2 ? "3" : Math.sin(a) < -0.4 ? "1" : "2") }
+  c.rect(Math.round(cx) - 1, Math.round(cy) - 1, 2, 2, "1"); c.px(Math.round(cx), Math.round(cy) - 1, "3")
+  const [hx, hy] = pt2(a0 + Math.PI / 4); c.vline(hx, hy - 2, 2, "4"); c.px(hx, hy - 3, "4")              // manija de madera
+  const [rx1, ry1] = pt2(a0 + 2.6); c.px(rx1, ry1, "4")                                                 // óxido
+})
 anim("tomero_agachado", { ...T, frames: 1 }, (c) => {
   tomero(c, { lean: 0.35, legs: [[1.4, 2.4], [0.9, 2.2]], arms: [[0.6, 0.8], [0.3, 0.9]], hy: 8 })
 })
@@ -507,4 +552,4 @@ anim("ente_munon", { w: 14, h: 12, frames: 2, fps: 4, outline: "k" }, (c) => {
 anim("ente_trozo", { w: 32, h: 32, frames: 4, fps: 10, outline: "k" }, (c) => { const a0 = c.frame * Math.PI / 2
   const e = tentacle(c, 16 - Math.sin(a0) * 9, 16 - Math.cos(a0) * 9, a0, 7, 3.2, 6, () => 0.32, ARM_COLS); c.circ(R(16 - Math.sin(a0) * 9), R(16 - Math.cos(a0) * 9), 2, "G") })
 
-sheet("personajes", ["tomero_*", "poseido_*", "mujer_*", "gordo_*", "ente_*"], { pad: 1 })
+sheet("personajes", ["tomero_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante"], { pad: 1 })

@@ -11,6 +11,7 @@
        background:rgba(10,18,20,.35);color:rgba(220,240,255,.85);font:bold 22px monospace;display:none;align-items:center;justify-content:center}
   .btn small{font-size:11px;letter-spacing:.5px}
   #ba{right:16px;bottom:16px;width:76px;height:76px;border-radius:50%} #bj{right:104px;bottom:20px;border-radius:50%}
+  #bp{left:calc(50% + 24px);top:6px;width:38px;height:30px;border-radius:9px;font-size:14px}
   #bm{left:calc(50% - 19px);top:6px;width:38px;height:30px;border-radius:9px;font-size:16px} #bm.off{opacity:.35;text-decoration:line-through}
   #bw{right:26px;bottom:104px;width:56px;height:32px;border-radius:10px}
   #joy{position:absolute;left:18px;bottom:18px;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:rgba(10,18,20,.25);display:none;touch-action:none}
@@ -32,7 +33,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="joy"><div id="knob"></div></div>
-<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bm">♪</div>
+<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bm">♪</div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
 <div id="rot">girá el celu ↻</div>
 <script>
@@ -48,7 +49,7 @@ const ACQ_TOP = 192, ACQ_BOT = 201; // acequia delante del camino
 
 // ---------- datos de juego (se ajustan acá) ----------
 const CFG = {
-  player: { speed: 44, run: 92, dblTap: .3, crawl: 16, proneHold: .45, jump: 185, gravity: 540, hp: 6, hurtTime: .5 },
+  player: { speed: 44, run: 92, dblTap: .3, crawl: 16, proneHold: .45, jump: 185, gravity: 540, hp: 6, hurtTime: .5, vidas: 3 },
   combo: [ // piña, gancho, patada: se encadenan si el golpe anterior conectó y seguís apretando ACCIÓN
     { anim: 'tomero_jab', dur: .28, hitAt: .12, range: 24, dmg: 1, push: 3 },
     { anim: 'tomero_gancho', dur: .33, hitAt: .17, range: 24, dmg: 1, push: 5 },
@@ -65,10 +66,12 @@ const CFG = {
   cojo: { speed: .6 }, repta: { speed: .45 },
   // el Ente: 24 de vida; el ojo es el punto débil; cada tentáculo se puede cortar
   ente: { x: 2040, hp: 24, wake: 250, cd: 1.7, eye: 6, eyeFar: .75, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
-    acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, rayo: { charge: 1.0, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
+    acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, ojoCarga: 9, rayo: { charge: 1.7, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
   // agarre: el poseído te alcanza, te toma de los hombros y muerde el cuello; ACCIÓN repetido lo empuja
   agarre: { first: .6, bite: 1.05, dmg: 1, mash: { poseido: 3, mujer: 2, gordo: 5 }, decay: .8, push: 160, stun: 1.2, cd: 2.2, off: { poseido: 14, mujer: 14, gordo: 16 } },
-  agua: { speed: 80, opening: .5, ola: 13, olaSpeed: 170 },
+  agua: { speed: 80, ola: 13, olaSpeed: 170 },
+  // volante de la compuerta: 3 toques de ACCIÓN, media vuelta cada uno (toma/vuelta/suelta en segundos)
+  volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
   cajaCartuchos: { x: 1840, n: 8 },
   portal: { parallax: .3 },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
@@ -221,7 +224,7 @@ const WARM = [255, 168, 84], MOON = [150, 180, 230];
 const houses = [{ x: 260, w: 150 }, { x: 1180, w: 120 }, { x: 1720, w: 170 }];
 const fires = [{ x: 880 }];            // fogata de una cuadrilla que no volvió
 const lanterns = [{ x: 470 }, { x: 1330 }, { x: 1940 }];
-const gates = [610, 980, 1460, 1900];   // compuertas de la acequia: se abren agachado, en orden (mecánica oculta)
+const gates = [610, 980, 1460, 1900];   // compuertas de la acequia: se abren girando el volante (3 toques de ACCIÓN), en orden
 let LIGHTS = [];
 function buildLights() {
   LIGHTS = [
@@ -384,7 +387,7 @@ function buildMain() {
   c.fillStyle = rgb(40, 36, 32); c.fillRect(0, ACQ_TOP + 1, WORLD, ACQ_BOT - ACQ_TOP);
   for (let x = 0; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(88, 86, 80); c.fillRect(x, ACQ_BOT, s, 3); c.fillStyle = rgb(120, 116, 108); c.fillRect(x + 1, ACQ_BOT, s - 2, 1); }
   // compuertas de chapa
-  for (const g of gates) { c.fillStyle = rgb(60, 70, 76); c.fillRect(g - 1, ACQ_TOP - 16, 3, 26); c.fillRect(g + 13, ACQ_TOP - 16, 3, 26); c.fillStyle = rgb(80, 84, 90); c.fillRect(g - 2, ACQ_TOP - 18, 20, 3); c.fillRect(g + 6, ACQ_TOP - 24, 3, 7); c.fillRect(g + 3, ACQ_TOP - 25, 9, 2); }
+  for (const g of gates) { c.fillStyle = rgb(60, 70, 76); c.fillRect(g - 1, ACQ_TOP - 16, 3, 26); c.fillRect(g + 13, ACQ_TOP - 16, 3, 26); c.fillStyle = rgb(80, 84, 90); c.fillRect(g - 2, ACQ_TOP - 18, 20, 3); c.fillRect(g + 2, FEET - 15, 2, ACQ_TOP - 18 - (FEET - 15)); c.fillRect(g + 12, FEET - 15, 2, ACQ_TOP - 18 - (FEET - 15)); c.fillRect(g + 2, FEET - 16, 12, 2); }
   // alambrado con postes del lado de la viña
   for (let x = 0; x < WORLD; x += 34) { c.fillStyle = rgb(84, 70, 52); c.fillRect(x, FEET - 22, 2, 18); }
   c.fillStyle = rgb(90, 94, 98, .7); for (const y of [FEET - 20, FEET - 15, FEET - 10]) for (let x = 0; x < WORLD; x++) if ((x + y) % 7) c.fillRect(x, y + (x % 34 > 17 ? 1 : 0), 1, 1);
@@ -441,6 +444,7 @@ const ANIM = {
   tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 }, tomero_repta: { n: 8, fps: 9 }, tomero_tierra: { n: 4, fps: 12 },
   ente_quieto: { n: 8, fps: 6 }, ente_escupe: { n: 7, fps: 10 }, ente_rayo: { n: 8, fps: 8 }, ente_herido: { n: 3, fps: 10 }, ente_muere: { n: 10, fps: 8 },
   tomero_agarrado: { n: 6, fps: 9 }, tomero_empuja: { n: 6, fps: 14 },
+  tomero_volante_toma: { n: 4, fps: 12 }, tomero_volante: { n: 8, fps: 16 }, tomero_volante_suelta: { n: 6, fps: 9 },
   ente_brazo: { n: 8, fps: 7 }, ente_brazo_golpe: { n: 6, fps: 10 }, ente_pata: { n: 8, fps: 7 },
 };
 for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
@@ -492,7 +496,8 @@ const ZTYPES = ['poseido', 'mujer', 'poseido', 'gordo', 'mujer', 'poseido', 'gor
 [520, 700, 900, 1080, 1250, 1400, 1560, 1640, 1820].forEach((x, i) => ZS.push({ x, type: ZTYPES[i], hp: CFG.tipos[ZTYPES[i]].hp, legs: 2, st: 'camina', t: rnd() * 3, face: -1, cd: 0, hit: 0, alive: true, home: x, vx: 0 }));
 const ENTE = { t: 0 };
 const acid = [], pools = [], beams = [];
-const WATER = { wet: gates[0], target: gates[0], open: gates.map(() => false), openT: gates.map(() => -9), hold: 0, wave: null };
+const WATER = { wet: gates[0], target: gates[0], open: gates.map(() => false), openT: gates.map(() => -9), hold: 0, wave: null, ang: gates.map(() => 0), turns: gates.map(() => 0) };
+const VOLS = { i: -1, q: 0, a0: 0, x0: 0, turning: false };
 const PICK = { taken: false };
 const GRAB = { z: null, t: 0, bite: 0, mash: 0 };
 // lo que Tomero lleva encima: empieza sin nada; la escopeta y la mochila están en su casa, el mapa en la de los vecinos
@@ -659,6 +664,7 @@ function sfx(kind) {
   if (kind === 'roar') { for (const f0 of [55, 82, 110]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * .6, t + 1.4); const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 500; const g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.16, t + .15); g.gain.exponentialRampToValueAtTime(.001, t + 1.5); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + 1.5); } noise(1.2, 300, 1, .3); }
   if (kind === 'slam') { noise(.5, 160, 1, .9); tone(70, 30, .5, .6); }
   if (kind === 'splash') { noise(1.4, 900, .4, .6); noise(1.8, 300, .5, .5); }
+  if (kind === 'crank') { tone(170, 120, .32, .06, 'sawtooth'); tone(520, 380, .18, .03, 'square'); noise(.35, 900, 4, .12, 'bandpass'); }
   if (kind === 'gate') { tone(300, 180, .5, .12, 'square'); noise(.6, 1200, 1, .15, 'bandpass'); }
   if (kind === 'flow') noise(2.5, 700, .3, .25);
   if (kind === 'boom') { noise(1.6, 120, .7, 1); noise(1.2, 2500, .5, .4, 'highpass'); tone(60, 25, 1.4, .7); }
@@ -687,7 +693,7 @@ function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GR
   if (P.inv > 0 || P.dead) return;
   P.hp -= dmg; P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
   P.x += Math.sign(P.x - from) * 10;
-  if (P.hp <= 0) { P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; msg = { t: 0, text: 'TE ALCANZARON · tocá para volver' }; }
+  if (P.hp <= 0) die('TE ALCANZARON');
 }
 // golpe de puño o patada: le pega al primer poseído al alcance (los que se arrastran también)
 function attackHits(range, dmg, kind, push = 7) {
@@ -716,7 +722,9 @@ function fireShot() {
   for (const p of order) {
     const a = P.aim + (p - (S.pellets - 1) / 2) * S.spread, dx = Math.cos(a) * P.face, dy = -Math.sin(a);
     let x = mx, y = my, d = 0, hit = null;
-    for (; d < S.range; d += 2) {
+    // el ojo manda: si el perdigón pasa cerca del ojo, le pega aunque el brazo o un tentáculo estén delante
+    const eh = eyeOnRay(mx, my, dx, dy, S.range); if (eh) { d = eh.d; x = eh.x; y = eh.y; hit = { ente: 'ojo' }; }
+    if (!hit) for (; d < S.range; d += 2) {
       x = mx + dx * d; y = my + dy * d; if (y > FEET + 1) break;
       if (ENTE.st !== 'muere' && ENTE.st !== 'muerto') { const h = enteHitAt(x, y); if (h) { hit = { ente: h }; break; } }
       for (const z of ZS) { if (!z.alive || z.st === 'muere') continue; const w = CFG.tipos[z.type].w, top = z.legs === 0 ? FEET - CFG.zonas.reptaAlto : FEET - 44 + (z.legs === 1 ? 4 : 0);
@@ -782,7 +790,7 @@ function grabStep(dt) {
     G.bite = A.bite; P.hp -= A.dmg; P.inv = CFG.player.hurtTime + .6; shake = .4; sfx('bite'); sfx('hurt');
     const nx = P.x + 22 + P.face * 4, ny = FEET - 37;
     for (let i = 0; i < 16; i++) parts.push({ x: nx, y: ny, vx: (Math.random() - .3) * P.face * 70, vy: -30 - Math.random() * 70, life: .5 + Math.random() * .5, c: [150 + Math.random() * 40, 16, 20], glow: false, grav: 1 });
-    if (P.hp <= 0) { releaseGrab(); P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; msg = { t: 0, text: 'TE MORDIERON · tocá para volver' }; }
+    if (P.hp <= 0) { releaseGrab(); die('TE MORDIERON'); }
   }
 }
 function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x += P.face * 4; P.combo = i; P.st = 'ataque'; P.t = 0; P.queued = false; P.landed = false; P.pendingHit = a.hitAt; P.cd = .05; sfx('whoosh'); }
@@ -792,7 +800,7 @@ function step(dt) {
   if (AC && MUS.ready) { const E = ENTE; music(E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
-  if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = false; return; }
+  if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
   if (hitStop > 0) { hitStop -= dt; return; }
   const cp = CFG.player;
   P.t += dt; P.cd -= dt; P.inv = Math.max(0, P.inv - dt);
@@ -835,6 +843,8 @@ function step(dt) {
     else if (pressed.shoot) { sfx('empty'); P.cd = .3; msg = { t: 0, text: 'SIN CARTUCHOS' }; }
   }
   if (!AIMIN.held) AIMIN.release = false;
+  if (pressed.turn && !busy && !air && !inVolante()) { const gi = gateHere(); if (gi >= 0) startVolante(gi); }
+  if (inVolante()) { volanteStep(dir, pressed.jump || pressed.up); if (inVolante()) busy = true; else pressed.jump = pressed.up = false; }
   const door = nearDoor();
   if (door && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; enterDoor(door); return; }
   if (!busy && P.prone) {
@@ -895,15 +905,48 @@ function step(dt) {
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
-  pressed.punch = pressed.shoot = pressed.any = pressed.jump = pressed.down = pressed.up = pressed.mash = false;
+  pressed.punch = pressed.shoot = pressed.any = pressed.jump = pressed.down = pressed.up = pressed.mash = pressed.turn = false;
 }
 function updateParts(dt) {
   if (parts.length > 1400) parts.splice(0, parts.length - 1400); // tope para que no se trabe en el celu
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.vy += q.smoke ? -6 * dt : (q.grav ? 300 : 60) * dt * (q.glow && !q.grav ? -.3 : 1); q.vx *= .97; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.y > FEET + 2 && !q.glow) { q.y = FEET + 2; q.vy *= -.3; } if (q.life <= 0) parts.splice(i, 1); }
 }
-function restart() { GRAB.z = null; P.x = 80; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.ammo = INV.escopeta ? Math.max(P.ammo, CFG.shotgun.ammo) : 0; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0 }); limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
-  if (ENTE.awake && ENTE.st !== 'muerto') { P.x = CFG.ente.x - 220; enteReset(true); for (const z of ZS) if (z.x > P.x - 100) z.alive = false; } else enteReset(false); }
-
+// ---------- vidas y reintento ----------
+// 3 vidas. Al morir se vuelve en la última casa que pasaste (o frente al Ente si ya despertó), con los muertos bien muertos.
+// Frente al Ente: vuelve con la barra llena y la última compuerta se cierra, así se la puede volver a abrir.
+// Sin vidas, el valle vuelve a cero.
+let VIDAS = CFG.player.vidas;
+function die(text) {
+  P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; P.deathX = P.x; VIDAS--;
+  msg = { t: 0, text: VIDAS > 0 ? text + ' · ' + (VIDAS === 1 ? 'queda 1 vida' : 'quedan ' + VIDAS + ' vidas') + ' · tocá para volver' : text + ' · sin vidas · tocá para empezar de nuevo' };
+}
+function checkpointX(x) { let best = 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22); return best; }
+function restart() {
+  GRAB.z = null; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
+  limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
+  if (VIDAS <= 0) return resetLevel();
+  if (INV.escopeta) P.ammo = Math.max(P.ammo, 5); // unos cartuchos de yapa para no quedar a los puños
+  const boss = ENTE.awake && ENTE.st !== 'muerto' && ENTE.st !== 'muere';
+  P.x = boss ? CFG.ente.x - 220 : checkpointX(P.deathX ?? P.x);
+  // los vivos vuelven a su lugar (los muertos no reaparecen)
+  for (const z of ZS) if (z.st === 'muere') z.alive = false;
+  for (const z of ZS) if (z.alive) Object.assign(z, { x: z.home, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1, grabCd: 0 });
+  for (const z of ZS) if (z.alive && Math.abs(z.x - P.x) < 90) z.x = P.x + (z.x >= P.x ? 90 : -90);
+  if (boss) {
+    enteReset(true); ENTE.cd = 2.5;
+    const Wt = WATER, last = gates.length - 1; Wt.open[last] = false; Wt.openT[last] = -9; Wt.wave = null; Wt.hold = 0; Wt.turns[last] = 0;
+    if (Wt.open[last - 1]) { Wt.target = gates[last]; Wt.wet = Math.min(Wt.wet, gates[last]); }
+  } else if (ENTE.st !== 'muerto') enteReset(false);
+  sfx('step');
+}
+function resetLevel() {
+  VIDAS = CFG.player.vidas; P.x = 80; P.ammo = 0; P.gun = false;
+  Object.assign(INV, { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0 });
+  UI.taken = {}; UI.seen = {}; UI.radioHeard = false; UI.radioOn = true; UI.bake = null; PICK.taken = false;
+  for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  Object.assign(WATER, { wet: gates[0], target: gates[0], open: gates.map(() => false), openT: gates.map(() => -9), hold: 0, wave: null, ang: gates.map(() => 0), turns: gates.map(() => 0) });
+  enteReset(false); camX = 0; say(['El valle vuelve a empezar...', 'Otra vez a casa: la escopeta, la mochila, el mapa.']);
+}
 // ---------- EL ENTE: jefe del nivel ----------
 // Cuerpo, patas y brazos se dibujan por separado (anims del spritesheet) para poder cortarlos.
 // Las coordenadas de los enganches están en el cuadro del cuerpo (86x94, mirando a la derecha); el Ente mira a la izquierda.
@@ -923,11 +966,17 @@ const efx = (x) => ENTE.bx + 85 - x, efy = (y) => ENTE.by + y;
 const EC = (() => { const [c, x] = mk(200, 150); return { c, x }; })();
 const armFront = () => ENTE.tents.find(t => t.kind === 'brazo' && !t.back);
 // ¿qué parte del Ente hay en este punto del mundo? (para los perdigones)
+function eyeR() { return ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge ? 18 : 14; }
+function eyeOnRay(mx, my, dx, dy, range) { // ¿la línea del tiro pasa por el ojo?
+  const E = ENTE; if (!E || E.st === 'muere' || E.st === 'muerto') return null;
+  const ex = efx(ESLOT.ojo[0]), ey = efy(ESLOT.ojo[1]), t = (ex - mx) * dx + (ey - my) * dy;
+  if (t < 0 || t > range) return null; const x = mx + dx * t, y = my + dy * t;
+  return Math.hypot(x - ex, y - ey) < eyeR() ? { d: t, x, y } : null; }
 function enteHitAt(x, y) {
   const E = ENTE, inBox = (x0, y0, x1, y1) => x > x0 && x < x1 && y > y0 && y < y1;
+  const [ox, oy] = ESLOT.ojo; if (Math.hypot(x - efx(ox), y - efy(oy)) < eyeR()) return 'ojo';
   const af = armFront(); if (af.alive && inBox(efx(af.x) - 42, efy(af.y) - 4, efx(af.x) + 4, efy(af.y) + 46)) return af;
   for (const t of E.tents) if (t.kind === 'pata' && !t.back && t.alive && inBox(efx(t.x) - 7, efy(t.y), efx(t.x) + 7, FEET)) return t;
-  const [ox, oy] = ESLOT.ojo; if (Math.hypot(x - efx(ox), y - efy(oy)) < 12) return 'ojo';
   const [cx, cy, rx, ry] = ESLOT.cuerpo; if (((x - efx(cx)) / rx) ** 2 + ((y - efy(cy)) / ry) ** 2 < 1) return 'cuerpo';
   for (const t of E.tents) if (t.alive && t.back && (t.kind === 'pata' ? inBox(efx(t.x) - 7, efy(t.y), efx(t.x) + 7, FEET) : inBox(efx(t.x) - 30, efy(t.y), efx(t.x) + 4, efy(t.y) + 40))) return t;
   return null;
@@ -937,6 +986,10 @@ function enteDamage(part, near, x, y) {
   const E = ENTE, C = CFG.ente; if (E.st === 'muere' || E.st === 'muerto') return;
   if (!E.awake) enteWake();
   const before = E.hp;
+  if (part === 'ojo' && E.st === 'rayo' && E.at < C.rayo.charge) { // le diste mientras cargaba: corta el rayo y le saca mucho
+    E.hp -= C.ojoCarga; E.eyeHit = .8; E.st = 'herido'; E.at = 0; E.fired = false; E.cd = C.cd * 1.4; beams.length = 0;
+    neonSplash(x, y, 60); neonSplash(x, y, 20, -.5); sfx('hit'); sfx('roar'); sfx('boom'); hitStop = .12; shake = .7; msg = { t: 0, text: '¡LE REVENTASTE EL RAYO EN EL OJO!' };
+    E.hit = .4; checkCortes(before); if (E.hp <= 0) enteDie(); return; }
   if (part === 'ojo') { E.hp -= C.eye * (near > 1 ? 1 : C.eyeFar); E.eyeHit = .5; neonSplash(x, y, 34); neonSplash(x, y, 12, -.4); sfx('hit'); sfx('roar'); hitStop = .07; shake = .4; }
   else if (part === 'cuerpo') { E.hp -= C.body; neonSplash(x, y, 8); }
   else if (part && part.kind) { part.hp -= 1; neonSplash(x, y, 10); if (part.hp <= 0) sever(part); }
@@ -1083,16 +1136,31 @@ function drawAcid() {
   for (const a of acid) { const x = a.x - camX; col.fillStyle = '#b9ffcb'; col.fillRect(x - 1 | 0, a.y - 1 | 0, 3, 3); col.fillStyle = '#4fe07a'; col.fillRect(x - 2 | 0, a.y | 0, 1, 1); glowDot(emi, x, a.y, 9, [90, 255, 140], .9); }
 }
 // ---------- agua de las acequias (oculto): compuertas en orden y la ola final ----------
+// abrir una compuerta: sube la chapa y el agua sigue hasta la próxima (la última larga la ola)
+function openGate(i) { const Wt = WATER, g = gates[i]; Wt.open[i] = true; Wt.openT[i] = time; sfx('gate'); sfx('flow'); shake = Math.max(shake, .15);
+  for (let k = 0; k < 40; k++) parts.push({ x: g + 8 + (Math.random() - .5) * 10, y: ACQ_TOP - 2, vx: 30 + Math.random() * 90, vy: -30 - Math.random() * 80, life: .6 + Math.random() * .5, c: [190, 220, 255], glow: false, grav: 1 });
+  if (i < gates.length - 1) Wt.target = gates[i + 1]; else { Wt.target = WORLD; Wt.wave = { x: g + 16, hit: false }; sfx('splash'); } }
+// compuerta cerrada al alcance de Tomero (parado en el camino, sin apuntar)
+function gateHere() { if (P.y > 0 || P.prone || P.aiming || GRAB.z || P.dead) return -1;
+  return gates.findIndex((g, i) => !WATER.open[i] && Math.abs(P.x + 22 - (g + 8)) < CFG.volante.reach); }
+const inVolante = () => P.st === 'vtoma' || P.st === 'volante' || P.st === 'vsuelta';
+function startVolante(i) { const g = gates[i];
+  if (WATER.wet < g - 2) { msg = { t: 0, text: 'ACÁ NO LLEGA EL AGUA · PRIMERO LA COMPUERTA DE ATRÁS' }; sfx('empty'); return; }
+  Object.assign(VOLS, { i, q: 0, a0: WATER.ang[i], x0: P.x, turning: false }); P.combo = -1; P.face = 1; P.st = 'vtoma'; P.t = 0; sfx('step'); }
+// el tomero gira el volante: cada toque de ACCIÓN es media vuelta; a la tercera se abre la compuerta
+function volanteStep(dir, jump) { const V = CFG.volante, i = VOLS.i, Wt = WATER, tx = gates[i] - 25;
+  if (P.st === 'vtoma') { P.x = VOLS.x0 + (tx - VOLS.x0) * Math.min(1, P.t / V.toma); if (P.t >= V.toma) { P.x = tx; P.st = 'volante'; P.t = 0; VOLS.turning = true; VOLS.a0 = Wt.ang[i]; sfx('crank'); } return; }
+  if (P.st === 'vsuelta') { if (P.t >= V.suelta) { P.st = 'quieto'; P.t = 0; VOLS.i = -1; } return; }
+  if (VOLS.turning) { Wt.ang[i] = VOLS.a0 + V.paso * Math.min(1, P.t / (V.vuelta * 5 / 8));
+    if (pressed.turn) VOLS.q = Math.min(2, VOLS.q + 1);
+    if (P.t >= V.vuelta) { VOLS.turning = false; Wt.turns[i]++; P.t = 0;
+      if (Wt.turns[i] >= V.vueltas) { openGate(i); P.st = 'vsuelta'; P.t = 0; return; }
+      if (VOLS.q > 0) { VOLS.q--; VOLS.turning = true; VOLS.a0 = Wt.ang[i]; sfx('crank'); } } return; }
+  if (pressed.turn) { VOLS.turning = true; VOLS.a0 = Wt.ang[i]; P.t = 0; sfx('crank'); return; }
+  if (dir || jump) { P.st = 'quieto'; P.t = 0; VOLS.i = -1; } }
 function waterStep(dt) {
   const Wt = WATER, A = CFG.agua;
   if (Wt.wet < Wt.target) { Wt.wet = Math.min(Wt.target, Wt.wet + A.speed * dt); if (Math.random() < .5) parts.push({ x: Wt.wet, y: ACQ_TOP + 2, vx: 20, vy: -10 - Math.random() * 10, life: .5, c: [190, 220, 255], glow: false, grav: 1 }); }
-  let near = false;
-  gates.forEach((g, i) => { if (Wt.open[i] || !P.crouch || P.aiming || P.y > 0) return; if (Math.abs(P.x + 22 - (g + 8)) > 16 || Wt.wet < g - 2) return;
-    near = true; Wt.hold += dt;
-    if (Wt.hold >= A.opening) { Wt.open[i] = true; Wt.openT[i] = time; Wt.hold = 0; sfx('gate'); sfx('flow'); shake = Math.max(shake, .15);
-      for (let k = 0; k < 40; k++) parts.push({ x: g + 8 + (Math.random() - .5) * 10, y: ACQ_TOP - 2, vx: 30 + Math.random() * 90, vy: -30 - Math.random() * 80, life: .6 + Math.random() * .5, c: [190, 220, 255], glow: false, grav: 1 });
-      if (i < gates.length - 1) Wt.target = gates[i + 1]; else { Wt.target = WORLD; Wt.wave = { x: g + 16, hit: false }; sfx('splash'); } } });
-  if (!near) Wt.hold = 0;
   const wv = Wt.wave;
   if (wv) { wv.x += A.olaSpeed * dt; Wt.wet = Math.max(Wt.wet, wv.x);
     for (let k = 0; k < 5; k++) parts.push({ x: wv.x - Math.random() * 14, y: ACQ_TOP - 22 - Math.random() * 18, vx: 40 + Math.random() * 60, vy: -40 - Math.random() * 40, life: .7, c: [200, 225, 255], glow: false, grav: 1 });
@@ -1104,6 +1172,11 @@ function waterStep(dt) {
       checkCortes(before); if (E.hp <= 0) enteDie(); }
     if (wv.x > WORLD) Wt.wave = null; }
 }
+// volante y vástago de cada compuerta (en la acequia, delante de Tomero)
+function drawGateWheels() { const Wt = WATER;
+  gates.forEach((g, i) => { const x = g - camX; if (x < -20 || x > W + 20) return; const up = Wt.open[i] ? Math.min(1, (time - Wt.openT[i]) / .45) : 0, top = ACQ_TOP - 6 - up * 12 - 26 | 0;
+    col.fillStyle = 'rgb(70,74,80)'; col.fillRect(x + 7 | 0, top, 2, ACQ_TOP - 6 - up * 12 - top | 0); col.fillStyle = 'rgb(120,126,134)'; for (let y = top + 1; y < ACQ_TOP - 8 - up * 12; y += 2) col.fillRect(x + 7 | 0, y, 1, 1); // vástago con rosca
+    const k = ((Math.round(Wt.ang[i] / (Math.PI * 2) * 16) % 16) + 16) % 16; drawLit(col, 'volante_' + k, x | 0, FEET - 22, false, .45); }); }
 function drawWater() {
   const Wt = WATER, x0 = Math.max(0, camX), x1 = Math.min(Wt.wet, camX + W), top = ACQ_TOP + 1, h = ACQ_BOT - ACQ_TOP - 1;
   if (x1 > x0) { // agua que corre: cuerpo azul de luna, reflejos que bajan con la corriente y espuma en el frente
@@ -1117,7 +1190,7 @@ function drawWater() {
       glowDot(emi, fx, top + 3, 12, [150, 190, 255], .35); }
   }
   gates.forEach((g, i) => { const x = g - camX; if (x < -20 || x > W + 20) return; const up = Wt.open[i] ? Math.min(1, (time - Wt.openT[i]) / .45) : 0, y = ACQ_TOP - 6 - up * 12 | 0;
-    col.fillStyle = 'rgb(110,90,70)'; col.fillRect(x | 0, y, 16, 14); col.fillStyle = 'rgb(140,70,40)'; for (let k = 0; k < 6; k++) col.fillRect(x + (k * 7 % 15) | 0, y + (k * 5 % 12), 1, 1 + k % 3); col.fillStyle = 'rgb(80,84,90)'; col.fillRect(x + 6 | 0, y - 6, 3, 6);
+    col.fillStyle = 'rgb(110,90,70)'; col.fillRect(x | 0, y, 16, 14); col.fillStyle = 'rgb(140,70,40)'; for (let k = 0; k < 6; k++) col.fillRect(x + (k * 7 % 15) | 0, y + (k * 5 % 12), 1, 1 + k % 3); 
     if (Wt.open[i] && Wt.wet > g) { for (let k = 0; k < 3; k++) { col.fillStyle = 'rgba(220,236,255,.8)'; col.fillRect(x + 16 + ((time * 40 + k * 5) % 12) | 0, top + k, 2, 1); } } }); // chorro bajo la compuerta
   const wv = Wt.wave; if (wv) { const x = wv.x - camX; // la ola: una pared de agua que sube del canal y avanza
     for (let k = 0; k < 64; k++) { const hh = Math.max(0, 40 * Math.pow(Math.sin(k / 64 * Math.PI), .8) * (k < 10 ? 1.15 : 1) + Math.sin(time * 20 + k * .7) * 2), yb = ACQ_BOT;
@@ -1445,6 +1518,7 @@ function uiStep(dt) {
   if (D) { const L = D.lines[D.i]; D.ch = Math.min(L.text.length, D.ch + dt * 48);
     if (ok || tap || back) { if (D.ch < L.text.length) D.ch = L.text.length; else { D.i++; D.ch = 0; if (D.i >= D.lines.length) { UI.dlg = null; if (UI.mode === 'talk') UI.mode = null; D.then && D.then(); } else if (D.lines[D.i].who.startsWith('RADIO')) sfx('radio'); else sfx('sel'); } }
     return; }
+  if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
   if (UI.mode === 'talk') { UI.mode = null; return; }
   if (UI.mode === 'map') { if (ok || back || tap) UI.mode = UI.prev || null; return; }
   if (UI.mode === 'bag') { const sl = bagSlots();
@@ -1476,10 +1550,12 @@ function uiStep(dt) {
 let btnState = '';
 function syncButtons() {
   const bw = document.getElementById('bw'), bj = document.getElementById('bj'), d = !UI.mode && started ? nearDoor() : null;
-  const st = (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j');
+  const gv = !UI.mode && started && (inVolante() || gateHere() >= 0);
+  const st = (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j') + (gv ? 'c' : '');
   if (st === btnState) return; btnState = st; document.body.classList.toggle('ui', !!UI.mode);
   bw.classList.toggle('off', !(INV.escopeta && !UI.mode));
   bj.innerHTML = UI.mode ? '<small>VOLVER</small>' : d ? '<small>ENTRAR</small>' : '▲';
+  document.getElementById('ba').innerHTML = gv ? '<small>GIRAR</small>' : '<small>ACCIÓN</small>';
 }
 
 // ---------- dibujo ----------
@@ -1602,6 +1678,9 @@ function drawChars() {
   else if (P.st === 'cae') k = frameKey('tomero_cae', P.t, false);
   else if (P.st === 'salta') k = P.t < .08 && P.vy < -120 ? 'tomero_salta_1' : P.vy < -60 ? 'tomero_salta_2' : P.vy < 60 ? 'tomero_salta_3' : 'tomero_salta_4';
   else if (P.st === 'aterriza') k = 'tomero_salta_5';
+  else if (P.st === 'vtoma') k = frameKey('tomero_volante_toma', P.t, false);
+  else if (P.st === 'volante') k = VOLS.turning ? frameKey('tomero_volante', P.t, false) : 'tomero_volante_0';
+  else if (P.st === 'vsuelta') k = frameKey('tomero_volante_suelta', P.t, false);
   else if (P.st === 'agachado') k = 'tomero_agachado_0';
   else if (P.st === 'corre') k = frameKey('tomero_corre', P.t);
   else if (P.st === 'camina') k = frameKey('tomero_camina', P.t);
@@ -1612,6 +1691,7 @@ function drawChars() {
   if (GRAB.z) { const z = GRAB.z, zk = frameKey(z.type + '_muerde', GRAB.t), zx = z.x - camX + (GRAB.jolt > 0 ? P.face : 0);
     drawLit(col, zk, zx, FEET - 50, z.face < 0, .35);
     const ex = zx + (z.face < 0 ? 46 - 31 : 31); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 14, 3, 2); }
+  drawGateWheels(); // el volante queda delante: Tomero se inclina sobre él y lo agarra del aro
   // mira: una línea tenue que sale del caño mientras apunta
   if (P.aiming) { const [mx, my] = muzzleWorld(), a = P.aim, ux = Math.cos(a) * P.face, uy = -Math.sin(a), pulse = .35 + .15 * Math.sin(time * 8);
     for (let d = 4; d < 70; d += 3) { const x = mx + ux * d - camX, y = my + uy * d; emi.fillStyle = rgb(255, 190, 120, pulse * (1 - d / 70)); emi.fillRect(x | 0, y | 0, 1, 1); } }
@@ -1646,11 +1726,18 @@ function drawHUD() {
     col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = '#1d3a28'; col.fillRect(x, y, w, 4); col.fillStyle = '#7dff9a'; col.fillRect(x, y, w * f | 0, 4);
     emi.fillStyle = 'rgba(90,255,140,.6)'; emi.fillRect(x, y, w * f | 0, 4); if (ENTE.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
   for (let i = 0; i < CFG.player.hp; i++) pt(col, '♥', 8 + i * 8, 8, i < P.hp ? '#e04a4a' : '#3a2a2a');
+  pt(col, '×' + Math.max(0, VIDAS), 8 + CFG.player.hp * 8 + 4, 8, '#c8b8b8');
   const am = !INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
   if (INV.mochila) drawBagIcon(8, 28);
+  if (ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge && !P.dead) { const s = '¡Tengo que dispararle al ojo antes de que ataque!', on = Math.sin(time * 10) > -.4;
+    col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect((W - textW(s)) / 2 - 6, 30, textW(s) + 12, 13); if (on) { pt(col, s, (W - textW(s)) / 2, 33, '#d8ffe4'); pt(emi, s, (W - textW(s)) / 2, 33, 'rgba(90,255,140,.45)'); } }
   if (GRAB.z) { const s = '¡ACCIÓN! ¡SACÁTELO DE ENCIMA!', on = Math.sin(time * 18) > -.2, w = 90, f = Math.min(1, GRAB.mash / CFG.agarre.mash[GRAB.z.type]);
     if (on) { pt(col, s, (W - textW(s)) / 2, 34, '#ffe3c0'); pt(emi, s, (W - textW(s)) / 2, 34, 'rgba(255,150,90,.5)'); }
     col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect((W - w) / 2 - 1, 45, w + 2, 5); col.fillStyle = '#ffb060'; col.fillRect((W - w) / 2, 46, w * f | 0, 3); }
+  const gi = started && !UI.mode && !inVolante() ? gateHere() : -1;
+  if (gi >= 0) { const s = QUAL.touch ? 'ACCIÓN · abrir compuerta' : 'Z · abrir compuerta', x = gates[gi] + 8 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(200, 230, 255, a)); pt(emi, s, x, FEET - 66, rgb(120, 170, 255, .35 * a)); }
+  if (inVolante() && VOLS.i >= 0) { const n = CFG.volante.vueltas, x0 = gates[VOLS.i] + 8 - camX - (n * 6 - 2) / 2; // vueltas hechas
+    for (let k = 0; k < n; k++) { const on = k < WATER.turns[VOLS.i]; col.fillStyle = on ? '#9fd0ff' : 'rgba(0,0,0,.5)'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); if (on) { emi.fillStyle = 'rgba(120,180,255,.5)'; emi.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); } else { col.fillStyle = '#9fd0ff'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 1); } } }
   const d = started && !UI.mode && !GRAB.z ? nearDoor() : null;
   if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
   if (!started) {
@@ -1689,6 +1776,8 @@ function frame() {
   col.drawImage(FG.cc, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H); emi.drawImage(FG.bk, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H);
   drawHUD(); }
   if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
+  if (UI.mode === 'pausa') { col.fillStyle = 'rgba(0,0,0,.55)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.85)'; emi.fillRect(0, 0, W, H); const s = 'PAUSA', s2 = QUAL.touch ? 'tocá para seguir' : 'P, Esc o Z para seguir';
+    pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
   if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
@@ -1703,17 +1792,19 @@ function frame() {
 
 // ---------- entrada ----------
 function begin() { if (started) return; started = true; startT = time; startAudio(); say(LINES.intro); }
+function pause() { if (!started || UI.mode || P.dead) return; UI.prev = null; UI.mode = 'pausa'; if (AC) AC.suspend(); }
 function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; pressed.any = true;
   if (UI.mode && started) { // en la interfaz: flechas mueven el cursor, Z/Enter/Espacio eligen, X/Esc vuelven
-    if (['KeyZ', 'KeyJ', 'Enter', 'Space'].includes(e.code)) UI.ok = true; if (['KeyX', 'KeyK', 'Escape', 'Backspace'].includes(e.code) || (e.code === 'KeyI' && UI.mode === 'bag')) UI.back = true;
+    if (['KeyZ', 'KeyJ', 'Enter', 'Space'].includes(e.code) || (e.code === 'KeyP' && UI.mode === 'pausa')) UI.ok = true; if (['KeyX', 'KeyK', 'Escape', 'Backspace'].includes(e.code) || (e.code === 'KeyI' && UI.mode === 'bag')) UI.back = true;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { pause(); return; }
   if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
   if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
-  if (e.code === 'KeyX' || e.code === 'KeyK') { if (INV.escopeta && !GRAB.z) P.gun = true; actionDown(); }
+  if (e.code === 'KeyX' || e.code === 'KeyK') { if (INV.escopeta && !GRAB.z && !inVolante() && gateHere() < 0) P.gun = true; actionDown(); }
   if (e.code === 'KeyQ') toggleGun();
   if (e.code === 'ArrowDown' || e.code === 'KeyS') pressed.down = true;
   for (const [c, d] of [['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1]]) if (e.code === c) tapDir(d);
@@ -1724,7 +1815,8 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; if (['KeyX', 'KeyK', 'KeyZ', 'KeyJ'].includes(e.code)) actionUp(); });
 // ACCIÓN: con puños, piñas (mantener = sigue el combo); con escopeta, mantener apunta y soltar dispara
 const ACT = { held: false };
-function actionDown() { ACT.held = true; pressed.any = true; if (UI.mode) { UI.ok = true; return; } if (GRAB.z) { pressed.mash = true; return; } if (P.gun) { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; document.getElementById('arc').classList.add('on'); } else pressed.punch = true; }
+function actionDown() { ACT.held = true; pressed.any = true; if (UI.mode) { UI.ok = true; return; } if (GRAB.z) { pressed.mash = true; return; }
+  if (started && (inVolante() || gateHere() >= 0)) { pressed.turn = true; return; } if (P.gun) { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; document.getElementById('arc').classList.add('on'); } else pressed.punch = true; }
 function actionUp() { ACT.held = false; if (AIMIN.held) { AIMIN.held = false; AIMIN.release = true; } document.getElementById('arc').classList.remove('on'); }
 function toggleGun() { if (P.aiming || GRAB.z || UI.mode) return; if (!INV.escopeta) { msg = { t: 0, text: 'NO TENGO ARMA' }; return; } P.gun = !P.gun; P.combo = -1; sfx(P.gun ? 'pump' : 'whoosh'); msg = { t: 0, text: P.gun ? 'ESCOPETA EN MANO' : 'A LOS PUÑOS' }; }
 // doble toque en una dirección = correr
@@ -1741,6 +1833,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   ba.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); ba.setPointerCapture(e.pointerId); ba.classList.add('on'); actionDown(); });
   for (const ev of ['pointerup', 'pointercancel']) ba.addEventListener(ev, () => { ba.classList.remove('on'); actionUp(); });
   bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode && started) { UI.back = true; return; } begin(); pressed.any = true; pressed.jump = true; });
+  const bp = document.getElementById('bp'); bp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode === 'pausa') UI.ok = true; else pause(); });
   const bm = document.getElementById('bm'); bm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); toggleMusic(); }); if (!MUS.on) bm.classList.add('off');
   bw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; toggleGun(); });
 }
