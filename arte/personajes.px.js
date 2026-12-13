@@ -63,6 +63,10 @@ function drawAimedGun(c, G, flash) {
   L(-4, 1, 0.5, "w", 2); L(1, 5, 0, "E", 2); L(5, 18, 0, "e", 1); L(8, 12, 1.4, "w", 1)
   if (flash) { const m = G.at(20); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(23); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(21, 2); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(21, -2); c.px(R(m4[0]), R(m4[1]), "F") }
 }
+// Tomero arranca sin mochila (la agarra en su casa): cada animación sale dos veces,
+// "tomero_*" con mochila y "tomerosin_*" sin ella. El juego elige según INV.mochila.
+let SINMOCHILA = false
+const animT = (name, o, fn) => { anim(name, o, fn); anim(name.replace("tomero_", "tomerosin_"), o, (c) => { SINMOCHILA = true; try { return fn(c) } finally { SINMOCHILA = false } }) }
 function tomero(c, ps) {
   const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps) + (ps.oy || 0)]
   const lean = ps.lean || 0
@@ -101,15 +105,19 @@ function tomero(c, ps) {
     const Q = (p, a, b) => [R(p[0] + ux * a + bk[0] * b), R(p[1] + uy * a + bk[1] * b)]
     const q1 = Q(hip, -1, 4), q2 = Q(hip, 12, 4), q3 = Q(hip, 12, -3), q4 = Q(hip, -1, -3)
     c.poly([...q1, ...q2, ...q3, ...q4], "j"); c.line(...q1, ...q2, "J"); c.line(...q4, ...q3, "q")
+    if (!SINMOCHILA) {
     const m1 = Q(hip, 1, 4), m2 = Q(hip, 11, 4), m3 = Q(hip, 11, 9), m4 = Q(hip, 1, 9)
     c.poly([...m1, ...m2, ...m3, ...m4], "p"); c.line(...m4, ...m3, "o"); c.line(...m1, ...m4, "P")
     const r1 = Q(hip, -2, 4), r2 = Q(hip, -2, 7), r3 = Q(hip, 1, 7), r4 = Q(hip, 1, 4); c.poly([...r1, ...r2, ...r3, ...r4], "P")
+    }
     leg(ps.legs[0][0], ps.legs[0][1], false)
   } else {
   // mochila
+  if (!SINMOCHILA) {
   const bx = R(sh[0]) - 8, by = R(sh[1]) - 1
   c.rect(bx, by, 6, 11, "p"); c.rect(bx, by, 6, 1, "o"); c.vline(bx, by + 1, 10, "P"); c.rect(bx + 1, by + 4, 4, 1, "P"); c.px(bx + 3, by + 5, "o")
   c.rect(bx - 1, by + 9, 7, 3, "P"); c.hline(bx, by + 9, 5, "o") // bolsa de dormir
+  }
   // torso (campera)
   const t0 = [R(hip[0]), R(hip[1])], t1 = [R(sh[0]), R(sh[1])]
   c.poly([t1[0] - 4, t1[1] - 1, t1[0] + 4, t1[1] - 1, t0[0] + 4, t0[1] + 1, t0[0] - 4, t0[1] + 1], "j")
@@ -118,7 +126,7 @@ function tomero(c, ps) {
   c.line(t1[0] + 1, t1[1] + 1, t0[0] + 1, t0[1] - 1, "J")                 // cierre
   c.hline(t0[0] - 4, t0[1] - 1, 9, "B"); c.px(t0[0] + 1, t0[1] - 1, "h")   // cinturón
   c.px(t1[0] + 2, t1[1] + 4, "J"); c.px(t1[0] + 3, t1[1] + 4, "J")       // bolsillo
-  c.line(t1[0] - 3, t1[1], t1[0] - 1, t1[1] + 7, "P")                      // correa mochila
+  if (!SINMOCHILA) c.line(t1[0] - 3, t1[1], t1[0] - 1, t1[1] + 7, "P")     // correa mochila
   leg(ps.legs[0][0], ps.legs[0][1], false)
   }
   // cabeza
@@ -170,14 +178,14 @@ const walkPose12 = (f) => {
   const arm = (th) => [0.05 - (th - 0.06) * 0.9, 0.35]
   return { ground: true, lean: 0.08, legs: [a, b], arms: [arm(b[0]), arm(a[0])], head: 0 }
 }
-anim("tomero_quieto", { ...T, frames: 6, fps: 5 }, (c) => {
+animT("tomero_quieto", { ...T, frames: 6, fps: 5 }, (c) => {
   const b = Math.sin(c.phase * Math.PI * 2)
   tomero(c, { hy: b > 0.3 ? 0 : 1, legs: [[0.1, 0.05], [-0.12, 0.05]], arms: [[0.12 + b * .03, 0.25], [-0.1, 0.2]], head: b > 0.3 ? 0 : 1 })
 })
-anim("tomero_camina", { ...T, frames: 12, fps: 14 }, (c) => tomero(c, walkPose12(c.frame)))
-anim("tomero_corre", { ...T, frames: 16, fps: 20 }, (c) => tomero(c, runPose16(c.frame)))
+animT("tomero_camina", { ...T, frames: 12, fps: 14 }, (c) => tomero(c, walkPose12(c.frame)))
+animT("tomero_corre", { ...T, frames: 16, fps: 20 }, (c) => tomero(c, runPose16(c.frame)))
 // salto: 0 impulso, 1 despegue, 2 subida recogido, 3 cima, 4 caída, 5 aterrizaje
-anim("tomero_salta", { ...T, frames: 6, fps: 10, loop: false }, (c) => {
+animT("tomero_salta", { ...T, frames: 6, fps: 10, loop: false }, (c) => {
   const P2 = [
     { hy: 5, lean: 0.3, legs: [[0.9, 1.6], [0.5, 1.4]], arms: [[-0.6, 0.6], [-0.9, 0.5]] },
     { hy: -2, lean: 0.15, legs: [[0.3, 0.2], [-0.4, 0.3]], arms: [[2.4, 0.3], [2.1, 0.4]] },
@@ -191,35 +199,35 @@ anim("tomero_salta", { ...T, frames: 6, fps: 10, loop: false }, (c) => {
 // combo: jab (brazo de adelante), cruzado (brazo de atrás) y patada frontal
 // Pelea a mano: guardia, anticipación, golpe, impacto sostenido y vuelta a la guardia.
 const STANCE = [[0.42, 0.35], [-0.42, 0.12]], GUARD = [[0.5, 1.95], [0.75, 1.75]]
-anim("tomero_guardia", { ...T, frames: 4, fps: 6 }, (c) => { const b = [0, 1, 1, 0][c.frame]
+animT("tomero_guardia", { ...T, frames: 4, fps: 6 }, (c) => { const b = [0, 1, 1, 0][c.frame]
   tomero(c, { lean: 0.12, hy: 1 + b, legs: STANCE, arms: GUARD, head: b }) })
-anim("tomero_jab", { ...T, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame
+animT("tomero_jab", { ...T, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame
   tomero(c, { lean: [0.1, 0.06, 0.2, 0.22, 0.12][f], hx: [0, -1, 2, 3, 1][f], hy: 1, legs: STANCE,
     arms: [[[0.5, 1.95], [0.35, 2.2], [1.4, 0.35], [1.55, 0.05], [0.9, 1.2]][f], GUARD[1]], fist: f === 2 || f === 3 }) })
-anim("tomero_gancho", { ...T, frames: 6, fps: 18, loop: false }, (c) => { const f = c.frame
+animT("tomero_gancho", { ...T, frames: 6, fps: 18, loop: false }, (c) => { const f = c.frame
   tomero(c, { lean: [0.12, 0.3, 0.22, 0.02, -0.05, 0.1][f], hx: [0, 0, 2, 4, 4, 1][f], hy: [1, 4, 3, 0, 0, 1][f], legs: [[0.45, [0.35, 0.9, 0.7, 0.3, 0.3, 0.35][f]], [-0.45, [0.12, 0.6, 0.4, 0.1, 0.1, 0.12][f]]],
     arms: [[0.55, 1.9], [[0.75, 1.75], [0.15, 1.9], [0.7, 1.95], [1.7, 1.25], [2.0, 1.0], [0.9, 1.6]][f]], crossFront: f >= 2 && f <= 4, fist2: f === 3 || f === 4 }) })
-anim("tomero_patada", { ...T, frames: 7, fps: 16, loop: false }, (c) => { const f = c.frame
+animT("tomero_patada", { ...T, frames: 7, fps: 16, loop: false }, (c) => { const f = c.frame
   tomero(c, { lean: [0.12, 0.05, -0.12, -0.32, -0.34, -0.15, 0.08][f], hx: [0, 0, -1, -2, -2, -1, 0][f], hy: [1, 0, 0, 0, 0, 0, 1][f],
     legs: [[[0.45, 0.35], [1.25, 2.3], [1.45, 1.7], [1.68, 0.1], [1.7, 0.0], [1.3, 2.0], [0.45, 0.4]][f], [-0.2, 0.08]],
     arms: [[[0.5, 1.95], [0.6, 1.8], [0.2, 1.6], [-0.4, 1.3], [-0.45, 1.3], [0.2, 1.7], [0.5, 1.95]][f], [[0.75, 1.75], [0.9, 1.5], [1.2, 1.2], [1.4, 0.9], [1.4, 0.9], [1.0, 1.4], [0.75, 1.75]][f]] }) })
 // escopeta: apunta, dispara, retroceso, corredera atrás, corredera adelante, firme
-anim("tomero_escopeta", { ...T, frames: 6, fps: 12, loop: false }, (c) => {
+animT("tomero_escopeta", { ...T, frames: 6, fps: 12, loop: false }, (c) => {
   const f = c.frame
   tomero(c, { lean: [0.05, -0.08, -0.14, -0.04, 0.02, 0.05][f], hx: [0, -1, -2, -1, 0, 0][f], legs: [[0.3, 0.2], [-0.3, 0.1]],
     arms: [[[1.35, 0.25], [1.4, 0.2], [1.5, 0.1], [1.25, 0.55], [1.35, 0.25], [1.35, 0.25]][f], [1.1, 0.7]], gun: true, gunY: [0, -1, -2, -1, 0, 0][f], flash: [0, 2, 1, 0, 0, 0][f], pump: [0, 0, 0, 3, 0, 0][f], hy: 1 })
 })
-anim("tomero_golpeado", { ...T, frames: 3, fps: 10 }, (c) => {
+animT("tomero_golpeado", { ...T, frames: 3, fps: 10 }, (c) => {
   const f = c.frame
   tomero(c, { lean: [-0.2, -0.4, -0.3][f], hx: [-1, -3, -2][f], legs: [[0.4, 0.5], [-0.2, 0.3]], arms: [[-0.9, 0.4], [-1.2, 0.3]], hy: 2, head: 1 })
 })
 // lo agarra un poseído: se echa para atrás, lo sostiene del pecho con los dos brazos y forcejea
-anim("tomero_agarrado", { ...T, frames: 6, fps: 9 }, (c) => { const f = c.frame
+animT("tomero_agarrado", { ...T, frames: 6, fps: 9 }, (c) => { const f = c.frame
   tomero(c, { lean: [-0.25, -0.32, -0.4, -0.36, -0.28, -0.24][f], hx: [-1, -2, -3, -2, -1, -1][f], hy: 2, legs: [[0.5, 0.45], [-0.55, 0.2]],
     arms: [[[1.35, 0.7], [1.3, 0.8], [1.2, 0.95], [1.25, 0.9], [1.35, 0.7], [1.4, 0.6]][f], [[1.6, 0.6], [1.55, 0.7], [1.45, 0.85], [1.5, 0.8], [1.6, 0.6], [1.65, 0.5]][f]],
     head: [0, 1, 2, 1, 0, 0][f], fist: true }) })
 // el empujón: junta fuerza, estira los brazos de golpe y vuelve a la guardia
-anim("tomero_empuja", { ...T, frames: 6, fps: 14, loop: false }, (c) => { const f = c.frame
+animT("tomero_empuja", { ...T, frames: 6, fps: 14, loop: false }, (c) => { const f = c.frame
   tomero(c, { lean: [-0.2, 0.05, 0.38, 0.42, 0.25, 0.12][f], hx: [-2, -1, 3, 4, 2, 0][f], hy: [3, 3, 1, 1, 1, 1][f],
     legs: [[[0.5, 0.6], [0.55, 0.7], [0.75, 0.5], [0.8, 0.45], [0.6, 0.4], [0.45, 0.35]][f], [[-0.5, 0.3], [-0.5, 0.25], [-0.7, 0.05], [-0.7, 0.05], [-0.55, 0.1], [-0.42, 0.12]][f]],
     arms: [[[1.0, 1.5], [0.8, 1.8], [1.55, 0.1], [1.6, 0.0], [1.2, 0.8], [0.5, 1.95]][f], [[1.2, 1.4], [1.0, 1.7], [1.7, 0.1], [1.75, 0.0], [1.3, 0.8], [0.75, 1.75]][f]], crossFront: f >= 2 && f <= 3, fist: true, fist2: f >= 2 && f <= 3 }) })
@@ -234,13 +242,13 @@ const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 const A0 = Math.PI * 0.9 // mano de adelante: arranca a la izquierda del aro, del lado de la cámara
 const volBody = { lean: 0.72, hx: 3, hy: 3, legs: [[0.55, 0.75], [-0.5, 0.2]], head: 1 }
 // agarrar el volante: se acerca, se inclina y apoya las manos
-anim("tomero_volante_toma", { ...T, frames: 4, fps: 12, loop: false }, (c) => { const f = c.frame, t = [0, .35, .75, 1][f]
+animT("tomero_volante_toma", { ...T, frames: 4, fps: 12, loop: false }, (c) => { const f = c.frame, t = [0, .35, .75, 1][f]
   const rest0 = [22, 40], rest1 = [19, 40]
   tomero(c, { lean: 0.1 + (volBody.lean - 0.1) * t, hx: Math.round(volBody.hx * t), hy: Math.round(volBody.hy * t), head: f > 1 ? 1 : 0,
     legs: [[0.1 + 0.45 * t, 0.05 + 0.7 * t], [-0.12 - 0.38 * t, 0.05 + 0.15 * t]],
     grip: [lerp2(rest0, rim(A0, f === 2 ? 1 : 0), t), lerp2(rest1, rim(A0 + Math.PI, f === 2 ? 1 : 0), t)], arms: [[0.1, 0.3], [-0.1, 0.2]] }) })
 // una media vuelta (cada toque de ACCIÓN): empuja con el cuerpo (cuadros 0-5) y vuelve a agarrar (6-7)
-anim("tomero_volante", { ...T, frames: 8, fps: 16, loop: false }, (c) => { const f = c.frame
+animT("tomero_volante", { ...T, frames: 8, fps: 16, loop: false }, (c) => { const f = c.frame
   const ph = f <= 5 ? f / 5 : 1 - (f - 5) / 3 // avance de las manos sobre el aro; en 6-7 vuelven
   const a = A0 - VOL.paso * ph, up = f >= 6 ? 2 : 0
   const push = Math.sin(Math.min(1, f / 5) * Math.PI) // el peso va adelante a mitad de la vuelta
@@ -248,7 +256,7 @@ anim("tomero_volante", { ...T, frames: 8, fps: 16, loop: false }, (c) => { const
     legs: [[0.55 + 0.1 * push, 0.75 + 0.15 * push], [-0.5 - 0.12 * push, 0.2 - 0.1 * push]], head: f >= 2 && f <= 4 ? 2 : 1,
     grip: [rim(a, up), rim(a + Math.PI, up)], arms: [[0, 0], [0, 0]] }) })
 // soltar: se endereza, se acomoda el sombrero y mira cómo corre el agua
-anim("tomero_volante_suelta", { ...T, frames: 6, fps: 9, loop: false }, (c) => { const f = c.frame, t = [0, .4, .8, 1, 1, 1][f]
+animT("tomero_volante_suelta", { ...T, frames: 6, fps: 9, loop: false }, (c) => { const f = c.frame, t = [0, .4, .8, 1, 1, 1][f]
   const lean = volBody.lean * (1 - t) + 0.05 * t, hx = Math.round(volBody.hx * (1 - t)), hy = Math.round(volBody.hy * (1 - t))
   const hip = [18 + hx, 30 + hy], neck = P(hip[0], hip[1], Math.PI - lean, 13), hat = [Math.round(neck[0]) + 4, Math.round(neck[1]) - 9]
   const front = f < 2 ? lerp2(rim(A0 - VOL.paso), [24, 34], t) : f < 5 ? [hat[0] + (f === 3 ? 1 : 0), hat[1] + (f === 4 ? 1 : 0)] : [23, 40]
@@ -266,10 +274,10 @@ anim("volante", { w: 16, h: 9, frames: 16, fps: 12 }, (c) => {
   const [hx, hy] = pt2(a0 + Math.PI / 4); c.vline(hx, hy - 2, 2, "4"); c.px(hx, hy - 3, "4")              // manija de madera
   const [rx1, ry1] = pt2(a0 + 2.6); c.px(rx1, ry1, "4")                                                 // óxido
 })
-anim("tomero_agachado", { ...T, frames: 1 }, (c) => {
+animT("tomero_agachado", { ...T, frames: 1 }, (c) => {
   tomero(c, { lean: 0.35, legs: [[1.4, 2.4], [0.9, 2.2]], arms: [[0.6, 0.8], [0.3, 0.9]], hy: 8 })
 })
-anim("tomero_cae", { ...T, frames: 5, fps: 8, loop: false }, (c) => {
+animT("tomero_cae", { ...T, frames: 5, fps: 8, loop: false }, (c) => {
   const f = c.frame
   tomero(c, { lean: [-0.4, -0.8, -1.2, -1.45, -1.5][f], hx: [-1, -3, -5, -6, -6][f], hy: [2, 6, 11, 15, 16][f], legs: [[0.6, 0.6], [0.3, 0.4]].map(([a, b]) => [a + f * 0.25, b]), arms: [[-1.4 - f * .3, 0.2], [-1.8 - f * .3, 0.2]], head: f > 2 ? 2 : 1 })
 })
@@ -287,18 +295,18 @@ const proneP = (a, f = 0) => {
   const k = [0, 1, 2, 1, 0, -1][f % 6] // reptar: una rodilla sube y la otra baja
   return { ox: OX - 3, oy: OY, hy: 13, lean: 1.5, prone: true, hx: Math.abs(k) > 1 ? 1 : 0, legs: [[-1.5 + 0.12 * k, -0.25 * Math.max(0, k)], [-1.5 - 0.12 * k, -0.25 * Math.max(0, -k)]], aim: a, head: -1 }
 }
-AIM_STAND.forEach((a, i) => anim("tomero_apunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...standAim(a), flash: c.frame })))
-AIM_CROUCH.forEach((a, i) => anim("tomero_agapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...crouchAim(a), flash: c.frame })))
-AIM_PRONE.forEach((a, i) => anim("tomero_tierrapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...proneP(a), flash: c.frame })))
+AIM_STAND.forEach((a, i) => animT("tomero_apunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...standAim(a), flash: c.frame })))
+AIM_CROUCH.forEach((a, i) => animT("tomero_agapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...crouchAim(a), flash: c.frame })))
+AIM_PRONE.forEach((a, i) => animT("tomero_tierrapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...proneP(a), flash: c.frame })))
 // reptar: codo y rodilla del mismo lado avanzan juntos, después el otro lado; el cuerpo se arrastra
-anim("tomero_repta", { ...TW, frames: 8, fps: 9 }, (c) => {
+animT("tomero_repta", { ...TW, frames: 8, fps: 9 }, (c) => {
   const f = c.frame, ph = f / 8 * Math.PI * 2, k = Math.sin(ph), k2 = Math.sin(ph + Math.PI)
   const thA = -1.55 + 0.55 * Math.max(0, k), thB = -1.55 + 0.55 * Math.max(0, k2) // la rodilla sube hacia adelante
   const arm = (q) => q > 0 ? [1.25 + 0.35 * q, 0.2 + 0.3 * (1 - q)] : [0.55 - 0.25 * q, 1.2 + 0.2 * q] // estira y apoya / tira para atrás
   tomero(c, { ox: OX - 3, oy: OY, hy: 13, lean: 1.5 - 0.04 * Math.abs(k), prone: true, hx: Math.round(-k * 0.8),
     legs: [[thA, thA + 1.72], [thB, thB + 1.72]], arms: [arm(k2), arm(k)], gunHand: true, head: -1 + (Math.abs(k) > .7 ? 1 : 0) })
 })
-anim("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // de parado a cuerpo a tierra
+animT("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // de parado a cuerpo a tierra
   const f = c.frame
   if (f === 3) return tomero(c, proneP(0.05))
   tomero(c, [
@@ -552,4 +560,4 @@ anim("ente_munon", { w: 14, h: 12, frames: 2, fps: 4, outline: "k" }, (c) => {
 anim("ente_trozo", { w: 32, h: 32, frames: 4, fps: 10, outline: "k" }, (c) => { const a0 = c.frame * Math.PI / 2
   const e = tentacle(c, 16 - Math.sin(a0) * 9, 16 - Math.cos(a0) * 9, a0, 7, 3.2, 6, () => 0.32, ARM_COLS); c.circ(R(16 - Math.sin(a0) * 9), R(16 - Math.cos(a0) * 9), 2, "G") })
 
-sheet("personajes", ["tomero_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante"], { pad: 1 })
