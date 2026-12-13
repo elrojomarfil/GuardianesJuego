@@ -89,7 +89,9 @@ const CFG = {
   volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
   cajaCartuchos: { x: 1840, n: 8 },
   // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
-  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55 },
+  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, volCerrada: .85, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
+    // voces de los poseídos: se oyen hasta `oye` px, gruñen cada `cada` s mientras te ven (nunca dos a la vez: `entre`), la mujer usa la voz del viñatero más aguda
+    zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
 };
@@ -715,17 +717,29 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa'].map(async n => {
+  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
-/** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve false si no está cargado. */
+/** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
 function snd(name, o = {}) {
   const b = SND[name]; if (!AC || !b) return false;
   const t = AC.currentTime, s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1;
   const dur = o.dur || b.duration - (o.off || 0); g.gain.setValueAtTime(o.vol ?? 1, t); if (o.dur) g.gain.setTargetAtTime(0, t + dur * .8, dur * .08);
   let n = s; if (o.lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; s.connect(f); n = f; }
-  n.connect(g); fxOut(g, o.dry ?? 1, o.rev || 0, o.echo || 0); s.start(t, o.off || 0, dur + .05); return true;
+  n.connect(g); fxOut(g, o.dry ?? 1, o.rev || 0, o.echo || 0); s.start(t, o.off || 0, dur + .05); return s;
 }
+const ZVOZ = { last: -9 };
+/** Voz grabada de un poseído según su tipo. kind: 'grune' (al verte y de vez en cuando), 'muerde' (cada mordida del agarre) o 'muere'.
+ *  Baja con la distancia a Tomero. Devuelve false si no hay grabación, para usar el sintetizado. */
+function zvoz(z, kind = 'grune') {
+  const S = CFG.sonidos.zombi, lejos = Math.max(.12, 1 - Math.abs(z.x - P.x) / S.oye);
+  const r = (z.type === 'mujer' ? S.rateMujer : 1) * (.94 + Math.random() * .12);
+  if (kind === 'muerde') { const b = SND['zombi-muerde']; if (!b) return false; return snd('zombi-muerde', { off: Math.random() * Math.max(0, b.duration - S.mordida), dur: S.mordida, vol: S.volMuerde, rate: r * (z.type === 'gordo' ? S.rateGordo : 1), rev: .1 }); }
+  if (kind === 'muere') return snd('zombi-moribundo', { vol: S.volMuere * lejos, rate: r * (z.type === 'gordo' ? S.rateGordo : 1), rev: .2 });
+  if (time - ZVOZ.last < S.entre) return true; // ya está gruñendo otro: no se pisan
+  const v = snd(z.type === 'gordo' ? 'zombi-gordo' : 'zombi-normal', { vol: S.vol * lejos, rate: r, rev: .2 }); if (v) ZVOZ.last = time; return v;
+}
+function callar(v) { if (v && AC) try { v.stop(AC.currentTime + .08); } catch (e) { } }
 // pisadas de Tomero: una pisada suelta de la tira en cada apoyo (cuadro 0 y mitad del ciclo de la animación)
 const STEPS = { last: -1, n: 0 };
 function footsteps() {
@@ -738,7 +752,8 @@ function footsteps() {
 }
 // ---------- música: music/camino suena en el recorrido y music/ente en la pelea (mp3, ogg o wav) ----------
 // Para usar otra música alcanza con reemplazar esos archivos por otros con el mismo nombre.
-const MUS = { buf: {}, voice: null, cur: null, want: 'camino', ready: false, bus: null, on: true, vol: .7 };
+const MUS = { hold: true, buf: {}, voice: null, cur: null, want: null, // hold: callada hasta que termina el grito del título
+  ready: false, bus: null, on: true, vol: .7 };
 try { MUS.on = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
 async function loadMusic() {
   MUS.bus = AC.createGain(); MUS.bus.gain.value = MUS.on ? MUS.vol : 0; MUS.bus.connect(master);
@@ -783,14 +798,17 @@ function sfx(kind) {
   if (kind === 'roar') { for (const f0 of [55, 82, 110]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * .6, t + 1.4); const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 500; const g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.16, t + .15); g.gain.exponentialRampToValueAtTime(.001, t + 1.5); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + 1.5); } noise(1.2, 300, 1, .3); }
   if (kind === 'slam') { noise(.5, 160, 1, .9); tone(70, 30, .5, .6); }
   if (kind === 'splash') { noise(1.4, 900, .4, .6); noise(1.8, 300, .5, .5); }
-  if (kind === 'crank') { tone(170, 120, .32, .06, 'sawtooth'); tone(520, 380, .18, .03, 'square'); noise(.35, 900, 4, .12, 'bandpass'); }
+  if (kind === 'crank' && !snd('compuerta', { vol: CFG.sonidos.volCompuerta, rate: .96 + Math.random() * .08, rev: .15 })) { tone(170, 120, .32, .06, 'sawtooth'); tone(520, 380, .18, .03, 'square'); noise(.35, 900, 4, .12, 'bandpass'); }
   if (kind === 'gate') { tone(300, 180, .5, .12, 'square'); noise(.6, 1200, 1, .15, 'bandpass'); }
   if (kind === 'flow') noise(2.5, 700, .3, .25);
   if (kind === 'boom') { noise(1.6, 120, .7, 1); noise(1.2, 2500, .5, .4, 'highpass'); tone(60, 25, 1.4, .7); }
   if (kind === 'bite') { noise(.2, 900, 2.5, .7, 'bandpass'); tone(210, 60, .22, .35, 'sawtooth'); }
   if (kind === 'radio') noise(.3, 1900, 2.5, .18, 'bandpass');
   if (kind === 'item') { tone(660, 990, .1, .12, 'triangle'); setTimeout(() => tone2(990, 1480, .14, .1), 90); }
-  if (kind === 'door') { noise(.45, 260, 1, .45); tone(110, 70, .35, .18, 'square'); }
+  if (kind === 'door' && !snd('puerta-abre', { vol: CFG.sonidos.volPuerta, rev: .12 })) { noise(.45, 260, 1, .45); tone(110, 70, .35, .18, 'square'); }
+  if (kind === 'doorClose' && !snd('puerta-cierra', { vol: CFG.sonidos.volPuerta, rev: .12 })) sfx('door');
+  if (kind === 'papel' && !snd('papel', { vol: CFG.sonidos.volPapel, rev: .08 })) noise(.3, 3000, .6, .15, 'bandpass');
+  if (kind === 'cerrada' && !snd('puerta-cerrada', { vol: CFG.sonidos.volCerrada, rev: .12 })) { noise(.12, 900, 2, .3, 'bandpass'); tone(300, 200, .1, .1, 'square'); }
   if (kind === 'sel') tone(1200, 1000, .03, .06, 'square');
   if (kind === 'die') { noise(.8, 3000, .4, .35, 'highpass'); tone(400, 1200, .6, .12, 'triangle'); }
 }
@@ -881,7 +899,7 @@ function damageZ(z, dm, push, hx, hy, zona) {
   }
   z.st = z.legs === 2 ? 'golpeado' : 'camina';
 }
-function killZ(z, muerte) { z.st = 'muere'; z.muerte = muerte; z.t = 0; z.face = -P.face; z.vx = z.vx || 0; }
+function killZ(z, muerte) { callar(z.voz); if (muerte !== 'sincabeza') zvoz(z, 'muere'); z.st = 'muere'; z.muerte = muerte; z.t = 0; z.face = -P.face; z.vx = z.vx || 0; }
 // salpicadura de savia verde y pedazos
 function gore(x, y, n, head) {
   for (let i = 0; i < n; i++) { const g = Math.random() < .6; parts.push({ x, y: y + (Math.random() - .5) * 4, vx: P.face * (10 + Math.random() * 70) + (Math.random() - .5) * 60, vy: -40 - Math.random() * (head ? 110 : 60), life: .8 + Math.random() * .8, c: g ? [70, 200, 90] : [140, 150, 110], glow: g && Math.random() < .4, grav: 1 }); }
@@ -891,22 +909,22 @@ let hitStop = 0;
 function startGrab(z) {
   const A = CFG.agarre; P.aiming = false; AIMIN.release = false; P.combo = -1; P.prone = false; P.y = 0; P.vy = 0;
   P.face = Math.sign(z.x - P.x) || 1; Object.assign(GRAB, { z, t: 0, bite: A.first, mash: 0, jolt: 0 });
-  z.st = 'muerde'; z.t = 0; P.st = 'agarrado'; P.t = 0; sfx('growl'); shake = .3; document.getElementById('ba').classList.add('mash');
+  z.st = 'muerde'; z.t = 0; P.st = 'agarrado'; P.t = 0; ZVOZ.last = -9; if (!zvoz(z)) sfx('growl'); shake = .3; document.getElementById('ba').classList.add('mash');
 }
-function releaseGrab() { const z = GRAB.z; GRAB.jolt = 0; if (!z) return; GRAB.z = null; z.st = 'camina'; z.t = 0; z.grabCd = CFG.agarre.cd; document.getElementById('ba').classList.remove('mash'); }
+function releaseGrab() { const z = GRAB.z; GRAB.jolt = 0; callar(GRAB.voz); if (!z) return; GRAB.z = null; z.st = 'camina'; z.t = 0; z.grabCd = CFG.agarre.cd; document.getElementById('ba').classList.remove('mash'); }
 function grabStep(dt) {
   const G = GRAB, z = G.z, A = CFG.agarre; if (!z) return;
   G.t += dt; G.bite -= dt; G.jolt = Math.max(0, G.jolt - dt); G.mash = Math.max(0, G.mash - A.decay * dt);
   if (pressed.mash) { G.mash += 1; G.jolt = .12; sfx('whoosh'); shake = Math.max(shake, .1); }
   z.x = P.x + P.face * A.off[z.type]; z.face = -P.face;
   if (G.mash >= A.mash[z.type]) { // ¡afuera! lo empuja y lo deja tambaleando
-    G.z = null; G.jolt = 0; document.getElementById('ba').classList.remove('mash');
+    callar(G.voz); G.z = null; G.jolt = 0; document.getElementById('ba').classList.remove('mash');
     P.st = 'empuja'; P.t = 0; P.inv = Math.max(P.inv, .6);
     z.st = 'empujado'; z.t = 0; z.vx = P.face * A.push; z.grabCd = A.stun + A.cd; z.cd = A.stun + .4; z.hit = .2;
     sfx('hit'); shake = .3; hitStop = .07; return;
   }
   if (G.bite <= 0) { // mordida en el cuello
-    G.bite = A.bite; P.hp -= A.dmg; P.inv = CFG.player.hurtTime + .6; shake = .4; sfx('bite'); sfx('hurt');
+    G.bite = A.bite; P.hp -= A.dmg; P.inv = CFG.player.hurtTime + .6; shake = .4; callar(G.voz); G.voz = zvoz(z, 'muerde'); if (!G.voz) sfx('bite'); sfx('hurt');
     const nx = P.x + 22 + P.face * 4, ny = FEET - 37;
     for (let i = 0; i < 16; i++) parts.push({ x: nx, y: ny, vx: (Math.random() - .3) * P.face * 70, vy: -30 - Math.random() * 70, life: .5 + Math.random() * .5, c: [150 + Math.random() * 40, 16, 20], glow: false, grav: 1 });
     if (P.hp <= 0) { releaseGrab(); die('TE MORDIERON'); }
@@ -916,7 +934,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
@@ -1010,7 +1028,9 @@ function step(dt) {
     const spd = T.speed * (z.legs === 1 ? CFG.cojo.speed : z.legs === 0 ? CFG.repta.speed : 1);
     if (ad < cz.sight) {
       z.face = Math.sign(dx) || 1;
-      if (!z.seen) { z.seen = true; sfx('growl'); }
+      const ZC = CFG.sonidos.zombi;
+      if (!z.seen) { z.seen = true; z.vozT = ZC.cada[0] + Math.random() * (ZC.cada[1] - ZC.cada[0]); if (!zvoz(z)) sfx('growl'); }
+      else if (!P.dead && (z.vozT -= dt) <= 0) { z.vozT = ZC.cada[0] + Math.random() * (ZC.cada[1] - ZC.cada[0]); const v = zvoz(z); if (v && v !== true) z.voz = v; }
       if (P.dead) { z.st = 'quieto'; } else if (ad > reach) { z.st = 'camina'; z.x += z.face * spd * dt * (z.legs === 2 ? (Math.sin(z.t * 5) > -.2 ? 1.3 : .2) : 1); }
       else if (z.cd <= 0) { z.st = 'ataca'; z.t = 0; z.cd = cz.atkCd; z.dealt = false; }
     } else { z.x += (z.home - z.x) * dt * .1; if (Math.abs(z.home - z.x) < 4) z.st = 'quieto'; else z.st = 'camina'; }
@@ -1377,11 +1397,11 @@ function nearDoor() { if (P.y > 0 || P.prone || GRAB.z || P.dead) return null; r
 const UI = { mode: null, prev: null, room: null, sel: 0, menu: null, msel: 0, dlg: null, fade: 0, seen: {}, taken: {}, radioOn: true, radioHeard: false, bake: null, ok: false, back: false, mv: 0, mvy: 0, tap: null, jx: 0, jy: 0, bsel: 0 };
 function say(lines, then) { msg = null; UI.dlg = { lines: lines.map(l => typeof l === 'string' ? { who: 'TOMERO', text: l } : l), i: 0, ch: 0, then }; if (!UI.mode) UI.mode = 'talk'; if (UI.dlg.lines[0].who.startsWith('RADIO')) sfx('radio'); }
 function enterDoor(d) {
-  if (!d.room) { say(LINES.cerrada); return; }
+  if (!d.room) { sfx('cerrada'); say(LINES.cerrada); return; }
   sfx('door'); sfx('casa'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen[d.room]) { UI.seen[d.room] = true; say(LINES[d.room]); }
 }
-function exitRoom() { sfx('door'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1; }
+function exitRoom() { sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1; }
 function takeItem(id) { UI.taken[id] = true; UI.bake = null; sfx('item'); }
 // lo que se puede hacer con cada cosa: [{ label, run }]
 function actionsFor(id) {
@@ -1391,9 +1411,9 @@ function actionsFor(id) {
       : [{ label: 'Prender', run: () => { UI.radioOn = true; UI.bake = null; say(LINES.radioOtra); } }];
     case 'escopeta': return [{ label: 'Tomar', run: () => { takeItem('escopeta'); INV.escopeta = true; P.ammo += CFG.shotgun.ammo; P.gun = true; sfx('pump'); say(LINES.escopeta); syncButtons(); } }, { label: 'Examinar', run: ver('escopetaVer') }];
     case 'mochila': return [{ label: 'Tomar', run: () => { takeItem('mochila'); INV.mochila = true; say(LINES.mochila); } }, { label: 'Examinar', run: ver('mochilaVer') }];
-    case 'mapa': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.mapaSinMochila); takeItem('mapa'); INV.mapa = true; say(LINES.mapa, () => { UI.prev = UI.mode; UI.mode = 'map'; }); } }, { label: 'Examinar', run: ver('mapaVer') }];
+    case 'mapa': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.mapaSinMochila); takeItem('mapa'); sfx('papel'); INV.mapa = true; say(LINES.mapa, () => { UI.prev = UI.mode; UI.mode = 'map'; }); } }, { label: 'Examinar', run: ver('mapaVer') }];
     case 'botiquin': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.botiquinSinMochila); takeItem('botiquin'); INV.botiquin++; say(LINES.botiquin); } }, { label: 'Examinar', run: ver('botiquinVer') }];
-    case 'nota': return [{ label: 'Leer', run: ver('nota') }];
+    case 'nota': return [{ label: 'Leer', run: () => { sfx('papel'); ver('nota')(); } }];
     case 'ventana': case 'ventanaRota': return [{ label: 'Mirar', run: ver(id) }];
     case 'salir': return null;
   }
@@ -2075,7 +2095,7 @@ function frame() {
 // ---------- entrada ----------
 function begin() { if (started) return; started = true; startT = time; startAudio(); showChapter(); }
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
-function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); }, 900); } // espera un poco a que cargue el grito grabado
+function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
 function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0) / 1000; const c = document.getElementById('cap'); // en tiempo real: aunque el celu vaya lento, el título dura lo mismo
   if (!C.out && (C.t > 4.6 || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
   if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; say(LINES.intro); } }
