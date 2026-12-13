@@ -63,6 +63,7 @@ const CFG = {
     acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, rayo: { charge: 1.0, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
   agua: { speed: 80, opening: .5, ola: 13, olaSpeed: 170 },
   cajaCartuchos: { x: 1840, n: 8 },
+  grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
 };
 
 // ---------- azar con semilla ----------
@@ -494,7 +495,7 @@ const [colC, col] = mk(W, H), [emiC, emi] = mk(W, H);
 const [eSC, eS] = mk(W >> 2, H >> 2), [eXSC, eXS] = mk(W >> 3, H >> 3);
 // calidad adaptable: el shader corre por cada píxel de pantalla; si el celu no llega a ~40 cuadros por segundo,
 // se baja la resolución del efecto (el arte es pixel art, casi no se nota)
-const QUAL = { k: ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 2 : 3, acc: 0, n: 0, steps: [3, 2, 1.5, 1] };
+const QUAL = { touch: 'ontouchstart' in window || navigator.maxTouchPoints > 0, k: ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 2 : 3, acc: 0, n: 0, steps: [3, 2, 1.5, 1] };
 function qualityTick(dt) {
   QUAL.acc += dt; QUAL.n++;
   if (QUAL.acc < 2) return;
@@ -522,7 +523,7 @@ const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D uCol,uEmi,uS,uXS;
 uniform vec2 uRes,uMoon,uPortal;
-uniform float uT,uRefl,uAcqT,uAcqB,uCam,uHurt,uFlash,uWet;
+uniform float uT,uRefl,uAcqT,uAcqB,uCam,uHurt,uFlash,uWet,uGrain;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec3 C(vec2 p){return texture2D(uCol,p/uRes).rgb;}
@@ -572,14 +573,14 @@ void main(){
   c=mix(c,c*vec3(.84,.98,1.12)+vec3(0.,.01,.025),1.-smoothstep(0.,.5,l));
   c=mix(c,c*c*(3.-2.*c),.4);
   c*=1.-smoothstep(.45,1.05,length((v-.5)*vec2(1.25,1.)));
-  c+=(h(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.065;
+  c+=(h(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*uGrain;
   gl_FragColor=vec4(c,1.);
 }`;
 function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; }
 const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet']) U[k] = gl.getUniformLocation(prog, k);
+const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain']) U[k] = gl.getUniformLocation(prog, k);
 const TEX = [colC, emiC, eSC, eXSC].map((cv, i) => {
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
   const f = i === 0 ? gl.NEAREST : gl.LINEAR;
@@ -1233,7 +1234,7 @@ function frame() {
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, moonPos[0], moonPos[1]); gl.uniform2f(U.uPortal, portalPos[0], portalPos[1]);
   gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, FEET); gl.uniform1f(U.uAcqT, ACQ_TOP + 1); gl.uniform1f(U.uAcqB, ACQ_BOT);
-  gl.uniform1f(U.uCam, cam); gl.uniform1f(U.uHurt, P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, muzzle); gl.uniform1f(U.uWet, WATER.wet);
+  gl.uniform1f(U.uCam, cam); gl.uniform1f(U.uHurt, P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, muzzle); gl.uniform1f(U.uWet, WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
