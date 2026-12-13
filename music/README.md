@@ -15,7 +15,7 @@ Consejo: que el archivo termine donde empieza (loop sin corte) y que pese poco (
 ## Música de respaldo (tecno oscuro)
 
 Los `camino.mp3` y `ente.mp3` que están ahora los generó `tools/music/tecno_oscuro.py` (tecno oscuro con
-momentos atmosféricos y un motivo de metales de "asombro", original). Cuando Cris tenga su música,
+momentos atmosféricos, un ostinato de bajo tipo Moog para los graves y un motivo de metales de "asombro", original). Cuando Cris tenga su música,
 se reemplazan esos dos archivos con los suyos y listo. Para regenerarlos:
 
     pip install numpy scipy

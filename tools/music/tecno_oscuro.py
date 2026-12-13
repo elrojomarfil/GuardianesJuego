@@ -1,5 +1,6 @@
 """Música de respaldo para Mendoza Invadida: tecno oscuro con momentos atmosféricos y un motivo
-de "asombro" de cine de ciencia ficción (original, no copia ningún tema).
+de "asombro" de cine de ciencia ficción (original, no copia ningún tema). Los graves los lleva un
+ostinato de bajo tipo Moog (sierras por un filtro escalera con resonancia), pedido de Cris.
 
     pip install numpy scipy
     python3 tools/music/tecno_oscuro.py      # escribe music/camino.wav y music/ente.wav
@@ -21,6 +22,11 @@ SR = 44100
 RNG = np.random.default_rng(1810)
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'music')
+
+# Ostinatos (semitonos sobre la raíz del acorde, en semicorcheas). Originales.
+OST_CAMINO = [0, 0, 12, 0, 7, 0, 10, 12, 0, 0, 12, 0, 7, 12, 10, 7]
+OST_CAMINO_BREAK = [0, None, None, 0, None, None, 12, None, 0, None, None, 0, None, 7, None, None]
+OST_ENTE = [0, 12, 0, 0, 13, 0, 12, 0, 0, 12, 0, 6, 0, 12, 13, 12]
 
 NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 
@@ -201,6 +207,51 @@ def stab(notes, dur=0.25, v=1.0):
     return np.tanh(2.5 * sweep_lp(x, 300 + 3500 * expd(n, 0.05))) * expd(n, 0.09) * v
 
 
+_MOOG_CACHE = {}
+
+
+def ladder(x, cut, k=0.6):
+    """Filtro escalera de 4 polos con saturación (estilo Moog): cut es un array en Hz, k la resonancia."""
+    g = 1 - np.exp(-2 * np.pi * np.clip(cut, 30, SR / 3) / SR)
+    y1 = y2 = y3 = y4 = 0.0
+    out = np.empty_like(x)
+    th = np.tanh
+    for i in range(len(x)):
+        u = th(x[i] - 4 * k * y4)
+        gi = g[i]
+        y1 += gi * (u - th(y1))
+        y2 += gi * (th(y1) - th(y2))
+        y3 += gi * (th(y2) - th(y3))
+        y4 += gi * (th(y3) - y4)
+        out[i] = y4
+    return out
+
+
+def moog(f, dur, v=1.0, cut0=120, cut_peak=900, decay=0.09, res=0.6):
+    """Bajo de ostinato tipo Moog: tres sierras desafinadas + sub, filtro escalera con golpe de
+    envolvente. Se cachea por nota porque el ostinato repite las mismas una y otra vez."""
+    key = (round(f, 2), round(dur, 4), int(cut0), int(cut_peak), decay, res)
+    if key not in _MOOG_CACHE:
+        n = ns(dur)
+        x = (saw(f, n) + saw(f * 1.004, n) * 0.8 + saw(f * 0.996, n) * 0.8) / 2.6 + square(f / 2, n) * 0.5
+        cut = cut0 + cut_peak * expd(n, decay)
+        y = ladder(x * 1.6, cut, res) * 1.8
+        y = lp(y, 2800)
+        _MOOG_CACHE[key] = y * env(n, 0.002, 0.04, 0.85, 0.02)
+    return _MOOG_CACHE[key] * v
+
+
+def ostinato(m, root, tb, step, pattern, gain, cut0, cut_peak, accent=(0, 8), pan=0.0, res=0.6):
+    """Pone un compás de ostinato en semicorcheas. pattern: semitonos sobre la raíz (None = silencio)."""
+    f0 = hz(root)
+    for i, semi in enumerate(pattern):
+        if semi is None:
+            continue
+        acc = 1.0 if i in accent else 0.78
+        cp = cut_peak * (1.5 if i in accent else 1.0)
+        m.put(moog(f0 * 2 ** (semi / 12), step * 0.92, cut0=cut0, cut_peak=cp, res=res), tb + i * step, gain * acc, pan=pan)
+
+
 # ---------------- mezcla ----------------
 class Mix:
     def __init__(self, seconds):
@@ -302,11 +353,16 @@ def camino():
                             m.put(hat(0.22), tb + q * beat + s * beat / 4, 0.4, pan=-0.3)
                 for q in (1, 3):
                     m.put(clap(), tb + q * beat, 0.5, verb=0.35)
-                # bajo rodante: semicorcheas 2, 3 y 4 de cada tiempo
-                for q in range(4):
-                    for s in (1, 2, 3):
-                        note = roots[ch] if not (q == 3 and s == 3) else up(roots[ch])  # salto de octava al final
-                        m.put(bass(note, beat / 4 * 0.9, cut_peak=700 if section == 'grooveA' else 1100), tb + q * beat + s * beat / 4, 0.55)
+            # ostinato tipo Moog (graves): entra filtrado en la atmósfera y se abre con el groove
+            if b >= 4:
+                if section == 'atmos':
+                    o = (b - 4) / 4
+                    ostinato(m, roots[ch], tb, beat / 4, OST_CAMINO, 0.5, 90 + 60 * o, 250 + 450 * o, res=0.7)
+                elif section == 'break':
+                    ostinato(m, roots[ch], tb, beat / 4, OST_CAMINO_BREAK, 0.5, 100, 380, res=0.75)
+                else:
+                    ostinato(m, roots[ch], tb, beat / 4, OST_CAMINO, 0.62, 140,
+                             900 if section == 'grooveA' else 1400, res=0.6)
             # metal de "asombro"
             if section == 'grooveB' and ch == 0:
                 for nt, st, du in motif:
@@ -343,8 +399,8 @@ def ente():
                 m.put(hat(0.6, open_=True), tb + q * beat + beat / 2, 0.35, pan=0.3)
                 for s in range(4):
                     m.put(hat(0.25 + 0.15 * (s == 2)), tb + q * beat + s * beat / 4, 0.35, pan=-0.35)
-                for s in (1, 2, 3):
-                    m.put(bass(roots[ch], beat / 4 * 0.85, cut_peak=1500, drive=3.0), tb + q * beat + s * beat / 4, 0.5)
+            ostinato(m, roots[ch], tb, beat / 4, OST_ENTE, 0.62, 160, 1700 if b % 2 else 1200,
+                     accent=(0, 6, 12), res=0.68)
             for q in (1, 3):
                 m.put(clap(1.0), tb + q * beat, 0.55, verb=0.3)
             # alarma: segunda menor que pica
