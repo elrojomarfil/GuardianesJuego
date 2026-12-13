@@ -47,8 +47,20 @@ function groundHip(ps, base = 30) {
   const ank = ([th, kn]) => base + Math.cos(th) * 8 + Math.cos(th - kn) * 8
   return base + (46 - (ps.lift || 0) - Math.max(ank(ps.legs[0]), ank(ps.legs[1])))
 }
+// Escopeta apuntada: ángulo en radianes desde la horizontal hacia adelante (positivo = arriba).
+// La culata apoya en el hombro; devuelve dónde van las manos y la boca del caño.
+function aimGeom(sh, ang) {
+  const d = [Math.cos(ang), -Math.sin(ang)], n = [-d[1], d[0]] // n: hacia abajo del caño
+  const fx = 1 + 4 * Math.max(0, Math.sin(ang)) ** 2, at = (s, o = 0) => [sh[0] + fx + d[0] * s + n[0] * o, sh[1] + 1 + d[1] * s + n[1] * o]
+  return { d, n, at, grip: at(3, 2), fore: at(10, 1.5), muzzle: at(19) }
+}
+function drawAimedGun(c, G, flash) {
+  const L = (s0, s1, o, col, w) => { const a = G.at(s0, o), b = G.at(s1, o); c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), col, w) }
+  L(-4, 1, 0.5, "w", 2); L(1, 5, 0, "E", 2); L(5, 18, 0, "e", 1); L(8, 12, 1.4, "w", 1)
+  if (flash) { const m = G.at(20); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(23); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(21, 2); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(21, -2); c.px(R(m4[0]), R(m4[1]), "F") }
+}
 function tomero(c, ps) {
-  const hip = [18 + (ps.hx || 0), groundHip(ps)]
+  const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps) + (ps.oy || 0)]
   const lean = ps.lean || 0
   const neck = P(hip[0], hip[1], Math.PI - lean, 13)
   const sh = P(hip[0], hip[1], Math.PI - lean, 11)
@@ -68,8 +80,27 @@ function tomero(c, ps) {
     return wr
   }
   // atrás
-  if (!ps.crossFront) arm(ps.arms[1][0], ps.arms[1][1], true)
+  const G = ps.aim !== undefined ? aimGeom(sh, ps.aim) : null
+  const armTo = (t, back) => { // brazo que llega a un punto (IK de dos huesos, codo hacia abajo)
+    const dx = t[0] - sh[0], dy = t[1] - sh[1], d = Math.min(11.6, Math.hypot(dx, dy)), a0 = Math.atan2(dy, dx), k = Math.acos(d / 12)
+    const e1 = [sh[0] + Math.cos(a0 + k) * 6, sh[1] + Math.sin(a0 + k) * 6], e2 = [sh[0] + Math.cos(a0 - k) * 6, sh[1] + Math.sin(a0 - k) * 6]
+    const el = e1[1] > e2[1] ? e1 : e2, wr = [el[0] + Math.cos(Math.atan2(t[1] - el[1], t[0] - el[0])) * 6, el[1] + Math.sin(Math.atan2(t[1] - el[1], t[0] - el[0])) * 6]
+    tube(c, sh, el, 4, back ? "J" : "q", "J", null); tube(c, el, wr, 3, back ? "J" : "q", "J", null)
+    c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? "S" : "s")
+  }
+  if (G) armTo(G.grip, true)
+  else if (!ps.crossFront) arm(ps.arms[1][0], ps.arms[1][1], true)
   leg(ps.legs[1][0], ps.legs[1][1], true)
+  if (ps.prone) { // torso y mochila acostados: se dibujan a lo largo del cuerpo
+    const ux = (sh[0] - hip[0]) / 11, uy = (sh[1] - hip[1]) / 11, bk = [uy, -ux]
+    const Q = (p, a, b) => [R(p[0] + ux * a + bk[0] * b), R(p[1] + uy * a + bk[1] * b)]
+    const q1 = Q(hip, -1, 4), q2 = Q(hip, 12, 4), q3 = Q(hip, 12, -3), q4 = Q(hip, -1, -3)
+    c.poly([...q1, ...q2, ...q3, ...q4], "j"); c.line(...q1, ...q2, "J"); c.line(...q4, ...q3, "q")
+    const m1 = Q(hip, 1, 4), m2 = Q(hip, 11, 4), m3 = Q(hip, 11, 9), m4 = Q(hip, 1, 9)
+    c.poly([...m1, ...m2, ...m3, ...m4], "p"); c.line(...m4, ...m3, "o"); c.line(...m1, ...m4, "P")
+    const r1 = Q(hip, -2, 4), r2 = Q(hip, -2, 7), r3 = Q(hip, 1, 7), r4 = Q(hip, 1, 4); c.poly([...r1, ...r2, ...r3, ...r4], "P")
+    leg(ps.legs[0][0], ps.legs[0][1], false)
+  } else {
   // mochila
   const bx = R(sh[0]) - 8, by = R(sh[1]) - 1
   c.rect(bx, by, 6, 11, "p"); c.rect(bx, by, 6, 1, "o"); c.vline(bx, by + 1, 10, "P"); c.rect(bx + 1, by + 4, 4, 1, "P"); c.px(bx + 3, by + 5, "o")
@@ -84,6 +115,7 @@ function tomero(c, ps) {
   c.px(t1[0] + 2, t1[1] + 4, "J"); c.px(t1[0] + 3, t1[1] + 4, "J")       // bolsillo
   c.line(t1[0] - 3, t1[1], t1[0] - 1, t1[1] + 7, "P")                      // correa mochila
   leg(ps.legs[0][0], ps.legs[0][1], false)
+  }
   // cabeza
   const hx = R(neck[0]) + 1, hy = R(neck[1]) - 4 + (ps.head || 0)
   c.rect(hx - 1, hy + 2, 4, 3, "r"); c.px(hx - 2, hy + 4, "R")             // pañuelo
@@ -95,6 +127,7 @@ function tomero(c, ps) {
   c.px(hx - 3, hy - 8, "H"); c.px(hx - 3, hy - 7, "H")
   // adelante
   if (ps.crossFront) { const w2 = arm(ps.arms[1][0], ps.arms[1][1], true); if (ps.fist2) c.rect(R(w2[0]) - 1, R(w2[1]) - 2, 4, 4, "S") }
+  if (G) { drawAimedGun(c, G, ps.flash); armTo(G.fore, false); return }
   const wr = arm(ps.arms[0][0], ps.arms[0][1], false)
   if (ps.gun) { // escopeta apoyada en el hombro, apuntando adelante
     const gx = R(sh[0]) - 3, gy = R(sh[1]) + 3 + (ps.gunY || 0)
@@ -178,6 +211,43 @@ anim("tomero_cae", { ...T, frames: 5, fps: 8, loop: false }, (c) => {
   const f = c.frame
   tomero(c, { lean: [-0.4, -0.8, -1.2, -1.45, -1.5][f], hx: [-1, -3, -5, -6, -6][f], hy: [2, 6, 11, 15, 16][f], legs: [[0.6, 0.6], [0.3, 0.4]].map(([a, b]) => [a + f * 0.25, b]), arms: [[-1.4 - f * .3, 0.2], [-1.8 - f * .3, 0.2]], head: f > 2 ? 2 : 1 })
 })
+
+// ---------------- APUNTAR Y CUERPO A TIERRA ----------------
+// Lienzo más grande (60x56) para que entre el caño apuntando arriba o adelante.
+// La cadera queda en el mismo lugar relativo al centro que en los cuadros de 44x50.
+const TW = { w: 60, h: 56, outline: "k" }, OX = 8, OY = 6
+const AIM_STAND = [-0.45, -0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5]
+const AIM_CROUCH = [-0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5]
+const AIM_PRONE = [0, 0.18]
+const standAim = (a) => ({ ox: OX, oy: OY, hy: 1, lean: 0.12 - 0.1 * a, legs: [[0.4, 0.3], [-0.4, 0.1]], aim: a, head: a > 0.8 ? -1 : 0 })
+const crouchAim = (a) => ({ ox: OX, oy: OY, hy: 6, lean: 0.15 - 0.1 * a, legs: [[1.3, 1.3], [0.0, 1.57]], aim: a })
+const proneP = (a, f = 0) => {
+  const k = [0, 1, 2, 1, 0, -1][f % 6] // reptar: una rodilla sube y la otra baja
+  return { ox: OX - 3, oy: OY, hy: 13, lean: 1.5, prone: true, hx: Math.abs(k) > 1 ? 1 : 0, legs: [[-1.5 + 0.12 * k, -0.25 * Math.max(0, k)], [-1.5 - 0.12 * k, -0.25 * Math.max(0, -k)]], aim: a, head: -1 }
+}
+AIM_STAND.forEach((a, i) => anim("tomero_apunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...standAim(a), flash: c.frame })))
+AIM_CROUCH.forEach((a, i) => anim("tomero_agapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...crouchAim(a), flash: c.frame })))
+AIM_PRONE.forEach((a, i) => anim("tomero_tierrapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...proneP(a), flash: c.frame })))
+anim("tomero_repta", { ...TW, frames: 6, fps: 8 }, (c) => tomero(c, proneP(0.05, c.frame)))
+anim("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // de parado a cuerpo a tierra
+  const f = c.frame
+  if (f === 3) return tomero(c, proneP(0.05))
+  tomero(c, [
+    { ox: OX, oy: OY, lean: 0.5, legs: [[1.4, 2.3], [0.6, 2.0]], arms: [[1.2, 0.5], [1.0, 0.6]], hy: 8 },
+    { ox: OX, oy: OY, lean: 0.9, legs: [[0.5, 1.9], [-0.2, 1.6]], arms: [[1.9, 0.3], [1.7, 0.4]], hy: 9 },
+    { ox: OX - 2, oy: OY, lean: 1.25, prone: true, legs: [[-0.7, 1.2], [-1.1, 0.6]], arms: [[2.3, 0.6], [2.1, 0.7]], hy: 12, head: -1 },
+  ][f])
+})
+// boca del caño de cada cuadro de apuntar, en píxeles del cuadro (con el borde de 1 px): el juego tira la bala desde ahí
+{
+  const out = {}
+  const geo = (ps) => { const hipX = 18 + (ps.hx || 0) + (ps.ox || 0), hipY = groundHip(ps) + (ps.oy || 0), lean = ps.lean || 0
+    const sh = P(hipX, hipY, Math.PI - lean, 11); const m = aimGeom(sh, ps.aim).muzzle; return [Math.round(m[0]) + 1, Math.round(m[1]) + 1] }
+  AIM_STAND.forEach((a, i) => out["tomero_apunta" + i] = geo(standAim(a)))
+  AIM_CROUCH.forEach((a, i) => out["tomero_agapunta" + i] = geo(crouchAim(a)))
+  AIM_PRONE.forEach((a, i) => out["tomero_tierrapunta" + i] = geo(proneP(a)))
+  console.log("MUZZLE " + JSON.stringify(out))
+}
 
 // ---------------- POSEÍDO (viñatero) ----------------
 function poseido(c, ps) {

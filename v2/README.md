@@ -19,4 +19,9 @@ El juego publicado en la raíz (`index.html`) no cambia hasta que se apruebe est
 
 ## Probar
 `python3 -m http.server` en la raíz y abrir http://localhost:8000/v2/
-Teclado: flechas, Z golpe, X escopeta, ▼ agacharse. En el celu, botones en pantalla.
+Teclado: flechas para caminar (Shift o doble toque para correr), Z golpe, espacio salto.
+X: mantener para apuntar (↑↓ suben y bajan el caño) y soltar para disparar; un toque corto tira al frente.
+▼ agacharse (se puede apuntar agachado); mantener ▼ para quedar cuerpo a tierra, ◀▶ para reptar, ▲ o ▼ para levantarse.
+
+En el celu: doble toque en ◀ o ▶ para correr. TIRO: apoyar el dedo apunta, arrastrarlo en media luna
+alrededor del botón mueve el caño (arriba, al frente o abajo) y soltarlo dispara.

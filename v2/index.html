@@ -13,6 +13,11 @@
   #bl{left:14px;bottom:14px} #br{left:84px;bottom:14px} #bd{left:49px;bottom:82px;width:52px;height:44px}
   #bp{right:84px;bottom:14px} #bs{right:14px;bottom:14px} #bj{right:84px;bottom:82px}
   body.touch .btn{display:flex}
+  #arc{position:absolute;right:-56px;bottom:-56px;width:200px;height:200px;border-radius:50%;pointer-events:none;display:none;
+       background:conic-gradient(from 270deg,rgba(255,210,140,.0) 0deg,rgba(255,210,140,.28) 10deg,rgba(255,210,140,.28) 170deg,rgba(255,210,140,0) 180deg,transparent 180deg);
+       -webkit-mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px);mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px)}
+  #arc.on{display:block}
+  #bs.on{border-color:rgba(255,210,140,.8);background:rgba(60,40,10,.45)}
   #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#bde;font:16px monospace;pointer-events:none}
 </style>
 </head>
@@ -20,6 +25,7 @@
 <canvas id="gl"></canvas>
 <div class="btn" id="bl">◀</div><div class="btn" id="br">▶</div><div class="btn" id="bd">▼</div>
 <div class="btn" id="bj">▲</div><div class="btn" id="bp"><small>GOLPE</small></div><div class="btn" id="bs"><small>TIRO</small></div>
+<div id="arc"></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -34,13 +40,15 @@ const ACQ_TOP = 192, ACQ_BOT = 201; // acequia delante del camino
 
 // ---------- datos de juego (se ajustan acá) ----------
 const CFG = {
-  player: { speed: 44, run: 92, runAfter: .35, jump: 185, gravity: 540, hp: 6, hurtTime: .5 },
+  player: { speed: 44, run: 92, dblTap: .3, crawl: 16, proneHold: .45, jump: 185, gravity: 540, hp: 6, hurtTime: .5 },
   combo: [ // golpe, golpe, patada: se encadenan tocando GOLPE durante el anterior
     { anim: 'tomero_jab', dur: .25, hitAt: .12, range: 24, dmg: 1, push: 3 },
     { anim: 'tomero_cruzado', dur: .25, hitAt: .13, range: 26, dmg: 1, push: 4 },
     { anim: 'tomero_patada', dur: .36, hitAt: .17, range: 30, dmg: 2, push: 22 },
   ],
-  shotgun: { ammo: 15, cd: .75, range: 150, pellets: 5, spread: 10, dmgNear: 3, dmgFar: 1 },
+  shotgun: { ammo: 15, cd: .75, range: 150, pellets: 5, spread: .09, dmgNear: 3, dmgFar: 1, aimSpeed: 2.2, tapTime: .18 },
+  // ángulos dibujados en el spritesheet (radianes, + = arriba); se usa el más cercano
+  aim: { stand: [-0.45, -0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5], crouch: [-0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5], prone: [0, 0.18] },
   poseido: { hp: 3, speed: 15, sight: 170, reach: 20, dmg: 1, atkCd: 1.4 },
 };
 
@@ -402,11 +410,13 @@ const ANIM = {
   tomero_corre: { n: 16, fps: 20 }, tomero_salta: { n: 6, fps: 10 }, tomero_jab: { n: 4, fps: 16 }, tomero_cruzado: { n: 4, fps: 16 },
   tomero_patada: { n: 5, fps: 14 }, tomero_cae: { n: 5, fps: 8 }, poseido_quieto: { n: 4, fps: 4 }, poseido_cae: { n: 5, fps: 9 },
   tomero_quieto: { n: 6, fps: 5 }, tomero_camina: { n: 12, fps: 14 }, tomero_pina: { n: 4, fps: 14 }, tomero_escopeta: { n: 6, fps: 12 },
-  tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 },
+  tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 }, tomero_repta: { n: 6, fps: 8 }, tomero_tierra: { n: 4, fps: 12 },
   poseido_camina: { n: 8, fps: 8 }, poseido_ataca: { n: 5, fps: 10 }, poseido_golpeado: { n: 2, fps: 8 },
   ente_quieto: { n: 6, fps: 6 }, ente_ataca: { n: 3, fps: 6 },
 };
 const [sprC, spr] = mk(70, 70), [rimC, rim] = mk(70, 70);
+// boca del caño en cada cuadro de apuntar (lo calcula arte/personajes.px.js al armar el spritesheet)
+const MUZZLE = {"tomero_apunta0":[47,36],"tomero_apunta1":[48,32],"tomero_apunta2":[48,28],"tomero_apunta3":[47,22],"tomero_apunta4":[46,17],"tomero_apunta5":[43,13],"tomero_apunta6":[38,10],"tomero_apunta7":[33,9],"tomero_agapunta0":[48,37],"tomero_agapunta1":[49,33],"tomero_agapunta2":[48,27],"tomero_agapunta3":[46,22],"tomero_agapunta4":[43,18],"tomero_agapunta5":[39,15],"tomero_agapunta6":[33,14],"tomero_tierrapunta0":[55,50],"tomero_tierrapunta1":[55,47]};
 function drawLit(ctx, key, x, y, flip, moonRim = .5) {
   const f = FR[key]; if (!f) return;
   const { w, h } = f;
@@ -436,7 +446,9 @@ const blackOf = cv => { const [c, x] = mk(cv.width, cv.height); x.drawImage(cv, 
 const frameKey = (name, t, loop = true) => { const a = ANIM[name]; let i = Math.floor(t * a.fps); i = loop ? i % a.n : Math.min(a.n - 1, i); return `${name}_${i}`; };
 
 // ---------- estado ----------
-const P = { x: 80, y: 0, vy: 0, face: 1, hp: CFG.player.hp, ammo: CFG.shotgun.ammo, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false, hold: 0, combo: -1, queued: false };
+const P = { x: 80, y: 0, vy: 0, face: 1, hp: CFG.player.hp, ammo: CFG.shotgun.ammo, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false, hold: 0, combo: -1, queued: false, prone: false, run: false, aiming: false, aim: 0, aimPose: 'stand', aimT: 0, downT: 0 };
+const tracers = [];
+const AIMIN = { held: false, release: false, drag: null };
 const ZS = [];
 for (const x of [520, 700, 900, 1080, 1250, 1400, 1560, 1640, 1820]) ZS.push({ x, hp: CFG.poseido.hp, st: 'camina', t: rnd() * 3, face: -1, cd: 0, hit: 0, alive: true, home: x });
 const ENTE = { x: 2060, t: 0 };
@@ -579,7 +591,7 @@ function disintegrate(key, x, y, flip) {
 }
 
 // ---------- juego ----------
-function hurtPlayer(dmg, from) {
+function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false;
   if (P.inv > 0 || P.dead) return;
   P.hp -= dmg; P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
   P.x += Math.sign(P.x - from) * 10;
@@ -601,6 +613,39 @@ function attackHits(range, dmg, kind, push = 7) {
   }
   return any;
 }
+// cuadro del tomero apuntando: el ángulo dibujado más cercano
+function aimKey() {
+  const list = CFG.aim[P.aimPose], base = { stand: 'tomero_apunta', crouch: 'tomero_agapunta', prone: 'tomero_tierrapunta' }[P.aimPose];
+  let bi = 0; list.forEach((a, i) => { if (Math.abs(a - P.aim) < Math.abs(list[bi] - P.aim)) bi = i; });
+  return base + bi;
+}
+// dónde se dibuja un cuadro del tomero (los de apuntar son más grandes) y la boca del caño en el mundo
+function tomeroDrawPos(k) { const f = FR[k] || { w: 46, h: 52 }; return [P.x - (f.w - 46) / 2, FEET - 50 - (f.h - 52) - P.y, f]; }
+function muzzleWorld() { const k = aimKey(), [x, y, f] = tomeroDrawPos(k + '_0'), m = MUZZLE[k] || [40, 20]; return [x + (P.face < 0 ? f.w - m[0] : m[0]), y + m[1]]; }
+// el disparo: perdigones en abanico desde la boca del caño, en el ángulo apuntado
+function fireShot() {
+  const S = CFG.shotgun; P.ammo--; P.st = 'dispara'; P.t = 0; P.cd = S.cd; muzzle = 1; shake = .25; sfx('shot'); setTimeout(() => sfx('pump'), 300);
+  const [mx, my] = muzzleWorld(), hitBy = new Set();
+  for (let p = 0; p < S.pellets; p++) {
+    const a = P.aim + (p - (S.pellets - 1) / 2) * S.spread, dx = Math.cos(a) * P.face, dy = -Math.sin(a);
+    let x = mx, y = my, d = 0, hit = null;
+    for (; d < S.range; d += 2) {
+      x = mx + dx * d; y = my + dy * d; if (y > FEET + 1) break;
+      for (const z of ZS) { if (!z.alive || z.st === 'cae') continue; if (x > z.x + 12 && x < z.x + 32 && y > FEET - 44 && y < FEET) { hit = z; break; } }
+      if (hit) break;
+    }
+    tracers.push({ x0: mx, y0: my, x1: x, y1: y, life: .07 });
+    if (hit && !hitBy.has(hit)) { hitBy.add(hit); damageZ(hit, d < 50 ? S.dmgNear : S.dmgFar, 16, x, y); }
+    else if (!hit && y > FEET) for (let i = 0; i < 4; i++) parts.push({ x, y: FEET, vx: (Math.random() - .5) * 30, vy: -20 - Math.random() * 30, life: .4, c: [110, 95, 75], glow: false });
+  }
+  for (let i = 0; i < 14; i++) { const a = P.aim + (Math.random() - .5) * .5; parts.push({ x: mx, y: my, vx: Math.cos(a) * P.face * (80 + Math.random() * 120), vy: -Math.sin(a) * (80 + Math.random() * 120), life: .25, c: [255, 210, 140], glow: true }); }
+  if (hitBy.size) sfx('hit');
+}
+function damageZ(z, dm, push, hx, hy) {
+  z.hp -= dm; z.hit = .25; z.x += P.face * push; z.st = 'golpeado'; z.t = 0;
+  for (let i = 0; i < 8; i++) parts.push({ x: hx ?? z.x + 16, y: hy ?? FEET - 30 + Math.random() * 10, vx: P.face * (20 + Math.random() * 40), vy: -Math.random() * 30, life: .4, c: [60, 120, 50], glow: false });
+  if (z.hp <= 0) { z.st = 'cae'; z.t = 0; z.face = -P.face; }
+}
 let hitStop = 0;
 function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x += P.face * 4; P.combo = i; P.st = 'ataque'; P.t = 0; P.queued = false; P.pendingHit = a.hitAt; P.cd = .05; sfx('whoosh'); }
 function step(dt) {
@@ -617,31 +662,52 @@ function step(dt) {
   const atk = P.combo >= 0 ? CFG.combo[P.combo] : null;
   // durante un ataque: tocar GOLPE deja encolado el siguiente del combo
   if (atk && pressed.punch) P.queued = true;
-  let busy = (atk && P.t < atk.dur) || (P.st === 'escopeta' && P.t < .5) || (P.st === 'golpeado' && P.t < cp.hurtTime);
+  // correr: doble toque de dirección o Shift. Si no, camina.
+  if (!dir) P.run = false;
+  const wantRun = P.run || keys.ShiftLeft || keys.ShiftRight;
+  // cuerpo a tierra: mantener ▼ agachado
+  P.downT = P.crouch ? P.downT + dt : 0;
+  let busy = (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
+  if (P.st === 'tierra' && P.t >= .34) { P.st = 'pecho'; P.t = 0; }
+  if (P.st === 'levanta' && P.t >= .34) { P.prone = false; P.st = 'quieto'; }
   if (atk && P.t >= atk.dur) {
     if (P.queued && P.combo < CFG.combo.length - 1 && !air) { startAttack(P.combo + 1); busy = true; }
     else { P.combo = -1; P.st = air ? 'salta' : 'quieto'; }
   }
-  if (!busy) {
+  // apuntar: mantener TIRO (o X). En el celu se arrastra el dedo en media luna; con teclado ↑↓ suben y bajan el caño
+  if (P.aiming) {
+    const lim = CFG.aim[P.aimPose]; P.aimT += dt;
+    if (dir) P.face = dir; // con la otra mano se puede dar vuelta
+    if (AIMIN.drag) { const [dx, dy] = AIMIN.drag; if (Math.hypot(dx, dy) > 14) P.aim = Math.atan2(-dy, Math.abs(dx)); }
+    else { const up = keys.ArrowUp || keys.KeyW, dn = keys.ArrowDown || keys.KeyS; P.aim += ((up ? 1 : 0) - (dn ? 1 : 0)) * CFG.shotgun.aimSpeed * dt; }
+    P.aim = Math.max(lim[0], Math.min(lim[lim.length - 1], P.aim));
+    if (AIMIN.release) { AIMIN.release = false; P.aiming = false; fireShot(); }
+    busy = true;
+  } else if (!busy && AIMIN.held && P.cd <= 0 && !air && P.st !== 'tierra' && P.st !== 'levanta') {
+    if (P.ammo > 0) { P.aiming = true; P.aimT = 0; P.aim = 0; P.aimPose = P.prone ? 'prone' : P.crouch ? 'crouch' : 'stand'; P.st = 'apunta'; P.t = 0; sfx('pump'); busy = true; }
+    else if (pressed.shoot) { sfx('empty'); P.cd = .3; msg = { t: 0, text: 'SIN CARTUCHOS' }; }
+  }
+  if (!AIMIN.held) AIMIN.release = false;
+  if (!busy && P.prone) {
+    if (pressed.jump || pressed.down) { P.st = 'levanta'; P.t = 0; sfx('step'); }
+    else if (dir) { P.face = dir; if (P.st !== 'repta') { P.st = 'repta'; P.t = 0; } P.x += dir * cp.crawl * dt; }
+    else P.st = 'pecho';
+  } else if (!busy) {
     if (pressed.punch && P.cd <= 0) startAttack(air ? 2 : 0);
-    else if (pressed.shoot && P.cd <= 0 && !air) {
-      if (P.ammo > 0) { P.ammo--; P.st = 'escopeta'; P.t = 0; P.cd = CFG.shotgun.cd; muzzle = 1; shake = .25; sfx('shot'); setTimeout(() => sfx('pump'), 300); P.pendingShot = .08; }
-      else { sfx('empty'); P.cd = .3; msg = { t: 0, text: 'SIN CARTUCHOS' }; }
-    }
     else if (pressed.jump && !air) { P.vy = -cp.jump; P.st = 'salta'; P.t = 0; sfx('whoosh'); }
     else if (air) { P.st = 'salta'; }
+    else if (P.crouch && P.downT > cp.proneHold) { P.prone = true; P.st = 'tierra'; P.t = 0; sfx('step'); }
     else if (P.crouch) P.st = 'agachado';
-    else if (dir) { P.hold += dt; const run = P.hold > cp.runAfter; if (P.st !== (run ? 'corre' : 'camina')) { P.st = run ? 'corre' : 'camina'; } P.face = dir; }
-    else { P.st = 'quieto'; P.hold = 0; }
+    else if (dir) { const st = wantRun ? 'corre' : 'camina'; if (P.st !== st) P.st = st; P.face = dir; }
+    else { P.st = 'quieto'; }
   }
-  if (!dir) P.hold = 0;
   // movimiento horizontal (también en el aire)
   if (dir && (P.st === 'camina' || P.st === 'corre' || P.st === 'salta' || (atk && air))) { P.face = dir; P.x += dir * (P.st === 'camina' ? cp.speed : cp.run * (air ? .85 : 1)) * dt; }
   // gravedad
   if (air) { P.vy += cp.gravity * dt; P.y -= P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; if (!atk) { P.st = 'aterriza'; P.t = 0; } sfx('step'); } }
   if (P.st === 'aterriza' && P.t > .1) P.st = 'quieto';
   if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
-  if (P.pendingShot !== undefined) { P.pendingShot -= dt; if (P.pendingShot <= 0) { attackHits(CFG.shotgun.range, 0, 'shot'); for (let i = 0; i < 14; i++) parts.push({ x: P.x + 22 + P.face * 20, y: FEET - 33, vx: P.face * (80 + Math.random() * 120), vy: (Math.random() - .5) * 40, life: .25, c: [255, 210, 140], glow: true }); P.pendingShot = undefined; } }
+  for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) tracers.splice(i, 1); }
   P.x = Math.max(10, Math.min(WORLD - 60, P.x));
   muzzle = Math.max(0, muzzle - dt * 7); shake = Math.max(0, shake - dt);
   // poseídos
@@ -666,7 +732,7 @@ function step(dt) {
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
-  pressed.punch = pressed.shoot = pressed.any = pressed.jump = false;
+  pressed.punch = pressed.shoot = pressed.any = pressed.jump = pressed.down = false;
 }
 function updateParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.vy += 60 * dt * (q.glow ? -.3 : 1); q.vx *= .97; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.y > FEET + 2 && !q.glow) { q.y = FEET + 2; q.vy *= -.3; } if (q.life <= 0) parts.splice(i, 1); }
@@ -775,7 +841,11 @@ function drawChars() {
   let k;
   const atk = P.combo >= 0 ? CFG.combo[P.combo] : null;
   if (atk) k = frameKey(atk.anim, P.t, false);
-  else if (P.st === 'escopeta') k = frameKey('tomero_escopeta', P.t, false);
+  else if (P.st === 'apunta' || P.st === 'dispara') k = aimKey() + (P.st === 'dispara' && P.t < .08 ? '_1' : '_0');
+  else if (P.st === 'tierra') k = frameKey('tomero_tierra', P.t, false);
+  else if (P.st === 'levanta') k = 'tomero_tierra_' + Math.max(0, 3 - Math.floor(P.t * 12));
+  else if (P.st === 'pecho') k = 'tomero_tierrapunta0_0';
+  else if (P.st === 'repta') k = frameKey('tomero_repta', P.t);
   else if (P.st === 'golpeado') k = frameKey('tomero_golpeado', P.t);
   else if (P.st === 'cae') k = frameKey('tomero_cae', P.t, false);
   else if (P.st === 'salta') k = P.t < .08 && P.vy < -120 ? 'tomero_salta_1' : P.vy < -60 ? 'tomero_salta_2' : P.vy < 60 ? 'tomero_salta_3' : 'tomero_salta_4';
@@ -785,8 +855,13 @@ function drawChars() {
   else if (P.st === 'camina') k = frameKey('tomero_camina', P.t);
   else k = frameKey('tomero_quieto', P.t);
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
-  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && !P.dead)) drawLit(col, k, sx, FEET - 50 - Math.round(P.y), P.face < 0, .6);
-  if (muzzle > 0) glowDot(emi, sx + 22 + P.face * 22, FEET - 33, 30, [255, 200, 120], muzzle);
+  const [dx0, dy0] = tomeroDrawPos(k), recoil = P.st === 'dispara' && P.t < .1 ? -P.face : 0;
+  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
+  // mira: una línea tenue que sale del caño mientras apunta
+  if (P.aiming) { const [mx, my] = muzzleWorld(), a = P.aim, ux = Math.cos(a) * P.face, uy = -Math.sin(a), pulse = .35 + .15 * Math.sin(time * 8);
+    for (let d = 4; d < 70; d += 3) { const x = mx + ux * d - camX, y = my + uy * d; emi.fillStyle = rgb(255, 190, 120, pulse * (1 - d / 70)); emi.fillRect(x | 0, y | 0, 1, 1); } }
+  for (const t of tracers) { col.strokeStyle = emi.strokeStyle = rgb(255, 220, 160, t.life / .07); col.lineWidth = emi.lineWidth = 1; for (const c of [col, emi]) { c.beginPath(); c.moveTo(t.x0 - camX, t.y0); c.lineTo(t.x1 - camX, t.y1); c.stroke(); } }
+  if (muzzle > 0) { const [mx, my] = muzzleWorld(); glowDot(emi, mx - camX, my, 30, [255, 200, 120], muzzle); }
 }
 function drawParts() {
   for (const q of parts) {
@@ -812,7 +887,7 @@ function drawHUD() {
     pt(col, s1, (W - textW(s1, 2)) / 2, 70, '#e6f2ff', 2); pt(emi, s1, (W - textW(s1, 2)) / 2, 70, 'rgba(120,180,255,.35)', 2);
     pt(col, s2, (W - textW(s2)) / 2, 92, '#9fb4cc');
     if (Math.sin(time * 4) > -.3) pt(col, s3, (W - textW(s3)) / 2, 106, '#cfe');
-    const k = 'Z golpe (x3 combo) · X escopeta · ESPACIO salto'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
+    const k = 'Z golpe · X mantener: apuntar (↑↓) y soltar: tiro · ↓ mantener: cuerpo a tierra · Shift o doble toque: correr'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
   } else if (time - startT < 5) {
     const a = Math.min(1, (time - startT) * 2, (5 - (time - startT)) * 1.5);
     const s = 'Tunuyán · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
@@ -853,17 +928,30 @@ function begin() { if (started) return; started = true; startT = time; startAudi
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; pressed.any = true;
   if (e.code === 'KeyZ' || e.code === 'KeyJ') pressed.punch = true;
-  if (e.code === 'KeyX' || e.code === 'KeyK') pressed.shoot = true;
+  if (e.code === 'KeyX' || e.code === 'KeyK') { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') pressed.down = true;
+  for (const [c, d] of [['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1]]) if (e.code === c) tapDir(d);
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyC') pressed.jump = true;
   begin();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if ((e.code === 'KeyX' || e.code === 'KeyK') && AIMIN.held) { AIMIN.held = false; AIMIN.release = true; } });
+// doble toque en una dirección = correr
+const lastTap = { '-1': -9, '1': -9 };
+function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] < CFG.player.dblTap) P.run = true; lastTap[d] = now; }
 addEventListener('pointerdown', () => { pressed.any = true; begin(); });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
-for (const [id, k] of [['bl', 'l'], ['br', 'r'], ['bd', 'd'], ['bp', 'punch'], ['bs', 'shoot'], ['bj', 'jump']]) {
+for (const [id, k] of [['bl', 'l'], ['br', 'r'], ['bd', 'd'], ['bp', 'punch'], ['bj', 'jump']]) {
   const el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; if (k === 'punch' || k === 'shoot' || k === 'jump') pressed[k] = true; else keys[k] = true; });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; if (k === 'punch' || k === 'jump') pressed[k] = true; else keys[k] = true; if (k === 'd') pressed.down = true; if (k === 'l') tapDir(-1); if (k === 'r') tapDir(1); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { keys[k] = false; });
+}
+// TIRO: apoyar el dedo = apuntar; arrastrarlo en media luna alrededor del botón mueve el caño; soltar = disparar
+{
+  const bs = document.getElementById('bs'), arc = document.getElementById('arc'); let c0 = null;
+  bs.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; pressed.shoot = true; bs.setPointerCapture(e.pointerId);
+    const r = bs.getBoundingClientRect(); c0 = [r.left + r.width / 2, r.top + r.height / 2]; AIMIN.held = true; AIMIN.drag = [0, 0]; bs.classList.add('on'); arc.classList.add('on'); });
+  bs.addEventListener('pointermove', e => { if (c0) AIMIN.drag = [e.clientX - c0[0], e.clientY - c0[1]]; });
+  for (const ev of ['pointerup', 'pointercancel']) bs.addEventListener(ev, () => { if (!c0) return; c0 = null; AIMIN.held = false; AIMIN.release = true; bs.classList.remove('on'); arc.classList.remove('on'); });
 }
 
 // ---------- arranque ----------
