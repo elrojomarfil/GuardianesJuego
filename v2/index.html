@@ -10,21 +10,24 @@
   .btn{position:absolute;width:60px;height:60px;border-radius:14px;border:2px solid rgba(255,255,255,.22);
        background:rgba(10,18,20,.35);color:rgba(220,240,255,.85);font:bold 22px monospace;display:none;align-items:center;justify-content:center}
   .btn small{font-size:11px;letter-spacing:.5px}
-  #bl{left:14px;bottom:14px} #br{left:84px;bottom:14px} #bd{left:49px;bottom:82px;width:52px;height:44px}
-  #bp{right:84px;bottom:14px} #bs{right:14px;bottom:14px} #bj{right:84px;bottom:82px}
+  #ba{right:16px;bottom:16px;width:76px;height:76px;border-radius:50%} #bj{right:104px;bottom:20px;border-radius:50%}
+  #bw{right:26px;bottom:104px;width:56px;height:32px;border-radius:10px}
+  #joy{position:absolute;left:18px;bottom:18px;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:rgba(10,18,20,.25);display:none;touch-action:none}
+  #knob{position:absolute;left:39px;top:39px;width:46px;height:46px;border-radius:50%;background:rgba(220,240,255,.22);border:2px solid rgba(255,255,255,.3)}
+  body.touch #joy{display:block}
   body.touch .btn{display:flex}
-  #arc{position:absolute;right:-56px;bottom:-56px;width:200px;height:200px;border-radius:50%;pointer-events:none;display:none;
+  #arc{position:absolute;left:-20px;bottom:-20px;width:200px;height:200px;border-radius:50%;pointer-events:none;display:none;
        background:conic-gradient(from 270deg,rgba(255,210,140,.0) 0deg,rgba(255,210,140,.28) 10deg,rgba(255,210,140,.28) 170deg,rgba(255,210,140,0) 180deg,transparent 180deg);
        -webkit-mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px);mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px)}
   #arc.on{display:block}
-  #bs.on{border-color:rgba(255,210,140,.8);background:rgba(60,40,10,.45)}
+  #ba.on{border-color:rgba(255,210,140,.8);background:rgba(60,40,10,.45)}
   #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#bde;font:16px monospace;pointer-events:none}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div class="btn" id="bl">◀</div><div class="btn" id="br">▶</div><div class="btn" id="bd">▼</div>
-<div class="btn" id="bj">▲</div><div class="btn" id="bp"><small>GOLPE</small></div><div class="btn" id="bs"><small>TIRO</small></div>
+<div id="joy"><div id="knob"></div></div>
+<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div>
 <div id="arc"></div>
 <div id="rot">girá el celu ↻</div>
 <script>
@@ -41,15 +44,20 @@ const ACQ_TOP = 192, ACQ_BOT = 201; // acequia delante del camino
 // ---------- datos de juego (se ajustan acá) ----------
 const CFG = {
   player: { speed: 44, run: 92, dblTap: .3, crawl: 16, proneHold: .45, jump: 185, gravity: 540, hp: 6, hurtTime: .5 },
-  combo: [ // golpe, golpe, patada: se encadenan tocando GOLPE durante el anterior
-    { anim: 'tomero_jab', dur: .25, hitAt: .12, range: 24, dmg: 1, push: 3 },
-    { anim: 'tomero_cruzado', dur: .25, hitAt: .13, range: 26, dmg: 1, push: 4 },
-    { anim: 'tomero_patada', dur: .36, hitAt: .17, range: 30, dmg: 2, push: 22 },
+  combo: [ // piña, gancho, patada: se encadenan si el golpe anterior conectó y seguís apretando ACCIÓN
+    { anim: 'tomero_jab', dur: .28, hitAt: .12, range: 24, dmg: 1, push: 3 },
+    { anim: 'tomero_gancho', dur: .33, hitAt: .17, range: 24, dmg: 1, push: 5 },
+    { anim: 'tomero_patada', dur: .44, hitAt: .2, range: 30, dmg: 2, push: 22 },
   ],
   shotgun: { ammo: 15, cd: .75, range: 150, pellets: 5, spread: .09, dmgNear: 3, dmgFar: 1, aimSpeed: 2.2, tapTime: .18 },
   // ángulos dibujados en el spritesheet (radianes, + = arriba); se usa el más cercano
   aim: { stand: [-0.45, -0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5], crouch: [-0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5], prone: [0, 0.18] },
   poseido: { hp: 3, speed: 15, sight: 170, reach: 20, dmg: 1, atkCd: 1.4 },
+  // tres poseídos genéricos: el viñatero, la mujer (rápida y frágil) y el gordo (lento y duro)
+  tipos: { poseido: { hp: 3, speed: 15, w: [12, 32] }, mujer: { hp: 2, speed: 21, w: [13, 31] }, gordo: { hp: 6, speed: 10, w: [9, 35] } },
+  // zonas del disparo, medidas desde los pies hacia arriba
+  zonas: { cabeza: 37, piernas: 19, cojoCabeza: 33, cojoPiernas: 16, reptaAlto: 12 },
+  cojo: { speed: .6 }, repta: { speed: .45 },
 };
 
 // ---------- azar con semilla ----------
@@ -407,13 +415,18 @@ function buildFG() {
 const sheet = new Image(); sheet.src = 'arte/personajes.png';
 let FR = {};
 const ANIM = {
-  tomero_corre: { n: 16, fps: 20 }, tomero_salta: { n: 6, fps: 10 }, tomero_jab: { n: 4, fps: 16 }, tomero_cruzado: { n: 4, fps: 16 },
-  tomero_patada: { n: 5, fps: 14 }, tomero_cae: { n: 5, fps: 8 }, poseido_quieto: { n: 4, fps: 4 }, poseido_cae: { n: 5, fps: 9 },
-  tomero_quieto: { n: 6, fps: 5 }, tomero_camina: { n: 12, fps: 14 }, tomero_pina: { n: 4, fps: 14 }, tomero_escopeta: { n: 6, fps: 12 },
-  tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 }, tomero_repta: { n: 6, fps: 8 }, tomero_tierra: { n: 4, fps: 12 },
-  poseido_camina: { n: 8, fps: 8 }, poseido_ataca: { n: 5, fps: 10 }, poseido_golpeado: { n: 2, fps: 8 },
+  tomero_corre: { n: 16, fps: 20 }, tomero_salta: { n: 6, fps: 10 }, tomero_cae: { n: 5, fps: 8 },
+  tomero_jab: { n: 5, fps: 18 }, tomero_gancho: { n: 6, fps: 18 }, tomero_patada: { n: 7, fps: 16 }, tomero_guardia: { n: 4, fps: 6 },
+  tomero_quieto: { n: 6, fps: 5 }, tomero_camina: { n: 12, fps: 14 },
+  tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 }, tomero_repta: { n: 8, fps: 9 }, tomero_tierra: { n: 4, fps: 12 },
   ente_quieto: { n: 6, fps: 6 }, ente_ataca: { n: 3, fps: 6 },
 };
+for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
+  [t + '_camina']: { n: 8, fps: 8 }, [t + '_quieto']: { n: 4, fps: 4 }, [t + '_ataca']: { n: 5, fps: 10 }, [t + '_golpeado']: { n: 2, fps: 8 },
+  [t + '_cae']: { n: 5, fps: 9 }, [t + '_vuela']: { n: 6, fps: 12 }, [t + '_sincabeza']: { n: 7, fps: 10 },
+  [t + '_cojo_camina']: { n: 8, fps: 8 }, [t + '_cojo_ataca']: { n: 4, fps: 10 },
+  [t + '_repta']: { n: 6, fps: 7 }, [t + '_repta_ataca']: { n: 3, fps: 9 }, [t + '_repta_cae']: { n: 3, fps: 8 }, [t + '_pierna']: { n: 4, fps: 12 },
+});
 const [sprC, spr] = mk(70, 70), [rimC, rim] = mk(70, 70);
 // boca del caño en cada cuadro de apuntar (lo calcula arte/personajes.px.js al armar el spritesheet)
 const MUZZLE = {"tomero_apunta0":[47,36],"tomero_apunta1":[48,32],"tomero_apunta2":[48,28],"tomero_apunta3":[47,22],"tomero_apunta4":[46,17],"tomero_apunta5":[43,13],"tomero_apunta6":[38,10],"tomero_apunta7":[33,9],"tomero_agapunta0":[48,37],"tomero_agapunta1":[49,33],"tomero_agapunta2":[48,27],"tomero_agapunta3":[46,22],"tomero_agapunta4":[43,18],"tomero_agapunta5":[39,15],"tomero_agapunta6":[33,14],"tomero_tierrapunta0":[55,50],"tomero_tierrapunta1":[55,47]};
@@ -446,11 +459,14 @@ const blackOf = cv => { const [c, x] = mk(cv.width, cv.height); x.drawImage(cv, 
 const frameKey = (name, t, loop = true) => { const a = ANIM[name]; let i = Math.floor(t * a.fps); i = loop ? i % a.n : Math.min(a.n - 1, i); return `${name}_${i}`; };
 
 // ---------- estado ----------
-const P = { x: 80, y: 0, vy: 0, face: 1, hp: CFG.player.hp, ammo: CFG.shotgun.ammo, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false, hold: 0, combo: -1, queued: false, prone: false, run: false, aiming: false, aim: 0, aimPose: 'stand', aimT: 0, downT: 0 };
+const P = { x: 80, y: 0, vy: 0, face: 1, hp: CFG.player.hp, ammo: CFG.shotgun.ammo, st: 'quieto', t: 0, cd: 0, inv: 0, crouch: false, dead: false, hold: 0, combo: -1, queued: false, prone: false, run: false, aiming: false, aim: 0, aimPose: 'stand', aimT: 0, downT: 0, gun: false, landed: false };
+const limbs = [];
+const JOY = { on: false, x: 0, y: 0 };
 const tracers = [];
 const AIMIN = { held: false, release: false, drag: null };
 const ZS = [];
-for (const x of [520, 700, 900, 1080, 1250, 1400, 1560, 1640, 1820]) ZS.push({ x, hp: CFG.poseido.hp, st: 'camina', t: rnd() * 3, face: -1, cd: 0, hit: 0, alive: true, home: x });
+const ZTYPES = ['poseido', 'mujer', 'poseido', 'gordo', 'mujer', 'poseido', 'gordo', 'mujer', 'poseido'];
+[520, 700, 900, 1080, 1250, 1400, 1560, 1640, 1820].forEach((x, i) => ZS.push({ x, type: ZTYPES[i], hp: CFG.tipos[ZTYPES[i]].hp, legs: 2, st: 'camina', t: rnd() * 3, face: -1, cd: 0, hit: 0, alive: true, home: x, vx: 0 }));
 const ENTE = { x: 2060, t: 0 };
 let camX = 0, time = 0, started = false, startT = 0, muzzle = 0, shake = 0, msg = null;
 const keys = {}, pressed = {};
@@ -580,7 +596,7 @@ function sfx(kind) {
 
 // ---------- partículas: desintegración en píxeles ----------
 function disintegrate(key, x, y, flip) {
-  const f = FR[key]; if (!f) return;
+  const f = FR[key]; if (!f) return; x -= (f.w - 46) / 2; y -= f.h - 52;
   const [c, cx] = mk(f.w, f.h); cx.drawImage(sheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
   const d = cx.getImageData(0, 0, f.w, f.h).data;
   for (let j = 0; j < f.h; j++) for (let i = 0; i < f.w; i++) {
@@ -597,21 +613,13 @@ function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false;
   P.x += Math.sign(P.x - from) * 10;
   if (P.hp <= 0) { P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; msg = { t: 0, text: 'TE ALCANZARON · tocá para volver' }; }
 }
+// golpe de puño o patada: le pega al primer poseído al alcance (los que se arrastran también)
 function attackHits(range, dmg, kind, push = 7) {
-  let any = false;
   for (const z of ZS) {
-    if (!z.alive) continue; const dx = (z.x - P.x) * P.face;
-    if (dx > -4 && dx < range) {
-      let dm = dmg;
-      if (kind === 'shot') dm = dx < 50 ? CFG.shotgun.dmgNear : CFG.shotgun.dmgFar;
-      if (z.st === 'cae') continue;
-      z.hp -= dm; z.hit = .25; z.x += P.face * (kind === 'shot' ? 16 : push); z.st = 'golpeado'; z.t = 0; any = true;
-      for (let i = 0; i < 8; i++) parts.push({ x: z.x + 16, y: FEET - 30 + Math.random() * 10, vx: P.face * (20 + Math.random() * 40), vy: -Math.random() * 30, life: .4, c: [60, 120, 50], glow: false });
-      if (z.hp <= 0) { z.st = 'cae'; z.t = 0; z.face = -P.face; }
-      if (kind === 'punch') break;
-    }
+    if (!z.alive || z.st === 'muere') continue; const dx = (z.x - P.x) * P.face;
+    if (dx > -4 && dx < range) { damageZ(z, dmg, push, null, null, 'golpe'); return true; }
   }
-  return any;
+  return false;
 }
 // cuadro del tomero apuntando: el ángulo dibujado más cercano
 function aimKey() {
@@ -626,28 +634,54 @@ function muzzleWorld() { const k = aimKey(), [x, y, f] = tomeroDrawPos(k + '_0')
 function fireShot() {
   const S = CFG.shotgun; P.ammo--; P.st = 'dispara'; P.t = 0; P.cd = S.cd; muzzle = 1; shake = .25; sfx('shot'); setTimeout(() => sfx('pump'), 300);
   const [mx, my] = muzzleWorld(), hitBy = new Set();
-  for (let p = 0; p < S.pellets; p++) {
+  // el perdigón del centro va primero: decide la zona del impacto (cabeza, pecho o piernas)
+  const order = [...Array(S.pellets).keys()].sort((a, b) => Math.abs(a - (S.pellets - 1) / 2) - Math.abs(b - (S.pellets - 1) / 2));
+  for (const p of order) {
     const a = P.aim + (p - (S.pellets - 1) / 2) * S.spread, dx = Math.cos(a) * P.face, dy = -Math.sin(a);
     let x = mx, y = my, d = 0, hit = null;
     for (; d < S.range; d += 2) {
       x = mx + dx * d; y = my + dy * d; if (y > FEET + 1) break;
-      for (const z of ZS) { if (!z.alive || z.st === 'cae') continue; if (x > z.x + 12 && x < z.x + 32 && y > FEET - 44 && y < FEET) { hit = z; break; } }
+      for (const z of ZS) { if (!z.alive || z.st === 'muere') continue; const w = CFG.tipos[z.type].w, top = z.legs === 0 ? FEET - CFG.zonas.reptaAlto : FEET - 44 + (z.legs === 1 ? 4 : 0);
+        const x0 = z.legs === 0 ? z.x + 2 : z.x + w[0], x1 = z.legs === 0 ? z.x + 42 : z.x + w[1]; if (x > x0 && x < x1 && y > top && y < FEET) { hit = z; break; } }
       if (hit) break;
     }
-    tracers.push({ x0: mx, y0: my, x1: x, y1: y, life: .07 });
-    if (hit && !hitBy.has(hit)) { hitBy.add(hit); damageZ(hit, d < 50 ? S.dmgNear : S.dmgFar, 16, x, y); }
+    tracers.push({ x0: mx, y0: my, x1: x, y1: y, life: .09, len: d });
+    if (hit && !hitBy.has(hit)) { hitBy.add(hit); const Z0 = CFG.zonas, up = FEET - y, cojo = hit.legs === 1;
+      const zona = hit.legs === 0 ? 'pecho' : up > (cojo ? Z0.cojoCabeza : Z0.cabeza) ? 'cabeza' : up < (cojo ? Z0.cojoPiernas : Z0.piernas) ? 'piernas' : 'pecho';
+      damageZ(hit, d < 50 ? S.dmgNear : S.dmgFar, 16, x, y, zona); }
     else if (!hit && y > FEET) for (let i = 0; i < 4; i++) parts.push({ x, y: FEET, vx: (Math.random() - .5) * 30, vy: -20 - Math.random() * 30, life: .4, c: [110, 95, 75], glow: false });
   }
-  for (let i = 0; i < 14; i++) { const a = P.aim + (Math.random() - .5) * .5; parts.push({ x: mx, y: my, vx: Math.cos(a) * P.face * (80 + Math.random() * 120), vy: -Math.sin(a) * (80 + Math.random() * 120), life: .25, c: [255, 210, 140], glow: true }); }
+  for (let i = 0; i < 6; i++) { const a = P.aim + (Math.random() - .5) * .4; parts.push({ x: mx, y: my, vx: Math.cos(a) * P.face * (60 + Math.random() * 80), vy: -Math.sin(a) * (60 + Math.random() * 80), life: .12, c: [255, 210, 140], glow: true }); }
   if (hitBy.size) sfx('hit');
 }
-function damageZ(z, dm, push, hx, hy) {
-  z.hp -= dm; z.hit = .25; z.x += P.face * push; z.st = 'golpeado'; z.t = 0;
-  for (let i = 0; i < 8; i++) parts.push({ x: hx ?? z.x + 16, y: hy ?? FEET - 30 + Math.random() * 10, vx: P.face * (20 + Math.random() * 40), vy: -Math.random() * 30, life: .4, c: [60, 120, 50], glow: false });
-  if (z.hp <= 0) { z.st = 'cae'; z.t = 0; z.face = -P.face; }
+// daño a un poseído. zona: 'golpe', 'cabeza', 'pecho' o 'piernas' (decide cómo muere o qué pierde)
+function damageZ(z, dm, push, hx, hy, zona) {
+  const gx = hx ?? z.x + 22, gy = hy ?? FEET - 28;
+  z.hit = .25; z.t = 0;
+  for (let i = 0; i < 8; i++) parts.push({ x: gx, y: gy, vx: P.face * (20 + Math.random() * 40), vy: -Math.random() * 30, life: .4, c: [60, 120, 50], glow: false });
+  if (zona === 'cabeza' && z.legs > 0) { // la cabeza revienta
+    gore(gx, gy, 26, true); return killZ(z, 'sincabeza');
+  }
+  if (zona === 'piernas' && z.legs > 0) { // se le sale una pierna (o la otra)
+    z.legs--; z.hp = Math.max(1, z.hp - 1); gore(gx, gy, 10, false);
+    limbs.push({ type: z.type, x: gx - 9, y: gy - 9, vx: P.face * (40 + Math.random() * 40), vy: -90 - Math.random() * 50, life: 2.5, r: 0 });
+    z.st = 'camina'; z.cd = .8; sfx('hit'); return;
+  }
+  z.hp -= dm; z.x += P.face * push;
+  if (z.hp <= 0) {
+    if (z.legs === 0) return killZ(z, 'repta_cae');
+    if (zona === 'pecho') { z.vx = P.face * 150; gore(gx, gy, 12, false); return killZ(z, 'vuela'); }
+    return killZ(z, 'cae');
+  }
+  z.st = z.legs === 2 ? 'golpeado' : 'camina';
+}
+function killZ(z, muerte) { z.st = 'muere'; z.muerte = muerte; z.t = 0; z.face = -P.face; z.vx = z.vx || 0; }
+// salpicadura de savia verde y pedazos
+function gore(x, y, n, head) {
+  for (let i = 0; i < n; i++) { const g = Math.random() < .6; parts.push({ x, y: y + (Math.random() - .5) * 4, vx: P.face * (10 + Math.random() * 70) + (Math.random() - .5) * 60, vy: -40 - Math.random() * (head ? 110 : 60), life: .8 + Math.random() * .8, c: g ? [70, 200, 90] : [140, 150, 110], glow: g && Math.random() < .4, grav: 1 }); }
 }
 let hitStop = 0;
-function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x += P.face * 4; P.combo = i; P.st = 'ataque'; P.t = 0; P.queued = false; P.pendingHit = a.hitAt; P.cd = .05; sfx('whoosh'); }
+function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x += P.face * 4; P.combo = i; P.st = 'ataque'; P.t = 0; P.queued = false; P.landed = false; P.pendingHit = a.hitAt; P.cd = .05; sfx('whoosh'); }
 function step(dt) {
   time += dt;
   if (!started) { portalStep(dt); return; }
@@ -656,12 +690,16 @@ function step(dt) {
   P.t += dt; P.cd -= dt; P.inv = Math.max(0, P.inv - dt);
   if (msg) msg.t += dt;
   if (P.dead) { if (pressed.any && P.t > 1.2) restart(); pressed.any = false; updateParts(dt); return; }
-  const dir = (keys.ArrowRight || keys.KeyD || keys.r ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || keys.l ? 1 : 0);
-  P.crouch = !!(keys.ArrowDown || keys.KeyS || keys.d);
+  // palanca del celu: poco = caminar, a fondo = correr, abajo = agacharse (y mantener = cuerpo a tierra), arriba = levantarse
+  const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0, jDown = jy > .55 && Math.abs(jx) < .55;
+  if (JOY.on && Math.abs(jx) > .82) P.run = true;
+  if (jy < -.6 && !JOY.wasUp) pressed.up = true; JOY.wasUp = jy < -.6;
+  const dir = (keys.ArrowRight || keys.KeyD || (!jDown && jx > .25) ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || (!jDown && jx < -.25) ? 1 : 0);
+  P.crouch = !!(keys.ArrowDown || keys.KeyS || jDown);
   const air = P.y > 0 || P.vy < 0;
   const atk = P.combo >= 0 ? CFG.combo[P.combo] : null;
   // durante un ataque: tocar GOLPE deja encolado el siguiente del combo
-  if (atk && pressed.punch) P.queued = true;
+  if (atk && (pressed.punch || ACT.held)) P.queued = true;
   // correr: doble toque de dirección o Shift. Si no, camina.
   if (!dir) P.run = false;
   const wantRun = P.run || keys.ShiftLeft || keys.ShiftRight;
@@ -671,14 +709,15 @@ function step(dt) {
   if (P.st === 'tierra' && P.t >= .34) { P.st = 'pecho'; P.t = 0; }
   if (P.st === 'levanta' && P.t >= .34) { P.prone = false; P.st = 'quieto'; }
   if (atk && P.t >= atk.dur) {
-    if (P.queued && P.combo < CFG.combo.length - 1 && !air) { startAttack(P.combo + 1); busy = true; }
-    else { P.combo = -1; P.st = air ? 'salta' : 'quieto'; }
+    // sigue el combo solo si el golpe conectó; si no, vuelve a tirar piñas
+    if (P.queued && !air) { startAttack(P.landed && P.combo < CFG.combo.length - 1 ? P.combo + 1 : 0); busy = true; }
+    else { P.combo = -1; P.st = air ? 'salta' : 'guardia'; P.t = 0; }
   }
   // apuntar: mantener TIRO (o X). En el celu se arrastra el dedo en media luna; con teclado ↑↓ suben y bajan el caño
   if (P.aiming) {
     const lim = CFG.aim[P.aimPose]; P.aimT += dt;
     if (dir) P.face = dir; // con la otra mano se puede dar vuelta
-    if (AIMIN.drag) { const [dx, dy] = AIMIN.drag; if (Math.hypot(dx, dy) > 14) P.aim = Math.atan2(-dy, Math.abs(dx)); }
+    if (JOY.on && Math.hypot(jx, jy) > .3) { P.aim = Math.atan2(-jy, Math.abs(jx)); if (Math.abs(jx) > .2) P.face = Math.sign(jx); }
     else { const up = keys.ArrowUp || keys.KeyW, dn = keys.ArrowDown || keys.KeyS; P.aim += ((up ? 1 : 0) - (dn ? 1 : 0)) * CFG.shotgun.aimSpeed * dt; }
     P.aim = Math.max(lim[0], Math.min(lim[lim.length - 1], P.aim));
     if (AIMIN.release) { AIMIN.release = false; P.aiming = false; fireShot(); }
@@ -689,7 +728,7 @@ function step(dt) {
   }
   if (!AIMIN.held) AIMIN.release = false;
   if (!busy && P.prone) {
-    if (pressed.jump || pressed.down) { P.st = 'levanta'; P.t = 0; sfx('step'); }
+    if (pressed.jump || pressed.down || pressed.up) { P.st = 'levanta'; P.t = 0; sfx('step'); }
     else if (dir) { P.face = dir; if (P.st !== 'repta') { P.st = 'repta'; P.t = 0; } P.x += dir * cp.crawl * dt; }
     else P.st = 'pecho';
   } else if (!busy) {
@@ -699,6 +738,7 @@ function step(dt) {
     else if (P.crouch && P.downT > cp.proneHold) { P.prone = true; P.st = 'tierra'; P.t = 0; sfx('step'); }
     else if (P.crouch) P.st = 'agachado';
     else if (dir) { const st = wantRun ? 'corre' : 'camina'; if (P.st !== st) P.st = st; P.face = dir; }
+    else if (P.st === 'guardia' && P.t < .9) { }
     else { P.st = 'quieto'; }
   }
   // movimiento horizontal (también en el aire)
@@ -706,7 +746,7 @@ function step(dt) {
   // gravedad
   if (air) { P.vy += cp.gravity * dt; P.y -= P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; if (!atk) { P.st = 'aterriza'; P.t = 0; } sfx('step'); } }
   if (P.st === 'aterriza' && P.t > .1) P.st = 'quieto';
-  if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
+  if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { P.landed = true; sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) tracers.splice(i, 1); }
   P.x = Math.max(10, Math.min(WORLD - 60, P.x));
   muzzle = Math.max(0, muzzle - dt * 7); shake = Math.max(0, shake - dt);
@@ -714,17 +754,27 @@ function step(dt) {
   const cz = CFG.poseido;
   for (const z of ZS) {
     if (!z.alive) continue; z.t += dt; z.cd -= dt; z.hit = Math.max(0, z.hit - dt);
-    const dx = P.x - z.x, ad = Math.abs(dx);
-    if (z.st === 'cae') { if (z.t > .65) { z.alive = false; disintegrate('poseido_cae_4', z.x, FEET - 50, z.face < 0); sfx('die'); } continue; }
+    const dx = P.x - z.x, ad = Math.abs(dx), T = CFG.tipos[z.type];
+    if (z.st === 'muere') { // anima la muerte elegida y después se desintegra
+      z.x += z.vx * dt; z.vx *= Math.max(0, 1 - 3.5 * dt);
+      if (z.muerte === 'sincabeza' && z.t < .35 && Math.random() < .6) parts.push({ x: z.x + 22 + (z.face < 0 ? 2 : -2), y: FEET - 40, vx: (Math.random() - .5) * 30, vy: -50 - Math.random() * 40, life: .6, c: [70, 210, 95], glow: true, grav: 1 });
+      const a = ANIM[z.type + '_' + z.muerte]; if (z.t > a.n / a.fps + .35) { z.alive = false; disintegrate(z.type + '_' + z.muerte + '_' + (a.n - 1), z.x, FEET - 50, z.face < 0); sfx('die'); } continue;
+    }
     if (z.st === 'golpeado') { if (z.t > .3) { z.st = 'camina'; z.t = 0; } continue; }
-    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < cz.reach + 6 && P.y < 14) { z.dealt = true; hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
+    const reach = cz.reach + (z.type === 'gordo' ? 3 : 0);
+    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < reach + 6 && P.y < 14) { z.dealt = true; hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
+    const spd = T.speed * (z.legs === 1 ? CFG.cojo.speed : z.legs === 0 ? CFG.repta.speed : 1);
     if (ad < cz.sight) {
       z.face = Math.sign(dx) || 1;
       if (!z.seen) { z.seen = true; sfx('growl'); }
-      if (P.dead) { z.st = 'quieto'; } else if (ad > cz.reach) z.x += z.face * cz.speed * dt * (Math.sin(z.t * 5) > -.2 ? 1.3 : .2);
+      if (P.dead) { z.st = 'quieto'; } else if (ad > reach) { z.st = 'camina'; z.x += z.face * spd * dt * (z.legs === 2 ? (Math.sin(z.t * 5) > -.2 ? 1.3 : .2) : 1); }
       else if (z.cd <= 0) { z.st = 'ataca'; z.t = 0; z.cd = cz.atkCd; z.dealt = false; }
     } else { z.x += (z.home - z.x) * dt * .1; if (Math.abs(z.home - z.x) < 4) z.st = 'quieto'; else z.st = 'camina'; }
   }
+  // piernas que vuelan, rebotan y se deshacen
+  for (let i = limbs.length - 1; i >= 0; i--) { const q = limbs[i]; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += dt * (Math.abs(q.vx) / 6 + 2); q.life -= dt;
+    if (q.y > FEET - 12) { q.y = FEET - 12; q.vy *= -.35; q.vx *= .6; }
+    if (q.life <= 0) { disintegrate(q.type + '_pierna_' + (Math.floor(q.r) % 4), q.x + 14, q.y + 34, false); limbs.splice(i, 1); } }
   ENTE.t += dt; portalStep(dt);
   if (!msg && P.x > ENTE.x - 260 && !ENTE.seen) { ENTE.seen = true; msg = { t: 0, text: 'EL ENTE · continúa en la etapa 2' }; sfx('growl'); }
   // cámara
@@ -732,12 +782,12 @@ function step(dt) {
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
-  pressed.punch = pressed.shoot = pressed.any = pressed.jump = pressed.down = false;
+  pressed.punch = pressed.shoot = pressed.any = pressed.jump = pressed.down = pressed.up = false;
 }
 function updateParts(dt) {
-  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.vy += 60 * dt * (q.glow ? -.3 : 1); q.vx *= .97; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.y > FEET + 2 && !q.glow) { q.y = FEET + 2; q.vy *= -.3; } if (q.life <= 0) parts.splice(i, 1); }
+  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.vy += (q.grav ? 300 : 60) * dt * (q.glow && !q.grav ? -.3 : 1); q.vx *= .97; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.y > FEET + 2 && !q.glow) { q.y = FEET + 2; q.vy *= -.3; } if (q.life <= 0) parts.splice(i, 1); }
 }
-function restart() { P.x = 80; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.ammo = CFG.shotgun.ammo; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.poseido.hp, alive: true, st: 'quieto', seen: false }); ENTE.seen = false; }
+function restart() { P.x = 80; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.ammo = CFG.shotgun.ammo; P.dead = false; P.st = 'quieto'; msg = null; for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0 }); limbs.length = 0; ENTE.seen = false; }
 
 // ---------- dibujo ----------
 function drawSky() {
@@ -828,11 +878,18 @@ function drawChars() {
   for (const z of ZS) {
     if (!z.alive) continue; const sx = z.x - camX; if (sx < -50 || sx > W + 50) continue;
     col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
-    const k = z.st === 'ataca' ? frameKey('poseido_ataca', z.t, false) : z.st === 'golpeado' ? frameKey('poseido_golpeado', z.t, false) : z.st === 'cae' ? frameKey('poseido_cae', z.t, false) : z.st === 'quieto' ? frameKey('poseido_quieto', z.t) : frameKey('poseido_camina', z.t);
-    drawLit(col, k, sx, FEET - 50, z.face < 0, .35);
-    if (z.hit > 0) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = z.hit * 2; drawLit(col, k, sx, FEET - 50, z.face < 0, 1); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over'; }
+    const pre = z.type + (z.legs === 1 ? '_cojo' : z.legs === 0 ? '_repta' : '');
+    const k = z.st === 'muere' ? frameKey(z.type + '_' + z.muerte, z.t, false)
+      : z.st === 'ataca' ? frameKey(pre + '_ataca', z.t, false)
+      : z.legs < 2 ? frameKey(z.legs === 1 ? pre + '_camina' : pre, z.st === 'quieto' ? 0 : z.t)
+      : z.st === 'golpeado' ? frameKey(pre + '_golpeado', z.t, false) : z.st === 'quieto' ? frameKey(pre + '_quieto', z.t) : frameKey(pre + '_camina', z.t);
+    const F = FR[k] || { w: 46, h: 52 }, zx = sx - (F.w - 46) / 2, zy = FEET - 50 - (F.h - 52);
+    drawLit(col, k, zx, zy, z.face < 0, .35);
+    if (z.hit > 0) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = z.hit * 2; drawLit(col, k, zx, zy, z.face < 0, 1); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over'; }
     // ojos que brillan en la oscuridad
-    const f = FR[k]; if (f && z.st !== 'cae') { const ex = sx + (z.face < 0 ? 46 - 29 : 29); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 13, 3, 2); }
+    if (z.st !== 'muere' && z.legs === 2) { const ex = sx + (z.face < 0 ? 46 - 29 : 29); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 13, 3, 2); }
+  }
+  for (const q of limbs) { const sx = q.x - camX; if (sx > -20 && sx < W + 20) drawLit(col, q.type + '_pierna_' + (Math.floor(q.r) % 4), sx, q.y, false, .3);
   }
   // el Ente, esperando al final
   { const sx = ENTE.x - camX; if (sx > -80 && sx < W + 80) { col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 14 | 0, FEET - 1, 36, 2); drawLit(col, frameKey('ente_quieto', ENTE.t), sx, FEET - 63, true, .4); glowDot(emi, sx + 30, FEET - 63 + 13, 18, [80, 255, 150], .35 + .15 * Math.sin(time * 3)); } }
@@ -846,6 +903,7 @@ function drawChars() {
   else if (P.st === 'levanta') k = 'tomero_tierra_' + Math.max(0, 3 - Math.floor(P.t * 12));
   else if (P.st === 'pecho') k = 'tomero_tierrapunta0_0';
   else if (P.st === 'repta') k = frameKey('tomero_repta', P.t);
+  else if (P.st === 'guardia') k = frameKey('tomero_guardia', P.t);
   else if (P.st === 'golpeado') k = frameKey('tomero_golpeado', P.t);
   else if (P.st === 'cae') k = frameKey('tomero_cae', P.t, false);
   else if (P.st === 'salta') k = P.t < .08 && P.vy < -120 ? 'tomero_salta_1' : P.vy < -60 ? 'tomero_salta_2' : P.vy < 60 ? 'tomero_salta_3' : 'tomero_salta_4';
@@ -860,7 +918,8 @@ function drawChars() {
   // mira: una línea tenue que sale del caño mientras apunta
   if (P.aiming) { const [mx, my] = muzzleWorld(), a = P.aim, ux = Math.cos(a) * P.face, uy = -Math.sin(a), pulse = .35 + .15 * Math.sin(time * 8);
     for (let d = 4; d < 70; d += 3) { const x = mx + ux * d - camX, y = my + uy * d; emi.fillStyle = rgb(255, 190, 120, pulse * (1 - d / 70)); emi.fillRect(x | 0, y | 0, 1, 1); } }
-  for (const t of tracers) { col.strokeStyle = emi.strokeStyle = rgb(255, 220, 160, t.life / .07); col.lineWidth = emi.lineWidth = 1; for (const c of [col, emi]) { c.beginPath(); c.moveTo(t.x0 - camX, t.y0); c.lineTo(t.x1 - camX, t.y1); c.stroke(); } }
+  for (const t of tracers) { const p = 1 - t.life / .09, dx = (t.x1 - t.x0) / Math.max(1, t.len), dy = (t.y1 - t.y0) / Math.max(1, t.len), d = p * t.len; // perdigón chiquito que viaja
+    for (const c of [col, emi]) { c.fillStyle = rgb(255, 225, 170, c === emi ? .6 : .9); c.fillRect(t.x0 + dx * d - camX | 0, t.y0 + dy * d | 0, 1, 1); c.fillStyle = rgb(255, 200, 140, .4); c.fillRect(t.x0 + dx * (d - 2) - camX | 0, t.y0 + dy * (d - 2) | 0, 1, 1); } }
   if (muzzle > 0) { const [mx, my] = muzzleWorld(); glowDot(emi, mx - camX, my, 30, [255, 200, 120], muzzle); }
 }
 function drawParts() {
@@ -880,14 +939,14 @@ function drawMotes() { // polvo y luciérnagas flotando en la luz
 }
 function drawHUD() {
   for (let i = 0; i < CFG.player.hp; i++) pt(col, '♥', 8 + i * 8, 8, i < P.hp ? '#e04a4a' : '#3a2a2a');
-  const am = 'CARTUCHOS ' + P.ammo; pt(col, am, 8, 18, '#d8c89a');
+  const am = P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
   if (!started) {
     col.fillStyle = 'rgba(0,0,0,.4)'; col.fillRect(0, 64, W, 60);
     const s1 = 'MENDOZA INVADIDA', s2 = 'Valle de Uco · prueba v2', s3 = 'tocá para empezar';
     pt(col, s1, (W - textW(s1, 2)) / 2, 70, '#e6f2ff', 2); pt(emi, s1, (W - textW(s1, 2)) / 2, 70, 'rgba(120,180,255,.35)', 2);
     pt(col, s2, (W - textW(s2)) / 2, 92, '#9fb4cc');
     if (Math.sin(time * 4) > -.3) pt(col, s3, (W - textW(s3)) / 2, 106, '#cfe');
-    const k = 'Z golpe · X mantener: apuntar (↑↓) y soltar: tiro · ↓ mantener: cuerpo a tierra · Shift o doble toque: correr'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
+    const k = 'Z acción (piñas / apuntar y tirar) · Q arma · ↑↓ apuntan · ↓ mantener: al piso · Shift: correr'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
   } else if (time - startT < 5) {
     const a = Math.min(1, (time - startT) * 2, (5 - (time - startT)) * 1.5);
     const s = 'Tunuyán · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
@@ -927,31 +986,42 @@ function frame() {
 function begin() { if (started) return; started = true; startT = time; startAudio(); }
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; pressed.any = true;
-  if (e.code === 'KeyZ' || e.code === 'KeyJ') pressed.punch = true;
-  if (e.code === 'KeyX' || e.code === 'KeyK') { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; }
+  if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
+  if (e.code === 'KeyX' || e.code === 'KeyK') { P.gun = true; actionDown(); }
+  if (e.code === 'KeyQ') toggleGun();
   if (e.code === 'ArrowDown' || e.code === 'KeyS') pressed.down = true;
   for (const [c, d] of [['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1]]) if (e.code === c) tapDir(d);
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyC') pressed.jump = true;
   begin();
 });
-addEventListener('keyup', e => { keys[e.code] = false; if ((e.code === 'KeyX' || e.code === 'KeyK') && AIMIN.held) { AIMIN.held = false; AIMIN.release = true; } });
+addEventListener('keyup', e => { keys[e.code] = false; if (['KeyX', 'KeyK', 'KeyZ', 'KeyJ'].includes(e.code)) actionUp(); });
+// ACCIÓN: con puños, piñas (mantener = sigue el combo); con escopeta, mantener apunta y soltar dispara
+const ACT = { held: false };
+function actionDown() { ACT.held = true; pressed.any = true; if (P.gun) { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; document.getElementById('arc').classList.add('on'); } else pressed.punch = true; }
+function actionUp() { ACT.held = false; if (AIMIN.held) { AIMIN.held = false; AIMIN.release = true; } document.getElementById('arc').classList.remove('on'); }
+function toggleGun() { if (P.aiming) return; P.gun = !P.gun; P.combo = -1; sfx(P.gun ? 'pump' : 'whoosh'); msg = { t: 0, text: P.gun ? 'ESCOPETA EN MANO' : 'A LOS PUÑOS' }; }
 // doble toque en una dirección = correr
 const lastTap = { '-1': -9, '1': -9 };
 function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] < CFG.player.dblTap) P.run = true; lastTap[d] = now; }
 addEventListener('pointerdown', () => { pressed.any = true; begin(); });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
-for (const [id, k] of [['bl', 'l'], ['br', 'r'], ['bd', 'd'], ['bp', 'punch'], ['bj', 'jump']]) {
-  const el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; if (k === 'punch' || k === 'jump') pressed[k] = true; else keys[k] = true; if (k === 'd') pressed.down = true; if (k === 'l') tapDir(-1); if (k === 'r') tapDir(1); });
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { keys[k] = false; });
-}
-// TIRO: apoyar el dedo = apuntar; arrastrarlo en media luna alrededor del botón mueve el caño; soltar = disparar
+// botones de la derecha: ACCIÓN, SALTO y ARMA
 {
-  const bs = document.getElementById('bs'), arc = document.getElementById('arc'); let c0 = null;
-  bs.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; pressed.shoot = true; bs.setPointerCapture(e.pointerId);
-    const r = bs.getBoundingClientRect(); c0 = [r.left + r.width / 2, r.top + r.height / 2]; AIMIN.held = true; AIMIN.drag = [0, 0]; bs.classList.add('on'); arc.classList.add('on'); });
-  bs.addEventListener('pointermove', e => { if (c0) AIMIN.drag = [e.clientX - c0[0], e.clientY - c0[1]]; });
-  for (const ev of ['pointerup', 'pointercancel']) bs.addEventListener(ev, () => { if (!c0) return; c0 = null; AIMIN.held = false; AIMIN.release = true; bs.classList.remove('on'); arc.classList.remove('on'); });
+  const ba = document.getElementById('ba'), bj = document.getElementById('bj'), bw = document.getElementById('bw');
+  ba.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); ba.setPointerCapture(e.pointerId); ba.classList.add('on'); actionDown(); });
+  for (const ev of ['pointerup', 'pointercancel']) ba.addEventListener(ev, () => { ba.classList.remove('on'); actionUp(); });
+  bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; pressed.jump = true; });
+  bw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; toggleGun(); });
+}
+// palanca de la izquierda: mover, agacharse, y apuntar en media luna mientras se mantiene ACCIÓN con la escopeta
+{
+  const joy = document.getElementById('joy'), knob = document.getElementById('knob'); let id = null;
+  const upd = (e) => { const r = joy.getBoundingClientRect(), R0 = r.width / 2; let dx = e.clientX - r.left - R0, dy = e.clientY - r.top - R0; const m = Math.hypot(dx, dy), lim = R0 * .8;
+    if (m > lim) { dx *= lim / m; dy *= lim / m; } JOY.x = dx / lim; JOY.y = dy / lim; knob.style.transform = `translate(${dx}px,${dy}px)`; };
+  joy.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; id = e.pointerId; joy.setPointerCapture(id); JOY.on = true; upd(e);
+    if (JOY.y > .55 && Math.abs(JOY.x) < .55) pressed.down = true; if (Math.abs(JOY.x) > .25) tapDir(Math.sign(JOY.x)); });
+  joy.addEventListener('pointermove', e => { if (e.pointerId === id) upd(e); });
+  for (const ev of ['pointerup', 'pointercancel']) joy.addEventListener(ev, e => { if (e.pointerId !== id) return; id = null; JOY.on = false; JOY.x = JOY.y = 0; knob.style.transform = ''; });
 }
 
 // ---------- arranque ----------

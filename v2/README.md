@@ -19,9 +19,11 @@ El juego publicado en la raíz (`index.html`) no cambia hasta que se apruebe est
 
 ## Probar
 `python3 -m http.server` en la raíz y abrir http://localhost:8000/v2/
-Teclado: flechas para caminar (Shift o doble toque para correr), Z golpe, espacio salto.
-X: mantener para apuntar (↑↓ suben y bajan el caño) y soltar para disparar; un toque corto tira al frente.
-▼ agacharse (se puede apuntar agachado); mantener ▼ para quedar cuerpo a tierra, ◀▶ para reptar, ▲ o ▼ para levantarse.
+Celu: palanca a la izquierda (poco = caminar, a fondo = correr, abajo = agacharse, mantener abajo = cuerpo a tierra, arriba = levantarse).
+A la derecha: ACCIÓN, SALTO y ARMA. Con los puños, ACCIÓN tira una piña; si seguís apretando y los golpes conectan, sale el combo
+piña, gancho y patada. Con la escopeta, mantener ACCIÓN apunta (la palanca mueve el caño en media luna) y soltar dispara.
 
-En el celu: doble toque en ◀ o ▶ para correr. TIRO: apoyar el dedo apunta, arrastrarlo en media luna
-alrededor del botón mueve el caño (arriba, al frente o abajo) y soltarlo dispara.
+Teclado: flechas para moverse (Shift para correr), Z acción, Q cambiar arma, X escopeta directa, espacio salto; ↑↓ apuntan.
+
+Disparos: a la cabeza revienta la cabeza, a las piernas se desprende una (dos tiros, las dos y se arrastra), al pecho sale volando.
+Poseídos: viñatero, mujer (rápida, frágil) y gordo (lento, aguanta más).
