@@ -79,7 +79,8 @@ const CFG = {
   zonas: { cabeza: 37, piernas: 19, cojoCabeza: 33, cojoPiernas: 16, reptaAlto: 12 },
   cojo: { speed: .6 }, repta: { speed: .45 },
   // el Ente: 24 de vida; el ojo es el punto débil; cada tentáculo se puede cortar
-  ente: { x: 2040, hp: 24, wake: 250, cd: 1.7, eye: 6, eyeFar: .75, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
+  ente: { x: 2040, hp: 24, wake: 250, camina: { vel: 15, dist: 115, max: 85, para: .55 }, // entre ataques avanza despacio hacia Tomero (hasta max px de su lugar) y se planta antes de atacar
+    cd: 1.7, eye: 6, eyeFar: .75, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
     acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, ojoCarga: 9, rayo: { charge: 1.7, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
   // agarre: el poseído te alcanza, te toma de los hombros y muerde el cuello; ACCIÓN repetido lo empuja
   agarre: { first: .6, bite: 1.05, dmg: 1, mash: { poseido: 3, mujer: 2, gordo: 5 }, decay: .8, push: 160, stun: 1.2, cd: 2.2, off: { poseido: 14, mujer: 14, gordo: 16 } },
@@ -87,6 +88,8 @@ const CFG = {
   // volante de la compuerta: 3 toques de ACCIÓN, media vuelta cada uno (toma/vuelta/suelta en segundos)
   volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
   cajaCartuchos: { x: 1840, n: 8 },
+  // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
+  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55 },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
 };
@@ -654,7 +657,7 @@ function startAudio() {
     s.connect(lp); lp.connect(g); g.connect(master); s.start();
     // agua de la acequia
     const s2 = AC.createBufferSource(); s2.buffer = noiseBuf; s2.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 1.5; const g2 = AC.createGain(); g2.gain.value = .05; s2.connect(bp); bp.connect(g2); g2.connect(master); s2.start();
-    loadMusic();
+    loadMusic(); loadSounds();
   } catch (e) { AC = null; }
 }
 // ---------- espacio: reverberación del valle y eco que rebota en la cordillera ----------
@@ -709,6 +712,30 @@ function shotgunPump() {
     const o = AC.createOscillator(), og = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(thunk, t); o.frequency.exponentialRampToValueAtTime(thunk * .6, t + .05); og.gain.setValueAtTime(v * .5, t); og.gain.exponentialRampToValueAtTime(.001, t + .06); o.connect(og); fxOut(og, 1, .1, 0); o.start(t); o.stop(t + .08); };
   part(0, 2300, 3, .45, 1700); part(.03, 3800, 5, .2, 2600); part(.17, 3000, 4, .55, 190); part(.19, 4600, 6, .25, 2900);
 }
+// ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
+const SND = {};
+async function loadSounds() {
+  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa'].map(async n => {
+    try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
+}
+/** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve false si no está cargado. */
+function snd(name, o = {}) {
+  const b = SND[name]; if (!AC || !b) return false;
+  const t = AC.currentTime, s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1;
+  const dur = o.dur || b.duration - (o.off || 0); g.gain.setValueAtTime(o.vol ?? 1, t); if (o.dur) g.gain.setTargetAtTime(0, t + dur * .8, dur * .08);
+  let n = s; if (o.lp) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; s.connect(f); n = f; }
+  n.connect(g); fxOut(g, o.dry ?? 1, o.rev || 0, o.echo || 0); s.start(t, o.off || 0, dur + .05); return true;
+}
+// pisadas de Tomero: una pisada suelta de la tira en cada apoyo (cuadro 0 y mitad del ciclo de la animación)
+const STEPS = { last: -1, n: 0 };
+function footsteps() {
+  const S = CFG.sonidos, run = P.st === 'corre';
+  if ((P.st !== 'camina' && !run) || P.y > 0) { STEPS.last = -1; return; }
+  const a = ANIM[run ? 'tomero_corre' : 'tomero_camina'], f = Math.floor(P.t * a.fps) % a.n, half = f >= a.n / 2 ? 1 : 0;
+  if (half === STEPS.last) return; STEPS.last = half;
+  const n = run ? S.nCorre : S.nCamina, sep = run ? S.pasoCorre : S.pasoCamina, i = (STEPS.n = (STEPS.n + 1 + (Math.random() * 2 | 0)) % n);
+  snd(run ? 'pasos-corre' : 'pasos-camina', { off: i * sep, dur: sep * .95, vol: (run ? S.volCorre : S.volCamina) * (.85 + Math.random() * .3), rate: .94 + Math.random() * .12, rev: .08 });
+}
 // ---------- música: music/camino suena en el recorrido y music/ente en la pelea (mp3, ogg o wav) ----------
 // Para usar otra música alcanza con reemplazar esos archivos por otros con el mismo nombre.
 const MUS = { buf: {}, voice: null, cur: null, want: 'camino', ready: false, bus: null, on: true, vol: .7 };
@@ -738,10 +765,13 @@ function sfx(kind) {
   if (kind === 'whoosh') noise(.12, 1800, .7, .15, 'bandpass');
   if (kind === 'step') noise(.08, 300, 1, .25);
   if (kind === 'hit') { noise(.12, 600, 1, .5); tone(140, 50, .12, .4); }
-  if (kind === 'shot') shotgunBlast();
+  if (kind === 'shot' && !snd('escopeta', { vol: .95, rev: .3, echo: .25 })) shotgunBlast();
   if (kind === 'pump') shotgunPump();
-  if (kind === 'scream') scream(false);
-  if (kind === 'screamFar') scream(true);
+  if (kind === 'scream' && !snd('ente-grito', { vol: 1, dry: .9, rev: .7, echo: .6 })) scream(false);
+  if (kind === 'screamFar' && !snd('ente-grito', { vol: .32, lp: 1600, dry: .25, rev: 1.2, echo: 1.1 })) scream(true);
+  if (kind === 'enteMuere' && !snd('ente-muere', { vol: 1, dry: .9, rev: .6, echo: .5 })) sfx('roar');
+  if (kind === 'entePasos') snd('ente-pasos', { vol: CFG.sonidos.volEntePasos, rate: .95 + Math.random() * .08, rev: .25 });
+  if (kind === 'casa') snd('pasos-casa', { vol: CFG.sonidos.volCasa, rev: .12 });
   if (kind === 'click') tone(1400, 900, .03, .1, 'square');
   if (kind === 'empty') tone(1500, 1400, .04, .12, 'square');
   if (kind === 'hurt') { tone(220, 90, .25, .35, 'sawtooth'); noise(.15, 500, 1, .3); }
@@ -989,7 +1019,7 @@ function step(dt) {
   for (let i = limbs.length - 1; i >= 0; i--) { const q = limbs[i]; q.vy += 420 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.r += dt * (Math.abs(q.vx) / 6 + 2); q.life -= dt;
     if (q.y > FEET - 12) { q.y = FEET - 12; q.vy *= -.35; q.vx *= .6; }
     if (q.life <= 0) { disintegrate(q.type + '_pierna_' + (Math.floor(q.r) % 4), q.x + 14, q.y + 34, false); limbs.splice(i, 1); } }
-  portalStep(dt); waterStep(dt); enteStep(dt);
+  portalStep(dt); waterStep(dt); enteStep(dt); footsteps();
   // cámara
   camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min(WORLD - W, camX));
   updateParts(dt);
@@ -1047,7 +1077,7 @@ const ESLOT = {
 };
 function enteReset(awake) {
   const E = ENTE, C = CFG.ente;
-  Object.assign(E, { x: C.x, bx: C.x, by: FEET - 120, hp: C.hp, st: awake ? 'quieto' : 'dormido', at: 0, cd: 1.2, hit: 0, awake: !!awake, wave: false, cortes: 0, beamHit: false, pieces: [] });
+  Object.assign(E, { x: C.x, bx: C.x, by: FEET - 120, hp: C.hp, st: awake ? 'quieto' : 'dormido', at: 0, cd: 1.2, hit: 0, awake: !!awake, wave: false, cortes: 0, beamHit: false, pieces: [], walk: false, wt: 0, stepT: 0 });
   E.tents = [...ESLOT.pata.map(([x, y, back], i) => ({ kind: 'pata', i, x, y, back, hp: C.tentHp.pata, alive: true })),
              ...ESLOT.brazo.map(([x, y, back], i) => ({ kind: 'brazo', i, x, y, back, hp: C.tentHp.brazo, alive: true }))];
 }
@@ -1099,7 +1129,7 @@ function sever(t, free) {
   neonSplash(x, y, 30); gore(x, y, 14, false); sfx('roar'); shake = .45;
 }
 function enteWake() { const E = ENTE; if (E.awake) return; E.awake = true; E.st = 'quieto'; E.cd = 2.2; sfx('scream'); shake = 1.2; } // el grito que le da nombre al capítulo
-function enteDie() { const E = ENTE; E.st = 'muere'; E.at = 0; E.hp = 0; acid.length = 0; beams.length = 0; sfx('roar'); shake = .8; }
+function enteDie() { const E = ENTE; E.st = 'muere'; E.at = 0; E.hp = 0; acid.length = 0; beams.length = 0; sfx('enteMuere'); shake = .8; }
 function enteStep(dt) {
   const E = ENTE, C = CFG.ente; E.t += dt; E.at += dt; E.hit = Math.max(0, E.hit - dt); E.eyeHit = Math.max(0, (E.eyeHit || 0) - dt);
   const px = P.x + 22, face = efx(70), eye = [efx(ESLOT.ojo[0]), efy(ESLOT.ojo[1])], mouth = [efx(ESLOT.boca[0]), efy(ESLOT.boca[1])];
@@ -1136,9 +1166,16 @@ function enteStep(dt) {
   // no se puede pasar del Ente
   if (P.x + 22 > E.bx + 4) P.x = E.bx + 4 - 22;
   const fury = .55 + .45 * E.hp / C.hp;
+  if (E.st !== 'quieto') E.walk = false;
   if (E.st === 'herido') { if (E.at > .3) { E.st = 'quieto'; E.at = 0; } }
   else if (E.st === 'quieto') {
     E.cd -= dt;
+    // camina: arrastra las patas hacia Tomero mientras recarga; se planta un rato antes de atacar
+    const W0 = C.camina, goal = Math.max(C.x - W0.max, Math.min(C.x, px + W0.dist)), d = goal - E.bx;
+    E.walk = E.cd > W0.para && Math.abs(d) > 2 && !P.dead;
+    if (E.walk) { E.bx += Math.sign(d) * Math.min(Math.abs(d), W0.vel * dt); E.wt += dt * Math.sign(-d);
+      E.stepT -= dt; if (E.stepT <= 0) { E.stepT = CFG.sonidos.entePasosCada; sfx('entePasos'); } }
+    else E.stepT = 0;
     if (E.cd <= 0 && !P.dead) {
       const dist = face - px, af = armFront();
       E.at = 0; E.beamHit = false;
@@ -1192,11 +1229,12 @@ function enteDraw() {
   const stump = (t) => put('ente_munon_' + (Math.floor(E.t * 4) % 2), t.x, t.y, 7, 3);
   col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 4 | 0, FEET - 1, 78, 3);
   for (const t of E.tents) if (t.back) { if (!t.alive) { stump(t); continue; }
-    if (t.kind === 'brazo') put('ente_brazo_' + ((fr + 3) % 8), t.x, t.y, 9, 9); else put('ente_pata_atras_' + ((fr + t.i * 3) % 8), t.x, t.y, 15, 3); }
-  blit(body, E.bx, E.by);
+    if (t.kind === 'brazo') put('ente_brazo_' + ((fr + 3) % 8), t.x, t.y, 9, 9); else put(E.walk ? 'ente_pata_atras_paso_' + ((Math.floor(E.wt * 8) + t.i * 3 + 800) % 8) : 'ente_pata_atras_' + ((fr + t.i * 3) % 8), t.x, t.y, 15, 3); }
+  const bob = E.walk ? Math.round(Math.abs(Math.sin(E.wt * 8 * Math.PI / 4)) * 2) : 0; // el cuerpo sube y baja con cada paso
+  blit(body, E.bx, E.by - bob);
   for (const t of E.tents) if (!t.back) { if (!t.alive) { stump(t); continue; }
     if (t.kind === 'brazo') put(E.st === 'golpe' ? frameKey('ente_brazo_golpe', E.at, false) : 'ente_brazo_' + (fr % 8), t.x, t.y, 9, 9);
-    else put('ente_pata_' + ((fr + t.i * 4 + 1) % 8), t.x, t.y, 15, 3); }
+    else put(E.walk ? 'ente_pata_paso_' + ((Math.floor(E.wt * 8) + t.i * 4 + 800) % 8) : 'ente_pata_' + ((fr + t.i * 4 + 1) % 8), t.x, t.y, 15, 3); }
   drawLitSrc(col, EC.c, 0, 0, 200, 150, ox0 - camX, oy0, false, .45);
   if (E.hit > 0) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = Math.min(1, E.hit * 3) * .6; col.drawImage(EC.c, Math.round(ox0 - camX), oy0); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over'; }
   for (const q of E.pieces) drawLit(col, 'ente_trozo_' + (Math.floor(q.r) % 4), q.x - camX, q.y, false, .3);
@@ -1340,7 +1378,7 @@ const UI = { mode: null, prev: null, room: null, sel: 0, menu: null, msel: 0, dl
 function say(lines, then) { msg = null; UI.dlg = { lines: lines.map(l => typeof l === 'string' ? { who: 'TOMERO', text: l } : l), i: 0, ch: 0, then }; if (!UI.mode) UI.mode = 'talk'; if (UI.dlg.lines[0].who.startsWith('RADIO')) sfx('radio'); }
 function enterDoor(d) {
   if (!d.room) { say(LINES.cerrada); return; }
-  sfx('door'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
+  sfx('door'); sfx('casa'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen[d.room]) { UI.seen[d.room] = true; say(LINES[d.room]); }
 }
 function exitRoom() { sfx('door'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1; }
@@ -2037,7 +2075,7 @@ function frame() {
 // ---------- entrada ----------
 function begin() { if (started) return; started = true; startT = time; startAudio(); showChapter(); }
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
-function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(() => sfx('screamFar'), 900); }
+function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); }, 900); } // espera un poco a que cargue el grito grabado
 function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0) / 1000; const c = document.getElementById('cap'); // en tiempo real: aunque el celu vaya lento, el título dura lo mismo
   if (!C.out && (C.t > 4.6 || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
   if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; say(LINES.intro); } }
