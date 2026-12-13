@@ -111,23 +111,31 @@ const T = { w: 44, h: 50, outline: "k" }
 // fase p: sin(p) = muslo adelante/atrás; cos(p) > 0 = la pierna va hacia adelante (en el aire).
 const walkLeg = (p) => [0.05 + 0.42 * Math.sin(p), 0.12 + 0.95 * Math.pow(Math.max(0, Math.cos(p + 0.45)), 1.6)]
 const runLeg = (p) => [0.05 + 0.78 * Math.sin(p), 0.22 + 2.1 * Math.pow(Math.max(0, Math.cos(p + 0.55)), 1.3)]
-const walkPose = (ph) => {
-  const sn = Math.sin(ph)
-  return { ground: true, lean: 0.08, legs: [walkLeg(ph), walkLeg(ph + Math.PI)],
-    arms: [[-0.45 * sn + 0.05, 0.35 + 0.25 * Math.max(0, -sn)], [0.45 * sn + 0.05, 0.35 + 0.25 * Math.max(0, sn)]], head: 0 }
+// Correr cuadro a cuadro, calcado del GIF de referencia (16 cuadros = 2 pasos).
+// Cada fila: [ángulo del muslo (+ adelante), flexión de rodilla] de UNA pierna; la otra va 8 cuadros corrida.
+const RUN16 = [
+  [0.75, 0.15], [0.45, 0.45], [0.2, 0.5], [0.0, 0.45], [-0.3, 0.3], [-0.55, 0.25], [-0.7, 0.6], [-0.6, 1.3],
+  [-0.45, 1.9], [-0.15, 2.3], [0.3, 2.3], [0.8, 2.0], [1.1, 1.3], [1.05, 0.6], [0.9, 0.25], [0.8, 0.15],
+]
+const RUN_LIFT = [0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0, 0, 1, 2, 1] // vuelo: los dos pies en el aire
+const armFor = (th, k) => { const n = Math.max(-1, Math.min(1, (th - 0.2) / 0.9)); return [0.1 - 1.35 * n * k, 1.3 + 0.2 * n] } // brazo contrario a la pierna
+const runPose16 = (f) => {
+  const a = RUN16[f % 16], b = RUN16[(f + 8) % 16]
+  return { ground: true, lift: RUN_LIFT[f % 8 + (f >= 8 ? 8 : 0)], lean: 0.36, legs: [a, b], arms: [armFor(b[0], 1), armFor(a[0], 1)], head: 0 }
 }
-// correr: cuerpo inclinado, el cuerpo baja cuando un pie apoya y sube en el vuelo, brazos a 90° que bombean
-const runPose = (ph) => {
-  const sn = Math.sin(ph)
-  return { ground: true, lift: R(Math.max(0, -Math.cos(2 * ph)) * 2), lean: 0.26, legs: [runLeg(ph), runLeg(ph + Math.PI)],
-    arms: [[-1.0 * sn + 0.25, 1.65 - 0.3 * sn], [1.0 * sn + 0.25, 1.65 + 0.3 * sn]], head: 0 }
+// Caminar: el mismo dibujo, con menos amplitud y sin vuelo.
+const walkPose12 = (f) => {
+  const g = (i) => { const r = RUN16[Math.round(i * 16 / 12) % 16]; return [0.06 + r[0] * 0.5, 0.1 + r[1] * 0.45] }
+  const a = g(f), b = g((f + 6) % 12)
+  const arm = (th) => [0.05 - (th - 0.06) * 0.9, 0.35]
+  return { ground: true, lean: 0.08, legs: [a, b], arms: [arm(b[0]), arm(a[0])], head: 0 }
 }
 anim("tomero_quieto", { ...T, frames: 6, fps: 5 }, (c) => {
   const b = Math.sin(c.phase * Math.PI * 2)
   tomero(c, { hy: b > 0.3 ? 0 : 1, legs: [[0.1, 0.05], [-0.12, 0.05]], arms: [[0.12 + b * .03, 0.25], [-0.1, 0.2]], head: b > 0.3 ? 0 : 1 })
 })
-anim("tomero_camina", { ...T, frames: 8, fps: 12 }, (c) => tomero(c, walkPose(c.phase * Math.PI * 2)))
-anim("tomero_corre", { ...T, frames: 10, fps: 16 }, (c) => tomero(c, runPose(c.phase * Math.PI * 2)))
+anim("tomero_camina", { ...T, frames: 12, fps: 14 }, (c) => tomero(c, walkPose12(c.frame)))
+anim("tomero_corre", { ...T, frames: 16, fps: 20 }, (c) => tomero(c, runPose16(c.frame)))
 // salto: 0 impulso, 1 despegue, 2 subida recogido, 3 cima, 4 caída, 5 aterrizaje
 anim("tomero_salta", { ...T, frames: 6, fps: 10, loop: false }, (c) => {
   const P2 = [
