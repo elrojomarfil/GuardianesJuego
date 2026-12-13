@@ -241,10 +241,10 @@
         const GATE = { reach: 14, openFrames: 45, lift: 8, flowSpeed: 2, points: 300, allBonus: 1000 };
         // Cada acequia alimenta a la siguiente: el agua solo entra a un tramo cuando el anterior está lleno.
         // La última compuerta da al Ente: si la cadena llegó llena, al abrirla le larga el agua encima.
-        const FLOOD = { damage: 13, speed: 3.5, frames: 80, height: 16, stun: 120, points: 800 };
+        const FLOOD = { damage: 13, speed: 3.5, frames: 80, height: 16, stun: 120, points: 800, openFrames: 25, bannerFrames: 150 };
         const FLOOD_READY_THOUGHTS = [
-            '¡El agua de las acequias llegó hasta acá!',
-            'Si abro esta compuerta (▼) se la largo toda encima al Ente.'
+            '¡El agua de las acequias llegó hasta el Ente!',
+            'Si abro la última compuerta (la de la flecha azul) se la largo encima: ¡le saco más de la mitad!'
         ];
         const FLOOD_DRY_THOUGHTS = [
             'Esta compuerta da justo al Ente... pero la acequia está seca.',
@@ -292,7 +292,7 @@
         const DIALOG_LINE_FRAMES = 240;          // ~4 s por frase, o tocá para seguir
 
         let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
-        let enemyShots, dialog, seenPossessed, seenLaser, shake, gates, seenGate, bossGate, flood;
+        let enemyShots, dialog, seenPossessed, seenLaser, shake, gates, seenGate, bossGate, flood, floodBanner;
         let keys = {};
 
         function resetGame() {
@@ -339,6 +339,7 @@
             // compuerta final, al final del último tramo, dentro de la zona del Ente
             bossGate = { x: gates[gates.length - 1].endX, progress: 0, open: false, seen: false };
             flood = null;   // ola de agua: { left, right, t, hitBoss }
+            floodBanner = null; // cartel de cuánto le sacó el agua
 
             boss = {
                 x: 2280, y: GROUND_Y - 32, w: 32, h: 32, hp: 24, maxHp: 24, alive: true, hitFlash: 0,
@@ -1174,11 +1175,13 @@
         /** Compuerta del Ente: con la cadena llena, abrirla larga una ola que le baja más de media vida. */
         function updateBossGate() {
             const g = bossGate;
+            // al entrar a la zona del Ente con el agua lista, Tomero se da cuenta y la flecha marca la compuerta
+            if (!g.seen && !g.open && boss.active && chainFull()) { g.seen = true; startDialog(FLOOD_READY_THOUGHTS); return; }
             if (g.open || !nearGate(g)) return;
             if (!g.seen) { g.seen = true; startDialog(chainFull() ? FLOOD_READY_THOUGHTS : FLOOD_DRY_THOUGHTS); return; }
             if (!player.crouching) return;
             if (!chainFull()) { if (gameFrame % 30 === 0) Sound.play('tink'); return; }  // seca: el volante no hace nada
-            g.progress = Math.min(1, g.progress + 1 / GATE.openFrames);
+            g.progress = Math.min(1, g.progress + 1 / FLOOD.openFrames);
             if (gameFrame % 6 === 0) Sound.play('gateTick');
             if (g.progress >= 1) {
                 g.open = true;
@@ -1201,8 +1204,10 @@
                 boss.stun = FLOOD.stun;
                 boss.laser = null; boss.charge = 0;
                 Sound.stopLaser();
+                const before = boss.hp;
                 damageBoss(FLOOD.damage);
                 shake = 16;
+                floodBanner = { t: FLOOD.bannerFrames, amount: before - boss.hp };
             }
             if (flood.t > FLOOD.frames) flood = null;
         }
@@ -1406,6 +1411,7 @@
 
             bullets = bullets.filter(b => !b.dead && b.x < cameraX + VIEW_W && b.x > cameraX - 8);
             updateFlood();
+            if (floodBanner && --floodBanner.t <= 0) floodBanner = null;
             gates.forEach((g, k) => {
                 const fed = k === 0 || gateFull(gates[k - 1]);   // cada acequia alimenta a la siguiente
                 if (g.open && fed && !gateFull(g)) {
@@ -1545,8 +1551,17 @@
                     ctx.fillRect(bossScreenX, boss.y - 8, boss.w, 4);
                     ctx.fillStyle = '#8cf07a';
                     ctx.fillRect(bossScreenX, boss.y - 8, (boss.w * (boss.hp / boss.maxHp)), 4);
+                    // con el agua lista, la parte de la barra que le sacaría la ola titila en azul
+                    if (!bossGate.open && chainFull() && Math.floor(gameFrame / 12) % 2) {
+                        const lost = Math.min(FLOOD.damage, boss.hp);
+                        const x0 = bossScreenX + boss.w * ((boss.hp - lost) / boss.maxHp);
+                        ctx.fillStyle = PAL.cyan;
+                        ctx.fillRect(Math.round(x0), boss.y - 8, Math.round(boss.w * lost / boss.maxHp), 4);
+                    }
                 }
             }
+
+            drawBossGateMarker();
 
             // Bolas verdes del Ente
             enemyShots.forEach(s => {
@@ -1572,11 +1587,27 @@
             const opened = gates.filter(g => g.open).length;
             ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
             ctx.fillText(`COMPUERTAS ${opened}/${gates.length}`, 8, 27);
-            if (!bossGate.open && chainFull() && Math.floor(gameFrame / 30) % 2) {
-                ctx.fillStyle = PAL.cyan; ctx.fillText('¡EL AGUA LLEGA AL ENTE!', 8, 38);
+            // cuántos tramos seguidos ya tienen agua: la cadena que llega hasta el Ente
+            let chain = 0;
+            while (chain < gates.length && gateFull(gates[chain])) chain++;
+            if (!bossGate.open) {
+                ctx.fillStyle = PAL.cyan;
+                if (chain === gates.length) { if (Math.floor(gameFrame / 30) % 2) ctx.fillText('¡EL AGUA LLEGA AL ENTE!', 8, 38); }
+                else ctx.fillText(`AGUA HACIA EL ENTE ${'■'.repeat(chain)}${'□'.repeat(gates.length - chain)}`, 8, 38);
             }
 
             if (dialog) drawThought(dialog.lines[dialog.index]);
+            if (floodBanner) {
+                const k = floodBanner.t;
+                ctx.textAlign = 'center';
+                ctx.font = '12px "Courier New"';
+                ctx.fillStyle = '#1a1423'; ctx.fillText(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2 + 1, 61);
+                ctx.fillStyle = Math.floor(k / 6) % 2 ? PAL.cyan : PAL.white;
+                ctx.fillText(`¡AGUA! -${floodBanner.amount} DE ENERGÍA`, VIEW_W / 2, 60);
+                ctx.font = '8px "Courier New"'; ctx.fillStyle = PAL.white;
+                ctx.fillText('Las acequias le sacaron más de la mitad', VIEW_W / 2, 72);
+                ctx.textAlign = 'left';
+            }
 
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
@@ -1615,6 +1646,24 @@
                 ctx.fillText(`Puntaje: ${player.score}`, cx, 100);
                 ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 116);
             }
+            ctx.textAlign = 'left';
+        }
+
+        /** Con el agua lista, una flecha azul grande marca la compuerta del Ente (se dibuja encima del Ente). */
+        function drawBossGateMarker() {
+            if (bossGate.open || !chainFull()) return;
+            const ax = Math.round(bossGate.x - cameraX);
+            if (ax < -10 || ax > VIEW_W + 10) return;
+            const ay = 70 + Math.round(Math.sin(gameFrame / 6) * 3);
+            ctx.fillStyle = '#1a1423';
+            ctx.fillRect(ax - 4, ay - 1, 9, 13);
+            ctx.fillStyle = PAL.cyan;
+            ctx.fillRect(ax - 3, ay, 7, 11);
+            for (let k = 0; k < 7; k++) ctx.fillRect(ax - 7 + k, ay + 11 + k, 15 - k * 2, 1);
+            ctx.fillStyle = PAL.white; ctx.fillRect(ax - 1, ay + 1, 2, 6);
+            ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+            ctx.fillStyle = '#1a1423'; ctx.fillText('AGUA', ax + 1, ay - 3);
+            ctx.fillStyle = PAL.cyan; ctx.fillText('AGUA', ax, ay - 4);
             ctx.textAlign = 'left';
         }
 
