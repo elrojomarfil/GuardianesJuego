@@ -111,6 +111,13 @@
             background: rgba(74, 42, 116, 0.7); border: 2px solid #8cf07a; border-radius: 6px;
             padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
         }
+        #bagBtn {
+            position: fixed; top: 6px; left: calc(50% + 52px); z-index: 5;
+            font: bold 0.7rem 'Courier New', monospace; color: #f4f1ea;
+            background: rgba(74, 42, 116, 0.7); border: 2px solid #fff06a; border-radius: 6px;
+            padding: 6px 8px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        .hidden { display: none !important; }
         #soundBtn.off { border-color: #b8b4c4; color: #b8b4c4; }
         #loading {
             position: absolute;
@@ -123,7 +130,7 @@
 <body>
 
     <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
-    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [Espacio] Disparar soda (mantené para seguir tirando) | [Enter] Reiniciar | [M] Sonido | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
+    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [↑] frente a una puerta: Entrar/Salir | [Espacio] Golpear o disparar | [Q] Cambiar arma | [I] Mochila | [Enter] Reiniciar | [M] Sonido | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
     
     <div id="loading">Cargando recursos del juego...</div>
     <canvas id="gameCanvas" width="320" height="176"></canvas>
@@ -131,6 +138,7 @@
     <div id="rotateHint">Girá el celu para jugar en pantalla completa</div>
 
     <button id="soundBtn" type="button" aria-label="Sonido: cambiar entre todo, solo efectos y silencio">♪ SONIDO</button>
+    <button id="bagBtn" type="button" class="hidden" aria-label="Abrir la mochila">MOCHILA</button>
     <div id="touchControls">
         <div class="pad">
             <button class="btn" data-key="ArrowLeft" aria-label="Izquierda">◀</button>
@@ -138,7 +146,8 @@
             <button class="btn" data-key="ArrowRight" aria-label="Derecha">▶</button>
         </div>
         <div class="pad">
-            <button class="btn small" data-key="Space" aria-label="Disparar soda">SODA</button>
+            <button class="btn small hidden" id="weaponBtn" data-key="KeyQ" aria-label="Cambiar arma">ARMA</button>
+            <button class="btn small" data-key="Space" aria-label="Golpear o disparar">GOLPE</button>
             <button class="btn" data-key="ArrowUp" aria-label="Saltar">▲</button>
         </div>
     </div>
@@ -231,9 +240,13 @@
         const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
         const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
 
-        // Soda: recarga entre tiros, pocos chorros a la vez y alcance de media pantalla
-        const SODA = { cooldown: 15, maxOnScreen: 3, range: 160, speed: 3 };
-        // Poseído fuerte: aguanta 2 tiros, se da vuelta y persigue a Tomero
+        // Puñetazo: el golpe básico. Corto alcance, empuja al enemigo
+        const PUNCH = { cooldown: 18, reach: 14, frames: 5, damage: 1, knockback: 10 };
+        // Escopeta del abuelo: tres perdigones de corto alcance y pocos cartuchos (survival)
+        const SHOTGUN = { cooldown: 42, pellets: 3, spread: 0.35, speed: 6, range: 110, damage: 1, ammo: 15 };
+        // Puertas de las casas: la puerta está en el medio del dibujo de la casa
+        const HOUSE = { doorOffset: 24, doorReach: 9, roomW: 320, exitX: 30 };
+        // Poseído fuerte: aguanta 2 golpes, se da vuelta y persigue a Tomero
         const STRONG = { hp: 2, speed: 0.45 };
         // Comida que cura: si ya tenés todos los corazones, da puntos
         const HEALING_ITEMS = ['item_empanada', 'item_mate'];
@@ -268,7 +281,7 @@
         // El Ente (jefe): se mueve por su zona, salta y escupe bolas verdes
         const BOSS = {
             minX: 2150, maxX: MAP_LENGTH - 34,
-            hitMargin: 80,                       // la soda solo le hace daño si Tomero ya entró a su zona
+            hitMargin: 80,                       // de lejos los golpes no le hacen nada: hay que entrar a su zona
             speed: 0.45, speedAngry: 0.8,        // más rápido con menos de la mitad de vida
             jumpSpeed: -3.4, jumpEvery: [140, 220],
             shootEvery: [100, 150], shootEveryAngry: [60, 100],
@@ -299,6 +312,23 @@
             '¡Parecen humanos, pero están diferentes!',
             '...es como si algo los hubiera corrompido...'
         ];
+        // Casa de Tomero: la radio encendida (los lugares son reales, la invasión es ficción)
+        const RADIO_LINES = [
+            { who: 'RADIO', text: '...interrumpimos la programación. Se confirma una invasión en Mendoza.' },
+            { who: 'RADIO', text: 'Hay vecinos que actúan de forma extraña. No se acerquen a ellos.' },
+            { who: 'RADIO', text: 'Se recomienda a la población quedarse en sus casas y tomar precauciones.' },
+            { who: 'RADIO', text: 'Las zonas más afectadas son el centro de Mendoza y el Valle de Uco.' },
+            { who: 'RADIO', text: '...rrrsh... repetimos: quédense en sus casas... rrrsh...' },
+            'Quedarme en casa... con eso suelto allá afuera, ni loco.',
+            'La escopeta del abuelo y la mochila. Me van a hacer falta.'
+        ];
+        const GUN_LINES = ['La escopeta del abuelo. 15 cartuchos, ni uno más: hay que cuidarlos.',
+            'Con [Q] o el botón ARMA vuelvo a los puños para ahorrar balas.'];
+        const BAG_LINES = ['Mi mochila. Acá puedo guardar lo que encuentre.', 'La abro con [I] o con el botón MOCHILA.'];
+        const NEIGHBOR_LINES = ['La casa del vecino. La puerta estaba abierta y no hay nadie...', '...esa mancha verde no me gusta nada.'];
+        const MAP_NO_BAG = ['Un mapa del Valle de Uco con rutas marcadas.', 'No tengo dónde guardarlo... la mochila quedó en casa.'];
+        const MAP_LINES = ['Un mapa del Valle de Uco con rutas marcadas en rojo.', 'Lo guardo en la mochila: me va a servir más adelante.'];
+        const LOCKED_LINES = ['Está cerrada con llave. Mejor sigo.'];
         const DIALOG_LINE_FRAMES = 240;          // ~4 s por frase, o tocá para seguir
 
         let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
@@ -307,9 +337,19 @@
         let keys = {};
 
         let tries = MAX_TRIES, reachedBoss = false, respawnTimer = 0;
+        // Survival: lo que Tomero lleva encima. Se conserva al perder una vida; se pierde al empezar de cero.
+        let inv, weapon, taken, radioHeard, room = null, bagOpen = false;
+        function resetInventory() {
+            inv = { mochila: false, escopeta: false, balas: 0, mapa: false };
+            weapon = 'punos';
+            taken = {};          // objetos de las casas que ya se agarraron
+            radioHeard = false;
+        }
 
         /** Empieza el nivel de cero: vidas completas y sin punto de control. */
         function newGame() {
+            resetInventory();
+            if (document.getElementById('weaponBtn')) updateButtons();
             tries = MAX_TRIES;
             reachedBoss = false;
             resetGame();
@@ -340,6 +380,7 @@
                 bullets = []; enemyShots = []; explosions = [];
                 particles = []; rings = []; bossDeath = null; flash = 0;
                 flood = null; floodBanner = null; dialog = null; keys = {};
+                room = null; bagOpen = false;
                 gameState = 'playing';
             }
             seenGate = keep.seenGate; seenPossessed = keep.seenPossessed; seenLaser = keep.seenLaser;
@@ -366,6 +407,7 @@
             bullets = [];
             explosions = [];
             particles = []; rings = []; bossDeath = null; flash = 0;
+            room = null; bagOpen = false;
             gameFrame = 0;
             gameState = 'playing';
 
@@ -411,14 +453,18 @@
         }
         newGame();
 
-        const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS'];
+        const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS', 'KeyQ', 'KeyI'];
         window.addEventListener('keydown', e => {
             Sound.unlock();
             if (e.code === 'KeyM' && !e.repeat) { Sound.cycle(); return; }
             if (GAME_KEYS.includes(e.code)) e.preventDefault(); // que la página no haga scroll
+            if (bagOpen) { if (!e.repeat && ['KeyI', 'Escape', 'Space', 'Enter'].includes(e.code)) toggleBag(); return; }
             keys[e.code] = true;
             if (dialog) { if (!e.repeat && ['Space', 'Enter', 'ArrowUp', 'KeyZ'].includes(e.code)) advanceDialog(); return; }
-            if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda(); // un toque tira al instante
+            if ((e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat && tryDoor()) { keys[e.code] = false; return; }
+            if (e.code === 'Space' && !e.repeat && gameState === 'playing') attack(); // un toque pega al instante
+            if (e.code === 'KeyQ' && !e.repeat) switchWeapon();
+            if (e.code === 'KeyI' && !e.repeat) toggleBag();
             if ((e.code === 'Enter' || e.code === 'KeyR') && (gameState === 'win' || gameState === 'lose')) newGame();
         });
         window.addEventListener('keyup', e => keys[e.code] = false);
@@ -437,9 +483,12 @@
                 btn.classList.add('pressed');
                 if (gameState === 'win' || gameState === 'lose') { newGame(); return; }
                 if (gameState === 'respawn') return;
+                if (bagOpen) { toggleBag(); return; }
                 if (dialog) { advanceDialog(); return; }
+                if (code === 'KeyQ') { switchWeapon(); return; }
+                if (code === 'ArrowUp' && tryDoor()) return;
                 keys[code] = true;
-                if (code === 'Space') shootSoda();
+                if (code === 'Space') attack();
             };
             const release = e => {
                 e.preventDefault();
@@ -457,6 +506,7 @@
         canvas.addEventListener('pointerdown', () => {
             Sound.unlock();
             if (gameState === 'win' || gameState === 'lose') newGame();
+            else if (bagOpen) toggleBag();
             else if (dialog) advanceDialog();
         });
 
@@ -573,15 +623,33 @@
 
             // ---------- efectos ----------
             const SFX = {
-                soda() { // sifón: "tsk" de la válvula, chorro a presión y burbujas que chisporrotean
-                    noise({ dur: 0.03, vol: 0.18, short: true, type: 'bandpass', f0: 3200, q: 4 });
-                    noise({ dur: 0.32, vol: 0.26, type: 'highpass', f0: 5500, f1: 2600, q: 0.8, attack: 0.008 });
-                    noise({ dur: 0.22, vol: 0.12, type: 'bandpass', f0: 1600, f1: 900, q: 1.2, attack: 0.01 });
-                    for (let i = 0; i < 14; i++) { // efervescencia: chispitas cortas al azar
-                        const f = 2200 + Math.random() * 4200;
-                        tone({ wave: 'sine', f0: f, f1: f * (1.1 + Math.random() * 0.4), dur: 0.012 + Math.random() * 0.012,
-                            vol: 0.03 + Math.random() * 0.04, at: 0.02 + Math.random() * 0.4, attack: 0.001 });
-                    }
+                punch() { // puñetazo al aire: un "fsh" corto
+                    noise({ dur: 0.08, vol: 0.16, type: 'bandpass', f0: 900, f1: 2400, q: 1.5, attack: 0.01 });
+                },
+                punchHit() { // y cuando pega: golpe seco
+                    tone({ wave: 'triangle', f0: 160, f1: 60, dur: 0.1, vol: 0.35 });
+                    noise({ dur: 0.06, vol: 0.22, short: true, f0: 1800, f1: 500 });
+                },
+                shotgun() { // estampido, retumbo y el "cha-chak" de la corredera
+                    noise({ dur: 0.35, vol: 0.5, f0: 5000, f1: 300, attack: 0.001 });
+                    tone({ wave: 'triangle', f0: 110, f1: 35, dur: 0.3, vol: 0.5 });
+                    noise({ dur: 0.05, vol: 0.18, short: true, type: 'bandpass', f0: 1500, q: 3, at: 0.32 });
+                    noise({ dur: 0.06, vol: 0.2, short: true, type: 'bandpass', f0: 2400, q: 3, at: 0.43 });
+                },
+                empty() { tone({ duty: 0.125, f0: 1900, f1: 1700, dur: 0.03, vol: 0.1 }); }, // gatillo sin cartuchos
+                switchWeapon() { noise({ dur: 0.04, vol: 0.15, short: true, type: 'bandpass', f0: 2000, q: 4 }); tone({ duty: 0.25, f0: 600, dur: 0.04, vol: 0.06, at: 0.05 }); },
+                door() { // puerta de madera que cruje
+                    tone({ duty: 0.125, f0: 220, f1: 330, dur: 0.35, vol: 0.06, vib: 18 });
+                    noise({ dur: 0.08, vol: 0.18, f0: 600, at: 0.3 });
+                },
+                radio() { // estática de radio vieja
+                    noise({ dur: 0.45, vol: 0.12, type: 'bandpass', f0: 2600, f1: 1800, q: 0.6 });
+                    tone({ wave: 'sine', f0: 1000, dur: 0.05, vol: 0.04, at: 0.1 });
+                },
+                pickupGun() {
+                    noise({ dur: 0.05, vol: 0.2, short: true, type: 'bandpass', f0: 1500, q: 3 });
+                    noise({ dur: 0.06, vol: 0.22, short: true, type: 'bandpass', f0: 2400, q: 3, at: 0.12 });
+                    arp(['A4', 'D5', 'A5'], 0.07, { duty: 0.25, vol: 0.08, at: 0.25 });
                 },
                 jump() { tone({ duty: 0.25, f0: 240, f1: 640, dur: 0.14, vol: 0.15 }); },
                 hurt() {
@@ -628,7 +696,7 @@
                 },
                 splat() { noise({ dur: 0.2, vol: 0.2, f0: 1400, f1: 250 }); tone({ wave: 'sine', f0: 180, f1: 90, dur: 0.12, vol: 0.12 }); },
                 ballCancel() { tone({ duty: 0.125, f0: 1300, f1: 2300, dur: 0.06, vol: 0.09 }); noise({ dur: 0.08, vol: 0.12, f0: 7000 }); },
-                tink() { tone({ duty: 0.125, f0: 2500, f1: 2300, dur: 0.05, vol: 0.06 }); }, // soda que salpica sin hacer daño
+                tink() { tone({ duty: 0.125, f0: 2500, f1: 2300, dur: 0.05, vol: 0.06 }); }, // golpe que rebota sin hacer daño
                 laserLock() { tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09 }); tone({ duty: 0.5, f0: 1760, dur: 0.05, vol: 0.09, at: 0.09 }); },
                 laserFire() {
                     tone({ duty: 0.125, f0: 1700, f1: 900, dur: 0.38, vol: 0.2, vib: 38 });
@@ -762,7 +830,7 @@
         }
 
         function startDialog(lines) {
-            Sound.play('dialog');
+            Sound.play(lines[0].who ? 'radio' : 'dialog');
             dialog = { lines, index: 0, timer: DIALOG_LINE_FRAMES };
             keys = {}; // que Tomero no siga caminando solo al volver
         }
@@ -773,7 +841,8 @@
             if (manual && dialog.timer > DIALOG_LINE_FRAMES - 30) return;
             dialog.index++;
             dialog.timer = DIALOG_LINE_FRAMES;
-            if (dialog.index >= dialog.lines.length) dialog = null;
+            if (dialog.index >= dialog.lines.length) { dialog = null; return; }
+            if (dialog.lines[dialog.index].who) Sound.play('radio');
         }
 
         // =====================================================================
@@ -1302,14 +1371,139 @@
             }
         }
 
-        /** Tira un chorro de soda si ya recargó y no hay demasiados en pantalla. */
-        function shootSoda() {
-            if (player.shootCd > 0 || bullets.length >= SODA.maxOnScreen) return;
-            const startX = player.facing > 0 ? player.x + 12 : player.x - 4;
-            bullets.push({ x: startX, startX, y: player.y + (player.crouching ? 14 : 8), vx: SODA.speed * player.facing, dead: false });
-            player.shootTimer = 12; // frames que se ve la pose de disparo
-            player.shootCd = SODA.cooldown;
-            Sound.play('soda');
+        /** Ataque con el arma que tiene en la mano: puños, o la escopeta si quedan cartuchos. */
+        function attack() {
+            if (player.shootCd > 0 || gameState !== 'playing' || dialog || bagOpen) return;
+            if (weapon === 'escopeta' && inv.balas <= 0) { // sin cartuchos: click, y vuelve a los puños
+                Sound.play('empty'); weapon = 'punos'; updateButtons(); player.shootCd = 20; return;
+            }
+            if (weapon === 'escopeta') fireShotgun(); else punch();
+        }
+
+        function punch() {
+            player.shootTimer = PUNCH.frames + 4;
+            player.punchT = PUNCH.frames + 4;
+            player.shootCd = PUNCH.cooldown;
+            Sound.play('punch');
+            if (room) return; // adentro de las casas golpea el aire
+            const y = player.y + (player.crouching ? 12 : 6);
+            const x = player.facing > 0 ? player.x + 14 : player.x + 2 - PUNCH.reach;
+            bullets.push({ punch: true, x, y, w: PUNCH.reach, h: 12, life: PUNCH.frames, dmg: PUNCH.damage, vx: 0, dir: player.facing, dead: false });
+        }
+
+        function fireShotgun() {
+            if (room) return; // no se tira adentro de casa
+            inv.balas--;
+            const y = player.y + (player.crouching ? 14 : 8);
+            const startX = player.facing > 0 ? player.x + 16 : player.x - 8;
+            for (let k = 0; k < SHOTGUN.pellets; k++) {
+                const vy = (k - (SHOTGUN.pellets - 1) / 2) * SHOTGUN.spread + (Math.random() - 0.5) * 0.1;
+                bullets.push({ x: startX, startX, y, vx: SHOTGUN.speed * player.facing, vy, range: SHOTGUN.range, dmg: SHOTGUN.damage, dir: player.facing, dead: false });
+            }
+            player.shootTimer = 14;
+            player.shootCd = SHOTGUN.cooldown;
+            player.muzzle = 5;
+            player.x -= player.facing * 2; // culatazo
+            shake = Math.max(shake, 3);
+            // el cartucho vacío salta para atrás y rebota en el piso
+            particles.push({ x: player.x + 8, y: y + 2, vx: -player.facing * (0.6 + Math.random() * 0.4), vy: -1.6, c: '#c8423c',
+                ember: null, delay: 0, life: 90, size: 1 });
+            sparks(startX + 4 * player.facing + 4, y + 4, 6, PAL.yellow, 1.2);
+            Sound.play('shotgun');
+            if (inv.balas === 0) setTimeout(() => { if (!dialog && gameState === 'playing') startDialog(['Último cartucho. Ahora, a las piñas.']); }, 600);
+        }
+
+        /** Choque de un golpe con una caja: el puño es un rectángulo, los perdigones un punto. */
+        function hits(b, box) {
+            if (b.punch) return overlaps(b, box);
+            return b.x + 4 > box.x && b.x + 4 < box.x + box.w && b.y + 4 > box.y && b.y + 4 < box.y + box.h;
+        }
+
+        function switchWeapon() {
+            if (!inv.escopeta || dialog || bagOpen) return;
+            weapon = weapon === 'punos' ? 'escopeta' : 'punos';
+            Sound.play('switchWeapon');
+            updateButtons();
+        }
+
+        function updateButtons() {
+            document.getElementById('weaponBtn').classList.toggle('hidden', !inv.escopeta);
+            document.getElementById('weaponBtn').textContent = weapon === 'escopeta' ? 'PUÑOS' : 'ARMA';
+            document.getElementById('bagBtn').classList.toggle('hidden', !inv.mochila);
+        }
+
+        function toggleBag() {
+            if (gameState !== 'playing' || dialog) return;
+            if (!inv.mochila) { startDialog(['Todavía no tengo mochila. Quedó en casa.']); return; }
+            bagOpen = !bagOpen;
+            keys = {};
+            Sound.play(bagOpen ? 'item' : 'switchWeapon');
+        }
+
+        // ---------------- Casas ----------------
+        const HOUSES = PROPS_FIRST_HALF.concat(PROPS_FIRST_HALF.map(p => ({ ...p, x: p.x + 1200 })))
+            .filter(p => p.type === 'prop_casa_adobe' && p.x < MAP_LENGTH - 20);
+        // Solo se entra a las dos primeras; las demás están cerradas con llave
+        const ROOMS = {
+            360: { id: 'casaTomero', title: 'CASA DE TOMERO', objects: [
+                { id: 'radio', x: 80 }, { id: 'escopeta', x: 200 }, { id: 'mochila', x: 270 }] },
+            930: { id: 'casaVecino', title: 'CASA DEL VECINO', objects: [{ id: 'mapa', x: 225 }] }
+        };
+
+        function nearDoor() {
+            if (!player.onGround) return null;
+            return HOUSES.find(h => Math.abs(player.x + 8 - (h.x + HOUSE.doorOffset)) < HOUSE.doorReach) || null;
+        }
+
+        /** ▲ frente a una puerta: entra o sale. Devuelve true si la usó (y entonces no salta). */
+        function tryDoor() {
+            if (gameState !== 'playing' || dialog || bagOpen) return false;
+            if (room) {
+                if (player.x < HOUSE.exitX && player.onGround) { exitRoom(); return true; }
+                return false;
+            }
+            const h = nearDoor();
+            if (!h) return false;
+            if (!ROOMS[h.x]) { startDialog(LOCKED_LINES); return true; }
+            enterRoom(h);
+            return true;
+        }
+
+        function enterRoom(h) {
+            room = { ...ROOMS[h.x], outsideX: player.x, nagged: false };
+            Object.assign(player, { x: 12, y: GROUND_Y - player.h, vx: 0, vy: 0, facing: 1 });
+            bullets = []; keys = {};
+            Sound.play('door');
+            if (room.id === 'casaTomero' && !radioHeard) { radioHeard = true; startDialog(RADIO_LINES); }
+            if (room.id === 'casaVecino' && !taken.vecinoVisto) { taken.vecinoVisto = true; startDialog(NEIGHBOR_LINES); }
+        }
+
+        function exitRoom() {
+            player.x = room.outsideX;
+            player.invuln = Math.max(player.invuln, 45);
+            room = null; keys = {};
+            Sound.play('door');
+        }
+
+        /** Adentro: agarrar lo que hay al pasar por al lado. */
+        function updateRoom() {
+            for (const o of room.objects) {
+                if (taken[o.id] || o.id === 'radio') continue;
+                const near = Math.abs(player.x + 8 - o.x) < 10;
+                if (!near) { if (o.id === 'mapa') room.nagged = false; continue; }
+                if (o.id === 'escopeta') {
+                    taken.escopeta = true; inv.escopeta = true; inv.balas += SHOTGUN.ammo; weapon = 'escopeta';
+                    Sound.play('pickupGun'); startDialog(GUN_LINES);
+                } else if (o.id === 'mochila') {
+                    taken.mochila = true; inv.mochila = true;
+                    Sound.play('item'); startDialog(BAG_LINES);
+                } else if (o.id === 'mapa') {
+                    if (!inv.mochila) { if (!room.nagged) { room.nagged = true; startDialog(MAP_NO_BAG); } continue; }
+                    taken.mapa = true; inv.mapa = true; player.score += 500;
+                    Sound.play('item'); startDialog(MAP_LINES);
+                }
+                updateButtons();
+            }
         }
 
         /** Píxeles visibles de un sprite del atlas ({x, y, c}), cacheados. Si el canvas no deja leer, devuelve []. */
@@ -1441,16 +1635,8 @@
             ctx.restore();
         }
 
-        function update() {
-            if (gameState === 'respawn') { if (--respawnTimer <= 0) respawn(); return; }
-            if (gameState !== 'playing') return;
-            if (dialog) {
-                if (--dialog.timer <= 0) advanceDialog(false);
-                return; // el mundo se congela mientras Tomero piensa
-            }
-            gameFrame++;
-            if (shake > 0) shake--;
-
+        /** Movimiento de Tomero (afuera y adentro de las casas). */
+        function movePlayer(maxX) {
             // --- Agacharse (solo en el suelo; agachado no camina ni salta, pero puede girar y disparar) ---
             player.crouching = (keys['ArrowDown'] || keys['KeyS']) && player.onGround;
 
@@ -1476,24 +1662,45 @@
 
             player.x += player.vx;
             if (player.x < 0) player.x = 0;
-            if (player.x > MAP_LENGTH - 16) player.x = MAP_LENGTH - 16;
+            if (player.x > maxX) player.x = maxX;
 
             if (player.shootTimer > 0) player.shootTimer--;
             if (player.shootCd > 0) player.shootCd--;
-            if (keys['Space']) shootSoda();   // mantener apretado dispara al ritmo de la recarga
+            if (player.punchT > 0) player.punchT--;
+            if (player.muzzle > 0) player.muzzle--;
+            if (keys['Space'] && weapon === 'punos') attack();   // mantener apretado sigue pegando (la escopeta es de a un tiro)
             if (player.invuln > 0) player.invuln--;
 
             if (player.invuln > INVULN_FRAMES - 15) player.state = 'hit';
             else if (player.shootTimer > 0) player.state = 'shoot';
             else if (player.vx !== 0 || !player.onGround) player.state = 'walk';
             else player.state = 'idle';
+        }
+
+        function update() {
+            if (gameState === 'respawn') { if (--respawnTimer <= 0) respawn(); return; }
+            if (gameState !== 'playing') return;
+            if (dialog) {
+                if (--dialog.timer <= 0) advanceDialog(false);
+                return; // el mundo se congela mientras Tomero piensa
+            }
+            if (bagOpen) return; // con la mochila abierta, todo en pausa
+            gameFrame++;
+            if (shake > 0) shake--;
+
+            if (room) { movePlayer(HOUSE.roomW - 16); updateRoom(); return; }
+            movePlayer(MAP_LENGTH - 16);
 
             cameraX = player.x - 100;
             if (cameraX < 0) cameraX = 0;
             if (cameraX > MAP_LENGTH - VIEW_W) cameraX = MAP_LENGTH - VIEW_W;
             cameraX = Math.round(cameraX); // la cámara se mueve de a píxeles enteros (pixel art nítido)
 
-            bullets.forEach(b => { b.x += b.vx; if (Math.abs(b.x - b.startX) > SODA.range) b.dead = true; });
+            bullets.forEach(b => {
+                if (b.punch) { if (--b.life <= 0) b.dead = true; return; }
+                b.x += b.vx; b.y += b.vy || 0;
+                if (Math.abs(b.x - b.startX) > b.range || b.y > GROUND_Y) b.dead = true;
+            });
 
             updateGates();
 
@@ -1523,9 +1730,10 @@
 
                 bullets.forEach(b => {
                     if (b.dead || !en.alive) return;
-                    if (b.x + 4 > en.x && b.x + 4 < en.x + en.w && b.y + 4 > en.y && b.y + 4 < en.y + en.h) {
+                    if (hits(b, en)) {
                         b.dead = true;
-                        if (--en.hp > 0) { en.hitFlash = 8; player.score += 50; Sound.play('enemyHit'); return; }
+                        if (b.punch) { Sound.play('punchHit'); en.x += b.dir * PUNCH.knockback; }
+                        if ((en.hp -= b.dmg) > 0) { en.hitFlash = 8; player.score += 50; Sound.play('enemyHit'); return; }
                         Sound.play('enemyDie');
                         const frame = en.type === 'bicho' ? 'bicho_baboso_1' : 'zombi_vinatero_1';
                         disintegrate(frame, en.x, en.y, en.type !== 'bicho' && en.vx < 0, b.x, en.strong ? 1.4 : 1,
@@ -1545,12 +1753,13 @@
                 updateBoss();
                 bullets.forEach(b => {
                     if (b.dead || !boss.alive) return;
-                    if (b.x + 4 > boss.x && b.x + 4 < boss.x + boss.w && b.y + 4 > boss.y && b.y + 4 < boss.y + boss.h) {
+                    if (hits(b, boss)) {
                         b.dead = true;
                         // de lejos la soda le salpica sin hacerle nada: hay que entrar a su zona
                         if (player.x < BOSS.minX - BOSS.hitMargin) { explosions.push({ x: b.x - 4, y: b.y - 4, frame: 2, timer: 0 }); Sound.play('tink'); return; }
-                        explosions.push({ x: b.x - 4, y: b.y - 4, frame: 0, timer: 0 });
-                        damageBoss(1);
+                        explosions.push({ x: b.x - 4 + (b.punch ? (b.dir > 0 ? b.w : 0) : 0), y: b.y - 4, frame: 0, timer: 0 });
+                        if (b.punch) Sound.play('punchHit');
+                        damageBoss(b.dmg);
                     }
                 });
                 if (boss.alive && overlaps(playerBox(), { x: boss.x + 4, y: boss.y + 4, w: boss.w - 8, h: boss.h - 4 })) {
@@ -1558,7 +1767,7 @@
                 }
             }
 
-            // --- Bolas verdes del Ente: caen en arco, lastiman y se pueden apagar con soda ---
+            // --- Bolas verdes del Ente: caen en arco, lastiman y se pueden apagar a las piñas o a los tiros ---
             enemyShots.forEach(s => {
                 s.x += s.vx; s.vy += BOSS.shotGravity; s.y += s.vy;
                 if (s.y + BOSS.shotRadius >= GROUND_Y) {
@@ -1568,7 +1777,7 @@
                 }
                 bullets.forEach(b => {
                     if (b.dead || s.dead) return;
-                    if (Math.abs(b.x + 4 - s.x) < 6 && Math.abs(b.y + 4 - s.y) < 6) {
+                    if (b.punch ? overlaps(b, { x: s.x - 4, y: s.y - 4, w: 8, h: 8 }) : Math.abs(b.x + 4 - s.x) < 6 && Math.abs(b.y + 4 - s.y) < 6) {
                         b.dead = true; s.dead = true; player.score += 50;
                         Sound.play('ballCancel');
                         explosions.push({ x: s.x - 8, y: s.y - 8, frame: 0, timer: 0 });
@@ -1604,9 +1813,45 @@
             explosions = explosions.filter(ex => ex.frame < 4);
         }
 
+        /** Tomero, con el puño o la escopeta encima del sprite. sx = posición en pantalla. */
+        function drawPlayer(sx) {
+            let pFrameName = 'player_idle';
+            if (player.crouching && player.state !== 'hit') {
+                pFrameName = player.shootTimer > 0 ? 'player_crouch_shoot' : 'player_crouch';
+            } else if (player.state === 'walk') {
+                pFrameName = Math.floor(gameFrame / 8) % 2 === 0 ? 'player_walk_1' : 'player_walk_2';
+            } else if (player.state === 'shoot') {
+                pFrameName = 'player_shoot';
+            } else if (player.state === 'hit') {
+                pFrameName = 'player_hit';
+            }
+            // parpadea mientras es invulnerable
+            const blink = player.invuln > 0 && Math.floor(gameFrame / 4) % 2 === 0;
+            if (blink) return;
+            drawSprite(pFrameName, sx, player.y, player.facing < 0);
+            const dy = player.crouching ? 6 : 0, f = player.facing, px = Math.round(sx), py = Math.round(player.y) + dy;
+            // dibuja de izquierda a derecha según para dónde mira (dx = 0 es la espalda)
+            const at = (dx, y, w, h) => ctx.fillRect(f > 0 ? px + dx : px + 16 - dx - w, py + y, w, h);
+            if (player.punchT > 0 && player.state !== 'hit') { // puño que sale
+                const ext = player.punchT > PUNCH.frames ? 4 : 2;
+                ctx.fillStyle = '#e0a070'; at(15 + ext - 2, 11, 3, 3);
+                ctx.fillStyle = '#b8744a'; at(15 + ext - 2, 13, 3, 1);
+            } else if (weapon === 'escopeta' && player.state !== 'hit') { // escopeta en la mano
+                ctx.fillStyle = '#7a4a2a'; at(5, 12, 6, 2);      // culata de madera
+                ctx.fillStyle = '#3a3646'; at(10, 12, 10, 1);    // caño
+                ctx.fillStyle = '#5a5666'; at(11, 13, 4, 1);     // corredera
+                if (player.muzzle > 0) { // fogonazo
+                    ctx.fillStyle = PAL.white; at(20, 11, 3, 3);
+                    ctx.fillStyle = PAL.yellow; at(22, 10, 3, 5);
+                    if (player.muzzle > 2) { ctx.fillStyle = '#ffb03b'; at(25, 11, 3, 3); }
+                }
+            }
+        }
+
         function render() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+            if (room) drawRoom(); else {
             // El cielo no se repite: si la vista es más ancha, se agranda parejo y se recorta abajo
             const skyScale = Math.max(1, VIEW_W / BG_W);
             ctx.drawImage(bgSky, 0, 0, BG_W, VIEW_H / skyScale, 0, 0, VIEW_W, VIEW_H);
@@ -1620,6 +1865,13 @@
             drawLayer(bgVine, cameraX);
             drawFireflies(time);
             drawProps();
+            const door = !dialog && nearDoor();
+            if (door) {
+                ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                ctx.fillStyle = ROOMS[door.x] ? (Math.floor(gameFrame / 15) % 2 ? PAL.yellow : PAL.white) : PAL.grey;
+                ctx.fillText(ROOMS[door.x] ? '▲ ENTRAR' : 'CERRADA', door.x + HOUSE.doorOffset - cameraX, GROUND_Y - 44);
+                ctx.textAlign = 'left';
+            }
 
             const acequiaFrame = `tile_acequia_${Math.floor(time * 4) % 4 + 1}`;
             let startTile = Math.floor(cameraX / 16) * 16;
@@ -1672,22 +1924,15 @@
                 }
             });
 
-            let pFrameName = 'player_idle';
-            if (player.crouching && player.state !== 'hit') {
-                pFrameName = player.shootTimer > 0 ? 'player_crouch_shoot' : 'player_crouch';
-            } else if (player.state === 'walk') {
-                pFrameName = Math.floor(gameFrame / 8) % 2 === 0 ? 'player_walk_1' : 'player_walk_2';
-            } else if (player.state === 'shoot') {
-                pFrameName = 'player_shoot';
-            } else if (player.state === 'hit') {
-                pFrameName = 'player_hit';
-            }
-            // parpadea mientras es invulnerable
-            const blink = player.invuln > 0 && Math.floor(gameFrame / 4) % 2 === 0;
-            if (!blink) drawSprite(pFrameName, player.x - cameraX, player.y, player.facing < 0);
+            drawPlayer(player.x - cameraX);
 
-            let sodaFrame = Math.floor(gameFrame / 5) % 2 === 0 ? 'fx_chorro_1' : 'fx_chorro_2';
-            bullets.forEach(b => drawSprite(sodaFrame, b.x - cameraX, b.y, b.vx < 0));
+            // perdigones: punto amarillo con estela
+            bullets.forEach(b => {
+                if (b.punch) return;
+                const bx = Math.round(b.x + 4 - cameraX), by = Math.round(b.y + 4);
+                ctx.fillStyle = PAL.grey; ctx.fillRect(bx - 3 * b.dir, by, 3, 1);
+                ctx.fillStyle = PAL.yellow; ctx.fillRect(bx, by, 2, 1);
+            });
 
             enemies.forEach(en => {
                 if (!en.alive) return;
@@ -1749,6 +1994,7 @@
             });
 
             ctx.restore(); // el HUD no tiembla
+            }
             if (flash > 0) { // fogonazo blanco del estallido
                 ctx.fillStyle = `rgba(244, 241, 234, ${flash / BOSS_DEATH.flash * 0.8})`;
                 ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -1776,7 +2022,28 @@
                 ctx.fillRect(bx, by, Math.round(bw * boss.hp / boss.maxHp), 5);
             }
 
-            if (dialog) drawThought(dialog.lines[dialog.index]);
+            // arma en la mano
+            ctx.font = '8px "Courier New"'; ctx.textAlign = 'left';
+            if (weapon === 'escopeta') {
+                ctx.fillStyle = '#7a4a2a'; ctx.fillRect(8, 36, 4, 2);
+                ctx.fillStyle = '#5a5666'; ctx.fillRect(12, 36, 9, 1);
+                ctx.fillStyle = inv.balas <= 3 ? '#ff6b5b' : PAL.white;
+                ctx.fillText(`ESCOPETA ${inv.balas}`, 24, 40);
+            } else {
+                ctx.fillStyle = '#e0a070'; ctx.fillRect(10, 34, 4, 4);
+                ctx.fillStyle = PAL.white;
+                ctx.fillText(inv.escopeta ? `PUÑOS (${inv.balas} balas)` : 'PUÑOS', 24, 40);
+            }
+            if (room) {
+                ctx.textAlign = 'center'; ctx.fillStyle = PAL.yellow;
+                ctx.fillText(room.title, VIEW_W / 2, VIEW_H - 8);
+                ctx.textAlign = 'left';
+            }
+            if (dialog) {
+                const line = dialog.lines[dialog.index];
+                if (line.who) drawRadio(line.text); else drawThought(line);
+            }
+            if (bagOpen) drawBag();
             if (floodBanner) {
                 const k = floodBanner.t;
                 ctx.textAlign = 'center';
@@ -1964,13 +2231,152 @@
         }
 
         /** Globo de pensamiento de Tomero, con burbujitas que salen de su cabeza. */
+        /** Corrimiento de mundo a pantalla: afuera sigue a la cámara; adentro la pieza va centrada. */
+        function screenOffset() { return room ? roomOX() : -cameraX; }
+        function roomOX() { return Math.floor((VIEW_W - HOUSE.roomW) / 2); }
+
+        /** Interior de una casa de adobe, dibujado a mano con rectángulos. */
+        function drawRoom() {
+            const ox = roomOX(), W = HOUSE.roomW, t = performance.now() / 1000;
+            const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(ox + x, y, w, h); };
+            ctx.fillStyle = '#120c22'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            // pared de adobe con ladrillos
+            R(0, 0, W, GROUND_Y, '#a86f45');
+            for (let y = 12; y < GROUND_Y - 4; y += 8) {
+                R(0, y, W, 1, '#8f5c38');
+                for (let x = ((y / 8) % 2) * 12; x < W; x += 24) R(x, y, 1, 8, '#8f5c38');
+            }
+            R(0, 0, W, 10, '#4a2f1f'); R(0, 10, W, 2, '#2e1c12');              // viga del techo
+            for (let x = 30; x < W; x += 70) R(x, 0, 6, 12, '#3a2416');
+            R(0, GROUND_Y - 4, W, 4, '#5a3822');                                    // zócalo
+            R(0, GROUND_Y, W, VIEW_H - GROUND_Y, '#6b4428');                         // piso de tablas
+            for (let x = 0; x < W; x += 20) R(x, GROUND_Y, 1, VIEW_H - GROUND_Y, '#553520');
+            R(0, GROUND_Y + 12, W, 1, '#553520');
+            // puerta abierta a la izquierda: se ve la noche
+            R(2, GROUND_Y - 44, 24, 44, '#3a2416'); R(5, GROUND_Y - 41, 18, 41, '#1b1238');
+            R(9, GROUND_Y - 36, 1, 1, PAL.white); R(17, GROUND_Y - 30, 1, 1, PAL.white);
+            // ventana con el portal latiendo afuera
+            const wx = room.id === 'casaTomero' ? 140 : 70;
+            R(wx - 2, 38, 44, 36, '#3a2416'); R(wx, 40, 40, 32, '#2c1a55');
+            const pr = 9 + Math.sin(t * 2) * 1.5;
+            ctx.fillStyle = PAL.magenta2; ctx.beginPath(); ctx.arc(ox + wx + 28, 52, pr, 0, 7); ctx.fill();
+            ctx.fillStyle = PAL.green; ctx.beginPath(); ctx.arc(ox + wx + 28, 52, pr * 0.45, 0, 7); ctx.fill();
+            R(wx + 19, 40, 2, 32, '#3a2416'); R(wx, 55, 40, 2, '#3a2416');
+            if (room.id === 'casaTomero') drawTomeroHouse(R, t); else drawNeighborHouse(R, t);
+            drawParticles();
+            drawPlayer(ox + player.x);
+            // ▲ SALIR junto a la puerta
+            if (!dialog && player.x < HOUSE.exitX && Math.floor(gameFrame / 20) % 2) {
+                ctx.font = '8px "Courier New"'; ctx.textAlign = 'center'; ctx.fillStyle = PAL.yellow;
+                ctx.fillText('▲ SALIR', ox + 14, GROUND_Y - 50); ctx.textAlign = 'left';
+            }
+        }
+
+        function drawTomeroHouse(R, t) {
+            // mesa con la radio
+            R(60, GROUND_Y - 22, 44, 3, '#5a3822'); R(63, GROUND_Y - 19, 3, 19, '#4a2f1f'); R(98, GROUND_Y - 19, 3, 19, '#4a2f1f');
+            R(72, GROUND_Y - 33, 18, 11, '#7a4a2a'); R(73, GROUND_Y - 32, 9, 9, '#3a2416');  // radio de madera
+            for (let y = 0; y < 8; y += 2) R(74, GROUND_Y - 31 + y, 7, 1, '#a07040');      // parlante
+            R(84, GROUND_Y - 31, 4, 2, '#e0c080'); R(84, GROUND_Y - 27, 2, 2, '#d0b070');
+            R(87, GROUND_Y - 42, 1, 9, PAL.grey);                                          // antena
+            if (Math.floor(t * 3) % 2) R(88, GROUND_Y - 25, 1, 1, '#ff3b3b');               // lucecita
+            if (dialog && dialog.lines[dialog.index].who) {                                // ondas mientras habla
+                const k = Math.floor(t * 6) % 3;
+                ctx.fillStyle = PAL.white;
+                for (let i = 0; i <= k; i++) R(93 + i * 3, GROUND_Y - 32 - i, 1, 5 + i * 2, PAL.white);
+            }
+            // calendario y foto
+            R(110, 30, 14, 18, '#f4f1ea'); R(110, 30, 14, 4, '#c8423c'); R(112, 37, 10, 1, '#b8b4c4'); R(112, 40, 10, 1, '#b8b4c4');
+            R(240, 34, 16, 13, '#3a2416'); R(242, 36, 12, 9, '#5cc8e8'); R(244, 41, 8, 4, '#3fb36a');
+            // escopeta colgada en dos clavos
+            if (!taken.escopeta) {
+                R(186, 84, 2, 3, '#2e1c12'); R(212, 84, 2, 3, '#2e1c12');
+                R(182, 87, 12, 4, '#7a4a2a'); R(194, 88, 26, 2, '#3a3646'); R(196, 90, 8, 1, '#5a5666');
+                R(178, 116, 10, 7, '#c8423c'); R(179, 115, 8, 1, '#e0c080');  // caja de cartuchos en el piso
+                if (Math.floor(t * 2) % 2) R(199, 80, 2, 2, PAL.yellow);
+            } else { R(186, 84, 2, 3, '#2e1c12'); R(212, 84, 2, 3, '#2e1c12'); }
+            // silla con la mochila
+            R(260, GROUND_Y - 18, 22, 3, '#5a3822'); R(261, GROUND_Y - 15, 2, 15, '#4a2f1f'); R(279, GROUND_Y - 15, 2, 15, '#4a2f1f');
+            R(279, GROUND_Y - 36, 3, 21, '#4a2f1f');
+            if (!taken.mochila) {
+                R(262, GROUND_Y - 33, 14, 15, '#5a6b2e'); R(263, GROUND_Y - 34, 12, 2, '#4a5a24');
+                R(264, GROUND_Y - 27, 10, 6, '#6e8038'); R(268, GROUND_Y - 25, 2, 1, '#c8b060');
+                if (Math.floor(t * 2) % 2) R(268, GROUND_Y - 38, 2, 2, PAL.yellow);
+            }
+            // cama
+            R(290, GROUND_Y - 14, 30, 14, '#4a2f1f'); R(290, GROUND_Y - 18, 30, 5, '#c8b8a0'); R(290, GROUND_Y - 22, 6, 8, '#f4f1ea');
+        }
+
+        function drawNeighborHouse(R, t) {
+            // estantes revueltos
+            R(130, 60, 50, 3, '#4a2f1f'); R(134, 50, 6, 10, '#3fb36a'); R(146, 54, 10, 6, '#c8b8a0'); R(164, 49, 4, 11, '#5cc8e8');
+            R(130, 86, 50, 3, '#4a2f1f'); R(140, 79, 8, 7, '#c8423c');
+            // silla tirada y mancha verde: alguien se transformó acá
+            R(150, GROUND_Y - 4, 22, 3, '#5a3822'); R(170, GROUND_Y - 16, 3, 14, '#4a2f1f');
+            R(96, GROUND_Y - 1, 26, 2, PAL.green2); R(102, GROUND_Y - 2, 12, 1, PAL.green);
+            if (Math.floor(t * 1.5) % 2) R(108, GROUND_Y - 3, 2, 1, PAL.green);
+            // mesa con el mapa
+            R(200, GROUND_Y - 22, 50, 3, '#5a3822'); R(203, GROUND_Y - 19, 3, 19, '#4a2f1f'); R(244, GROUND_Y - 19, 3, 19, '#4a2f1f');
+            if (!taken.mapa) {
+                R(212, GROUND_Y - 25, 26, 3, '#e8d8a8'); R(214, GROUND_Y - 25, 8, 1, '#5cc8e8'); R(226, GROUND_Y - 24, 1, 1, '#c8423c');
+                R(230, GROUND_Y - 25, 4, 1, '#3fb36a');
+                if (Math.floor(t * 2) % 2) R(224, GROUND_Y - 30, 2, 2, PAL.yellow);
+            }
+            // vela
+            R(244, GROUND_Y - 29, 2, 7, '#f4f1ea');
+            R(244, GROUND_Y - 32 + (Math.floor(t * 8) % 2), 2, 2, '#ffb03b');
+        }
+
+        /** La radio habla: cartel arriba, como una transmisión. */
+        function drawRadio(text) {
+            ctx.font = '8px "Courier New"'; ctx.textAlign = 'left';
+            const lines = wrapText(text, VIEW_W - 60);
+            const w = Math.min(VIEW_W - 16, Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 16);
+            const h = lines.length * 10 + 18, bx = Math.round((VIEW_W - w) / 2), by = 50;
+            ctx.fillStyle = '#1a1423'; ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
+            ctx.fillStyle = '#2e2a1c'; ctx.fillRect(bx, by, w, h);
+            ctx.fillStyle = '#ffb03b'; ctx.fillText('RADIO 98.1 · ÚLTIMO MOMENTO', bx + 6, by + 10);
+            if (Math.floor(performance.now() / 300) % 2) { ctx.fillStyle = '#ff3b3b'; ctx.fillRect(bx + w - 10, by + 5, 4, 4); }
+            ctx.fillStyle = '#f4e8c8';
+            lines.forEach((l, i) => ctx.fillText(l, bx + 6, by + 21 + i * 10));
+        }
+
+        /** La mochila abierta: lo que Tomero lleva. */
+        function drawBag() {
+            ctx.fillStyle = 'rgba(18, 12, 34, 0.8)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+            const w = 220, h = 118, bx = Math.round((VIEW_W - w) / 2), by = 28;
+            ctx.fillStyle = '#4a5a24'; ctx.fillRect(bx - 2, by - 2, w + 4, h + 4);
+            ctx.fillStyle = '#5a6b2e'; ctx.fillRect(bx, by, w, h);
+            ctx.font = '8px "Courier New"'; ctx.textAlign = 'center'; ctx.fillStyle = PAL.yellow;
+            ctx.fillText('MOCHILA', bx + w / 2, by + 11);
+            ctx.textAlign = 'left';
+            const rows = [];
+            if (inv.escopeta) rows.push({ icon: 'escopeta', name: 'Escopeta del abuelo', note: weapon === 'escopeta' ? 'en la mano' : 'guardada' });
+            if (inv.escopeta || inv.balas) rows.push({ icon: 'balas', name: `Cartuchos x${inv.balas}`, note: inv.balas ? 'cuidalos' : 'no quedan' });
+            if (inv.mapa) rows.push({ icon: 'mapa', name: 'Mapa del Valle de Uco', note: 'para el nivel 2' });
+            if (!rows.length) { ctx.fillStyle = PAL.white; ctx.fillText('Vacía. Revisá las casas.', bx + 12, by + 34); }
+            rows.forEach((r, i) => {
+                const y = by + 20 + i * 22;
+                ctx.fillStyle = '#3e4a1c'; ctx.fillRect(bx + 8, y, 18, 18);
+                const I = (x, yy, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(bx + 8 + x, y + yy, ww, hh); };
+                if (r.icon === 'escopeta') { I(1, 8, 5, 3, '#7a4a2a'); I(6, 8, 11, 2, '#3a3646'); }
+                if (r.icon === 'balas') { for (let k = 0; k < 3; k++) { I(3 + k * 5, 5, 3, 8, '#c8423c'); I(3 + k * 5, 11, 3, 2, '#e0c080'); } }
+                if (r.icon === 'mapa') { I(2, 4, 14, 10, '#e8d8a8'); I(4, 6, 6, 1, '#5cc8e8'); I(11, 9, 2, 2, '#c8423c'); }
+                ctx.fillStyle = PAL.white; ctx.fillText(r.name, bx + 32, y + 8);
+                ctx.fillStyle = '#c8d8a0'; ctx.fillText(r.note, bx + 32, y + 17);
+            });
+            ctx.fillStyle = PAL.white; ctx.textAlign = 'center';
+            ctx.fillText(isTouch ? 'Tocá para cerrar' : '[I] para cerrar', bx + w / 2, by + h - 6);
+            ctx.textAlign = 'left';
+        }
+
         function drawThought(text) {
             ctx.font = '8px "Courier New"';
             ctx.textAlign = 'left';
             const lines = wrapText(text, 150);
             const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 12;
             const h = lines.length * 10 + 16;
-            const headX = Math.round(player.x - cameraX + 8);
+            const headX = Math.round(player.x + screenOffset() + 8);
             const headY = Math.round(player.y);
             let bx = Math.max(4, Math.min(VIEW_W - w - 4, headX - 20));
             const by = Math.max(22, headY - h - 18);
@@ -2019,6 +2425,10 @@
         soundBtn.addEventListener('pointerdown', e => { e.stopPropagation(); Sound.unlock(); });
         soundBtn.addEventListener('click', () => { Sound.unlock(); Sound.cycle(); soundBtn.blur(); });
         Sound.updateButton();
+        const bagBtn = document.getElementById('bagBtn');
+        bagBtn.addEventListener('pointerdown', e => e.stopPropagation());
+        bagBtn.addEventListener('click', () => { toggleBag(); bagBtn.blur(); });
+        updateButtons();
 
         spritesheet.onload = () => {
             document.getElementById("loading").style.display = "none";
