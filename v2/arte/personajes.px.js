@@ -1,0 +1,219 @@
+// Personajes de "Mendoza Invadida" v2: Tomero, el poseído y el Ente.
+// Se dibujan con un esqueleto (cadera, rodillas, hombros, codos) y poses por cuadro,
+// así todas las animaciones salen del mismo cuerpo. Mira a la derecha; el juego lo espeja.
+// Build: node <pxl>/bin/pxl.js build v2/arte/personajes.px.js
+
+pal({
+  k: "#0e0d12",                                      // contorno
+  // Tomero
+  h: "#c9a25e", H: "#8f6c38", y: "#e6c887",          // sombrero de paja
+  s: "#d79a72", S: "#a86a4c",                        // piel
+  j: "#6d6a43", J: "#4a4930", q: "#8a8656",          // campera de lona
+  n: "#3d5577", N: "#2a3a55", m: "#56719a",          // jean
+  b: "#4b3324", B: "#2f2017",                        // botas
+  p: "#7b5634", P: "#55391f", o: "#9c7246",          // mochila
+  r: "#a3333a", R: "#6e2228",                        // pañuelo
+  e: "#262326", E: "#4a4650",                        // metal escopeta
+  w: "#6b4426",                                      // madera culata
+  f: "#ffe9a8", F: "#ff9a3c",                        // fogonazo
+  // Poseído
+  z: "#8d9a72", Z: "#5f6b4c",                        // piel enferma
+  c: "#9b8f78", C: "#6b6252", x: "#b9ad92",          // camisa rota
+  t: "#4b4237", T: "#2f2a24",                        // pantalón
+  v: "#3f7a3a", V: "#2a5228", u: "#68b25a",          // parra que le crece
+  g: "#7dff9a", G: "#2bd16b",                        // ojos / brillo verde
+  // Ente
+  a: "#3c6b5e", A: "#24443c", l: "#5f9c86", L: "#9ad8bc", // cuerpo
+  i: "#e9fff2", I: "#0b1a14",                        // ojo
+  d: "#1a2f29",                                      // sombra profunda
+})
+
+const D = Math.PI / 180
+const P = (x, y, a, len) => [x + Math.sin(a) * len, y + Math.cos(a) * len]
+const R = Math.round
+
+// tubo con luz: color medio, borde oscuro abajo/atrás, brillo arriba/adelante
+function tube(c, a, b, w, mid, dark, lite) {
+  c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), dark, w)
+  c.line(R(a[0]) - 0, R(a[1]) - 0, R(b[0]), R(b[1]), mid, Math.max(1, w - 1))
+  if (lite && w >= 3) c.line(R(a[0]) + 1, R(a[1]), R(b[0]) + 1, R(b[1]), lite, 1)
+}
+
+// ---------------- TOMERO ----------------
+// pose: { hy (alto de cadera), lean, legs:[[muslo,rodilla],[muslo,rodilla]], arms:[[hombro,codo],[hombro,codo]], gun, flash, head }
+function tomero(c, ps) {
+  const hip = [15, 30 + (ps.hy || 0)]
+  const lean = ps.lean || 0
+  const neck = P(hip[0], hip[1], Math.PI + lean, 13)
+  const sh = P(hip[0], hip[1], Math.PI + lean, 11)
+  const leg = (th, kn, back) => {
+    const knee = P(hip[0], hip[1], th, 8), ank = P(knee[0], knee[1], th - kn, 8)
+    tube(c, hip, knee, 4, back ? "N" : "n", "N", back ? null : "m")
+    tube(c, knee, ank, 4, back ? "N" : "n", "N", back ? null : "m")
+    // bota
+    const ax = R(ank[0]), ay = R(ank[1])
+    c.rect(ax - 2, ay - 1, 5, 3, back ? "B" : "b"); c.rect(ax - 1, ay + 1, 6, 2, "B"); if (!back) c.px(ax + 3, ay + 1, "b")
+  }
+  const arm = (s, e, back) => {
+    const el = P(sh[0], sh[1], s, 6), wr = P(el[0], el[1], s + e, 6)
+    tube(c, sh, el, 4, back ? "J" : "q", "J", null)
+    tube(c, el, wr, 3, back ? "J" : "q", "J", null)
+    c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? "S" : "s")
+    return wr
+  }
+  // atrás
+  arm(ps.arms[1][0], ps.arms[1][1], true)
+  leg(ps.legs[1][0], ps.legs[1][1], true)
+  // mochila
+  const bx = R(sh[0]) - 8, by = R(sh[1]) - 1
+  c.rect(bx, by, 6, 11, "p"); c.rect(bx, by, 6, 1, "o"); c.vline(bx, by + 1, 10, "P"); c.rect(bx + 1, by + 4, 4, 1, "P"); c.px(bx + 3, by + 5, "o")
+  c.rect(bx - 1, by + 9, 7, 3, "P"); c.hline(bx, by + 9, 5, "o") // bolsa de dormir
+  // torso (campera)
+  const t0 = [R(hip[0]), R(hip[1])], t1 = [R(sh[0]), R(sh[1])]
+  c.poly([t1[0] - 4, t1[1] - 1, t1[0] + 4, t1[1] - 1, t0[0] + 4, t0[1] + 1, t0[0] - 4, t0[1] + 1], "j")
+  c.line(t1[0] - 4, t1[1], t0[0] - 4, t0[1], "J")
+  c.line(t1[0] + 3, t1[1], t0[0] + 3, t0[1], "q")
+  c.line(t1[0] + 1, t1[1] + 1, t0[0] + 1, t0[1] - 1, "J")                 // cierre
+  c.hline(t0[0] - 4, t0[1] - 1, 9, "B"); c.px(t0[0] + 1, t0[1] - 1, "h")   // cinturón
+  c.px(t1[0] + 2, t1[1] + 4, "J"); c.px(t1[0] + 3, t1[1] + 4, "J")       // bolsillo
+  c.line(t1[0] - 3, t1[1], t1[0] - 1, t1[1] + 7, "P")                      // correa mochila
+  leg(ps.legs[0][0], ps.legs[0][1], false)
+  // cabeza
+  const hx = R(neck[0]) + 1, hy = R(neck[1]) - 4 + (ps.head || 0)
+  c.rect(hx - 1, hy + 2, 4, 3, "r"); c.px(hx - 2, hy + 4, "R")             // pañuelo
+  c.rect(hx - 2, hy - 4, 6, 7, "s"); c.rect(hx - 2, hy - 4, 2, 7, "S"); c.px(hx + 4, hy - 1, "s") // cara y nariz
+  c.px(hx + 2, hy - 2, "k"); c.px(hx + 1, hy - 3, "S"); c.hline(hx + 1, hy + 1, 3, "S"); c.px(hx - 1, hy - 1, "S"); c.px(hx - 1, hy, "s"); c.vline(hx - 2, hy - 3, 3, "B")               // ojo, barba
+  c.px(hx + 1, hy + 2, "S"); c.px(hx + 3, hy + 2, "S")
+  c.rect(hx - 6, hy - 5, 14, 2, "h"); c.hline(hx - 6, hy - 4, 14, "H")       // ala
+  c.rect(hx - 3, hy - 9, 8, 4, "h"); c.hline(hx - 3, hy - 9, 8, "y"); c.hline(hx - 3, hy - 6, 8, "R") // copa y cinta
+  c.px(hx - 3, hy - 8, "H"); c.px(hx - 3, hy - 7, "H")
+  // adelante
+  const wr = arm(ps.arms[0][0], ps.arms[0][1], false)
+  if (ps.gun) { // escopeta apoyada en el hombro, apuntando adelante
+    const gx = R(sh[0]) - 3, gy = R(sh[1]) + 3 + (ps.gunY || 0)
+    c.rect(gx, gy, 5, 3, "w"); c.px(gx, gy + 3, "w")                         // culata
+    c.rect(gx + 5, gy, 6, 2, "e"); c.hline(gx + 5, gy, 6, "E")               // cajón
+    c.rect(gx + 11, gy, 9, 1, "e"); c.rect(gx + 11, gy + 1, 7, 1, "w")        // caño y guardamano
+    if (ps.flash) { const fx = gx + 20, fy = gy; c.rect(fx, fy - 1, 3, 3, "f"); c.px(fx + 3, fy, "F"); c.px(fx + 4, fy, "F"); c.px(fx + 1, fy - 2, "F"); c.px(fx + 1, fy + 2, "F"); if (ps.flash > 1) { c.px(fx + 5, fy - 1, "F"); c.px(fx + 5, fy + 1, "F") } }
+  }
+  if (ps.fist) c.rect(R(wr[0]) - 1, R(wr[1]) - 2, 4, 4, "s")
+}
+const T = { w: 36, h: 50, outline: "k" }
+const walkPose = (ph) => {
+  const sn = Math.sin(ph), cs = Math.cos(ph)
+  const leg = (p) => [0.5 * Math.sin(p), 0.15 + 0.75 * Math.max(0, Math.sin(p - 1.2))]
+  return {
+    hy: -Math.abs(cs) * 1.2 + 0.6, lean: 0.08,
+    legs: [leg(ph), leg(ph + Math.PI)],
+    arms: [[-0.5 * sn, 0.5 + 0.2 * Math.max(0, -sn)], [0.5 * sn, 0.5 + 0.2 * Math.max(0, sn)]],
+    head: 0,
+  }
+}
+anim("tomero_quieto", { ...T, frames: 4, fps: 4 }, (c) => {
+  const b = Math.sin(c.phase * Math.PI * 2)
+  tomero(c, { hy: b > 0 ? 0 : 1, legs: [[0.08, 0.05], [-0.1, 0.05]], arms: [[0.1, 0.2], [-0.08, 0.15]], head: b > 0 ? 0 : 1 })
+})
+anim("tomero_camina", { ...T, frames: 8, fps: 12 }, (c) => tomero(c, walkPose(c.phase * Math.PI * 2)))
+anim("tomero_pina", { ...T, frames: 4, fps: 14, loop: false }, (c) => {
+  const k = [[0.3, 1.8], [0.9, 1.2], [1.55, 0.05], [0.8, 1.0]][c.frame]
+  tomero(c, { lean: [0.05, 0.12, 0.2, 0.1][c.frame], legs: [[0.35, 0.3], [-0.35, 0.1]], arms: [k, [-0.4, 0.9]], fist: c.frame === 2, hy: 1 })
+})
+anim("tomero_escopeta", { ...T, frames: 4, fps: 12, loop: false }, (c) => {
+  const f = c.frame
+  tomero(c, { lean: [0.05, -0.04, 0, 0.04][f], legs: [[0.3, 0.2], [-0.3, 0.1]], arms: [[1.35, 0.25], [1.1, 0.7]], gun: true, gunY: [0, -1, 0, 0][f], flash: [0, 2, 1, 0][f], hy: 1 })
+})
+anim("tomero_golpeado", { ...T, frames: 2, fps: 8 }, (c) => {
+  tomero(c, { lean: -0.3, legs: [[0.4, 0.5], [-0.2, 0.3]], arms: [[-0.9, 0.4], [-1.2, 0.3]], hy: 2, head: 1 })
+})
+anim("tomero_agachado", { ...T, frames: 1 }, (c) => {
+  tomero(c, { lean: 0.35, legs: [[1.4, 2.4], [0.9, 2.2]], arms: [[0.6, 0.8], [0.3, 0.9]], hy: 8 })
+})
+
+// ---------------- POSEÍDO (viñatero) ----------------
+function poseido(c, ps) {
+  const hip = [16, 30 + (ps.hy || 0)], lean = ps.lean || 0.35
+  const sh = P(hip[0], hip[1], Math.PI + lean, 11), neck = P(hip[0], hip[1], Math.PI + lean, 12)
+  const leg = (th, kn, back) => {
+    const knee = P(hip[0], hip[1], th, 8), ank = P(knee[0], knee[1], th - kn, 8)
+    tube(c, hip, knee, 4, back ? "T" : "t", "T", null); tube(c, knee, ank, 3, back ? "T" : "t", "T", null)
+    const ax = R(ank[0]), ay = R(ank[1]); c.rect(ax - 1, ay, 4, 2, back ? "Z" : "z"); c.px(ax + 3, ay + 1, "Z") // descalzo
+  }
+  const arm = (s, e, back) => {
+    const el = P(sh[0], sh[1], s, 6), wr = P(el[0], el[1], s + e, 7)
+    tube(c, sh, el, 3, back ? "C" : "c", "C", null); tube(c, el, wr, 3, back ? "Z" : "z", "Z", back ? null : "x")
+    c.px(R(wr[0]) + 1, R(wr[1]) + 1, "Z"); c.px(R(wr[0]) + 2, R(wr[1]) + 2, "Z")       // dedos largos
+    if (!back) { c.line(R(el[0]), R(el[1]), R(el[0]) - 2, R(el[1]) + 4, "v"); c.px(R(el[0]) - 2, R(el[1]) + 5, "u") } // zarcillo de parra
+    return wr
+  }
+  arm(ps.arms[1][0], ps.arms[1][1], true); leg(ps.legs[1][0], ps.legs[1][1], true)
+  const t0 = [R(hip[0]), R(hip[1])], t1 = [R(sh[0]), R(sh[1])]
+  c.poly([t1[0] - 4, t1[1] - 1, t1[0] + 3, t1[1] - 1, t0[0] + 4, t0[1] + 1, t0[0] - 4, t0[1] + 1], "c")
+  c.line(t1[0] - 4, t1[1], t0[0] - 4, t0[1], "C"); c.line(t1[0] + 2, t1[1], t0[0] + 3, t0[1], "x")
+  c.rect(t0[0] - 1, t0[1] - 6, 3, 3, "z"); c.px(t0[0], t0[1] - 5, "Z")               // agujero en la camisa
+  c.hline(t0[0] - 4, t0[1], 9, "T")
+  // parra creciendo de la espalda
+  for (const [dx, dy, l] of [[-4, 2, 6], [-3, 6, 5], [-4, 9, 4]]) { const x0 = t1[0] + dx, y0 = t1[1] + dy; c.line(x0, y0, x0 - l, y0 - 2 - (l >> 1), "V"); c.px(x0 - l, y0 - 3 - (l >> 1), "v"); c.px(x0 - l + 1, y0 - 3 - (l >> 1), "u") }
+  leg(ps.legs[0][0], ps.legs[0][1], false)
+  const hx = R(neck[0]) + 2, hy = R(neck[1]) - 3 + (ps.head || 0)
+  c.rect(hx - 2, hy - 4, 6, 7, "z"); c.rect(hx - 2, hy - 4, 2, 7, "Z"); c.px(hx + 4, hy - 1, "z")
+  c.px(hx + 2, hy - 2, "g"); c.px(hx + 3, hy - 2, "G"); c.hline(hx + 1, hy + 1, 3, "k"); c.px(hx + 2, hy + 2, "k") // ojo verde, boca
+  c.line(hx - 2, hy - 1, hx - 2, hy + 2, "v")                                           // vena de parra en la cara
+  c.rect(hx - 3, hy - 6, 7, 2, "T"); c.hline(hx - 3, hy - 4, 8, "T"); c.px(hx + 4, hy - 5, "T") // boina
+  arm(ps.arms[0][0], ps.arms[0][1], false)
+}
+const Z = { w: 36, h: 50, outline: "k" }
+anim("poseido_camina", { ...Z, frames: 6, fps: 7 }, (c) => {
+  const ph = c.phase * Math.PI * 2, sn = Math.sin(ph)
+  const leg = (p) => [0.35 * Math.sin(p), 0.25 + 0.5 * Math.max(0, Math.sin(p - 1.2))]
+  poseido(c, { hy: R(-Math.abs(Math.cos(ph)) * 1.5 + 1), lean: 0.4 + 0.06 * sn, legs: [leg(ph), leg(ph + Math.PI)], arms: [[1.1 + 0.15 * sn, 0.3], [0.9 - 0.15 * sn, 0.4]], head: sn > 0 ? 1 : 0 })
+})
+anim("poseido_ataca", { ...Z, frames: 4, fps: 10, loop: false }, (c) => {
+  const f = c.frame
+  poseido(c, { lean: [0.2, 0.15, 0.6, 0.45][f], legs: [[0.3, 0.3], [-0.4, 0.2]], arms: [[[2.4, 0.4], [2.6, 0.2], [1.4, -0.1], [1.2, 0.2]][f], [[2.2, 0.4], [2.4, 0.3], [1.3, 0.1], [1.1, 0.3]][f]], hy: 1 })
+})
+anim("poseido_golpeado", { ...Z, frames: 1 }, (c) => {
+  poseido(c, { lean: -0.1, legs: [[0.4, 0.5], [-0.1, 0.3]], arms: [[-0.6, 0.3], [-0.9, 0.2]], hy: 1, head: 1 })
+})
+
+// ---------------- EL ENTE ----------------
+// alto, flaco, cuerpo verde translúcido, un solo ojo enorme y tentáculos en vez de piernas.
+function ente(c, ph, atk) {
+  const cx = 32, by = 60, k = Math.sin(ph), k2 = Math.cos(ph)
+  // tentáculos (piernas)
+  for (let i = 0; i < 5; i++) {
+    let x = cx - 8 + i * 4, y = 42
+    for (let s = 0; s < 18; s++) {
+      const nx = x + Math.sin(ph + i * 1.3 + s * .35) * .9 + (i - 2) * .35, ny = y + 1
+      c.line(R(x), R(y), R(nx), R(ny), s > 12 ? "A" : i % 2 ? "a" : "A", s < 8 ? 3 : 2); x = nx; y = ny
+    }
+  }
+  // torso: gota alargada
+  const top = 8 + R(k)
+  c.ellipse(cx, 30 + R(k * .5), 11, 15, "a")
+  c.ellipse(cx + 2, 28 + R(k * .5), 7, 11, "l")
+  c.ellipse(cx + 4, 24 + R(k * .5), 2, 4, "L")
+  // costillas / venas
+  for (let r = 0; r < 4; r++) c.line(cx - 8, 30 + r * 4, cx + 1, 28 + r * 4, "A")
+  // brazos largos
+  const arm = (side, back) => {
+    const sx = cx + side * 9, sy = 22
+    const a1 = atk ? (side > 0 ? -1.7 + atk * .4 : 2.6) : side * .25 + k * .1
+    const el = P(sx, sy, a1 + (side > 0 ? .3 : -.3), 11), wr = P(el[0], el[1], a1 + (atk ? .6 : .15), 12)
+    tube(c, [sx, sy], el, 3, back ? "A" : "a", "d", null); tube(c, el, wr, 2, back ? "A" : "l", "d", null)
+    for (let f = -1; f <= 1; f++) c.line(R(wr[0]), R(wr[1]), R(wr[0] + f * 2 + (side > 0 ? 2 : -2)), R(wr[1]) + 4, back ? "A" : "L")
+  }
+  arm(-1, true)
+  // cabeza = ojo
+  const ex = cx + 2, ey = top + 6
+  c.circ(ex, ey, 9, "a"); c.circ(ex, ey, 7, "i"); c.circ(ex + 2 + (atk ? 1 : 0), ey, 4, "g"); c.circ(ex + 2 + (atk ? 1 : 0), ey, 2, "I"); c.px(ex - 2, ey - 3, "i")
+  c.ring(ex, ey, 7, "G")
+  for (const [a0, l] of [[2.4, 4], [3.6, 3], [0.9, 3], [4.6, 4]]) c.line(R(ex + Math.cos(a0) * 7), R(ey + Math.sin(a0) * 7), R(ex + Math.cos(a0) * (7 - l)), R(ey + Math.sin(a0) * (7 - l) + 1), "r")
+  const my = ey + 12; c.rect(ex - 3, my, 8, 4, "I"); for (let tx = ex - 3; tx < ex + 5; tx += 2) { c.px(tx, my, "i"); c.px(tx + 1, my + 3, "i") }
+  for (let i = 0; i < 6; i++) { const an = -2.6 + i * .3; c.line(R(ex + Math.cos(an) * 9), R(ey + Math.sin(an) * 9), R(ex + Math.cos(an) * 13), R(ey + Math.sin(an) * 13 + k2), "A") } // púas
+  if (atk === 2) { c.circ(ex + 12, ey, 3, "g"); c.circ(ex + 12, ey, 1, "i") }
+  arm(1, false)
+}
+anim("ente_quieto", { w: 64, h: 64, frames: 6, fps: 6, outline: "k" }, (c) => ente(c, c.phase * Math.PI * 2, 0))
+anim("ente_ataca", { w: 64, h: 64, frames: 3, fps: 6, loop: false, outline: "k" }, (c) => ente(c, c.frame, c.frame))
+
+sheet("personajes", ["tomero_*", "poseido_*", "ente_*"], { pad: 1 })

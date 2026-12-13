@@ -1,0 +1,985 @@
+{
+ "frames": {
+  "tomero_quieto_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 250
+  },
+  "tomero_quieto_1": {
+   "frame": {
+    "x": 39,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 250
+  },
+  "tomero_quieto_2": {
+   "frame": {
+    "x": 78,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 250
+  },
+  "tomero_quieto_3": {
+   "frame": {
+    "x": 117,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 250
+  },
+  "tomero_camina_0": {
+   "frame": {
+    "x": 156,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_camina_1": {
+   "frame": {
+    "x": 195,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_camina_2": {
+   "frame": {
+    "x": 234,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_camina_3": {
+   "frame": {
+    "x": 0,
+    "y": 53,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_camina_4": {
+   "frame": {
+    "x": 39,
+    "y": 53,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_camina_5": {
+   "frame": {
+    "x": 78,
+    "y": 53,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_camina_6": {
+   "frame": {
+    "x": 117,
+    "y": 53,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_camina_7": {
+   "frame": {
+    "x": 156,
+    "y": 53,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_pina_0": {
+   "frame": {
+    "x": 195,
+    "y": 53,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 71
+  },
+  "tomero_pina_1": {
+   "frame": {
+    "x": 234,
+    "y": 53,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 71
+  },
+  "tomero_pina_2": {
+   "frame": {
+    "x": 0,
+    "y": 106,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 71
+  },
+  "tomero_pina_3": {
+   "frame": {
+    "x": 39,
+    "y": 106,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 71
+  },
+  "tomero_escopeta_0": {
+   "frame": {
+    "x": 78,
+    "y": 106,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_escopeta_1": {
+   "frame": {
+    "x": 117,
+    "y": 106,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_escopeta_2": {
+   "frame": {
+    "x": 156,
+    "y": 106,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_escopeta_3": {
+   "frame": {
+    "x": 195,
+    "y": 106,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 83
+  },
+  "tomero_golpeado_0": {
+   "frame": {
+    "x": 234,
+    "y": 106,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 125
+  },
+  "tomero_golpeado_1": {
+   "frame": {
+    "x": 0,
+    "y": 159,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 125
+  },
+  "tomero_agachado_0": {
+   "frame": {
+    "x": 39,
+    "y": 159,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 125
+  },
+  "poseido_camina_0": {
+   "frame": {
+    "x": 78,
+    "y": 159,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 143
+  },
+  "poseido_camina_1": {
+   "frame": {
+    "x": 117,
+    "y": 159,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 143
+  },
+  "poseido_camina_2": {
+   "frame": {
+    "x": 156,
+    "y": 159,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 143
+  },
+  "poseido_camina_3": {
+   "frame": {
+    "x": 195,
+    "y": 159,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 143
+  },
+  "poseido_camina_4": {
+   "frame": {
+    "x": 234,
+    "y": 159,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 143
+  },
+  "poseido_camina_5": {
+   "frame": {
+    "x": 0,
+    "y": 212,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 143
+  },
+  "poseido_ataca_0": {
+   "frame": {
+    "x": 39,
+    "y": 212,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 100
+  },
+  "poseido_ataca_1": {
+   "frame": {
+    "x": 78,
+    "y": 212,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 100
+  },
+  "poseido_ataca_2": {
+   "frame": {
+    "x": 117,
+    "y": 212,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 100
+  },
+  "poseido_ataca_3": {
+   "frame": {
+    "x": 156,
+    "y": 212,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 100
+  },
+  "poseido_golpeado_0": {
+   "frame": {
+    "x": 195,
+    "y": 212,
+    "w": 38,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 38,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 38,
+    "h": 52
+   },
+   "duration": 125
+  },
+  "ente_quieto_0": {
+   "frame": {
+    "x": 234,
+    "y": 212,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_quieto_1": {
+   "frame": {
+    "x": 0,
+    "y": 279,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_quieto_2": {
+   "frame": {
+    "x": 67,
+    "y": 279,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_quieto_3": {
+   "frame": {
+    "x": 134,
+    "y": 279,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_quieto_4": {
+   "frame": {
+    "x": 201,
+    "y": 279,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_quieto_5": {
+   "frame": {
+    "x": 268,
+    "y": 279,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_ataca_0": {
+   "frame": {
+    "x": 335,
+    "y": 279,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_ataca_1": {
+   "frame": {
+    "x": 402,
+    "y": 279,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  },
+  "ente_ataca_2": {
+   "frame": {
+    "x": 0,
+    "y": 346,
+    "w": 66,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 66,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 66,
+    "h": 66
+   },
+   "duration": 167
+  }
+ },
+ "meta": {
+  "app": "pxl",
+  "image": "personajes.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 468,
+   "h": 412
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "tomero_quieto",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   },
+   {
+    "name": "tomero_camina",
+    "from": 4,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "tomero_pina",
+    "from": 12,
+    "to": 15,
+    "direction": "forward"
+   },
+   {
+    "name": "tomero_escopeta",
+    "from": 16,
+    "to": 19,
+    "direction": "forward"
+   },
+   {
+    "name": "tomero_golpeado",
+    "from": 20,
+    "to": 21,
+    "direction": "forward"
+   },
+   {
+    "name": "tomero_agachado",
+    "from": 22,
+    "to": 22,
+    "direction": "forward"
+   },
+   {
+    "name": "poseido_camina",
+    "from": 23,
+    "to": 28,
+    "direction": "forward"
+   },
+   {
+    "name": "poseido_ataca",
+    "from": 29,
+    "to": 32,
+    "direction": "forward"
+   },
+   {
+    "name": "poseido_golpeado",
+    "from": 33,
+    "to": 33,
+    "direction": "forward"
+   },
+   {
+    "name": "ente_quieto",
+    "from": 34,
+    "to": 39,
+    "direction": "forward"
+   },
+   {
+    "name": "ente_ataca",
+    "from": 40,
+    "to": 42,
+    "direction": "forward"
+   }
+  ]
+ }
+}
