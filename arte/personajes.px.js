@@ -1,7 +1,7 @@
 // Personajes de "Mendoza Invadida" v2: Tomero, el poseído y el Ente.
 // Se dibujan con un esqueleto (cadera, rodillas, hombros, codos) y poses por cuadro,
 // así todas las animaciones salen del mismo cuerpo. Mira a la derecha; el juego lo espeja.
-// Build: node <pxl>/bin/pxl.js build v2/arte/personajes.px.js
+// Build: node <pxl>/bin/pxl.js build arte/personajes.px.js
 
 pal({
   k: "#0e0d12",                                      // contorno
