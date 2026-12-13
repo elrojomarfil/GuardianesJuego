@@ -116,7 +116,7 @@
 <body>
 
     <h1>MENDOZA INVADIDA: CAMINO AL PORTAL</h1>
-    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse | [Espacio] Disparar Chorro de Soda | [Enter] Reiniciar | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
+    <p class="keyboard-help">[←] [→] Moverse | [↑] o [Z] Saltar | [↓] Agacharse (al lado de una compuerta, la abre) | [Espacio] Disparar soda (mantené para seguir tirando) | [Enter] Reiniciar | ¡Guiá a Tomero hasta el portal y derrotá al Ente!</p>
     
     <div id="loading">Cargando recursos del juego...</div>
     <canvas id="gameCanvas" width="320" height="176"></canvas>
@@ -164,6 +164,7 @@
             "item_uva": { x: 86, y: 75, w: 16, h: 16 },
             "item_malbec": { x: 35, y: 75, w: 16, h: 16 },
             "item_empanada": { x: 18, y: 75, w: 16, h: 16 },
+            "item_mate": { x: 52, y: 75, w: 16, h: 16 },
             "fx_explosion_1": { x: 205, y: 50, w: 16, h: 16 },
             "fx_explosion_2": { x: 222, y: 50, w: 16, h: 16 },
             "fx_explosion_3": { x: 239, y: 50, w: 16, h: 16 },
@@ -187,7 +188,7 @@
         const bgHills = new Image(); bgHills.src = "mendoza_pixel_pack/backgrounds/fondo_3_sierras.png";
         const bgVine = new Image(); bgVine.src = "mendoza_pixel_pack/backgrounds/fondo_4_vinedo.png";
 
-        const MAP_LENGTH = 1500;
+        const MAP_LENGTH = 2400;        // nivel más largo: arranque tranquilo, dificultad en escalera y un respiro antes del Ente
         const VIEW_H = 176;            // alto interno fijo en píxeles del juego
         const BG_W = 320;              // ancho de cada capa de fondo
         let VIEW_W = 320;              // ancho interno: cambia según la proporción de la pantalla
@@ -219,9 +220,26 @@
         const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
         const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
 
+        // Soda: recarga entre tiros, pocos chorros a la vez y alcance de media pantalla
+        const SODA = { cooldown: 15, maxOnScreen: 3, range: 160, speed: 3 };
+        // Poseído fuerte: aguanta 2 tiros, se da vuelta y persigue a Tomero
+        const STRONG = { hp: 2, speed: 0.45 };
+        // Comida que cura: si ya tenés todos los corazones, da puntos
+        const HEALING_ITEMS = ['item_empanada', 'item_mate'];
+
+        // Misión de las compuertas: cada acequia arranca seca y se llena al abrir su compuerta.
+        // Tomero la abre agachándose al lado (▼) hasta que la chapa sube del todo.
+        const ACEQUIA = { period: 24, first: 2, last: 21, segments: 6 }; // en tiles de 16 px
+        const GATE = { reach: 14, openFrames: 45, lift: 8, flowSpeed: 2, points: 300, allBonus: 1000 };
+        const GATE_THOUGHTS = [
+            'Una compuerta cerrada... la acequia está seca.',
+            'Si me agacho al lado (▼) giro el volante y el agua va a llegar a las fincas.'
+        ];
+
         // El Ente (jefe): se mueve por su zona, salta y escupe bolas verdes
         const BOSS = {
-            minX: 1250, maxX: MAP_LENGTH - 34,
+            minX: 2150, maxX: MAP_LENGTH - 34,
+            hitMargin: 80,                       // la soda solo le hace daño si Tomero ya entró a su zona
             speed: 0.45, speedAngry: 0.8,        // más rápido con menos de la mitad de vida
             jumpSpeed: -3.4, jumpEvery: [140, 220],
             shootEvery: [100, 150], shootEveryAngry: [60, 100],
@@ -255,15 +273,15 @@
         const DIALOG_LINE_FRAMES = 240;          // ~4 s por frase, o tocá para seguir
 
         let cameraX, player, bullets, explosions, gameFrame, gameState, items, enemies, boss;
-        let enemyShots, dialog, seenPossessed, seenLaser, shake;
+        let enemyShots, dialog, seenPossessed, seenLaser, shake, gates, seenGate;
         let keys = {};
 
         function resetGame() {
             cameraX = 0;
             player = {
-                x: 40, y: GROUND_Y - 24, w: 16, h: 24,
+                x: 4, y: GROUND_Y - 24, w: 16, h: 24,   // arranca antes de la primera compuerta
                 vx: 0, vy: 0, speed: 1.5, onGround: true, facing: 1,
-                lives: MAX_LIVES, score: 0, state: 'idle', shootTimer: 0, invuln: 0
+                lives: MAX_LIVES, score: 0, state: 'idle', shootTimer: 0, invuln: 0, shootCd: 0
             };
             bullets = [];
             explosions = [];
@@ -272,20 +290,35 @@
 
             items = [
                 { x: 200, y: 128, type: 'item_uva', collected: false },
-                { x: 450, y: 128, type: 'item_malbec', collected: false },
-                { x: 700, y: 128, type: 'item_empanada', collected: false },
-                { x: 1000, y: 128, type: 'item_uva', collected: false }
+                { x: 640, y: 128, type: 'item_malbec', collected: false },
+                { x: 1300, y: 128, type: 'item_uva', collected: false },
+                { x: 1990, y: 128, type: 'item_empanada', collected: false },  // respiro antes del Ente
+                { x: 2070, y: 128, type: 'item_mate', collected: false }
             ];
 
+            // Dificultad en escalera: primero de a uno, después de a dos, y al final un poseído fuerte
+            const bicho = (x, vx) => ({ x, y: 128, w: 16, h: 16, type: 'bicho', vx, hp: 1 });
+            const zombi = (x, vx, strong = false) => ({ x, y: 120, w: 16, h: 24, type: 'zombi', vx, hp: strong ? STRONG.hp : 1, strong });
             enemies = [
-                { x: 300, y: 128, w: 16, h: 16, type: 'bicho', vx: -0.4, alive: true, active: false },
-                { x: 550, y: 120, w: 16, h: 24, type: 'zombi', vx: -0.3, alive: true, active: false },
-                { x: 850, y: 128, w: 16, h: 16, type: 'bicho', vx: -0.5, alive: true, active: false },
-                { x: 1150, y: 120, w: 16, h: 24, type: 'zombi', vx: -0.3, alive: true, active: false }
-            ];
+                bicho(320, -0.4),
+                zombi(540, -0.3),
+                bicho(780, -0.5),
+                zombi(940, -0.35),
+                bicho(1120, -0.5), zombi(1175, -0.35),
+                zombi(1420, -0.4), bicho(1460, -0.6),
+                bicho(1640, -0.6),
+                zombi(1790, -0.4, true)
+            ].map(en => ({ ...en, alive: true, active: false, hitFlash: 0 }));
+
+            // Acequias: cada tramo con su compuerta a la izquierda, todas cerradas al empezar
+            gates = Array.from({ length: ACEQUIA.segments }, (_, k) => {
+                const startTile = k * ACEQUIA.period + ACEQUIA.first;
+                return { x: startTile * 16, endX: (k * ACEQUIA.period + ACEQUIA.last + 1) * 16, progress: 0, open: false, flow: 0 };
+            });
+            seenGate = false;
 
             boss = {
-                x: 1380, y: GROUND_Y - 32, w: 32, h: 32, hp: 15, maxHp: 15, alive: true, hitFlash: 0,
+                x: 2280, y: GROUND_Y - 32, w: 32, h: 32, hp: 24, maxHp: 24, alive: true, hitFlash: 0,
                 active: false, vx: -BOSS.speed, vy: 0, onGround: true,
                 shootCd: 90, jumpCd: 150, charge: 0,
                 laserCd: BOSS.laserFirst, laser: null   // laser = { phase: 'charge' | 'fire', t, dir }
@@ -303,7 +336,7 @@
             if (GAME_KEYS.includes(e.code)) e.preventDefault(); // que la página no haga scroll
             keys[e.code] = true;
             if (dialog) { if (!e.repeat && ['Space', 'Enter', 'ArrowUp', 'KeyZ'].includes(e.code)) advanceDialog(); return; }
-            if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda();
+            if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda(); // un toque tira al instante
             if ((e.code === 'Enter' || e.code === 'KeyR') && gameState !== 'playing') resetGame();
         });
         window.addEventListener('keyup', e => keys[e.code] = false);
@@ -404,20 +437,29 @@
         })();
 
         // Decorado del nivel (coordenadas de mundo). Va detrás del jugador, no choca con nada.
-        const PROPS = [
+        const PROPS_FIRST_HALF = [
             { type: 'prop_alamo', x: 120 }, { type: 'prop_parra', x: 160 },
             { type: 'prop_casa_adobe', x: 360 }, { type: 'prop_barril', x: 412 },
             { type: 'prop_alamo', x: 470 }, { type: 'prop_alamo', x: 488 },
             { type: 'prop_parra', x: 610 }, { type: 'prop_parra', x: 626 },
             { type: 'prop_alamo', x: 760 }, { type: 'prop_barril', x: 800 }, { type: 'prop_barril', x: 815 },
             { type: 'prop_casa_adobe', x: 930 }, { type: 'prop_alamo', x: 990 },
-            { type: 'prop_parra', x: 1080 }, { type: 'prop_alamo', x: 1210 }, { type: 'prop_alamo', x: 1228 }
+            { type: 'prop_parra', x: 1080 }, { type: 'prop_alamo', x: 1150 }, { type: 'prop_alamo', x: 1168 }
         ];
+        // La segunda mitad repite el decorado corrido 1200 px (el nivel ahora mide 2400)
+        const PROPS = PROPS_FIRST_HALF.concat(PROPS_FIRST_HALF.map(p => ({ ...p, x: p.x + 1200 })))
+            .filter(p => p.x < MAP_LENGTH - 20);
         // Tramos donde corre la acequia en lugar de tierra (en tiles de 16 px)
         // Tramos largos de acequia (20 tiles = 320 px) con cortes de tierra de 4 tiles
         function isAcequia(tileIndex) {
-            const m = tileIndex % 24;
-            return m >= 2 && m <= 21;
+            if (tileIndex < 0 || tileIndex >= ACEQUIA.period * ACEQUIA.segments) return false;
+            const m = tileIndex % ACEQUIA.period;
+            return m >= ACEQUIA.first && m <= ACEQUIA.last;
+        }
+        /** Tramo de acequia (compuerta) al que pertenece un tile, o null. */
+        function gateForTile(tileIndex) {
+            if (!isAcequia(tileIndex)) return null;
+            return gates[Math.floor(tileIndex / ACEQUIA.period)] || null;
         }
 
         // Compuerta de acequia, como las de Mendoza: marco de hormigón, tablero de chapa
@@ -468,20 +510,50 @@
         const COMPUERTA_COLORS = {
             c: '#b8b4c4', C: '#6b6580', p: '#2a3c70', P: '#3f5fa8', k: '#1a1423', s: '#4a4658', r: '#c8423c'
         };
-        let compuertaCanvas = null;
-        /** Arma una sola vez la compuerta como imagen, así se dibuja con un drawImage. */
-        function getCompuerta() {
-            if (compuertaCanvas) return compuertaCanvas;
-            compuertaCanvas = document.createElement('canvas');
-            compuertaCanvas.width = COMPUERTA_ART[0].length;
-            compuertaCanvas.height = COMPUERTA_ART.length;
-            const g = compuertaCanvas.getContext('2d');
-            COMPUERTA_ART.forEach((row, y) => [...row].forEach((ch, x) => {
+        const compuertaCanvases = [];
+        /** Arma una vez la compuerta como imagen para cada altura de la chapa (0 = cerrada).
+         *  Al abrirla, la chapa sube por detrás de la viga y abajo queda el hueco por donde pasa el agua. */
+        function getCompuerta(lift = 0) {
+            if (compuertaCanvases[lift]) return compuertaCanvases[lift];
+            const PLATE_TOP = 11, PLATE_BOTTOM = 28, EMPTY = 'cC..........Cc';
+            const art = COMPUERTA_ART.map((row, y) => {
+                if (y < PLATE_TOP || y > PLATE_BOTTOM) return row;
+                const src = y + lift;
+                return src <= PLATE_BOTTOM ? COMPUERTA_ART[src] : EMPTY;
+            });
+            const c = document.createElement('canvas');
+            c.width = art[0].length;
+            c.height = art.length;
+            const g = c.getContext('2d');
+            art.forEach((row, y) => [...row].forEach((ch, x) => {
                 if (ch === '.') return;
                 g.fillStyle = COMPUERTA_COLORS[ch];
                 g.fillRect(x, y, 1, 1);
             }));
-            return compuertaCanvas;
+            compuertaCanvases[lift] = c;
+            return c;
+        }
+
+        let dryAcequia = null;
+        /** Acequia seca: el mismo tile pero con tierra donde iría el agua. */
+        function getDryAcequia() {
+            if (dryAcequia) return dryAcequia;
+            const f = atlas['tile_acequia_1'];
+            const c = document.createElement('canvas');
+            c.width = f.w; c.height = f.h;
+            const g = c.getContext('2d');
+            g.drawImage(spritesheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+            const img = g.getImageData(0, 0, f.w, f.h), d = img.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], gg = d[i + 1], b = d[i + 2];
+                if (d[i + 3] && b > r + 15 && b >= gg) {          // píxeles de agua → barro seco
+                    const light = (r + gg + b) / 3 > 120;
+                    d[i] = light ? 122 : 92; d[i + 1] = light ? 88 : 64; d[i + 2] = light ? 60 : 44;
+                }
+            }
+            g.putImageData(img, 0, 0);
+            dryAcequia = c;
+            return c;
         }
 
         // Ovni chiquito, dibujado píxel a píxel: g = cúpula, w = vidrio, d = casco, y = luces
@@ -746,10 +818,30 @@
             }
         }
 
+        /** ¿Tomero está parado al lado de esta compuerta? */
+        function nearGate(gate) {
+            return Math.abs(player.x + player.w / 2 - gate.x) < GATE.reach;
+        }
+
+        /** Misión de las compuertas: agachado al lado de una cerrada, la va abriendo. */
+        function updateGates() {
+            for (const g of gates) {
+                if (g.open) continue;
+                if (!seenGate && nearGate(g) && gameFrame > 40) { seenGate = true; startDialog(GATE_THOUGHTS); return; }
+                if (player.crouching && nearGate(g)) {
+                    g.progress = Math.min(1, g.progress + 1 / GATE.openFrames);
+                    if (g.progress >= 1) { g.open = true; player.score += GATE.points; }
+                }
+            }
+        }
+
+        /** Tira un chorro de soda si ya recargó y no hay demasiados en pantalla. */
         function shootSoda() {
+            if (player.shootCd > 0 || bullets.length >= SODA.maxOnScreen) return;
             const startX = player.facing > 0 ? player.x + 12 : player.x - 4;
-            bullets.push({ x: startX, y: player.y + (player.crouching ? 14 : 8), vx: 3 * player.facing, dead: false });
+            bullets.push({ x: startX, startX, y: player.y + (player.crouching ? 14 : 8), vx: SODA.speed * player.facing, dead: false });
             player.shootTimer = 12; // frames que se ve la pose de disparo
+            player.shootCd = SODA.cooldown;
         }
 
         function drawSprite(name, dx, dy, flip = false) {
@@ -802,6 +894,8 @@
             if (player.x > MAP_LENGTH - 16) player.x = MAP_LENGTH - 16;
 
             if (player.shootTimer > 0) player.shootTimer--;
+            if (player.shootCd > 0) player.shootCd--;
+            if (keys['Space']) shootSoda();   // mantener apretado dispara al ritmo de la recarga
             if (player.invuln > 0) player.invuln--;
 
             if (player.invuln > INVULN_FRAMES - 15) player.state = 'hit';
@@ -814,12 +908,15 @@
             if (cameraX > MAP_LENGTH - VIEW_W) cameraX = MAP_LENGTH - VIEW_W;
             cameraX = Math.round(cameraX); // la cámara se mueve de a píxeles enteros (pixel art nítido)
 
-            bullets.forEach(b => b.x += b.vx);
+            bullets.forEach(b => { b.x += b.vx; if (Math.abs(b.x - b.startX) > SODA.range) b.dead = true; });
+
+            updateGates();
 
             items.forEach(item => {
                 if (!item.collected && overlaps(playerBox(), { x: item.x + 2, y: item.y + 2, w: 12, h: 12 })) {
                     item.collected = true;
-                    player.score += 100;
+                    if (HEALING_ITEMS.includes(item.type) && player.lives < MAX_LIVES) player.lives++;
+                    else player.score += 100;
                 }
             });
 
@@ -832,17 +929,21 @@
                     seenPossessed = true;
                     startDialog(POSSESSED_THOUGHTS);
                 }
+                if (en.hitFlash > 0) en.hitFlash--;
+                // el poseído fuerte se da vuelta y persigue a Tomero
+                if (en.active && en.strong) en.vx = Math.sign(player.x - en.x || -1) * STRONG.speed;
                 if (en.active) en.x += en.vx;
-                // si se van muy lejos por la izquierda, desaparecen
-                if (en.x < cameraX - 80) { en.alive = false; return; }
+                // si se van muy lejos por la izquierda, desaparecen (el fuerte no se rinde)
+                if (!en.strong && en.x < cameraX - 80) { en.alive = false; return; }
 
                 bullets.forEach(b => {
                     if (b.dead || !en.alive) return;
                     if (b.x + 4 > en.x && b.x + 4 < en.x + en.w && b.y + 4 > en.y && b.y + 4 < en.y + en.h) {
+                        b.dead = true;
+                        if (--en.hp > 0) { en.hitFlash = 8; player.score += 50; return; }
                         explosions.push({ x: en.x, y: en.y + en.h - 16, frame: 0, timer: 0 });
                         en.alive = false;
-                        player.score += 250;
-                        b.dead = true;
+                        player.score += en.strong ? 500 : 250;
                     }
                 });
 
@@ -857,6 +958,9 @@
                 bullets.forEach(b => {
                     if (b.dead || !boss.alive) return;
                     if (b.x + 4 > boss.x && b.x + 4 < boss.x + boss.w && b.y + 4 > boss.y && b.y + 4 < boss.y + boss.h) {
+                        b.dead = true;
+                        // de lejos la soda le salpica sin hacerle nada: hay que entrar a su zona
+                        if (player.x < BOSS.minX - BOSS.hitMargin) { explosions.push({ x: b.x - 4, y: b.y - 4, frame: 2, timer: 0 }); return; }
                         boss.hp--;
                         boss.hitFlash = 6;
                         explosions.push({ x: b.x - 4, y: b.y - 4, frame: 0, timer: 0 });
@@ -864,6 +968,7 @@
                         if (boss.hp <= 0) {
                             boss.alive = false;
                             player.score += 1000;
+                            if (gates.every(g => g.open)) player.score += GATE.allBonus;
                             explosions.push({ x: boss.x + 8, y: boss.y + 8, frame: 0, timer: 0 });
                             gameState = 'win';
                         }
@@ -897,6 +1002,7 @@
             enemyShots = enemyShots.filter(s => !s.dead && s.x > cameraX - 20 && s.x < cameraX + VIEW_W + 20);
 
             bullets = bullets.filter(b => !b.dead && b.x < cameraX + VIEW_W && b.x > cameraX - 8);
+            gates.forEach(g => { if (g.open && g.flow < g.endX - g.x) g.flow += GATE.flowSpeed; });
 
             explosions.forEach(ex => {
                 ex.timer++;
@@ -928,13 +1034,33 @@
             for (let tx = startTile; tx < endTile; tx += 16) {
                 let screenX = tx - cameraX;
                 drawSprite('tile_suelo_pasto', screenX, 144);
-                drawSprite(isAcequia(tx / 16) ? acequiaFrame : 'tile_tierra', screenX, 160);
+                const gate = gateForTile(tx / 16);
+                if (!gate) { drawSprite('tile_tierra', screenX, 160); continue; }
+                // el agua avanza desde la compuerta: seco adelante, mojado atrás
+                const wet = gate.flow - (tx - gate.x);
+                if (wet < 16) ctx.drawImage(getDryAcequia(), screenX, 160);
+                if (wet > 0) {
+                    const f = atlas[acequiaFrame], w = Math.min(16, Math.floor(wet));
+                    ctx.drawImage(spritesheet, f.x, f.y, w, f.h, screenX, 160, w, f.h);
+                    if (wet < 16) { // espuma en la punta del agua
+                        ctx.fillStyle = PAL.white;
+                        ctx.fillRect(screenX + w - 1, 163 + (gameFrame >> 3) % 3, 1, 2);
+                        ctx.fillRect(screenX + w - 2, 166, 1, 1);
+                    }
+                }
             }
-            // Compuertas donde la acequia corta
+            // Compuertas donde la acequia corta: la de la izquierda de cada tramo se abre
             for (let tx = startTile - 16; tx < endTile + 16; tx += 16) {
                 const i = tx / 16;
                 if (isAcequia(i) !== isAcequia(i - 1)) {
-                    ctx.drawImage(getCompuerta(), tx - cameraX - 7, VIEW_H - COMPUERTA_ART.length);
+                    const gate = gates.find(g => g.x === tx);
+                    const lift = gate ? Math.round(GATE.lift * gate.progress) : 0;
+                    ctx.drawImage(getCompuerta(lift), tx - cameraX - 7, VIEW_H - COMPUERTA_ART.length);
+                    if (gate && !gate.open && nearGate(gate) && Math.floor(gameFrame / 20) % 2) {
+                        ctx.fillStyle = PAL.yellow; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                        ctx.fillText('▼ ABRIR', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
+                        ctx.textAlign = 'left';
+                    }
                 }
             }
 
@@ -970,7 +1096,11 @@
                         drawSprite(`bicho_baboso_${eFrame}`, screenX, en.y);
                     } else {
                         let zFrame = (Math.floor(gameFrame / 8) % 3) + 1;
-                        drawSprite(`zombi_vinatero_${zFrame}`, screenX, en.y, en.vx < 0);
+                        drawSprite(en.hitFlash > 0 ? 'zombi_vinatero_hit' : `zombi_vinatero_${zFrame}`, screenX, en.y, en.vx < 0);
+                        if (en.strong) { // ojos rojos: este aguanta más
+                            ctx.fillStyle = Math.floor(gameFrame / 10) % 2 ? '#ff3b3b' : '#ffb03b';
+                            ctx.fillRect(Math.round(screenX) + (en.vx < 0 ? 5 : 9), Math.round(en.y) + 7, 2, 1);
+                        }
                     }
                 }
             });
@@ -1018,6 +1148,9 @@
             ctx.font = '8px "Courier New"';
             ctx.textAlign = 'left';
             ctx.fillText('TOMERO', 40, 14);
+            const opened = gates.filter(g => g.open).length;
+            ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
+            ctx.fillText(`COMPUERTAS ${opened}/${gates.length}`, 8, 27);
 
             if (dialog) drawThought(dialog.lines[dialog.index]);
 
@@ -1037,7 +1170,12 @@
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
                 ctx.fillText(`Puntaje Final: ${player.score}`, cx, 100);
-                ctx.fillText(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 116);
+                const opened = gates.filter(g => g.open).length;
+                ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
+                ctx.fillText(opened === gates.length ? `¡RIEGO COMPLETO! ${opened}/${gates.length} compuertas (+${GATE.allBonus})`
+                    : `Compuertas abiertas: ${opened}/${gates.length}`, cx, 112);
+                ctx.fillStyle = '#f4f1ea';
+                ctx.fillText(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 128);
             }
 
             if (gameState === 'lose') {
