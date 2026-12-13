@@ -11,6 +11,7 @@
        background:rgba(10,18,20,.35);color:rgba(220,240,255,.85);font:bold 22px monospace;display:none;align-items:center;justify-content:center}
   .btn small{font-size:11px;letter-spacing:.5px}
   #ba{right:16px;bottom:16px;width:76px;height:76px;border-radius:50%} #bj{right:104px;bottom:20px;border-radius:50%}
+  #bp{left:calc(50% + 24px);top:6px;width:38px;height:30px;border-radius:9px;font-size:14px}
   #bm{left:calc(50% - 19px);top:6px;width:38px;height:30px;border-radius:9px;font-size:16px} #bm.off{opacity:.35;text-decoration:line-through}
   #bw{right:26px;bottom:104px;width:56px;height:32px;border-radius:10px}
   #joy{position:absolute;left:18px;bottom:18px;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:rgba(10,18,20,.25);display:none;touch-action:none}
@@ -32,7 +33,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="joy"><div id="knob"></div></div>
-<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bm">♪</div>
+<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bm">♪</div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
 <div id="rot">girá el celu ↻</div>
 <script>
@@ -65,7 +66,7 @@ const CFG = {
   cojo: { speed: .6 }, repta: { speed: .45 },
   // el Ente: 24 de vida; el ojo es el punto débil; cada tentáculo se puede cortar
   ente: { x: 2040, hp: 24, wake: 250, cd: 1.7, eye: 6, eyeFar: .75, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
-    acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, rayo: { charge: 1.0, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
+    acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, ojoCarga: 9, rayo: { charge: 1.7, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
   // agarre: el poseído te alcanza, te toma de los hombros y muerde el cuello; ACCIÓN repetido lo empuja
   agarre: { first: .6, bite: 1.05, dmg: 1, mash: { poseido: 3, mujer: 2, gordo: 5 }, decay: .8, push: 160, stun: 1.2, cd: 2.2, off: { poseido: 14, mujer: 14, gordo: 16 } },
   agua: { speed: 80, opening: .5, ola: 13, olaSpeed: 170 },
@@ -716,7 +717,9 @@ function fireShot() {
   for (const p of order) {
     const a = P.aim + (p - (S.pellets - 1) / 2) * S.spread, dx = Math.cos(a) * P.face, dy = -Math.sin(a);
     let x = mx, y = my, d = 0, hit = null;
-    for (; d < S.range; d += 2) {
+    // el ojo manda: si el perdigón pasa cerca del ojo, le pega aunque el brazo o un tentáculo estén delante
+    const eh = eyeOnRay(mx, my, dx, dy, S.range); if (eh) { d = eh.d; x = eh.x; y = eh.y; hit = { ente: 'ojo' }; }
+    if (!hit) for (; d < S.range; d += 2) {
       x = mx + dx * d; y = my + dy * d; if (y > FEET + 1) break;
       if (ENTE.st !== 'muere' && ENTE.st !== 'muerto') { const h = enteHitAt(x, y); if (h) { hit = { ente: h }; break; } }
       for (const z of ZS) { if (!z.alive || z.st === 'muere') continue; const w = CFG.tipos[z.type].w, top = z.legs === 0 ? FEET - CFG.zonas.reptaAlto : FEET - 44 + (z.legs === 1 ? 4 : 0);
@@ -956,11 +959,17 @@ const efx = (x) => ENTE.bx + 85 - x, efy = (y) => ENTE.by + y;
 const EC = (() => { const [c, x] = mk(200, 150); return { c, x }; })();
 const armFront = () => ENTE.tents.find(t => t.kind === 'brazo' && !t.back);
 // ¿qué parte del Ente hay en este punto del mundo? (para los perdigones)
+function eyeR() { return ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge ? 18 : 14; }
+function eyeOnRay(mx, my, dx, dy, range) { // ¿la línea del tiro pasa por el ojo?
+  const E = ENTE; if (!E || E.st === 'muere' || E.st === 'muerto') return null;
+  const ex = efx(ESLOT.ojo[0]), ey = efy(ESLOT.ojo[1]), t = (ex - mx) * dx + (ey - my) * dy;
+  if (t < 0 || t > range) return null; const x = mx + dx * t, y = my + dy * t;
+  return Math.hypot(x - ex, y - ey) < eyeR() ? { d: t, x, y } : null; }
 function enteHitAt(x, y) {
   const E = ENTE, inBox = (x0, y0, x1, y1) => x > x0 && x < x1 && y > y0 && y < y1;
+  const [ox, oy] = ESLOT.ojo; if (Math.hypot(x - efx(ox), y - efy(oy)) < eyeR()) return 'ojo';
   const af = armFront(); if (af.alive && inBox(efx(af.x) - 42, efy(af.y) - 4, efx(af.x) + 4, efy(af.y) + 46)) return af;
   for (const t of E.tents) if (t.kind === 'pata' && !t.back && t.alive && inBox(efx(t.x) - 7, efy(t.y), efx(t.x) + 7, FEET)) return t;
-  const [ox, oy] = ESLOT.ojo; if (Math.hypot(x - efx(ox), y - efy(oy)) < 12) return 'ojo';
   const [cx, cy, rx, ry] = ESLOT.cuerpo; if (((x - efx(cx)) / rx) ** 2 + ((y - efy(cy)) / ry) ** 2 < 1) return 'cuerpo';
   for (const t of E.tents) if (t.alive && t.back && (t.kind === 'pata' ? inBox(efx(t.x) - 7, efy(t.y), efx(t.x) + 7, FEET) : inBox(efx(t.x) - 30, efy(t.y), efx(t.x) + 4, efy(t.y) + 40))) return t;
   return null;
@@ -970,6 +979,10 @@ function enteDamage(part, near, x, y) {
   const E = ENTE, C = CFG.ente; if (E.st === 'muere' || E.st === 'muerto') return;
   if (!E.awake) enteWake();
   const before = E.hp;
+  if (part === 'ojo' && E.st === 'rayo' && E.at < C.rayo.charge) { // le diste mientras cargaba: corta el rayo y le saca mucho
+    E.hp -= C.ojoCarga; E.eyeHit = .8; E.st = 'herido'; E.at = 0; E.fired = false; E.cd = C.cd * 1.4; beams.length = 0;
+    neonSplash(x, y, 60); neonSplash(x, y, 20, -.5); sfx('hit'); sfx('roar'); sfx('boom'); hitStop = .12; shake = .7; msg = { t: 0, text: '¡LE REVENTASTE EL RAYO EN EL OJO!' };
+    E.hit = .4; checkCortes(before); if (E.hp <= 0) enteDie(); return; }
   if (part === 'ojo') { E.hp -= C.eye * (near > 1 ? 1 : C.eyeFar); E.eyeHit = .5; neonSplash(x, y, 34); neonSplash(x, y, 12, -.4); sfx('hit'); sfx('roar'); hitStop = .07; shake = .4; }
   else if (part === 'cuerpo') { E.hp -= C.body; neonSplash(x, y, 8); }
   else if (part && part.kind) { part.hp -= 1; neonSplash(x, y, 10); if (part.hp <= 0) sever(part); }
@@ -1478,6 +1491,7 @@ function uiStep(dt) {
   if (D) { const L = D.lines[D.i]; D.ch = Math.min(L.text.length, D.ch + dt * 48);
     if (ok || tap || back) { if (D.ch < L.text.length) D.ch = L.text.length; else { D.i++; D.ch = 0; if (D.i >= D.lines.length) { UI.dlg = null; if (UI.mode === 'talk') UI.mode = null; D.then && D.then(); } else if (D.lines[D.i].who.startsWith('RADIO')) sfx('radio'); else sfx('sel'); } }
     return; }
+  if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
   if (UI.mode === 'talk') { UI.mode = null; return; }
   if (UI.mode === 'map') { if (ok || back || tap) UI.mode = UI.prev || null; return; }
   if (UI.mode === 'bag') { const sl = bagSlots();
@@ -1682,6 +1696,8 @@ function drawHUD() {
   pt(col, '×' + Math.max(0, VIDAS), 8 + CFG.player.hp * 8 + 4, 8, '#c8b8b8');
   const am = !INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
   if (INV.mochila) drawBagIcon(8, 28);
+  if (ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge && !P.dead) { const s = '¡Tengo que dispararle al ojo antes de que ataque!', on = Math.sin(time * 10) > -.4;
+    col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect((W - textW(s)) / 2 - 6, 30, textW(s) + 12, 13); if (on) { pt(col, s, (W - textW(s)) / 2, 33, '#d8ffe4'); pt(emi, s, (W - textW(s)) / 2, 33, 'rgba(90,255,140,.45)'); } }
   if (GRAB.z) { const s = '¡ACCIÓN! ¡SACÁTELO DE ENCIMA!', on = Math.sin(time * 18) > -.2, w = 90, f = Math.min(1, GRAB.mash / CFG.agarre.mash[GRAB.z.type]);
     if (on) { pt(col, s, (W - textW(s)) / 2, 34, '#ffe3c0'); pt(emi, s, (W - textW(s)) / 2, 34, 'rgba(255,150,90,.5)'); }
     col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect((W - w) / 2 - 1, 45, w + 2, 5); col.fillStyle = '#ffb060'; col.fillRect((W - w) / 2, 46, w * f | 0, 3); }
@@ -1723,6 +1739,8 @@ function frame() {
   col.drawImage(FG.cc, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H); emi.drawImage(FG.bk, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H);
   drawHUD(); }
   if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
+  if (UI.mode === 'pausa') { col.fillStyle = 'rgba(0,0,0,.55)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.85)'; emi.fillRect(0, 0, W, H); const s = 'PAUSA', s2 = QUAL.touch ? 'tocá para seguir' : 'P, Esc o Z para seguir';
+    pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
   if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
@@ -1737,14 +1755,16 @@ function frame() {
 
 // ---------- entrada ----------
 function begin() { if (started) return; started = true; startT = time; startAudio(); say(LINES.intro); }
+function pause() { if (!started || UI.mode || P.dead) return; UI.prev = null; UI.mode = 'pausa'; if (AC) AC.suspend(); }
 function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
 addEventListener('keydown', e => {
   if (e.repeat) return; keys[e.code] = true; pressed.any = true;
   if (UI.mode && started) { // en la interfaz: flechas mueven el cursor, Z/Enter/Espacio eligen, X/Esc vuelven
-    if (['KeyZ', 'KeyJ', 'Enter', 'Space'].includes(e.code)) UI.ok = true; if (['KeyX', 'KeyK', 'Escape', 'Backspace'].includes(e.code) || (e.code === 'KeyI' && UI.mode === 'bag')) UI.back = true;
+    if (['KeyZ', 'KeyJ', 'Enter', 'Space'].includes(e.code) || (e.code === 'KeyP' && UI.mode === 'pausa')) UI.ok = true; if (['KeyX', 'KeyK', 'Escape', 'Backspace'].includes(e.code) || (e.code === 'KeyI' && UI.mode === 'bag')) UI.back = true;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { pause(); return; }
   if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
   if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
   if (e.code === 'KeyX' || e.code === 'KeyK') { if (INV.escopeta && !GRAB.z) P.gun = true; actionDown(); }
@@ -1775,6 +1795,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   ba.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); ba.setPointerCapture(e.pointerId); ba.classList.add('on'); actionDown(); });
   for (const ev of ['pointerup', 'pointercancel']) ba.addEventListener(ev, () => { ba.classList.remove('on'); actionUp(); });
   bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode && started) { UI.back = true; return; } begin(); pressed.any = true; pressed.jump = true; });
+  const bp = document.getElementById('bp'); bp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode === 'pausa') UI.ok = true; else pause(); });
   const bm = document.getElementById('bm'); bm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); toggleMusic(); }); if (!MUS.on) bm.classList.add('off');
   bw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; toggleGun(); });
 }
