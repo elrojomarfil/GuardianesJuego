@@ -18,3 +18,4 @@ production/session-state/
 # === Web ===
 node_modules/
 dist/
+music/*.wav
