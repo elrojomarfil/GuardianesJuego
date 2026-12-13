@@ -41,8 +41,14 @@ function tube(c, a, b, w, mid, dark, lite) {
 
 // ---------------- TOMERO ----------------
 // pose: { hy (alto de cadera), lean, legs:[[muslo,rodilla],[muslo,rodilla]], arms:[[hombro,codo],[hombro,codo]], gun, flash, head }
+// apoya el pie más bajo en el piso (y = 46): el cuerpo sube y baja según las piernas
+function groundHip(ps, base = 30) {
+  if (!ps.ground) return base + (ps.hy || 0)
+  const ank = ([th, kn]) => base + Math.cos(th) * 8 + Math.cos(th - kn) * 8
+  return base + (46 - (ps.lift || 0) - Math.max(ank(ps.legs[0]), ank(ps.legs[1])))
+}
 function tomero(c, ps) {
-  const hip = [18 + (ps.hx || 0), 30 + (ps.hy || 0)]
+  const hip = [18 + (ps.hx || 0), groundHip(ps)]
   const lean = ps.lean || 0
   const neck = P(hip[0], hip[1], Math.PI + lean, 13)
   const sh = P(hip[0], hip[1], Math.PI + lean, 11)
@@ -100,18 +106,21 @@ function tomero(c, ps) {
   if (ps.fist) c.rect(R(wr[0]) - 1, R(wr[1]) - 2, 4, 4, "s")
 }
 const T = { w: 44, h: 50, outline: "k" }
+// Ciclos de piernas: la rodilla se dobla cuando la pierna VUELVE hacia adelante (talón arriba),
+// y queda casi estirada mientras pisa y empuja para atrás. Así el paso avanza y no "rema" hacia atrás.
+// fase p: sin(p) = muslo adelante/atrás; cos(p) > 0 = la pierna va hacia adelante (en el aire).
+const walkLeg = (p) => [0.05 + 0.42 * Math.sin(p), 0.12 + 0.95 * Math.pow(Math.max(0, Math.cos(p + 0.45)), 1.6)]
+const runLeg = (p) => [0.05 + 0.78 * Math.sin(p), 0.22 + 2.1 * Math.pow(Math.max(0, Math.cos(p + 0.55)), 1.3)]
 const walkPose = (ph) => {
-  const sn = Math.sin(ph), cs = Math.cos(ph)
-  const leg = (p) => [0.5 * Math.sin(p), 0.15 + 0.75 * Math.max(0, Math.sin(p - 1.2))]
-  return { hy: -Math.abs(cs) * 1.2 + 0.6, lean: 0.08, legs: [leg(ph), leg(ph + Math.PI)],
-    arms: [[-0.5 * sn, 0.5 + 0.2 * Math.max(0, -sn)], [0.5 * sn, 0.5 + 0.2 * Math.max(0, sn)]], head: 0 }
+  const sn = Math.sin(ph)
+  return { ground: true, lean: 0.08, legs: [walkLeg(ph), walkLeg(ph + Math.PI)],
+    arms: [[-0.45 * sn + 0.05, 0.35 + 0.25 * Math.max(0, -sn)], [0.45 * sn + 0.05, 0.35 + 0.25 * Math.max(0, sn)]], head: 0 }
 }
-// correr: zancada larga, cuerpo inclinado, brazos doblados que bombean, cuadros en el aire
+// correr: cuerpo inclinado, el cuerpo baja cuando un pie apoya y sube en el vuelo, brazos a 90° que bombean
 const runPose = (ph) => {
   const sn = Math.sin(ph)
-  const leg = (p) => { const s = Math.sin(p), c2 = Math.cos(p); return [0.95 * s + 0.15, 0.2 + 1.6 * Math.max(0, -c2) * (s < 0.3 ? 1 : 0.4) + 0.5 * Math.max(0, s)] }
-  return { hy: R(-Math.abs(Math.sin(ph)) * 2.5 + 1), lean: 0.32, legs: [leg(ph), leg(ph + Math.PI)],
-    arms: [[-0.9 * sn + 0.2, 1.7], [0.9 * sn + 0.2, 1.7]], head: 0 }
+  return { ground: true, lift: R(Math.max(0, -Math.cos(2 * ph)) * 2), lean: 0.26, legs: [runLeg(ph), runLeg(ph + Math.PI)],
+    arms: [[-1.0 * sn + 0.25, 1.65 - 0.3 * sn], [1.0 * sn + 0.25, 1.65 + 0.3 * sn]], head: 0 }
 }
 anim("tomero_quieto", { ...T, frames: 6, fps: 5 }, (c) => {
   const b = Math.sin(c.phase * Math.PI * 2)
@@ -164,7 +173,7 @@ anim("tomero_cae", { ...T, frames: 5, fps: 8, loop: false }, (c) => {
 
 // ---------------- POSEÍDO (viñatero) ----------------
 function poseido(c, ps) {
-  const hip = [18 + (ps.hx || 0), 30 + (ps.hy || 0)], lean = ps.lean ?? 0.35
+  const hip = [18 + (ps.hx || 0), groundHip(ps)], lean = ps.lean ?? 0.35
   const sh = P(hip[0], hip[1], Math.PI + lean, 11), neck = P(hip[0], hip[1], Math.PI + lean, 12)
   const leg = (th, kn, back) => {
     const knee = P(hip[0], hip[1], th, 8), ank = P(knee[0], knee[1], th - kn, 8)
@@ -197,8 +206,9 @@ function poseido(c, ps) {
 const Z = { w: 44, h: 50, outline: "k" }
 anim("poseido_camina", { ...Z, frames: 8, fps: 8 }, (c) => {
   const ph = c.phase * Math.PI * 2, sn = Math.sin(ph)
-  const leg = (p) => [0.35 * Math.sin(p), 0.25 + 0.55 * Math.max(0, Math.sin(p - 1.2))]
-  poseido(c, { hy: R(-Math.abs(Math.cos(ph)) * 1.5 + 1), lean: 0.4 + 0.08 * sn, legs: [leg(ph), leg(ph + Math.PI) .map((v, i) => i ? v * 1.3 : v)], arms: [[1.1 + 0.18 * sn, 0.3], [0.9 - 0.18 * sn, 0.4]], head: sn > 0 ? 1 : 0 })
+  const leg = (p) => [0.05 + 0.33 * Math.sin(p), 0.2 + 0.7 * Math.pow(Math.max(0, Math.cos(p + 0.45)), 1.6)]
+  const lb = leg(ph + Math.PI); lb[1] *= 0.5; // arrastra una pierna
+  poseido(c, { ground: true, lean: 0.4 + 0.08 * sn, legs: [leg(ph), lb], arms: [[1.1 + 0.18 * sn, 0.3], [0.9 - 0.18 * sn, 0.4]], head: sn > 0 ? 1 : 0 })
 })
 anim("poseido_quieto", { ...Z, frames: 4, fps: 4 }, (c) => {
   const sn = Math.sin(c.phase * Math.PI * 2)
