@@ -224,7 +224,10 @@
         const GROUND_Y = 144;          // borde superior del tile de pasto
         const GRAVITY = 0.18;
         const JUMP_SPEED = -3.6;
-        const MAX_LIVES = 3;
+        const MAX_LIVES = 3;           // corazones por vida
+        const MAX_TRIES = 3;           // vidas: al perderlas todas, el nivel empieza de cero
+        const RESPAWN_FRAMES = 120;    // cartel "te quedan N vidas" antes de volver
+        const BOSS_CHECKPOINT_X = 2080; // si ya llegaste al Ente, volvés desde acá
         const INVULN_FRAMES = 90;      // ~1,5 s de invulnerabilidad tras un golpe
         const ACTIVATION_MARGIN = 40;  // los enemigos arrancan a caminar al entrar en pantalla
 
@@ -243,8 +246,8 @@
         // La última compuerta da al Ente: si la cadena llegó llena, al abrirla le larga el agua encima.
         const FLOOD = { damage: 13, speed: 3.5, frames: 80, height: 16, stun: 120, points: 800, openFrames: 25, bannerFrames: 150 };
         const FLOOD_READY_THOUGHTS = [
-            '¡El agua de las acequias llegó hasta el Ente!',
-            'Si abro la última compuerta (la de la flecha azul) se la largo encima: ¡le saco más de la mitad!'
+            '¡El agua de las acequias llegó hasta acá!',
+            'Si abro esta compuerta (▼) se la largo toda encima al Ente.'
         ];
         const FLOOD_DRY_THOUGHTS = [
             'Esta compuerta da justo al Ente... pero la acequia está seca.',
@@ -295,6 +298,54 @@
         let enemyShots, dialog, seenPossessed, seenLaser, shake, gates, seenGate, bossGate, flood, floodBanner;
         let keys = {};
 
+        let tries = MAX_TRIES, reachedBoss = false, respawnTimer = 0;
+
+        /** Empieza el nivel de cero: vidas completas y sin punto de control. */
+        function newGame() {
+            tries = MAX_TRIES;
+            reachedBoss = false;
+            resetGame();
+        }
+
+        /** Perdiste todos los corazones: se gasta una vida. Sin vidas, fin de la partida. */
+        function loseTry() {
+            tries--;
+            Sound.stopLaser();
+            if (tries <= 0) { tries = 0; gameState = 'lose'; Sound.play('lose'); return; }
+            gameState = 'respawn';
+            respawnTimer = RESPAWN_FRAMES;
+            Sound.play('hurt');
+        }
+
+        /** Vuelve a jugar después de perder una vida: desde el Ente si ya llegaste, si no desde el principio. */
+        function respawn() {
+            const keep = { score: player.score, seenGate, seenPossessed, seenLaser };
+            if (!reachedBoss) {
+                resetGame();
+                Object.assign(player, { score: keep.score });
+            } else {
+                // se queda el agua y las compuertas; el Ente vuelve entero y la compuerta del Ente se puede usar otra vez
+                Object.assign(player, { x: BOSS_CHECKPOINT_X, y: GROUND_Y - 24, vx: 0, vy: 0, onGround: true, facing: 1,
+                    lives: MAX_LIVES, invuln: INVULN_FRAMES, shootTimer: 0, shootCd: 0, crouching: false });
+                Object.assign(boss, newBoss(), { active: true });
+                bossGate.progress = 0; bossGate.open = false;
+                bullets = []; enemyShots = []; explosions = [];
+                flood = null; floodBanner = null; dialog = null; keys = {};
+                gameState = 'playing';
+            }
+            seenGate = keep.seenGate; seenPossessed = keep.seenPossessed; seenLaser = keep.seenLaser;
+        }
+
+        function newBoss() {
+            return {
+                x: 2280, y: GROUND_Y - 32, w: 32, h: 32, hp: 24, maxHp: 24, alive: true, hitFlash: 0,
+                active: false, vx: -BOSS.speed, vy: 0, onGround: true,
+                shootCd: 90, jumpCd: 150, charge: 0,
+                stun: 0,                                // cuadros que queda revolcado por la ola
+                laserCd: BOSS.laserFirst, laser: null   // laser = { phase: 'charge' | 'fire', t, dir }
+            };
+        }
+
         function resetGame() {
             try { Sound.stopLaser(); } catch (e) { /* el sonido todavía no está armado */ }
             cameraX = 0;
@@ -341,20 +392,14 @@
             flood = null;   // ola de agua: { left, right, t, hitBoss }
             floodBanner = null; // cartel de cuánto le sacó el agua
 
-            boss = {
-                x: 2280, y: GROUND_Y - 32, w: 32, h: 32, hp: 24, maxHp: 24, alive: true, hitFlash: 0,
-                active: false, vx: -BOSS.speed, vy: 0, onGround: true,
-                shootCd: 90, jumpCd: 150, charge: 0,
-                stun: 0,                                // cuadros que queda revolcado por la ola
-                laserCd: BOSS.laserFirst, laser: null   // laser = { phase: 'charge' | 'fire', t, dir }
-            };
+            boss = newBoss();
             enemyShots = [];
             dialog = null;          // pensamiento de Tomero en pantalla (pausa el juego)
             seenPossessed = false;  // la primera vez que aparece un viñatero poseído
             seenLaser = false;      // la primera vez que el Ente carga el rayo
             shake = 0;              // temblor de cámara cuando el Ente cae de un salto
         }
-        resetGame();
+        newGame();
 
         const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyW', 'KeyS'];
         window.addEventListener('keydown', e => {
@@ -364,7 +409,7 @@
             keys[e.code] = true;
             if (dialog) { if (!e.repeat && ['Space', 'Enter', 'ArrowUp', 'KeyZ'].includes(e.code)) advanceDialog(); return; }
             if (e.code === 'Space' && !e.repeat && gameState === 'playing') shootSoda(); // un toque tira al instante
-            if ((e.code === 'Enter' || e.code === 'KeyR') && gameState !== 'playing') resetGame();
+            if ((e.code === 'Enter' || e.code === 'KeyR') && (gameState === 'win' || gameState === 'lose')) newGame();
         });
         window.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -380,7 +425,8 @@
                 Sound.unlock();
                 btn.setPointerCapture?.(e.pointerId);
                 btn.classList.add('pressed');
-                if (gameState !== 'playing') { resetGame(); return; }
+                if (gameState === 'win' || gameState === 'lose') { newGame(); return; }
+                if (gameState === 'respawn') return;
                 if (dialog) { advanceDialog(); return; }
                 keys[code] = true;
                 if (code === 'Space') shootSoda();
@@ -400,7 +446,7 @@
         // Tocar la pantalla del juego al terminar la partida también reinicia
         canvas.addEventListener('pointerdown', () => {
             Sound.unlock();
-            if (gameState !== 'playing') resetGame();
+            if (gameState === 'win' || gameState === 'lose') newGame();
             else if (dialog) advanceDialog();
         });
 
@@ -1020,7 +1066,7 @@
         /** El Ente: patrulla su zona mirando a Tomero, salta y escupe bolas verdes. */
         function updateBoss() {
             if (!boss.active) {
-                if (boss.x < cameraX + VIEW_W - 8) boss.active = true;
+                if (boss.x < cameraX + VIEW_W - 8) { boss.active = true; reachedBoss = true; }
                 else return;
             }
             // revolcado por la ola: no ataca ni camina por un rato
@@ -1156,9 +1202,7 @@
             player.onGround = false;
             if (player.lives <= 0) {
                 player.lives = 0;
-                gameState = 'lose';
-                Sound.stopLaser();
-                Sound.play('lose');
+                loseTry();
             }
         }
 
@@ -1175,8 +1219,6 @@
         /** Compuerta del Ente: con la cadena llena, abrirla larga una ola que le baja más de media vida. */
         function updateBossGate() {
             const g = bossGate;
-            // al entrar a la zona del Ente con el agua lista, Tomero se da cuenta y la flecha marca la compuerta
-            if (!g.seen && !g.open && boss.active && chainFull()) { g.seen = true; startDialog(FLOOD_READY_THOUGHTS); return; }
             if (g.open || !nearGate(g)) return;
             if (!g.seen) { g.seen = true; startDialog(chainFull() ? FLOOD_READY_THOUGHTS : FLOOD_DRY_THOUGHTS); return; }
             if (!player.crouching) return;
@@ -1272,6 +1314,7 @@
         }
 
         function update() {
+            if (gameState === 'respawn') { if (--respawnTimer <= 0) respawn(); return; }
             if (gameState !== 'playing') return;
             if (dialog) {
                 if (--dialog.timer <= 0) advanceDialog(false);
@@ -1477,7 +1520,7 @@
                     ctx.drawImage(getCompuerta(lift), tx - cameraX - 7, VIEW_H - COMPUERTA_ART.length);
                     if (isBossGate && !bossGate.open && nearGate(bossGate) && Math.floor(gameFrame / 20) % 2) {
                         const ready = chainFull();
-                        ctx.fillStyle = ready ? PAL.cyan : PAL.grey; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
+                        ctx.fillStyle = ready ? PAL.yellow : PAL.grey; ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
                         ctx.fillText(ready ? '▼ ¡LARGAR EL AGUA!' : 'SECA', tx - cameraX, VIEW_H - COMPUERTA_ART.length - 4);
                         ctx.textAlign = 'left';
                     }
@@ -1547,21 +1590,8 @@
                         ctx.fillRect(Math.round(bossScreenX) + 15, Math.round(boss.y) + 8, 2, 2);
                     }
 
-                    ctx.fillStyle = '#8a2a2e';
-                    ctx.fillRect(bossScreenX, boss.y - 8, boss.w, 4);
-                    ctx.fillStyle = '#8cf07a';
-                    ctx.fillRect(bossScreenX, boss.y - 8, (boss.w * (boss.hp / boss.maxHp)), 4);
-                    // con el agua lista, la parte de la barra que le sacaría la ola titila en azul
-                    if (!bossGate.open && chainFull() && Math.floor(gameFrame / 12) % 2) {
-                        const lost = Math.min(FLOOD.damage, boss.hp);
-                        const x0 = bossScreenX + boss.w * ((boss.hp - lost) / boss.maxHp);
-                        ctx.fillStyle = PAL.cyan;
-                        ctx.fillRect(Math.round(x0), boss.y - 8, Math.round(boss.w * lost / boss.maxHp), 4);
-                    }
                 }
             }
-
-            drawBossGateMarker();
 
             // Bolas verdes del Ente
             enemyShots.forEach(s => {
@@ -1583,17 +1613,21 @@
             ctx.fillStyle = '#f4f1ea';
             ctx.font = '8px "Courier New"';
             ctx.textAlign = 'left';
-            ctx.fillText('TOMERO', 40, 14);
+            ctx.fillText(`TOMERO x${tries}`, 40, 14);
             const opened = gates.filter(g => g.open).length;
             ctx.fillStyle = opened === gates.length ? PAL.green : PAL.cyan;
             ctx.fillText(`COMPUERTAS ${opened}/${gates.length}`, 8, 27);
-            // cuántos tramos seguidos ya tienen agua: la cadena que llega hasta el Ente
-            let chain = 0;
-            while (chain < gates.length && gateFull(gates[chain])) chain++;
-            if (!bossGate.open) {
-                ctx.fillStyle = PAL.cyan;
-                if (chain === gates.length) { if (Math.floor(gameFrame / 30) % 2) ctx.fillText('¡EL AGUA LLEGA AL ENTE!', 8, 38); }
-                else ctx.fillText(`AGUA HACIA EL ENTE ${'■'.repeat(chain)}${'□'.repeat(gates.length - chain)}`, 8, 38);
+
+            // energía del Ente arriba a la derecha, debajo de los puntos (aparece cuando entra en escena)
+            if (boss.active && boss.alive) {
+                const bw = 70, bx = VIEW_W - 8 - bw, by = 22;
+                ctx.textAlign = 'right'; ctx.fillStyle = PAL.white;
+                ctx.fillText('ENTE', bx - 4, by + 5);
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#1a1423'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7);
+                ctx.fillStyle = '#8a2a2e'; ctx.fillRect(bx, by, bw, 5);
+                ctx.fillStyle = boss.hitFlash > 0 && Math.floor(gameFrame / 3) % 2 ? PAL.white : PAL.green;
+                ctx.fillRect(bx, by, Math.round(bw * boss.hp / boss.maxHp), 5);
             }
 
             if (dialog) drawThought(dialog.lines[dialog.index]);
@@ -1635,6 +1669,17 @@
                 ctx.fillText(isTouch ? "Tocá para jugar de nuevo" : "[Enter] para jugar de nuevo", cx, 140);
             }
 
+            if (gameState === 'respawn') {
+                ctx.fillStyle = 'rgba(26, 20, 35, 0.75)';
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+                ctx.fillStyle = '#c8423c';
+                ctx.font = '12px "Courier New"';
+                ctx.fillText(tries === 1 ? '¡TE QUEDA 1 VIDA!' : `¡TE QUEDAN ${tries} VIDAS!`, cx, 80);
+                ctx.fillStyle = '#f4f1ea';
+                ctx.font = '8px "Courier New"';
+                ctx.fillText(reachedBoss ? 'Volvés frente al Ente' : 'Volvés al principio del camino', cx, 98);
+            }
+
             if (gameState === 'lose') {
                 ctx.fillStyle = 'rgba(26, 20, 35, 0.85)';
                 ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -1644,26 +1689,9 @@
                 ctx.fillStyle = '#f4f1ea';
                 ctx.font = '8px "Courier New"';
                 ctx.fillText(`Puntaje: ${player.score}`, cx, 100);
-                ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 116);
+                ctx.fillText('Perdiste las 3 vidas: el nivel empieza de cero', cx, 112);
+                ctx.fillText(isTouch ? "Tocá para reintentar" : "[Enter] para reintentar", cx, 126);
             }
-            ctx.textAlign = 'left';
-        }
-
-        /** Con el agua lista, una flecha azul grande marca la compuerta del Ente (se dibuja encima del Ente). */
-        function drawBossGateMarker() {
-            if (bossGate.open || !chainFull()) return;
-            const ax = Math.round(bossGate.x - cameraX);
-            if (ax < -10 || ax > VIEW_W + 10) return;
-            const ay = 70 + Math.round(Math.sin(gameFrame / 6) * 3);
-            ctx.fillStyle = '#1a1423';
-            ctx.fillRect(ax - 4, ay - 1, 9, 13);
-            ctx.fillStyle = PAL.cyan;
-            ctx.fillRect(ax - 3, ay, 7, 11);
-            for (let k = 0; k < 7; k++) ctx.fillRect(ax - 7 + k, ay + 11 + k, 15 - k * 2, 1);
-            ctx.fillStyle = PAL.white; ctx.fillRect(ax - 1, ay + 1, 2, 6);
-            ctx.font = '8px "Courier New"'; ctx.textAlign = 'center';
-            ctx.fillStyle = '#1a1423'; ctx.fillText('AGUA', ax + 1, ay - 3);
-            ctx.fillStyle = PAL.cyan; ctx.fillText('AGUA', ax, ay - 4);
             ctx.textAlign = 'left';
         }
 
