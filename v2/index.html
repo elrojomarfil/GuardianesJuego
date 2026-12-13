@@ -63,6 +63,7 @@ const CFG = {
     acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, rayo: { charge: 1.0, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
   agua: { speed: 80, opening: .5, ola: 13, olaSpeed: 170 },
   cajaCartuchos: { x: 1840, n: 8 },
+  portal: { parallax: .3 },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
 };
 
@@ -1081,13 +1082,12 @@ function portalStep(dt) {
 }
 function sparkBurst(n) { const a0 = Math.random() * 6.283; for (let i = 0; i < n; i++) { const a = a0 + (Math.random() - .5) * 1.2, v = 20 + Math.random() * 45; PORTAL.sparks.push({ x: Math.cos(a) * 20, y: Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5 - 10, life: 1.5 + Math.random() * 2 }); } }
 function drawPortal() {
-  const cx = W * .74 - camX * .04, cy = 46, P0 = PORTAL; portalPos = [cx, cy];
+  // el portal está lejos, al fondo del valle: se queda atrás a medida que avanzás y no se superpone con la pelea del Ente
+  const cx = W * .74 - camX * CFG.portal.parallax, cy = 46, P0 = PORTAL; portalPos = [cx, cy];
+  if (cx < -170) { portalPos = [-400, cy]; return; }
   const px = (x, y, c, a, e = 0, w = 1) => { col.fillStyle = rgb(...c, a); col.fillRect(x | 0, y | 0, w, 1); if (e) { emi.fillStyle = rgb(...c, e); emi.fillRect(x | 0, y | 0, w, 1); } };
   // nubes que giran alrededor, iluminadas de verde por dentro
   for (const q of P0.clouds) { const x = cx + Math.cos(q.a) * q.r * 1.7, y = cy + Math.sin(q.a) * q.r * .42 + q.y; const lit = Math.max(0, 1 - q.r / 80); px(x, y, [20 + 40 * lit, 40 + 120 * lit, 46 + 70 * lit], .55, 0, q.w); }
-  // haz que baja a la cordillera
-  const beamA = .25 + .15 * Math.sin(time * 7) * Math.sin(time * 2.3);
-  for (let y = cy + 3; y < 150; y++) { const wv = 1 + (Math.sin(y * .4 - time * 20) > .6 ? 1 : 0); px(cx - (wv >> 1), y, [140, 255, 190], beamA * (1 - (y - cy) / 120), beamA * .9, wv); }
   const order = (back) => { for (const q of P0.disk) draw1(q, back); };
   const draw1 = (q, back) => { { const sn = Math.sin(q.a); if ((sn < 0) !== back) return;
     const x = cx + Math.cos(q.a) * q.r * 1.6, y = cy + sn * q.r * .42 + (q.r < 10 ? 0 : 0);
