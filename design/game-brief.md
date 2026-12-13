@@ -72,7 +72,7 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 -
 
 ## Out of scope
-- Más de un nivel, por ahora. *(guessed)*
+- ~~Más de un nivel, por ahora.~~ Ya hay Cap. 2 (pedido de Cris, 2026-12-13).
 - Guardado de partida, menús de opciones, sonido. *(guessed)*
 - Historia y guardianes: entran después de que el nivel 1 sea divertido. *(guessed)*
 
@@ -102,3 +102,14 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 - [x] Mochila con casilleros: escopeta (equipar/guardar), cartuchos, mapa (Ver: mapa del Valle de Uco con Tupungato, Tunuyán y San Carlos) y botiquín (Usar: cura todos los corazones). El botiquín está en la casa de los vecinos.
 
 - v2 (en construcción, carpeta `v2/`): rehacer el juego con pixel art detallado sobre escenario con profundidad, niebla volumétrica y luz por shader. Etapa 1: personajes nuevos (Tomero survival, poseídos con parra, el Ente de un ojo) y un tramo nocturno del Valle de Uco (cordillera, álamos, viñas, acequia, fogata). Los neones quedan para un nivel de ciudad (Av. San Martín).
+
+## Cap. 2 · El Viaje (pedido de Cris, 2026-12-13)
+- [x] Empieza cuando cae el Ente: título "CAP. 2 · EL VIAJE" como el del Cap. 1 (con una avioneta que se oye lejos) y el camino sigue detrás del Ente.
+- [x] Pista del fumigador: avioneta agrícola amarilla (sprite nuevo, hélice girando aparte) junto a un farol y una manga de viento. La primera vez dice "No podés usarla aún: no tiene combustible."
+- [x] Galpón del fumigador (sprite nuevo, chapa parabólica con óxido y portón entreabierto) custodiado por poseídos. Por dentro, en primera persona con luz: bidón de 20 l de nafta de aviación, campera de cuero del piloto, cartuchos (+6), pizarrón con turnos, foto del piloto, tractor, tambor vacío, baba verde, y una carta de vuelo si se llegó sin el mapa (para no quedar trabado).
+- [x] El bidón va atado a la espalda (se ve) y con él no se puede correr (camina al 85 %). Al salir del galpón con el bidón aparecen 3 poseídos más que ven de lejos.
+- [x] Campera de cuero: Tomero cambia de campera (variantes tomerocuero_* y tomerocuerosin_* en el spritesheet) y recibe 8 % menos de daño (CFG.cap2.campera); los corazones se pierden por pedacitos.
+- [x] En la avioneta: "cargar nafta" (animación tomero_carga, volcando el bidón) y "subir". Sin mapa no sabe adónde volar. Con el mapa despega rumbo a San Carlos (la nota de los vecinos): carrera con polvo, levanta la cola, trepa con faro y luz de navegación; cartel final "FIN DEL CAP. 2 · RUMBO A SAN CARLOS".
+- [x] Vidas en el Cap. 2: se reaparece al inicio del capítulo, en el galpón o en la avioneta si ya tenés el bidón; sin vidas vuelve a empezar el Cap. 2 (no el 1).
+- [x] Una vez que se llegó al Cap. 2, la pantalla de inicio ofrece empezar directo ahí (botón o tecla 2; también con ?cap=2).
+- El valle del Cap. 1 sale idéntico: lo nuevo usa otra semilla de azar.

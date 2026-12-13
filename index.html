@@ -36,6 +36,7 @@
   #cap .t{color:#e3161e;font-size:min(10.5vw,19vh);line-height:.92;letter-spacing:.02em;text-transform:uppercase;margin-top:.12em;
           text-shadow:0 0 22px rgba(255,0,0,.5),0 0 60px rgba(160,0,0,.45),0 .06em 0 #4a0005;animation:capT 2.2s .35s cubic-bezier(.2,.7,.2,1) both,capFlick 4s 1.6s infinite}
   #cap .l{width:min(40vw,60vh);height:2px;margin:.9em 0 .2em;background:linear-gradient(90deg,transparent,#a3121a,transparent);animation:capN 1.6s .6s ease-out both}
+  #cap .s{color:#c9a4a0;font:min(2.6vw,4.4vh) monospace;letter-spacing:.12em;margin-top:.6em;animation:capN 1.6s 1.4s ease-out both}
   @keyframes capIn{from{opacity:0}to{opacity:1}} @keyframes capOut{from{opacity:1}to{opacity:0}}
   @keyframes capN{from{opacity:0;letter-spacing:1em}to{opacity:1}}
   @keyframes capT{0%{opacity:0;transform:scale(1.18);filter:blur(8px)}55%{opacity:1;filter:blur(0)}100%{transform:scale(1)}}
@@ -48,7 +49,7 @@
 <div id="joy"><div id="knob"></div></div>
 <div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bm">♪</div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
-<div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div></div>
+<div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -57,7 +58,8 @@
 'use strict';
 const H = 216;
 let W = 384;
-const WORLD = 2200;
+const WORLD = 3960;        // el valle del Cap. 1 llega hasta CAP1_END; después sigue el Cap. 2 (pista y galpón del fumigador)
+const CAP1_END = 2200;
 const FEET = 183;          // línea de los pies en el camino
 const ACQ_TOP = 192, ACQ_BOT = 201; // acequia delante del camino
 
@@ -94,6 +96,11 @@ const CFG = {
     zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
+  // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
+  cap2: { inicio: 2290, avioneta: 2600, manga: 2846, galpon: 3440, espera: 3.5, campera: .08, cartuchos: 6, bidonVel: .85, carga: 3.2,
+    poseidos: [[2990, 'poseido'], [3190, 'mujer'], [3330, 'gordo'], [3480, 'poseido'], [3700, 'mujer']],
+    refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
+    vuelo: { arranque: 1.6, acel: 42, vmax: 135, rotar: 300, trepa: .2 } },
 };
 
 // ---------- azar con semilla ----------
@@ -101,6 +108,9 @@ let seed = 11;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const ri = (a, b) => Math.floor(a + rnd() * (b - a + 1));
 const pick = a => a[Math.floor(rnd() * a.length)];
+// lo que se agrega para el Cap. 2 usa su propia semilla: así el valle del Cap. 1 sale idéntico a como estaba
+let seedExt = 777;
+function ext(fn) { const s = seed; seed = seedExt; try { fn(); } finally { seedExt = seed; seed = s; } }
 
 // ---------- letra de píxeles ----------
 const FONT = {};
@@ -242,7 +252,7 @@ function glowDot(c, x, y, r, col, a) {
 const WARM = [255, 168, 84], MOON = [150, 180, 230];
 const houses = [{ x: 260, w: 150 }, { x: 1180, w: 120 }, { x: 1720, w: 170 }];
 const fires = [{ x: 880 }];            // fogata de una cuadrilla que no volvió
-const lanterns = [{ x: 470 }, { x: 1330 }, { x: 1940 }];
+const lanterns = [{ x: 470 }, { x: 1330 }, { x: 1940 }, { x: 2560 }]; // el último alumbra la avioneta
 const gates = [610, 980, 1460, 1900];   // compuertas de la acequia: se abren girando el volante (3 toques de ACCIÓN), en orden
 let LIGHTS = [];
 function buildLights() {
@@ -250,6 +260,7 @@ function buildLights() {
     ...houses.flatMap(h => [{ x: h.x + h.w * .3, col: WARM, r: 60, k: .55 }, { x: h.x + h.w * .75, col: WARM, r: 60, k: .55 }]),
     ...lanterns.map(l => ({ x: l.x, col: WARM, r: 80, k: 1, lantern: l })),
     ...fires.map(f => ({ x: f.x, col: [255, 120, 50], r: 95, k: 1.1, fire: f })),
+    { x: CFG.cap2.galpon + 105, col: [255, 196, 120], r: 110, k: 1, lantern: true }, // lámpara del galpón
   ];
   for (const L of LIGHTS) L.curK = 1;
 }
@@ -257,9 +268,10 @@ function buildLights() {
 // ---------- capas lejanas ----------
 const LAYERS = [];
 function farLayer(f, fogK, draw) {
-  const w = Math.ceil(WORLD * f + 600);
+  const w0 = Math.ceil(CAP1_END * f + 600), w = Math.ceil(WORLD * f + 600);
   const [cc, cx] = mk(w, H), [ec, ex] = mk(w, H);
-  draw(cx, ex, w);
+  draw(cx, ex, w0); // el tramo del Cap. 1, igual que siempre
+  ext(() => { const [c2, x2] = mk(w, H), [e2, y2] = mk(w, H); draw(x2, y2, w); cx.drawImage(c2, w0, 0, w - w0, H, w0, 0, w - w0, H); ex.drawImage(e2, w0, 0, w - w0, H, w0, 0, w - w0, H); });
   if (fogK) { cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = rgb(40, 58, 80, fogK); cx.fillRect(0, 0, w, H); cx.globalCompositeOperation = 'source-over'; }
   LAYERS.push({ f, cc, ec });
 }
@@ -385,26 +397,46 @@ function vineRow(c, x0, x1, y, dark) { // espaldera de viña vista de costado: p
   }
   for (let x = x0 + 11; x < x1; x += 22) { c.fillStyle = dark ? rgb(34, 28, 22) : rgb(70, 54, 38); c.fillRect(x, y - 9, 2, 10); } // cepas
 }
+// Cap. 2: rastrojo de alfalfa, fardos, el tanque australiano y el galpón del fumigador (sale del spritesheet)
+function campoCap2(c, x0) {
+  for (let y = FEET - 26; y < FEET - 5; y++) for (let x = x0; x < WORLD; x++) { const n = Math.sin(x * .37 + y * 1.9) * Math.sin(x * .05 - y * .4);
+    c.fillStyle = y < FEET - 18 ? rgb(46, 52, 40) : n > .3 ? rgb(84, 82, 56) : rgb(70, 70, 48); c.fillRect(x, y, 1, 1); }
+  for (let x = x0; x < WORLD; x += 3) { const h = 2 + (x * 13 % 5); c.fillStyle = rgb(110, 104, 70); c.fillRect(x, FEET - 6 - h, 1, h); } // tallos cortados
+  for (const fx of [2910, 2935, 3120, 3270, 3760]) { // fardos redondos con su atadura
+    c.fillStyle = rgb(150, 126, 70); c.beginPath(); c.ellipse(fx, FEET - 16, 13, 11, 0, 0, 7); c.fill();
+    c.fillStyle = rgb(118, 96, 52); c.beginPath(); c.ellipse(fx + 3, FEET - 14, 9, 8, 0, 0, 7); c.fill();
+    c.strokeStyle = rgb(172, 150, 90); c.lineWidth = 1; for (const r of [3, 6]) { c.beginPath(); c.ellipse(fx + 3, FEET - 14, r, r * .9, 0, 0, 7); c.stroke(); }
+    c.fillStyle = rgb(176, 152, 96); c.fillRect(fx - 12, FEET - 21, 10, 1); }
+  { const tx = 3800; c.fillStyle = rgb(90, 96, 104); c.fillRect(tx, FEET - 46, 46, 30); for (let x = tx; x < tx + 46; x += 3) { c.fillStyle = rgb(110, 118, 126); c.fillRect(x, FEET - 46, 1, 30); } // tanque australiano
+    c.fillStyle = rgb(70, 74, 80); c.fillRect(tx - 2, FEET - 47, 50, 2); c.fillStyle = rgb(84, 70, 52); c.fillRect(tx + 50, FEET - 70, 3, 64); c.fillStyle = rgb(120, 120, 126); c.fillRect(tx + 42, FEET - 74, 20, 3); } // y su molino
+  const g = FR.galpon; if (g) c.drawImage(sheet, g.x, g.y, g.w, g.h, CFG.cap2.galpon, FEET + 2 - g.h, g.w, g.h);
+}
 function buildMain() {
   const [cc, c] = mk(WORLD, H), [ec, e] = mk(WORLD, H);
   const lit = [];
   // viña detrás del camino (dos hileras, la de atrás más oscura)
-  vineRow(c, 0, WORLD, FEET - 20, true);
+  const VINA = 2480; // la viña termina antes de la pista del fumigador
+  vineRow(c, 0, CAP1_END, FEET - 20, true); ext(() => vineRow(c, CAP1_END, VINA, FEET - 20, true));
   // casas
   for (const h of houses) lit.push(...adobeHouse(c, e, h.x, h.w, [rnd() < .8, rnd() < .6]));
-  vineRow(c, 0, WORLD, FEET - 6, false);
+  vineRow(c, 0, CAP1_END, FEET - 6, false); ext(() => vineRow(c, CAP1_END, VINA, FEET - 6, false));
+  campoCap2(c, VINA);
   // tapar viña donde hay casas
   // camino de tierra
   for (let y = FEET - 6; y < ACQ_TOP; y++) for (let x = 0; x < WORLD; x += 1) {
     const n = Math.sin(x * .5 + y * 2.3) * Math.sin(x * .13 - y);
     c.fillStyle = n > .55 ? rgb(118, 100, 78) : n < -.5 ? rgb(78, 64, 50) : rgb(98, 82, 64); c.fillRect(x, y, 1, 1);
   }
-  for (let x = 0; x < WORLD; x += ri(3, 9)) { c.fillStyle = rgb(140, 124, 100); c.fillRect(x, ri(FEET - 4, ACQ_TOP - 2), 1, 1); } // piedritas
-  for (let x = 0; x < WORLD; x += ri(30, 70)) { c.fillStyle = rgb(60, 50, 40); c.fillRect(x, FEET - 1, ri(12, 26), 1); c.fillRect(x + 4, FEET + 4, ri(10, 20), 1); } // huellas de tractor
+  for (let x = 0; x < CAP1_END; x += ri(3, 9)) { c.fillStyle = rgb(140, 124, 100); c.fillRect(x, ri(FEET - 4, ACQ_TOP - 2), 1, 1); } // piedritas
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += ri(3, 9)) { c.fillStyle = rgb(140, 124, 100); c.fillRect(x, ri(FEET - 4, ACQ_TOP - 2), 1, 1); } });
+  for (let x = 0; x < CAP1_END; x += ri(30, 70)) { c.fillStyle = rgb(60, 50, 40); c.fillRect(x, FEET - 1, ri(12, 26), 1); c.fillRect(x + 4, FEET + 4, ri(10, 20), 1); } // huellas de tractor
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += ri(30, 70)) { c.fillStyle = rgb(60, 50, 40); c.fillRect(x, FEET - 1, ri(12, 26), 1); c.fillRect(x + 4, FEET + 4, ri(10, 20), 1); } });
   // borde de la acequia (piedra bola)
-  for (let x = 0; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(110, 108, 100); c.fillRect(x, ACQ_TOP - 2, s, 3); c.fillStyle = rgb(150, 146, 136); c.fillRect(x + 1, ACQ_TOP - 2, s - 2, 1); }
+  for (let x = 0; x < CAP1_END; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(110, 108, 100); c.fillRect(x, ACQ_TOP - 2, s, 3); c.fillStyle = rgb(150, 146, 136); c.fillRect(x + 1, ACQ_TOP - 2, s - 2, 1); }
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(110, 108, 100); c.fillRect(x, ACQ_TOP - 2, s, 3); c.fillStyle = rgb(150, 146, 136); c.fillRect(x + 1, ACQ_TOP - 2, s - 2, 1); } });
   c.fillStyle = rgb(40, 36, 32); c.fillRect(0, ACQ_TOP + 1, WORLD, ACQ_BOT - ACQ_TOP);
-  for (let x = 0; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(88, 86, 80); c.fillRect(x, ACQ_BOT, s, 3); c.fillStyle = rgb(120, 116, 108); c.fillRect(x + 1, ACQ_BOT, s - 2, 1); }
+  for (let x = 0; x < CAP1_END; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(88, 86, 80); c.fillRect(x, ACQ_BOT, s, 3); c.fillStyle = rgb(120, 116, 108); c.fillRect(x + 1, ACQ_BOT, s - 2, 1); }
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(88, 86, 80); c.fillRect(x, ACQ_BOT, s, 3); c.fillStyle = rgb(120, 116, 108); c.fillRect(x + 1, ACQ_BOT, s - 2, 1); } });
   // compuertas de chapa
   for (const g of gates) { c.fillStyle = rgb(60, 70, 76); c.fillRect(g - 1, ACQ_TOP - 16, 3, 26); c.fillRect(g + 13, ACQ_TOP - 16, 3, 26); c.fillStyle = rgb(80, 84, 90); c.fillRect(g - 2, ACQ_TOP - 18, 20, 3); c.fillRect(g + 2, FEET - 15, 2, ACQ_TOP - 18 - (FEET - 15)); c.fillRect(g + 12, FEET - 15, 2, ACQ_TOP - 18 - (FEET - 15)); c.fillRect(g + 2, FEET - 16, 12, 2); }
   // alambrado con postes del lado de la viña
@@ -418,6 +450,7 @@ function buildMain() {
   const mg = c.createLinearGradient(0, 60, 0, H); mg.addColorStop(0, rgb(...MOON, .12)); mg.addColorStop(1, rgb(...MOON, 0)); c.fillStyle = mg; c.fillRect(0, 0, WORLD, H);
   for (const L of LIGHTS) { const g = c.createRadialGradient(L.x, FEET - 18, 2, L.x, FEET - 18, L.r * 1.3); g.addColorStop(0, rgb(...L.col, .5 * L.k)); g.addColorStop(.5, rgb(...L.col, .15 * L.k)); g.addColorStop(1, rgb(...L.col, 0)); c.fillStyle = g; c.fillRect(L.x - L.r * 1.4, 0, L.r * 2.8, H); }
   c.globalCompositeOperation = 'destination-in'; c.drawImage(mC, 0, 0); c.globalCompositeOperation = 'source-over';
+  { const gx = CFG.cap2.galpon + 103, gy = FEET + 2 - 100 + 42; c.fillStyle = rgb(255, 236, 180); c.fillRect(gx, gy, 4, 1); e.fillStyle = rgb(255, 200, 120, .9); e.fillRect(gx - 1, gy, 6, 2); }
   for (const o of lit) {
     c.fillStyle = rgb(255, 190, 110); c.fillRect(o.x, o.y, o.w, o.h); e.fillStyle = rgb(255, 170, 90, .5); e.fillRect(o.x, o.y, o.w, o.h);
     c.fillStyle = rgb(90, 50, 30); c.fillRect(o.x + 5, o.y, 1, o.h); c.fillRect(o.x, o.y + 6, o.w, 1); // cruz del marco
@@ -435,9 +468,10 @@ function buildFront() {
   // fogata con piedras
   for (const f of fires) { for (let k = 0; k < 7; k++) { c.fillStyle = rgb(90, 86, 80); c.fillRect(f.x - 10 + k * 3, FEET - 2, 3, 3); } c.fillStyle = rgb(60, 40, 26); c.fillRect(f.x - 7, FEET - 4, 14, 2); c.fillRect(f.x - 4, FEET - 6, 8, 2); }
   // troncos de álamo en primer plano (de vez en cuando)
-  for (let x = 140; x < WORLD; x += ri(300, 420)) {
+  const tronco = (x) => {
     for (let y = 0; y < ACQ_BOT + 4; y++) { const w = 9 + (y > ACQ_BOT - 6 ? 3 : 0); for (let i = 0; i < w; i++) { const n = Math.sin((x + i) * 2.1 + y * .7) * Math.sin(y * .23 + i); c.fillStyle = i < 2 ? rgb(70, 72, 70) : n > .4 ? rgb(130, 128, 118) : rgb(100, 100, 92); c.fillRect(x - (w >> 1) + i, y, 1, 1); } if (y % 9 === 0) { c.fillStyle = rgb(50, 50, 48); c.fillRect(x - 3, y, 5, 1); } }
-  }
+  };
+  { let x = 140; for (; x < CAP1_END; x += ri(300, 420)) tronco(x); ext(() => { for (; x < WORLD; x += ri(300, 420)) tronco(x); }); }
   const [mC, m] = mk(WORLD, H); m.drawImage(cc, 0, 0);
   c.globalCompositeOperation = 'multiply'; c.fillStyle = rgb(40, 52, 78); c.fillRect(0, 0, WORLD, H);
   c.globalCompositeOperation = 'lighter';
@@ -446,10 +480,11 @@ function buildFront() {
   FRONT = { cc, ec };
 }
 function buildFG() {
-  const w = Math.ceil(WORLD * 1.3 + 600), [cc, c] = mk(w, H);
+  const w = Math.ceil(WORLD * 1.3 + 600), w0 = Math.ceil(CAP1_END * 1.3 + 600), [cc, c] = mk(w, H);
   // pastos y hojas de parra oscuros en primer plano
-  for (let x = 0; x < w; x++) { const h = 6 + Math.round(Math.abs(Math.sin(x * .05)) * 8 + Math.sin(x * .9) * 2); c.fillStyle = rgb(6, 10, 10); c.fillRect(x, H - h, 1, h); if (rnd() < .3) c.fillRect(x, H - h - ri(1, 5), 1, 5); }
-  for (let x = 300; x < w; x += ri(500, 700)) { c.fillStyle = rgb(8, 10, 12); c.fillRect(x, 0, 8, H); c.fillStyle = rgb(30, 44, 60); c.fillRect(x, 0, 1, H); }
+  const capa = (a, b, p0) => { for (let x = a; x < b; x++) { const h = 6 + Math.round(Math.abs(Math.sin(x * .05)) * 8 + Math.sin(x * .9) * 2); c.fillStyle = rgb(6, 10, 10); c.fillRect(x, H - h, 1, h); if (rnd() < .3) c.fillRect(x, H - h - ri(1, 5), 1, 5); }
+  for (let x = p0; x < b; x += ri(500, 700)) { c.fillStyle = rgb(8, 10, 12); c.fillRect(x, 0, 8, H); c.fillStyle = rgb(30, 44, 60); c.fillRect(x, 0, 1, H); } };
+  capa(0, w0, 300); ext(() => capa(w0, w, w0 + 200));
   FG = { cc, f: 1.3 };
 }
 
@@ -463,7 +498,8 @@ const ANIM = {
   tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 }, tomero_repta: { n: 8, fps: 9 }, tomero_tierra: { n: 4, fps: 12 },
   ente_quieto: { n: 8, fps: 6 }, ente_escupe: { n: 7, fps: 10 }, ente_rayo: { n: 8, fps: 8 }, ente_herido: { n: 3, fps: 10 }, ente_muere: { n: 10, fps: 8 },
   tomero_agarrado: { n: 6, fps: 9 }, tomero_empuja: { n: 6, fps: 14 },
-  tomero_volante_toma: { n: 4, fps: 12 }, tomero_volante: { n: 8, fps: 16 }, tomero_volante_suelta: { n: 6, fps: 9 },
+  tomero_volante_toma: { n: 4, fps: 12 }, tomero_volante: { n: 8, fps: 16 }, tomero_volante_suelta: { n: 6, fps: 9 }, tomero_carga: { n: 6, fps: 6 },
+  avioneta_helice: { n: 3, fps: 30 }, manga: { n: 4, fps: 6 },
   ente_brazo: { n: 8, fps: 7 }, ente_brazo_golpe: { n: 6, fps: 10 }, ente_pata: { n: 8, fps: 7 },
 };
 for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
@@ -475,13 +511,14 @@ for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
 const [sprC, spr] = mk(210, 160), [rimC, rim] = mk(210, 160);
 // boca del caño en cada cuadro de apuntar (lo calcula arte/personajes.px.js al armar el spritesheet)
 const MUZZLE = {"tomero_apunta0":[47,36],"tomero_apunta1":[48,32],"tomero_apunta2":[48,28],"tomero_apunta3":[47,22],"tomero_apunta4":[46,17],"tomero_apunta5":[43,13],"tomero_apunta6":[38,10],"tomero_apunta7":[33,9],"tomero_agapunta0":[48,37],"tomero_agapunta1":[49,33],"tomero_agapunta2":[48,27],"tomero_agapunta3":[46,22],"tomero_agapunta4":[43,18],"tomero_agapunta5":[39,15],"tomero_agapunta6":[33,14],"tomero_tierrapunta0":[55,50],"tomero_tierrapunta1":[55,47]};
-function drawLit(ctx, key, x, y, flip, moonRim = .5) { const f = FR[key]; if (f) drawLitSrc(ctx, sheet, f.x, f.y, f.w, f.h, x, y, flip, moonRim); }
+function drawLit(ctx, key, x, y, flip, moonRim = .5, o) { const f = FR[key]; if (f) drawLitSrc(ctx, sheet, f.x, f.y, f.w, f.h, x, y, flip, moonRim, o); }
 // dibuja una imagen iluminada por las luces cercanas, con borde de luna y silueta negra en el emisivo
-function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5) {
+// x, y en pantalla; las luces están en coordenadas del mundo (o.lx: centro en el mundo, para dibujar fuera de pantalla). o.noEmi: no tapa el emisivo
+function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
   const f = { x: fx, y: fy };
   spr.clearRect(0, 0, w + 2, h + 2); spr.globalCompositeOperation = 'source-over';
   spr.save(); if (flip) { spr.translate(w, 0); spr.scale(-1, 1); } spr.drawImage(src, f.x, f.y, w, h, 0, 0, w, h); spr.restore();
-  let r = 0, g = 0, b = 0, dir = 0; const cx = x + w / 2;
+  let r = 0, g = 0, b = 0, dir = 0; const cx = o.lx ?? x + camX + w / 2;
   for (const L of LIGHTS) { const d = Math.abs(L.x - cx); if (d < L.r) { const k = (1 - d / L.r) ** 1.4 * L.k * (L.curK ?? 1); r += L.col[0] * k; g += L.col[1] * k; b += L.col[2] * k; dir += Math.sign(L.x - cx) * k; } }
   if (muzzle > 0) { r += 255 * muzzle; g += 200 * muzzle; b += 120 * muzzle; }
   const amb = [92, 106, 140];
@@ -496,6 +533,7 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5) {
     spr.globalCompositeOperation = 'source-over'; spr.drawImage(rimC, 0, 0);
   }
   ctx.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+  if (o.noEmi) return;
   // el personaje tapa las luces que tiene detrás (en el emisivo)
   rim.clearRect(0, 0, w + 2, h + 2); rim.globalCompositeOperation = 'source-over'; rim.drawImage(sprC, 0, 0);
   rim.globalCompositeOperation = 'source-in'; rim.fillStyle = '#000'; rim.fillRect(0, 0, w, h); rim.globalCompositeOperation = 'source-over';
@@ -520,7 +558,14 @@ const VOLS = { i: -1, q: 0, a0: 0, x0: 0, turning: false };
 const PICK = { taken: false };
 const GRAB = { z: null, t: 0, bite: 0, mash: 0 };
 // lo que Tomero lleva encima: empieza sin nada; la escopeta y la mochila están en su casa, el mapa en la de los vecinos
-const INV = { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0 };
+const INV = { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false };
+// Cap. 2: on (empezó), muerto (cuándo cayó el Ente), avisado (ya vio el cartel de la avioneta), lleno (cargó la nafta),
+// refuerzos (salieron los poseídos de la vuelta), vuelo (despegue en curso), fin (cartel final), inv0 (lo que traía del Cap. 1)
+const C2 = { on: false, muerto: -1, avisado: false, lleno: false, refuerzos: false, vuelo: null, fin: false, inv0: null, t0: 0 };
+const C2_OK = (() => { try { return localStorage.getItem('guardianes-cap2') === 'si' || /[?&]cap=2/.test(location.search); } catch (e) { return false; } })();
+const dmgK = () => INV.campera ? 1 - CFG.cap2.campera : 1; // la campera de cuero baja el daño
+CFG.cap2.poseidos.forEach(([x, type]) => ZS.push({ x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: x % 3, face: -1, cd: 0, hit: 0, alive: true, home: x, vx: 0, cap: 2 }));
+CFG.cap2.refuerzos.forEach(([x, type]) => ZS.push({ x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: x % 3, face: -1, cd: 0, hit: 0, alive: false, home: x, vx: 0, cap: 2, late: true, sight: CFG.cap2.vistaRefuerzo }));
 let camX = 0, time = 0, started = false, startT = 0, muzzle = 0, shake = 0, msg = null;
 const keys = {}, pressed = {};
 const parts = [], motes = [];
@@ -828,7 +873,7 @@ function disintegrate(key, x, y, flip) {
 // ---------- juego ----------
 function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GRAB.z && P.inv <= 0 && !P.dead) releaseGrab();
   if (P.inv > 0 || P.dead) return;
-  P.hp -= dmg; P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
+  P.hp -= dmg * dmgK(); P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
   P.x += Math.sign(P.x - from) * 10;
   if (P.hp <= 0) die('TE ALCANZARON');
 }
@@ -924,7 +969,7 @@ function grabStep(dt) {
     sfx('hit'); shake = .3; hitStop = .07; return;
   }
   if (G.bite <= 0) { // mordida en el cuello
-    G.bite = A.bite; P.hp -= A.dmg; P.inv = CFG.player.hurtTime + .6; shake = .4; callar(G.voz); G.voz = zvoz(z, 'muerde'); if (!G.voz) sfx('bite'); sfx('hurt');
+    G.bite = A.bite; P.hp -= A.dmg * dmgK(); P.inv = CFG.player.hurtTime + .6; shake = .4; callar(G.voz); G.voz = zvoz(z, 'muerde'); if (!G.voz) sfx('bite'); sfx('hurt');
     const nx = P.x + 22 + P.face * 4, ny = FEET - 37;
     for (let i = 0; i < 16; i++) parts.push({ x: nx, y: ny, vx: (Math.random() - .3) * P.face * 70, vy: -30 - Math.random() * 70, life: .5 + Math.random() * .5, c: [150 + Math.random() * 40, 16, 20], glow: false, grav: 1 });
     if (P.hp <= 0) { releaseGrab(); die('TE MORDIERON'); }
@@ -934,7 +979,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold || C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
@@ -944,6 +989,8 @@ function step(dt) {
   P.t += dt; P.cd -= dt; P.inv = Math.max(0, P.inv - dt);
   if (msg) msg.t += dt;
   if (P.dead) { if (pressed.any && P.t > 1.2) restart(); pressed.any = false; updateParts(dt); return; }
+  if (C2.vuelo) { flyStep(dt); return; }
+  if (!C2.on && ENTE.st === 'muerto' && C2.muerto >= 0 && time - C2.muerto > CFG.cap2.espera && !GRAB.z && P.y === 0) { startCap2(); return; }
   // palanca del celu: poco = caminar, a fondo = correr, abajo = agacharse (y mantener = cuerpo a tierra), arriba = levantarse
   const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0, jDown = jy > .55 && Math.abs(jx) < .55;
   if (JOY.on && Math.abs(jx) > .82) P.run = true;
@@ -956,10 +1003,10 @@ function step(dt) {
   if (atk && (pressed.punch || ACT.held)) P.queued = true;
   // correr: doble toque de dirección o Shift. Si no, camina.
   if (!dir) P.run = false;
-  const wantRun = P.run || keys.ShiftLeft || keys.ShiftRight;
+  const wantRun = (P.run || keys.ShiftLeft || keys.ShiftRight) && !INV.bidon; // con 20 litros a la espalda no se corre
   // cuerpo a tierra: mantener ▼ agachado
   P.downT = P.crouch ? P.downT + dt : 0;
-  let busy = !!GRAB.z || (P.st === 'empuja' && P.t < .43) || (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
+  let busy = P.st === 'carga' || !!GRAB.z || (P.st === 'empuja' && P.t < .43) || (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
   if (P.st === 'tierra' && P.t >= .34) { P.st = 'pecho'; P.t = 0; }
   if (P.st === 'levanta' && P.t >= .34) { P.prone = false; P.st = 'quieto'; }
   if (atk && P.t >= atk.dur) {
@@ -983,8 +1030,10 @@ function step(dt) {
   if (!AIMIN.held) AIMIN.release = false;
   if (pressed.turn && !busy && !air && !inVolante()) { const gi = gateHere(); if (gi >= 0) startVolante(gi); }
   if (inVolante()) { volanteStep(dir, pressed.jump || pressed.up); if (inVolante()) busy = true; else pressed.jump = pressed.up = false; }
+  if (P.st === 'carga') { P.face = 1; if (P.t >= CFG.cap2.carga) cargaLista(); }
   const door = nearDoor();
   if (door && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; enterDoor(door); return; }
+  if (nearPlane() && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; planeAct(); return; }
   if (!busy && P.prone) {
     if (pressed.jump || pressed.down || pressed.up) { P.st = 'levanta'; P.t = 0; sfx('step'); }
     else if (dir) { P.face = dir; if (P.st !== 'repta') { P.st = 'repta'; P.t = 0; } P.x += dir * cp.crawl * dt; }
@@ -1000,13 +1049,13 @@ function step(dt) {
     else { P.st = 'quieto'; }
   }
   // movimiento horizontal (también en el aire)
-  if (dir && (P.st === 'camina' || P.st === 'corre' || P.st === 'salta' || (atk && air))) { P.face = dir; P.x += dir * (P.st === 'camina' ? cp.speed : cp.run * (air ? .85 : 1)) * dt; }
+  if (dir && (P.st === 'camina' || P.st === 'corre' || P.st === 'salta' || (atk && air))) { P.face = dir; P.x += dir * (P.st === 'camina' ? cp.speed * (INV.bidon ? CFG.cap2.bidonVel : 1) : cp.run * (air ? .85 : 1)) * dt; }
   // gravedad
   if (air) { P.vy += cp.gravity * dt; P.y -= P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; if (!atk) { P.st = 'aterriza'; P.t = 0; } sfx('step'); } }
   if (P.st === 'aterriza' && P.t > .1) P.st = 'quieto';
   if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { P.landed = true; sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) tracers.splice(i, 1); }
-  P.x = Math.max(10, Math.min(WORLD - 60, P.x));
+  P.x = Math.max(10, Math.min((C2.on ? WORLD : CAP1_END) - 60, P.x)); // hasta que cae el Ente, el camino termina detrás de él
   muzzle = Math.max(0, muzzle - dt * 7); shake = Math.max(0, shake - dt);
   grabStep(dt);
   // poseídos
@@ -1026,7 +1075,7 @@ function step(dt) {
     const reach = cz.reach + (z.type === 'gordo' ? 3 : 0);
     if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < reach + 6 && P.y < 14) { z.dealt = true; if (z.legs === 2 && !GRAB.z && P.y < 4 && P.inv <= 0 && !z.grabCd && P.st !== 'empuja' && !P.dead) startGrab(z); else hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
     const spd = T.speed * (z.legs === 1 ? CFG.cojo.speed : z.legs === 0 ? CFG.repta.speed : 1);
-    if (ad < cz.sight) {
+    if (ad < (z.sight || cz.sight)) {
       z.face = Math.sign(dx) || 1;
       const ZC = CFG.sonidos.zombi;
       if (!z.seen) { z.seen = true; z.vozT = ZC.cada[0] + Math.random() * (ZC.cada[1] - ZC.cada[0]); if (!zvoz(z)) sfx('growl'); }
@@ -1041,7 +1090,7 @@ function step(dt) {
     if (q.life <= 0) { disintegrate(q.type + '_pierna_' + (Math.floor(q.r) % 4), q.x + 14, q.y + 34, false); limbs.splice(i, 1); } }
   portalStep(dt); waterStep(dt); enteStep(dt); footsteps();
   // cámara
-  camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min(WORLD - W, camX));
+  camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min((C2.on ? WORLD : CAP1_END) - W, camX));
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
@@ -1060,11 +1109,13 @@ function die(text) {
   P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; P.deathX = P.x; VIDAS--;
   msg = { t: 0, text: VIDAS > 0 ? text + ' · ' + (VIDAS === 1 ? 'queda 1 vida' : 'quedan ' + VIDAS + ' vidas') + ' · tocá para volver' : text + ' · sin vidas · tocá para empezar de nuevo' };
 }
-function checkpointX(x) { let best = 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22); return best; }
+function checkpointX(x) { let best = C2.on ? CFG.cap2.inicio : 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22);
+  if (C2.lleno || INV.bidon) best = Math.max(best, CFG.cap2.avioneta - 20); // con el bidón o el tanque lleno, se vuelve a la avioneta
+  return best; }
 function restart() {
   GRAB.z = null; GRAB.jolt = 0; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
   limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
-  if (VIDAS <= 0) return resetLevel();
+  if (VIDAS <= 0) return C2.on ? resetCap2() : resetLevel();
   if (INV.escopeta) P.ammo = Math.max(P.ammo, 5); // unos cartuchos de yapa para no quedar a los puños
   const boss = ENTE.awake && ENTE.st !== 'muerto' && ENTE.st !== 'muere';
   P.x = boss ? CFG.ente.x - 220 : checkpointX(P.deathX ?? P.x);
@@ -1083,10 +1134,113 @@ function resetLevel() {
   VIDAS = CFG.player.vidas; P.x = 80; P.ammo = 0; P.gun = false;
   Object.assign(INV, { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0 });
   UI.taken = {}; UI.seen = {}; UI.radioHeard = false; UI.radioOn = true; UI.bake = null; PICK.taken = false;
-  for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: !z.late, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  Object.assign(INV, { bidon: false, campera: false }); Object.assign(C2, { lleno: false, refuerzos: false, avisado: false, muerto: -1 });
   Object.assign(WATER, { wet: gates[0], target: gates[0], open: gates.map(() => false), openT: gates.map(() => -9), hold: 0, wave: null, ang: gates.map(() => 0), turns: gates.map(() => 0) });
   enteReset(false); camX = 0; say(['El valle vuelve a empezar...', 'Otra vez a casa: la escopeta, la mochila, el mapa.']);
 }
+// ---------- CAP. 2 · EL VIAJE ----------
+// Cuando cae el Ente, aparece el título y el camino sigue: la avioneta del fumigador (sin nafta), el galpón con el
+// bidón y la campera de cuero, y la vuelta con el bidón a la espalda. Con el tanque lleno y el mapa, despega a San Carlos.
+function startCap2() {
+  C2.on = true; C2.t0 = 0; VIDAS = CFG.player.vidas; P.hp = CFG.player.hp; acid.length = pools.length = beams.length = 0; P.burn = 0;
+  C2.inv0 = { ...INV, ammo: P.ammo };
+  try { localStorage.setItem('guardianes-cap2', 'si'); } catch (e) { }
+  showChapter(2);
+}
+// empezar directo en el Cap. 2 (desde la pantalla de inicio, una vez que se llegó): como si recién hubiera caído el Ente
+function skipToCap2() {
+  Object.assign(INV, { mochila: true, escopeta: true, mapa: true, botiquin: 1 }); P.ammo = 10; P.gun = true; TUTO.seen.escopeta = TUTO.seen.compuerta = true;
+  UI.taken.mochila = UI.taken.escopeta = UI.taken.mapa = UI.taken.botiquin = true; UI.seen.casaTomero = UI.seen.casaVecino = true; UI.radioHeard = true;
+  for (const z of ZS) if (z.cap !== 2) z.alive = false;
+  Object.assign(WATER, { wet: WORLD, target: WORLD, open: gates.map(() => true), turns: gates.map(() => CFG.volante.vueltas) });
+  enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
+  P.x = CFG.ente.x - 40; camX = P.x - 140; MUS.hold = false; startCap2();
+}
+function resetCap2() {
+  VIDAS = CFG.player.vidas; const I = C2.inv0 || INV;
+  Object.assign(INV, { mochila: I.mochila, escopeta: I.escopeta, mapa: I.mapa, botiquin: I.botiquin, cartuchos: I.cartuchos, bidon: false, campera: false });
+  P.ammo = Math.max(I.ammo || 0, INV.escopeta ? 5 : 0); P.x = CFG.cap2.inicio; camX = P.x - 140;
+  for (const k of ['bidon', 'campera', 'cartuchos', 'carta']) delete UI.taken[k]; UI.bake = null;
+  Object.assign(C2, { lleno: false, refuerzos: false, avisado: false });
+  for (const z of ZS) if (z.cap === 2) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: !z.late, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  say(LINES.cap2Reinicio);
+}
+// cuando sale del galpón con el bidón, llegan más poseídos atraídos por el ruido
+function refuerzos() {
+  C2.refuerzos = true;
+  for (const z of ZS) if (z.late) Object.assign(z, { alive: true, x: z.home, st: 'camina', seen: false, hp: CFG.tipos[z.type].hp, legs: 2, cd: 1, grabCd: 0 });
+  say(LINES.refuerzos);
+}
+function nearPlane() { if (!C2.on || C2.vuelo || P.y > 0 || P.prone || GRAB.z || P.dead || P.st === 'carga') return false;
+  const c = P.x + 22, a = CFG.cap2.avioneta; return c > a + 40 && c < a + 100; }
+function planeAct() {
+  if (!C2.lleno) {
+    if (INV.bidon) { P.st = 'carga'; P.t = 0; P.face = 1; P.x = CFG.cap2.avioneta + 30; P.aiming = false; P.combo = -1; sfx('nafta'); return; }
+    sfx('cerrada'); say(C2.avisado ? LINES.avionetaOtra : LINES.avionetaSeca); C2.avisado = true; return; }
+  if (!INV.mapa) { say(LINES.sinMapa); return; }
+  say(LINES.despegue, startFlight);
+}
+function cargaLista() { C2.lleno = true; INV.bidon = false; P.st = 'quieto'; P.t = 0; sfx('item'); say(LINES.cargaHecha); }
+// motor de la avioneta: dos osciladores graves con el temblor de los cilindros y el soplido de la hélice
+function motorOn(vol = .22) {
+  if (!AC) return null; const t = AC.currentTime, M = { vol };
+  M.o = AC.createOscillator(); M.o.type = 'sawtooth'; M.o.frequency.value = 26; M.o2 = AC.createOscillator(); M.o2.type = 'square'; M.o2.frequency.value = 52;
+  M.lp = AC.createBiquadFilter(); M.lp.type = 'lowpass'; M.lp.frequency.value = 260;
+  M.am = AC.createOscillator(); M.am.frequency.value = 7; const ag = AC.createGain(); ag.gain.value = .4; M.mod = AC.createGain(); M.mod.gain.value = .6; M.am.connect(ag); ag.connect(M.mod.gain);
+  M.n = AC.createBufferSource(); M.n.buffer = noiseBuf; M.n.loop = true; M.bp = AC.createBiquadFilter(); M.bp.type = 'bandpass'; M.bp.frequency.value = 500; M.bp.Q.value = .8; M.ng = AC.createGain(); M.ng.gain.value = .25;
+  M.g = AC.createGain(); M.g.gain.setValueAtTime(0, t); M.g.gain.linearRampToValueAtTime(vol, t + 1.2);
+  M.o.connect(M.lp); M.o2.connect(M.lp); M.lp.connect(M.mod); M.n.connect(M.bp); M.bp.connect(M.ng); M.ng.connect(M.mod); M.mod.connect(M.g); fxOut(M.g, 1, .35, .2);
+  for (const s of [M.o, M.o2, M.am, M.n]) s.start(t); return M;
+}
+function motorSet(M, k, vol) { if (!M) return; const t = AC.currentTime;
+  M.o.frequency.setTargetAtTime(26 + 34 * k, t, .3); M.o2.frequency.setTargetAtTime(52 + 68 * k, t, .3); M.lp.frequency.setTargetAtTime(260 + 1400 * k, t, .3);
+  M.am.frequency.setTargetAtTime(7 + 40 * k, t, .3); M.bp.frequency.setTargetAtTime(500 + 1500 * k, t, .3); if (vol !== undefined) M.g.gain.setTargetAtTime(vol, t, .4); }
+function motorOff(M, fade = .8) { if (!M) return; const t = AC.currentTime; M.g.gain.setTargetAtTime(0, t, fade / 3); for (const s of [M.o, M.o2, M.am, M.n]) try { s.stop(t + fade * 2); } catch (e) { } }
+function startFlight() {
+  C2.vuelo = { t: 0, x: CFG.cap2.avioneta, y: 0, ang: 0, v: 0, M: motorOn() }; P.hidden = true; P.st = 'quieto'; INV.bidon = false;
+  sfx('doorClose'); shake = .15;
+}
+function flyStep(dt) {
+  const F = C2.vuelo, V = CFG.cap2.vuelo; F.t += dt;
+  if (F.t > V.arranque) { F.v = Math.min(V.vmax, F.v + V.acel * dt); F.x += F.v * dt; }
+  const run = F.x - CFG.cap2.avioneta, air = run > V.rotar;
+  // carrera: con velocidad levanta la cola (queda derecha); al final rota y trepa
+  const want = air ? -V.trepa : F.v > 45 ? .1 : 0; F.ang += (want - F.ang) * Math.min(1, dt * 2.5);
+  if (air) F.y += Math.max(0, -Math.sin(F.ang)) * F.v * dt * 1.4;
+  else if (F.v > 8 && Math.random() < .8) for (const wx of [86, 12]) parts.push({ x: F.x + wx + Math.random() * 6, y: FEET - 1, vx: -20 - F.v * .3 * Math.random(), vy: -10 - Math.random() * 14, life: 1.2, c: [120, 104, 82], smoke: true });
+  if (F.t > .4 && F.t < V.arranque && Math.random() < .3) parts.push({ x: F.x + 112, y: FEET - 30, vx: -30, vy: -6, life: .9, c: [90, 90, 96], smoke: true }); // humo del arranque
+  shake = Math.max(shake, F.y < 4 && F.v > 20 ? .06 : 0);
+  motorSet(F.M, Math.min(1, (F.t > .4 ? .25 : 0) + F.v / V.vmax * .75), F.y > 60 ? Math.max(0, .22 - (F.y - 60) / 400) : undefined);
+  camX += ((F.x + 63 - W * .45) - camX) * Math.min(1, dt * 2); camX = Math.max(0, Math.min(WORLD - W, camX));
+  portalStep(dt); updateParts(dt);
+  if (F.y > 150 || F.x > WORLD + 40 || F.t > 18) finCap2();
+}
+function finCap2() {
+  motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = 'RUMBO A<br>SAN CARLOS'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+}
+// la avioneta: quieta en la pista, o despegando (se dibuja inclinada desde la rueda principal)
+const [planeC, planeX] = mk(150, 74);
+function drawPlane() {
+  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; if (sx < -150 || sx > W + 30) return;
+  const fb = FR.avioneta_0; if (!fb) return; const spin = F && F.t > .4;
+  planeX.clearRect(0, 0, 150, 74);
+  drawLit(planeX, spin ? 'avioneta_1' : 'avioneta_0', 2, 8, false, .5, { lx: ax + 63, noEmi: true });
+  if (F) drawLit(planeX, 'avioneta_piloto', 67, 9, false, .4, { lx: ax + 70, noEmi: true });
+  if (spin) { const h = FR['avioneta_helice_' + Math.floor(time * 30) % 3]; if (h) { planeX.globalAlpha = .85; planeX.drawImage(sheet, h.x, h.y, h.w, h.h, 119, 13, h.w, h.h); planeX.globalAlpha = 1; } }
+  const px = 2 + 85, py = 8 + 57, ang = F ? F.ang : 0, X = sx + 85, Y = FEET + 2 - (F ? F.y : 0); // pivote: donde la rueda principal toca el piso
+  col.fillStyle = `rgba(0,0,0,${.45 * Math.max(0, 1 - (F ? F.y : 0) / 50)})`; col.fillRect(sx + 6 | 0, FEET, 110, 2);
+  col.save(); col.translate(Math.round(X), Math.round(Y)); col.rotate(ang); col.drawImage(planeC, -px, -py); col.restore();
+  // la sombra en el emisivo (tapa el portal de atrás) y las luces de navegación
+  emi.save(); emi.translate(Math.round(X), Math.round(Y)); emi.rotate(ang); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
+  if (F) { const rot = (u, v) => [X + (u - px) * Math.cos(ang) - (v - py) * Math.sin(ang), Y + (u - px) * Math.sin(ang) + (v - py) * Math.cos(ang)];
+    if (Math.sin(time * 9) > .6) { const [bx, by] = rot(20, 18); glowDot(emi, bx, by, 8, [255, 60, 50], .9); col.fillStyle = '#ff6a5a'; col.fillRect(bx | 0, by | 0, 2, 2); }
+    const [nx, ny] = rot(122, 34); emi.globalCompositeOperation = 'lighter'; const g = emi.createLinearGradient(nx, ny, nx + 90, ny + 10); g.addColorStop(0, 'rgba(255,240,200,.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+    emi.fillStyle = g; emi.beginPath(); emi.moveTo(nx, ny - 2); emi.lineTo(nx + 90 * Math.cos(ang) + 20 * Math.sin(ang), ny + 90 * Math.sin(ang) - 14); emi.lineTo(nx + 90 * Math.cos(ang) - 10 * Math.sin(ang), ny + 90 * Math.sin(ang) + 22); emi.fill(); emi.globalCompositeOperation = 'source-over'; }
+}
+function drawManga() { const x = CFG.cap2.manga - camX; if (x < -40 || x > W + 10) return; drawLit(col, frameKey('manga', time), x, FEET + 2 - 50, false, .4); }
+
 // ---------- EL ENTE: jefe del nivel ----------
 // Cuerpo, patas y brazos se dibujan por separado (anims del spritesheet) para poder cortarlos.
 // Las coordenadas de los enganches están en el cuadro del cuerpo (86x94, mirando a la derecha); el Ente mira a la izquierda.
@@ -1179,7 +1333,7 @@ function enteStep(dt) {
     if (E.at > 1.25 + .5) { // estalla
       const bd = FR['ente_muere_9']; disintegrate('ente_muere_9', E.bx + (bd.w - 46) / 2, E.by + bd.h - 52, true);
       for (const t of E.tents) if (t.alive) { const k = t.kind === 'pata' ? 'ente_pata_0' : 'ente_brazo_0', f = FR[k]; disintegrate(k, efx(t.x) - (f.w - 16) + (f.w - 46) / 2, efy(t.y) - 3 + f.h - 52, true); }
-      neonSplash(efx(40), efy(50), 120, 1.5); muzzle = 1; shake = 1; sfx('boom'); E.st = 'muerto'; msg = { t: 0, text: 'EL ENTE CAYÓ · fin de la prueba' };
+      neonSplash(efx(40), efy(50), 120, 1.5); muzzle = 1; shake = 1; sfx('boom'); E.st = 'muerto'; C2.muerto = time; msg = { t: 0, text: 'EL ENTE CAYÓ' };
     }
     return;
   }
@@ -1318,7 +1472,7 @@ function waterStep(dt) {
       for (const t of E.tents.filter(t => t.kind === 'pata' && t.alive).slice(0, 2)) sever(t, true);
       for (let i = 0; i < 60; i++) parts.push({ x: E.bx + 10 + Math.random() * 60, y: FEET - 10 - Math.random() * 40, vx: 30 + Math.random() * 80, vy: -60 - Math.random() * 90, life: 1, c: [200, 225, 255], glow: false, grav: 1 });
       checkCortes(before); if (E.hp <= 0) enteDie(); }
-    if (wv.x > WORLD) Wt.wave = null; }
+    if (wv.x > CAP1_END) Wt.wave = null; }
 }
 // volante y vástago de cada compuerta (en la acequia, delante de Tomero)
 function drawGateWheels() { const Wt = WATER;
@@ -1388,9 +1542,34 @@ const LINES = {
   alacena: ['La alacena quedó abierta y la loza está rota en el piso.', 'Se fueron apurados... o los apuraron.'],
   juguete: ['El caballito de madera del nene de los vecinos.', 'Espero que lo estén extrañando en San Carlos.'],
   cerrada: ['Cerrada con llave. Adentro algo respira...', 'Mejor sigo.'],
+  // ---- Cap. 2 · El Viaje ----
+  cap2: ['Se terminó... por ahora. Pero el portal sigue abierto allá atrás.', 'La nota de los vecinos decía San Carlos. A pie no llego nunca.',
+    'Más adelante está la pista del fumigador. Si la avioneta sigue ahí, con el mapa puedo volar hasta ellos.'],
+  cap2Reinicio: ['El viaje vuelve a empezar...', 'La avioneta sigue en la pista. La nafta está en el galpón.'],
+  avionetaSeca: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }, 'El tanque está seco.', 'Más adelante está el galpón del fumigador: ahí tiene que haber nafta.'],
+  avionetaOtra: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }],
+  cargaHecha: ['Tanque lleno. Veinte litros alcanzan para llegar a San Carlos.'],
+  sinMapa: ['Tengo nafta, pero sin un mapa no sé para dónde volar.', 'En el galpón había una carta de vuelo... me la tendría que haber traído.'],
+  despegue: ['La ruta de los vecinos: San Carlos, por la 40, siempre al sur.', 'El abuelo decía que el agua manda. Esta noche manda el viento.', 'Allá vamos.'],
+  refuerzos: ['¡Vienen más! Los atrajo el ruido del galpón.', 'Tengo que llegar a la avioneta con el bidón.'],
+  galpon: ['El galpón del fumigador. Huele a nafta y a veneno para la helada.', 'Si hay combustible para la avioneta, tiene que estar acá.'],
+  bidon: ['Un bidón de 20 litros de nafta de aviación. Lleno.', 'Pesa una barbaridad: con esto a la espalda no voy a poder correr.'],
+  bidonVer: ['Nafta de aviación, la azul. Con esto volaba el fumigador.'],
+  tambor: ['Un tambor de 200 litros de nafta de aviación... vacío.', 'Alguien se llevó lo que había, a las apuradas.'],
+  pizarron: [{ who: 'PIZARRÓN', text: '"Turnos de fumigación. Lunes: fincas de Tupungato. Martes: San Carlos, por la 40."' }, { who: 'PIZARRÓN', text: '"NO VOLAR DE NOCHE."' }, 'Hoy voy a tener que romper esa regla.'],
+  campera: ['La campera de cuero del piloto. Me queda justa.', 'El cuero grueso me va a cuidar un poco de los arañazos y las mordidas.'],
+  camperaVer: ['Una campera de cuero de aviador, gastada en los codos.', 'Tiene un parche bordado: una avioneta y la cordillera.'],
+  fotoPiloto: ['El fumigador arriba del ala de su avioneta amarilla, con el pulgar para arriba.', 'No está acá. Ojalá haya alcanzado a irse.'],
+  banco: ['El banco de trabajo: llaves, alambre, un soldador...', '...y una manguera para trasvasar nafta. Me sirve.'],
+  cartuchos: ['Una caja de cartuchos. El fumigador también cazaba liebres.', '+6 cartuchos.'],
+  cartuchosSin: ['Una caja de cartuchos... sin escopeta no me sirven de nada.'],
+  carta: ['Una carta de vuelo del Valle de Uco con las pistas marcadas.', 'Con esto me puedo orientar desde el aire.'],
+  tractor: ['Un tractor viejo con una rueda pinchada. No me lleva a ningún lado.'],
+  baba: ['Baba verde, fresca. Sale por el portón...', '...estuvieron acá adentro hace poco.'],
 };
 // puertas: la primera casa es la de Tomero, la segunda la de los vecinos, la tercera está cerrada
 const DOORS = houses.map((h, i) => ({ x: h.x + h.w * .5 | 0, room: ['casaTomero', 'casaVecino', null][i] }));
+DOORS.push({ x: CFG.cap2.galpon + 117, room: 'galpon' }); // el portón entreabierto del galpón del fumigador
 function nearDoor() { if (P.y > 0 || P.prone || GRAB.z || P.dead) return null; return DOORS.find(d => Math.abs(P.x + 22 - d.x) < 11) || null; }
 
 // interfaz: modos 'talk' (diálogo sobre el mundo), 'room' (dentro de una casa), 'bag' (mochila), 'map' (mapa)
@@ -1401,7 +1580,8 @@ function enterDoor(d) {
   sfx('door'); sfx('casa'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen[d.room]) { UI.seen[d.room] = true; say(LINES[d.room]); }
 }
-function exitRoom() { sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1; }
+function exitRoom() { const was = UI.room; sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1;
+  if (was === 'galpon') { P.face = -1; if (INV.bidon && !C2.refuerzos) refuerzos(); } }
 function takeItem(id) { UI.taken[id] = true; UI.bake = null; sfx('item'); }
 // lo que se puede hacer con cada cosa: [{ label, run }]
 function actionsFor(id) {
@@ -1414,6 +1594,11 @@ function actionsFor(id) {
     case 'mapa': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.mapaSinMochila); takeItem('mapa'); sfx('papel'); INV.mapa = true; say(LINES.mapa, () => { UI.prev = UI.mode; UI.mode = 'map'; }); } }, { label: 'Examinar', run: ver('mapaVer') }];
     case 'botiquin': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.botiquinSinMochila); takeItem('botiquin'); INV.botiquin++; say(LINES.botiquin); } }, { label: 'Examinar', run: ver('botiquinVer') }];
     case 'nota': return [{ label: 'Leer', run: () => { sfx('papel'); ver('nota')(); } }];
+    case 'bidon': return [{ label: 'Tomar', run: () => { takeItem('bidon'); INV.bidon = true; say(LINES.bidon); } }, { label: 'Examinar', run: ver('bidonVer') }];
+    case 'campera': return [{ label: 'Ponérsela', run: () => { takeItem('campera'); INV.campera = true; say(LINES.campera, () => { msg = { t: 0, text: 'CAMPERA DE CUERO · ' + Math.round(CFG.cap2.campera * 100) + ' % MENOS DE DAÑO' }; }); } }, { label: 'Examinar', run: ver('camperaVer') }];
+    case 'cartuchos': return [{ label: 'Tomar', run: () => { if (!INV.escopeta) return say(LINES.cartuchosSin); takeItem('cartuchos'); P.ammo += CFG.cap2.cartuchos; sfx('pump'); say(LINES.cartuchos); } }];
+    case 'carta': return [{ label: 'Tomar', run: () => { takeItem('carta'); INV.mapa = true; sfx('papel'); say(LINES.carta); } }];
+    case 'pizarron': return [{ label: 'Leer', run: ver('pizarron') }];
     case 'ventana': case 'ventanaRota': return [{ label: 'Mirar', run: ver(id) }];
     case 'salir': return null;
   }
@@ -1667,6 +1852,82 @@ const ROOMDEF = {
       const pu = .22 + .1 * Math.sin(time * 1.7); glowDot(emi, cx - 55, 192, 34, [60, 255, 120], pu); glowDot(emi, cx - 92, 210, 28, [60, 255, 120], pu * .8); },
   },
 };
+// el galpón del fumigador (Cap. 2): chapa acanalada, cabriadas de hierro, piso de cemento manchado de aceite,
+// una lamparita colgando y la luna que entra por una chapa traslúcida del techo
+ROOMDEF.galpon = {
+  title: 'GALPÓN DEL FUMIGADOR', k: { cane: [112, 118, 126], beam: [66, 70, 78], side: [106, 112, 118], floor: [118, 116, 108], wall: [124, 130, 136], adobe: [100, 104, 110], zoc: [84, 80, 72] },
+  amb: [62, 68, 96], key: [-.2, -.6, .74], gain: 3.4, moon: { x: 64, y: 18 },
+  objs: [
+    { id: 'pizarron', name: 'Pizarrón', dx: -112, y: 54, w: 52, h: 36 },
+    { id: 'campera', name: 'Campera de cuero', dx: -48, y: 64, w: 28, h: 44, when: () => !UI.taken.campera },
+    { id: 'fotoPiloto', name: 'Foto', dx: -8, y: 58, w: 28, h: 22 },
+    { id: 'tambor', name: 'Tambor', dx: -138, y: 114, w: 30, h: 38 },
+    { id: 'banco', name: 'Banco de trabajo', dx: 22, y: 120, w: 88, h: 30 },
+    { id: 'carta', name: 'Carta de vuelo', dx: 30, y: 108, w: 30, h: 11, when: () => !INV.mapa && !UI.taken.carta },
+    { id: 'cartuchos', name: 'Caja de cartuchos', dx: 80, y: 106, w: 22, h: 13, when: () => !UI.taken.cartuchos },
+    { id: 'tractor', name: 'Tractor', dx: 122, y: 118, w: 80, h: 92 },
+    { id: 'baba', name: 'Baba verde', dx: -70, y: 190, w: 110, h: 24 },
+    { id: 'bidon', name: 'Bidón de nafta', dx: -104, y: 140, w: 28, h: 36, when: () => !UI.taken.bidon },
+  ],
+  vlights(cx) { const sw = Math.sin(time * 1.3) * 3, fl = .92 + .08 * Math.sin(time * 23) * (Math.random() < .05 ? 4 : 1), pu = .7 + .3 * Math.sin(time * 1.7);
+    return [{ x: cx - 18 + sw, y: 62, z: 30, r: 270, c: [1.05 * fl, .9 * fl, .62 * fl], d: .74 }, { x: cx + 64, y: 22, z: 24, r: 220, c: [.2, .28, .52], d: .56 },
+      { x: cx + 60, y: 170, z: 30, r: 70, c: [.16, .22, .42], d: .5 }, { x: cx - 30, y: 200, z: 8, r: 120, c: [.1 * pu, .5 * pu, .22 * pu], d: .84 }]; },
+  draw(L, e, cx) {
+    const R = srnd(41), k = this.k, S = roomShell(L(VOLDEPTH.pared), cx, k, [], 43), w = L(VOLDEPTH.pared);
+    // la pared del fondo es de chapa acanalada, con la junta de las chapas y óxido que chorrea de los tornillos
+    for (let x = S.x0; x < S.x1; x++) { const m = x % 4; w.fillStyle = shade(k.wall, m === 0 ? 1.14 : m === 3 ? .8 : 1); w.fillRect(x, S.y0, 1, S.y1 - 20 - S.y0); }
+    w.fillStyle = shade(k.wall, .7); w.fillRect(S.x0, 92, S.x1 - S.x0, 1); w.fillStyle = shade(k.wall, 1.2); w.fillRect(S.x0, 93, S.x1 - S.x0, 1);
+    for (let i = 0; i < 14; i++) { const x = S.x0 + 6 + R() * (S.x1 - S.x0 - 12) | 0, y = R() < .5 ? S.y0 + 2 : 94; w.fillStyle = rgb(124, 72, 42); w.fillRect(x, y, 1, 6 + R() * 14 | 0); }
+    w.fillStyle = rgb(70, 66, 60); w.fillRect(S.x0, S.y1 - 20, S.x1 - S.x0, 20); for (let x = S.x0; x < S.x1; x += 2) { w.fillStyle = rgb(56, 52, 48); w.fillRect(x, S.y1 - 20 + (x * 7 % 5), 1, 20); } // zócalo de cemento
+    // costados: chapa en perspectiva (líneas que van al punto de fuga)
+    for (let i = 0; i < 26; i++) { const t = i / 26; w.strokeStyle = shade(k.side, i % 2 ? .85 : 1.08); w.lineWidth = 1; w.beginPath();
+      const xl = t * S.x0; w.moveTo(xl, S.lt + (S.y0 - S.lt) * t); w.lineTo(xl, S.lb + (S.y1 - S.lb) * t); const xr = W - t * (W - S.x1); w.moveTo(xr, S.rt + (S.y0 - S.rt) * t); w.lineTo(xr, S.rb + (S.y1 - S.rb) * t); w.stroke(); }
+    // piso de cemento: manchas de aceite y la huella del tractor
+    const f0 = L(VOLDEPTH.pared); f0.fillStyle = rgb(...k.floor); poly(f0, [0, S.lb, S.x0, S.y1, S.x1, S.y1, W, S.rb, W, H, 0, H], rgb(...k.floor));
+    for (let y = S.y1; y < H; y += 7) { f0.fillStyle = shade(k.floor, .86); f0.fillRect(0, y, W, 1); }
+    for (const [x, y, rx, ry] of [[cx - 100, 176, 22, 5], [cx + 40, 196, 30, 7], [cx + 110, 160, 16, 3]]) { f0.fillStyle = rgb(70, 66, 62); f0.beginPath(); f0.ellipse(x, y, rx, ry, 0, 0, 7); f0.fill(); }
+    // colgado: pizarrón con los turnos, la campera en su clavo, la foto del piloto, el tablero de herramientas
+    const h = L(VOLDEPTH.colgado);
+    plank(h, cx - 114, 52, 56, 40, [96, 70, 44], R); h.fillStyle = rgb(36, 44, 40); h.fillRect(cx - 111, 55, 50, 34);
+    h.fillStyle = rgb(196, 200, 190); for (let i = 0; i < 6; i++) h.fillRect(cx - 107, 59 + i * 5, 14 + (i * 13 % 26), 1); h.fillRect(cx - 107, 84, 30, 1); h.fillStyle = rgb(210, 90, 80); h.fillRect(cx - 74, 82, 10, 3);
+    h.fillStyle = rgb(60, 50, 40); h.fillRect(cx - 35, 62, 2, 3);
+    if (!UI.taken.campera) { const x = cx - 46, y = 64; h.fillStyle = rgb(150, 150, 156); h.fillRect(x + 6, y + 2, 14, 1); // percha y campera de cuero
+      poly(h, [x + 4, y + 4, x + 22, y + 4, x + 27, y + 34, x + 22, y + 36, x + 21, y + 16, x + 20, y + 40, x + 6, y + 40, x + 5, y + 16, x + 4, y + 36, x - 1, y + 34], rgb(58, 42, 37));
+      poly(h, [x + 9, y + 4, x + 13, y + 14, x + 17, y + 4], rgb(107, 78, 67)); h.fillStyle = rgb(180, 172, 160); h.fillRect(x + 13, y + 14, 1, 25);
+      h.fillStyle = rgb(40, 28, 24); h.fillRect(x + 5, y + 16, 1, 18); h.fillRect(x + 21, y + 16, 1, 18); h.fillStyle = rgb(180, 140, 60); h.fillRect(x + 16, y + 20, 4, 3); } // parche bordado
+    plank(h, cx - 8, 58, 28, 22, [70, 50, 34], R); h.fillStyle = rgb(160, 176, 190); h.fillRect(cx - 5, 61, 22, 16); h.fillStyle = rgb(200, 160, 50); h.fillRect(cx - 3, 70, 18, 3); h.fillRect(cx + 4, 66, 3, 7); h.fillStyle = rgb(60, 50, 44); h.fillRect(cx + 8, 64, 2, 6); // la avioneta amarilla y el piloto
+    plank(h, cx + 30, 56, 70, 36, [128, 112, 86], R); h.fillStyle = rgb(70, 72, 78); // tablero de herramientas
+    for (const [x, y, ww, hh] of [[34, 60, 2, 14], [40, 60, 2, 18], [46, 62, 3, 12], [54, 60, 10, 3], [56, 66, 6, 2], [70, 60, 2, 20], [76, 62, 8, 8], [90, 60, 2, 16]]) h.fillRect(cx + x, y, ww, hh);
+    // fondo: tambor de 200 litros, banco de trabajo con la morsa
+    const fd = L(VOLDEPTH.fondo);
+    fd.fillStyle = rgb(58, 92, 140); fd.fillRect(cx - 136, 116, 26, 36); fd.fillStyle = rgb(76, 116, 168); fd.fillRect(cx - 132, 116, 3, 36); fd.fillStyle = rgb(40, 66, 104); for (const y of [122, 134, 146]) fd.fillRect(cx - 136, y, 26, 2);
+    fd.fillStyle = rgb(210, 200, 170); fd.fillRect(cx - 130, 127, 14, 5); fd.fillStyle = rgb(40, 60, 100); fd.fillRect(cx - 128, 128, 10, 1); fd.fillRect(cx - 128, 130, 7, 1);
+    plank(fd, cx + 22, 120, 88, 6, [120, 86, 52], R); fd.fillStyle = rgb(80, 58, 36); fd.fillRect(cx + 26, 126, 5, 26); fd.fillRect(cx + 101, 126, 5, 26); fd.fillRect(cx + 26, 140, 80, 3);
+    fd.fillStyle = rgb(70, 74, 80); fd.fillRect(cx + 92, 112, 12, 8); fd.fillRect(cx + 96, 108, 4, 4); // morsa
+    for (let i = 0; i < 4; i++) { fd.fillStyle = rgb(160, 150, 120); fd.fillRect(cx + 34 + i * 12, 144, 10, 8); fd.fillStyle = rgb(130, 120, 92); fd.fillRect(cx + 34 + i * 12, 144, 10, 2); } // bolsas
+    const a = L(VOLDEPTH.arriba);
+    if (!INV.mapa && !UI.taken.carta) { poly(a, [cx + 30, 117, cx + 58, 115, cx + 60, 120, cx + 32, 121], rgb(214, 204, 170)); a.fillStyle = rgb(80, 120, 160); a.fillRect(cx + 36, 117, 18, 1); a.fillStyle = rgb(190, 50, 40); a.fillRect(cx + 44, 116, 2, 2); }
+    if (!UI.taken.cartuchos) { a.fillStyle = rgb(150, 40, 30); a.fillRect(cx + 82, 110, 18, 10); a.fillStyle = rgb(214, 184, 92); a.fillRect(cx + 84, 113, 14, 2); }
+    a.fillStyle = rgb(60, 140, 70); a.fillRect(cx + 62, 112, 18, 3); a.fillRect(cx + 78, 112, 3, 8); // manguera para trasvasar, enroscada
+    // cerca: el tractor viejo a la derecha y el bidón rojo junto al tambor
+    const n = L(VOLDEPTH.cerca);
+    n.fillStyle = rgb(150, 48, 36); n.fillRect(cx + 136, 128, 70, 40); n.fillStyle = rgb(176, 64, 46); n.fillRect(cx + 136, 128, 70, 4); n.fillStyle = rgb(110, 34, 26); for (let x = cx + 140; x < cx + 206; x += 6) n.fillRect(x, 136, 3, 24); // capot con rejilla
+    n.fillStyle = rgb(40, 40, 44); n.beginPath(); n.arc(cx + 152, 186, 30, 0, 7); n.fill(); n.fillStyle = rgb(70, 70, 76); n.beginPath(); n.arc(cx + 152, 186, 13, 0, 7); n.fill();
+    n.fillStyle = rgb(30, 30, 34); for (let i = 0; i < 12; i++) { const t = i / 12 * 6.283; n.fillRect(cx + 152 + Math.cos(t) * 27 | 0, 186 + Math.sin(t) * 27 | 0, 4, 4); } // tacos de la rueda
+    n.fillStyle = rgb(60, 60, 64); n.fillRect(cx + 196, 112, 4, 18); // caño de escape
+    if (!UI.taken.bidon) { const x = cx - 100, y = 146; n.fillStyle = rgb(168, 50, 42); n.fillRect(x, y, 22, 28); n.fillStyle = rgb(106, 28, 22); n.fillRect(x, y + 24, 22, 4); n.fillRect(x, y, 3, 28);
+      n.strokeStyle = rgb(110, 30, 24); n.lineWidth = 1; n.beginPath(); n.moveTo(x + 4, y + 4); n.lineTo(x + 18, y + 22); n.moveTo(x + 18, y + 4); n.lineTo(x + 4, y + 22); n.stroke();
+      n.fillStyle = rgb(58, 58, 62); n.fillRect(x + 2, y - 5, 11, 5); n.fillStyle = rgb(168, 50, 42); n.fillRect(x + 5, y - 3, 5, 2); n.fillStyle = rgb(196, 192, 180); n.fillRect(x + 15, y - 5, 6, 5); }
+    return S;
+  },
+  lit(c, e, cx) { const sw = Math.sin(time * 1.3) * 3;
+    c.fillStyle = rgb(120, 140, 170); c.fillRect(cx + 40, 6, 48, 18); c.fillStyle = rgb(160, 184, 214); for (let x = cx + 40; x < cx + 88; x += 4) c.fillRect(x, 6, 1, 18); e.fillStyle = rgb(80, 110, 170, .45); e.fillRect(cx + 40, 6, 48, 18); // chapa traslúcida con la luna
+    c.fillStyle = rgb(40, 40, 44); c.fillRect(cx - 19, 0, 1, 56); c.fillStyle = rgb(255, 244, 210); c.fillRect(cx - 21, 56, 4, 5); // lamparita colgando del cable
+    for (const [x, y, rx, ry] of [[-10, 196, 8, 3], [-28, 202, 11, 3], [-50, 207, 14, 4], [-76, 212, 16, 4]]) { c.fillStyle = rgb(34, 104, 62); c.beginPath(); c.ellipse(cx + x, y, rx, ry, -.2, 0, 7); c.fill(); c.fillStyle = rgb(80, 200, 120); c.beginPath(); c.ellipse(cx + x - 1, y - 1, rx * .5, ry * .4, -.2, 0, 7); c.fill(); }
+    return [[cx + 40, 6, 48, 18], [cx - 21, 56, 4, 5]]; },
+  live(cx) { const fl = .9 + .1 * Math.sin(time * 23); glowDot(emi, cx - 19, 59, 40 * fl, [255, 220, 150], .55 * fl); glowDot(emi, cx - 19, 59, 8, [255, 250, 220], .95);
+    const pu = .2 + .1 * Math.sin(time * 1.7); glowDot(emi, cx - 30, 204, 30, [60, 255, 120], pu); glowDot(emi, cx - 70, 210, 24, [60, 255, 120], pu * .8); },
+};
 // arma la habitación una vez (y cada vez que cambia algo): el color en su tono medio con la luz de ambiente,
 // el mapa de volumen de cada capa y lo que brilla solo. La luz del momento la pone el shader.
 function bakeRoom() {
@@ -1698,9 +1959,11 @@ function drawBagIcon(x, y) { col.fillStyle = '#7b5634'; col.fillRect(x, y + 2, 9
 function itemIcon(id, x, y) {
   if (id === 'escopeta') { col.fillStyle = '#6b4426'; col.fillRect(x, y + 6, 7, 3); col.fillStyle = '#4a4650'; col.fillRect(x + 7, y + 5, 5, 3); col.fillStyle = '#262326'; col.fillRect(x + 12, y + 5, 10, 2); col.fillStyle = '#8a8890'; col.fillRect(x + 12, y + 5, 10, 1); }
   if (id === 'mapa') { col.fillStyle = '#cebe8e'; col.fillRect(x + 3, y + 1, 16, 12); col.fillStyle = '#5a82aa'; col.fillRect(x + 5, y + 6, 12, 1); col.fillStyle = '#be2828'; for (let i = 0; i < 5; i++) col.fillRect(x + 5 + i * 3, y + 3 + (i % 2) * 2, 2, 1); }
+  if (id === 'campera' || id === 'bidon') { const f = FR[id]; if (f) { const s = id === 'campera' ? .6 : .7; col.drawImage(sheet, f.x, f.y, f.w, f.h, x + 11 - f.w * s / 2 | 0, y - 2, f.w * s | 0, f.h * s | 0); } }
   if (id === 'botiquin') { col.fillStyle = '#ceceC4'; col.fillRect(x + 4, y + 2, 14, 11); col.fillStyle = '#be2828'; col.fillRect(x + 10, y + 4, 3, 7); col.fillRect(x + 7, y + 6, 9, 3); }
 }
-function bagSlots() { return [INV.escopeta && { id: 'escopeta', name: 'Escopeta del abuelo', n: P.ammo + ' cartuchos' }, INV.mapa && { id: 'mapa', name: 'Mapa del Valle de Uco', n: 'ver' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' }].filter(Boolean); }
+function bagSlots() { return [INV.escopeta && { id: 'escopeta', name: 'Escopeta del abuelo', n: P.ammo + ' cartuchos' }, INV.mapa && { id: 'mapa', name: 'Mapa del Valle de Uco', n: 'ver' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' },
+  INV.campera && { id: 'campera', name: 'Campera de cuero', n: 'puesta · -' + Math.round(CFG.cap2.campera * 100) + ' %' }, INV.bidon && { id: 'bidon', name: 'Bidón de nafta', n: '20 L' }].filter(Boolean); }
 function bagRect(i) { const w = 200, x = (W - w) / 2 | 0; return [x + 8, 52 + i * 22, w - 16, 20]; }
 function drawBag() {
   const w = 200, x = (W - w) / 2 | 0, sl = bagSlots(); col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.7)'; emi.fillRect(0, 0, W, H); win(x, 30, w, 34 + Math.max(1, sl.length) * 22 + 14);
@@ -1809,6 +2072,7 @@ function uiStep(dt) {
     if (ok || tap || back) { if (D.ch < L.text.length) D.ch = L.text.length; else { D.i++; D.ch = 0; if (D.i >= D.lines.length) { UI.dlg = null; if (UI.mode === 'talk') UI.mode = null; D.then && D.then(); } else if (D.lines[D.i].who.startsWith('RADIO')) sfx('radio'); else sfx('sel'); } }
     return; }
   if (UI.mode === 'titulo') { chapterStep(dt, ok || back || tap); return; }
+  if (UI.mode === 'fin') { if ((ok || back || tap) && performance.now() - UI.fin.t0 > 3000) location.reload(); return; }
   if (UI.mode === 'tuto') { UI.tuto.t += dt; if ((ok || back || tap) && UI.tuto.t > .6) { UI.mode = null; UI.tuto = null; sfx('sel'); } return; }
   if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
   if (UI.mode === 'talk') { UI.mode = null; return; }
@@ -1822,6 +2086,8 @@ function uiStep(dt) {
     if (it.id === 'mapa') { UI.mode = 'map'; UI.prev = UI.prev; }
     if (it.id === 'botiquin') { if (P.hp >= CFG.player.hp) say(['Estoy entero. Lo guardo para cuando haga falta.']); else { INV.botiquin--; P.hp = Math.min(CFG.player.hp, P.hp + 3); sfx('item'); say(['Me vendo como puedo. Mucho mejor.']); } UI.mode = 'bag'; }
     if (it.id === 'escopeta') say(['La escopeta del abuelo. Me quedan ' + P.ammo + ' cartuchos.']);
+    if (it.id === 'campera') say(LINES.camperaVer);
+    if (it.id === 'bidon') say(['20 litros de nafta de aviación. Hay que llevarlos a la avioneta.']);
     return; }
   if (UI.mode !== 'room') return;
   const objs = roomObjs();
@@ -1955,7 +2221,8 @@ function drawChars() {
   }
   for (const q of limbs) { const sx = q.x - camX; if (sx > -20 && sx < W + 20) drawLit(col, q.type + '_pierna_' + (Math.floor(q.r) % 4), sx, q.y, false, .3);
   }
-  drawAcid(); enteDraw();
+  drawAcid(); enteDraw(); drawManga(); drawPlane();
+  if (P.hidden) { drawBeams(); return; } // ya está en la avioneta
   // Tomero
   const sx = P.x - camX; col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
   let k;
@@ -1976,11 +2243,15 @@ function drawChars() {
   else if (P.st === 'vtoma') k = frameKey('tomero_volante_toma', P.t, false);
   else if (P.st === 'volante') k = VOLS.turning ? frameKey('tomero_volante', P.t, false) : 'tomero_volante_0';
   else if (P.st === 'vsuelta') k = frameKey('tomero_volante_suelta', P.t, false);
+  else if (P.st === 'carga') { const i = Math.floor(P.t * 6); k = 'tomero_carga_' + (i < 2 ? i : 2 + (i - 2) % 4); } // levanta el bidón y lo vuelca
   else if (P.st === 'agachado') k = 'tomero_agachado_0';
   else if (P.st === 'corre') k = frameKey('tomero_corre', P.t);
   else if (P.st === 'camina') k = frameKey('tomero_camina', P.t);
   else k = frameKey('tomero_quieto', P.t);
-  if (!INV.mochila) k = k.replace('tomero_', 'tomerosin_'); // arranca sin mochila hasta que la agarra en su casa
+  // arranca sin mochila hasta que la agarra en su casa; en el Cap. 2 se puede poner la campera de cuero del piloto
+  k = k.replace('tomero_', 'tomero' + (INV.campera ? 'cuero' : '') + (INV.mochila ? '' : 'sin') + '_');
+  if (INV.bidon && P.st !== 'carga') { const b = FR.bidon, lean = P.st === 'corre' ? 4 : P.st === 'camina' ? 1 : 0, prone = P.prone || P.st === 'tierra';
+    if (b) drawLit(col, 'bidon', P.x + 22 - P.face * (prone ? 2 : 9 + lean) - b.w / 2 - camX, FEET - (prone ? 14 : 41) - P.y + (P.st === 'agachado' ? 8 : 0), P.face < 0, .5); } // el bidón atado a la espalda
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
   const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.z && GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
   if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
@@ -2021,9 +2292,11 @@ function drawHUD() {
     const w = 84, x = W - w - 10, y = 10, f = Math.max(0, ENTE.hp) / CFG.ente.hp; pt(col, 'ENTE', x - textW('ENTE') - 5, y - 1, '#bfffd0');
     col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = '#1d3a28'; col.fillRect(x, y, w, 4); col.fillStyle = '#7dff9a'; col.fillRect(x, y, w * f | 0, 4);
     emi.fillStyle = 'rgba(90,255,140,.6)'; emi.fillRect(x, y, w * f | 0, 4); if (ENTE.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
-  for (let i = 0; i < CFG.player.hp; i++) pt(col, '♥', 8 + i * 8, 8, i < P.hp ? '#e04a4a' : '#3a2a2a');
+  for (let i = 0; i < CFG.player.hp; i++) { const x = 8 + i * 8, f = Math.max(0, Math.min(1, P.hp - i)); pt(col, '♥', x, 8, '#3a2a2a'); // con la campera se pierden pedacitos de corazón
+    if (f > .02) { col.save(); col.beginPath(); col.rect(x, 0, Math.max(1, Math.round(7 * f)), 20); col.clip(); pt(col, '♥', x, 8, '#e04a4a'); col.restore(); } }
   pt(col, '×' + Math.max(0, VIDAS), 8 + CFG.player.hp * 8 + 4, 8, '#c8b8b8');
-  const am = !INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
+  if (INV.campera) { const x = 8 + CFG.player.hp * 8 + 22; col.fillStyle = '#3a2a25'; col.fillRect(x, 8, 7, 7); col.fillStyle = '#6b4e43'; col.fillRect(x + 1, 8, 2, 2); col.fillRect(x + 4, 8, 2, 2); col.fillStyle = '#b4aca0'; col.fillRect(x + 3, 10, 1, 5); pt(col, 'CUERO', x + 10, 8, '#c8a890'); }
+  const am = (!INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo) + (INV.bidon ? ' · BIDÓN 20 L' : ''); pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
   if (INV.mochila) drawBagIcon(8, 28);
   if (ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge && !P.dead) { const s = '¡Tengo que dispararle al ojo antes de que ataque!', on = Math.sin(time * 10) > -.4;
     col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect((W - textW(s)) / 2 - 6, 30, textW(s) + 12, 13); if (on) { pt(col, s, (W - textW(s)) / 2, 33, '#d8ffe4'); pt(emi, s, (W - textW(s)) / 2, 33, 'rgba(90,255,140,.45)'); } }
@@ -2034,6 +2307,7 @@ function drawHUD() {
   if (gi >= 0) { const s = QUAL.touch ? 'ACCIÓN · abrir compuerta' : 'Z · abrir compuerta', x = gates[gi] + 8 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(200, 230, 255, a)); pt(emi, s, x, FEET - 66, rgb(120, 170, 255, .35 * a)); }
   if (inVolante() && VOLS.i >= 0) { const n = CFG.volante.vueltas, x0 = gates[VOLS.i] + 8 - camX - (n * 6 - 2) / 2; // vueltas hechas
     for (let k = 0; k < n; k++) { const on = k < WATER.turns[VOLS.i]; col.fillStyle = on ? '#9fd0ff' : 'rgba(0,0,0,.5)'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); if (on) { emi.fillStyle = 'rgba(120,180,255,.5)'; emi.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); } else { col.fillStyle = '#9fd0ff'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 1); } } }
+  if (started && !UI.mode && nearPlane()) { const s = '▲ ' + (C2.lleno ? 'SUBIR' : INV.bidon ? 'CARGAR NAFTA' : 'AVIONETA'), x = CFG.cap2.avioneta + 70 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 74, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 74, rgb(255, 170, 90, .35 * a)); }
   const d = started && !UI.mode && !GRAB.z ? nearDoor() : null;
   if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
   if (!started) {
@@ -2043,6 +2317,10 @@ function drawHUD() {
     pt(col, s2, (W - textW(s2)) / 2, 92, '#9fb4cc');
     if (Math.sin(time * 4) > -.3) pt(col, s3, (W - textW(s3)) / 2, 106, '#cfe');
     const k = 'Z acción (piñas / apuntar y tirar) · Q arma · ↑↓ apuntan · ↓ mantener: al piso · Shift: correr'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
+    if (C2_OK) { const [bx, by, bw, bh] = cap2Btn(), s = QUAL.touch ? 'CAP. 2 · EL VIAJE ▶' : 'CAP. 2 · EL VIAJE ▶ (tecla 2)'; win(bx, by, bw, bh, .9); pt(col, s, bx + (bw - textW(s)) / 2, by + 4, '#ff8a80'); }
+  } else if (C2.on && C2.t0 > 0 && !C2.vuelo && time - C2.t0 < 5) {
+    const a = Math.min(1, (time - C2.t0) * 2, (5 - (time - C2.t0)) * 1.5);
+    if (a > 0) { const s = 'Valle de Uco · pista del fumigador · 03:31'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a)); }
   } else if (time - startT < 5 && !ENTE.awake) {
     const a = Math.min(1, (time - startT) * 2, (5 - (time - startT)) * 1.5);
     const s = 'Tunuyán · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
@@ -2093,12 +2371,18 @@ function frame() {
 }
 
 // ---------- entrada ----------
-function begin() { if (started) return; started = true; startT = time; startAudio(); showChapter(); }
+function begin(cap = 1) { if (started) return; started = true; startT = time; startAudio(); if (cap === 2) skipToCap2(); else showChapter(); }
+function cap2Btn() { const w = 150; return [(W - w) / 2 | 0, 146, w, 14]; } // botón del Cap. 2 en la pantalla de inicio
+function tapCap(e) { if (!C2_OK || started) return 1; const r = document.getElementById('gl').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, [bx, by, bw, bh] = cap2Btn();
+  return x > bx - 4 && x < bx + bw + 4 && y > by - 6 && y < by + bh + 6 ? 2 : 1; }
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
-function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
+function showChapter(n = 1) { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false, n }; const c = document.getElementById('cap');
+  c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
+  if (n === 2) { const m = motorOn(.07); if (m) { motorSet(m, .45); setTimeout(() => motorOff(m, 1.5), 3800); } return; } // una avioneta que se oye lejos
+  setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
 function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0) / 1000; const c = document.getElementById('cap'); // en tiempo real: aunque el celu vaya lento, el título dura lo mismo
   if (!C.out && (C.t > 4.6 || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
-  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; say(LINES.intro); } }
+  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; if (C.n === 2) { C2.t0 = time; say(LINES.cap2); } else say(LINES.intro); } }
 function pause() { if (!started || UI.mode || P.dead) return; UI.prev = null; UI.mode = 'pausa'; if (AC) AC.suspend(); }
 function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
 addEventListener('keydown', e => {
@@ -2108,6 +2392,7 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
+  if (e.code === 'Digit2' && C2_OK && !started) { begin(2); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { pause(); return; }
   if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
   if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
@@ -2132,7 +2417,7 @@ function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] 
 // tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
 document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   if (UI.mode) { UI.tap = [x, y]; return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
-addEventListener('pointerdown', () => { pressed.any = true; begin(); });
+addEventListener('pointerdown', e => { pressed.any = true; begin(tapCap(e)); });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 // botones de la derecha: ACCIÓN, SALTO y ARMA
 {
