@@ -113,6 +113,8 @@ const CFG = {
     // botiquín grande del 6 A (vale por 4) y hasta dónde ve la viejita mientras está quieta en su rincón
     piso6: { h: { x0: 1600, x1: 2140, llega: 1648 }, a: { x0: 2160, x1: 2780, entra: 2184 }, b: { x0: 2800, x1: 3380, entra: 2832 }, botiquin: 4, agua: 2, vistaVieja: 64 },
     // la escalera entre pisos (animación): escalones por segundo, px/s en los descansos, volumen de las pisadas
+    // la barreta de Hernán: con ella las piñas pegan más fuerte y llegan más lejos (golpes de más y px de alcance de más)
+    barreta: { dmg: 1, alcance: 8, x: 2876 },
     escalera: { pasos: 2.6, camina: 34, volPasos: .9, ambiente: [58, 58, 74] },
     // Ramírez mutado: vida, velocidades (px/s) en el piso, trepando y en el techo, caída, segundos en el piso antes de trepar, alcance y daño del zarpazo, pausa entre zarpazos y cuánto acecha colgado antes de tirarse
     mutado: { hp: 14, piso: 74, trepa: 64, techo: 58, gravedad: 640, pisoT: 2.6, alcance: 36, dmg: 1, pausa: .9, acecha: .55 },
@@ -915,7 +917,7 @@ function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GR
 function attackHits(range, dmg, kind, push = 7) {
   if (C3.on && mutVivo() && C3.zona === '7A' && ['piso', 'ataca', 'golpeado'].includes(MUT.modo)) { const dx = (MUT.x + C3X() - (P.x + 22)) * P.face; if (dx > -6 && dx < range + 24) { mutDamage(dmg, MUT.x + C3X() - P.face * 10, FEET - 24); return true; } }
   for (const z of ZS) {
-    if (!z.alive || z.st === 'muere') continue; const dx = (z.x - P.x) * P.face;
+    if (!z.alive || z.st === 'muere' || !zAca(z)) continue; const dx = (z.x - P.x) * P.face;
     if (dx > -4 && dx < range) { damageZ(z, dmg, push, null, null, 'golpe'); return true; }
   }
   if (ENTE.awake && ENTE.st !== 'muere' && ENTE.st !== 'muerto' && P.face > 0 && ENTE.bx + 14 - (P.x + 22) < range) { const before = ENTE.hp; ENTE.hp -= dmg * .5; ENTE.hit = .2; neonSplash(ENTE.bx + 14, FEET - 40, 6); checkCortes(before); if (ENTE.hp <= 0) enteDie(); return true; }
@@ -1099,7 +1101,7 @@ function step(dt) {
   // gravedad
   if (air) { P.vy += cp.gravity * dt; P.y -= P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; if (!atk) { P.st = 'aterriza'; P.t = 0; } sfx('step'); } }
   if (P.st === 'aterriza' && P.t > .1) P.st = 'quieto';
-  if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { P.landed = true; sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
+  if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range + (C3.on && INV.barreta ? CFG.cap3.barreta.alcance : 0), atk.dmg + (C3.on && INV.barreta ? CFG.cap3.barreta.dmg : 0), 'punch', atk.push)) { P.landed = true; sfx('hit'); if (C3.on && INV.barreta) sfx('thud'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) tracers.splice(i, 1); }
   if (C3.on) { const [b0, b1] = c3Bounds(); P.x = Math.max(b0, Math.min(b1, P.x)); }
   else P.x = Math.max(10, Math.min((C2.on ? WORLD : CAP1_END) - 60, P.x)); // hasta que cae el Ente, el camino termina detrás de él
@@ -2916,6 +2918,7 @@ function drawChars() {
   if (C3.on) { const Lp = LAMP[k], f = FR[k] || { w: 46, h: 52 }; // la linterna: de dónde sale el haz y hacia dónde
     C3.lamp = Lp ? [dx0 - camX + recoil + (P.face < 0 ? f.w - 1 - Lp[0] : Lp[0]), Math.round(dy0) + Lp[1], P.face < 0 ? Math.PI - Lp[2] : Lp[2]]
       : [P.x + 22 + P.face * 16 - camX, FEET - 10 - P.y, P.face < 0 ? Math.PI - P.aim : P.aim]; }
+  if (C3.on && INV.barreta && !P.gun && !P.dead && !P.prone && P.st !== 'tierra' && P.st !== 'repta') barretaDraw(dx0 - camX + recoil, Math.round(dy0));
   if (GRAB.z) { const z = GRAB.z, zk = frameKey(z.type + '_muerde', GRAB.t), zx = z.x - camX + (GRAB.jolt > 0 ? P.face : 0);
     drawLit(col, zk, zx, FEET - 50, z.face < 0, .35);
     const ex = zx + (z.face < 0 ? 46 - 31 : 31); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 14, 3, 2); }
@@ -2957,7 +2960,7 @@ function drawHUD() {
     if (f > .02) { col.save(); col.beginPath(); col.rect(x, 0, Math.max(1, Math.round(7 * f)), 20); col.clip(); pt(col, '♥', x, 8, '#e04a4a'); col.restore(); } }
   pt(col, '×' + Math.max(0, VIDAS), 8 + CFG.player.hp * 8 + 4, 8, '#c8b8b8');
   if (INV.campera) { const x = 8 + CFG.player.hp * 8 + 22; col.fillStyle = '#3a2a25'; col.fillRect(x, 8, 7, 7); col.fillStyle = '#6b4e43'; col.fillRect(x + 1, 8, 2, 2); col.fillRect(x + 4, 8, 2, 2); col.fillStyle = '#b4aca0'; col.fillRect(x + 3, 10, 1, 5); pt(col, 'CUERO', x + 10, 8, '#c8a890'); }
-  const am = C3.on ? (!INV.pistola ? 'PUÑOS' : P.gun ? 'PISTOLA · ' + P.ammo : 'PUÑOS · pistola ' + P.ammo) : (!INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo) + (INV.bidon ? ' · BIDÓN 20 L' : ''); pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
+  const pu = C3.on && INV.barreta ? 'BARRETA' : 'PUÑOS', am = C3.on ? (!INV.pistola ? pu : P.gun ? 'PISTOLA · ' + P.ammo : pu + ' · pistola ' + P.ammo) : (!INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo) + (INV.bidon ? ' · BIDÓN 20 L' : ''); pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
   if (C3.on && INV.linterna) { const x = 8 + CFG.player.hp * 8 + 22, f = C3.bat / CFG.cap3.linterna.bateria, low = f < CFG.cap3.linterna.baja; // la pila de la linterna
     col.fillStyle = '#8a8a90'; col.fillRect(x, 9, 14, 6); col.fillRect(x + 14, 11, 2, 2); col.fillStyle = '#16161a'; col.fillRect(x + 1, 10, 12, 4);
     col.fillStyle = low ? (Math.sin(time * 8) > 0 ? '#e05a3a' : '#6a2a1a') : '#ffe08a'; col.fillRect(x + 1, 10, Math.max(1, Math.round(12 * f)), 4); if (INV.pilas) pt(col, '+' + INV.pilas, x + 19, 8, '#c8b890'); }
@@ -3197,7 +3200,7 @@ function startCap3() {
   for (const z of ZS) if (z.cap !== 3) z.alive = false; else Object.assign(z, { alive: false, x: z.home, face: z.face0, seen: false, st: 'quieto', hp: CFG.tipos[z.type].hp, legs: 2 });
   Object.assign(ESC, { on: false, done: null });
   enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
-  Object.assign(INV, { mochila: true, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false, linterna: false, pistola: false, pilas: 0 });
+  Object.assign(INV, { mochila: true, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false, linterna: false, pistola: false, pilas: 0, barreta: false });
   P.ammo = 0; P.gun = false; P.hp = CFG.player.hp; VIDAS = CFG.player.vidas; P.x = C3X() + 18; P.face = 1; camX = C3X(); TUTO.seen.compuerta = TUTO.seen.escopeta = true;
   UI.taken = {}; UI.seen = {}; MUS.hold = false;
   Object.assign(UI, { room: 'piezaJosefa', sel: 0, menu: null, fade: 1, bake: null });
@@ -3256,6 +3259,7 @@ const C3SPOTS6 = [
   { z: '6A', x: 2484, tag: 'TELE', act: () => say(LINES.c3Tele6A) },
   { z: '6A', x: 2546, tag: 'MÁQUINA', act: () => say(LINES.c3Maquina) },
   { z: '6B', x: 2840, tag: 'SALIR', act: c3Salir6B },
+  { z: '6B', x: CFG.cap3.barreta.x, tag: 'BARRETA', when: () => !INV.barreta, act: () => { INV.barreta = true; sfx('item'); say(LINES.c3Barreta); } },
   { z: '6B', x: 2900, tag: 'CORCHO', act: () => say(LINES.c3Corcho) },
   { z: '6B', x: 2968, tag: 'TELESCOPIO', act: () => say(LINES.c3Telescopio) },
   { z: '6B', x: 3030, tag: 'ESCRITORIO', act: () => { if (C3.hecho.pilasHn) return say(LINES.c3EscritorioVacio); C3.hecho.pilasHn = true; INV.pilas += 2; sfx('item'); say(LINES.c3PilasHn); } },
@@ -3339,6 +3343,17 @@ function buildPiso6(r, cut, c, e, Rn, F, top) {
   r(2720, top + 10, 30, 30, [126, 100, 100]); // una mancha de humedad en el rincón
   for (const x of [2300, 2520]) { r(x - 6, top, 12, 3, [180, 176, 160]); r(x - 4, top + 3, 8, 6, [220, 200, 160]); r(x - 2, top + 9, 4, 1, [200, 180, 140]); } // arañitas de vidrio apagadas
 }
+// la barreta en la mano de Josefa: colgando del costado y, al pegar, un arco hacia adelante
+function barretaDraw(sx, sy) {
+  const f = P.face, hx = sx + 22 + f * 3, hy = sy + 32 + (P.st === 'agachado' ? 8 : 0); let a = 1.75; // ángulo desde la mano (+ hacia abajo, hacia atrás si es > π/2)
+  if (P.st === 'ataque') { const k = Math.min(1, P.t / .18); a = -1.9 + k * 2.4; }
+  else if (/camina|corre/.test(P.st)) a = 1.6 + Math.sin(P.t * 10) * .25;
+  const ux = Math.cos(a) * f, uy = Math.sin(a), L = 17, ex = hx + ux * L, ey = hy + uy * L;
+  col.strokeStyle = rgb(96, 100, 110); col.lineWidth = 2; col.beginPath(); col.moveTo(hx - ux * 2, hy - uy * 2); col.lineTo(ex, ey); col.stroke();
+  col.strokeStyle = rgb(190, 194, 204); col.lineWidth = 1; col.beginPath(); col.moveTo(hx, hy); col.lineTo(ex - ux, ey - uy); col.stroke();
+  col.fillStyle = rgb(110, 114, 124); col.fillRect(Math.round(ex + uy * f * 2 - 1), Math.round(ey - ux * f * 2 - 1), 2, 2); // la uña
+  if (P.st === 'ataque' && P.t < .2) { col.strokeStyle = rgb(230, 230, 240, .45); col.beginPath(); col.arc(hx, hy, L, f > 0 ? -1.9 : Math.PI + 1.9 - 2.4, f > 0 ? -1.9 + 2.4 * Math.min(1, P.t / .18) : Math.PI + 1.9 - 2.4 + 2.4 * (1 - Math.min(1, P.t / .18)) + .01); col.stroke(); }
+}
 // el 6 B de costado (se suma a buildCap3): el living-escritorio de Hernán, la cocina y la puerta de su pieza
 function build6B(r, cut, c, e, Rn, F, top) {
   cut(2780, top, 20, F - top + 6); cut(2800, top, 20, F - top + 6); cut(3360, top, 20, F - top + 6);
@@ -3381,6 +3396,7 @@ function build6B(r, cut, c, e, Rn, F, top) {
 // lo que cambia en el 6 B: el cajón del escritorio abierto y el bidón que se tomó
 function c3Dynamic6B(ox) {
   const X = x => x - ox, r = (x, y, w, h, k) => { col.fillStyle = rgb(...k); col.fillRect(X(x) | 0, y, w, h); };
+  if (!INV.barreta) { const bx = CFG.cap3.barreta.x; r(bx - 2, 140, 3, 43, [110, 114, 124]); r(bx - 2, 140, 1, 43, [190, 194, 204]); r(bx - 6, 138, 7, 3, [70, 72, 78]); r(bx - 7, 136, 2, 3, [70, 72, 78]); r(bx - 3, 181, 6, 2, [70, 72, 78]); } // apoyada contra la pared, al lado de la puerta
   if (C3.hecho.pilasHn) { r(3034, 160, 24, 10, [80, 60, 40]); r(3036, 162, 20, 6, [40, 30, 22]); }
   else { r(3044, 162, 3, 5, [200, 160, 60]); r(3048, 162, 3, 5, [200, 160, 60]); } // las pilas asomando
   if (C3.hecho.aguaHn) r(3172, 137, 8, 13, [120, 140, 160]);
@@ -4042,8 +4058,9 @@ function pizarraArte(c, x, y, w, h, grande) {
     return; }
   // de cerca: cuentas por todos lados, muchas tachadas
   let row = 0; for (let i = 0; i < 22; i++) { const t = PIZ_TENS[i % PIZ_TENS.length], tx = x + 6 + Rr() * (w - textW(t) - 12), ty = y + 6 + (i < 8 ? i * 9 : 92 + (i - 8) * 8) + Rr() * 3;
-    if (ty > y + h - 10 || (ty > y + 56 && ty < y + 126)) continue; row++;
+    if (ty > y + h - 26 || (ty > y + 56 && ty < y + 126)) continue; row++;
     pt(c, t, tx, ty, ink); if (Rr() < .62) { c.fillStyle = red; const a = Rr() < .5; for (let k = 0; k < textW(t); k++) c.fillRect(tx + k | 0, ty + 3 + (a ? Math.round(k / textW(t) * 4 - 2) : 0), 1, 1); if (Rr() < .4) for (let k = 0; k < textW(t); k++) c.fillRect(tx + k | 0, ty + 6 - Math.round(k / textW(t) * 6), 1, 1); } }
+  { const t = 'Cálculos - Conjetura de Maldacena'; pt(c, t, x + 8, y + h - 14, ink); c.fillStyle = ink; c.fillRect(x + 8, y + h - 5, textW(t), 1); }
   // diagramas de Penrose: rombos con el horizonte en diagonal, la singularidad ondulada arriba, i+, i-, el borde
   const penrose = (px, py, r, bh) => { c.strokeStyle = ink; c.lineWidth = 1; c.beginPath(); c.moveTo(px, py - r); c.lineTo(px + r, py); c.lineTo(px, py + r); c.lineTo(px - r, py); c.closePath(); c.stroke();
     c.beginPath(); c.moveTo(px - r / 2, py - r / 2); c.lineTo(px + r / 2, py + r / 2); c.stroke(); for (let k = -r; k < r; k += 3) { c.fillStyle = ink; c.fillRect(px + k * .5 | 0, py + (k % 2 ? 1 : 0) | 0, 2, 1); }
@@ -4067,8 +4084,8 @@ Object.assign(ROOMDEF, {
     objs: [
       { id: 'hnPizarra', name: 'Pizarra', dx: -152, y: 38, w: 134, h: 82 }, { id: 'hnVentana', name: 'Ventana', dx: 40, y: 50, w: 70, h: 60 },
       { id: 'hnLibros', name: 'Biblioteca', dx: 136, y: 54, w: 66, h: 100 }, { id: 'hnCompu', name: 'Computadora', dx: -78, y: 130, w: 32, h: 22 },
-      { id: 'hnCuaderno', name: 'Cuaderno', dx: -40, y: 147, w: 24, h: 11 }, { id: 'hnCredencial', name: 'Credencial', dx: -10, y: 150, w: 14, h: 8 },
-      { id: 'hnTaza', name: 'Taza', dx: 14, y: 143, w: 9, h: 11 }, { id: 'hnCama', name: 'Cama', dx: -166, y: 168, w: 132, h: 46 }, { id: 'hnPapeles', name: 'Papeles', dx: 30, y: 188, w: 80, h: 22 },
+      { id: 'hnCuaderno', name: 'Cuaderno', dx: -40, y: 147, w: 24, h: 11 }, { id: 'hnParciales', name: 'Parciales', dx: -12, y: 148, w: 16, h: 10 },
+      { id: 'hnTaza', name: 'Taza', dx: 14, y: 143, w: 9, h: 11 }, { id: 'hnCama', name: 'Cama', dx: -166, y: 168, w: 132, h: 46 }, { id: 'hnPapeles', name: 'Carpeta', dx: -10, y: 190, w: 150, h: 24 },
     ],
     vlights(cx) { return [{ x: cx + 75, y: 80, z: 30, r: 190, c: [.18, .22, .42], d: .56 }, ...fpSpot(cx)]; },
     under(cx) { const x0 = cx + 40, y0 = 50, w = 70, h = 60; col.save(); col.beginPath(); col.rect(x0, y0, w, h); col.clip();
@@ -4090,7 +4107,7 @@ Object.assign(ROOMDEF, {
       const a = L(VOLDEPTH.arriba);
       a.fillStyle = rgb(40, 40, 46); a.fillRect(cx - 78, 132, 32, 20); a.fillStyle = rgb(20, 22, 28); a.fillRect(cx - 76, 134, 28, 16); a.fillStyle = rgb(70, 70, 78); a.fillRect(cx - 82, 152, 40, 3); // la compu apagada
       a.fillStyle = rgb(236, 232, 216); a.fillRect(cx - 40, 148, 24, 9); a.fillStyle = rgb(200, 196, 180); a.fillRect(cx - 29, 148, 1, 9); a.fillStyle = rgb(40, 50, 100); for (let i = 0; i < 3; i++) { a.fillRect(cx - 38, 150 + i * 2, 8, 1); a.fillRect(cx - 26, 150 + i * 2, 8 - i * 2, 1); } // el cuaderno abierto
-      a.fillStyle = rgb(230, 230, 236); a.fillRect(cx - 10, 151, 13, 8); a.fillStyle = rgb(40, 90, 160); a.fillRect(cx - 10, 151, 13, 2); a.fillStyle = rgb(120, 110, 100); a.fillRect(cx - 8, 154, 4, 4); a.fillStyle = rgb(60, 60, 70); a.fillRect(cx - 3, 155, 5, 1); // la credencial
+      for (let i = 0; i < 4; i++) { a.fillStyle = rgb(236 - i * 5, 234 - i * 5, 226 - i * 5); a.fillRect(cx - 12 + (i % 2), 156 - i * 2, 15, 2); } a.fillStyle = rgb(190, 40, 40); a.fillRect(cx - 8, 150, 4, 1); a.fillRect(cx + 1, 151, 1, 1); // parciales a medio corregir
       a.fillStyle = rgb(200, 196, 186); a.fillRect(cx + 14, 145, 8, 9); a.fillRect(cx + 22, 147, 2, 4); a.fillStyle = rgb(60, 40, 30); a.fillRect(cx + 15, 146, 6, 1); // taza con café frío
       for (let i = 0; i < 6; i++) { a.fillStyle = rgb(236 - i * 6, 232 - i * 6, 220 - i * 6); a.fillRect(cx + 26 + Rr() * 10 | 0, 148 - i * 2, 16, 2); } // una pila de papers
       const n = L(VOLDEPTH.cerca); // hojas por el piso, la silla volcada y libros abiertos
@@ -4100,6 +4117,9 @@ Object.assign(ROOMDEF, {
       n.fillStyle = rgb(226, 224, 216); n.fillRect(cx - 156, 168, 30, 10); n.fillStyle = rgb(236, 232, 220); n.fillRect(cx - 116, 180, 14, 10); n.fillStyle = rgb(60, 70, 120); n.fillRect(cx - 114, 183, 10, 1); n.fillRect(cx - 114, 186, 8, 1); // y una hoja arriba de la almohada
       n.fillStyle = rgb(50, 50, 56); n.fillRect(cx + 60, 176, 30, 4); n.fillRect(cx + 62, 160, 3, 18); n.fillRect(cx + 84, 180, 3, 22); n.fillRect(cx + 58, 200, 34, 3); // la silla de escritorio volcada
       poly(n, [cx + 120, 200, cx + 140, 196, cx + 160, 202, cx + 140, 208], rgb(150, 50, 50)); poly(n, [cx + 140, 196, cx + 141, 207, cx + 160, 202], rgb(236, 232, 220));
+      // la carpeta en el piso, entre las hojas
+      poly(n, [cx - 8, 192, cx + 138, 188, cx + 142, 212, cx - 4, 216], rgb(160, 130, 80)); poly(n, [cx - 6, 194, cx + 136, 190, cx + 139, 210, cx - 2, 214], rgb(226, 222, 206));
+      pt(n, 'Cálculos', cx + 2, 195, rgb(40, 50, 110)); pt(n, 'Conjetura de Maldacena', cx + 2, 204, rgb(40, 50, 110));
       return S;
     },
     lit(c, e, cx) { return []; },
@@ -4147,8 +4167,8 @@ Object.assign(LINES, {
   c3HnVentana: [{ who: 'JOSEFA', text: 'Desde acá se ve el verde, al sur. Más grande que antes.' }],
   c3HnLibros: [{ who: 'JOSEFA', text: 'Física, física y más física. Y un libro de Borges con la tapa gastada.' }],
   c3HnCompu: [{ who: 'JOSEFA', text: 'La compu, sin batería casi. En la pantalla bloqueada dice: "simulación 47 de 50".' }],
-  c3HnCredencial: [{ who: 'JOSEFA', text: 'Su credencial del CONICET. Investigador, física teórica.' }, { who: 'JOSEFA', text: 'Sin la credencial no entraba ni al instituto. Se fue apurado.' }],
-  c3PiezaHernan: [{ who: 'JOSEFA', text: 'Su pieza. Acá trabajaba de verdad: la pizarra al lado de la cama.' }],
+  c3HnParciales: [{ who: 'JOSEFA', text: 'Parciales de Física de la UNCuyo, a medio corregir. También daba clases.' }],
+  c3PiezaHernan: [{ who: 'JOSEFA', text: 'La pieza de Hernán.' }],
   c3HnCama: [{ who: 'JOSEFA', text: 'La cama sin hacer. Arriba de la almohada, una hoja con más cuentas.' }, { who: 'JOSEFA', text: 'Este hombre no dormía.' }],
   c3Corcho: [{ who: 'JOSEFA', text: 'Fotos de galaxias, un afiche de un congreso en Bariloche y un post-it: "¿y si la frontera es el valle?"' }],
   c3Telescopio: [{ who: 'JOSEFA', text: 'Un telescopio apuntando al sur. Al verde.' }, { who: 'JOSEFA', text: 'Lo estaba mirando antes que nadie.' }],
@@ -4159,7 +4179,8 @@ Object.assign(LINES, {
   c3AlacenaVacia: [{ who: 'JOSEFA', text: 'Ya no queda nada.' }],
   c3MapaHn: [{ who: 'JOSEFA', text: 'Un mapa de Mendoza lleno de chinches. Con fibra roja encerró el Valle de Uco.' }, { who: 'JOSEFA', text: 'Al lado escribió la fecha de hoy. Y la hora: 2:47.' }],
   c3HnTaza: [{ who: 'JOSEFA', text: 'Café frío. Lleno hasta la mitad.' }],
-  c3HnPapeles: [{ who: 'JOSEFA', text: 'Papers en inglés, impresos y subrayados. Uno dice "black hole interior" con tres signos de pregunta.' }],
+  c3HnPapeles: [{ who: 'JOSEFA', text: 'Una carpeta: "Cálculos. Conjetura de Maldacena". Adentro, papers en inglés subrayados.' }],
+  c3Barreta: [{ who: 'JOSEFA', text: 'Una barreta, al lado de la puerta. Pesada.' }, { who: 'JOSEFA', text: 'Con esto pego mucho más fuerte que con las manos.' }],
 });
 TUTOS.pistola = { title: 'PISTOLA Y LINTERNA',
   touch: ['Mantené ACCIÓN apretado para apuntar: la linterna alumbra hacia donde apuntás.', 'Mové la palanca en media luna para subir o bajar el arma.', 'Soltá ACCIÓN para disparar. A la cabeza es lo más seguro.', 'ARMA guarda la pistola y volvés a los puños (con la linterna en la mano).'],
