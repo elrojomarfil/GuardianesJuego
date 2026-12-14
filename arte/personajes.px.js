@@ -119,8 +119,8 @@ function tomero(c, ps) {
     }
     leg(ps.legs[0][0], ps.legs[0][1], false)
   } else {
-  // mochila
-  if (!SINMOCHILA) {
+  // mochila (con un bulto a la espalda queda tapada)
+  if (!SINMOCHILA && !ps.back) {
   const bx = R(sh[0]) - 8, by = R(sh[1]) - 1
   c.rect(bx, by, 6, 11, "p"); c.rect(bx, by, 6, 1, "o"); c.vline(bx, by + 1, 10, "P"); c.rect(bx + 1, by + 4, 4, 1, "P"); c.px(bx + 3, by + 5, "o")
   c.rect(bx - 1, by + 9, 7, 3, "P"); c.hline(bx, by + 9, 5, "o") // bolsa de dormir
@@ -136,6 +136,7 @@ function tomero(c, ps) {
   c.px(t1[0] + 2, t1[1] + 4, JK.J); c.px(t1[0] + 3, t1[1] + 4, JK.J)       // bolsillo
   if (!SINMOCHILA) c.line(t1[0] - 3, t1[1], t1[0] - 1, t1[1] + 7, "P")     // correa mochila
   leg(ps.legs[0][0], ps.legs[0][1], false)
+  if (ps.back) ps.back(c, hip, sh, lean) // lo que carga sobre la espalda (entre el cuerpo y el brazo de adelante)
   }
   // cabeza
   const hx = R(neck[0]) + 1, hy = R(neck[1]) - 4 + (ps.head || 0)
@@ -578,7 +579,7 @@ anim("ente_trozo", { w: 32, h: 32, frames: 4, fps: 10, outline: "k" }, (c) => { 
 
 // ---------------- CAP. 2 · EL VIAJE ----------------
 // Bidón de 20 litros de nafta de aviación (rojo, de chapa, con la X estampada al costado)
-const BID = { m: "#a8322a", d: "#6a1c16", l: "#d2563e", t: "#3a3a3e", s: "#c8c4b8" }
+const BID = { m: "#46623a", d: "#2a3e24", l: "#6c8a54", t: "#2e3a28", s: "#8a8e80" } // bidón militar de chapa verde de 20 L (referencia de Cris)
 function jerry(c, x, y, ang = 0) { // bidón rotado alrededor de su centro (x, y)
   const pt = (u, v) => [R(x + u * Math.cos(ang) - v * Math.sin(ang)), R(y + u * Math.sin(ang) + v * Math.cos(ang))]
   const quad = (u0, v0, u1, v1, col) => c.poly([...pt(u0, v0), ...pt(u1, v0), ...pt(u1, v1), ...pt(u0, v1)], col)
@@ -588,6 +589,28 @@ function jerry(c, x, y, ang = 0) { // bidón rotado alrededor de su centro (x, y
   quad(2, -8, 5, -5, BID.s); c.px(...pt(4, -9), BID.s)                               // pico de carga
 }
 sprite("bidon", { w: 14, h: 18, outline: "k" }, (c) => jerry(c, 7, 9))
+// Caminar cargando el bidón en la espalda (referencia de Cris, "hombre lleva caja"): doblado hacia adelante,
+// rodillas flojas, pasos cortos, el bidón acostado sobre la espalda y las dos manos atrás sosteniéndolo de abajo.
+const CARRY_LEAN = 0.72
+function carryPose(f, n, walk) {
+  const g = (i) => { const r = RUN16[Math.round(i * 16 / n) % 16]; return walk ? [0.1 + r[0] * 0.32, 0.38 + r[1] * 0.3] : [0.12, 0.4] }
+  const a = g(f), b = g((f + n / 2) % n), sway = walk ? Math.sin(f / n * Math.PI * 4) * 0.03 : 0
+  let bid = null
+  const ps = { ground: true, lean: CARRY_LEAN + sway, legs: walk ? [a, b] : [[0.22, 0.45], [-0.02, 0.35]], head: walk && f % (n / 2) < 2 ? 1 : 0, arms: [[0, 0], [0, 0]],
+    back: (c, hip, sh, lean) => { // bidón acostado sobre la espalda, la manija hacia la nuca
+      const ux = Math.sin(lean), uy = -Math.cos(lean), nx = -Math.cos(lean), ny = -Math.sin(lean)
+      const cx = hip[0] + ux * 7.5 + nx * 6.5, cy = hip[1] + uy * 7.5 + ny * 6.5
+      jerry(c, cx, cy, lean); bid = [cx, cy]
+      c.line(R(sh[0] - 1), R(sh[1] + 1), R(cx - ux * 3 + nx * 4), R(cy - uy * 3 + ny * 4), "B") // correa
+    } }
+  // manos: una toma el bidón de abajo, la otra lo empuja contra la espalda
+  const ux = Math.sin(ps.lean), uy = -Math.cos(ps.lean), nx = -Math.cos(ps.lean), ny = -Math.sin(ps.lean)
+  const hip = [18, groundHip(ps)]
+  ps.grip = [[R(hip[0] + ux * 1.5 + nx * 3), R(hip[1] + uy * 1.5 + ny * 3)], [R(hip[0] + ux * 3 + nx * 5), R(hip[1] + uy * 3 + ny * 5)]]
+  return ps
+}
+animT("tomero_carry", { ...T, frames: 12, fps: 11 }, (c) => tomero(c, carryPose(c.frame, 12, true)))
+animT("tomero_carryq", { ...T, frames: 4, fps: 3 }, (c) => tomero(c, carryPose(c.frame, 4, false)))
 // cargar combustible: levanta el bidón y lo vuelca en la boca de carga del ala (0-1 levanta, 2-5 vuelca)
 animT("tomero_carga", { ...T, frames: 6, fps: 6 }, (c) => { const f = c.frame, t = Math.min(1, f / 2), bob = f >= 2 ? (f % 2) : 0
   const ang = t * 1.15 + bob * 0.08, bx = 27 + t * 4, by = 36 - t * 12 + bob
@@ -645,6 +668,67 @@ anim("avioneta", { w: 124, h: 56, frames: 2, fps: 1, outline: "k" }, (c0) => { c
   c.ellipse(117, 26, 3, 4, AV.m); c.px(118, 24, AV.l); c.px(116, 28, AV.M)
   if (f === 0) { c.line(119, 6, 119, 46, AV.M, 2); c.vline(119, 22, 8, AV.m); c.rect(118, 5, 2, 3, AV.r); c.rect(118, 45, 2, 3, AV.r) }
 })
+// La avioneta girando en la pista (de costado a de atrás, doblando hacia la cordillera): un modelo 3D chico
+// hecho de puntos (fuselaje, ala baja con diedro, cola, cabina, tren) que se proyecta en cada ángulo y se
+// pinta con la paleta de la avioneta en 3 tonos por material, con contorno. Así los cuadros intermedios son
+// consistentes entre sí (tres cuartos, casi de atrás...).
+const AV3 = (() => {
+  const pts = [] // [x, y, z, nx, ny, nz, mat]  x: nariz, y: ala izquierda, z: arriba
+  const add = (x, y, z, nx, ny, nz, m) => pts.push([x, y, z, nx, ny, nz, m])
+  // fuselaje: secciones elípticas a lo largo de x
+  const sec = (x) => { // [semiancho, semialto, centro z]
+    if (x > 44) return [7.5, 8, 1]                                // capó del motor
+    if (x > 22) return [7.5 - (44 - x) * .02, 8.5, 1.5]             // tolva
+    if (x > 0) return [7, 8.5, 1.5]                                 // cabina
+    const t = -x / 55; return [7 - 5.3 * t, 8.5 - 5.5 * t, 1.5 + 2.5 * t] // cono de cola
+  }
+  for (let x = -55; x <= 55; x += .45) { const [w, h, zc] = sec(x)
+    for (let a = 0; a < Math.PI * 2; a += .45 / Math.max(w, h)) { const cy = Math.cos(a), cz = Math.sin(a)
+      const stripe = Math.abs(cz - .05) < .09 && x < 40, red = x > 52
+      add(x, cy * w, zc + cz * h, 0, cy / w, cz / h, red ? 'r' : stripe ? 'w' : 'Y') }
+    if (x > 54.5) for (let r = 0; r < 7; r += .5) for (let a = 0; a < 6.3; a += .5 / Math.max(1, r)) add(55.5, Math.cos(a) * r, 1 + Math.sin(a) * r, 1, 0, 0, r < 3 ? 'm' : 'Y') // trompa
+  }
+  // cabina con vidrio y arco
+  for (let x = 0; x <= 22; x += .45) { const top = 21 - Math.abs(x - 11) * .35
+    for (let y = -5.5; y <= 5.5; y += .45) { const z = 9 + (top - 9) * Math.sqrt(Math.max(0, 1 - (y / 5.6) ** 2)); add(x, y, z, 0, y / 6, 1, Math.abs(x - 11) < .5 ? 'M' : 'g') }
+    for (const sg of [-1, 1]) for (let z = 9; z < top; z += .45) add(x, sg * 5.6, z, 0, sg, .2, x > 20.5 || x < .5 ? 'M' : 'g') }
+  // ala baja con diedro, punteras rojas y la barra de fumigar
+  for (let y = -60; y <= 60; y += .45) { const z0 = -6 + Math.abs(y) * .06, tip = Math.abs(y) > 56
+    for (let x = -6; x <= 20; x += .45) { const m = tip ? 'r' : 'Y'; add(x, y, z0 + 1.5, 0, 0, 1, x > 17 ? 'L' : m); add(x, y, z0 - 1.5, 0, 0, -1, 'D') }
+    for (let z = -1.5; z <= 1.5; z += .45) { add(20, y, z0 + z, 1, 0, 0, 'L'); add(-6, y, z0 + z, -1, 0, 0, 'D') }
+    if (Math.abs(y) > 9) add(-4, y, z0 - 3.5, 0, 0, -1, 'm') }
+  // estabilizador horizontal y deriva (con las franjas rojas y blancas)
+  for (let y = -22; y <= 22; y += .45) for (let x = -56; x <= -45; x += .45) { add(x, y, 3.5, 0, 0, 1, 'Y'); add(x, y, 2.5, 0, 0, -1, 'D') }
+  for (let z = 3; z <= 27; z += .45) { const x0 = -56, x1 = -44 - (z - 3) * .32
+    for (let x = x0; x <= x1; x += .45) { const m = z > 18 && z < 23 ? 'r' : z > 15 && z < 18 ? 'w' : 'Y'; add(x, 1, z, 0, 1, 0, m); add(x, -1, z, 0, -1, 0, m) } }
+  // tren principal y rueda de cola
+  for (const sg of [-1, 1]) { for (let t = 0; t <= 1; t += .05) add(12 - t * 2, sg * (8 + t * 9), -6 - t * 10, 0, sg, 0, 'M')
+    for (let r = 0; r <= 5; r += .45) for (let a = 0; a < 6.3; a += .4 / Math.max(1, r)) for (const dy of [-1.5, 1.5]) add(10 + Math.cos(a) * r, sg * 17 + dy, -19 + Math.sin(a) * r, 0, Math.sign(dy), 0, r < 2 ? 'm' : 't') }
+  for (let a = 0; a < 6.3; a += .3) for (let r = 0; r <= 2; r += .45) add(-52 + Math.cos(a) * r, 0, -8 + Math.sin(a) * r, 0, 1, 0, 't')
+  return pts
+})()
+const AV3R = { Y: ["#8c6510", "#d6a21f", "#f0cc58"], D: ["#6a4c0c", "#9a7012", "#c08e1c"], L: ["#b8902a", "#f0cc58", "#fae28c"], w: ["#8c8676", "#cfc9b9", "#ebe6d8"], r: ["#6e1c18", "#b0322a", "#d65a44"],
+  g: ["#1e2830", "#2e3a46", "#7c9ab4"], M: ["#222326", "#35373c", "#5a5e66"], m: ["#35373c", "#5a5e66", "#9298a2"], t: ["#141416", "#222226", "#3a3a40"] }
+function renderAV3(c, yaw, W2, H2) { // yaw 0: de costado mirando a la derecha; π/2: de atrás (la nariz hacia el fondo)
+  const pitch = .1, el = .14, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), ce = Math.cos(el), se = Math.sin(el)
+  const zb = new Float32Array(W2 * H2).fill(-1e9), col = new Array(W2 * H2)
+  const Lx = -.45, Ly = .55, Lz = .7 // luz: arriba, de la izquierda y desde el lado del que mira
+  for (const [x0, y0, z0, nx0, ny0, nz0, m] of AV3) {
+    // cola baja (rueda de cola): rotar en pitch alrededor de y
+    let x = x0 * cp - z0 * sp, z = x0 * sp + z0 * cp, nx = nx0 * cp - nz0 * sp, nz = nx0 * sp + nz0 * cp, y = y0, ny = ny0
+    // yaw: la nariz va de +X (pantalla derecha) hacia +Y (hacia el fondo)
+    const X = x * cy - y * sy, Y = x * sy + y * cy, NX = nx * cy - ny * sy, NY = nx * sy + ny * cy
+    // cámara apenas desde arriba: profundidad = Y, alto en pantalla = z
+    const depth = Y * ce - z * se, up = z * ce + Y * se, nl = Math.hypot(NX, NY, nz) || 1
+    if ((-NY * ce - nz * se) / nl > .35 && m !== 'g') continue // cara de espaldas: no se dibuja (el z-buffer hace el resto)
+    const px = Math.round(W2 / 2 + X), py = Math.round(H2 - 26 - up); if (px < 0 || py < 0 || px >= W2 || py >= H2) continue
+    const i = py * W2 + px; if (-depth <= zb[i]) continue; zb[i] = -depth
+    const lam = (NX * Lx + nz * Lz - NY * Ly) / nl, k = lam > .45 ? 2 : lam > -.05 ? 1 : 0
+    col[i] = AV3R[m][k]
+  }
+  for (let i = 0; i < col.length; i++) if (col[i]) c.px(i % W2, (i / W2) | 0, col[i])
+}
+anim("avioneta_giro", { w: 132, h: 62, frames: 12, fps: 8, outline: "k" }, (c) => renderAV3(c, c.frame / 11 * Math.PI / 2, 132, 62))
 // la misma avioneta vista desde atrás (cuando dobla hacia la cordillera para despegar):
 // ala baja con diedro y la barra de fumigar, deriva y estabilizador, cabina con Tomero de espaldas
 sprite("avioneta_atras", { w: 124, h: 58, outline: "k" }, (c) => {
@@ -719,4 +803,4 @@ sprite("galpon", { w: 200, h: 100 }, (c) => {
   for (const wx of [24, 156]) { c.rect(wx, 52, 18, 12, GP.k); c.rect(wx + 1, 53, 16, 10, "#16191c"); c.line(wx + 2, 54, wx + 8, 60, "#6e8296"); c.line(wx + 12, 53, wx + 16, 58, "#6e8296"); c.vline(wx + 9, 53, 10, GP.k) }
 })
 
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon"], { pad: 1 })
