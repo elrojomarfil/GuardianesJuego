@@ -32,6 +32,16 @@ pal({
   Q: "#a01c1c",                                      // sangre (mordida)
   // Cap. 2: campera de cuero (5 medio, 6 sombra, 7 brillo, 8 cierre de metal)
   "5": "#3a2a25", "6": "#1c1412", "7": "#6b4e43", "8": "#b4aca0",
+  // Josefa (segunda protagonista)
+  "(": "#8a5a3b", ")": "#5e3a25", "[": "#a97752",       // piel marrón
+  "]": "#24160f", "9": "#4a2e1f", "~": "#140c09",       // afro: medio, rulo con luz, hueco oscuro
+  "$": "#7d2a3f", "%": "#521b2a", "&": "#a2455a",       // remera borravino
+  "*": "#8c7a55", "+": "#5f5136", "=": "#ab976c",       // pantalón cargo
+  "?": "#dcd5c6", "^": "#8d8679", "!": "#b5452f",       // zapatillas
+  ":": "#e2aa3c", ";": "#a8761f",                       // vincha y aros mostaza
+  "@": "#3b4f6b", "<": "#27364b", ">": "#5a7294",       // camisa de jean atada a la cintura
+  // Cap. 3: el vecino del 7 A, vigilador de seguridad privada (uniforme azul noche, gorra y borceguíes)
+  "{": "#2e3a58", "}": "#1b2338", "|": "#46557c", "-": "#18181e", "'": "#0b0b0f", "`": "#c9a43a",
 })
 
 const D = Math.PI / 180
@@ -60,6 +70,27 @@ function aimGeom(sh, ang) {
   const fx = 1 + 4 * Math.max(0, Math.sin(ang)) ** 2, at = (s, o = 0) => [sh[0] + fx + d[0] * s + n[0] * o, sh[1] + 1 + d[1] * s + n[1] * o]
   return { d, n, at, grip: at(3, 2), fore: at(10, 1.5), muzzle: at(19) }
 }
+// Pistola a dos manos (Josefa), postura Weaver: brazos casi rectos, la pistola a la altura de los ojos.
+// ang: hacia dónde apunta el caño (como aimGeom). reach: largo del brazo hasta la empuñadura (11,4 = estirado, 7 = guardia baja).
+// Los brazos suben un poco más que el caño (lift) para que la mira quede frente al ojo.
+function pistolGeom(sh, ang, reach = 11.4, lift = 0.28) {
+  const d = [Math.cos(ang), -Math.sin(ang)], n = [-d[1], d[0]]
+  const ad = Math.min(1.3, ang + lift), grip = [sh[0] + 0.5 + Math.cos(ad) * reach, sh[1] + 0.5 - Math.sin(ad) * reach]
+  const at = (s, o = 0) => [grip[0] + d[0] * s + n[0] * o, grip[1] + d[1] * s + n[1] * o]
+  return { d, n, grip, at, muzzle: at(6, -1), support: at(-0.5, 1.3) }
+}
+function drawPistol(c, G, flash) {
+  const L = (s0, s1, o, col, w) => { const a = G.at(s0, o), b = G.at(s1, o); c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), col, w) }
+  L(-1, 5, -1, "e", 1); L(-1, 4, -2, "E", 1); L(0, 1.5, 0.5, "e", 2); L(0, 0, 2, "e", 1) // corredera, cuerpo y culata
+  if (flash) { const m = G.at(8, -1); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(10.5, -1); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(8.5, -3); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(8.5, 1); c.px(R(m4[0]), R(m4[1]), "F") }
+}
+// Linterna en la mano de apoyo, técnica Harries: la muñeca de la linterna cruza por debajo de la de la pistola
+// (dorso contra dorso) y la linterna alumbra hacia donde apunta el caño.
+function linternaGeom(G) { return { hand: G.at(-1.5, 3), a: G.at(-2, 3.2), b: G.at(3.5, 3.2) } }
+function drawLinterna(c, G, L) {
+  c.line(R(L.a[0]), R(L.a[1]), R(L.b[0]), R(L.b[1]), "E", 2); c.line(R(L.a[0]), R(L.a[1]), R(L.b[0]), R(L.b[1]), "e", 1)
+  const t = G.at(4.5, 3.2); c.px(R(t[0]), R(t[1]), "f"); const t2 = G.at(4.5, 2.4); c.px(R(t2[0]), R(t2[1]), "f")
+}
 function drawAimedGun(c, G, flash) {
   const L = (s0, s1, o, col, w) => { const a = G.at(s0, o), b = G.at(s1, o); c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), col, w) }
   L(-4, 1, 0.5, "w", 2); L(1, 5, 0, "E", 2); L(5, 18, 0, "e", 1); L(8, 12, 1.4, "w", 1)
@@ -68,42 +99,133 @@ function drawAimedGun(c, G, flash) {
 // Tomero arranca sin mochila (la agarra en su casa): cada animación sale dos veces,
 // "tomero_*" con mochila y "tomerosin_*" sin ella. El juego elige según INV.mochila.
 // Cap. 2: con la campera de cuero del piloto puesta salen "tomerocuero_*" y "tomerocuerosin_*".
-let SINMOCHILA = false, CUERO = false
+// Josefa usa el mismo esqueleto y las mismas poses: cada animación sale también como "josefa_*".
+// Cap. 3: Josefa con la linterna en la mano (sin arma) sale como "josefal_*": la mano de adelante alumbra.
+let SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
+const SOLO_TOMERO = /volante|escopeta|carry|carga|apunta|_tierra$|_repta$/ // cosas que Josefa no hace (o hace con la pistola)
+const LAMPREG = [] // animaciones con linterna: se recorren al final para sacar dónde está la linterna en cada cuadro
 const animT = (name, o, fn) => {
-  for (const [pre, sin, cuero] of [["tomero_", false, false], ["tomerosin_", true, false], ["tomerocuero_", false, true], ["tomerocuerosin_", true, true]])
-    anim(name.replace("tomero_", pre), o, (c) => { SINMOCHILA = sin; CUERO = cuero; try { return fn(c) } finally { SINMOCHILA = false; CUERO = false } })
+  for (const [pre, sin, cuero, jo, li] of [["tomero_", false, false, false, false], ["tomerosin_", true, false, false, false], ["tomerocuero_", false, true, false, false], ["tomerocuerosin_", true, true, false, false], ["josefa_", true, false, true, false], ["josefal_", true, false, true, true]]) {
+    if (jo && SOLO_TOMERO.test(name)) continue
+    const full = name.replace("tomero_", pre)
+    const run = (c) => { SINMOCHILA = sin; CUERO = cuero; JOSEFA = jo; LINT = li; ANIM = { name, full, c }; try { return fn(c) } finally { SINMOCHILA = false; CUERO = false; JOSEFA = false; LINT = false } }
+    anim(full, o, run); if (li) LAMPREG.push([full, o.frames || 1, run])
+  }
+}
+// Pelo de Josefa: largo y ondulado, atado en una coleta alta que se mueve con el cuerpo.
+// La coleta es una cadena de mechones; su ángulo (0 = cuelga derecho, + = hacia atrás) sale de la animación:
+// caminando se hamaca a cada paso, corriendo flota para atrás, saltando sube o baja según el vuelo.
+function coletaAng(ps) { // a: ángulo medio, m: cuánto latiguea, k: ciclos de latigazo por vuelta de la animación
+  const n = ANIM.name, f = ANIM.c.frame || 0
+  if (ps.prone) return { a: 1.7, m: /repta/.test(n) ? 0.35 : 0.1, k: 2 }
+  if (/corre/.test(n)) return { a: 1.15, m: 0.75, k: 2 }
+  if (/camina|carry$/.test(n)) return { a: 0.45, m: 0.6, k: 2 }
+  if (/salta/.test(n)) return { a: [0.2, -0.2, 0.7, 1.6, 2.3, 1.2][f], m: 0.45, k: 1 }
+  if (/cae/.test(n)) return { a: 0.4 + f * 0.35, m: 0.4, k: 1 }
+  if (/golpeado/.test(n)) return { a: [0.9, 1.6, 1.1][f], m: 0.4, k: 1 }
+  if (/patada|gancho|jab|empuja|escopeta/.test(n)) return { a: 0.3 + 0.5 * Math.sin(f * 1.1), m: 0.5, k: 1 }
+  if (/agarrado|volante/.test(n)) return { a: 0.3, m: 0.45, k: 1 }
+  return { a: 0.15, m: 0.25, k: 1 }
+}
+function josefaColeta(c, hx, hy, ps) {
+  const { a, m, k } = coletaAng(ps), ph = (ANIM.c.phase || 0) * Math.PI * 2 * k
+  let x = hx - 4, y = hy - 6
+  const pts = [[x, y]]
+  for (let i = 0; i < 5; i++) { // coleta corta: 5 mechones; la onda viaja de la gomita a la punta (latigazo)
+    const ang = a * (0.45 + 0.14 * i) + m * (0.3 + 0.25 * i) * Math.sin(ph - i * 0.95)
+    x -= Math.sin(ang) * 2.1; y += Math.cos(ang) * 2.1; pts.push([x, y])
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const wd = i < 2 ? 4 : i < 4 ? 3 : 2
+    c.line(R(pts[i][0]), R(pts[i][1]), R(pts[i + 1][0]), R(pts[i + 1][1]), "]", wd)
+  }
+  const tip = pts[pts.length - 1], pre = pts[pts.length - 2] // puntita abierta en dos mechones
+  c.px(R(tip[0] + (tip[0] - pre[0]) * 0.6), R(tip[1] + (tip[1] - pre[1]) * 0.6), "]")
+  c.px(R(pts[1][0]) + 1, R(pts[1][1]) - 1, "9"); c.px(R(pts[3][0]) + 1, R(pts[3][1]) - 1, "9") // ondas con luz
+  c.px(R(pts[2][0]) - 1, R(pts[2][1]) + 1, "~"); c.px(R(pts[4][0]) - 1, R(pts[4][1]) + 1, "~")
+  c.rect(hx - 5, hy - 7, 3, 3, ":"); c.px(hx - 5, hy - 5, ";") // gomita mostaza
+}
+function josefaCara(c, hx, hy) {
+  // cara de perfil con rasgos suaves: frente redonda, ojo con pestaña, nariz chica, labios y mentón chico
+  c.rect(hx - 1, hy - 4, 5, 6, "("); c.px(hx + 4, hy - 1, "(")              // cara y nariz chica
+  c.hline(hx, hy + 2, 2, "("); c.px(hx + 2, hy + 1, "(")                     // mentón chico y redondo
+  c.px(hx + 2, hy - 2, "k"); c.px(hx + 3, hy - 2, ")") // ojo y pestaña suave (marrón, no negra)
+  c.px(hx + 3, hy + 1, "_")                                                  // el mentón se recoge (sin mandíbula cuadrada)
+  c.px(hx + 3, hy, "&"); c.px(hx + 2, hy, "["); c.px(hx + 1, hy - 1, "[")   // labios y luz en el pómulo
+  c.px(hx + 1, hy + 2, ")"); c.vline(hx - 1, hy - 1, 3, ")")                 // sombra de la mandíbula
+  // pelo tirado para atrás: casco de pelo hasta la nuca
+  c.rect(hx - 3, hy - 7, 7, 3, "]"); c.hline(hx - 2, hy - 8, 5, "]"); c.rect(hx - 4, hy - 6, 2, 6, "]"); c.rect(hx - 3, hy - 4, 2, 5, "]")
+  c.hline(hx - 1, hy - 7, 3, "9"); c.px(hx + 2, hy - 8, "9"); c.px(hx - 3, hy - 2, "9"); c.px(hx - 4, hy, "~")
+  // flequillo de lado: tapa la frente de atrás y termina en punta sobre el ojo
+  c.hline(hx - 1, hy - 4, 4, "]"); c.px(hx + 3, hy - 4, "]"); c.px(hx + 4, hy - 5, "]"); c.px(hx, hy - 3, "]"); c.px(hx + 1, hy - 4, "9")
+  c.px(hx - 1, hy - 1, ")"); c.px(hx - 1, hy + 1, ":"); c.px(hx - 1, hy + 2, ":")     // oreja y aro colgante
+  c.vline(hx - 2, hy - 3, 4, "]")                                            // mechón suelto delante de la oreja
+}
+// Linterna sola (Cap. 3): el brazo de adelante la lleva levantada, alumbrando un poco hacia abajo y adelante.
+// Cada animación dice cómo va ese brazo [hombro, codo]; el resto (golpes, caídas) la lleva donde quede la mano.
+const LAMP_ARM = {
+  quieto: (c) => [0.5 + 0.03 * Math.sin(c.phase * Math.PI * 2), 0.8],
+  camina: (c) => [0.55 + 0.06 * Math.sin(c.phase * Math.PI * 4), 0.82],
+  corre: (c) => [0.7 + 0.14 * Math.sin(c.phase * Math.PI * 4), 0.85],
+  salta: (c) => [[0.4, 0.9, 1.0, 0.95, 0.8, 0.5][c.frame], [0.8, 0.6, 0.6, 0.6, 0.7, 0.8][c.frame]],
+  agachado: () => [0.75, 0.65],
+  guardia: (c) => [0.45, 1.25 + 0.05 * Math.sin(c.phase * Math.PI * 2)],
+}
+const LAMPS = {}
+function lampRec(p, d) { if (!ANIM.full) return; LAMPS[ANIM.full + "_" + (ANIM.c.frame || 0)] = [R(p[0]) + 1, R(p[1]) + 1, Math.round(Math.atan2(-d[1], d[0]) * 100) / 100] }
+// la linterna en la mano: cuerpo de metal a lo largo del antebrazo, el aro y el vidrio prendido; la mano la envuelve
+function linternaMano(c, a0, wr) {
+  const sh = 0, ang = a0[0] + a0[1], d = [Math.sin(ang), Math.cos(ang)], n = [-d[1], d[0]]
+  const at = (s, o = 0) => [wr[0] + d[0] * s + n[0] * o, wr[1] + d[1] * s + n[1] * o]
+  const L = (s0, s1, col, w = 1) => { const a = at(s0), b = at(s1); c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), col, w) }
+  L(-2, 3, "E", 2); L(-2, 3, "e", 1)                       // cuerpo
+  const h1 = at(3.5, -1.5), h2 = at(3.5, 1.5); c.line(R(h1[0]), R(h1[1]), R(h2[0]), R(h2[1]), "E", 1) // aro
+  const g = at(4.5); c.px(R(g[0]), R(g[1]), "f"); const g2 = at(4.5, 1); c.px(R(g2[0]), R(g2[1]), "f") // vidrio
+  c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, JOSEFA ? "(" : "s") // la mano encima
+  lampRec(at(5), d)
 }
 function tomero(c, ps) {
-  const JK = CUERO ? { j: "5", J: "6", q: "7" } : { j: "j", J: "J", q: "q" } // lona o cuero
+  const JK = JOSEFA ? { j: "$", J: "%", q: "&" } : CUERO ? { j: "5", J: "6", q: "7" } : { j: "j", J: "J", q: "q" } // remera, lona o cuero
+  const PN = JOSEFA ? ["*", "+", "="] : ["n", "N", "m"], SK = JOSEFA ? ["(", ")"] : ["s", "S"] // pantalón y piel
   const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps) + (ps.oy || 0)]
   const lean = ps.lean || 0
   const neck = P(hip[0], hip[1], Math.PI - lean, 13)
   const sh = P(hip[0], hip[1], Math.PI - lean, 11)
   const leg = (th, kn, back) => {
     const knee = P(hip[0], hip[1], th, 8), ank = P(knee[0], knee[1], th - kn, 8)
-    tube(c, hip, knee, 4, back ? "N" : "n", "N", back ? null : "m")
-    tube(c, knee, ank, 4, back ? "N" : "n", "N", back ? null : "m")
-    // bota
+    tube(c, hip, knee, 4, back ? PN[1] : PN[0], PN[1], back ? null : PN[2])
+    tube(c, knee, ank, JOSEFA ? 3 : 4, back ? PN[1] : PN[0], PN[1], back || JOSEFA ? null : PN[2])
     const ax = R(ank[0]), ay = R(ank[1])
+    if (JOSEFA) { // zapatilla y bolsillo cargo
+      if (!back) { const m = P(hip[0], hip[1], th, 5); c.rect(R(m[0]) - 1, R(m[1]), 2, 2, "+") }
+      c.rect(ax - 2, ay - 1, 5, 2, back ? "^" : "?"); c.hline(ax - 2, ay + 1, 7, back ? "^" : "?"); c.hline(ax - 1, ay + 2, 6, "^")
+      if (!back) { c.px(ax + 1, ay - 1, "!"); c.px(ax + 2, ay, "!") }
+      return
+    }
+    // bota
     c.rect(ax - 2, ay - 1, 5, 3, back ? "B" : "b"); c.rect(ax - 1, ay + 1, 6, 2, "B"); if (!back) c.px(ax + 3, ay + 1, "b")
   }
   const arm = (s, e, back) => {
     const el = P(sh[0], sh[1], s, 6), wr = P(el[0], el[1], s + e, 6)
-    tube(c, sh, el, 4, back ? JK.J : JK.q, JK.J, null)
-    tube(c, el, wr, 3, back ? JK.J : JK.q, JK.J, null)
-    c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? "S" : "s")
+    tube(c, sh, el, JOSEFA ? 3 : 4, back ? JK.J : JK.q, JK.J, null)
+    if (JOSEFA) tube(c, el, wr, 2, back ? SK[1] : SK[0], SK[1], null); else tube(c, el, wr, 3, back ? JK.J : JK.q, JK.J, null)
+    c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? SK[1] : SK[0])
     return wr
   }
+  if (JOSEFA) josefaColeta(c, R(neck[0]) + 1, R(neck[1]) - 4 + (ps.head || 0), ps) // la coleta va detrás de todo
   // atrás
   const G = ps.aim !== undefined ? aimGeom(sh, ps.aim) : null
   const armTo = (t, back) => { // brazo que llega a un punto (IK de dos huesos, codo hacia abajo)
     const dx = t[0] - sh[0], dy = t[1] - sh[1], d = Math.min(11.6, Math.hypot(dx, dy)), a0 = Math.atan2(dy, dx), k = Math.acos(d / 12)
     const e1 = [sh[0] + Math.cos(a0 + k) * 6, sh[1] + Math.sin(a0 + k) * 6], e2 = [sh[0] + Math.cos(a0 - k) * 6, sh[1] + Math.sin(a0 - k) * 6]
     const el = e1[1] > e2[1] ? e1 : e2, wr = [el[0] + Math.cos(Math.atan2(t[1] - el[1], t[0] - el[0])) * 6, el[1] + Math.sin(Math.atan2(t[1] - el[1], t[0] - el[0])) * 6]
-    tube(c, sh, el, 4, back ? JK.J : JK.q, JK.J, null); tube(c, el, wr, 3, back ? JK.J : JK.q, JK.J, null)
-    c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? "S" : "s")
+    tube(c, sh, el, JOSEFA ? 3 : 4, back ? JK.J : JK.q, JK.J, null)
+    if (JOSEFA) tube(c, el, wr, 2, back ? SK[1] : SK[0], SK[1], null); else tube(c, el, wr, 3, back ? JK.J : JK.q, JK.J, null)
+    c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? SK[1] : SK[0])
   }
-  if (G) armTo(G.grip, true)
+  const PG = ps.pistol !== undefined ? pistolGeom(sh, ps.pistol, ps.reach, ps.lift) : null
+  if (PG) armTo(PG.grip, true)
+  else if (G) armTo(G.grip, true)
   else if (ps.grip && ps.grip[1]) armTo(ps.grip[1], true)
   else if (!ps.crossFront) arm(ps.arms[1][0], ps.arms[1][1], true)
   leg(ps.legs[1][0], ps.legs[1][1], true)
@@ -127,6 +249,15 @@ function tomero(c, ps) {
   }
   // torso (campera)
   const t0 = [R(hip[0]), R(hip[1])], t1 = [R(sh[0]), R(sh[1])]
+  if (JOSEFA) { // remera ajustada, camisa de jean atada a la cintura y bandolera
+  c.poly([t1[0] - 3, t1[1] - 1, t1[0] + 3, t1[1] - 1, t0[0] + 3, t0[1] + 1, t0[0] - 3, t0[1] + 1], "$")
+  c.line(t1[0] - 3, t1[1], t0[0] - 3, t0[1], "%"); c.line(t1[0] + 2, t1[1], t0[0] + 2, t0[1], "&")
+  c.px(t1[0] + 3, t1[1] + 2, "&"); c.px(t1[0] + 3, t1[1] + 3, "&"); c.px(t1[0] + 1, t1[1] - 1, "("); c.px(t1[0] + 2, t1[1] - 1, "(")
+  c.hline(t0[0] - 4, t0[1] - 1, 9, "@"); c.hline(t0[0] - 4, t0[1], 9, "<"); c.rect(t0[0] + 2, t0[1] - 1, 2, 2, ">")
+  const bk = [Math.cos(lean), -Math.sin(lean)] // las mangas atadas cuelgan hacia atrás y abajo
+  c.line(t0[0] - 4, t0[1], R(t0[0] - 4 - 2 * bk[0]), R(t0[1] + 6), "@"); c.line(t0[0] - 3, t0[1], R(t0[0] - 3 - bk[0]), R(t0[1] + 7), "<")
+  c.line(t1[0] + 2, t1[1], t0[0] - 3, t0[1] - 2, "P")
+  } else {
   c.poly([t1[0] - 4, t1[1] - 1, t1[0] + 4, t1[1] - 1, t0[0] + 4, t0[1] + 1, t0[0] - 4, t0[1] + 1], JK.j)
   c.line(t1[0] - 4, t1[1], t0[0] - 4, t0[1], JK.J)
   c.line(t1[0] + 3, t1[1], t0[0] + 3, t0[1], JK.q)
@@ -135,11 +266,13 @@ function tomero(c, ps) {
   c.hline(t0[0] - 4, t0[1] - 1, 9, "B"); c.px(t0[0] + 1, t0[1] - 1, "h")   // cinturón
   c.px(t1[0] + 2, t1[1] + 4, JK.J); c.px(t1[0] + 3, t1[1] + 4, JK.J)       // bolsillo
   if (!SINMOCHILA) c.line(t1[0] - 3, t1[1], t1[0] - 1, t1[1] + 7, "P")     // correa mochila
+  }
   leg(ps.legs[0][0], ps.legs[0][1], false)
   if (ps.back) ps.back(c, hip, sh, lean) // lo que carga sobre la espalda (entre el cuerpo y el brazo de adelante)
   }
   // cabeza
   const hx = R(neck[0]) + 1, hy = R(neck[1]) - 4 + (ps.head || 0)
+  if (JOSEFA) josefaCara(c, hx, hy); else {
   c.rect(hx - 1, hy + 2, 4, 3, "r"); c.px(hx - 2, hy + 4, "R")             // pañuelo
   c.rect(hx - 2, hy - 4, 6, 7, "s"); c.rect(hx - 2, hy - 4, 2, 7, "S"); c.px(hx + 4, hy - 1, "s") // cara y nariz
   c.px(hx + 2, hy - 2, "k"); c.px(hx + 1, hy - 3, "S"); c.hline(hx + 1, hy + 1, 3, "S"); c.px(hx - 1, hy - 1, "S"); c.px(hx - 1, hy, "s"); c.vline(hx - 2, hy - 3, 3, "B")               // ojo, barba
@@ -147,11 +280,22 @@ function tomero(c, ps) {
   c.rect(hx - 6, hy - 5, 14, 2, "h"); c.hline(hx - 6, hy - 4, 14, "H")       // ala
   c.rect(hx - 3, hy - 9, 8, 4, "h"); c.hline(hx - 3, hy - 9, 8, "y"); c.hline(hx - 3, hy - 6, 8, "R") // copa y cinta
   c.px(hx - 3, hy - 8, "H"); c.px(hx - 3, hy - 7, "H")
+  }
   // adelante
-  if (ps.crossFront) { const w2 = arm(ps.arms[1][0], ps.arms[1][1], true); if (ps.fist2) c.rect(R(w2[0]) - 1, R(w2[1]) - 2, 4, 4, "S") }
+  if (ps.crossFront) { const w2 = arm(ps.arms[1][0], ps.arms[1][1], true); if (ps.fist2) c.rect(R(w2[0]) - 1, R(w2[1]) - 2, 4, 4, SK[1]) }
+  if (PG) {
+    drawPistol(c, PG, ps.flash)
+    if (ps.linterna) { const LG = linternaGeom(PG); armTo(LG.hand, false); drawLinterna(c, PG, LG); const t = PG.at(4.5, 3.2); lampRec(t, PG.d); return }
+    armTo(PG.support, false) // la otra mano envuelve la mano de la pistola
+    const g = PG.grip; c.rect(R(g[0]) - 1, R(g[1]), 3, 2, SK[0]); c.px(R(g[0]) - 1, R(g[1]) + 1, SK[1])
+    return
+  }
   if (G) { drawAimedGun(c, G, ps.flash); armTo(G.fore, false); return }
   if (ps.grip && ps.grip[0]) { armTo(ps.grip[0], false); return }
-  const wr = arm(ps.arms[0][0], ps.arms[0][1], false)
+  let a0 = ps.arms[0]
+  if (LINT && !ps.prone && LAMP_ARM[ANIM.name.replace("tomero_", "")]) a0 = LAMP_ARM[ANIM.name.replace("tomero_", "")](ANIM.c, a0)
+  const wr = arm(a0[0], a0[1], false)
+  if (LINT) { linternaMano(c, a0, wr); return }
   if (ps.gunHand) { const gx = R(wr[0]), gy = R(wr[1]) - 1; c.hline(gx - 7, gy, 5, "w"); c.hline(gx - 2, gy, 4, "E"); c.hline(gx + 2, gy, 9, "e"); c.hline(gx + 3, gy + 1, 4, "w") }
   if (ps.gun) { // escopeta apoyada en el hombro, apuntando adelante
     const gx = R(sh[0]) - 3, gy = R(sh[1]) + 3 + (ps.gunY || 0)
@@ -160,7 +304,7 @@ function tomero(c, ps) {
     c.rect(gx + 11, gy, 9, 1, "e"); c.rect(gx + 11 - (ps.pump || 0), gy + 1, 5, 1, "w"); c.px(gx + 16, gy + 1, "e")        // caño y guardamano (corredera)
     if (ps.flash) { const fx = gx + 20, fy = gy; c.rect(fx, fy - 1, 3, 3, "f"); c.px(fx + 3, fy, "F"); c.px(fx + 4, fy, "F"); c.px(fx + 1, fy - 2, "F"); c.px(fx + 1, fy + 2, "F"); if (ps.flash > 1) { c.px(fx + 5, fy - 1, "F"); c.px(fx + 5, fy + 1, "F") } }
   }
-  if (ps.fist) c.rect(R(wr[0]) - 1, R(wr[1]) - 2, 4, 4, "s")
+  if (ps.fist) c.rect(R(wr[0]) - 1, R(wr[1]) - 2, 4, 4, SK[0])
 }
 const T = { w: 44, h: 50, outline: "k" }
 // Ciclos de piernas: la rodilla se dobla cuando la pierna VUELVE hacia adelante (talón arriba),
@@ -315,6 +459,25 @@ animT("tomero_repta", { ...TW, frames: 8, fps: 9 }, (c) => {
   tomero(c, { ox: OX - 3, oy: OY, hy: 13, lean: 1.5 - 0.04 * Math.abs(k), prone: true, hx: Math.round(-k * 0.8),
     legs: [[thA, thA + 1.72], [thB, thB + 1.72]], arms: [arm(k2), arm(k)], gunHand: true, head: -1 + (Math.abs(k) > .7 ? 1 : 0) })
 })
+// Cuerpo a tierra SIN arma (con los puños): mismo cuerpo, sin escopeta; se apoya en los antebrazos.
+const proneSin = (f = 0) => { const { aim, ...p } = proneP(0, f); return { ...p, arms: [[1.15, 0.9], [0.95, 1.0]] } }
+animT("tomero_pecho", { ...TW, frames: 1 }, (c) => tomero(c, proneSin()))
+animT("tomero_reptasin", { ...TW, frames: 8, fps: 9 }, (c) => {
+  const f = c.frame, ph = f / 8 * Math.PI * 2, k = Math.sin(ph), k2 = Math.sin(ph + Math.PI)
+  const thA = -1.55 + 0.55 * Math.max(0, k), thB = -1.55 + 0.55 * Math.max(0, k2)
+  const arm = (q) => q > 0 ? [1.25 + 0.35 * q, 0.2 + 0.3 * (1 - q)] : [0.55 - 0.25 * q, 1.2 + 0.2 * q]
+  tomero(c, { ox: OX - 3, oy: OY, hy: 13, lean: 1.5 - 0.04 * Math.abs(k), prone: true, hx: Math.round(-k * 0.8),
+    legs: [[thA, thA + 1.72], [thB, thB + 1.72]], arms: [arm(k2), arm(k)], head: -1 + (Math.abs(k) > .7 ? 1 : 0) })
+})
+animT("tomero_tierrasin", { ...TW, frames: 4, fps: 12, loop: false }, (c) => {
+  const f = c.frame
+  if (f === 3) return tomero(c, proneSin())
+  tomero(c, [
+    { ox: OX, oy: OY, lean: 0.5, legs: [[1.4, 2.3], [0.6, 2.0]], arms: [[1.2, 0.5], [1.0, 0.6]], hy: 8 },
+    { ox: OX, oy: OY, lean: 0.9, legs: [[0.5, 1.9], [-0.2, 1.6]], arms: [[1.9, 0.3], [1.7, 0.4]], hy: 9 },
+    { ox: OX - 2, oy: OY, lean: 1.25, prone: true, legs: [[-0.7, 1.2], [-1.1, 0.6]], arms: [[2.3, 0.6], [2.1, 0.7]], hy: 12, head: -1 },
+  ][f])
+})
 animT("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // de parado a cuerpo a tierra
   const f = c.frame
   if (f === 3) return tomero(c, proneP(0.05))
@@ -324,6 +487,34 @@ animT("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // d
     { ox: OX - 2, oy: OY, lean: 1.25, prone: true, legs: [[-0.7, 1.2], [-1.1, 0.6]], arms: [[2.3, 0.6], [2.1, 0.7]], hy: 12, head: -1 },
   ][f])
 })
+// ---------------- JOSEFA CON PISTOLA ----------------
+// Animaciones solo de ella: guardia con la pistola baja, disparo con retroceso, apuntar parada (8 ángulos),
+// agachada (7) y cuerpo a tierra (2), y reptar con la pistola en la mano.
+const animJ = (name, o, fn) => { const run = (c) => { SINMOCHILA = true; JOSEFA = true; ANIM = { name, full: name, c }; try { return fn(c) } finally { SINMOCHILA = false; JOSEFA = false } }
+  anim(name, o, run); if (/josefa_l/.test(name)) LAMPREG.push([name, o.frames || 1, run]) }
+animJ("josefa_pistola", { ...TW, frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2)
+  tomero(c, { ox: OX, oy: OY, hy: b > 0.3 ? 0 : 1, lean: 0.05, legs: [[0.3, 0.15], [-0.3, 0.1]], pistol: -0.75, reach: 7.5, head: b > 0.3 ? 0 : 1 }) })
+animJ("josefa_pistola_tiro", { ...TW, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame
+  tomero(c, { ox: OX, oy: OY, hy: 1, lean: [0.1, 0.02, 0.04, 0.08, 0.1][f], hx: [0, -1, -1, 0, 0][f], legs: [[0.4, 0.3], [-0.4, 0.1]],
+    pistol: [0, 0.35, 0.2, 0.07, 0][f], reach: [11.4, 10, 10.5, 11, 11.4][f], flash: f === 1 ? 1 : 0, head: f === 1 ? 1 : 0 }) })
+const PSTAND = (a) => ({ ox: OX, oy: OY, hy: 2, lean: 0.16 - 0.1 * a, legs: [[0.45, 0.45], [-0.35, 0.25]], pistol: a, head: a > 0.8 ? -1 : 1 }) // Weaver: rodillas flojas, el cuerpo hacia el arma
+const PCROUCH = (a) => ({ ox: OX, oy: OY, hy: 6, lean: 0.15 - 0.1 * a, legs: [[1.3, 1.3], [0.0, 1.57]], pistol: a })
+const PPRONE = (a) => { const { aim, ...p } = proneP(0); return { ...p, pistol: a, reach: 10, lift: 0 } }
+AIM_STAND.forEach((a, i) => animJ("josefa_papunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...PSTAND(a), flash: c.frame })))
+AIM_CROUCH.forEach((a, i) => animJ("josefa_pagapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...PCROUCH(a), flash: c.frame })))
+AIM_PRONE.forEach((a, i) => animJ("josefa_ptierrapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...PPRONE(a), flash: c.frame })))
+animJ("josefa_pcamina", { ...TW, frames: 12, fps: 12 }, (c) => { const w = walkPose12(c.frame) // camina apuntando
+  tomero(c, { ...w, ox: OX, oy: OY, lean: 0.12, pistol: 0.03 * Math.sin(c.phase * Math.PI * 4), head: 1 }) })
+// Con linterna (técnica Harries): las mismas posturas, la mano de apoyo lleva la linterna prendida.
+animJ("josefa_linterna", { ...TW, frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2)
+  tomero(c, { ox: OX, oy: OY, hy: b > 0.3 ? 1 : 2, lean: 0.14, legs: [[0.45, 0.45], [-0.35, 0.25]], pistol: 0.02 * b, linterna: true, head: 1 }) })
+animJ("josefa_linterna_tiro", { ...TW, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame
+  tomero(c, { ox: OX, oy: OY, hy: 2, lean: [0.14, 0.06, 0.08, 0.12, 0.14][f], hx: [0, -1, -1, 0, 0][f], legs: [[0.45, 0.45], [-0.35, 0.25]], linterna: true,
+    pistol: [0, 0.35, 0.2, 0.07, 0][f], reach: [11.4, 10, 10.5, 11, 11.4][f], flash: f === 1 ? 1 : 0, head: 1 }) })
+AIM_STAND.forEach((a, i) => animJ("josefa_lapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...PSTAND(a), linterna: true, flash: c.frame })))
+AIM_CROUCH.forEach((a, i) => animJ("josefa_lagapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...PCROUCH(a), linterna: true, flash: c.frame })))
+animJ("josefa_lcamina", { ...TW, frames: 12, fps: 12 }, (c) => { const w = walkPose12(c.frame)
+  tomero(c, { ...w, ox: OX, oy: OY, lean: 0.12, pistol: 0.03 * Math.sin(c.phase * Math.PI * 4), linterna: true, head: 1 }) })
 // boca del caño de cada cuadro de apuntar, en píxeles del cuadro (con el borde de 1 px): el juego tira la bala desde ahí
 {
   const out = {}
@@ -332,6 +523,12 @@ animT("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // d
   AIM_STAND.forEach((a, i) => out["tomero_apunta" + i] = geo(standAim(a)))
   AIM_CROUCH.forEach((a, i) => out["tomero_agapunta" + i] = geo(crouchAim(a)))
   AIM_PRONE.forEach((a, i) => out["tomero_tierrapunta" + i] = geo(proneP(a)))
+  // pistola de Josefa (con y sin linterna: la boca del caño queda en el mismo lugar)
+  const geoP = (ps) => { const hipX = 18 + (ps.hx || 0) + (ps.ox || 0), hipY = groundHip(ps) + (ps.oy || 0), lean = ps.lean || 0
+    const sh = P(hipX, hipY, Math.PI - lean, 11); const m = pistolGeom(sh, ps.pistol, ps.reach, ps.lift).muzzle; return [Math.round(m[0]) + 1, Math.round(m[1]) + 1] }
+  AIM_STAND.forEach((a, i) => out["josefa_papunta" + i] = out["josefa_lapunta" + i] = geoP(PSTAND(a)))
+  AIM_CROUCH.forEach((a, i) => out["josefa_pagapunta" + i] = out["josefa_lagapunta" + i] = geoP(PCROUCH(a)))
+  AIM_PRONE.forEach((a, i) => out["josefa_ptierrapunta" + i] = geoP(PPRONE(a)))
   console.log("MUZZLE " + JSON.stringify(out))
 }
 
@@ -341,6 +538,7 @@ const TYPES = {
   poseido: { wB: 4, wF: 3, legW: 4, armW: 3, shirt: ["c", "C", "x"], pants: ["t", "T"], head: "boina", hole: true },
   mujer:   { wB: 3, wF: 3, legW: 3, armW: 2, shirt: ["K", "M", "O"], pants: ["z", "Z"], head: "pelo", skirt: true },
   gordo:   { wB: 5, wF: 6, legW: 5, armW: 4, shirt: ["Y", "X", "x"], pants: ["t", "T"], head: "pelado", belly: true },
+  vigilador: { wB: 4, wF: 4, legW: 4, armW: 3, shirt: ["{", "}", "|"], pants: ["-", "'"], head: "gorra", boots: true, badge: true },
 }
 function poseido(c, ps, K = TYPES.poseido) {
   const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps)], lean = ps.lean ?? 0.35
@@ -351,8 +549,10 @@ function poseido(c, ps, K = TYPES.poseido) {
   const leg = (th, kn, back, gone) => {
     if (gone) { const k2 = P(hip[0], hip[1], th, 3); tube(c, hip, k2, K.legW, back ? K.pants[1] : K.pants[0], K.pants[1], null); stump(k2); return }
     const knee = P(hip[0], hip[1], th, 8), ank = P(knee[0], knee[1], th - kn, 8)
-    tube(c, hip, knee, K.legW, back ? K.pants[1] : K.pants[0], K.pants[1], null); tube(c, knee, ank, Math.max(2, K.legW - 1), back ? "Z" : K.skirt ? "z" : K.pants[0], "Z", null)
-    const ax = R(ank[0]), ay = R(ank[1]); c.rect(ax - 1, ay, 4, 2, back ? "Z" : "z"); c.px(ax + 3, ay + 1, "Z") // descalzo
+    tube(c, hip, knee, K.legW, back ? K.pants[1] : K.pants[0], K.pants[1], null); tube(c, knee, ank, Math.max(2, K.legW - 1), back ? (K.boots ? K.pants[1] : "Z") : K.skirt ? "z" : K.pants[0], K.boots ? K.pants[1] : "Z", null)
+    const ax = R(ank[0]), ay = R(ank[1])
+    if (K.boots) { c.rect(ax - 2, ay - 1, 5, 3, "'"); c.hline(ax - 1, ay + 1, 5, "-"); return } // borceguíes
+    c.rect(ax - 1, ay, 4, 2, back ? "Z" : "z"); c.px(ax + 3, ay + 1, "Z") // descalzo
   }
   const arm = (s, e, back) => {
     const el = P(sh[0], sh[1], s, 6), wr = P(el[0], el[1], s + e, 7)
@@ -366,6 +566,7 @@ function poseido(c, ps, K = TYPES.poseido) {
   const q1 = Q(hip, -1, K.wB), q2 = Q(hip, 11, K.wB), q3 = Q(hip, 11, -K.wF + (K.belly ? 2 : 0)), q4 = Q(hip, -1, -K.wF)
   c.poly([...q1, ...q2, ...q3, ...q4], K.shirt[0]); c.line(...q1, ...q2, K.shirt[1]); c.line(...Q(hip, 0, -K.wF + 1), ...Q(hip, 10, -K.wF + 1 + (K.belly ? 2 : 0)), K.shirt[2])
   if (K.belly) { const bc = Q(hip, 4, -K.wF + 1); c.ellipse(bc[0], bc[1], 3, 3, K.shirt[0]); c.px(bc[0] + R(-bk[0] * 2), bc[1] + R(-bk[1] * 2), "z"); const b2 = Q(hip, 2, -K.wF - 1); c.px(b2[0], b2[1], "z") } // panza que asoma
+  if (K.badge) { const b = Q(hip, 8, -K.wF + 2); c.rect(b[0], b[1], 2, 2, "`"); const b2 = Q(hip, 0, 0); c.line(...Q(hip, 0, K.wB), ...Q(hip, 0, -K.wF), "'"); c.px(b2[0], b2[1], "`"); const r = Q(hip, 9, K.wB - 1); c.px(r[0], r[1], "'") } // escudo, cinturón y el handy en el hombro
   if (K.hole) { const hp = Q(hip, 5, 0); c.rect(hp[0] - 1, hp[1] - 1, 3, 3, "z"); c.px(hp[0], hp[1], "Z") }
   if (K.skirt) { const s1 = Q(hip, 1, K.wB + 1), s2 = Q(hip, 1, -K.wF - 1), s3 = Q(hip, -8, -K.wF - 3), s4 = Q(hip, -8, K.wB + 2); c.poly([...s1, ...s2, ...s3, ...s4], "K"); c.line(...s4, ...s3, "M"); c.line(...s1, ...s4, "M") }
   else c.line(...Q(hip, 0, K.wB), ...Q(hip, 0, -K.wF), "T")
@@ -383,6 +584,7 @@ function poseido(c, ps, K = TYPES.poseido) {
     c.line(hx - 2, hy - 1, hx - 2, hy + 2, "v")                                           // vena de parra en la cara
     if (K.head === "boina") { c.rect(hx - 3, hy - 6, 7, 2, "T"); c.hline(hx - 3, hy - 4, 8, "T"); c.px(hx + 4, hy - 5, "T") }
     if (K.head === "pelo") { c.rect(hx - 3, hy - 6, 8, 3, "U"); c.hline(hx - 3, hy - 6, 6, "W"); c.px(hx + 4, hy - 4, "U") }
+    if (K.head === "gorra") { c.rect(hx - 3, hy - 7, 7, 3, "}"); c.hline(hx - 2, hy - 7, 5, "{"); c.hline(hx - 1, hy - 4, 7, "'"); c.px(hx + 1, hy - 6, "`") } // gorra con visera y escudito
     if (K.head === "pelado") { c.hline(hx - 2, hy - 5, 6, "Z"); c.px(hx + 1, hy - 4, "V"); c.px(hx - 1, hy + 3, "Z"); c.px(hx, hy + 3, "Z") } // calva y papada
   }
   arm(ps.arms[0][0], ps.arms[0][1], false)
@@ -889,4 +1091,13 @@ function medusa(c, k) {
 }
 anim("medusa", { w: 38, h: 46, frames: 10, fps: 8, outline: "k" }, (c) => medusa(c, .62))
 anim("medusa_g", { w: 60, h: 72, frames: 10, fps: 7, outline: "k" }, (c) => medusa(c, 1))
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
+
+// Dónde está la linterna en cada cuadro (píxeles del cuadro con el borde, y hacia dónde alumbra: + = arriba).
+// pxl dibuja recién después de leer el archivo, así que acá se recorren las poses con un lienzo que no pinta.
+{
+  const nop = () => {}
+  for (const [name, n, run] of LAMPREG) for (let f = 0; f < n; f++)
+    run(new Proxy({ frame: f, frames: n, phase: f / n }, { get: (t, k) => k in t ? t[k] : nop }))
+  console.log("LAMP " + JSON.stringify(LAMPS))
+}

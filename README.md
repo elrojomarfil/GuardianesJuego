@@ -43,5 +43,12 @@ La última suelta una ola que le saca 13 de 24 al Ente. Hay una caja de cartucho
 - Agarre: cuando un poseído te alcanza, te agarra y muerde el cuello (1 corazón por mordida). ACCIÓN repetido lo empuja (viñatero 3 toques, mujer 2, gordo 5). Valores en `CFG.agarre`.
 - El ojo del Ente es el punto débil: 6 de daño de cerca (4,5 de lejos), de 24.
 
+## Cap. 3 · Miedo a la oscuridad (Josefa)
+- La misma noche, en un edificio de 7 pisos del centro de Mendoza (2 departamentos por piso). Josefa vive en el 7 B.
+- Arranca en su pieza, en primera persona, mirando la ciudad por la ventana hasta que se corta la luz. Hay que agarrar la **linterna** para salir.
+- Afuera de la pieza el juego es 2D: living, baño, cocina (pilas en el cajón, llaves en la mesita) y el pasillo, iluminados solo por la linterna (la batería baja; las pilas se usan desde la bandolera).
+- El vecino del 7 A es vigilador y ya está poseído: se le toca la puerta, sale y hay que matarlo a piñas. En su departamento está la **pistola** (15 balas). Con la pistola en mano se baja por la escalera: por ahora el capítulo termina en el piso 7.
+- Se elige con el botón CAP. 3 de la portada o la tecla 3. Josefa sin arma lleva la linterna en todas las animaciones (`josefal_*` en el spritesheet).
+
 ## Cómo se trabaja
 El repo usa la plantilla [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) (MIT, ver `CCGS-LICENSE`) con rigor mínimo y motor Web. Abrí Claude Code en esta carpeta; el diseño del juego está en `design/game-brief.md`.
