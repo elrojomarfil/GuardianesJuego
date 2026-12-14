@@ -104,13 +104,13 @@ const CFG = {
   vuelo_bajo: ['¡Muy bajo! Así el motor no aguanta.'], vuelo_fuego: ['¡Fuego! ¡Nos vamos a pique!'],
   vuelo_bajada: ['Una bajada de aire frío de la cordillera. ¡Me chupa para abajo!'], vuelo_termica: ['Aire caliente que sube: me levanta, pero calienta el motor.'],
   vuelo_medio: ['Ya clarea. Allá atrás quedó el portal.'],
-  vuelo_cercaS: ['¡Ahí está Tunuyán! La torre de la iglesia.'], vuelo_cercaN: ['La Ciudad... ni un alma. Bajo en la avenida.'],
-  vuelo_aterriza: ['Esa huella marcada. Despacio y bien abajo.'], vuelo_aterrizaN: ['La avenida San Martín. Despacio...'], vuelo_lento: ['¡Muy rápido! Hay que frenar antes de tocar.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'],
+  vuelo_cercaS: ['¡Ahí está Tunuyán! La torre de la iglesia.'], vuelo_cercaN: ['¡Las torres de luz del Gambarte! Bajo en la cancha.'],
+  vuelo_aterriza: ['Esa huella marcada. Despacio y bien abajo.'], vuelo_aterrizaN: ['Entre los conos, en el medio de la cancha. Despacio...'], vuelo_lento: ['¡Muy rápido! Hay que frenar antes de tocar.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'],
   vuelo_llego: ['En tierra. Enterito... más o menos.'],
   refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
     vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45,
       // el nivel del vuelo: largo en px hasta cada destino, velocidad, casco (golpes), litros de agua y nafta, hielo en el carburador, altura de techo y suelo
-      largoS: 7000, largoN: 8600, ciudad: .9, velMin: 45, velMax: 115, velAterriza: 70, techo: 40, suelo: 178, bajo: 128, toque: 70, huella: 420, sh: 22,
+      largoS: 7000, largoN: 8600, estadio: .97, velMin: 45, velMax: 115, velAterriza: 70, techo: 40, suelo: 178, bajo: 136, toque: 70, huella: 420, sh: 38,
       cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
       calorVel: 7, calorTrepa: 8, calorTermica: 6, calorBajo: 18, frio: 5, frioPica: 6, frioAletas: 16, humoHasta: 85 } }, // codo: donde la pista dobla hacia la cordillera
 };
@@ -1283,7 +1283,7 @@ function flyStep(dt) {
 }
 function finCap2() {
   const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = !!FL.done; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA A LA<br>CIUDAD DE MENDOZA' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA AL ESTADIO<br>FELICIANO GAMBARTE' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
 }
 // ---------- EL VUELO (Cap. 2): de costado, más alto y visto de más lejos, con el fondo y la luz del Cap. 1 ----------
 // La misma avioneta del arranque, vista de lejos. Palanca o flechas en las cuatro direcciones: adelante acelera
@@ -1298,15 +1298,14 @@ let DAWN = 0; // 0 noche, 1 mañana: lo usa el cielo
 const FLG = 198; // línea de las ruedas sobre el suelo (en la pantalla)
 function startVuelo(dest, desde = 0) {
   const V = CFG.cap2.vuelo, F = C2.vuelo;
-  Object.assign(FL, { on: true, done: false, dest, t: 0, dist: desde, L: dest === 'N' ? V.largoN : V.largoS, x: 40, y: 70, v: V.velMin + 20, vy: 0, temp: 30,
+  Object.assign(FL, { on: true, done: false, dest, t: 0, dist: desde, L: dest === 'N' ? V.largoN : V.largoS, x: 40, y: 56, v: V.velMin + 20, vy: 0, temp: 30,
     humo: false, bajo: 0, fx: [], aire: [], aviso: null, land: null, fin: 0, fuego: 0, boom: 0, said: {}, cam0: CFG.cap2.avioneta + 200, ck: desde });
-  F.ph = 'vuelo'; P.gun = false; if (!desde) flSay('salida'); skyInit(); if (dest === 'N') cityInit();
+  F.ph = 'vuelo'; P.gun = false; if (!desde) flSay('salida'); skyInit(); if (dest === 'N') stadInit();
 }
 function flSay(k) { if (FL.said[k]) return; FL.said[k] = 1; const L = LINES['vuelo_' + k + FL.dest] || LINES['vuelo_' + k]; if (L) FL.aviso = { t: 0, lines: L, i: 0 }; }
 // el aire de cada tramo: bajadas (empujan abajo) y térmicas (suben y calientan), fijas en el camino para que se puedan aprender
 function aireEn(wx) { const z = Math.floor(wx / 520), h = Math.sin(z * 12.9898) * 43758.5453, r = h - Math.floor(h), u = (wx % 520) / 520;
   if (z < 2 || u < .25 || u > .75 || (FL.land && wx > FL.land.x0 - 500)) return 0; return r < .42 ? -1 : r > .72 ? 1 : 0; }
-const cityX = () => FL.L * CFG.cap2.vuelo.ciudad; // dónde empiezan las fachadas (en el camino)
 function flStep(dt) {
   const V = CFG.cap2.vuelo, F = C2.vuelo; FL.t += dt; shake = Math.max(0, shake - dt);
   if (FL.aviso) { FL.aviso.t += dt; if (FL.aviso.t > 3.2) { FL.aviso.i++; FL.aviso.t = 0; if (FL.aviso.i >= FL.aviso.lines.length) FL.aviso = null; } }
@@ -1350,14 +1349,14 @@ function flStep(dt) {
   if (p > .33) flSay('medio'); if (p > .75) flSay('cerca');
   motorSet(F.M, FL.humo ? .3 + .15 * Math.sin(FL.t * 9) : .45 + .45 * xs + (iy < 0 ? .1 : 0), .2);
   // aterrizaje: aparece la huella (o la avenida); hay que tocar adentro, lento y sin golpear
-  if (p > .94 && !FL.land) { FL.land = { x0: FL.dist + W + 60, x1: FL.dist + W + 60 + V.huella }; flSay('aterriza'); }
+  if (!FL.land && (FL.dest === 'N' ? FL.dist > stadX() - W - 60 : p > .94)) { const a = FL.dest === 'N' ? stadX() + 200 : FL.dist + W + 60; FL.land = { x0: a, x1: a + V.huella }; flSay('aterriza'); }
   if (FL.y >= V.suelo) {
     const L = FL.land;
     if (L && ruedas > L.x0 && ruedas < L.x1 && FL.vy < V.toque && FL.v < V.velAterriza) { FL.y = V.suelo; FL.vy = 0; FL.fin = .01; flSay('llego'); for (let i = 0; i < 14; i++) FL.fx.push({ x: FL.x + 56, y: FLG, vx: -20 - Math.random() * 40, vy: -Math.random() * 30, life: .8, c: FL.dest === 'N' ? [110, 110, 110] : [150, 120, 84] }); return; }
     if (L && ruedas > L.x0 && ruedas < L.x1) { FL.y = V.suelo - 4; FL.vy = -50; shake = .3; sfx('hit'); flSay('lento'); } // rebota: muy rápido
     else { FL.fuego = .01; FL.boom = 0; flSay('fuego'); }
   }
-  if (FL.land && ruedas > FL.land.x1 + 40) { FL.dist -= 700; FL.land = null; flSay('otraVuelta'); FL.said.aterriza = 0; }
+  if (FL.land && ruedas > FL.land.x1 + 40) { FL.dist -= FL.dest === 'N' ? 900 : 700; FL.land = null; flSay('otraVuelta'); FL.said.aterriza = 0; }
   // humo cuando está caliente; viento que muestra el aire
   if (FL.temp > 75 && Math.random() < (FL.temp - 70) / (FL.humo ? 12 : 40)) FL.fx.push({ x: FL.x + 76, y: FL.y - 6, vx: -40 - FL.v * .3, vy: -10, life: FL.humo ? 1.6 : .9, c: FL.humo ? [58, 56, 58] : [150, 150, 156], big: FL.humo ? 1 : 0 });
   if (zona && Math.random() < .4) FL.aire.push({ x: W + 4, y: 30 + Math.random() * 130, z: zona, life: 3 });
@@ -1404,7 +1403,8 @@ function skyInit() {
     const cv = PALS.map(pal => { const [c, x] = mk(w, 120), im = x.createImageData(w, 120), a = im.data;
       for (let i = 0; i < w * 120; i++) if (tone[i]) { const q = pal[tone[i] - 1]; a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = 255; }
       x.putImageData(im, 0, 0); return c; });
-    CLOUDS.push({ f, cv, w });
+    const colb = new Int16Array(w).fill(-1); for (let x = 0; x < w; x++) for (let y = 119; y >= 0; y--) if (T[y * w + x]) { colb[x] = y; break; }
+    CLOUDS.push({ f, cv, w, cov: colb });
   }
 }
 function drawClouds(cam, i) { const C = CLOUDS[i]; if (!C) return; const d = DAWN, k = d < .5 ? 0 : 1, t = d < .5 ? d * 2 : (d - .5) * 2, ox = ((Math.round(cam * C.f + time * (2 + i * 2)) % C.w) + C.w) % C.w;
@@ -1412,99 +1412,96 @@ function drawClouds(cam, i) { const C = CLOUDS[i]; if (!C) return; const d = DAW
     for (const [sx, dx] of [[ox, 0], [0, C.w - ox]]) { const ww = Math.min(W - dx, C.w - sx); if (ww > 0 && dx < W) col.drawImage(cv, sx, 0, ww, 120, dx, 0, ww, 120); } }
   col.globalAlpha = 1; }
 
-// ---------- la Ciudad de Mendoza (al norte): la calle San Martín de la prueba de la lluvia, al alba ----------
-const CITY = {};
-function cityInit() {
-  if (CITY.main) return; let sd = 4242; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, ri2 = (a, b) => Math.floor(a + r() * (b - a + 1)), pk = a => a[Math.floor(r() * a.length)];
-  const nr = (c, x, y, w, h, [R0, G0, B0], amp) => { for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const n = (r() - .5) * amp; c.fillStyle = rgb(R0 + n, G0 + n, B0 + n); c.fillRect(x + xx, y + yy, 1, 1); } };
-  const VT = 168, AY = 181, SY = 191, WD = 1900;
-  // la ciudad lejana: edificios con ventanas, antenas con luz roja y alguna cúpula
-  { const w = 1400, [cc, c] = mk(w, H), [ec, e] = mk(w, H); let x = 0;
-    while (x < w) { const bw = ri2(18, 46), bh = ri2(30, 84), top = 156 - bh; c.fillStyle = rgb(30 + ri2(0, 8), 34 + ri2(0, 8), 46 + ri2(0, 8)); c.fillRect(x, top, bw, H - top); c.fillStyle = 'rgba(255,200,170,.25)'; c.fillRect(x + bw - 2, top, 2, H - top);
-      for (let wy = top + 4; wy < 152; wy += 6) for (let wx = x + 3; wx < x + bw - 3; wx += 5) if (r() < .1) { const cl = pk([[255, 190, 110], [200, 230, 255], [255, 220, 160]]); c.fillStyle = rgb(...cl); c.fillRect(wx, wy, 2, 2); e.fillStyle = rgb(...cl, .5); e.fillRect(wx, wy, 2, 2); }
-      if (r() < .15) { c.fillStyle = rgb(18, 24, 30); c.fillRect(x + bw / 2 | 0, top - 14, 1, 14); e.fillStyle = 'rgb(255,40,40)'; e.fillRect(x + bw / 2 | 0, top - 15, 1, 1); c.fillStyle = 'rgb(255,60,60)'; c.fillRect(x + bw / 2 | 0, top - 15, 1, 1); }
-      x += bw + ri2(0, 4); }
-    CITY.far = { cc, ec, w }; }
-  // plátanos (la arboleda de las calles)
-  { const w = 1200, [cc, c] = mk(w, H); for (let x = 0; x < w; x += ri2(10, 22)) { const rr = ri2(12, 22), cy = ri2(150, 166); for (let k = 0; k < 40; k++) { const a = r() * 6.28, d = r() * rr; c.fillStyle = rgb(24 + ri2(0, 10), 40 + ri2(0, 12), 34 + ri2(0, 8)); c.fillRect(x + Math.cos(a) * d | 0, cy + Math.sin(a) * d * .7 | 0, ri2(2, 4), ri2(2, 3)); } }
-    CITY.trees = { cc, w }; }
-  // fachadas, vereda, acequia y la avenida
-  const [cc, c] = mk(WD, H), [ec, e] = mk(WD, H);
-  const PAL = [[176, 132, 92], [190, 120, 110], [120, 140, 110], [168, 96, 70], [110, 130, 150], [196, 168, 110], [130, 86, 76], [90, 120, 120]];
-  const lit = [];
-  const plan = [[0, 96, 96, 'casa'], [96, 112, 76, 'local', 'KIOSCO EL TOMERO'], [208, 120, 118, 'casa'], [328, 26, 0, 'hueco'], [354, 150, 90, 'local', 'FARMACIA DEL ZANJÓN'], [504, 104, 110, 'ladrillo'], [608, 90, 84, 'casa'], [698, 30, 0, 'hueco'],
-    [728, 140, 128, 'casa'], [868, 120, 84, 'local', 'DESPENSA LOS ANDES'], [988, 96, 100, 'local', 'BODEGA PARRA'], [1084, 120, 112, 'ladrillo'], [1204, 40, 0, 'hueco'], [1244, 160, 92, 'local', 'BAR LA ACEQUIA'], [1404, 120, 70, 'casa'], [1524, 100, 0, 'hueco'], [1624, 128, 96, 'local', 'ALMACÉN SAN MARTÍN'], [1752, 148, 118, 'casa']];
-  for (const [x, w, h, kind, sign] of plan) {
-    if (kind === 'hueco') { nr(c, x, VT - 26, w, 26, [96, 84, 72], 16); for (let xx = x; xx < x + w; xx += 4) { c.fillStyle = rgb(30, 40, 30); c.fillRect(xx, VT - 28 - ri2(0, 3), 2, 3); } continue; }
-    const top = VT - h, wall = pk(PAL); nr(c, x, top, w, h, wall, 14);
-    if (kind === 'ladrillo') for (let y = top + 10; y < VT - 10; y += 3) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x, y, w, 1); for (let xx = x + ((y / 3) % 2) * 3; xx < x + w; xx += 6) c.fillRect(xx, y - 2, 1, 2); }
-    for (let k = 0; k < w / 5; k++) { c.fillStyle = rgb(0, 0, 0, .1 + r() * .1); c.fillRect(x + ri2(0, w - 1), top + 8, 1, ri2(10, h - 12)); }
-    nr(c, x, VT - 12, w, 12, [wall[0] * .55, wall[1] * .55, wall[2] * .58], 10);
-    const cor = [wall[0] * 1.1, wall[1] * 1.1, wall[2] * 1.08]; nr(c, x - 2, top, w + 4, 3, cor, 8); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x - 2, top + 3, w + 4, 1);
-    for (let xx = x + 2; xx < x + w - 2; xx += 4) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(xx, top + 8, 2, 2); }
-    if (r() < .6) { nr(c, x - 2, top - 9, w + 4, 2, cor, 8); for (let xx = x; xx < x + w; xx += 3) { c.fillStyle = rgb(...cor); c.fillRect(xx, top - 7, 2, 7); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(xx + 1, top - 7, 1, 7); } }
-    if (kind === 'local') { const ox = x + 6, ow = w - 12, oy = VT - 46;
-      if (sign) { c.fillStyle = rgb(40, 30, 26); c.fillRect(ox, oy - 14, ow, 11); pt(c, sign, ox + (ow - textW(sign)) / 2, oy - 12, rgb(210, 190, 150)); }
-      if (r() < .55) { for (let y = oy; y < VT - 12; y += 2) { c.fillStyle = rgb(92, 96, 98); c.fillRect(ox, y, ow, 1); c.fillStyle = rgb(60, 62, 66); c.fillRect(ox, y + 1, ow, 1); } pt(c, pk(['EL ENTE NOS MIRA', 'NO SALGAN', '¿Y EL AGUA?', 'RUTA 40']), ox + 3, oy + 14 + ri2(0, 10), rgb(...pk([[60, 200, 110], [220, 70, 70], [230, 230, 230]]), .8)); }
-      else lit.push({ x: ox, y: oy, w: ow, h: VT - 12 - oy, shop: true }); }
-    else { const n = Math.max(1, Math.floor((w - 8) / 24)), gap = (w - n * 13) / (n + 1), door = ri2(0, n - 1), two = h > 98;
-      for (let i = 0; i < n; i++) { const ox = Math.round(x + gap + i * (13 + gap)), isD = i === door, oh = isD ? 48 : 36, oy = VT - 12 - oh + (isD ? 12 : 0) - (isD ? 0 : 6);
-        c.fillStyle = rgb(wall[0] * 1.15, wall[1] * 1.15, wall[2] * 1.1); c.fillRect(ox - 2, oy - 4, 17, oh + 4);
-        if (isD) { nr(c, ox, oy, 13, oh, [70, 46, 32], 12); c.fillStyle = rgb(200, 170, 80); c.fillRect(ox + 10, oy + 24, 1, 2); }
-        else if (r() < .3) lit.push({ x: ox, y: oy, w: 13, h: oh }); else { c.fillStyle = rgb(18, 24, 30); c.fillRect(ox, oy, 13, oh); for (let xx = ox + 1; xx < ox + 13; xx += 3) { c.fillStyle = rgb(20, 20, 22); c.fillRect(xx, oy, 1, oh); } }
-        if (two) { const uy = oy - 44; c.fillStyle = rgb(wall[0] * 1.15, wall[1] * 1.15, wall[2] * 1.1); c.fillRect(ox - 2, uy - 3, 17, 33); if (r() < .25) lit.push({ x: ox, y: uy, w: 13, h: 30 }); else { c.fillStyle = rgb(16, 20, 26); c.fillRect(ox, uy, 13, 30); }
-          c.fillStyle = rgb(18, 18, 20); c.fillRect(ox - 4, uy + 20, 21, 1); for (let xx = ox - 4; xx < ox + 17; xx += 2) c.fillRect(xx, uy + 20, 1, 10); } } } }
-  c.fillStyle = rgb(10, 10, 12); for (let x = 0; x < WD; x++) { c.fillRect(x, 54 + Math.round(6 * Math.sin((x % 210) / 210 * Math.PI)), 1, 1); } // cables
-  nr(c, 0, VT, WD, AY - VT, [96, 92, 86], 14); for (let x = 0; x < WD; x += 8) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, VT, 1, AY - VT); } c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, VT, WD, 2);
-  nr(c, 0, AY, WD, SY - AY, [60, 58, 56], 18); c.fillStyle = rgb(150, 146, 136); c.fillRect(0, AY, WD, 1); c.fillStyle = rgb(70, 96, 120); c.fillRect(0, AY + 5, WD, 3); // la acequia con agua
-  c.fillStyle = rgb(170, 166, 156); c.fillRect(0, SY, WD, 2); nr(c, 0, SY + 2, WD, H - SY - 2, [62, 64, 68], 12); for (let x = 0; x < WD; x += 30) { c.fillStyle = rgb(170, 150, 70); c.fillRect(x, 208, 14, 1); }
-  // faroles y carteles de neón (siguen prendidos)
-  for (let x = 120; x < WD; x += 210) { c.fillStyle = rgb(30, 34, 36); c.fillRect(x + 14, 78, 2, AY - 78); for (let k = 0; k <= 14; k++) c.fillRect(x + 14 - k, 78 - Math.round(Math.sin(k / 14 * Math.PI) * 6), 1, 2); c.fillStyle = rgb(255, 200, 130); c.fillRect(x - 2, 85, 5, 3); glowDot(e, x, 87, 14, [255, 165, 80], .8); }
-  for (const [x, y, t, cl] of [[150, 66, 'KIOSCO', [255, 60, 70]], [440, 70, 'FARMACIA', [60, 255, 140]], [1010, 74, 'VINOS', [255, 180, 60]], [1300, 66, 'BAR', [255, 80, 200]], [1660, 72, 'ALMACÉN', [255, 210, 120]]]) {
-    const w = textW(t) + 8; c.fillStyle = rgb(14, 14, 18); c.fillRect(x, y, w, 13); pt(c, t, x + 4, y + 3, rgb(...cl)); pt(e, t, x + 4, y + 3, rgb(...cl)); glowDot(e, x + w / 2, y + 6, w * .7, cl, .35); }
-  // ventanas y vidrieras encendidas
-  for (const o of lit) { const warm = o.shop ? [180, 165, 120] : pk([[255, 196, 110], [255, 170, 90], [240, 220, 170]]); c.fillStyle = rgb(...warm); c.fillRect(o.x, o.y, o.w, o.h); e.fillStyle = rgb(...warm, o.shop ? .22 : .4); e.fillRect(o.x, o.y, o.w, o.h);
-    for (let xx = o.x + 1; xx < o.x + o.w; xx += 3) { c.fillStyle = rgb(20, 20, 22); c.fillRect(xx, o.y, 1, o.h); } }
-  CITY.main = { cc, ec, w: WD };
+// ---------- el estadio Feliciano Gambarte (al norte): se aterriza en la cancha ----------
+// Visto de costado: la platea larga del fondo con butacas azules y blancas, las letras del club en las butacas,
+// la marquesina azul con el nombre, las cabeceras más bajas a los costados, las torres de luz de reticulado
+// todavía prendidas, la cancha con el césped cortado a franjas y el alambrado con carteles adelante.
+const STAD = { w: 820 };
+const stadX = () => FL.L * CFG.cap2.vuelo.estadio; // dónde empieza el estadio (en el camino)
+function stadInit() {
+  if (STAD.cc) return; let sd = 909; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const SW = STAD.w, BL = '#2547c0', BLd = '#162c80', BLl = '#4a70e8', WH = '#e8ecf4', WHd = '#aeb6c6', GR = '#8a929e', GRd = '#4e545e';
+  // 1) la platea del fondo (se mueve un poco más lento: está más lejos), con la marquesina, butacas, letras y torres de luz
+  { const FW = 760, [cc, c] = mk(FW, H), [ec, e] = mk(FW, H), P = (x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h); }, x0 = 40, x1 = FW - 40, T = 104, B = 148;
+    P(x0, T - 12, x1 - x0, B - T + 12, GRd);
+    for (let y = T; y < B - 3; y++) { const row = (y - T) % 3; P(x0, y, x1 - x0, 1, row === 2 ? BLd : row === 0 ? BLl : BL); }
+    { const s = 'C.D.G.C.A.T.', [lc, lx] = mk(220, 24); pt(lx, s, 0, 0, '#fff', 2); const id = lx.getImageData(0, 0, 220, 24).data, tw = textW(s, 2), ox = Math.round((x0 + x1) / 2 - tw * 1.6 / 2);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < tw; x++) if (id[(y * 220 + x) * 4 + 3] > 100) { const Y = T + 14 + Math.round(y * 1.4); if ((Y - T) % 3 !== 2) P(ox + Math.round(x * 1.6), Y, 2, 1, WH); } }
+    for (let x = x0 + 26; x < x1 - 10; x += 58) { P(x, T, 4, B - 3 - T, GR); for (let y = T; y < B - 3; y += 3) P(x, y, 4, 1, WHd); P(x + 20, T + 8, 12, 6, '#0c1430'); P(x + 20, T + 7, 12, 1, WH); }
+    P(x0 - 2, T - 22, x1 - x0 + 4, 9, BL); P(x0 - 2, T - 22, x1 - x0 + 4, 1, BLl); P(x0 - 2, T - 14, x1 - x0 + 4, 1, BLd);
+    { const s = 'ESTADIO FELICIANO GAMBARTE'; pt(c, s, Math.round((x0 + x1) / 2 - textW(s) / 2), T - 20, WH); }
+    for (let x = x0; x < x1; x += 8) { P(x, T - 12, 6, 4, '#bcd0f4'); e.fillStyle = 'rgba(200,220,255,.3)'; e.fillRect(x, T - 12, 6, 4); }
+    c.fillStyle = 'rgba(8,14,40,.4)'; c.fillRect(x0, T, x1 - x0, 4); // sombra de la marquesina
+    P(x0, B - 3, x1 - x0, 3, WH); for (let x = x0 + 4; x < x1 - 20; x += 40) P(x, B - 2, 26, 1, r() < .5 ? '#3a5ad0' : '#c8cede');
+    for (const tx of [14, FW - 14]) { const top = 26; // torres de luz de reticulado
+      for (let y = top + 12; y < B + 2; y++) { const w = 2 + Math.round((y - top) * .04); P(tx - w, y, 1, 1, GRd); P(tx + w, y, 1, 1, GRd); if ((y - top) % 7 === 0) P(tx - w, y, w * 2 + 1, 1, GRd); P(tx - w + Math.round(((y - top) % 7) / 7 * w * 2), y, 1, 1, GR); }
+      P(tx - 10, top, 21, 11, '#262a32'); for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { P(tx - 9 + i * 4, top + 1 + j * 3 + 1, 3, 2, '#fff6d8'); e.fillStyle = 'rgba(255,240,200,.95)'; e.fillRect(tx - 9 + i * 4, top + 2 + j * 3, 3, 2); }
+      glowDot(e, tx, top + 5, 24, [255, 236, 190], .7); }
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,190,150,.12)'; c.fillRect(0, 0, FW, H); c.globalCompositeOperation = 'source-over';
+    STAD.far = { cc, ec, w: FW }; }
+  // 2) la cancha en perspectiva (el plano donde se aterriza), las cabeceras a los costados y el alambrado de adelante
+  const [cc, c] = mk(SW, H), [ec, e] = mk(SW, H), P = (x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h); }, Y0 = 149, Y1 = 210, cx = SW / 2, g0 = 110, g1 = SW - 110;
+  const sAt = (y) => .62 + .38 * (y - Y0) / (Y1 - Y0), X = (u, y) => cx + (u - cx) * sAt(y);
+  for (let y = Y0; y < Y1; y++) { const s = sAt(y); for (let x = 0; x < SW; x++) { const u = cx + (x - cx) / s; if (u < g0 - 50 || u > g1 + 50) continue; const band = Math.floor((u - g0 + 1000) / 26) % 2, sh = (y - Y0) < 3 ? -10 : 0;
+      c.fillStyle = band ? rgb(62 + sh, 136 + sh, 58 + sh) : rgb(76 + sh, 156 + sh, 66 + sh); c.fillRect(x, y, 1, 1); } }
+  const line = (u0, y0, u1, y1) => { const n = Math.max(Math.abs(X(u1, y1) - X(u0, y0)), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n), y = y0 + (y1 - y0) * t; P(Math.round(X(u0 + (u1 - u0) * t, y)), Math.round(y), 1, 1, WH); } };
+  line(g0, Y0 + 2, g1, Y0 + 2); line(g0, Y1 - 3, g1, Y1 - 3); line(g0, Y0 + 2, g0, Y1 - 3); line(g1, Y0 + 2, g1, Y1 - 3); line(cx, Y0 + 2, cx, Y1 - 3);
+  for (const [a, d] of [[g0, 1], [g1, -1]]) { line(a, Y0 + 14, a + d * 70, Y0 + 14); line(a + d * 70, Y0 + 14, a + d * 70, Y1 - 16); line(a, Y1 - 16, a + d * 70, Y1 - 16); }
+  for (let t = 0; t < 6.283; t += .015) { const u = cx + Math.cos(t) * 40, y = 179 + Math.sin(t) * 11; P(Math.round(X(u, y)), Math.round(y), 1, 1, WH); }
+  for (const [a, d] of [[g0, 1], [g1, -1]]) { const gx = Math.round(X(a, 179)); // los arcos, con la red
+    for (let y = 179 - 15; y < 182; y += 2) P(Math.min(gx, gx - d * 7), y, 8, 1, 'rgba(230,236,244,.35)'); P(gx, 164, 1, 18, WH); P(gx + 1, 164, 1, 18, WHd); P(Math.min(gx, gx - d * 7), 164, 8, 1, WH); P(gx - d * 7, 166, 1, 14, WHd); }
+  // cabeceras: tribunas en escalón vistas en diagonal
+  for (const [a, b, d] of [[0, 92, 1], [SW - 92, SW, -1]]) for (let x = a; x < b; x++) { const u = d > 0 ? (x - a) / (b - a) : (b - x) / (b - a), top = Math.round(112 + u * 40), bot = 214;
+    for (let y = top; y < bot; y++) { const row = (y - top + Math.round(u * 6)) % 4; c.fillStyle = row === 0 ? WHd : row === 3 ? BLd : BL; c.fillRect(x, y, 1, 1); }
+    P(x, top - 1, 1, 1, '#d0d8e4'); if (x % 3 === 0) P(x, top - 7, 1, 6, 'rgba(160,170,184,.6)'); }
+  for (let x = 0; x < SW; x++) { P(x, 211, 1, 5, ((x / 36) | 0) % 2 ? '#2a4ab8' : '#e4e8f0'); if (x % 4 === 0) P(x, 203, 1, 8, 'rgba(150,160,176,.5)'); } P(0, 203, SW, 1, 'rgba(180,190,204,.7)');
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,190,150,.12)'; c.fillRect(0, 0, SW, H); c.globalCompositeOperation = 'source-over';
+  STAD.cc = cc; STAD.ec = ec;
 }
+// rayos de luz que se cuelan por los huecos de las nubes cuando amanece: láminas finas de luz (se suman a la
+// emisión para que la niebla y el bloom del shader los levanten) y motas de polvo que brillan adentro
+function drawRays(cam) { const C = CLOUDS[1]; if (!C || !C.cov) return; const a = Math.max(0, Math.min(1, (DAWN - .3) * 2.5)) * (1 - Math.max(0, DAWN - .92) * 6); if (a <= 0) return;
+  const ox = ((Math.round(cam * C.f + time * 6) % C.w) + C.w) % C.w, sl = .5, gaps = []; let st = -1, yb = 0;
+  for (let x = -70; x <= W; x++) { const k = ((ox + x) % C.w + C.w) % C.w, cv = C.cov[k], open = cv < 0; if (!open) yb = cv; if (open && st < 0) st = x; if (!open && st >= 0) { if (x - st > 3 && x - st < 70) gaps.push([st, x, yb]); st = -1; } }
+  for (const [g0, g1, yb0] of gaps) { const y0 = Math.max(yb0, 70), L = 130, k = a * (.55 + .45 * Math.sin(time * .6 + g0 * .1));
+    for (let x = g0; x < g1; x += 2) { const e0 = Math.min(x - g0, g1 - x) / ((g1 - g0) / 2), al = k * (.35 + .65 * e0);
+      for (const [ctx, mode, m] of [[emi, 'lighter', .34], [col, 'screen', .22]]) { const g = ctx.createLinearGradient(0, y0, 0, y0 + L); g.addColorStop(0, rgb(255, 214, 170, m * al)); g.addColorStop(1, rgb(255, 190, 150, 0));
+        ctx.globalCompositeOperation = mode; ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + .5, y0); ctx.lineTo(x + .5 - L * sl, y0 + L); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
+    for (let i = 0; i < 5; i++) { const t = ((time * .05 + i * .21 + g0 * .013) % 1), y = y0 + t * L * .8, x = g0 + (g1 - g0) * ((i * 7 + g0) % 10) / 10 - (y - y0) * sl; col.fillStyle = rgb(255, 230, 200, .5 * k * (1 - t)); col.fillRect(Math.round(x), Math.round(y), 1, 1); } } }
 
 function drawFlight() {
   const V = CFG.cap2.vuelo, keep = camX, cam = FL.cam0 + FL.dist, sh = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0, SHL = V.sh;
-  const cK = FL.dest === 'N' ? Math.max(0, Math.min(1, (FL.dist - (cityX() - 900)) / 700)) : 0, csx = cityX() - FL.dist; // la ciudad se acerca
+  const ssx = FL.dest === 'N' ? stadX() - FL.dist : 1e9; // el estadio se acerca
   // el mismo cielo del Cap. 1 (luna, estrellas, portal, nave), sobre las franjas del alba
   camX = cam; drawSky(); camX = keep;
   drawClouds(cam, 0);
   // las capas del Cap. 1 (cordillera, precordillera, álamos, bodegas), más abajo porque se vuela más alto
-  for (let li = 0; li < LAYERS.length; li++) { const Ly = LAYERS[li], w = Ly.cc.width, ox = ((Math.round(cam * Ly.f) % w) + w) % w, fade = li >= 2 ? 1 - cK : 1; if (fade <= 0) continue;
+  for (let li = 0; li < LAYERS.length; li++) { const Ly = LAYERS[li], w = Ly.cc.width, ox = ((Math.round(cam * Ly.f) % w) + w) % w, fade = 1;
     col.globalAlpha = fade;
     for (const [sx, dx] of [[ox, 0], [0, w - ox]]) { const ww = Math.min(W - dx, w - sx); if (ww <= 0 || dx >= W) continue;
       col.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = fade; emi.drawImage(Ly.ec, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
     col.globalAlpha = 1;
     if (li === 0 && DAWN > .15) alpenglow(Ly, ox, SHL); }
-  // la ciudad lejana y sus plátanos, que van tapando el valle
-  if (cK > 0) for (const [L, f, dy] of [[CITY.far, .3, SHL - 6], [CITY.trees, .6, SHL - 4]]) { const ox = ((Math.round(cam * f) % L.w) + L.w) % L.w; col.globalAlpha = cK;
-    for (const [sx, dx] of [[ox, 0], [0, L.w - ox]]) { const ww = Math.min(W - dx, L.w - sx); if (ww <= 0 || dx >= W) continue; col.drawImage(L.cc, sx, 0, ww, H - dy, dx, dy, ww, H - dy); if (L.ec) { emi.globalAlpha = cK; emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, sx, 0, ww, H - dy, dx, dy, ww, H - dy); emi.globalCompositeOperation = 'source-over'; emi.globalAlpha = 1; } }
-    col.globalAlpha = 1; }
-  drawClouds(cam, 1);
+  drawClouds(cam, 1); drawRays(cam);
   // el alba entibia todo de a poco
   if (DAWN > 0) { const g = col.createLinearGradient(0, 0, 0, H), a = Math.min(1, DAWN * 1.15);
     g.addColorStop(0, rgb(70, 90, 160, .25 * a)); g.addColorStop(.6, rgb(230, 140, 120, .3 * a)); g.addColorStop(1, rgb(255, 200, 140, .25 * a));
     col.globalCompositeOperation = 'soft-light'; col.fillStyle = g; col.fillRect(0, 0, W, H); col.globalCompositeOperation = 'source-over'; }
   // el valle de cerca, chiquito allá abajo: viña en hileras, alguna acequia y cortinas de álamos (de fondo, no se chocan)
-  const fy = 188, ex = cK > 0 ? Math.max(0, Math.min(W, csx)) : W;
+  const fy = 188, ex = W;
   col.fillStyle = rgb(...mixc([16, 24, 26], [74, 92, 58], DAWN)); col.fillRect(0, fy, ex, H - fy);
   for (let y = fy + 2; y < H; y += 3) { col.fillStyle = rgb(...mixc([24, 36, 34], [96, 122, 70], DAWN)); const sp = 2 + (y - fy) * .12; for (let x = -((cam * (1 + (y - fy) * .006)) % (sp * 2)); x < ex; x += sp * 2) col.fillRect(x | 0, y, Math.max(1, sp | 0), 1); }
   for (let i = 0; i < 5; i++) { const x = ((i * 271 - cam * 1.05) % (W + 300) + W + 300) % (W + 300) - 150; if (x + 70 < ex) { col.fillStyle = rgb(...mixc([40, 60, 90], [170, 200, 225], DAWN)); col.fillRect(x | 0, fy + 4 + (i % 3) * 7, 70, 1); } }
   for (const C of cortinas(cam)) { if (C.x1 < -20 || C.x0 > ex) continue;
     for (let i = 0; i < C.n; i++) { const x = C.x0 + i * 5 + ((i * 3) % 3), hh = C.hh + ((i * 5) % 5) - 2; if (x < ex) poplarFL(x, fy + 4, hh, mixc([12, 18, 22], [36, 60, 36], DAWN), mixc([30, 44, 56], [120, 120, 70], DAWN)); } }
-  // la Ciudad: las fachadas de la calle San Martín, con la vereda, la acequia y la avenida
-  if (FL.dest === 'N' && csx < W + 10) { const M = CITY.main, x0 = Math.round(csx), sx = Math.max(0, -x0), dx = Math.max(0, x0), ww = Math.min(M.w - sx, W - dx);
-    if (ww > 0) { col.drawImage(M.cc, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(M.ec, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'source-over';
-      col.globalCompositeOperation = 'multiply'; col.fillStyle = rgb(...mixc([70, 84, 116], [210, 180, 176], DAWN)); col.fillRect(dx, 0, ww, H); col.globalCompositeOperation = 'source-over';
-      emi.globalCompositeOperation = 'lighter'; emi.drawImage(M.ec, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'source-over'; } }
+  // el estadio Feliciano Gambarte, con la luz del alba
+  if (ssx < W + 60 && ssx > -STAD.w) { const x0 = Math.round(ssx), sx = Math.max(0, -x0), dx = Math.max(0, x0), ww = Math.min(STAD.w - sx, W - dx);
+    { const F2 = STAD.far, fx = Math.round(ssx * .92 + 30), fsx = Math.max(0, -fx), fdx = Math.max(0, fx), fw = Math.min(F2.w - fsx, W - fdx); if (fw > 0) { col.drawImage(F2.cc, fsx, 0, fw, H, fdx, 0, fw, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(F2.ec, fsx, 0, fw, H, fdx, 0, fw, H); emi.globalCompositeOperation = 'source-over'; } }
+    if (ww > 0) { col.drawImage(STAD.cc, sx, 0, ww, H, dx, 0, ww, H);
+      emi.globalCompositeOperation = 'lighter'; emi.drawImage(STAD.ec, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'source-over'; } }
   // la huella para aterrizar (o la avenida en la Ciudad)
   if (FL.land) { const x0 = FL.land.x0 - FL.dist, x1 = FL.land.x1 - FL.dist;
-    if (x1 > -10 && x0 < W + 10) { if (FL.dest === 'N') { for (let x = Math.round(x0); x < x1; x += 10) { col.fillStyle = '#e8e2d0'; col.fillRect(x, FLG + 4, 5, 1); } for (const x of [x0, x1]) { col.fillStyle = '#ff7a2a'; col.fillRect(Math.round(x) - 1, FLG - 2, 3, 5); col.fillStyle = '#fff'; col.fillRect(Math.round(x) - 1, FLG, 3, 1); glowDot(emi, x, FLG, 6, [255, 120, 40], .5); } }
+    if (x1 > -10 && x0 < W + 10) { if (FL.dest === 'N') { for (const x of [x0, x1]) { col.fillStyle = '#ff7a2a'; col.fillRect(Math.round(x) - 1, FLG - 2, 3, 5); col.fillStyle = '#fff'; col.fillRect(Math.round(x) - 1, FLG, 3, 1); glowDot(emi, x, FLG, 6, [255, 120, 40], .5); } }
       else { col.fillStyle = rgb(...mixc([70, 56, 40], [156, 126, 88], DAWN)); col.fillRect(Math.round(x0), FLG - 1, Math.round(x1 - x0), 5); col.fillStyle = rgb(...mixc([50, 40, 30], [112, 88, 60], DAWN)); col.fillRect(Math.round(x0), FLG, Math.round(x1 - x0), 1); col.fillRect(Math.round(x0), FLG + 2, Math.round(x1 - x0), 1);
         col.fillStyle = '#d23a2a'; col.fillRect(Math.round(x0) + 2, FLG - 16, 4, 3); col.fillStyle = '#6a5040'; col.fillRect(Math.round(x0) + 1, FLG - 16, 1, 16); glowDot(emi, x0 + 4, FLG - 15, 5, [255, 90, 60], .5); } } }
   // el pueblo (Tunuyán) en el horizonte del final
@@ -1556,7 +1553,7 @@ function drawDestino(x) { // Tunuyán en el horizonte del valle, con la luz del 
   const tx = Math.round(x) + 76; col.fillStyle = rgb(...c0); col.fillRect(tx, base - 20, 5, 20); col.fillRect(tx - 1, base - 21, 7, 1); col.fillRect(tx + 2, base - 27, 1, 6); col.fillRect(tx + 1, base - 25, 3, 1); col.fillStyle = rgb(...c1); col.fillRect(tx + 4, base - 20, 1, 20); // la iglesia
 }
 function drawFlightHUD() {
-  const V = CFG.cap2.vuelo, p = Math.min(1, FL.dist / FL.L), bx = 70, bw = W - 140, by = 8, dst = FL.dest === 'N' ? 'CIUDAD' : 'TUNUYÁN';
+  const V = CFG.cap2.vuelo, p = Math.min(1, FL.dist / FL.L), bx = 70, bw = W - 140, by = 8, dst = FL.dest === 'N' ? 'GAMBARTE' : 'TUNUYÁN';
   win(bx - 6, by - 4, bw + 12, 16, .55); col.fillStyle = '#2a3550'; col.fillRect(bx, by + 4, bw, 2); col.fillStyle = '#ffd27a'; col.fillRect(bx, by + 4, Math.round(bw * p), 2);
   pt(col, 'PISTA', bx - textW('PISTA') - 10, by, '#9fb0c8'); pt(col, dst, bx + bw + 10, by, '#ffe08a');
   const ix = bx + Math.round(bw * p); col.fillStyle = '#f0c040'; col.fillRect(ix - 3, by + 2, 7, 3); col.fillRect(ix - 1, by, 2, 7); col.fillRect(ix - 4, by + 4, 2, 1);
@@ -1568,7 +1565,7 @@ function drawFlightHUD() {
   for (let i = 0; i < tw; i++) { const u = i / tw; col.fillStyle = u < lo ? (u < al ? '#ff5040' : '#4a2a30') : (u < al ? '#8fc8ff' : '#2a3550'); col.fillRect(hx + 52 + i, y0 + 10, 1, 5); }
   if (FL.bajo && !FL.fuego) { const s = '¡MUY BAJO!', a = .6 + .4 * Math.sin(time * 12); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 120, 100, a)); }
   else if (FL.humo) { const s = 'MOTOR RECALENTADO: ENFRIALO', a = .6 + .4 * Math.sin(time * 6); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 190, 140, a)); }
-  if (FL.land && !FL.fin && !FL.fuego) { const s = FL.dest === 'N' ? 'LENTO Y DESPACIO EN LA AVENIDA' : 'LENTO Y DESPACIO SOBRE LA HUELLA'; pt(col, s, (W - textW(s)) / 2, 42, rgb(255, 226, 160, .7 + .3 * Math.sin(time * 5))); }
+  if (FL.land && !FL.fin && !FL.fuego) { const s = FL.dest === 'N' ? 'LENTO Y DESPACIO EN LA CANCHA' : 'LENTO Y DESPACIO SOBRE LA HUELLA'; pt(col, s, (W - textW(s)) / 2, 42, rgb(255, 226, 160, .7 + .3 * Math.sin(time * 5))); }
   if (FL.aviso) { const L = FL.aviso.lines[FL.aviso.i], a = Math.min(1, FL.aviso.t * 4, (3.2 - FL.aviso.t) * 3), lw = textW(L) + 12; win((W - lw) / 2, 54, lw, 14, .7 * a); pt(col, L, (W - lw) / 2 + 6, 57, rgb(230, 240, 255, a)); }
   if (FL.t < 7 && !FL.ck) { const s = QUAL.touch ? 'palanca: volar · ACCIÓN: aletas (enfría)' : 'flechas: volar · Z: aletas del capó (enfría)'; pt(col, s, (W - textW(s)) / 2, 42, rgb(200, 214, 240, Math.min(1, 7 - FL.t))); }
 }
