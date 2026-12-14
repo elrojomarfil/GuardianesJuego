@@ -36,6 +36,7 @@
   #cap .t{color:#e3161e;font-size:min(10.5vw,19vh);line-height:.92;letter-spacing:.02em;text-transform:uppercase;margin-top:.12em;
           text-shadow:0 0 22px rgba(255,0,0,.5),0 0 60px rgba(160,0,0,.45),0 .06em 0 #4a0005;animation:capT 2.2s .35s cubic-bezier(.2,.7,.2,1) both,capFlick 4s 1.6s infinite}
   #cap .l{width:min(40vw,60vh);height:2px;margin:.9em 0 .2em;background:linear-gradient(90deg,transparent,#a3121a,transparent);animation:capN 1.6s .6s ease-out both}
+  #cap .s{color:#c9a4a0;font:min(2.6vw,4.4vh) monospace;letter-spacing:.12em;margin-top:.6em;animation:capN 1.6s 1.4s ease-out both}
   @keyframes capIn{from{opacity:0}to{opacity:1}} @keyframes capOut{from{opacity:1}to{opacity:0}}
   @keyframes capN{from{opacity:0;letter-spacing:1em}to{opacity:1}}
   @keyframes capT{0%{opacity:0;transform:scale(1.18);filter:blur(8px)}55%{opacity:1;filter:blur(0)}100%{transform:scale(1)}}
@@ -48,7 +49,7 @@
 <div id="joy"><div id="knob"></div></div>
 <div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bm">♪</div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
-<div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div></div>
+<div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -57,7 +58,8 @@
 'use strict';
 const H = 216;
 let W = 384;
-const WORLD = 2200;
+const WORLD = 3960;        // el valle del Cap. 1 llega hasta CAP1_END; después sigue el Cap. 2 (pista y galpón del fumigador)
+const CAP1_END = 2200;
 const FEET = 183;          // línea de los pies en el camino
 const ACQ_TOP = 192, ACQ_BOT = 201; // acequia delante del camino
 
@@ -94,6 +96,15 @@ const CFG = {
     zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
+  // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
+  cap2: { inicio: 2290, avioneta: 2600, manga: 2846, galpon: 3440, espera: 3.5, campera: .08, bidones: 2, cartuchos: 6, bidonVel: .85, carga: 3.2,
+    poseidos: [[2990, 'poseido'], [3190, 'mujer'], [3330, 'gordo'], [3480, 'poseido'], [3700, 'mujer']],
+  refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
+    vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45,
+      // el nivel del vuelo: largo en px hasta cada destino, velocidad, casco (golpes), litros de agua y nafta, hielo en el carburador, altura de techo y suelo
+      largoS: 7000, largoN: 8600, estadio: .97, velMin: 45, velMax: 115, velAterriza: 70, techo: 40, suelo: 178, bajo: 136, toque: 70, huella: 420, sh: 38,
+      cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
+      calorVel: 7, calorTrepa: 8, calorTermica: 6, calorBajo: 18, frio: 5, frioPica: 6, frioAletas: 16, humoHasta: 85 } }, // codo: donde la pista dobla hacia la cordillera
 };
 
 // ---------- azar con semilla ----------
@@ -101,6 +112,9 @@ let seed = 11;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const ri = (a, b) => Math.floor(a + rnd() * (b - a + 1));
 const pick = a => a[Math.floor(rnd() * a.length)];
+// lo que se agrega para el Cap. 2 usa su propia semilla: así el valle del Cap. 1 sale idéntico a como estaba
+let seedExt = 777;
+function ext(fn) { const s = seed; seed = seedExt; try { fn(); } finally { seedExt = seed; seed = s; } }
 
 // ---------- letra de píxeles ----------
 const FONT = {};
@@ -242,7 +256,7 @@ function glowDot(c, x, y, r, col, a) {
 const WARM = [255, 168, 84], MOON = [150, 180, 230];
 const houses = [{ x: 260, w: 150 }, { x: 1180, w: 120 }, { x: 1720, w: 170 }];
 const fires = [{ x: 880 }];            // fogata de una cuadrilla que no volvió
-const lanterns = [{ x: 470 }, { x: 1330 }, { x: 1940 }];
+const lanterns = [{ x: 470 }, { x: 1330 }, { x: 1940 }, { x: 2560 }]; // el último alumbra la avioneta
 const gates = [610, 980, 1460, 1900];   // compuertas de la acequia: se abren girando el volante (3 toques de ACCIÓN), en orden
 let LIGHTS = [];
 function buildLights() {
@@ -250,6 +264,7 @@ function buildLights() {
     ...houses.flatMap(h => [{ x: h.x + h.w * .3, col: WARM, r: 60, k: .55 }, { x: h.x + h.w * .75, col: WARM, r: 60, k: .55 }]),
     ...lanterns.map(l => ({ x: l.x, col: WARM, r: 80, k: 1, lantern: l })),
     ...fires.map(f => ({ x: f.x, col: [255, 120, 50], r: 95, k: 1.1, fire: f })),
+    { x: CFG.cap2.galpon + 105, col: [255, 196, 120], r: 110, k: 1, lantern: true }, // lámpara del galpón
   ];
   for (const L of LIGHTS) L.curK = 1;
 }
@@ -257,9 +272,10 @@ function buildLights() {
 // ---------- capas lejanas ----------
 const LAYERS = [];
 function farLayer(f, fogK, draw) {
-  const w = Math.ceil(WORLD * f + 600);
+  const w0 = Math.ceil(CAP1_END * f + 600), w = Math.ceil(WORLD * f + 600);
   const [cc, cx] = mk(w, H), [ec, ex] = mk(w, H);
-  draw(cx, ex, w);
+  draw(cx, ex, w0); // el tramo del Cap. 1, igual que siempre
+  ext(() => { const [c2, x2] = mk(w, H), [e2, y2] = mk(w, H); draw(x2, y2, w); cx.drawImage(c2, w0, 0, w - w0, H, w0, 0, w - w0, H); ex.drawImage(e2, w0, 0, w - w0, H, w0, 0, w - w0, H); });
   if (fogK) { cx.globalCompositeOperation = 'source-atop'; cx.fillStyle = rgb(40, 58, 80, fogK); cx.fillRect(0, 0, w, H); cx.globalCompositeOperation = 'source-over'; }
   LAYERS.push({ f, cc, ec });
 }
@@ -385,26 +401,46 @@ function vineRow(c, x0, x1, y, dark) { // espaldera de viña vista de costado: p
   }
   for (let x = x0 + 11; x < x1; x += 22) { c.fillStyle = dark ? rgb(34, 28, 22) : rgb(70, 54, 38); c.fillRect(x, y - 9, 2, 10); } // cepas
 }
+// Cap. 2: rastrojo de alfalfa, fardos, el tanque australiano y el galpón del fumigador (sale del spritesheet)
+function campoCap2(c, x0) {
+  for (let y = FEET - 26; y < FEET - 5; y++) for (let x = x0; x < WORLD; x++) { const n = Math.sin(x * .37 + y * 1.9) * Math.sin(x * .05 - y * .4);
+    c.fillStyle = y < FEET - 18 ? rgb(46, 52, 40) : n > .3 ? rgb(84, 82, 56) : rgb(70, 70, 48); c.fillRect(x, y, 1, 1); }
+  for (let x = x0; x < WORLD; x += 3) { const h = 2 + (x * 13 % 5); c.fillStyle = rgb(110, 104, 70); c.fillRect(x, FEET - 6 - h, 1, h); } // tallos cortados
+  for (const fx of [2910, 2935, 3120, 3270, 3760]) { // fardos redondos con su atadura
+    c.fillStyle = rgb(150, 126, 70); c.beginPath(); c.ellipse(fx, FEET - 16, 13, 11, 0, 0, 7); c.fill();
+    c.fillStyle = rgb(118, 96, 52); c.beginPath(); c.ellipse(fx + 3, FEET - 14, 9, 8, 0, 0, 7); c.fill();
+    c.strokeStyle = rgb(172, 150, 90); c.lineWidth = 1; for (const r of [3, 6]) { c.beginPath(); c.ellipse(fx + 3, FEET - 14, r, r * .9, 0, 0, 7); c.stroke(); }
+    c.fillStyle = rgb(176, 152, 96); c.fillRect(fx - 12, FEET - 21, 10, 1); }
+  { const tx = 3800; c.fillStyle = rgb(90, 96, 104); c.fillRect(tx, FEET - 46, 46, 30); for (let x = tx; x < tx + 46; x += 3) { c.fillStyle = rgb(110, 118, 126); c.fillRect(x, FEET - 46, 1, 30); } // tanque australiano
+    c.fillStyle = rgb(70, 74, 80); c.fillRect(tx - 2, FEET - 47, 50, 2); c.fillStyle = rgb(84, 70, 52); c.fillRect(tx + 50, FEET - 70, 3, 64); c.fillStyle = rgb(120, 120, 126); c.fillRect(tx + 42, FEET - 74, 20, 3); } // y su molino
+  const g = FR.galpon; if (g) c.drawImage(sheet, g.x, g.y, g.w, g.h, CFG.cap2.galpon, FEET + 2 - g.h, g.w, g.h);
+}
 function buildMain() {
   const [cc, c] = mk(WORLD, H), [ec, e] = mk(WORLD, H);
   const lit = [];
   // viña detrás del camino (dos hileras, la de atrás más oscura)
-  vineRow(c, 0, WORLD, FEET - 20, true);
+  const VINA = 2480; // la viña termina antes de la pista del fumigador
+  vineRow(c, 0, CAP1_END, FEET - 20, true); ext(() => vineRow(c, CAP1_END, VINA, FEET - 20, true));
   // casas
   for (const h of houses) lit.push(...adobeHouse(c, e, h.x, h.w, [rnd() < .8, rnd() < .6]));
-  vineRow(c, 0, WORLD, FEET - 6, false);
+  vineRow(c, 0, CAP1_END, FEET - 6, false); ext(() => vineRow(c, CAP1_END, VINA, FEET - 6, false));
+  campoCap2(c, VINA);
   // tapar viña donde hay casas
   // camino de tierra
   for (let y = FEET - 6; y < ACQ_TOP; y++) for (let x = 0; x < WORLD; x += 1) {
     const n = Math.sin(x * .5 + y * 2.3) * Math.sin(x * .13 - y);
     c.fillStyle = n > .55 ? rgb(118, 100, 78) : n < -.5 ? rgb(78, 64, 50) : rgb(98, 82, 64); c.fillRect(x, y, 1, 1);
   }
-  for (let x = 0; x < WORLD; x += ri(3, 9)) { c.fillStyle = rgb(140, 124, 100); c.fillRect(x, ri(FEET - 4, ACQ_TOP - 2), 1, 1); } // piedritas
-  for (let x = 0; x < WORLD; x += ri(30, 70)) { c.fillStyle = rgb(60, 50, 40); c.fillRect(x, FEET - 1, ri(12, 26), 1); c.fillRect(x + 4, FEET + 4, ri(10, 20), 1); } // huellas de tractor
+  for (let x = 0; x < CAP1_END; x += ri(3, 9)) { c.fillStyle = rgb(140, 124, 100); c.fillRect(x, ri(FEET - 4, ACQ_TOP - 2), 1, 1); } // piedritas
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += ri(3, 9)) { c.fillStyle = rgb(140, 124, 100); c.fillRect(x, ri(FEET - 4, ACQ_TOP - 2), 1, 1); } });
+  for (let x = 0; x < CAP1_END; x += ri(30, 70)) { c.fillStyle = rgb(60, 50, 40); c.fillRect(x, FEET - 1, ri(12, 26), 1); c.fillRect(x + 4, FEET + 4, ri(10, 20), 1); } // huellas de tractor
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += ri(30, 70)) { c.fillStyle = rgb(60, 50, 40); c.fillRect(x, FEET - 1, ri(12, 26), 1); c.fillRect(x + 4, FEET + 4, ri(10, 20), 1); } });
   // borde de la acequia (piedra bola)
-  for (let x = 0; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(110, 108, 100); c.fillRect(x, ACQ_TOP - 2, s, 3); c.fillStyle = rgb(150, 146, 136); c.fillRect(x + 1, ACQ_TOP - 2, s - 2, 1); }
+  for (let x = 0; x < CAP1_END; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(110, 108, 100); c.fillRect(x, ACQ_TOP - 2, s, 3); c.fillStyle = rgb(150, 146, 136); c.fillRect(x + 1, ACQ_TOP - 2, s - 2, 1); }
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(110, 108, 100); c.fillRect(x, ACQ_TOP - 2, s, 3); c.fillStyle = rgb(150, 146, 136); c.fillRect(x + 1, ACQ_TOP - 2, s - 2, 1); } });
   c.fillStyle = rgb(40, 36, 32); c.fillRect(0, ACQ_TOP + 1, WORLD, ACQ_BOT - ACQ_TOP);
-  for (let x = 0; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(88, 86, 80); c.fillRect(x, ACQ_BOT, s, 3); c.fillStyle = rgb(120, 116, 108); c.fillRect(x + 1, ACQ_BOT, s - 2, 1); }
+  for (let x = 0; x < CAP1_END; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(88, 86, 80); c.fillRect(x, ACQ_BOT, s, 3); c.fillStyle = rgb(120, 116, 108); c.fillRect(x + 1, ACQ_BOT, s - 2, 1); }
+  ext(() => { for (let x = CAP1_END; x < WORLD; x += 4) { const s = ri(3, 5); c.fillStyle = rgb(88, 86, 80); c.fillRect(x, ACQ_BOT, s, 3); c.fillStyle = rgb(120, 116, 108); c.fillRect(x + 1, ACQ_BOT, s - 2, 1); } });
   // compuertas de chapa
   for (const g of gates) { c.fillStyle = rgb(60, 70, 76); c.fillRect(g - 1, ACQ_TOP - 16, 3, 26); c.fillRect(g + 13, ACQ_TOP - 16, 3, 26); c.fillStyle = rgb(80, 84, 90); c.fillRect(g - 2, ACQ_TOP - 18, 20, 3); c.fillRect(g + 2, FEET - 15, 2, ACQ_TOP - 18 - (FEET - 15)); c.fillRect(g + 12, FEET - 15, 2, ACQ_TOP - 18 - (FEET - 15)); c.fillRect(g + 2, FEET - 16, 12, 2); }
   // alambrado con postes del lado de la viña
@@ -418,6 +454,7 @@ function buildMain() {
   const mg = c.createLinearGradient(0, 60, 0, H); mg.addColorStop(0, rgb(...MOON, .12)); mg.addColorStop(1, rgb(...MOON, 0)); c.fillStyle = mg; c.fillRect(0, 0, WORLD, H);
   for (const L of LIGHTS) { const g = c.createRadialGradient(L.x, FEET - 18, 2, L.x, FEET - 18, L.r * 1.3); g.addColorStop(0, rgb(...L.col, .5 * L.k)); g.addColorStop(.5, rgb(...L.col, .15 * L.k)); g.addColorStop(1, rgb(...L.col, 0)); c.fillStyle = g; c.fillRect(L.x - L.r * 1.4, 0, L.r * 2.8, H); }
   c.globalCompositeOperation = 'destination-in'; c.drawImage(mC, 0, 0); c.globalCompositeOperation = 'source-over';
+  { const gx = CFG.cap2.galpon + 103, gy = FEET + 2 - 100 + 42; c.fillStyle = rgb(255, 236, 180); c.fillRect(gx, gy, 4, 1); e.fillStyle = rgb(255, 200, 120, .9); e.fillRect(gx - 1, gy, 6, 2); }
   for (const o of lit) {
     c.fillStyle = rgb(255, 190, 110); c.fillRect(o.x, o.y, o.w, o.h); e.fillStyle = rgb(255, 170, 90, .5); e.fillRect(o.x, o.y, o.w, o.h);
     c.fillStyle = rgb(90, 50, 30); c.fillRect(o.x + 5, o.y, 1, o.h); c.fillRect(o.x, o.y + 6, o.w, 1); // cruz del marco
@@ -435,9 +472,10 @@ function buildFront() {
   // fogata con piedras
   for (const f of fires) { for (let k = 0; k < 7; k++) { c.fillStyle = rgb(90, 86, 80); c.fillRect(f.x - 10 + k * 3, FEET - 2, 3, 3); } c.fillStyle = rgb(60, 40, 26); c.fillRect(f.x - 7, FEET - 4, 14, 2); c.fillRect(f.x - 4, FEET - 6, 8, 2); }
   // troncos de álamo en primer plano (de vez en cuando)
-  for (let x = 140; x < WORLD; x += ri(300, 420)) {
+  const tronco = (x) => {
     for (let y = 0; y < ACQ_BOT + 4; y++) { const w = 9 + (y > ACQ_BOT - 6 ? 3 : 0); for (let i = 0; i < w; i++) { const n = Math.sin((x + i) * 2.1 + y * .7) * Math.sin(y * .23 + i); c.fillStyle = i < 2 ? rgb(70, 72, 70) : n > .4 ? rgb(130, 128, 118) : rgb(100, 100, 92); c.fillRect(x - (w >> 1) + i, y, 1, 1); } if (y % 9 === 0) { c.fillStyle = rgb(50, 50, 48); c.fillRect(x - 3, y, 5, 1); } }
-  }
+  };
+  { let x = 140; for (; x < CAP1_END; x += ri(300, 420)) tronco(x); ext(() => { for (; x < WORLD; x += ri(300, 420)) tronco(x); }); }
   const [mC, m] = mk(WORLD, H); m.drawImage(cc, 0, 0);
   c.globalCompositeOperation = 'multiply'; c.fillStyle = rgb(40, 52, 78); c.fillRect(0, 0, WORLD, H);
   c.globalCompositeOperation = 'lighter';
@@ -446,10 +484,11 @@ function buildFront() {
   FRONT = { cc, ec };
 }
 function buildFG() {
-  const w = Math.ceil(WORLD * 1.3 + 600), [cc, c] = mk(w, H);
+  const w = Math.ceil(WORLD * 1.3 + 600), w0 = Math.ceil(CAP1_END * 1.3 + 600), [cc, c] = mk(w, H);
   // pastos y hojas de parra oscuros en primer plano
-  for (let x = 0; x < w; x++) { const h = 6 + Math.round(Math.abs(Math.sin(x * .05)) * 8 + Math.sin(x * .9) * 2); c.fillStyle = rgb(6, 10, 10); c.fillRect(x, H - h, 1, h); if (rnd() < .3) c.fillRect(x, H - h - ri(1, 5), 1, 5); }
-  for (let x = 300; x < w; x += ri(500, 700)) { c.fillStyle = rgb(8, 10, 12); c.fillRect(x, 0, 8, H); c.fillStyle = rgb(30, 44, 60); c.fillRect(x, 0, 1, H); }
+  const capa = (a, b, p0) => { for (let x = a; x < b; x++) { const h = 6 + Math.round(Math.abs(Math.sin(x * .05)) * 8 + Math.sin(x * .9) * 2); c.fillStyle = rgb(6, 10, 10); c.fillRect(x, H - h, 1, h); if (rnd() < .3) c.fillRect(x, H - h - ri(1, 5), 1, 5); }
+  for (let x = p0; x < b; x += ri(500, 700)) { c.fillStyle = rgb(8, 10, 12); c.fillRect(x, 0, 8, H); c.fillStyle = rgb(30, 44, 60); c.fillRect(x, 0, 1, H); } };
+  capa(0, w0, 300); ext(() => capa(w0, w, w0 + 200));
   FG = { cc, f: 1.3 };
 }
 
@@ -463,7 +502,8 @@ const ANIM = {
   tomero_golpeado: { n: 3, fps: 10 }, tomero_agachado: { n: 1, fps: 1 }, tomero_repta: { n: 8, fps: 9 }, tomero_tierra: { n: 4, fps: 12 },
   ente_quieto: { n: 8, fps: 6 }, ente_escupe: { n: 7, fps: 10 }, ente_rayo: { n: 8, fps: 8 }, ente_herido: { n: 3, fps: 10 }, ente_muere: { n: 10, fps: 8 },
   tomero_agarrado: { n: 6, fps: 9 }, tomero_empuja: { n: 6, fps: 14 },
-  tomero_volante_toma: { n: 4, fps: 12 }, tomero_volante: { n: 8, fps: 16 }, tomero_volante_suelta: { n: 6, fps: 9 },
+  tomero_volante_toma: { n: 4, fps: 12 }, tomero_volante: { n: 8, fps: 16 }, tomero_volante_suelta: { n: 6, fps: 9 }, tomero_carga: { n: 6, fps: 6 }, tomero_carry: { n: 12, fps: 11 }, tomero_carryq: { n: 4, fps: 3 },
+  avioneta_helice: { n: 3, fps: 30 }, manga: { n: 4, fps: 6 }, nodriza: { n: 6, fps: 5 }, medusa: { n: 10, fps: 8 }, medusa_g: { n: 10, fps: 7 },
   ente_brazo: { n: 8, fps: 7 }, ente_brazo_golpe: { n: 6, fps: 10 }, ente_pata: { n: 8, fps: 7 },
 };
 for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
@@ -475,13 +515,14 @@ for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
 const [sprC, spr] = mk(210, 160), [rimC, rim] = mk(210, 160);
 // boca del caño en cada cuadro de apuntar (lo calcula arte/personajes.px.js al armar el spritesheet)
 const MUZZLE = {"tomero_apunta0":[47,36],"tomero_apunta1":[48,32],"tomero_apunta2":[48,28],"tomero_apunta3":[47,22],"tomero_apunta4":[46,17],"tomero_apunta5":[43,13],"tomero_apunta6":[38,10],"tomero_apunta7":[33,9],"tomero_agapunta0":[48,37],"tomero_agapunta1":[49,33],"tomero_agapunta2":[48,27],"tomero_agapunta3":[46,22],"tomero_agapunta4":[43,18],"tomero_agapunta5":[39,15],"tomero_agapunta6":[33,14],"tomero_tierrapunta0":[55,50],"tomero_tierrapunta1":[55,47]};
-function drawLit(ctx, key, x, y, flip, moonRim = .5) { const f = FR[key]; if (f) drawLitSrc(ctx, sheet, f.x, f.y, f.w, f.h, x, y, flip, moonRim); }
+function drawLit(ctx, key, x, y, flip, moonRim = .5, o) { const f = FR[key]; if (f) drawLitSrc(ctx, sheet, f.x, f.y, f.w, f.h, x, y, flip, moonRim, o); }
 // dibuja una imagen iluminada por las luces cercanas, con borde de luna y silueta negra en el emisivo
-function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5) {
+// x, y en pantalla; las luces están en coordenadas del mundo (o.lx: centro en el mundo, para dibujar fuera de pantalla). o.noEmi: no tapa el emisivo
+function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
   const f = { x: fx, y: fy };
   spr.clearRect(0, 0, w + 2, h + 2); spr.globalCompositeOperation = 'source-over';
   spr.save(); if (flip) { spr.translate(w, 0); spr.scale(-1, 1); } spr.drawImage(src, f.x, f.y, w, h, 0, 0, w, h); spr.restore();
-  let r = 0, g = 0, b = 0, dir = 0; const cx = x + w / 2;
+  let r = 0, g = 0, b = 0, dir = 0; const cx = o.lx ?? x + camX + w / 2;
   for (const L of LIGHTS) { const d = Math.abs(L.x - cx); if (d < L.r) { const k = (1 - d / L.r) ** 1.4 * L.k * (L.curK ?? 1); r += L.col[0] * k; g += L.col[1] * k; b += L.col[2] * k; dir += Math.sign(L.x - cx) * k; } }
   if (muzzle > 0) { r += 255 * muzzle; g += 200 * muzzle; b += 120 * muzzle; }
   const amb = [92, 106, 140];
@@ -496,6 +537,7 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5) {
     spr.globalCompositeOperation = 'source-over'; spr.drawImage(rimC, 0, 0);
   }
   ctx.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+  if (o.noEmi) return;
   // el personaje tapa las luces que tiene detrás (en el emisivo)
   rim.clearRect(0, 0, w + 2, h + 2); rim.globalCompositeOperation = 'source-over'; rim.drawImage(sprC, 0, 0);
   rim.globalCompositeOperation = 'source-in'; rim.fillStyle = '#000'; rim.fillRect(0, 0, w, h); rim.globalCompositeOperation = 'source-over';
@@ -520,7 +562,14 @@ const VOLS = { i: -1, q: 0, a0: 0, x0: 0, turning: false };
 const PICK = { taken: false };
 const GRAB = { z: null, t: 0, bite: 0, mash: 0 };
 // lo que Tomero lleva encima: empieza sin nada; la escopeta y la mochila están en su casa, el mapa en la de los vecinos
-const INV = { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0 };
+const INV = { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false };
+// Cap. 2: on (empezó), muerto (cuándo cayó el Ente), avisado (ya vio el cartel de la avioneta), lleno (cargó la nafta),
+// refuerzos (salieron los poseídos de la vuelta), vuelo (despegue en curso), fin (cartel final), inv0 (lo que traía del Cap. 1)
+const C2 = { tomados: 0, cargados: 0, on: false, muerto: -1, avisado: false, lleno: false, refuerzos: false, vuelo: null, fin: false, inv0: null, t0: 0 };
+const C2_OK = (() => { try { return localStorage.getItem('guardianes-cap2') === 'si' || /[?&]cap=2/.test(location.search); } catch (e) { return false; } })();
+const dmgK = () => INV.campera ? 1 - CFG.cap2.campera : 1; // la campera de cuero baja el daño
+CFG.cap2.poseidos.forEach(([x, type]) => ZS.push({ x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: x % 3, face: -1, cd: 0, hit: 0, alive: true, home: x, vx: 0, cap: 2 }));
+CFG.cap2.refuerzos.forEach(([x, type]) => ZS.push({ x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: x % 3, face: -1, cd: 0, hit: 0, alive: false, home: x, vx: 0, cap: 2, late: true, sight: CFG.cap2.vistaRefuerzo }));
 let camX = 0, time = 0, started = false, startT = 0, muzzle = 0, shake = 0, msg = null;
 const keys = {}, pressed = {};
 const parts = [], motes = [];
@@ -717,7 +766,7 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada'].map(async n => {
+  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
 /** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
@@ -828,7 +877,7 @@ function disintegrate(key, x, y, flip) {
 // ---------- juego ----------
 function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GRAB.z && P.inv <= 0 && !P.dead) releaseGrab();
   if (P.inv > 0 || P.dead) return;
-  P.hp -= dmg; P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
+  P.hp -= dmg * dmgK(); P.inv = CFG.player.hurtTime + .6; P.st = 'golpeado'; P.t = 0; shake = .3; sfx('hurt');
   P.x += Math.sign(P.x - from) * 10;
   if (P.hp <= 0) die('TE ALCANZARON');
 }
@@ -924,7 +973,7 @@ function grabStep(dt) {
     sfx('hit'); shake = .3; hitStop = .07; return;
   }
   if (G.bite <= 0) { // mordida en el cuello
-    G.bite = A.bite; P.hp -= A.dmg; P.inv = CFG.player.hurtTime + .6; shake = .4; callar(G.voz); G.voz = zvoz(z, 'muerde'); if (!G.voz) sfx('bite'); sfx('hurt');
+    G.bite = A.bite; P.hp -= A.dmg * dmgK(); P.inv = CFG.player.hurtTime + .6; shake = .4; callar(G.voz); G.voz = zvoz(z, 'muerde'); if (!G.voz) sfx('bite'); sfx('hurt');
     const nx = P.x + 22 + P.face * 4, ny = FEET - 37;
     for (let i = 0; i < 16; i++) parts.push({ x: nx, y: ny, vx: (Math.random() - .3) * P.face * 70, vy: -30 - Math.random() * 70, life: .5 + Math.random() * .5, c: [150 + Math.random() * 40, 16, 20], glow: false, grav: 1 });
     if (P.hp <= 0) { releaseGrab(); die('TE MORDIERON'); }
@@ -934,7 +983,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold || C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
@@ -944,6 +993,8 @@ function step(dt) {
   P.t += dt; P.cd -= dt; P.inv = Math.max(0, P.inv - dt);
   if (msg) msg.t += dt;
   if (P.dead) { if (pressed.any && P.t > 1.2) restart(); pressed.any = false; updateParts(dt); return; }
+  if (C2.vuelo) { flyStep(dt); return; }
+  if (!C2.on && ENTE.st === 'muerto' && C2.muerto >= 0 && time - C2.muerto > CFG.cap2.espera && !GRAB.z && P.y === 0) { startCap2(); return; }
   // palanca del celu: poco = caminar, a fondo = correr, abajo = agacharse (y mantener = cuerpo a tierra), arriba = levantarse
   const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0, jDown = jy > .55 && Math.abs(jx) < .55;
   if (JOY.on && Math.abs(jx) > .82) P.run = true;
@@ -956,10 +1007,10 @@ function step(dt) {
   if (atk && (pressed.punch || ACT.held)) P.queued = true;
   // correr: doble toque de dirección o Shift. Si no, camina.
   if (!dir) P.run = false;
-  const wantRun = P.run || keys.ShiftLeft || keys.ShiftRight;
+  const wantRun = (P.run || keys.ShiftLeft || keys.ShiftRight) && !INV.bidon; // con 20 litros a la espalda no se corre
   // cuerpo a tierra: mantener ▼ agachado
   P.downT = P.crouch ? P.downT + dt : 0;
-  let busy = !!GRAB.z || (P.st === 'empuja' && P.t < .43) || (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
+  let busy = P.st === 'carga' || !!GRAB.z || (P.st === 'empuja' && P.t < .43) || (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
   if (P.st === 'tierra' && P.t >= .34) { P.st = 'pecho'; P.t = 0; }
   if (P.st === 'levanta' && P.t >= .34) { P.prone = false; P.st = 'quieto'; }
   if (atk && P.t >= atk.dur) {
@@ -983,8 +1034,10 @@ function step(dt) {
   if (!AIMIN.held) AIMIN.release = false;
   if (pressed.turn && !busy && !air && !inVolante()) { const gi = gateHere(); if (gi >= 0) startVolante(gi); }
   if (inVolante()) { volanteStep(dir, pressed.jump || pressed.up); if (inVolante()) busy = true; else pressed.jump = pressed.up = false; }
+  if (P.st === 'carga') { P.face = 1; if (P.t >= CFG.cap2.carga) cargaLista(); }
   const door = nearDoor();
   if (door && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; enterDoor(door); return; }
+  if (nearPlane() && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; planeAct(); return; }
   if (!busy && P.prone) {
     if (pressed.jump || pressed.down || pressed.up) { P.st = 'levanta'; P.t = 0; sfx('step'); }
     else if (dir) { P.face = dir; if (P.st !== 'repta') { P.st = 'repta'; P.t = 0; } P.x += dir * cp.crawl * dt; }
@@ -1000,13 +1053,13 @@ function step(dt) {
     else { P.st = 'quieto'; }
   }
   // movimiento horizontal (también en el aire)
-  if (dir && (P.st === 'camina' || P.st === 'corre' || P.st === 'salta' || (atk && air))) { P.face = dir; P.x += dir * (P.st === 'camina' ? cp.speed : cp.run * (air ? .85 : 1)) * dt; }
+  if (dir && (P.st === 'camina' || P.st === 'corre' || P.st === 'salta' || (atk && air))) { P.face = dir; P.x += dir * (P.st === 'camina' ? cp.speed * (INV.bidon ? CFG.cap2.bidonVel : 1) : cp.run * (air ? .85 : 1)) * dt; }
   // gravedad
   if (air) { P.vy += cp.gravity * dt; P.y -= P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; if (!atk) { P.st = 'aterriza'; P.t = 0; } sfx('step'); } }
   if (P.st === 'aterriza' && P.t > .1) P.st = 'quieto';
   if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { P.landed = true; sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) tracers.splice(i, 1); }
-  P.x = Math.max(10, Math.min(WORLD - 60, P.x));
+  P.x = Math.max(10, Math.min((C2.on ? WORLD : CAP1_END) - 60, P.x)); // hasta que cae el Ente, el camino termina detrás de él
   muzzle = Math.max(0, muzzle - dt * 7); shake = Math.max(0, shake - dt);
   grabStep(dt);
   // poseídos
@@ -1026,7 +1079,7 @@ function step(dt) {
     const reach = cz.reach + (z.type === 'gordo' ? 3 : 0);
     if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < reach + 6 && P.y < 14) { z.dealt = true; if (z.legs === 2 && !GRAB.z && P.y < 4 && P.inv <= 0 && !z.grabCd && P.st !== 'empuja' && !P.dead) startGrab(z); else hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
     const spd = T.speed * (z.legs === 1 ? CFG.cojo.speed : z.legs === 0 ? CFG.repta.speed : 1);
-    if (ad < cz.sight) {
+    if (ad < (z.sight || cz.sight)) {
       z.face = Math.sign(dx) || 1;
       const ZC = CFG.sonidos.zombi;
       if (!z.seen) { z.seen = true; z.vozT = ZC.cada[0] + Math.random() * (ZC.cada[1] - ZC.cada[0]); if (!zvoz(z)) sfx('growl'); }
@@ -1041,7 +1094,7 @@ function step(dt) {
     if (q.life <= 0) { disintegrate(q.type + '_pierna_' + (Math.floor(q.r) % 4), q.x + 14, q.y + 34, false); limbs.splice(i, 1); } }
   portalStep(dt); waterStep(dt); enteStep(dt); footsteps();
   // cámara
-  camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min(WORLD - W, camX));
+  camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min((C2.on ? WORLD : CAP1_END) - W, camX));
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
@@ -1060,11 +1113,13 @@ function die(text) {
   P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; P.deathX = P.x; VIDAS--;
   msg = { t: 0, text: VIDAS > 0 ? text + ' · ' + (VIDAS === 1 ? 'queda 1 vida' : 'quedan ' + VIDAS + ' vidas') + ' · tocá para volver' : text + ' · sin vidas · tocá para empezar de nuevo' };
 }
-function checkpointX(x) { let best = 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22); return best; }
+function checkpointX(x) { let best = C2.on ? CFG.cap2.inicio : 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22);
+  if (C2.lleno || INV.bidon || C2.cargados) best = Math.max(best, CFG.cap2.avioneta - 20); // con el bidón o el tanque lleno, se vuelve a la avioneta
+  return best; }
 function restart() {
   GRAB.z = null; GRAB.jolt = 0; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
   limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
-  if (VIDAS <= 0) return resetLevel();
+  if (VIDAS <= 0) return C2.on ? resetCap2() : resetLevel();
   if (INV.escopeta) P.ammo = Math.max(P.ammo, 5); // unos cartuchos de yapa para no quedar a los puños
   const boss = ENTE.awake && ENTE.st !== 'muerto' && ENTE.st !== 'muere';
   P.x = boss ? CFG.ente.x - 220 : checkpointX(P.deathX ?? P.x);
@@ -1083,10 +1138,487 @@ function resetLevel() {
   VIDAS = CFG.player.vidas; P.x = 80; P.ammo = 0; P.gun = false;
   Object.assign(INV, { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0 });
   UI.taken = {}; UI.seen = {}; UI.radioHeard = false; UI.radioOn = true; UI.bake = null; PICK.taken = false;
-  for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: true, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  for (const z of ZS) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: !z.late, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  Object.assign(INV, { bidon: false, campera: false }); Object.assign(C2, { lleno: false, refuerzos: false, avisado: false, muerto: -1, tomados: 0, cargados: 0 });
   Object.assign(WATER, { wet: gates[0], target: gates[0], open: gates.map(() => false), openT: gates.map(() => -9), hold: 0, wave: null, ang: gates.map(() => 0), turns: gates.map(() => 0) });
   enteReset(false); camX = 0; say(['El valle vuelve a empezar...', 'Otra vez a casa: la escopeta, la mochila, el mapa.']);
 }
+// ---------- CAP. 2 · EL VIAJE ----------
+// Cuando cae el Ente, aparece el título y el camino sigue: la avioneta del fumigador (sin nafta), el galpón con el
+// bidón y la campera de cuero, y la vuelta con el bidón a la espalda. Con el tanque lleno y el mapa, despega a Tunuyán.
+function startCap2() {
+  C2.on = true; C2.t0 = 0; VIDAS = CFG.player.vidas; P.hp = CFG.player.hp; acid.length = pools.length = beams.length = 0; P.burn = 0;
+  C2.inv0 = { ...INV, ammo: P.ammo };
+  try { localStorage.setItem('guardianes-cap2', 'si'); } catch (e) { }
+  showChapter(2);
+}
+// empezar directo en el Cap. 2 (desde la pantalla de inicio, una vez que se llegó): como si recién hubiera caído el Ente
+function skipToCap2() {
+  Object.assign(INV, { mochila: true, escopeta: true, mapa: true, botiquin: 1 }); P.ammo = 10; P.gun = true; TUTO.seen.escopeta = TUTO.seen.compuerta = true;
+  UI.taken.mochila = UI.taken.escopeta = UI.taken.mapa = UI.taken.botiquin = true; UI.seen.casaTomero = UI.seen.casaVecino = true; UI.radioHeard = true;
+  for (const z of ZS) if (z.cap !== 2) z.alive = false;
+  Object.assign(WATER, { wet: WORLD, target: WORLD, open: gates.map(() => true), turns: gates.map(() => CFG.volante.vueltas) });
+  enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
+  P.x = CFG.ente.x - 40; camX = P.x - 140; MUS.hold = false; startCap2();
+}
+function resetCap2() { ckReset(); FL.on = false;
+  VIDAS = CFG.player.vidas; const I = C2.inv0 || INV;
+  Object.assign(INV, { mochila: I.mochila, escopeta: I.escopeta, mapa: I.mapa, botiquin: I.botiquin, cartuchos: I.cartuchos, bidon: false, campera: false });
+  P.ammo = Math.max(I.ammo || 0, INV.escopeta ? 5 : 0); P.x = CFG.cap2.inicio; camX = P.x - 140;
+  for (const k of ['bidon', 'campera', 'cartuchos', 'carta']) delete UI.taken[k]; C2.tomados = C2.cargados = 0; UI.bake = null;
+  Object.assign(C2, { lleno: false, refuerzos: false, avisado: false });
+  for (const z of ZS) if (z.cap === 2) Object.assign(z, { x: z.home, hp: CFG.tipos[z.type].hp, legs: 2, alive: !z.late, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 });
+  say(LINES.cap2Reinicio);
+}
+// cuando sale del galpón con el bidón, llegan más poseídos atraídos por el ruido
+function refuerzos() {
+  C2.refuerzos = true;
+  for (const z of ZS) if (z.late) Object.assign(z, { alive: true, x: z.home, st: 'camina', seen: false, hp: CFG.tipos[z.type].hp, legs: 2, cd: 1, grabCd: 0 });
+  say(LINES.refuerzos);
+}
+function nearPlane() { if (!C2.on || C2.vuelo || P.y > 0 || P.prone || GRAB.z || P.dead || P.st === 'carga') return false;
+  const c = P.x + 22, a = CFG.cap2.avioneta; return c > a + 40 && c < a + 100; }
+function planeAct() {
+  if (!C2.lleno) {
+    if (INV.bidon) { P.st = 'carga'; P.t = 0; P.face = 1; P.x = CFG.cap2.avioneta + 30; P.aiming = false; P.combo = -1; sfx('nafta'); return; }
+    sfx('cerrada'); say(C2.cargados ? LINES.cargaMitad : C2.avisado ? LINES.avionetaOtra : LINES.avionetaSeca); C2.avisado = true; return; }
+  if (!INV.mapa) { say(LINES.sinMapa); return; }
+  say(LINES.despegue, enterCabina);
+}
+function cargaLista() { C2.cargados++; C2.lleno = C2.cargados >= CFG.cap2.bidones; INV.bidon = false; P.st = 'quieto'; P.t = 0; sfx('item'); say(C2.lleno ? LINES.cargaHecha : LINES.cargaMitad); }
+// motor de la avioneta: dos osciladores graves con el temblor de los cilindros y el soplido de la hélice
+function motorOn(vol = .22, delay = 0) {
+  if (!AC) return null; const t = AC.currentTime, M = { vol };
+  if (SND['avioneta-vuela']) { // la grabación de Cris en lazo: más rápida y más brillante cuanto más acelera
+    M.smp = true; M.s = AC.createBufferSource(); M.s.buffer = SND['avioneta-vuela']; M.s.loop = true; M.s.playbackRate.value = .7;
+    M.lp = AC.createBiquadFilter(); M.lp.type = 'lowpass'; M.lp.frequency.value = 900; M.g = AC.createGain(); M.g.gain.setValueAtTime(0, t); M.g.gain.setValueAtTime(0, t + delay); M.g.gain.linearRampToValueAtTime(vol * 2.2, t + delay + 1.5);
+    M.s.connect(M.lp); M.lp.connect(M.g); fxOut(M.g, 1, .25, .1); M.s.start(t + delay); return M; }
+  M.o = AC.createOscillator(); M.o.type = 'sawtooth'; M.o.frequency.value = 26; M.o2 = AC.createOscillator(); M.o2.type = 'square'; M.o2.frequency.value = 52;
+  M.lp = AC.createBiquadFilter(); M.lp.type = 'lowpass'; M.lp.frequency.value = 260;
+  M.am = AC.createOscillator(); M.am.frequency.value = 7; const ag = AC.createGain(); ag.gain.value = .4; M.mod = AC.createGain(); M.mod.gain.value = .6; M.am.connect(ag); ag.connect(M.mod.gain);
+  M.n = AC.createBufferSource(); M.n.buffer = noiseBuf; M.n.loop = true; M.bp = AC.createBiquadFilter(); M.bp.type = 'bandpass'; M.bp.frequency.value = 500; M.bp.Q.value = .8; M.ng = AC.createGain(); M.ng.gain.value = .25;
+  M.g = AC.createGain(); M.g.gain.setValueAtTime(0, t); M.g.gain.linearRampToValueAtTime(vol, t + 1.2);
+  M.o.connect(M.lp); M.o2.connect(M.lp); M.lp.connect(M.mod); M.n.connect(M.bp); M.bp.connect(M.ng); M.ng.connect(M.mod); M.mod.connect(M.g); fxOut(M.g, 1, .35, .2);
+  for (const s of [M.o, M.o2, M.am, M.n]) s.start(t); return M;
+}
+function motorSet(M, k, vol) { if (!M) return; const t = AC.currentTime;
+  if (M.smp) { M.s.playbackRate.setTargetAtTime(.62 + .5 * k, t, .4); M.lp.frequency.setTargetAtTime(1200 + 5200 * k, t, .3); if (vol !== undefined) M.g.gain.setTargetAtTime(vol * 3.6, t, .4); return; }
+  M.o.frequency.setTargetAtTime(26 + 34 * k, t, .3); M.o2.frequency.setTargetAtTime(52 + 68 * k, t, .3); M.lp.frequency.setTargetAtTime(260 + 1400 * k, t, .3);
+  M.am.frequency.setTargetAtTime(7 + 40 * k, t, .3); M.bp.frequency.setTargetAtTime(500 + 1500 * k, t, .3); if (vol !== undefined) M.g.gain.setTargetAtTime(vol, t, .4); }
+function motorOff(M, fade = .8) { if (!M) return; const t = AC.currentTime;
+  if (M.smp) { M.g.gain.setTargetAtTime(0, t, fade / 3); try { M.s.stop(t + fade * 2); } catch (e) { } return; } M.g.gain.setTargetAtTime(0, t, fade / 3); for (const s of [M.o, M.o2, M.am, M.n]) try { s.stop(t + fade * 2); } catch (e) { } }
+function startFlight(M) {
+  C2.vuelo = { t: M ? CFG.cap2.vuelo.arranque - .3 : 0, ph: 'arranque', x: CFG.cap2.avioneta, y: 0, ang: 0, v: 0, turn: 0, depth: 0, side: 0, pick: 0, sel: 0, M: M || motorOn() }; P.hidden = true; P.st = 'quieto'; INV.bidon = false;
+  if (!M) sfx('doorClose'); shake = .15;
+}
+// ---------- la cabina del Puelche en primera persona: subir, arrancar el motor y acomodarla en la pista de tierra ----------
+// Pasos de verdad (ficha técnica): llave general y magnetos, cebador, un poco de acelerador, arranque.
+// Tomero no es piloto: si se saltea el cebador el motor tose, pero al segundo intento arranca de suerte.
+const CK = { fase: 'arranque', master: false, cebado: false, acel: false, motor: false, intentos: 0, M: null, alin: false, off: 0, ok: 0, pa: 0, crank: 0 };
+function ckReset() { if (CK.M && !C2.vuelo) motorOff(CK.M, .3); Object.assign(CK, { fase: 'arranque', master: false, cebado: false, acel: false, motor: false, intentos: 0, M: null, alin: false, off: 0, ok: 0, pa: 0, crank: 0 }); }
+// dos momentos: 'arranque' (recién subido, mirando a lo largo del valle) y 'pista' (después del giro, de frente a la cordillera y el portal)
+function enterCabina(fase = 'arranque') { CK.fase = fase; Object.assign(UI, { mode: 'room', room: 'cabina', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
+  if (fase === 'pista') { CK.M = C2.vuelo.M; CK.motor = CK.master = CK.cebado = CK.acel = true; ckAlinear(); return; }
+  sfx('doorClose'); if (!UI.seen.cabina) { UI.seen.cabina = true; say(LINES.cabina); } }
+function ckArranque() {
+  if (CK.motor) { say(LINES.ckYaAnda); return; }
+  if (!CK.master) { sfx('click'); say(LINES.ckSinLlave); return; }
+  CK.intentos++; CK.crank = 1.1; sfx('crank');
+  if (!CK.cebado && CK.intentos < 2) { snd('avioneta-arranca', { dur: 1.5, vol: 2 }); setTimeout(() => say(LINES.ckTose), 900); return; }
+  const grab = snd('avioneta-arranca', { vol: 2.2 }); CK.M = motorOn(.2, grab ? 3.4 : 0);
+  setTimeout(() => { CK.motor = true; shake = .2; say(CK.cebado && CK.acel ? LINES.ckArrancaBien : LINES.ckArrancaSuerte, ckCarretear); }, 900);
+}
+function ckCarretear() { const M = CK.M; CK.M = null; Object.assign(UI, { mode: null, room: null, menu: null, bake: null, fade: 0 }); startFlight(M); }
+function ckAlinear() { CK.alin = true; CK.off = (Math.random() < .5 ? -1 : 1) * (26 + Math.random() * 14); CK.ok = 0; say(LINES.ckAlinear); }
+// cada cuadro mientras se acomoda: la trompa se va de costado sola (viento, la rueda de cola) y se corrige con ◀ ▶
+function ckStep(dt, tap) {
+  CK.pa += dt * (CK.motor ? 40 : CK.crank > 0 ? 9 : 0); CK.crank = Math.max(0, CK.crank - dt);
+  if (CK.motor && CK.M && CK.fase === 'pista') motorSet(CK.M, .2, .2);
+  if (!CK.alin || UI.dlg) return false;
+  const jx = JOY.on ? JOY.x : 0, dir = (keys.ArrowLeft || keys.KeyA || jx < -.4 ? -1 : 0) + (keys.ArrowRight || keys.KeyD || jx > .4 ? 1 : 0);
+  if (tap) CK.off -= (tap[0] < W / 2 ? -1 : 1) * 7;
+  CK.off += (Math.sin(time * .9) * 7 + Math.sign(CK.off || 1) * 3) * dt - dir * 34 * dt; CK.off = Math.max(-60, Math.min(60, CK.off));
+  CK.ok = Math.abs(CK.off) < 4 ? CK.ok + dt : 0;
+  if (CK.ok > 1) { CK.alin = false; say(LINES.ckAlineado, () => { CK.M = null; Object.assign(UI, { mode: null, room: null, menu: null, bake: null, fade: 0 }); const F = C2.vuelo; if (F) { F.ph = 'elige'; say(LINES.elegirRumbo); } }); }
+  return true;
+}
+// El despegue de costado: arranca, carretea hasta el codo de la pista, dobla a la izquierda (hacia la cordillera,
+// la vemos de atrás), el jugador elige ◀ Tunuyán (sur) o Ciudad (norte) ▶ y la avioneta se aleja y despega hacia el fondo.
+function flyStep(dt) {
+  if (C2.vuelo.ph === 'vuelo') { flStep(dt); return; }
+  const F = C2.vuelo, V = CFG.cap2.vuelo, a0 = CFG.cap2.avioneta; F.t += dt;
+  const dust = (n) => { if (Math.random() < n) for (const wx of F.turn < .5 ? [86, 12] : [40, 86]) parts.push({ x: F.x + wx + Math.random() * 6, y: FEET - 1 - F.depth * 30, vx: (F.turn < .5 ? -20 - F.v * .3 * Math.random() : (Math.random() - .5) * 30), vy: -10 - Math.random() * 14, life: 1.2, c: [120, 104, 82], smoke: true }); };
+  if (F.ph === 'arranque') { if (F.t > .4 && Math.random() < .3) parts.push({ x: F.x + 112, y: FEET - 30, vx: -30, vy: -6, life: .9, c: [90, 90, 96], smoke: true }); if (F.t > V.arranque) F.ph = 'carreteo'; }
+  else if (F.ph === 'carreteo') { F.v = Math.min(V.carreteo, F.v + 20 * dt); F.x += F.v * dt; dust(.4); if (F.x - a0 >= V.codo) { F.ph = 'giro'; F.tg = 0; } }
+  else if (F.ph === 'giro') {
+    F.tg += dt; const k = Math.min(1, F.tg / V.giro); F.turn = k * k * (3 - 2 * k); F.v = V.carreteo * (1 - F.turn * .8); F.x += F.v * dt * (1 - F.turn); F.depth = F.turn * .06; dust(.3);
+    if (k >= 1) { F.ph = 'cabina'; enterCabina('pista'); }
+  }
+  else if (F.ph === 'elige') {
+    if (!UI.mode) { // flechas, palanca o tocar la mitad de la pantalla
+      const jx = JOY.on ? JOY.x : 0;
+      if (keys.ArrowLeft || keys.KeyA || jx < -.5) F.sel = -1; if (keys.ArrowRight || keys.KeyD || jx > .5) F.sel = 1;
+      if (F.pick) { F.side = F.pick; F.dest = F.pick < 0 ? 'S' : 'N'; F.ph = 'despegue'; F.td = 0; say(F.dest === 'S' ? LINES.rumboSur : LINES.rumboNorte); sfx('sel'); }
+    }
+  }
+  else if (F.ph === 'despegue' && !UI.mode) {
+    F.td += dt; F.v += dt * 30;
+    F.depth = Math.min(1, F.depth + (.03 + V.acel * F.td) * dt);
+    if (F.depth > V.sube) F.y += (F.depth - V.sube) * 140 * dt;     // ya en el aire: trepa
+    if (F.depth < V.sube) dust(.6);
+    if (F.depth >= 1 || F.td > 9) { startVuelo(F.dest); return; }
+  }
+  shake = Math.max(shake, F.depth < V.sube && F.v > 20 ? .05 : 0);
+  motorSet(F.M, Math.min(1, (F.t > .4 ? .25 : 0) + (F.ph === 'despegue' ? .5 + F.depth * .5 : F.ph === 'carreteo' ? .15 : 0)), F.ph === 'despegue' ? Math.max(0, .22 * (1 - F.depth * .8)) : undefined);
+  camX += ((Math.min(F.x, a0 + V.codo) + 63 - W * .5) - camX) * Math.min(1, dt * 2); camX = Math.max(0, Math.min(WORLD - W, camX));
+  portalStep(dt); updateParts(dt);
+}
+function finCap2() {
+  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = !!FL.done; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA AL ESTADIO<br>FELICIANO GAMBARTE' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+}
+// ---------- EL VUELO (Cap. 2): de costado, más alto y visto de más lejos, con el fondo y la luz del Cap. 1 ----------
+// La misma avioneta del arranque, vista de lejos. Palanca o flechas en las cuatro direcciones: adelante acelera
+// (calienta), atrás frena; arriba trepa (calienta), abajo pica (enfría con el viento).
+// ACCIÓN mantenido abre las aletas del capó: enfría mucho, pero frena y la avioneta baja.
+// Volar bajo es peligroso: la avioneta titila en rojo y el motor se calienta mucho más. Si llega al máximo
+// estando bajo, se prende fuego y se cae. Si se recalienta arriba, solo tira humo y trepa menos.
+// El aire: bajadas de aire frío de la cordillera y térmicas que suben pero calientan.
+// Al sur se aterriza en una huella de tierra; al norte se llega a la Ciudad y se baja en la avenida.
+const FL = { on: false };
+let DAWN = 0; // 0 noche, 1 mañana: lo usa el cielo
+const FLG = 198; // línea de las ruedas sobre el suelo (en la pantalla)
+function startVuelo(dest, desde = 0) {
+  const V = CFG.cap2.vuelo, F = C2.vuelo;
+  Object.assign(FL, { on: true, done: false, dest, t: 0, dist: desde, L: dest === 'N' ? V.largoN : V.largoS, x: 40, y: 56, v: V.velMin + 20, vy: 0, temp: 30,
+    humo: false, bajo: 0, cola: [], fx: [], aire: [], aviso: null, land: null, fin: 0, fuego: 0, boom: 0, said: {}, cam0: CFG.cap2.avioneta + 200, ck: desde });
+  F.ph = 'vuelo'; P.gun = false; if (!desde) flSay('salida'); skyInit(); if (dest === 'N') stadInit();
+}
+function flSay(k) { if (FL.said[k]) return; FL.said[k] = 1; const L = LINES['vuelo_' + k + FL.dest] || LINES['vuelo_' + k]; if (!L) return;
+  // los avisos urgentes cortan lo que se está diciendo; el resto espera su turno para que no se pisen
+  if (!FL.aviso || ['fuego', 'bajo', 'humo', 'lento', 'llego'].includes(k)) FL.aviso = { t: 0, lines: L, i: 0 }; else (FL.cola = FL.cola || []).push(L); }
+// el aire de cada tramo: bajadas (empujan abajo) y térmicas (suben y calientan), fijas en el camino para que se puedan aprender
+function aireEn(wx) { const z = Math.floor(wx / 520), h = Math.sin(z * 12.9898) * 43758.5453, r = h - Math.floor(h), u = (wx % 520) / 520;
+  if (z < 2 || u < .25 || u > .75 || (FL.land && wx > FL.land.x0 - 500)) return 0; return r < .42 ? -1 : r > .72 ? 1 : 0; }
+function flStep(dt) {
+  const V = CFG.cap2.vuelo, F = C2.vuelo; FL.t += dt; shake = Math.max(0, shake - dt);
+  if (FL.aviso) { FL.aviso.t += dt; if (FL.aviso.t > 3.2) { FL.aviso.i++; FL.aviso.t = 0; if (FL.aviso.i >= FL.aviso.lines.length) { const n = FL.cola && FL.cola.shift(); FL.aviso = n ? { t: 0, lines: n, i: 0 } : null; } } }
+  DAWN = Math.min(1, FL.dist / FL.L);
+  if (FL.fin) { FL.fin += dt; FL.v = Math.max(0, FL.v - 30 * dt); FL.dist += FL.v * dt; motorSet(F.M, .15, .15); updFx(dt); if (FL.fin > 4.5) { FL.done = true; finCap2(); } return; }
+  if (FL.fuego) { // se prende fuego y se viene abajo; al tocar el suelo, explota
+    FL.fuego += dt; FL.vy = FL.fuego < 1.5 ? FL.vy + (18 + Math.sin(FL.fuego * 9) * 30 - FL.vy) * dt * 3 : Math.min(160, FL.vy + 120 * dt); FL.y += FL.vy * dt; FL.dist += FL.v * dt; FL.v = Math.max(30, FL.v - 10 * dt);
+    for (let i = 0; i < 4; i++) FL.fx.push({ x: FL.x + 66 + Math.random() * 18, y: FL.y + 4 + Math.random() * 10, vx: -FL.v * .4 - Math.random() * 30, vy: -20 - Math.random() * 30, life: .5 + Math.random() * .4, fire: 1 });
+    FL.fx.push({ x: FL.x + 60, y: FL.y, vx: -FL.v * .5, vy: -12, life: 1.6, c: [40, 36, 36], big: 1 });
+    if (FL.y >= V.suelo && !FL.boom) { FL.boom = .01; FL.y = V.suelo; shake = 1.2; sfx('boom'); motorSet(F.M, .05, 0);
+      for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI, s = 40 + Math.random() * 140; FL.fx.push({ x: FL.x + 50, y: FL.y + 14, vx: Math.cos(a) * s, vy: -Math.sin(a) * s, life: .6 + Math.random() * .9, fire: Math.random() < .7 ? 1 : 0, c: [50, 44, 40] }); } }
+    if (FL.boom) { FL.boom += dt; FL.v = 0; if (FL.boom > 3) startVuelo(FL.dest, FL.ck); }
+    updFx(dt); return; }
+  const p = FL.dist / FL.L, jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0;
+  FL.ck = Math.max(FL.ck, Math.floor(p * 3) / 3 * FL.L); // se reintenta desde el último tercio pasado
+  const ix = (keys.ArrowRight || keys.KeyD || jx > .3 ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || jx < -.3 ? 1 : 0), iy = (keys.ArrowDown || keys.KeyS || jy > .3 ? 1 : 0) - (keys.ArrowUp || keys.KeyW || jy < -.3 ? 1 : 0);
+  pressed.jump = pressed.up = false;
+  const aletas = ACT.held;
+  if (FL.temp >= 99.5 && !FL.humo) { FL.humo = true; flSay('humo'); sfx('cerrada'); }
+  if (FL.humo && FL.temp < V.humoHasta) FL.humo = false;
+  // velocidad: adelante acelera, atrás frena; las aletas abiertas frenan
+  const vWant = ix > 0 ? V.velMax : ix < 0 ? V.velMin : (V.velMin + V.velMax) / 2;
+  FL.v += ((vWant - (aletas ? 18 : 0)) - FL.v) * dt * .9;
+  const xs = (FL.v - V.velMin) / (V.velMax - V.velMin); FL.x += ((20 + xs * (W - 150)) - FL.x) * dt * 1.5;
+  // altura: siempre pesa; trepar necesita motor y velocidad; el aire empuja
+  const zona = aireEn(FL.dist + FL.x + 58), sust = xs * V.sust;
+  let vyWant = V.cae - sust + (aletas ? V.caeAletas : 0) + (FL.humo ? V.caeHumo : 0) + (zona < 0 ? V.bajada : zona > 0 ? -V.termica : 0);
+  if (iy < 0) vyWant -= V.trepa * (FL.humo ? .55 : 1); if (iy > 0) vyWant += V.pica;
+  FL.vy += (vyWant - FL.vy) * dt * 2.2; FL.y += FL.vy * dt; if (FL.y < V.techo) { FL.y = V.techo; FL.vy = Math.max(0, FL.vy); }
+  if (zona < 0) flSay('bajada'); if (zona > 0) flSay('termica');
+  // volar bajo: titila en rojo y calienta (salvo bajando a aterrizar)
+  const ruedas = FL.dist + FL.x + 58, aterrizando = FL.land && ruedas > FL.land.x0 - 260 && ruedas < FL.land.x1 + 20;
+  FL.bajo = FL.y > V.bajo && !aterrizando ? FL.bajo + dt : 0; if (FL.bajo > .3) flSay('bajo');
+  // temperatura del motor
+  const calor = xs * V.calorVel + (iy < 0 ? V.calorTrepa : 0) + (zona > 0 ? V.calorTermica : 0) + (FL.bajo ? V.calorBajo : 0);
+  const frio = V.frio + (iy > 0 ? V.frioPica : 0) + (aletas ? V.frioAletas : 0);
+  FL.temp = Math.max(20, Math.min(100, FL.temp + (calor - frio) * dt));
+  if (FL.temp > 80) flSay('calor');
+  if (FL.temp >= 100 && FL.bajo) { FL.fuego = .01; FL.y = Math.min(FL.y, V.bajo - 10); flSay('fuego'); sfx('hit'); shake = .6; return; }
+  FL.dist += FL.v * dt;
+  if (DAWN > .42) flSay('medio'); if (p > .84) flSay('cerca');
+  motorSet(F.M, FL.humo ? .3 + .15 * Math.sin(FL.t * 9) : .45 + .45 * xs + (iy < 0 ? .1 : 0), .2);
+  // aterrizaje: aparece la huella (o la avenida); hay que tocar adentro, lento y sin golpear
+  if (!FL.land && (FL.dest === 'N' ? FL.dist > stadX() - W - 60 : p > .94)) { const a = FL.dest === 'N' ? stadX() + 200 : FL.dist + W + 60; FL.land = { x0: a, x1: a + V.huella }; flSay('aterriza'); }
+  if (FL.y >= V.suelo) {
+    const L = FL.land;
+    if (L && ruedas > L.x0 && ruedas < L.x1 && FL.vy < V.toque && FL.v < V.velAterriza) { FL.y = V.suelo; FL.vy = 0; FL.fin = .01; flSay('llego'); for (let i = 0; i < 14; i++) FL.fx.push({ x: FL.x + 56, y: FLG, vx: -20 - Math.random() * 40, vy: -Math.random() * 30, life: .8, c: FL.dest === 'N' ? [110, 110, 110] : [150, 120, 84] }); return; }
+    if (L && ruedas > L.x0 && ruedas < L.x1) { FL.y = V.suelo - 4; FL.vy = -50; shake = .3; sfx('hit'); flSay('lento'); } // rebota: muy rápido
+    else { FL.fuego = .01; FL.boom = 0; flSay('fuego'); }
+  }
+  if (FL.land && ruedas > FL.land.x1 + 40) { FL.dist -= FL.dest === 'N' ? 900 : 700; FL.land = null; flSay('otraVuelta'); FL.said.aterriza = 0; }
+  // humo cuando está caliente; viento que muestra el aire
+  if (FL.temp > 75 && Math.random() < (FL.temp - 70) / (FL.humo ? 12 : 40)) FL.fx.push({ x: FL.x + 76, y: FL.y - 6, vx: -40 - FL.v * .3, vy: -10, life: FL.humo ? 1.6 : .9, c: FL.humo ? [58, 56, 58] : [150, 150, 156], big: FL.humo ? 1 : 0 });
+  if (zona && Math.random() < .4) FL.aire.push({ x: W + 4, y: 30 + Math.random() * 130, z: zona, life: 3 });
+  for (const a of FL.aire) { a.x -= FL.v * 1.1 * dt; a.y += (a.z < 0 ? 26 : -26) * dt; a.life -= dt; } FL.aire = FL.aire.filter(a => a.life > 0 && a.x > -10);
+  updFx(dt);
+}
+function updFx(dt) { for (const f of FL.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.fire ? -20 : f.big ? -4 : 60) * dt; f.life -= dt; } FL.fx = FL.fx.filter(f => f.life > 0); if (FL.fx.length > 400) FL.fx.splice(0, FL.fx.length - 400); }
+
+// ---------- el cielo del alba (ideas de pixelcore: franjas onduladas con costuras tramadas y nubes iluminadas de un lado) ----------
+const SKYK = [ // arriba, medio, horizonte: noche, alba, mañana
+  [[4, 7, 14], [13, 24, 40], [27, 42, 60]], [[20, 26, 62], [92, 64, 118], [226, 124, 118]], [[62, 104, 168], [160, 156, 192], [250, 206, 156]]];
+const BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const SKYC = { k: -1 };
+function skyKey(i, d) { const a = d < .5 ? SKYK[0][i] : SKYK[1][i], b = d < .5 ? SKYK[1][i] : SKYK[2][i]; return mixc(a, b, d < .5 ? d * 2 : (d - .5) * 2); }
+function skyBands(d) { // el cielo en 9 franjas, rehecho solo cuando el alba cambia un paso
+  const q = Math.round(d * 60); if (SKYC.k === q && SKYC.w === W) return SKYC.c; d = q / 60;
+  if (!SKYC.c || SKYC.w !== W) { [SKYC.c, SKYC.x] = mk(W, 160); SKYC.w = W; }
+  const N = 9, tones = []; for (let i = 0; i < N; i++) { const u = i / (N - 1); tones.push(u < .6 ? mixc(skyKey(0, d), skyKey(1, d), u / .6) : mixc(skyKey(1, d), skyKey(2, d), (u - .6) / .4)); }
+  const im = SKYC.x.createImageData(W, 160), a = im.data;
+  for (let x = 0; x < W; x++) { const wv = Math.sin(x * .031 + 1.7) * 3 + Math.sin(x * .011) * 4;
+    for (let y = 0; y < 160; y++) { const u = Math.max(0, Math.min(1, (y + wv) / 160)), t = Math.pow(u, 1.25) * (N - 1), b = Math.floor(t), f = t - b;
+      const seam = (f - .7) / .3, k = Math.min(N - 1, b + (seam > 0 && seam * 16 > BAY4[(y & 3) * 4 + (x & 3)] ? 1 : 0)), c = tones[k], o = (y * W + x) * 4;
+      a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; } }
+  SKYC.x.putImageData(im, 0, 0); SKYC.k = q; return SKYC.c;
+}
+// nubes: dos bancos en paralaje, cada uno pintado en 4 tonos (sombra, cuerpo, luz, borde) con la luz que viene
+// de abajo y de frente (el sol sale detrás de quien mira, del lado del este); tres paletas que se funden
+const CLOUDS = [];
+function vnoise(x, y, P) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, h = (a, b) => { const s = Math.sin(((a % P) + P) % P * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
+function skyInit() {
+  if (CLOUDS.length) return;
+  const PALS = [[[14, 20, 34], [22, 30, 50], [36, 46, 70], [58, 70, 98]], [[58, 40, 78], [112, 70, 112], [226, 122, 122], [255, 196, 156]], [[120, 128, 160], [172, 172, 196], [244, 224, 214], [255, 248, 236]]];
+  for (const [top, bot, cw, ch, cov, f, seed0] of [[30, 64, 56, 15, .4, .06, 3], [66, 104, 84, 19, .38, .16, 9]]) {
+    const w = 1280, P = Math.round(w / cw), T = new Uint8Array(w * 120), inside = (x, y) => y >= 0 && y < 120 && T[y * w + ((x % w) + w) % w] > 0;
+    for (let y = top - 14; y < bot; y++) for (let x = 0; x < w; x++) {
+      const n = vnoise(x / cw, y / ch + seed0, P) * .6 + vnoise(x / cw * 2.3, y / ch * 2.3 + seed0, Math.round(P * 2.3)) * .3 + vnoise(x / cw * 5, y / ch * 5, P * 5) * .1;
+      const v = (y - (top - 14)) / (bot - top + 14), prof = Math.sin(Math.min(1, v * 1.2) * Math.PI) * (y > bot - 3 ? .4 : 1);
+      if (n * prof > cov) T[y * w + x] = 1; }
+    const tone = new Uint8Array(w * 120); // 1 sombra, 2 cuerpo, 3 luz, 4 borde
+    for (let y = 0; y < 120; y++) for (let x = 0; x < w; x++) { if (!T[y * w + x]) continue;
+      let k = 2; if (!inside(x, y + 1) || !inside(x + 1, y + 1)) k = 4; else if (!inside(x, y + 2) || !inside(x + 1, y + 3)) k = 3; else if (inside(x, y + 6) && inside(x, y - 2) && !inside(x, y - 5)) k = 1; else if (inside(x, y + 8)) k = 1; tone[y * w + x] = k; }
+    const cv = PALS.map(pal => { const [c, x] = mk(w, 120), im = x.createImageData(w, 120), a = im.data;
+      for (let i = 0; i < w * 120; i++) if (tone[i]) { const q = pal[tone[i] - 1]; a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = 255; }
+      x.putImageData(im, 0, 0); return c; });
+    const colb = new Int16Array(w).fill(-1); for (let x = 0; x < w; x++) for (let y = 119; y >= 0; y--) if (T[y * w + x]) { colb[x] = y; break; }
+    CLOUDS.push({ f, cv, w, cov: colb });
+  }
+}
+function drawClouds(cam, i) { const C = CLOUDS[i]; if (!C) return; const d = DAWN, k = d < .5 ? 0 : 1, t = d < .5 ? d * 2 : (d - .5) * 2, ox = ((Math.round(cam * C.f + time * (2 + i * 2)) % C.w) + C.w) % C.w;
+  for (const [cv, a] of [[C.cv[k], 1], [C.cv[k + 1], t]]) { if (a <= 0) continue; col.globalAlpha = a * (i ? .95 : .85);
+    for (const [sx, dx] of [[ox, 0], [0, C.w - ox]]) { const ww = Math.min(W - dx, C.w - sx); if (ww > 0 && dx < W) col.drawImage(cv, sx, 0, ww, 120, dx, 0, ww, 120); } }
+  col.globalAlpha = 1; }
+
+// ---------- el estadio Feliciano Gambarte (al norte): se aterriza en la cancha ----------
+// Visto de costado: la platea larga del fondo con butacas azules y blancas, las letras del club en las butacas,
+// la marquesina azul con el nombre, las cabeceras más bajas a los costados, las torres de luz de reticulado
+// todavía prendidas, la cancha con el césped cortado a franjas y el alambrado con carteles adelante.
+const STAD = { w: 820 };
+const stadX = () => FL.L * CFG.cap2.vuelo.estadio; // dónde empieza el estadio (en el camino)
+function stadInit() {
+  if (STAD.cc) return; let sd = 909; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const SW = STAD.w, BL = '#2547c0', BLd = '#162c80', BLl = '#4a70e8', WH = '#e8ecf4', WHd = '#aeb6c6', GR = '#8a929e', GRd = '#4e545e';
+  // 1) la platea del fondo (se mueve un poco más lento: está más lejos), con la marquesina, butacas, letras y torres de luz
+  { const FW = 760, [cc, c] = mk(FW, H), [ec, e] = mk(FW, H), P = (x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h); }, x0 = 40, x1 = FW - 40, T = 104, B = 148;
+    P(x0, T - 12, x1 - x0, B - T + 12, GRd);
+    for (let y = T; y < B - 3; y++) { const row = (y - T) % 3; P(x0, y, x1 - x0, 1, row === 2 ? BLd : row === 0 ? BLl : BL); }
+    { const s = 'C.D.G.C.A.T.', [lc, lx] = mk(220, 24); pt(lx, s, 0, 0, '#fff', 2); const id = lx.getImageData(0, 0, 220, 24).data, tw = textW(s, 2), ox = Math.round((x0 + x1) / 2 - tw * 1.6 / 2);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < tw; x++) if (id[(y * 220 + x) * 4 + 3] > 100) { const Y = T + 14 + Math.round(y * 1.4); if ((Y - T) % 3 !== 2) P(ox + Math.round(x * 1.6), Y, 2, 1, WH); } }
+    for (let x = x0 + 26; x < x1 - 10; x += 58) { P(x, T, 4, B - 3 - T, GR); for (let y = T; y < B - 3; y += 3) P(x, y, 4, 1, WHd); P(x + 20, T + 8, 12, 6, '#0c1430'); P(x + 20, T + 7, 12, 1, WH); }
+    P(x0 - 2, T - 22, x1 - x0 + 4, 9, BL); P(x0 - 2, T - 22, x1 - x0 + 4, 1, BLl); P(x0 - 2, T - 14, x1 - x0 + 4, 1, BLd);
+    { const s = 'ESTADIO FELICIANO GAMBARTE'; pt(c, s, Math.round((x0 + x1) / 2 - textW(s) / 2), T - 20, WH); }
+    for (let x = x0; x < x1; x += 8) { P(x, T - 12, 6, 4, '#bcd0f4'); e.fillStyle = 'rgba(200,220,255,.3)'; e.fillRect(x, T - 12, 6, 4); }
+    c.fillStyle = 'rgba(8,14,40,.4)'; c.fillRect(x0, T, x1 - x0, 4); // sombra de la marquesina
+    P(x0, B - 3, x1 - x0, 3, WH); for (let x = x0 + 4; x < x1 - 20; x += 40) P(x, B - 2, 26, 1, r() < .5 ? '#3a5ad0' : '#c8cede');
+    for (const tx of [14, FW - 14]) { const top = 26; // torres de luz de reticulado
+      for (let y = top + 12; y < B + 2; y++) { const w = 2 + Math.round((y - top) * .04); P(tx - w, y, 1, 1, GRd); P(tx + w, y, 1, 1, GRd); if ((y - top) % 7 === 0) P(tx - w, y, w * 2 + 1, 1, GRd); P(tx - w + Math.round(((y - top) % 7) / 7 * w * 2), y, 1, 1, GR); }
+      P(tx - 10, top, 21, 11, '#262a32'); for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { P(tx - 9 + i * 4, top + 1 + j * 3 + 1, 3, 2, '#fff6d8'); e.fillStyle = 'rgba(255,240,200,.95)'; e.fillRect(tx - 9 + i * 4, top + 2 + j * 3, 3, 2); }
+      glowDot(e, tx, top + 5, 24, [255, 236, 190], .7); }
+    c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,190,150,.12)'; c.fillRect(0, 0, FW, H); c.globalCompositeOperation = 'source-over';
+    STAD.far = { cc, ec, w: FW }; }
+  // 2) la cancha en perspectiva (el plano donde se aterriza), las cabeceras a los costados y el alambrado de adelante
+  const [cc, c] = mk(SW, H), [ec, e] = mk(SW, H), P = (x, y, w, h, k) => { c.fillStyle = k; c.fillRect(x, y, w, h); }, Y0 = 149, Y1 = 210, cx = SW / 2, g0 = 110, g1 = SW - 110;
+  const sAt = (y) => .62 + .38 * (y - Y0) / (Y1 - Y0), X = (u, y) => cx + (u - cx) * sAt(y);
+  for (let y = Y0; y < Y1; y++) { const s = sAt(y); for (let x = 0; x < SW; x++) { const u = cx + (x - cx) / s; if (u < g0 - 50 || u > g1 + 50) continue; const band = Math.floor((u - g0 + 1000) / 26) % 2, sh = (y - Y0) < 3 ? -10 : 0;
+      c.fillStyle = band ? rgb(62 + sh, 136 + sh, 58 + sh) : rgb(76 + sh, 156 + sh, 66 + sh); c.fillRect(x, y, 1, 1); } }
+  const line = (u0, y0, u1, y1) => { const n = Math.max(Math.abs(X(u1, y1) - X(u0, y0)), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n), y = y0 + (y1 - y0) * t; P(Math.round(X(u0 + (u1 - u0) * t, y)), Math.round(y), 1, 1, WH); } };
+  line(g0, Y0 + 2, g1, Y0 + 2); line(g0, Y1 - 3, g1, Y1 - 3); line(g0, Y0 + 2, g0, Y1 - 3); line(g1, Y0 + 2, g1, Y1 - 3); line(cx, Y0 + 2, cx, Y1 - 3);
+  for (const [a, d] of [[g0, 1], [g1, -1]]) { line(a, Y0 + 14, a + d * 70, Y0 + 14); line(a + d * 70, Y0 + 14, a + d * 70, Y1 - 16); line(a, Y1 - 16, a + d * 70, Y1 - 16); }
+  for (let t = 0; t < 6.283; t += .015) { const u = cx + Math.cos(t) * 40, y = 179 + Math.sin(t) * 11; P(Math.round(X(u, y)), Math.round(y), 1, 1, WH); }
+  for (const [a, d] of [[g0, 1], [g1, -1]]) { const gx = Math.round(X(a, 179)); // los arcos, con la red
+    for (let y = 179 - 15; y < 182; y += 2) P(Math.min(gx, gx - d * 7), y, 8, 1, 'rgba(230,236,244,.35)'); P(gx, 164, 1, 18, WH); P(gx + 1, 164, 1, 18, WHd); P(Math.min(gx, gx - d * 7), 164, 8, 1, WH); P(gx - d * 7, 166, 1, 14, WHd); }
+  // cabeceras: tribunas en escalón vistas en diagonal
+  for (const [a, b, d] of [[0, 92, 1], [SW - 92, SW, -1]]) for (let x = a; x < b; x++) { const u = d > 0 ? (x - a) / (b - a) : (b - x) / (b - a), top = Math.round(112 + u * 40), bot = 214;
+    for (let y = top; y < bot; y++) { const row = (y - top + Math.round(u * 6)) % 4; c.fillStyle = row === 0 ? WHd : row === 3 ? BLd : BL; c.fillRect(x, y, 1, 1); }
+    P(x, top - 1, 1, 1, '#d0d8e4'); if (x % 3 === 0) P(x, top - 7, 1, 6, 'rgba(160,170,184,.6)'); }
+  for (let x = 0; x < SW; x++) { P(x, 211, 1, 5, ((x / 36) | 0) % 2 ? '#2a4ab8' : '#e4e8f0'); if (x % 4 === 0) P(x, 203, 1, 8, 'rgba(150,160,176,.5)'); } P(0, 203, SW, 1, 'rgba(180,190,204,.7)');
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,190,150,.12)'; c.fillRect(0, 0, SW, H); c.globalCompositeOperation = 'source-over';
+  STAD.cc = cc; STAD.ec = ec;
+}
+// rayos de luz que se cuelan por los huecos de las nubes cuando amanece: láminas finas de luz (se suman a la
+// emisión para que la niebla y el bloom del shader los levanten) y motas de polvo que brillan adentro
+function drawRays(cam) { const C = CLOUDS[1]; if (!C || !C.cov) return; const a = Math.max(0, Math.min(1, (DAWN - .3) * 2.5)) * (1 - Math.max(0, DAWN - .92) * 6); if (a <= 0) return;
+  const ox = ((Math.round(cam * C.f + time * 6) % C.w) + C.w) % C.w, sl = .5, gaps = []; let st = -1, yb = 0;
+  for (let x = -70; x <= W; x++) { const k = ((ox + x) % C.w + C.w) % C.w, cv = C.cov[k], open = cv < 0; if (!open) yb = cv; if (open && st < 0) st = x; if (!open && st >= 0) { if (x - st > 3 && x - st < 70) gaps.push([st, x, yb]); st = -1; } }
+  for (const [g0, g1, yb0] of gaps) { const y0 = Math.max(yb0, 70), L = 130, k = a * (.55 + .45 * Math.sin(time * .6 + g0 * .1));
+    for (let x = g0; x < g1; x += 2) { const e0 = Math.min(x - g0, g1 - x) / ((g1 - g0) / 2), al = k * (.35 + .65 * e0);
+      for (const [ctx, mode, m] of [[emi, 'lighter', .34], [col, 'screen', .22]]) { const g = ctx.createLinearGradient(0, y0, 0, y0 + L); g.addColorStop(0, rgb(255, 214, 170, m * al)); g.addColorStop(1, rgb(255, 190, 150, 0));
+        ctx.globalCompositeOperation = mode; ctx.strokeStyle = g; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + .5, y0); ctx.lineTo(x + .5 - L * sl, y0 + L); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
+    for (let i = 0; i < 5; i++) { const t = ((time * .05 + i * .21 + g0 * .013) % 1), y = y0 + t * L * .8, x = g0 + (g1 - g0) * ((i * 7 + g0) % 10) / 10 - (y - y0) * sl; col.fillStyle = rgb(255, 230, 200, .5 * k * (1 - t)); col.fillRect(Math.round(x), Math.round(y), 1, 1); } } }
+
+function drawFlight() {
+  const V = CFG.cap2.vuelo, keep = camX, cam = FL.cam0 + FL.dist, sh = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0, SHL = V.sh;
+  const ssx = FL.dest === 'N' ? stadX() - FL.dist : 1e9; // el estadio se acerca
+  // el mismo cielo del Cap. 1 (luna, estrellas, portal, nave), sobre las franjas del alba
+  camX = cam; drawSky(); camX = keep;
+  drawClouds(cam, 0);
+  // las capas del Cap. 1 (cordillera, precordillera, álamos, bodegas), más abajo porque se vuela más alto
+  for (let li = 0; li < LAYERS.length; li++) { const Ly = LAYERS[li], w = Ly.cc.width, ox = ((Math.round(cam * Ly.f) % w) + w) % w, fade = 1;
+    col.globalAlpha = fade;
+    for (const [sx, dx] of [[ox, 0], [0, w - ox]]) { const ww = Math.min(W - dx, w - sx); if (ww <= 0 || dx >= W) continue;
+      col.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = fade; emi.drawImage(Ly.ec, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
+    col.globalAlpha = 1;
+    if (li === 0 && DAWN > .15) alpenglow(Ly, ox, SHL); }
+  drawClouds(cam, 1); drawRays(cam);
+  // el alba entibia todo de a poco
+  if (DAWN > 0) { const g = col.createLinearGradient(0, 0, 0, H), a = Math.min(1, DAWN * 1.15);
+    g.addColorStop(0, rgb(70, 90, 160, .25 * a)); g.addColorStop(.6, rgb(230, 140, 120, .3 * a)); g.addColorStop(1, rgb(255, 200, 140, .25 * a));
+    col.globalCompositeOperation = 'soft-light'; col.fillStyle = g; col.fillRect(0, 0, W, H); col.globalCompositeOperation = 'source-over'; }
+  // el valle de cerca, chiquito allá abajo: viña en hileras, alguna acequia y cortinas de álamos (de fondo, no se chocan)
+  const fy = 188, ex = W;
+  col.fillStyle = rgb(...mixc([16, 24, 26], [74, 92, 58], DAWN)); col.fillRect(0, fy, ex, H - fy);
+  for (let y = fy + 2; y < H; y += 3) { col.fillStyle = rgb(...mixc([24, 36, 34], [96, 122, 70], DAWN)); const sp = 2 + (y - fy) * .12; for (let x = -((cam * (1 + (y - fy) * .006)) % (sp * 2)); x < ex; x += sp * 2) col.fillRect(x | 0, y, Math.max(1, sp | 0), 1); }
+  for (let i = 0; i < 5; i++) { const x = ((i * 271 - cam * 1.05) % (W + 300) + W + 300) % (W + 300) - 150; if (x + 70 < ex) { col.fillStyle = rgb(...mixc([40, 60, 90], [170, 200, 225], DAWN)); col.fillRect(x | 0, fy + 4 + (i % 3) * 7, 70, 1); } }
+  for (const C of cortinas(cam)) { if (C.x1 < -20 || C.x0 > ex) continue;
+    for (let i = 0; i < C.n; i++) { const x = C.x0 + i * 5 + ((i * 3) % 3), hh = C.hh + ((i * 5) % 5) - 2; if (x < ex) poplarFL(x, fy + 4, hh, mixc([12, 18, 22], [36, 60, 36], DAWN), mixc([30, 44, 56], [120, 120, 70], DAWN)); } }
+  // el estadio Feliciano Gambarte, con la luz del alba
+  if (ssx < W + 60 && ssx > -STAD.w) { const x0 = Math.round(ssx), sx = Math.max(0, -x0), dx = Math.max(0, x0), ww = Math.min(STAD.w - sx, W - dx);
+    { const F2 = STAD.far, fx = Math.round(ssx * .92 + 30), fsx = Math.max(0, -fx), fdx = Math.max(0, fx), fw = Math.min(F2.w - fsx, W - fdx); if (fw > 0) { col.drawImage(F2.cc, fsx, 0, fw, H, fdx, 0, fw, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(F2.ec, fsx, 0, fw, H, fdx, 0, fw, H); emi.globalCompositeOperation = 'source-over'; } }
+    if (ww > 0) { col.drawImage(STAD.cc, sx, 0, ww, H, dx, 0, ww, H);
+      emi.globalCompositeOperation = 'lighter'; emi.drawImage(STAD.ec, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'source-over'; } }
+  // la huella para aterrizar (o la avenida en la Ciudad)
+  if (FL.land) { const x0 = FL.land.x0 - FL.dist, x1 = FL.land.x1 - FL.dist;
+    if (x1 > -10 && x0 < W + 10) { if (FL.dest === 'N') { for (const x of [x0, x1]) { col.fillStyle = '#ff7a2a'; col.fillRect(Math.round(x) - 1, FLG - 2, 3, 5); col.fillStyle = '#fff'; col.fillRect(Math.round(x) - 1, FLG, 3, 1); glowDot(emi, x, FLG, 6, [255, 120, 40], .5); } }
+      else { col.fillStyle = rgb(...mixc([70, 56, 40], [156, 126, 88], DAWN)); col.fillRect(Math.round(x0), FLG - 1, Math.round(x1 - x0), 5); col.fillStyle = rgb(...mixc([50, 40, 30], [112, 88, 60], DAWN)); col.fillRect(Math.round(x0), FLG, Math.round(x1 - x0), 1); col.fillRect(Math.round(x0), FLG + 2, Math.round(x1 - x0), 1);
+        col.fillStyle = '#d23a2a'; col.fillRect(Math.round(x0) + 2, FLG - 16, 4, 3); col.fillStyle = '#6a5040'; col.fillRect(Math.round(x0) + 1, FLG - 16, 1, 16); glowDot(emi, x0 + 4, FLG - 15, 5, [255, 90, 60], .5); } } }
+  // el pueblo (Tunuyán) en el horizonte del final
+  if (FL.dest !== 'N') { const town = FL.L * .94 + W + V.huella + 100 - FL.dist; if (town < W + 200) drawDestino(town); }
+  // el aire: líneas de viento que bajan (frío) o suben (térmica)
+  for (const a of FL.aire) { col.fillStyle = a.z < 0 ? 'rgba(170,200,240,.35)' : 'rgba(255,200,150,.3)'; col.fillRect(a.x | 0, a.y | 0, 7, 1); col.fillRect((a.x | 0) + 2, (a.y | 0) + (a.z < 0 ? -1 : 1), 3, 1); }
+  // la avioneta, vista de lejos: el mismo dibujo, con su luz y su hélice; titila en rojo cuando va muy baja
+  const ang = Math.max(-.22, Math.min(.22, FL.vy / 220)) + (FL.fuego ? Math.min(.6, FL.fuego * .4) : 0), px = 58, py = 37, X = FL.x + px, Y = FL.y + 20 + sh;
+  if (!FL.boom) {
+    planeX.clearRect(0, 0, 150, 74); drawLit(planeX, 'avioneta_lejos_0', 2, 2, false, .5, { lx: cam + X, noEmi: true }); drawLit(planeX, 'avioneta_lejos_piloto', 45, 3, false, .4, { lx: cam + X, noEmi: true });
+    const hl = FR['avioneta_helice_' + Math.floor(time * 30) % 3]; if (hl) { planeX.globalAlpha = .85; planeX.drawImage(sheet, hl.x, hl.y, hl.w, hl.h, 80, 4, 4, 30); planeX.globalAlpha = 1; }
+    if (ACT.held) { planeX.fillStyle = '#2a2a2e'; for (let i = 0; i < 3; i++) planeX.fillRect(68 + i * 3, 25, 1, 3); } // aletas del capó abiertas
+    if ((FL.bajo && Math.floor(time * 8) % 2) || FL.fuego) { planeX.globalCompositeOperation = 'source-atop'; planeX.fillStyle = FL.fuego ? 'rgba(255,90,30,.45)' : 'rgba(255,40,30,.55)'; planeX.fillRect(0, 0, 150, 74); planeX.globalCompositeOperation = 'source-over'; }
+    col.save(); col.translate(Math.round(X), Math.round(Y)); col.rotate(ang); col.drawImage(planeC, -px, -py); col.restore();
+    emi.save(); emi.translate(Math.round(X), Math.round(Y)); emi.rotate(ang); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
+    if (Math.sin(time * 9) > .6) glowDot(emi, X - 43, Y - 30, 4, [255, 60, 50], .55);
+    if (FL.bajo && Math.floor(time * 8) % 2) glowDot(emi, X - 5, Y - 16, 22, [255, 40, 30], .35);
+    if (FL.temp > 85 || FL.fuego) glowDot(emi, X + 22, Y - 20, FL.fuego ? 16 : 8, [255, 110, 40], FL.fuego ? .9 : (FL.temp - 85) / 20); }
+  if (FL.boom) { const b = FL.boom, bx = FL.x + 50, by = FLG - 8;
+    if (b < 1.1) { const R0 = 6 + Math.min(1, b * 2.5) * 34; for (const [k, c] of [[1, [120, 40, 20]], [.78, [230, 90, 30]], [.55, [255, 170, 60]], [.32, [255, 240, 190]]]) { const r = R0 * k * (b < .6 ? 1 : 1 - (b - .6) * 1.6); if (r < 1) continue;
+        col.fillStyle = rgb(...c); for (let y = -r; y <= r * .6; y++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - y * y)) * (1 + Math.sin(y * 1.7 + b * 20) * .08)); col.fillRect(Math.round(bx - w), Math.round(by + y), w * 2, 1); } }
+      glowDot(emi, bx, by, 90 * (1.1 - b), [255, 160, 60], 1); }
+    for (let i = 0; i < 3; i++) FL.fx.push({ x: bx - 14 + Math.random() * 28, y: FLG - 2, vx: (Math.random() - .5) * 10, vy: -20 - Math.random() * 30, life: .5 + Math.random() * .5, fire: 1 });
+    if (Math.random() < .5) FL.fx.push({ x: bx - 10 + Math.random() * 20, y: FLG - 10, vx: -6, vy: -14, life: 2, c: [30, 28, 28], big: 1 });
+    col.fillStyle = '#1a1614'; col.fillRect(bx - 18, FLG - 4, 36, 5); col.fillStyle = '#3a3026'; col.fillRect(bx - 12, FLG - 7, 10, 3); col.fillRect(bx + 4, FLG - 6, 8, 2); }
+  for (const f of FL.fx) { if (f.fire) { const k = Math.min(1, f.life * 1.6), c = k > .6 ? [255, 230, 140] : k > .3 ? [255, 130, 40] : [170, 50, 20]; col.fillStyle = rgb(...c, Math.min(1, f.life * 2)); col.fillRect(f.x | 0, f.y | 0, 2, 2); emi.fillStyle = rgb(...c, Math.min(.8, f.life)); emi.fillRect(f.x | 0, f.y | 0, 2, 2); }
+    else { const s = f.big ? 2 + Math.round((1.6 - f.life) * 3) : 2; col.fillStyle = rgb(...f.c, Math.min(.75, f.life)); col.fillRect(f.x | 0, f.y | 0, s, s); } }
+  drawFlightHUD();
+}
+function alpenglow(Ly, ox, SHL) { // la luz rosada del alba sobre la nieve de la cordillera
+  const a = Math.min(1, (DAWN - .15) * 2.2) * (1 - Math.max(0, DAWN - .85) * 3);
+  if (!FL.ag) FL.ag = mk(W, H); const [c, x] = FL.ag; if (c.width !== W) { c.width = W; x.imageSmoothingEnabled = false; } x.clearRect(0, 0, W, H);
+  for (const [sx, dx] of [[ox, 0], [0, Ly.cc.width - ox]]) { const ww = Math.min(W - dx, Ly.cc.width - sx); if (ww > 0 && dx < W) x.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); }
+  x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 40, 0, 140); g.addColorStop(0, 'rgba(255,150,140,.85)'); g.addColorStop(.5, 'rgba(240,110,120,.45)'); g.addColorStop(1, 'rgba(120,60,90,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  col.globalCompositeOperation = 'screen'; col.globalAlpha = Math.max(0, a) * .75; col.drawImage(c, 0, 0); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over';
+}
+// cortinas de álamos allá abajo (decorado: con la avioneta alta no se tocan)
+const CORT = { f: 1.05, paso: 260 };
+function cortinas(cam) { const out = [], c = cam * CORT.f, j0 = Math.floor(c / CORT.paso) - 1;
+  for (let j = j0; j < j0 + Math.ceil(W / CORT.paso) + 3; j++) { const h = Math.sin(j * 78.233) * 43758.5453, r = h - Math.floor(h); if (j < 2 || r < .25) continue;
+    const x0 = j * CORT.paso + r * 120 - c, n = 6 + Math.floor(r * 10);
+    if (FL.land) { const a = FL.land.x0 - FL.dist, b = FL.land.x1 - FL.dist; if (x0 + n * 5 > a - 40 && x0 < b + 20) continue; }
+    out.push({ j, x0, x1: x0 + n * 5, n, hh: 22 + Math.floor(r * 10) }); } return out; }
+function poplarFL(x, base, h, c, lit) { for (let y = 0; y < h; y++) { const t = y / h, w = Math.max(1, Math.round(Math.sin(Math.min(1, t * 1.15) * Math.PI) * h * .1)); col.fillStyle = rgb(...c); col.fillRect(Math.round(x - w / 2), base - h + y, w, 1); if (y % 3 === 0) { col.fillStyle = rgb(...lit); col.fillRect(Math.round(x - w / 2), base - h + y, 1, 1); } } }
+function drawDestino(x) { // Tunuyán en el horizonte del valle, con la luz del momento
+  const base = 190, c0 = mixc([20, 26, 36], [96, 88, 96], DAWN), roof = mixc([30, 20, 20], [150, 70, 50], DAWN), c1 = mixc([30, 36, 48], [200, 160, 130], DAWN);
+  for (let i = 0; i < 14; i++) { const bx = x + i * 12, bh = 5 + (i * 13) % 4; col.fillStyle = rgb(...c0); col.fillRect(Math.round(bx), base - bh, 10, bh + 1); col.fillStyle = rgb(...c1); col.fillRect(Math.round(bx) + 9, base - bh, 1, bh); col.fillStyle = rgb(...roof); col.fillRect(Math.round(bx) - 1, base - bh - 1, 12, 1);
+    if (i % 3 === 1) { col.fillStyle = 'rgba(255,200,120,.8)'; col.fillRect(Math.round(bx) + 4, base - 3, 2, 2); emi.fillStyle = 'rgba(255,170,90,.5)'; emi.fillRect(Math.round(bx) + 4, base - 3, 2, 2); } }
+  const tx = Math.round(x) + 76; col.fillStyle = rgb(...c0); col.fillRect(tx, base - 20, 5, 20); col.fillRect(tx - 1, base - 21, 7, 1); col.fillRect(tx + 2, base - 27, 1, 6); col.fillRect(tx + 1, base - 25, 3, 1); col.fillStyle = rgb(...c1); col.fillRect(tx + 4, base - 20, 1, 20); // la iglesia
+}
+function drawFlightHUD() {
+  const V = CFG.cap2.vuelo, p = Math.min(1, FL.dist / FL.L), bx = 70, bw = W - 140, by = 8, dst = FL.dest === 'N' ? 'GAMBARTE' : 'TUNUYÁN';
+  win(bx - 6, by - 4, bw + 12, 16, .55); col.fillStyle = '#2a3550'; col.fillRect(bx, by + 4, bw, 2); col.fillStyle = '#ffd27a'; col.fillRect(bx, by + 4, Math.round(bw * p), 2);
+  pt(col, 'PISTA', bx - textW('PISTA') - 10, by, '#9fb0c8'); pt(col, dst, bx + bw + 10, by, '#ffe08a');
+  const ix = bx + Math.round(bw * p); col.fillStyle = '#f0c040'; col.fillRect(ix - 3, by + 2, 7, 3); col.fillRect(ix - 1, by, 2, 7); col.fillRect(ix - 4, by + 4, 2, 1);
+  // temperatura del motor (verde, ámbar, rojo) y la altura
+  const hx = W - 122, y0 = H - 25; win(hx, y0 - 4, 118, 25, .6);
+  pt(col, 'MOTOR', hx + 4, y0, '#c8d4e4'); const tw = 60, t = (FL.temp - 20) / 80;
+  for (let i = 0; i < tw; i++) { const u = i / tw; col.fillStyle = u < t ? (u < .6 ? '#5ad27a' : u < .8 ? '#f0c040' : (FL.temp > 92 && Math.sin(time * 12) > 0 ? '#ffffff' : '#ff5040')) : '#2a3550'; col.fillRect(hx + 52 + i, y0 + 1, 1, 5); }
+  pt(col, 'ALTURA', hx + 4, y0 + 9, '#c8d4e4'); const al = 1 - (FL.y - V.techo) / (V.suelo - V.techo), lo = 1 - (V.bajo - V.techo) / (V.suelo - V.techo);
+  for (let i = 0; i < tw; i++) { const u = i / tw; col.fillStyle = u < lo ? (u < al ? '#ff5040' : '#4a2a30') : (u < al ? '#8fc8ff' : '#2a3550'); col.fillRect(hx + 52 + i, y0 + 10, 1, 5); }
+  if (FL.bajo && !FL.fuego) { const s = '¡MUY BAJO!', a = .6 + .4 * Math.sin(time * 12); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 120, 100, a)); }
+  else if (FL.humo) { const s = 'MOTOR RECALENTADO: ENFRIALO', a = .6 + .4 * Math.sin(time * 6); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 190, 140, a)); }
+  if (FL.land && !FL.fin && !FL.fuego) { const s = FL.dest === 'N' ? 'LENTO Y DESPACIO EN LA CANCHA' : 'LENTO Y DESPACIO SOBRE LA HUELLA'; pt(col, s, (W - textW(s)) / 2, 42, rgb(255, 226, 160, .7 + .3 * Math.sin(time * 5))); }
+  if (FL.aviso) { const L = FL.aviso.lines[FL.aviso.i], a = Math.min(1, FL.aviso.t * 4, (3.2 - FL.aviso.t) * 3), lw = textW(L) + 12; win(6, H - 25, lw, 15, .75 * a); pt(col, L, 12, H - 21, rgb(230, 240, 255, a)); } // lo que piensa Tomero, abajo, sin tapar la avioneta
+  if (FL.t < 7 && !FL.ck) { const s = QUAL.touch ? 'palanca: volar · ACCIÓN: aletas (enfría)' : 'flechas: volar · Z: aletas del capó (enfría)'; pt(col, s, (W - textW(s)) / 2, 42, rgb(200, 214, 240, Math.min(1, 7 - FL.t))); }
+}
+// la avioneta: quieta en la pista, o despegando (se dibuja inclinada desde la rueda principal)
+const [planeC, planeX] = mk(150, 74);
+const [planeR, planeRX] = mk(130, 62);
+function drawStrip() { // la pista de tierra apisonada (de costado) y el codo: una huella que se va hacia la cordillera
+  const a0 = CFG.cap2.avioneta - 160, a1 = CFG.cap2.avioneta + CFG.cap2.vuelo.codo + 100, R = srnd(77);
+  for (let wx = Math.max(a0, Math.floor(camX)); wx < Math.min(a1, camX + W); wx++) { const x = wx - camX, e = Math.min(1, (wx - a0) / 30, (a1 - wx) / 30), j = (wx * 7919) % 13;
+    col.fillStyle = rgb(112, 88, 60, .9 * e); col.fillRect(x, FEET - 3, 1, 9); col.fillStyle = rgb(140, 112, 78, .9 * e); col.fillRect(x, FEET - 3, 1, 1); // tierra y su borde de arriba
+    col.fillStyle = rgb(86, 66, 44, .9 * e); col.fillRect(x, FEET - 1, 1, 1); col.fillRect(x, FEET + 3, 1, 1);  // las dos huellas de las ruedas
+    if (j === 0) { col.fillStyle = rgb(168, 150, 120, e); col.fillRect(x, FEET + 1 + (wx % 3), 1, 1); }       // piedritas
+    if (j === 5 && wx % 2) { col.fillStyle = rgb(58, 74, 44, e); col.fillRect(x, FEET - 5, 1, 2); col.fillRect(x + 1, FEET - 4, 1, 1); } } // matas de pasto en el borde
+  const cx = CFG.cap2.avioneta + CFG.cap2.vuelo.codo + 63 - camX; if (cx < -80 || cx > W + 80) return;
+  for (let y = 0; y < 44; y++) { const t = y / 44, w = 40 * (1 - t) + 4 * t, Y = FEET + 1 - y;
+    col.fillStyle = rgb(112 - t * 30, 88 - t * 24, 60 - t * 16, .9 - t * .4); col.fillRect(Math.round(cx - w), Y, Math.round(w * 2), 1);
+    if (y % 6 < 3) { col.fillStyle = rgb(110, 98, 78, .5 - t * .3); col.fillRect(Math.round(cx), Y, 1, 1); } }
+}
+function drawPlaneBack(F) { // de atrás: más chica y más arriba cuanto más lejos, con el disco de la hélice delante de la trompa
+  const sc = 1 - F.depth * .86, ex = F.turn < 1 ? (F.turn - .5) * 2 : 1, cx = F.x + 63 - camX + F.side * Math.pow(F.depth, 2) * 70, base = FEET + 2 - F.depth * 38 - F.y * sc;
+  planeRX.clearRect(0, 0, 130, 62); drawLit(planeRX, 'avioneta_atras', 2, 2, false, .5, { lx: F.x + 63, noEmi: true });
+  const w = 126 * sc * Math.max(.15, ex), h = 60 * sc;
+  col.fillStyle = `rgba(0,0,0,${.4 * Math.max(0, 1 - F.y / 40)})`; col.fillRect(Math.round(cx - 50 * sc), Math.round(FEET + 1 - F.depth * 38), Math.round(100 * sc), 2);
+  if (F.t > .4) { col.globalAlpha = .18; col.fillStyle = '#c8ccd4'; col.beginPath(); col.ellipse(cx, base - 34 * sc, 24 * sc * Math.max(.15, ex), 24 * sc, 0, 0, 7); col.fill(); col.globalAlpha = 1; }
+  const tilt = F.side * Math.min(.35, F.y / 120);
+  col.save(); col.translate(Math.round(cx), Math.round(base)); col.rotate(tilt); col.drawImage(planeR, 0, 0, 128, 60, -w / 2, -h, w, h); col.restore();
+  emi.save(); emi.translate(Math.round(cx), Math.round(base)); emi.rotate(tilt); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeR, 0, 0, 128, 60, -w / 2, -h, w, h); emi.restore(); emi.globalCompositeOperation = 'source-over';
+  if (Math.sin(time * 9) > .6) glowDot(emi, cx, base - 57 * sc, 8 * sc + 2, [255, 60, 50], .9);
+}
+function drawPlane() {
+  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; drawStrip(); if (sx < -150 || sx > W + 30) return;
+  if (F && F.turn >= 1) { drawPlaneBack(F); return; }
+  if (F && F.turn > 0) { // el giro hacia la cordillera: 12 dibujos, de costado a de atrás
+    const i = Math.min(11, Math.round(F.turn * 11)), k = 'avioneta_giro_' + i, g = FR[k]; if (!g) return;
+    const gx = sx + 63 - g.w / 2, gy = FEET + 3 - g.h;
+    col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(Math.round(sx + 63 - 55 + i * 2), FEET, Math.round(110 - i * 2), 2);
+    drawLit(col, k, Math.round(gx), gy, false, .5, { lx: ax + 63 });
+    planeX.clearRect(0, 0, 150, 74); planeX.drawImage(sheet, g.x, g.y, g.w, g.h, 0, 0, g.w, g.h);
+    emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, 0, 0, g.w, g.h, Math.round(gx), gy, g.w, g.h); emi.globalCompositeOperation = 'source-over';
+    if (Math.sin(time * 9) > .6) glowDot(emi, sx + 63 - 50 + i * 4, gy + 14, 8, [255, 60, 50], .9);
+    return; }
+  const squash = 1;
+  const fb = FR.avioneta_0; if (!fb) return; const spin = F && F.t > .4;
+  planeX.clearRect(0, 0, 150, 74);
+  drawLit(planeX, spin ? 'avioneta_1' : 'avioneta_0', 2, 8, false, .5, { lx: ax + 63, noEmi: true });
+  if (F) drawLit(planeX, 'avioneta_piloto', 67, 9, false, .4, { lx: ax + 70, noEmi: true });
+  if (spin) { const h = FR['avioneta_helice_' + Math.floor(time * 30) % 3]; if (h) { planeX.globalAlpha = .85; planeX.drawImage(sheet, h.x, h.y, h.w, h.h, 119, 13, h.w, h.h); planeX.globalAlpha = 1; } }
+  const px = 2 + 85, py = 8 + 57, ang = F ? F.ang : 0, X = sx + 85, Y = FEET + 2 - (F ? F.y : 0); // pivote: donde la rueda principal toca el piso
+  col.fillStyle = `rgba(0,0,0,${.45 * Math.max(0, 1 - (F ? F.y : 0) / 50)})`; col.fillRect(sx + 6 | 0, FEET, 110, 2);
+  col.save(); col.translate(Math.round(X - (1 - squash) * 22), Math.round(Y)); col.rotate(ang); col.scale(squash, 1); col.drawImage(planeC, -px, -py); col.restore();
+  // la sombra en el emisivo (tapa el portal de atrás) y las luces de navegación
+  emi.save(); emi.translate(Math.round(X - (1 - squash) * 22), Math.round(Y)); emi.rotate(ang); emi.scale(squash, 1); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
+  if (F && F.turn === 0) { const rot = (u, v) => [X + (u - px) * Math.cos(ang) - (v - py) * Math.sin(ang), Y + (u - px) * Math.sin(ang) + (v - py) * Math.cos(ang)];
+    if (Math.sin(time * 9) > .6) { const [bx, by] = rot(20, 18); glowDot(emi, bx, by, 8, [255, 60, 50], .9); col.fillStyle = '#ff6a5a'; col.fillRect(bx | 0, by | 0, 2, 2); }
+    const [nx, ny] = rot(122, 34); emi.globalCompositeOperation = 'lighter'; const g = emi.createLinearGradient(nx, ny, nx + 90, ny + 10); g.addColorStop(0, 'rgba(255,240,200,.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+    emi.fillStyle = g; emi.beginPath(); emi.moveTo(nx, ny - 2); emi.lineTo(nx + 90 * Math.cos(ang) + 20 * Math.sin(ang), ny + 90 * Math.sin(ang) - 14); emi.lineTo(nx + 90 * Math.cos(ang) - 10 * Math.sin(ang), ny + 90 * Math.sin(ang) + 22); emi.fill(); emi.globalCompositeOperation = 'source-over'; }
+}
+function drawManga() { const x = CFG.cap2.manga - camX; if (x < -40 || x > W + 10) return; drawLit(col, frameKey('manga', time), x, FEET + 2 - 50, false, .4); }
+
 // ---------- EL ENTE: jefe del nivel ----------
 // Cuerpo, patas y brazos se dibujan por separado (anims del spritesheet) para poder cortarlos.
 // Las coordenadas de los enganches están en el cuadro del cuerpo (86x94, mirando a la derecha); el Ente mira a la izquierda.
@@ -1179,7 +1711,7 @@ function enteStep(dt) {
     if (E.at > 1.25 + .5) { // estalla
       const bd = FR['ente_muere_9']; disintegrate('ente_muere_9', E.bx + (bd.w - 46) / 2, E.by + bd.h - 52, true);
       for (const t of E.tents) if (t.alive) { const k = t.kind === 'pata' ? 'ente_pata_0' : 'ente_brazo_0', f = FR[k]; disintegrate(k, efx(t.x) - (f.w - 16) + (f.w - 46) / 2, efy(t.y) - 3 + f.h - 52, true); }
-      neonSplash(efx(40), efy(50), 120, 1.5); muzzle = 1; shake = 1; sfx('boom'); E.st = 'muerto'; msg = { t: 0, text: 'EL ENTE CAYÓ · fin de la prueba' };
+      neonSplash(efx(40), efy(50), 120, 1.5); muzzle = 1; shake = 1; sfx('boom'); E.st = 'muerto'; C2.muerto = time; msg = { t: 0, text: 'EL ENTE CAYÓ' };
     }
     return;
   }
@@ -1318,7 +1850,7 @@ function waterStep(dt) {
       for (const t of E.tents.filter(t => t.kind === 'pata' && t.alive).slice(0, 2)) sever(t, true);
       for (let i = 0; i < 60; i++) parts.push({ x: E.bx + 10 + Math.random() * 60, y: FEET - 10 - Math.random() * 40, vx: 30 + Math.random() * 80, vy: -60 - Math.random() * 90, life: 1, c: [200, 225, 255], glow: false, grav: 1 });
       checkCortes(before); if (E.hp <= 0) enteDie(); }
-    if (wv.x > WORLD) Wt.wave = null; }
+    if (wv.x > CAP1_END) Wt.wave = null; }
 }
 // volante y vástago de cada compuerta (en la acequia, delante de Tomero)
 function drawGateWheels() { const Wt = WATER;
@@ -1350,6 +1882,15 @@ function drawWater() {
 
 // ---------- historia: lo que se dice, se lee y se escucha (los lugares son reales, la invasión es ficción) ----------
 const LINES = {
+  // el vuelo del Cap. 2
+  vuelo_salidaS: ['Al sur, siguiendo la ruta 40. Aguanten, vecinos.'], vuelo_salidaN: ['Al norte. La Ciudad tiene que estar por allá.'],
+  vuelo_calor: ['El motor se está calentando. Abro las aletas del capó.'], vuelo_humo: ['¡Tira humo! Hay que enfriarlo.'],
+  vuelo_bajo: ['¡Muy bajo! Así el motor no aguanta.'], vuelo_fuego: ['¡Fuego! ¡Nos vamos a pique!'],
+  vuelo_bajada: ['Una bajada de aire frío de la cordillera. ¡Me chupa para abajo!'], vuelo_termica: ['Aire caliente que sube: me levanta, pero calienta el motor.'],
+  vuelo_medio: ['Por fin está saliendo el sol.', 'Tengo una hermosa vista desde aquí.', 'Esta luz me hace sentir un poco más seguro...', '...o eso espero.'],
+  vuelo_cercaS: ['Ya no me queda mucho combustible...', 'Tendré que aterrizar cerca de Tunuyán.'], vuelo_cercaN: ['Ya no me queda mucho combustible...', 'Tendré que aterrizar en el estadio de fútbol.'],
+  vuelo_aterriza: ['Esa huella marcada. Despacio y bien abajo.'], vuelo_aterrizaN: ['Entre los conos, en el medio de la cancha. Despacio...'], vuelo_lento: ['¡Muy rápido! Hay que frenar antes de tocar.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'],
+  vuelo_llego: ['En tierra. Enterito... más o menos.'],
   intro: ['Las 02:47. Un estruendo en la cordillera y se cortó la luz en todo el valle.', 'En casa quedó la radio a pilas prendida... mejor me fijo qué pasa.'],
   casaTomero: ['Mi casa. Sin luz, solo el quinqué del abuelo.', 'La radio sigue hablando sola.'],
   radio: [{ who: 'RADIO 98.1', text: '...interrumpimos la programación. Se confirma una invasión en Mendoza.' },
@@ -1369,7 +1910,7 @@ const LINES = {
   mochila: ['Mi mochila. Acá puedo guardar lo que encuentre.', 'La abro tocándola arriba a la izquierda (o con I).'],
   mochilaVer: ['Mi mochila de siempre, con la bolsa de dormir atada arriba.'],
   casaVecino: ['La casa de los vecinos. La puerta estaba abierta y no hay nadie...', '...y esa mancha verde no me gusta nada.'],
-  nota: [{ who: 'NOTA', text: '"Nos vamos para el sur por la ruta 40. Dicen que en San Carlos el agua todavía está limpia."' },
+  nota: [{ who: 'NOTA', text: '"Nos vamos para el sur por la ruta 40, a Tunuyán, donde pasamos las vacaciones. Dicen que allá el agua todavía está limpia."' },
     { who: 'NOTA', text: '"Si alguien lee esto: el mapa es para que nos encuentren."' }, 'El mapa... lo voy a necesitar.'],
   mapaSinMochila: ['Un mapa del Valle de Uco con una ruta marcada.', 'No tengo dónde guardarlo... la mochila quedó en casa.'],
   mapa: ['Un mapa del Valle de Uco con una ruta marcada en rojo.', 'Lo guardo en la mochila: me va a servir más adelante.'],
@@ -1378,7 +1919,7 @@ const LINES = {
   botiquin: ['Un botiquín. A la mochila.', 'Lo uso desde la mochila cuando me lastimen.'],
   botiquinVer: ['Un botiquín de primeros auxilios. Me puede salvar el pellejo.'],
   mancha: ['Baba verde. Todavía brilla, y huele a uva podrida.', 'Va hacia la puerta... como si alguien se hubiera ido arrastrándose.'],
-  fotoVecino: ['Los vecinos, el verano pasado en el dique.', 'Ojalá hayan llegado a irse.'],
+  fotoVecino: ['Los vecinos de vacaciones en Tunuyán, el verano pasado.', 'Ojalá hayan llegado a irse.'],
   ventanaRota: ['El vidrio está roto de afuera para adentro.', 'Algo entró por acá.'],
   sombrero: ['El sombrero de paja del abuelo. Con este salía a dar el turno de agua antes de que saliera el sol.'],
   dulces: ['Dulce de membrillo y duraznos en almíbar. Los hacía la abuela con la fruta del fondo.', 'Si salgo de esta, vuelvo por ellos.'],
@@ -1386,11 +1927,51 @@ const LINES = {
   damajuana: ['Una damajuana de vino de la cosecha pasada. Hoy no es noche para brindar.'],
   arañazos: ['Tres surcos en la pared, hasta el adobe.', 'Esto no lo hizo una persona.'],
   alacena: ['La alacena quedó abierta y la loza está rota en el piso.', 'Se fueron apurados... o los apuraron.'],
-  juguete: ['El caballito de madera del nene de los vecinos.', 'Espero que lo estén extrañando en San Carlos.'],
+  juguete: ['El caballito de madera del nene de los vecinos.', 'Espero que lo estén extrañando en Tunuyán.'],
   cerrada: ['Cerrada con llave. Adentro algo respira...', 'Mejor sigo.'],
+  // ---- Cap. 2 · El Viaje ----
+  cap2: ['Se terminó... por ahora. Pero el portal sigue abierto allá atrás.', 'Más adelante está la pista del fumigador. Si la avioneta sigue ahí, salgo de acá.'],
+  cap2Reinicio: ['El viaje vuelve a empezar...', 'La avioneta sigue en la pista. La nafta está en el galpón.'],
+  avionetaSeca: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }, 'El tanque está seco.', 'Más adelante está el galpón del fumigador: ahí tiene que haber nafta.'],
+  avionetaOtra: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }],
+  cargaHecha: ['Cuarenta litros en el tanque. Con eso llego lejos, si no me pongo a pasear.'],
+  cargaMitad: ['Veinte litros. No alcanza: tengo que volver al galpón por el otro bidón.'],
+  bidonUno: ['Ya tengo uno a la espalda. De a uno, Tomero, que no sos una mula.'],
+  bidon2: ['El segundo bidón. Ojalá no me estén esperando afuera.'],
+  sinMapa: ['Tengo nafta, pero sin un mapa no sé para dónde volar.', 'En el galpón había una carta de vuelo... me la tendría que haber traído.'],
+  elegirRumbo: ['¿Para dónde?'],
+  rumboSur: ['Al sur. A buscar a los vecinos.'],
+  rumboNorte: ['Al norte, a la Ciudad.'],
+  cabina: ['Hace mil años que no vuelo... pero algo me acuerdo.'],
+  ckMaster: ['Llave y magnetos. Se prenden las luces.'], ckMasterOff: ['Apagado.'], ckNoApagar: ['Con el motor andando, mejor no toco nada.'],
+  ckCebar: ['Cebador. Tres bombeadas.'], ckCebarYa: ['Ya anda.'],
+  ckAcel: ['Un poquito de acelerador.'], ckCuadrante: ['Acelerador, hélice y mezcla.'],
+  ckSinLlave: ['Nada. Falta prender algo.'], ckTose: ['Tose y se apaga. Me olvidé de algo.'],
+  ckArrancaBien: ['¡Arrancó!'], ckArrancaSuerte: ['¡Arrancó! De pura suerte.'], ckYaAnda: ['Ya anda.'],
+  ckGps: ['Sin señal.'], ckGpsApagado: ['Está apagado.'],
+  ckNafta: ['Cuarenta litros.'],
+  ckPista: ['La huella sigue derecho hasta el codo de la pista.'],
+  ckAlinear: ['Tengo que poner la trompa derecha sobre la pista.'], ckAlineado: ['Listo.'],
+  despegue: ['Tanque lleno y el mapa en el bolsillo.'],
+  refuerzos: ['¡Vienen más! Los atrajo el ruido del galpón.', 'Tengo que llegar a la avioneta con el bidón.'],
+  galpon: ['El galpón del fumigador. Huele a nafta y a veneno para la helada.', 'Si hay combustible para la avioneta, tiene que estar acá.'],
+  bidon: ['Dos bidones de 20 litros de nafta de aviación. Llenos. Me llevo uno.', 'Pesa una barbaridad: con esto a la espalda no voy a poder correr.'],
+  bidonVer: ['Nafta de aviación, la azul. Con esto volaba el fumigador.'],
+  tambor: ['Un tambor de 200 litros de nafta de aviación... vacío.', 'Alguien se llevó lo que había, a las apuradas.'],
+  pizarron: [{ who: 'PIZARRÓN', text: '"Turnos de fumigación. Lunes: fincas de Tupungato. Martes: San Carlos, por la 40."' }, { who: 'PIZARRÓN', text: '"NO VOLAR DE NOCHE."' }, 'Hoy voy a tener que romper esa regla.'],
+  campera: ['La campera de cuero del piloto. Me queda justa.', 'El cuero grueso me va a cuidar un poco de los arañazos y las mordidas.'],
+  camperaVer: ['Una campera de cuero de aviador, gastada en los codos.', 'Tiene un parche bordado: una avioneta y la cordillera.'],
+  fotoPiloto: ['El fumigador arriba del ala de su avioneta amarilla, con el pulgar para arriba.', 'No está acá. Ojalá haya alcanzado a irse.'],
+  banco: ['El banco de trabajo: llaves, alambre, un soldador...', '...y una manguera para trasvasar nafta. Me sirve.'],
+  cartuchos: ['Una caja de cartuchos. El fumigador también cazaba liebres.', '+6 cartuchos.'],
+  cartuchosSin: ['Una caja de cartuchos... sin escopeta no me sirven de nada.'],
+  carta: ['Una carta de vuelo del Valle de Uco con las pistas marcadas.', 'Con esto me puedo orientar desde el aire.'],
+  tractor: ['Un tractor viejo con una rueda pinchada. No me lleva a ningún lado.'],
+  baba: ['Baba verde, fresca. Sale por el portón...', '...estuvieron acá adentro hace poco.'],
 };
 // puertas: la primera casa es la de Tomero, la segunda la de los vecinos, la tercera está cerrada
 const DOORS = houses.map((h, i) => ({ x: h.x + h.w * .5 | 0, room: ['casaTomero', 'casaVecino', null][i] }));
+DOORS.push({ x: CFG.cap2.galpon + 117, room: 'galpon' }); // el portón entreabierto del galpón del fumigador
 function nearDoor() { if (P.y > 0 || P.prone || GRAB.z || P.dead) return null; return DOORS.find(d => Math.abs(P.x + 22 - d.x) < 11) || null; }
 
 // interfaz: modos 'talk' (diálogo sobre el mundo), 'room' (dentro de una casa), 'bag' (mochila), 'map' (mapa)
@@ -1401,12 +1982,21 @@ function enterDoor(d) {
   sfx('door'); sfx('casa'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen[d.room]) { UI.seen[d.room] = true; say(LINES[d.room]); }
 }
-function exitRoom() { sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1; }
+function exitRoom() { const was = UI.room; if (was === 'cabina') ckReset(); sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1;
+  if (was === 'galpon') { P.face = -1; if (INV.bidon && C2.tomados >= CFG.cap2.bidones && !C2.refuerzos) refuerzos(); } }
 function takeItem(id) { UI.taken[id] = true; UI.bake = null; sfx('item'); }
 // lo que se puede hacer con cada cosa: [{ label, run }]
 function actionsFor(id) {
   const ver = k => () => say(LINES[k]);
   switch (id) {
+    case 'ckLlave': return [{ label: CK.master ? 'Apagar' : 'Prender', run: () => { if (CK.motor) { say(LINES.ckNoApagar); return; } CK.master = !CK.master; sfx('click'); say(CK.master ? LINES.ckMaster : LINES.ckMasterOff); } }];
+    case 'ckCebador': return [{ label: 'Bombear', run: () => { CK.cebado = true; sfx('click'); say(CK.motor ? LINES.ckCebarYa : LINES.ckCebar); } }];
+    case 'ckAcel': return [{ label: 'Un poquito', run: () => { CK.acel = true; sfx('click'); say(LINES.ckAcel); } }, { label: 'Examinar', run: () => say(LINES.ckCuadrante) }];
+    case 'ckArranque': return [{ label: 'Apretar', run: ckArranque }];
+    case 'ckGps': return [{ label: 'Prender', run: () => say(CK.master ? LINES.ckGps : LINES.ckGpsApagado) }];
+    case 'ckNafta': return [{ label: 'Mirar', run: () => say(LINES.ckNafta) }];
+    case 'ckMapa': return [{ label: 'Mirar', run: () => { UI.prev = 'room'; UI.mode = 'map'; sfx('papel'); } }];
+    case 'ckPista': return CK.motor ? [{ label: 'Carretear', run: ckCarretear }, { label: 'Mirar', run: () => say(LINES.ckPista) }] : [{ label: 'Mirar', run: () => say(LINES.ckPista) }];
     case 'radio': return UI.radioOn ? [{ label: 'Escuchar', run: () => say(UI.radioHeard ? LINES.radioOtra : LINES.radio, () => UI.radioHeard = true) }, { label: 'Apagar', run: () => { UI.radioOn = false; UI.bake = null; sfx('click'); } }]
       : [{ label: 'Prender', run: () => { UI.radioOn = true; UI.bake = null; say(LINES.radioOtra); } }];
     case 'escopeta': return [{ label: 'Tomar', run: () => { takeItem('escopeta'); INV.escopeta = true; P.ammo += CFG.shotgun.ammo; P.gun = true; sfx('pump'); say(LINES.escopeta); syncButtons(); } }, { label: 'Examinar', run: ver('escopetaVer') }];
@@ -1414,6 +2004,11 @@ function actionsFor(id) {
     case 'mapa': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.mapaSinMochila); takeItem('mapa'); sfx('papel'); INV.mapa = true; say(LINES.mapa, () => { UI.prev = UI.mode; UI.mode = 'map'; }); } }, { label: 'Examinar', run: ver('mapaVer') }];
     case 'botiquin': return [{ label: 'Tomar', run: () => { if (!INV.mochila) return say(LINES.botiquinSinMochila); takeItem('botiquin'); INV.botiquin++; say(LINES.botiquin); } }, { label: 'Examinar', run: ver('botiquinVer') }];
     case 'nota': return [{ label: 'Leer', run: () => { sfx('papel'); ver('nota')(); } }];
+    case 'bidon': return [{ label: 'Tomar', run: () => { if (INV.bidon) { say(LINES.bidonUno); return; } C2.tomados++; if (C2.tomados >= CFG.cap2.bidones) takeItem('bidon'); else { sfx('item'); UI.bake = null; } INV.bidon = true; say(C2.tomados > 1 ? LINES.bidon2 : LINES.bidon); } }, { label: 'Examinar', run: ver('bidonVer') }];
+    case 'campera': return [{ label: 'Ponérsela', run: () => { takeItem('campera'); INV.campera = true; say(LINES.campera, () => { msg = { t: 0, text: 'CAMPERA DE CUERO · ' + Math.round(CFG.cap2.campera * 100) + ' % MENOS DE DAÑO' }; }); } }, { label: 'Examinar', run: ver('camperaVer') }];
+    case 'cartuchos': return [{ label: 'Tomar', run: () => { if (!INV.escopeta) return say(LINES.cartuchosSin); takeItem('cartuchos'); P.ammo += CFG.cap2.cartuchos; sfx('pump'); say(LINES.cartuchos); } }];
+    case 'carta': return [{ label: 'Tomar', run: () => { takeItem('carta'); INV.mapa = true; sfx('papel'); say(LINES.carta); } }];
+    case 'pizarron': return [{ label: 'Leer', run: ver('pizarron') }];
     case 'ventana': case 'ventanaRota': return [{ label: 'Mirar', run: ver(id) }];
     case 'salir': return null;
   }
@@ -1667,6 +2262,190 @@ const ROOMDEF = {
       const pu = .22 + .1 * Math.sin(time * 1.7); glowDot(emi, cx - 55, 192, 34, [60, 255, 120], pu); glowDot(emi, cx - 92, 210, 28, [60, 255, 120], pu * .8); },
   },
 };
+// el galpón del fumigador (Cap. 2): chapa acanalada, cabriadas de hierro, piso de cemento manchado de aceite,
+// una lamparita colgando y la luna que entra por una chapa traslúcida del techo
+ROOMDEF.galpon = {
+  title: 'GALPÓN DEL FUMIGADOR', k: { cane: [112, 118, 126], beam: [66, 70, 78], side: [106, 112, 118], floor: [118, 116, 108], wall: [124, 130, 136], adobe: [100, 104, 110], zoc: [84, 80, 72] },
+  amb: [62, 68, 96], key: [-.2, -.6, .74], gain: 3.4, moon: { x: 64, y: 18 },
+  objs: [
+    { id: 'pizarron', name: 'Pizarrón', dx: -112, y: 54, w: 52, h: 36 },
+    { id: 'campera', name: 'Campera de cuero', dx: -48, y: 64, w: 28, h: 44, when: () => !UI.taken.campera },
+    { id: 'fotoPiloto', name: 'Foto', dx: -8, y: 58, w: 28, h: 22 },
+    { id: 'tambor', name: 'Tambor', dx: -138, y: 114, w: 30, h: 38 },
+    { id: 'banco', name: 'Banco de trabajo', dx: 22, y: 120, w: 88, h: 30 },
+    { id: 'carta', name: 'Carta de vuelo', dx: 30, y: 108, w: 30, h: 11, when: () => !INV.mapa && !UI.taken.carta },
+    { id: 'cartuchos', name: 'Caja de cartuchos', dx: 80, y: 106, w: 22, h: 13, when: () => !UI.taken.cartuchos },
+    { id: 'tractor', name: 'Tractor', dx: 122, y: 118, w: 80, h: 92 },
+    { id: 'baba', name: 'Baba verde', dx: -70, y: 190, w: 110, h: 24 },
+    { id: 'bidon', name: 'Bidones de nafta', dx: -104, y: 140, w: 54, h: 36, when: () => C2.tomados < CFG.cap2.bidones },
+  ],
+  vlights(cx) { const sw = Math.sin(time * 1.3) * 3, fl = .92 + .08 * Math.sin(time * 23) * (Math.random() < .05 ? 4 : 1), pu = .7 + .3 * Math.sin(time * 1.7);
+    return [{ x: cx - 18 + sw, y: 62, z: 30, r: 270, c: [1.05 * fl, .9 * fl, .62 * fl], d: .74 }, { x: cx + 64, y: 22, z: 24, r: 220, c: [.2, .28, .52], d: .56 },
+      { x: cx + 60, y: 170, z: 30, r: 70, c: [.16, .22, .42], d: .5 }, { x: cx - 30, y: 200, z: 8, r: 120, c: [.1 * pu, .5 * pu, .22 * pu], d: .84 }]; },
+  draw(L, e, cx) {
+    const R = srnd(41), k = this.k, S = roomShell(L(VOLDEPTH.pared), cx, k, [], 43), w = L(VOLDEPTH.pared);
+    // la pared del fondo es de chapa acanalada, con la junta de las chapas y óxido que chorrea de los tornillos
+    for (let x = S.x0; x < S.x1; x++) { const m = x % 4; w.fillStyle = shade(k.wall, m === 0 ? 1.14 : m === 3 ? .8 : 1); w.fillRect(x, S.y0, 1, S.y1 - 20 - S.y0); }
+    w.fillStyle = shade(k.wall, .7); w.fillRect(S.x0, 92, S.x1 - S.x0, 1); w.fillStyle = shade(k.wall, 1.2); w.fillRect(S.x0, 93, S.x1 - S.x0, 1);
+    for (let i = 0; i < 14; i++) { const x = S.x0 + 6 + R() * (S.x1 - S.x0 - 12) | 0, y = R() < .5 ? S.y0 + 2 : 94; w.fillStyle = rgb(124, 72, 42); w.fillRect(x, y, 1, 6 + R() * 14 | 0); }
+    w.fillStyle = rgb(70, 66, 60); w.fillRect(S.x0, S.y1 - 20, S.x1 - S.x0, 20); for (let x = S.x0; x < S.x1; x += 2) { w.fillStyle = rgb(56, 52, 48); w.fillRect(x, S.y1 - 20 + (x * 7 % 5), 1, 20); } // zócalo de cemento
+    // costados: chapa en perspectiva (líneas que van al punto de fuga)
+    for (let i = 0; i < 26; i++) { const t = i / 26; w.strokeStyle = shade(k.side, i % 2 ? .85 : 1.08); w.lineWidth = 1; w.beginPath();
+      const xl = t * S.x0; w.moveTo(xl, S.lt + (S.y0 - S.lt) * t); w.lineTo(xl, S.lb + (S.y1 - S.lb) * t); const xr = W - t * (W - S.x1); w.moveTo(xr, S.rt + (S.y0 - S.rt) * t); w.lineTo(xr, S.rb + (S.y1 - S.rb) * t); w.stroke(); }
+    // piso de cemento: manchas de aceite y la huella del tractor
+    const f0 = L(VOLDEPTH.pared); f0.fillStyle = rgb(...k.floor); poly(f0, [0, S.lb, S.x0, S.y1, S.x1, S.y1, W, S.rb, W, H, 0, H], rgb(...k.floor));
+    for (let y = S.y1; y < H; y += 7) { f0.fillStyle = shade(k.floor, .86); f0.fillRect(0, y, W, 1); }
+    for (const [x, y, rx, ry] of [[cx - 100, 176, 22, 5], [cx + 40, 196, 30, 7], [cx + 110, 160, 16, 3]]) { f0.fillStyle = rgb(70, 66, 62); f0.beginPath(); f0.ellipse(x, y, rx, ry, 0, 0, 7); f0.fill(); }
+    // colgado: pizarrón con los turnos, la campera en su clavo, la foto del piloto, el tablero de herramientas
+    const h = L(VOLDEPTH.colgado);
+    plank(h, cx - 114, 52, 56, 40, [96, 70, 44], R); h.fillStyle = rgb(36, 44, 40); h.fillRect(cx - 111, 55, 50, 34);
+    h.fillStyle = rgb(196, 200, 190); for (let i = 0; i < 6; i++) h.fillRect(cx - 107, 59 + i * 5, 14 + (i * 13 % 26), 1); h.fillRect(cx - 107, 84, 30, 1); h.fillStyle = rgb(210, 90, 80); h.fillRect(cx - 74, 82, 10, 3);
+    h.fillStyle = rgb(60, 50, 40); h.fillRect(cx - 35, 62, 2, 3);
+    if (!UI.taken.campera) { const x = cx - 46, y = 64; h.fillStyle = rgb(150, 150, 156); h.fillRect(x + 6, y + 2, 14, 1); // percha y campera de cuero
+      poly(h, [x + 4, y + 4, x + 22, y + 4, x + 27, y + 34, x + 22, y + 36, x + 21, y + 16, x + 20, y + 40, x + 6, y + 40, x + 5, y + 16, x + 4, y + 36, x - 1, y + 34], rgb(58, 42, 37));
+      poly(h, [x + 9, y + 4, x + 13, y + 14, x + 17, y + 4], rgb(107, 78, 67)); h.fillStyle = rgb(180, 172, 160); h.fillRect(x + 13, y + 14, 1, 25);
+      h.fillStyle = rgb(40, 28, 24); h.fillRect(x + 5, y + 16, 1, 18); h.fillRect(x + 21, y + 16, 1, 18); h.fillStyle = rgb(180, 140, 60); h.fillRect(x + 16, y + 20, 4, 3); } // parche bordado
+    plank(h, cx - 8, 58, 28, 22, [70, 50, 34], R); h.fillStyle = rgb(160, 176, 190); h.fillRect(cx - 5, 61, 22, 16); h.fillStyle = rgb(200, 160, 50); h.fillRect(cx - 3, 70, 18, 3); h.fillRect(cx + 4, 66, 3, 7); h.fillStyle = rgb(60, 50, 44); h.fillRect(cx + 8, 64, 2, 6); // la avioneta amarilla y el piloto
+    plank(h, cx + 30, 56, 70, 36, [128, 112, 86], R); h.fillStyle = rgb(70, 72, 78); // tablero de herramientas
+    for (const [x, y, ww, hh] of [[34, 60, 2, 14], [40, 60, 2, 18], [46, 62, 3, 12], [54, 60, 10, 3], [56, 66, 6, 2], [70, 60, 2, 20], [76, 62, 8, 8], [90, 60, 2, 16]]) h.fillRect(cx + x, y, ww, hh);
+    // fondo: tambor de 200 litros, banco de trabajo con la morsa
+    const fd = L(VOLDEPTH.fondo);
+    fd.fillStyle = rgb(58, 92, 140); fd.fillRect(cx - 136, 116, 26, 36); fd.fillStyle = rgb(76, 116, 168); fd.fillRect(cx - 132, 116, 3, 36); fd.fillStyle = rgb(40, 66, 104); for (const y of [122, 134, 146]) fd.fillRect(cx - 136, y, 26, 2);
+    fd.fillStyle = rgb(210, 200, 170); fd.fillRect(cx - 130, 127, 14, 5); fd.fillStyle = rgb(40, 60, 100); fd.fillRect(cx - 128, 128, 10, 1); fd.fillRect(cx - 128, 130, 7, 1);
+    plank(fd, cx + 22, 120, 88, 6, [120, 86, 52], R); fd.fillStyle = rgb(80, 58, 36); fd.fillRect(cx + 26, 126, 5, 26); fd.fillRect(cx + 101, 126, 5, 26); fd.fillRect(cx + 26, 140, 80, 3);
+    fd.fillStyle = rgb(70, 74, 80); fd.fillRect(cx + 92, 112, 12, 8); fd.fillRect(cx + 96, 108, 4, 4); // morsa
+    for (let i = 0; i < 4; i++) { fd.fillStyle = rgb(160, 150, 120); fd.fillRect(cx + 34 + i * 12, 144, 10, 8); fd.fillStyle = rgb(130, 120, 92); fd.fillRect(cx + 34 + i * 12, 144, 10, 2); } // bolsas
+    const a = L(VOLDEPTH.arriba);
+    if (!INV.mapa && !UI.taken.carta) { poly(a, [cx + 30, 117, cx + 58, 115, cx + 60, 120, cx + 32, 121], rgb(214, 204, 170)); a.fillStyle = rgb(80, 120, 160); a.fillRect(cx + 36, 117, 18, 1); a.fillStyle = rgb(190, 50, 40); a.fillRect(cx + 44, 116, 2, 2); }
+    if (!UI.taken.cartuchos) { a.fillStyle = rgb(150, 40, 30); a.fillRect(cx + 82, 110, 18, 10); a.fillStyle = rgb(214, 184, 92); a.fillRect(cx + 84, 113, 14, 2); }
+    a.fillStyle = rgb(60, 140, 70); a.fillRect(cx + 62, 112, 18, 3); a.fillRect(cx + 78, 112, 3, 8); // manguera para trasvasar, enroscada
+    // cerca: el tractor viejo a la derecha y el bidón rojo junto al tambor
+    const n = L(VOLDEPTH.cerca);
+    n.fillStyle = rgb(150, 48, 36); n.fillRect(cx + 136, 128, 70, 40); n.fillStyle = rgb(176, 64, 46); n.fillRect(cx + 136, 128, 70, 4); n.fillStyle = rgb(110, 34, 26); for (let x = cx + 140; x < cx + 206; x += 6) n.fillRect(x, 136, 3, 24); // capot con rejilla
+    n.fillStyle = rgb(40, 40, 44); n.beginPath(); n.arc(cx + 152, 186, 30, 0, 7); n.fill(); n.fillStyle = rgb(70, 70, 76); n.beginPath(); n.arc(cx + 152, 186, 13, 0, 7); n.fill();
+    n.fillStyle = rgb(30, 30, 34); for (let i = 0; i < 12; i++) { const t = i / 12 * 6.283; n.fillRect(cx + 152 + Math.cos(t) * 27 | 0, 186 + Math.sin(t) * 27 | 0, 4, 4); } // tacos de la rueda
+    n.fillStyle = rgb(60, 60, 64); n.fillRect(cx + 196, 112, 4, 18); // caño de escape
+    for (let k = C2.tomados; k < CFG.cap2.bidones; k++) { const x = cx - 100 + (k ? 0 : 26), y = 146; // bidones de chapa verde, como el de la referencia
+      n.fillStyle = rgb(70, 98, 58); n.fillRect(x, y, 22, 28); n.fillStyle = rgb(42, 62, 36); n.fillRect(x, y + 24, 22, 4); n.fillRect(x, y, 3, 28); n.fillStyle = rgb(108, 138, 84); n.fillRect(x + 19, y, 2, 24);
+      n.strokeStyle = rgb(44, 64, 38); n.lineWidth = 1; n.beginPath(); n.moveTo(x + 4, y + 4); n.lineTo(x + 18, y + 22); n.moveTo(x + 18, y + 4); n.lineTo(x + 4, y + 22); n.stroke();
+      n.fillStyle = rgb(46, 58, 40); n.fillRect(x + 2, y - 5, 11, 5); n.fillStyle = rgb(70, 98, 58); n.fillRect(x + 5, y - 3, 5, 2); n.fillStyle = rgb(138, 142, 128); n.fillRect(x + 15, y - 5, 6, 5); }
+    return S;
+  },
+  lit(c, e, cx) { const sw = Math.sin(time * 1.3) * 3;
+    c.fillStyle = rgb(120, 140, 170); c.fillRect(cx + 40, 6, 48, 18); c.fillStyle = rgb(160, 184, 214); for (let x = cx + 40; x < cx + 88; x += 4) c.fillRect(x, 6, 1, 18); e.fillStyle = rgb(80, 110, 170, .45); e.fillRect(cx + 40, 6, 48, 18); // chapa traslúcida con la luna
+    c.fillStyle = rgb(40, 40, 44); c.fillRect(cx - 19, 0, 1, 56); c.fillStyle = rgb(255, 244, 210); c.fillRect(cx - 21, 56, 4, 5); // lamparita colgando del cable
+    for (const [x, y, rx, ry] of [[-10, 196, 8, 3], [-28, 202, 11, 3], [-50, 207, 14, 4], [-76, 212, 16, 4]]) { c.fillStyle = rgb(34, 104, 62); c.beginPath(); c.ellipse(cx + x, y, rx, ry, -.2, 0, 7); c.fill(); c.fillStyle = rgb(80, 200, 120); c.beginPath(); c.ellipse(cx + x - 1, y - 1, rx * .5, ry * .4, -.2, 0, 7); c.fill(); }
+    return [[cx + 40, 6, 48, 18], [cx - 21, 56, 4, 5]]; },
+  live(cx) { const fl = .9 + .1 * Math.sin(time * 23); glowDot(emi, cx - 19, 59, 40 * fl, [255, 220, 150], .55 * fl); glowDot(emi, cx - 19, 59, 8, [255, 250, 220], .95);
+    const pu = .2 + .1 * Math.sin(time * 1.7); glowDot(emi, cx - 30, 204, 30, [60, 255, 120], pu); glowDot(emi, cx - 70, 210, 24, [60, 255, 120], pu * .8); },
+};
+// la cabina del Puelche (del diagrama de la ficha técnica). Lo que no se dibuja queda transparente:
+// por el parabrisas y las ventanillas se ve el valle del Cap. 1 (cordillera, portal) y la pista de tierra.
+ROOMDEF.cabina = {
+  title: 'CABINA DEL PUELCHE', k: {}, amb: [92, 96, 124], key: [-.6, -.5, .62], gain: 3, moon: { x: -150, y: 20 },
+  objs: [
+    { id: 'ckPista', name: 'Pista', dx: -60, y: 40, w: 120, h: 60 },
+    { id: 'ckGps', name: 'GPS', dx: -17, y: 128, w: 34, h: 17 },
+    { id: 'ckNafta', name: 'Nafta', dx: -52, y: 164, w: 22, h: 22 },
+    { id: 'ckLlave', name: 'Llave y magnetos', dx: -100, y: 196, w: 58, h: 16 },
+    { id: 'ckArranque', name: 'Arranque', dx: -36, y: 196, w: 16, h: 16 },
+    { id: 'ckCebador', name: 'Cebador', dx: 38, y: 196, w: 16, h: 16 },
+    { id: 'ckAcel', name: 'Acelerador', dx: -154, y: 160, w: 36, h: 48 },
+    { id: 'ckMapa', name: 'Mapa', dx: 120, y: 132, w: 34, h: 26, when: () => INV.mapa },
+  ],
+  vlights(cx) { const m = CK.master ? 1 : 0;
+    return [{ x: cx - 190, y: 10, z: 60, r: 420, c: [.5, .58, .9], d: .5 }, { x: cx - 260, y: 40, z: 30, r: 300, c: [.25, .9, .45], d: .55 },
+      { x: cx, y: 170, z: 20, r: 120, c: [.6 * m, .3 * m, .2 * m], d: .84 }]; },
+  draw(L, e, cx) {
+    const f = L(VOLDEPTH.colgado), n = L(VOLDEPTH.arriba), d = L(VOLDEPTH.cerca), Rr = (c, x, y, w, h, k) => { c.fillStyle = rgb(...k); c.fillRect(x, y, w, h); };
+    // alas bajas amarillas por las ventanillas de los costados
+    poly(n, [0, 116, cx - 98, 126, cx - 94, 136, 0, 150], rgb(206, 168, 46)); poly(n, [0, 116, cx - 98, 126, cx - 98, 128, 0, 119], rgb(240, 210, 96));
+    poly(n, [W, 116, cx + 98, 126, cx + 94, 136, W, 150], rgb(206, 168, 46)); poly(n, [W, 116, cx + 98, 126, cx + 98, 128, W, 119], rgb(240, 210, 96));
+    for (let i = 0; i < 8; i++) { Rr(n, cx - 110 - i * 12, 129 + i * 1.2 | 0, 1, 1, [150, 120, 40]); Rr(n, cx + 110 + i * 12, 129 + i * 1.2 | 0, 1, 1, [150, 120, 40]); } // remaches
+    // trompa: capot amarillo con la tolva y la tapa del tanque de 200 L
+    poly(n, [cx - 50, 122, cx + 50, 122, cx + 82, 150, cx - 82, 150], rgb(206, 168, 46)); poly(n, [cx - 50, 122, cx + 50, 122, cx + 52, 124, cx - 52, 124], rgb(244, 214, 100));
+    Rr(n, cx - 26, 128, 52, 10, [176, 140, 36]); Rr(n, cx - 25, 129, 50, 1, [226, 196, 86]); Rr(n, cx - 4, 124, 8, 3, [120, 120, 126]); Rr(n, cx - 3, 123, 6, 1, [180, 180, 186]);
+    for (let x = cx - 70; x <= cx + 70; x += 14) Rr(n, x, 146, 6, 2, [150, 118, 30]); // ranuras del capot
+    // marco del parabrisas: barra de arriba, parantes y el poste del medio
+    Rr(f, 0, 0, W, 9, [62, 64, 70]); Rr(f, 0, 8, W, 1, [112, 114, 122]);
+    poly(f, [cx - 170, 9, cx - 156, 9, cx - 92, 152, cx - 106, 152], rgb(66, 68, 74)); poly(f, [cx - 156, 9, cx - 154, 9, cx - 90, 152, cx - 92, 152], rgb(120, 122, 130));
+    poly(f, [cx + 170, 9, cx + 156, 9, cx + 92, 152, cx + 106, 152], rgb(66, 68, 74)); poly(f, [cx + 156, 9, cx + 154, 9, cx + 90, 152, cx + 92, 152], rgb(120, 122, 130));
+    Rr(f, cx - 1, 9, 3, 112, [70, 72, 78]); Rr(f, cx - 1, 9, 1, 112, [120, 122, 130]);
+    if (cx > 172) { Rr(f, 0, 9, 8, 200, [58, 60, 66]); Rr(f, W - 8, 9, 8, 200, [58, 60, 66]); } // parantes de las ventanillas en pantallas anchas
+    // paredes de la cabina, con la tela acolchada
+    poly(f, [0, 150, cx - 106, 146, cx - 104, H, 0, H], rgb(58, 60, 64)); poly(f, [W, 150, cx + 106, 146, cx + 104, H, W, H], rgb(58, 60, 64));
+    for (let y = 156; y < H; y += 8) { Rr(f, 0, y, cx - 106, 1, [44, 46, 50]); Rr(f, cx + 106, y, W - cx - 106, 1, [44, 46, 50]); }
+    // visera y tablero
+    d.fillStyle = rgb(30, 30, 34); d.beginPath(); d.moveTo(cx - 112, 154); d.quadraticCurveTo(cx, 128, cx + 112, 154); d.lineTo(cx + 112, 158); d.lineTo(cx - 112, 158); d.fill();
+    Rr(d, cx - 108, 156, 216, 60, [146, 150, 156]); Rr(d, cx - 108, 156, 216, 1, [190, 194, 200]);
+    for (const [X, Y] of [[-104, 160], [102, 160], [-104, 192], [102, 192]]) Rr(d, cx + X, Y, 2, 2, [96, 98, 104]); // tornillos
+    Rr(d, cx - 16, 160, 32, 30, [24, 24, 28]); // el hueco negro del medio, como en el diagrama
+    for (const [X, r] of [[-78, 11], [-41, 9], [40, 11], [76, 11]]) { d.fillStyle = '#2a2a2e'; d.beginPath(); d.arc(cx + X, 175, r + 1.5, 0, 7); d.fill(); d.fillStyle = '#0c0c0e'; d.beginPath(); d.arc(cx + X, 175, r, 0, 7); d.fill();
+      d.fillStyle = '#d8d8d8'; for (let i = 0; i < 9; i++) { const a = -Math.PI * 1.25 + i / 8 * Math.PI * 1.5; d.fillRect(cx + X + Math.cos(a) * (r - 2) | 0, 175 + Math.sin(a) * (r - 2) | 0, 1, 1); } }
+    Rr(d, cx - 106, 194, 212, 20, [120, 124, 130]); Rr(d, cx - 106, 194, 212, 1, [160, 164, 170]); // fila de interruptores
+    Rr(d, cx - 33, 199, 10, 10, [200, 200, 206]); Rr(d, cx - 32, 200, 8, 8, [140, 140, 146]); // arranque
+    Rr(d, cx + 41, 199, 10, 10, [220, 220, 226]); Rr(d, cx + 43, 197, 6, 3, [90, 92, 96]); Rr(d, cx + 60, 199, 8, 8, [40, 40, 44]); // cebador y aire caliente
+    // cuadrante del motor a la izquierda
+    Rr(d, cx - 152, 172, 32, 40, [72, 92, 130]); Rr(d, cx - 152, 172, 32, 2, [110, 130, 170]); for (const X of [-147, -139, -131]) Rr(d, cx + X + 1, 176, 2, 30, [30, 34, 44]);
+    // el mapa de los vecinos, pegado con cinta en la pared derecha
+    if (INV.mapa) { const m = d; m.save(); m.translate(cx + 137, 145); m.rotate(.12); Rr(m, -16, -11, 32, 22, [214, 202, 162]); Rr(m, -16, -11, 32, 1, [236, 226, 190]); Rr(m, -1, -11, 1, 22, [186, 172, 130]);
+      for (let k = 0; k < 16; k++) Rr(m, 4 + Math.round(Math.sin(k * .5) * 2), -8 + k, 1, 1, [192, 40, 40]); Rr(m, 3, 6, 4, 4, [192, 40, 40]); Rr(m, -18, -12, 6, 3, [230, 230, 210]); Rr(m, 12, 9, 6, 3, [230, 230, 210]); m.restore(); }
+    // GPS sobre la visera
+    Rr(d, cx - 16, 129, 32, 16, [34, 34, 38]); Rr(d, cx - 15, 130, 30, 1, [70, 70, 76]); Rr(d, cx - 13, 132, 20, 11, [40, 52, 46]); for (let i = 0; i < 3; i++) Rr(d, cx + 9, 132 + i * 4, 4, 2, [70, 70, 76]);
+    return {};
+  },
+  lit() { return []; },
+  // lo que se mueve: agujas, interruptores, palancas y luces del tablero
+  live(cx) { const c = col, m = CK.master, rpm = CK.motor ? .35 + (CK.alin ? .15 : 0) + Math.sin(time * 30) * .02 : CK.crank > 0 ? .12 : 0;
+    const needle = (X, r, t, k) => { const a = -Math.PI * 1.25 + Math.max(0, Math.min(1, t)) * Math.PI * 1.5; c.fillStyle = k; for (let i = 0; i < r - 2; i++) c.fillRect(Math.round(cx + X + Math.cos(a) * i), Math.round(175 + Math.sin(a) * i), 1, 1); };
+    needle(-78, 11, rpm, '#f0f0f0'); needle(-41, 9, .2, '#ffb050'); needle(40, 11, .02, '#f0f0f0'); needle(76, 11, 0, '#f0f0f0');
+    for (let i = 0; i < 6; i++) { const on = m && i < 3; c.fillStyle = i === 2 || i === 3 ? '#be2828' : '#28282c'; c.fillRect(cx - 98 + i * 9, on ? 198 : 202, 3, 6); c.fillStyle = '#d0d0d4'; c.fillRect(cx - 98 + i * 9, on ? 198 : 207, 3, 1); }
+    const ax = CK.acel ? -2 : 0; for (const [X, k, dy] of [[-147, '#18181a', ax], [-139, '#2850be', 0], [-131, '#be2424', 0]]) { c.fillStyle = k; c.fillRect(cx + X, 174 + dy, 5, 6); }
+    if (CK.cebado) { c.fillStyle = '#5a5a60'; c.fillRect(cx + 43, 197, 6, 3); }
+    if (m) { for (const [X, k] of [[-96, [255, 70, 60]], [-62, [90, 255, 120]]]) { glowDot(emi, cx + X, 213, 6, k, .8); c.fillStyle = rgb(...k); c.fillRect(cx + X, 212, 2, 2); }
+      c.fillStyle = '#3a6a4a'; c.fillRect(cx - 13, 132, 20, 11); if (Math.sin(time * 3) > 0) { c.fillStyle = '#9fe0a8'; c.fillRect(cx - 9, 136, 12, 1); } }
+    // palanca de mando, que tiembla con el motor
+    const sh = CK.motor ? Math.round(Math.sin(time * 40)) : 0; c.fillStyle = '#1e1e20'; c.fillRect(cx - 2 + sh, 196, 5, 20); c.fillStyle = '#2a2a2e'; c.fillRect(cx - 4 + sh, 192, 9, 6);
+    if (CK.alin) { const t = QUAL.touch ? 'tocá a los costados: la trompa sobre la huella' : '◀ ▶ la trompa sobre la huella', a = .7 + .3 * Math.sin(time * 5); win((W - textW(t)) / 2 - 6, 14, textW(t) + 12, 12, .7); pt(col, t, (W - textW(t)) / 2, 17, rgb(255, 226, 160, a));
+      // la barra: verde al centro, roja a los costados; la aguja es la trompa
+      const bw = 120, bx = Math.round(cx - bw / 2), by = 34; win(bx - 6, by - 4, bw + 12, 15, .75);
+      for (let i = 0; i < bw; i++) { const u = Math.abs(i - bw / 2) / (bw / 2); c.fillStyle = u < .1 ? '#5ad27a' : u < .22 ? '#b8d050' : u < .4 ? '#f0c040' : '#d84a3a'; c.fillRect(bx + i, by, 1, 6); }
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(bx, by + 5, bw, 1); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(bx, by, bw, 1);
+      const nx = Math.round(cx + Math.max(-1, Math.min(1, CK.off / 40)) * bw / 2), ok = Math.abs(CK.off) < 4;
+      c.fillStyle = '#10141c'; c.fillRect(nx - 2, by - 3, 5, 12); c.fillStyle = ok ? '#c8ffd0' : '#fff2c0'; c.fillRect(nx - 1, by - 2, 3, 10);
+      if (ok) glowDot(emi, nx, by + 3, 8, [120, 255, 150], .5 + .3 * Math.sin(time * 10));
+      if (CK.ok > 0) { c.fillStyle = '#5ad27a'; c.fillRect(bx, by + 8, Math.round(bw * Math.min(1, CK.ok)), 1); } }
+  },
+  // lo de afuera, que se dibuja ANTES de la cabina: el valle del Cap. 1 con el portal y la pista de tierra
+  under(cx) {
+    if (CK.fase === 'pista') { // después del giro: de frente a la cordillera y el portal, como el fondo del Cap. 1
+      const keep = camX; camX = (W * .74 - (cx - 72)) / CFG.portal.parallax; drawSky();
+      for (const Ly of LAYERS) { const ox = Math.round(camX * Ly.f); col.drawImage(Ly.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(Ly.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
+      camX = keep; drawNodriza(cx + 30, 22);
+    } else { // recién subido: mira a lo largo del valle; la cordillera y el portal quedan a la izquierda, fuera de la vista
+      const g = col.createLinearGradient(0, 0, 0, 110); g.addColorStop(0, '#04070e'); g.addColorStop(.75, '#0d1828'); g.addColorStop(1, '#1b2a3c'); col.fillStyle = g; col.fillRect(0, 0, W, 112);
+      for (let i = 0; i < 70; i++) { const x = (i * 137.5) % W, y = (i * 53) % 90, tw = .4 + .6 * Math.abs(Math.sin(time * (1 + i % 5) + i)); col.fillStyle = rgb(200, 215, 255, tw * .8); col.fillRect(x | 0, y, 1, 1); }
+      for (let x = 0; x < W; x++) { const h = 3 + Math.sin(x * .05) * 2 + Math.sin(x * .013 + 1) * 3; col.fillStyle = '#1a2634'; col.fillRect(x, 104 - h | 0, 1, h + 1 | 0); } // lomas lejanas
+      for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const t = i / 8, x = cx + sd * (14 + t * t * 230), hh = 6 + t * t * 70, w = 1 + t * 5; // hileras de álamos a los costados de la huella
+        col.fillStyle = rgb(16 + t * 8, 26 + t * 10, 24 + t * 8); col.beginPath(); col.moveTo(x - w, 105); col.lineTo(x, 105 - hh); col.lineTo(x + w, 105); col.fill(); }
+      col.fillStyle = '#ffd27a'; col.fillRect(cx + 46, 101, 2, 1); glowDot(emi, cx + 47, 101, 5, [255, 200, 120], .3); // una luz lejana, en una finca
+    }
+    // el campo: viñedos en hileras que van al horizonte y la huella de tierra
+    const hz = CK.fase === 'pista' ? 104 : 105, sw = CK.motor ? Math.sin(time * 31) * .6 : 0, o = CK.off + sw;
+    for (let y = hz; y < 152; y++) { const t = (y - hz) / 48; col.fillStyle = rgb(26 + t * 14, 34 + t * 18, 30 + t * 10); col.fillRect(0, y, W, 1); }
+    for (let i = -14; i <= 14; i++) { if (!i) continue; col.strokeStyle = 'rgba(40,70,44,.9)'; col.lineWidth = 1; col.beginPath(); col.moveTo(cx + o * .1 + i * 3, hz); col.lineTo(cx + o + i * 46, 152); col.stroke(); }
+    for (let y = hz; y < 152; y++) { const t = (y - hz) / 48, w = 2 + t * t * 150 + t * 20, x = cx + o * (.1 + .9 * t);
+      col.fillStyle = rgb(96 + t * 30, 78 + t * 22, 56 + t * 14); col.fillRect(Math.round(x - w), y, Math.round(w * 2), 1);
+      if ((y * 3) % 7 < 2) { col.fillStyle = rgb(70 + t * 20, 56 + t * 14, 40 + t * 8); col.fillRect(Math.round(x - w * .55), y, 2, 1); col.fillRect(Math.round(x + w * .5), y, 2, 1); } } // huellas de las ruedas
+    // la hélice, delante de la trompa
+    const hx = cx, hy = 120;
+    if (CK.motor) { col.globalAlpha = .22; col.fillStyle = '#c8ccd4'; col.beginPath(); col.ellipse(hx, hy, 44, 44, 0, 0, 7); col.fill(); col.globalAlpha = .5; const a = time * 47;
+      col.strokeStyle = '#2a2a2e'; col.lineWidth = 3; col.beginPath(); col.moveTo(hx + Math.cos(a) * 42, hy + Math.sin(a) * 42); col.lineTo(hx - Math.cos(a) * 42, hy - Math.sin(a) * 42); col.stroke(); col.globalAlpha = 1; }
+    else { const a = 1.2 + CK.pa; col.strokeStyle = '#1c1c20'; col.lineWidth = 5; col.beginPath(); col.moveTo(hx + Math.cos(a) * 44, hy + Math.sin(a) * 44); col.lineTo(hx - Math.cos(a) * 44, hy - Math.sin(a) * 44); col.stroke();
+      col.strokeStyle = '#c8c8cc'; col.lineWidth = 1; col.beginPath(); col.moveTo(hx + Math.cos(a) * 44, hy + Math.sin(a) * 44 - 1); col.lineTo(hx + Math.cos(a) * 30, hy + Math.sin(a) * 30 - 1); col.stroke(); }
+    col.fillStyle = '#d02a22'; col.fillRect(hx - 4, hy - 4, 8, 8); col.fillStyle = '#f05a4a'; col.fillRect(hx - 3, hy - 4, 4, 2); // cono rojo
+  },
+};
 // arma la habitación una vez (y cada vez que cambia algo): el color en su tono medio con la luz de ambiente,
 // el mapa de volumen de cada capa y lo que brilla solo. La luz del momento la pone el shader.
 function bakeRoom() {
@@ -1676,7 +2455,9 @@ function bakeRoom() {
   for (const d of [...layers.keys()].sort((a, b) => a - b)) { const [lc, l] = layers.get(d); c.drawImage(lc, 0, 0);
     const shell = d === VOLDEPTH.pared, id = normalMap(l.getImageData(0, 0, W, H), W, H, d, shell ? { detail: .7, base: S.base } : { dome: 1.1, r: 2, detail: .55 });
     const [tc, t] = mk(W, H); t.putImageData(id, 0, 0); nx.drawImage(tc, 0, 0); }
+  const [ac, a] = mk(W, H); if (R.under) a.drawImage(cc, 0, 0); // la silueta, para que los vidrios sigan transparentes
   c.globalCompositeOperation = 'multiply'; c.fillStyle = rgb(...R.amb); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  if (R.under) { c.globalCompositeOperation = 'destination-in'; c.drawImage(ac, 0, 0); c.globalCompositeOperation = 'source-over'; }
   for (const [x, y, w, h] of R.lit(c, e, cx)) nx.clearRect(x, y, w, h); // lo que brilla solo no lo ilumina el cuarto
   UI.bake = { cc, ec, nc, w: W };
 }
@@ -1684,6 +2465,19 @@ const roomObjs = () => [...ROOMDEF[UI.room].objs.filter(o => !o.when || o.when()
 function objRect(o) { if (o.exit) return [8, H - 26, 46, 16]; return [(W / 2 | 0) + o.dx, o.y, o.w, o.h]; }
 
 // ---------- dibujo de la interfaz: ventanas oscuras con borde fino y la letra de píxeles ----------
+// la elección del rumbo: una ventana con las dos historias, como el resto de la interfaz
+function rumboBox(o) { const w = Math.min(150, (W - 40) / 2 | 0), gap = 8, x0 = (W - w * 2 - gap) / 2 | 0; return [o < 0 ? x0 : x0 + w + gap, 58, w, 62]; }
+function drawRumbo() {
+  const F = C2.vuelo, a = .75 + .25 * Math.sin(time * 5), [lx] = rumboBox(-1), [rx, , rw] = rumboBox(1), t = '¿ADÓNDE VAS?';
+  win(lx - 8, 34, rx + rw - lx + 16, 104, .88); pt(col, t, (W - textW(t)) / 2, 41, '#ffd27a'); pt(emi, t, (W - textW(t)) / 2, 41, 'rgba(255,170,90,.35)');
+  for (const [o, n, l1, l2, l3] of [[-1, '◀ TUNUYÁN', 'Buscar a los vecinos.', 'Al sur, con el mapa.', 'Algo les pasó: lo sentís.'], [1, 'CIUDAD DE MENDOZA ▶', 'Ver qué queda de la Ciudad.', 'Al norte. El GPS no anda:', 'a pura intuición.']]) {
+    const [x, y, w, h] = rumboBox(o), on = F.sel === o;
+    col.fillStyle = on ? 'rgba(60,110,200,.55)' : 'rgba(20,30,70,.6)'; col.fillRect(x, y, w, h); col.fillStyle = on ? rgb(255, 214, 130, a) : '#5a74c8'; col.fillRect(x, y, w, 1); col.fillRect(x, y + h - 1, w, 1); col.fillRect(x, y, 1, h); col.fillRect(x + w - 1, y, 1, h);
+    pt(col, n, x + (w - textW(n)) / 2, y + 7, on ? '#ffd27a' : '#fff'); if (on) pt(emi, n, x + (w - textW(n)) / 2, y + 7, 'rgba(255,170,90,.4)');
+    for (const [k, l] of [l1, l2, l3].entries()) pt(col, l, x + (w - textW(l)) / 2, y + 22 + k * 11, k ? '#b8c4e0' : '#e8f0ff');
+  }
+  const s = QUAL.touch ? 'tocá una de las dos' : F.sel ? 'Z para confirmar' : '◀ ▶ para elegir'; pt(col, s, (W - textW(s)) / 2, 125, rgb(220, 230, 255, a));
+}
 function win(x, y, w, h, a = .86) { emi.fillStyle = rgb(0, 0, 0, Math.min(1, a + .1)); emi.fillRect(x, y, w, h); col.fillStyle = rgb(6, 10, 20, a); col.fillRect(x, y, w, h); col.fillStyle = rgb(140, 160, 200, .9); col.fillRect(x, y, w, 1); col.fillRect(x, y + h - 1, w, 1); col.fillRect(x, y, 1, h); col.fillRect(x + w - 1, y, 1, h); col.fillStyle = rgb(60, 74, 110); col.fillRect(x + 1, y + 1, w - 2, 1); }
 function wrapText(t, maxW) { const out = []; let line = ''; for (const w of t.split(' ')) { const s = line ? line + ' ' + w : w; if (textW(s) > maxW && line) { out.push(line); line = w; } else line = s; } if (line) out.push(line); return out; }
 function drawDialog() {
@@ -1698,9 +2492,11 @@ function drawBagIcon(x, y) { col.fillStyle = '#7b5634'; col.fillRect(x, y + 2, 9
 function itemIcon(id, x, y) {
   if (id === 'escopeta') { col.fillStyle = '#6b4426'; col.fillRect(x, y + 6, 7, 3); col.fillStyle = '#4a4650'; col.fillRect(x + 7, y + 5, 5, 3); col.fillStyle = '#262326'; col.fillRect(x + 12, y + 5, 10, 2); col.fillStyle = '#8a8890'; col.fillRect(x + 12, y + 5, 10, 1); }
   if (id === 'mapa') { col.fillStyle = '#cebe8e'; col.fillRect(x + 3, y + 1, 16, 12); col.fillStyle = '#5a82aa'; col.fillRect(x + 5, y + 6, 12, 1); col.fillStyle = '#be2828'; for (let i = 0; i < 5; i++) col.fillRect(x + 5 + i * 3, y + 3 + (i % 2) * 2, 2, 1); }
+  if (id === 'campera' || id === 'bidon') { const f = FR[id]; if (f) { const s = id === 'campera' ? .6 : .7; col.drawImage(sheet, f.x, f.y, f.w, f.h, x + 11 - f.w * s / 2 | 0, y - 2, f.w * s | 0, f.h * s | 0); } }
   if (id === 'botiquin') { col.fillStyle = '#ceceC4'; col.fillRect(x + 4, y + 2, 14, 11); col.fillStyle = '#be2828'; col.fillRect(x + 10, y + 4, 3, 7); col.fillRect(x + 7, y + 6, 9, 3); }
 }
-function bagSlots() { return [INV.escopeta && { id: 'escopeta', name: 'Escopeta del abuelo', n: P.ammo + ' cartuchos' }, INV.mapa && { id: 'mapa', name: 'Mapa del Valle de Uco', n: 'ver' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' }].filter(Boolean); }
+function bagSlots() { return [INV.escopeta && { id: 'escopeta', name: 'Escopeta del abuelo', n: P.ammo + ' cartuchos' }, INV.mapa && { id: 'mapa', name: 'Mapa del Valle de Uco', n: 'ver' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' },
+  INV.campera && { id: 'campera', name: 'Campera de cuero', n: 'puesta · -' + Math.round(CFG.cap2.campera * 100) + ' %' }, INV.bidon && { id: 'bidon', name: 'Bidón de nafta', n: '20 L' }].filter(Boolean); }
 function bagRect(i) { const w = 200, x = (W - w) / 2 | 0; return [x + 8, 52 + i * 22, w - 16, 20]; }
 function drawBag() {
   const w = 200, x = (W - w) / 2 | 0, sl = bagSlots(); col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.7)'; emi.fillRect(0, 0, W, H); win(x, 30, w, 34 + Math.max(1, sl.length) * 22 + 14);
@@ -1717,19 +2513,21 @@ function drawMap() { // mapa del Valle de Uco dibujado a mano (ubicaciones reale
   col.fillStyle = '#4f7ea8'; for (let k = 0; k < 120; k++) { const t = k / 120; col.fillRect(x + 30 + t * 150 + Math.sin(t * 9) * 6 | 0, y + 96 + Math.sin(t * 4) * 10 + t * 30 | 0, 2, 1); } pt(col, 'río Tunuyán', x + 120, y + 130, '#3d6488');
   col.fillStyle = '#7a6440'; for (let k = 0; k < h - 10; k += 3) col.fillRect(x + 170 + Math.sin(k * .03) * 6 | 0, y + 5 + k, 1, 2); pt(col, 'RN 40', x + 178, y + 8, '#6b5a3a');
   for (const [n, dx, dy] of [['Tupungato', 120, 30], ['Tunuyán', 150, 88], ['San Carlos', 140, 148]]) { col.fillStyle = '#3a2e20'; col.fillRect(x + dx - 2, y + dy - 2, 4, 4); pt(col, n, x + dx - textW(n) - 5, y + dy - 3, '#3a2e20'); }
-  col.fillStyle = '#c02a2a'; for (let k = 0; k < 130; k += 2) col.fillRect(x + 168 + Math.sin(k * .05) * 5 | 0, y + 20 + k, 2, 1);
-  col.strokeStyle = '#c02a2a'; col.lineWidth = 1; col.beginPath(); col.arc(x + 140, y + 148, 8, 0, 7); col.stroke(); pt(col, 'ACÁ', x + 104, y + 154, '#c02a2a');
+  col.fillStyle = '#c02a2a'; for (let k = 0; k < 70; k += 2) col.fillRect(x + 168 + Math.sin(k * .05) * 5 | 0, y + 20 + k, 2, 1);
+  col.strokeStyle = '#c02a2a'; col.lineWidth = 1; col.beginPath(); col.arc(x + 150, y + 88, 8, 0, 7); col.stroke(); pt(col, 'ACÁ', x + 162, y + 92, '#c02a2a');
   pt(col, 'VALLE DE UCO', x + 60, y + 8, '#3a2e20');
   if (Math.sin(time * 4) > -.3) pt(col, 'tocá para cerrar', (W - textW('tocá para cerrar')) / 2, y + h + 6, '#cfe');
 }
 function drawRoom() {
   if (!UI.bake || UI.bake.w !== W) bakeRoom();
+  const R = ROOMDEF[UI.room], cx = W / 2 | 0;
+  if (R.under) { R.under(cx); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(UI.bake.cc, 0, 0); }
   col.drawImage(UI.bake.cc, 0, 0); emi.globalCompositeOperation = 'lighter'; emi.drawImage(UI.bake.ec, 0, 0); emi.globalCompositeOperation = 'source-over';
-  const R = ROOMDEF[UI.room], cx = W / 2 | 0; R.live(cx);
+  R.live(cx);
   // polvo que flota en la luz de la ventana
   for (const m of motes) { const x = ((m.x * .7 + Math.sin(m.ph) * 8) % W + W) % W, y = 50 + (m.y - 60) * .9 + Math.sin(m.ph * .7) * 5; m.ph += .006; col.fillStyle = 'rgba(220,226,240,.28)'; col.fillRect(x | 0, y | 0, 1, 1); }
   pt(col, R.title, 8, 8, '#c8d4e4');
-  if (UI.mode === 'room' && !UI.dlg) {
+  if (UI.mode === 'room' && !UI.dlg && !(UI.room === 'cabina' && CK.alin)) {
     const objs = roomObjs(), o = objs[Math.min(UI.sel, objs.length - 1)], [x, y, w, h] = objRect(o), a = .6 + .4 * Math.sin(time * 6);
     if (!o.exit) { for (const c of [col, emi]) { c.fillStyle = c === col ? rgb(255, 230, 170, a) : rgb(255, 170, 90, .5 * a); for (const [qx, qy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) { c.fillRect(qx - (sx < 0 ? 4 : 0), qy - (sy < 0 ? 1 : 0), 4, 1); c.fillRect(qx - (sx < 0 ? 1 : 0), qy - (sy < 0 ? 4 : 0), 1, 4); } }
       const nw = textW(o.name) + 8, nx = Math.max(4, Math.min(W - nw - 4, x + w / 2 - nw / 2)), ny = y > 30 ? y - 14 : y + h + 3; win(nx, ny, nw, 11, .8); pt(col, o.name, nx + 4, ny + 2, '#ffe08a'); }
@@ -1804,11 +2602,12 @@ function uiStep(dt) {
   // palanca: un empujón de costado o arriba/abajo mueve el cursor una vez
   const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0;
   if (Math.abs(jx) > .6 && Math.abs(UI.jx) <= .6) mv = Math.sign(jx); if (Math.abs(jy) > .6 && Math.abs(UI.jy) <= .6) mvy = Math.sign(jy); UI.jx = jx; UI.jy = jy;
-  const D = UI.dlg;
+  const D = UI.dlg; if (D && UI.room === 'cabina') ckStep(dt, null);
   if (D) { const L = D.lines[D.i]; D.ch = Math.min(L.text.length, D.ch + dt * 48);
     if (ok || tap || back) { if (D.ch < L.text.length) D.ch = L.text.length; else { D.i++; D.ch = 0; if (D.i >= D.lines.length) { UI.dlg = null; if (UI.mode === 'talk') UI.mode = null; D.then && D.then(); } else if (D.lines[D.i].who.startsWith('RADIO')) sfx('radio'); else sfx('sel'); } }
     return; }
   if (UI.mode === 'titulo') { chapterStep(dt, ok || back || tap); return; }
+  if (UI.mode === 'fin') { if ((ok || back || tap) && performance.now() - UI.fin.t0 > 3000) location.reload(); return; }
   if (UI.mode === 'tuto') { UI.tuto.t += dt; if ((ok || back || tap) && UI.tuto.t > .6) { UI.mode = null; UI.tuto = null; sfx('sel'); } return; }
   if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
   if (UI.mode === 'talk') { UI.mode = null; return; }
@@ -1822,8 +2621,11 @@ function uiStep(dt) {
     if (it.id === 'mapa') { UI.mode = 'map'; UI.prev = UI.prev; }
     if (it.id === 'botiquin') { if (P.hp >= CFG.player.hp) say(['Estoy entero. Lo guardo para cuando haga falta.']); else { INV.botiquin--; P.hp = Math.min(CFG.player.hp, P.hp + 3); sfx('item'); say(['Me vendo como puedo. Mucho mejor.']); } UI.mode = 'bag'; }
     if (it.id === 'escopeta') say(['La escopeta del abuelo. Me quedan ' + P.ammo + ' cartuchos.']);
+    if (it.id === 'campera') say(LINES.camperaVer);
+    if (it.id === 'bidon') say(['20 litros de nafta de aviación. Hay que llevarlos a la avioneta.']);
     return; }
   if (UI.mode !== 'room') return;
+  if (UI.room === 'cabina' && ckStep(dt, tap)) return;
   const objs = roomObjs();
   if (UI.menu) {
     if (mvy || mv) { UI.msel = (UI.msel + (mvy || mv) + UI.menu.length) % UI.menu.length; sfx('sel'); }
@@ -1843,19 +2645,36 @@ let btnState = '';
 function syncButtons() {
   const bw = document.getElementById('bw'), bj = document.getElementById('bj'), d = !UI.mode && started ? nearDoor() : null;
   const gv = !UI.mode && started && (inVolante() || gateHere() >= 0);
-  const st = (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j') + (gv ? 'c' : '');
-  if (st === btnState) return; btnState = st; document.body.classList.toggle('ui', !!UI.mode);
+  const st = FL.on ? 'vuelo' : (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j') + (gv ? 'c' : '');
+  if (st === btnState) return; btnState = st; document.body.classList.toggle('ui', !!UI.mode); bj.classList.remove('off');
+  if (FL.on) { bw.classList.add('off'); bj.innerHTML = '▲'; bj.classList.add('off'); document.getElementById('ba').innerHTML = '<small>ALETAS</small>'; return; }
   bw.classList.toggle('off', !(INV.escopeta && !UI.mode));
   bj.innerHTML = UI.mode ? '<small>VOLVER</small>' : d ? '<small>ENTRAR</small>' : '▲';
   document.getElementById('ba').innerHTML = gv ? '<small>GIRAR</small>' : '<small>ACCIÓN</small>';
 }
 
 // ---------- dibujo ----------
+// la nave nodriza (Cap. 2): flota lenta detrás de la cordillera y suelta medusas que bajan hacia el valle
+const NOD = { jel: [], t: 0 };
+function drawNodriza(x, y) {
+  const f = FR.nodriza_0; if (!f) return; const t = time, bx = Math.round(x + Math.sin(t * .07) * 14), by = Math.round(y + Math.sin(t * .4) * 2);
+  if (bx < -f.w - 20 || bx > W + 20) return;
+  col.globalAlpha = .82; drawLit(col, frameKey('nodriza', t), bx, by, false, .35); col.globalAlpha = 1;
+  emi.globalCompositeOperation = 'destination-out'; emi.globalAlpha = .7; emi.drawImage(sheet, f.x, f.y, f.w, f.h, bx, by, f.w, f.h); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; // tapa la niebla verde del portal
+  glowDot(emi, bx + 15, by + 29, 6, [60, 255, 130], .35 + .15 * Math.sin(t * 2)); for (const gx of [53, 87, 119]) glowDot(emi, bx + gx, by + 46, 4, [60, 255, 130], .2);
+  if (!FL.on && Math.random() < .012 && NOD.jel.length < 6) { const gx = [53, 87, 119][Math.random() * 3 | 0]; NOD.jel.push({ x: bx + gx, y: by + 60, ox: bx, vx: (Math.random() - .5) * 3, ph: Math.random() * 6 }); }
+  for (const j of NOD.jel) { j.y += .06 + Math.sin(time * 2 + j.ph) * .05; j.x += j.vx * .016 + (bx - j.ox); j.ox = bx; const a = Math.max(0, 1 - (j.y - by - 60) / 90), puls = Math.sin(time * 3 + j.ph) > 0 ? 1 : 0;
+    col.fillStyle = rgb(190, 170, 220, .8 * a); col.fillRect(j.x - 2 | 0, j.y | 0, 5, 2); col.fillRect(j.x - 1 - puls | 0, j.y - 1 | 0, 3 + puls * 2, 1);
+    col.fillStyle = rgb(140, 120, 180, .7 * a); for (let k = -1; k <= 1; k++) col.fillRect(j.x + k * 2 | 0, j.y + 2 | 0, 1, 3 + ((k + 2 + puls) % 2));
+    glowDot(emi, j.x, j.y + 1, 4, [90, 255, 150], .4 * a); }
+  NOD.jel = NOD.jel.filter(j => j.y < by + 150);
+}
 function drawSky() {
-  const g = col.createLinearGradient(0, 0, 0, 150); g.addColorStop(0, '#04070e'); g.addColorStop(.7, '#0d1828'); g.addColorStop(1, '#1b2a3c');
-  col.fillStyle = g; col.fillRect(0, 0, W, H);
+  const g = col.createLinearGradient(0, 0, 0, 150), dw = FL.on ? DAWN : 0, mx3 = (a, b) => rgb(...mixc(a, b, dw));
+  g.addColorStop(0, mx3([4, 7, 14], [40, 64, 120])); g.addColorStop(.7, mx3([13, 24, 40], [150, 120, 150])); g.addColorStop(1, mx3([27, 42, 60], [250, 180, 130]));
+  col.fillStyle = g; col.fillRect(0, 0, W, H); if (FL.on) col.drawImage(skyBands(DAWN), 0, 0);
   // estrellas
-  for (let i = 0; i < 90; i++) { const x = (i * 137.5 - camX * .02) % W, y = (i * 53) % 90; const tw = .4 + .6 * Math.abs(Math.sin(time * (1 + i % 5) + i)); col.fillStyle = rgb(200, 215, 255, tw * .8); col.fillRect((x + W) % W | 0, y, 1, 1); }
+  for (let i = 0; i < 90; i++) { const x = (i * 137.5 - camX * .02) % W, y = (i * 53) % 90; const tw = (.4 + .6 * Math.abs(Math.sin(time * (1 + i % 5) + i))) * (1 - (FL.on ? DAWN : 0) * 1.3); col.fillStyle = rgb(200, 215, 255, Math.max(0, tw * .8)); col.fillRect((x + W) % W | 0, y, 1, 1); }
   // luna
   const mx = W * .32 - camX * .02, my = 22;
   col.fillStyle = '#e8eefc'; for (let r = 0; r < 9; r++) { const w = Math.round(Math.sqrt(81 - r * r)); col.fillRect(mx - w | 0, my - r, w * 2, 1); col.fillRect(mx - w | 0, my + r, w * 2, 1); }
@@ -1863,6 +2682,7 @@ function drawSky() {
   emi.fillStyle = 'rgba(190,210,255,.9)'; emi.beginPath(); emi.arc(mx, my, 9, 0, 7); emi.fill();
   moonPos = [mx, my];
   drawPortal();
+  if (C2.on && !UI.room) drawNodriza(W * .62 - (camX - CFG.cap2.avioneta) * .08, 30);
   // nubes finas cruzando la luna
   for (let i = 0; i < 8; i++) { const cx = ((i * 211 - camX * .03 + time * 1.5) % (W + 200)) - 100, cy = 20 + i * 7; col.fillStyle = rgb(30, 42, 64, .5); col.fillRect(cx | 0, cy, 90 + i * 9, 2); col.fillRect(cx + 20 | 0, cy - 1, 40, 1); }
 }
@@ -1900,7 +2720,7 @@ function pcol(c, a) { const q = Math.max(0, Math.min(16, Math.round(a * 16))), k
 function drawPortal() {
   // el portal está lejos, al fondo del valle: se queda atrás a medida que avanzás y no se superpone con la pelea del Ente
   const cx = W * .74 - camX * CFG.portal.parallax, cy = 46, P0 = PORTAL; portalPos = [cx, cy];
-  if (cx < -170) { portalPos = [-400, cy]; return; }
+  if (cx < -170) { portalPos = [-400, cy]; return; } // ya quedó atrás, a la izquierda: se adivina el resplandor
   const px = (x, y, c, a, e = 0, w = 1) => { col.fillStyle = pcol(c, a); col.fillRect(x | 0, y | 0, w, 1); if (e > .03) { emi.fillStyle = pcol(c, e); emi.fillRect(x | 0, y | 0, w, 1); } };
   // nubes que giran alrededor, iluminadas de verde por dentro
   for (const q of P0.clouds) { const x = cx + Math.cos(q.a) * q.r * 1.7, y = cy + Math.sin(q.a) * q.r * .42 + q.y; const lit = Math.round(Math.max(0, 1 - q.r / 80) * 8) / 8; px(x, y, [20 + 40 * lit, 40 + 120 * lit, 46 + 70 * lit], .55, 0, q.w); }
@@ -1955,7 +2775,8 @@ function drawChars() {
   }
   for (const q of limbs) { const sx = q.x - camX; if (sx > -20 && sx < W + 20) drawLit(col, q.type + '_pierna_' + (Math.floor(q.r) % 4), sx, q.y, false, .3);
   }
-  drawAcid(); enteDraw();
+  drawAcid(); enteDraw(); drawManga(); drawPlane();
+  if (P.hidden) { drawBeams(); return; } // ya está en la avioneta
   // Tomero
   const sx = P.x - camX; col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
   let k;
@@ -1976,11 +2797,17 @@ function drawChars() {
   else if (P.st === 'vtoma') k = frameKey('tomero_volante_toma', P.t, false);
   else if (P.st === 'volante') k = VOLS.turning ? frameKey('tomero_volante', P.t, false) : 'tomero_volante_0';
   else if (P.st === 'vsuelta') k = frameKey('tomero_volante_suelta', P.t, false);
+  else if (P.st === 'carga') { const i = Math.floor(P.t * 6); k = 'tomero_carga_' + (i < 2 ? i : 2 + (i - 2) % 4); } // levanta el bidón y lo vuelca
   else if (P.st === 'agachado') k = 'tomero_agachado_0';
+  else if (INV.bidon && (P.st === 'corre' || P.st === 'camina')) k = frameKey('tomero_carry', P.t); // doblado, con el bidón en la espalda
   else if (P.st === 'corre') k = frameKey('tomero_corre', P.t);
   else if (P.st === 'camina') k = frameKey('tomero_camina', P.t);
+  else if (INV.bidon && P.st === 'quieto') k = frameKey('tomero_carryq', P.t);
   else k = frameKey('tomero_quieto', P.t);
-  if (!INV.mochila) k = k.replace('tomero_', 'tomerosin_'); // arranca sin mochila hasta que la agarra en su casa
+  // arranca sin mochila hasta que la agarra en su casa; en el Cap. 2 se puede poner la campera de cuero del piloto
+  k = k.replace('tomero_', 'tomero' + (INV.campera ? 'cuero' : '') + (INV.mochila ? '' : 'sin') + '_');
+  if (INV.bidon && P.st !== 'carga' && !k.includes('_carry')) { const b = FR.bidon, lean = P.st === 'corre' ? 4 : P.st === 'camina' ? 1 : 0, prone = P.prone || P.st === 'tierra';
+    if (b) drawLit(col, 'bidon', P.x + 22 - P.face * (prone ? 2 : 9 + lean) - b.w / 2 - camX, FEET - (prone ? 14 : 41) - P.y + (P.st === 'agachado' ? 8 : 0), P.face < 0, .5); } // el bidón atado a la espalda
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
   const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.z && GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
   if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
@@ -2021,9 +2848,11 @@ function drawHUD() {
     const w = 84, x = W - w - 10, y = 10, f = Math.max(0, ENTE.hp) / CFG.ente.hp; pt(col, 'ENTE', x - textW('ENTE') - 5, y - 1, '#bfffd0');
     col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = '#1d3a28'; col.fillRect(x, y, w, 4); col.fillStyle = '#7dff9a'; col.fillRect(x, y, w * f | 0, 4);
     emi.fillStyle = 'rgba(90,255,140,.6)'; emi.fillRect(x, y, w * f | 0, 4); if (ENTE.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
-  for (let i = 0; i < CFG.player.hp; i++) pt(col, '♥', 8 + i * 8, 8, i < P.hp ? '#e04a4a' : '#3a2a2a');
+  for (let i = 0; i < CFG.player.hp; i++) { const x = 8 + i * 8, f = Math.max(0, Math.min(1, P.hp - i)); pt(col, '♥', x, 8, '#3a2a2a'); // con la campera se pierden pedacitos de corazón
+    if (f > .02) { col.save(); col.beginPath(); col.rect(x, 0, Math.max(1, Math.round(7 * f)), 20); col.clip(); pt(col, '♥', x, 8, '#e04a4a'); col.restore(); } }
   pt(col, '×' + Math.max(0, VIDAS), 8 + CFG.player.hp * 8 + 4, 8, '#c8b8b8');
-  const am = !INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo; pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
+  if (INV.campera) { const x = 8 + CFG.player.hp * 8 + 22; col.fillStyle = '#3a2a25'; col.fillRect(x, 8, 7, 7); col.fillStyle = '#6b4e43'; col.fillRect(x + 1, 8, 2, 2); col.fillRect(x + 4, 8, 2, 2); col.fillStyle = '#b4aca0'; col.fillRect(x + 3, 10, 1, 5); pt(col, 'CUERO', x + 10, 8, '#c8a890'); }
+  const am = (!INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo) + (INV.bidon ? ' · BIDÓN 20 L' : ''); pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
   if (INV.mochila) drawBagIcon(8, 28);
   if (ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge && !P.dead) { const s = '¡Tengo que dispararle al ojo antes de que ataque!', on = Math.sin(time * 10) > -.4;
     col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect((W - textW(s)) / 2 - 6, 30, textW(s) + 12, 13); if (on) { pt(col, s, (W - textW(s)) / 2, 33, '#d8ffe4'); pt(emi, s, (W - textW(s)) / 2, 33, 'rgba(90,255,140,.45)'); } }
@@ -2034,6 +2863,8 @@ function drawHUD() {
   if (gi >= 0) { const s = QUAL.touch ? 'ACCIÓN · abrir compuerta' : 'Z · abrir compuerta', x = gates[gi] + 8 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(200, 230, 255, a)); pt(emi, s, x, FEET - 66, rgb(120, 170, 255, .35 * a)); }
   if (inVolante() && VOLS.i >= 0) { const n = CFG.volante.vueltas, x0 = gates[VOLS.i] + 8 - camX - (n * 6 - 2) / 2; // vueltas hechas
     for (let k = 0; k < n; k++) { const on = k < WATER.turns[VOLS.i]; col.fillStyle = on ? '#9fd0ff' : 'rgba(0,0,0,.5)'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); if (on) { emi.fillStyle = 'rgba(120,180,255,.5)'; emi.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); } else { col.fillStyle = '#9fd0ff'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 1); } } }
+  if (C2.vuelo && C2.vuelo.ph === 'elige' && !UI.mode) drawRumbo();
+  if (started && !UI.mode && nearPlane()) { const s = '▲ ' + (C2.lleno ? 'SUBIR' : INV.bidon ? 'CARGAR NAFTA' : C2.cargados ? 'AVIONETA · ' + C2.cargados * 20 + ' L' : 'AVIONETA'), x = CFG.cap2.avioneta + 70 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 74, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 74, rgb(255, 170, 90, .35 * a)); }
   const d = started && !UI.mode && !GRAB.z ? nearDoor() : null;
   if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
   if (!started) {
@@ -2043,9 +2874,13 @@ function drawHUD() {
     pt(col, s2, (W - textW(s2)) / 2, 92, '#9fb4cc');
     if (Math.sin(time * 4) > -.3) pt(col, s3, (W - textW(s3)) / 2, 106, '#cfe');
     const k = 'Z acción (piñas / apuntar y tirar) · Q arma · ↑↓ apuntan · ↓ mantener: al piso · Shift: correr'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
+    if (C2_OK) { const [bx, by, bw, bh] = cap2Btn(), s = QUAL.touch ? 'CAP. 2 · EL VIAJE ▶' : 'CAP. 2 · EL VIAJE ▶ (tecla 2)'; win(bx, by, bw, bh, .9); pt(col, s, bx + (bw - textW(s)) / 2, by + 4, '#ff8a80'); }
+  } else if (C2.on && C2.t0 > 0 && !C2.vuelo && time - C2.t0 < 5) {
+    const a = Math.min(1, (time - C2.t0) * 2, (5 - (time - C2.t0)) * 1.5);
+    if (a > 0) { const s = 'Valle de Uco · pista del fumigador · 03:31'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a)); }
   } else if (time - startT < 5 && !ENTE.awake) {
     const a = Math.min(1, (time - startT) * 2, (5 - (time - startT)) * 1.5);
-    const s = 'Tunuyán · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
+    const s = 'Valle de Uco · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
   }
   if (msg && (msg.t < 3.5 || P.dead)) { const a = Math.min(1, msg.t * 3, P.dead ? 1 : (3.5 - msg.t) * 2); col.fillStyle = rgb(0, 0, 0, .45 * a); col.fillRect(0, 40, W, 16); pt(col, msg.text, (W - textW(msg.text)) / 2, 45, rgb(230, 240, 255, a)); }
 }
@@ -2054,7 +2889,7 @@ function frame() {
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
   const cam = camX + shx, inRoom = !!UI.room;
   nrm.clearRect(0, 0, W, H);
-  if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else {
+  if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
   // haz de luna: columnas de luz entre los álamos (van al emisivo: la niebla las hace visibles)
@@ -2081,10 +2916,10 @@ function frame() {
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
   // adentro de una casa: los rayos salen de la ventana, no hay acequia ni charcos, y el portal queda lejos
-  const RM = inRoom ? ROOMDEF[UI.room] : null, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : moonPos, pp = RM ? [-4000, -4000] : portalPos;
+  const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : moonPos, pp = RM && !(RM.under && CK.fase === 'pista') ? [-4000, -4000] : portalPos;
   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
-  gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM ? 900 : FEET); gl.uniform1f(U.uAcqT, RM ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM ? -10 : ACQ_BOT);
-  gl.uniform1f(U.uCam, RM ? 0 : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
+  gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM || FLY ? 900 : FEET); gl.uniform1f(U.uAcqT, RM || FLY ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM || FLY ? -10 : ACQ_BOT);
+  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
   const LS = RM ? RM.vlights(W / 2 | 0).slice(0, 6) : [], lp = new Float32Array(24), lc = new Float32Array(24);
   LS.forEach((L, i) => { lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([...L.c, L.d], i * 4); });
   gl.uniform4fv(U.uLp, lp); gl.uniform4fv(U.uLc, lc); gl.uniform1f(U.uLn, LS.length); gl.uniform1f(U.uVol, RM ? 1 : 0);
@@ -2093,12 +2928,18 @@ function frame() {
 }
 
 // ---------- entrada ----------
-function begin() { if (started) return; started = true; startT = time; startAudio(); showChapter(); }
+function begin(cap = 1) { if (started) return; started = true; startT = time; startAudio(); if (cap === 2) skipToCap2(); else showChapter(); }
+function cap2Btn() { const w = 150; return [(W - w) / 2 | 0, 146, w, 14]; } // botón del Cap. 2 en la pantalla de inicio
+function tapCap(e) { if (!C2_OK || started) return 1; const r = document.getElementById('gl').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, [bx, by, bw, bh] = cap2Btn();
+  return x > bx - 4 && x < bx + bw + 4 && y > by - 6 && y < by + bh + 6 ? 2 : 1; }
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
-function showChapter() { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false }; const c = document.getElementById('cap'); c.className = 'on'; setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
+function showChapter(n = 1) { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false, n }; const c = document.getElementById('cap');
+  c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
+  if (n === 2) { const m = motorOn(.07); if (m) { motorSet(m, .45); setTimeout(() => motorOff(m, 1.5), 3800); } return; } // una avioneta que se oye lejos
+  setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
 function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0) / 1000; const c = document.getElementById('cap'); // en tiempo real: aunque el celu vaya lento, el título dura lo mismo
   if (!C.out && (C.t > 4.6 || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
-  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; say(LINES.intro); } }
+  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; if (C.n === 2) { C2.t0 = time; say(LINES.cap2); } else say(LINES.intro); } }
 function pause() { if (!started || UI.mode || P.dead) return; UI.prev = null; UI.mode = 'pausa'; if (AC) AC.suspend(); }
 function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
 addEventListener('keydown', e => {
@@ -2108,6 +2949,7 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
+  if (e.code === 'Digit2' && C2_OK && !started) { begin(2); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { pause(); return; }
   if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
   if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
@@ -2122,7 +2964,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; if (['KeyX', 'KeyK', 'KeyZ', 'KeyJ'].includes(e.code)) actionUp(); });
 // ACCIÓN: con puños, piñas (mantener = sigue el combo); con escopeta, mantener apunta y soltar dispara
 const ACT = { held: false };
-function actionDown() { ACT.held = true; pressed.any = true; if (UI.mode) { UI.ok = true; return; } if (GRAB.z) { pressed.mash = true; return; }
+function actionDown() { ACT.held = true; pressed.any = true; if (UI.mode) { UI.ok = true; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { if (C2.vuelo.sel) C2.vuelo.pick = C2.vuelo.sel; return; } if (GRAB.z) { pressed.mash = true; return; }
   if (started && (inVolante() || gateHere() >= 0)) { pressed.turn = true; return; } if (P.gun) { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; document.getElementById('arc').classList.add('on'); } else pressed.punch = true; }
 function actionUp() { ACT.held = false; if (AIMIN.held) { AIMIN.held = false; AIMIN.release = true; } document.getElementById('arc').classList.remove('on'); }
 function toggleGun() { if (P.aiming || GRAB.z || UI.mode) return; if (!INV.escopeta) { msg = { t: 0, text: 'NO TENGO ARMA' }; return; } P.gun = !P.gun; P.combo = -1; sfx(P.gun ? 'pump' : 'whoosh'); msg = { t: 0, text: P.gun ? 'ESCOPETA EN MANO' : 'A LOS PUÑOS' }; }
@@ -2131,8 +2973,8 @@ const lastTap = { '-1': -9, '1': -9 };
 function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] < CFG.player.dblTap) P.run = true; lastTap[d] = now; }
 // tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
 document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-  if (UI.mode) { UI.tap = [x, y]; return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
-addEventListener('pointerdown', () => { pressed.any = true; begin(); });
+  if (UI.mode) { UI.tap = [x, y]; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { for (const o of [-1, 1]) { const [bx, by, bw, bh] = rumboBox(o); if (x > bx && x < bx + bw && y > by && y < by + bh) { C2.vuelo.sel = C2.vuelo.pick = o; } } return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
+addEventListener('pointerdown', e => { pressed.any = true; begin(tapCap(e)); });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 // botones de la derecha: ACCIÓN, SALTO y ARMA
 {

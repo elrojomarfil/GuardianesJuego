@@ -30,6 +30,8 @@ pal({
   a: "#2c2733", A: "#16131a", l: "#564c60", L: "#8a7d94", d: "#1f1a24",
   i: "#d8d0b0", I: "#050805", D: "#a89f84",
   Q: "#a01c1c",                                      // sangre (mordida)
+  // Cap. 2: campera de cuero (5 medio, 6 sombra, 7 brillo, 8 cierre de metal)
+  "5": "#3a2a25", "6": "#1c1412", "7": "#6b4e43", "8": "#b4aca0",
 })
 
 const D = Math.PI / 180
@@ -65,9 +67,14 @@ function drawAimedGun(c, G, flash) {
 }
 // Tomero arranca sin mochila (la agarra en su casa): cada animación sale dos veces,
 // "tomero_*" con mochila y "tomerosin_*" sin ella. El juego elige según INV.mochila.
-let SINMOCHILA = false
-const animT = (name, o, fn) => { anim(name, o, fn); anim(name.replace("tomero_", "tomerosin_"), o, (c) => { SINMOCHILA = true; try { return fn(c) } finally { SINMOCHILA = false } }) }
+// Cap. 2: con la campera de cuero del piloto puesta salen "tomerocuero_*" y "tomerocuerosin_*".
+let SINMOCHILA = false, CUERO = false
+const animT = (name, o, fn) => {
+  for (const [pre, sin, cuero] of [["tomero_", false, false], ["tomerosin_", true, false], ["tomerocuero_", false, true], ["tomerocuerosin_", true, true]])
+    anim(name.replace("tomero_", pre), o, (c) => { SINMOCHILA = sin; CUERO = cuero; try { return fn(c) } finally { SINMOCHILA = false; CUERO = false } })
+}
 function tomero(c, ps) {
+  const JK = CUERO ? { j: "5", J: "6", q: "7" } : { j: "j", J: "J", q: "q" } // lona o cuero
   const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps) + (ps.oy || 0)]
   const lean = ps.lean || 0
   const neck = P(hip[0], hip[1], Math.PI - lean, 13)
@@ -82,8 +89,8 @@ function tomero(c, ps) {
   }
   const arm = (s, e, back) => {
     const el = P(sh[0], sh[1], s, 6), wr = P(el[0], el[1], s + e, 6)
-    tube(c, sh, el, 4, back ? "J" : "q", "J", null)
-    tube(c, el, wr, 3, back ? "J" : "q", "J", null)
+    tube(c, sh, el, 4, back ? JK.J : JK.q, JK.J, null)
+    tube(c, el, wr, 3, back ? JK.J : JK.q, JK.J, null)
     c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? "S" : "s")
     return wr
   }
@@ -93,7 +100,7 @@ function tomero(c, ps) {
     const dx = t[0] - sh[0], dy = t[1] - sh[1], d = Math.min(11.6, Math.hypot(dx, dy)), a0 = Math.atan2(dy, dx), k = Math.acos(d / 12)
     const e1 = [sh[0] + Math.cos(a0 + k) * 6, sh[1] + Math.sin(a0 + k) * 6], e2 = [sh[0] + Math.cos(a0 - k) * 6, sh[1] + Math.sin(a0 - k) * 6]
     const el = e1[1] > e2[1] ? e1 : e2, wr = [el[0] + Math.cos(Math.atan2(t[1] - el[1], t[0] - el[0])) * 6, el[1] + Math.sin(Math.atan2(t[1] - el[1], t[0] - el[0])) * 6]
-    tube(c, sh, el, 4, back ? "J" : "q", "J", null); tube(c, el, wr, 3, back ? "J" : "q", "J", null)
+    tube(c, sh, el, 4, back ? JK.J : JK.q, JK.J, null); tube(c, el, wr, 3, back ? JK.J : JK.q, JK.J, null)
     c.rect(R(wr[0]) - 1, R(wr[1]) - 1, 3, 3, back ? "S" : "s")
   }
   if (G) armTo(G.grip, true)
@@ -104,7 +111,7 @@ function tomero(c, ps) {
     const ux = (sh[0] - hip[0]) / 11, uy = (sh[1] - hip[1]) / 11, bk = [uy, -ux]
     const Q = (p, a, b) => [R(p[0] + ux * a + bk[0] * b), R(p[1] + uy * a + bk[1] * b)]
     const q1 = Q(hip, -1, 4), q2 = Q(hip, 12, 4), q3 = Q(hip, 12, -3), q4 = Q(hip, -1, -3)
-    c.poly([...q1, ...q2, ...q3, ...q4], "j"); c.line(...q1, ...q2, "J"); c.line(...q4, ...q3, "q")
+    c.poly([...q1, ...q2, ...q3, ...q4], JK.j); c.line(...q1, ...q2, JK.J); c.line(...q4, ...q3, JK.q)
     if (!SINMOCHILA) {
     const m1 = Q(hip, 1, 4), m2 = Q(hip, 11, 4), m3 = Q(hip, 11, 9), m4 = Q(hip, 1, 9)
     c.poly([...m1, ...m2, ...m3, ...m4], "p"); c.line(...m4, ...m3, "o"); c.line(...m1, ...m4, "P")
@@ -112,22 +119,24 @@ function tomero(c, ps) {
     }
     leg(ps.legs[0][0], ps.legs[0][1], false)
   } else {
-  // mochila
-  if (!SINMOCHILA) {
+  // mochila (con un bulto a la espalda queda tapada)
+  if (!SINMOCHILA && !ps.back) {
   const bx = R(sh[0]) - 8, by = R(sh[1]) - 1
   c.rect(bx, by, 6, 11, "p"); c.rect(bx, by, 6, 1, "o"); c.vline(bx, by + 1, 10, "P"); c.rect(bx + 1, by + 4, 4, 1, "P"); c.px(bx + 3, by + 5, "o")
   c.rect(bx - 1, by + 9, 7, 3, "P"); c.hline(bx, by + 9, 5, "o") // bolsa de dormir
   }
   // torso (campera)
   const t0 = [R(hip[0]), R(hip[1])], t1 = [R(sh[0]), R(sh[1])]
-  c.poly([t1[0] - 4, t1[1] - 1, t1[0] + 4, t1[1] - 1, t0[0] + 4, t0[1] + 1, t0[0] - 4, t0[1] + 1], "j")
-  c.line(t1[0] - 4, t1[1], t0[0] - 4, t0[1], "J")
-  c.line(t1[0] + 3, t1[1], t0[0] + 3, t0[1], "q")
-  c.line(t1[0] + 1, t1[1] + 1, t0[0] + 1, t0[1] - 1, "J")                 // cierre
+  c.poly([t1[0] - 4, t1[1] - 1, t1[0] + 4, t1[1] - 1, t0[0] + 4, t0[1] + 1, t0[0] - 4, t0[1] + 1], JK.j)
+  c.line(t1[0] - 4, t1[1], t0[0] - 4, t0[1], JK.J)
+  c.line(t1[0] + 3, t1[1], t0[0] + 3, t0[1], JK.q)
+  c.line(t1[0] + 1, t1[1] + 1, t0[0] + 1, t0[1] - 1, CUERO ? "8" : JK.J)  // cierre (de metal en la de cuero)
+  if (CUERO) { c.px(t1[0] + 2, t1[1] - 1, "7"); c.px(t1[0] + 3, t1[1], "7"); c.px(t1[0] - 2, t1[1] - 1, "6"); c.px(t1[0] + 2, t1[1] + 6, "8") } // solapa y botón
   c.hline(t0[0] - 4, t0[1] - 1, 9, "B"); c.px(t0[0] + 1, t0[1] - 1, "h")   // cinturón
-  c.px(t1[0] + 2, t1[1] + 4, "J"); c.px(t1[0] + 3, t1[1] + 4, "J")       // bolsillo
+  c.px(t1[0] + 2, t1[1] + 4, JK.J); c.px(t1[0] + 3, t1[1] + 4, JK.J)       // bolsillo
   if (!SINMOCHILA) c.line(t1[0] - 3, t1[1], t1[0] - 1, t1[1] + 7, "P")     // correa mochila
   leg(ps.legs[0][0], ps.legs[0][1], false)
+  if (ps.back) ps.back(c, hip, sh, lean) // lo que carga sobre la espalda (entre el cuerpo y el brazo de adelante)
   }
   // cabeza
   const hx = R(neck[0]) + 1, hy = R(neck[1]) - 4 + (ps.head || 0)
@@ -568,4 +577,299 @@ anim("ente_munon", { w: 14, h: 12, frames: 2, fps: 4, outline: "k" }, (c) => {
 anim("ente_trozo", { w: 32, h: 32, frames: 4, fps: 10, outline: "k" }, (c) => { const a0 = c.frame * Math.PI / 2
   const e = tentacle(c, 16 - Math.sin(a0) * 9, 16 - Math.cos(a0) * 9, a0, 7, 3.2, 6, () => 0.32, ARM_COLS); c.circ(R(16 - Math.sin(a0) * 9), R(16 - Math.cos(a0) * 9), 2, "G") })
 
-sheet("personajes", ["tomero_*", "tomerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante"], { pad: 1 })
+// ---------------- CAP. 2 · EL VIAJE ----------------
+// Bidón de 20 litros de nafta de aviación (rojo, de chapa, con la X estampada al costado)
+const BID = { m: "#46623a", d: "#2a3e24", l: "#6c8a54", t: "#2e3a28", s: "#8a8e80" } // bidón militar de chapa verde de 20 L (referencia de Cris)
+function jerry(c, x, y, ang = 0) { // bidón rotado alrededor de su centro (x, y)
+  const pt = (u, v) => [R(x + u * Math.cos(ang) - v * Math.sin(ang)), R(y + u * Math.sin(ang) + v * Math.cos(ang))]
+  const quad = (u0, v0, u1, v1, col) => c.poly([...pt(u0, v0), ...pt(u1, v0), ...pt(u1, v1), ...pt(u0, v1)], col)
+  quad(-5, -5, 5, 7, BID.m); quad(-5, 5, 5, 7, BID.d); quad(-5, -5, -3, 7, BID.d); quad(3, -5, 5, 7, BID.l)
+  c.line(...pt(-3, -3), ...pt(3, 5), BID.d); c.line(...pt(3, -3), ...pt(-3, 5), BID.d) // la X estampada
+  quad(-4, -8, 1, -5, BID.t); c.px(...pt(-2, -7), BID.m)                             // manija con el agujero
+  quad(2, -8, 5, -5, BID.s); c.px(...pt(4, -9), BID.s)                               // pico de carga
+}
+sprite("bidon", { w: 14, h: 18, outline: "k" }, (c) => jerry(c, 7, 9))
+// Caminar cargando el bidón en la espalda (referencia de Cris, "hombre lleva caja"): doblado hacia adelante,
+// rodillas flojas, pasos cortos, el bidón acostado sobre la espalda y las dos manos atrás sosteniéndolo de abajo.
+const CARRY_LEAN = 0.72
+function carryPose(f, n, walk) {
+  const g = (i) => { const r = RUN16[Math.round(i * 16 / n) % 16]; return walk ? [0.1 + r[0] * 0.32, 0.38 + r[1] * 0.3] : [0.12, 0.4] }
+  const a = g(f), b = g((f + n / 2) % n), sway = walk ? Math.sin(f / n * Math.PI * 4) * 0.03 : 0
+  let bid = null
+  const ps = { ground: true, lean: CARRY_LEAN + sway, legs: walk ? [a, b] : [[0.22, 0.45], [-0.02, 0.35]], head: walk && f % (n / 2) < 2 ? 1 : 0, arms: [[0, 0], [0, 0]],
+    back: (c, hip, sh, lean) => { // bidón acostado sobre la espalda, la manija hacia la nuca
+      const ux = Math.sin(lean), uy = -Math.cos(lean), nx = -Math.cos(lean), ny = -Math.sin(lean)
+      const cx = hip[0] + ux * 7.5 + nx * 6.5, cy = hip[1] + uy * 7.5 + ny * 6.5
+      jerry(c, cx, cy, lean); bid = [cx, cy]
+      c.line(R(sh[0] - 1), R(sh[1] + 1), R(cx - ux * 3 + nx * 4), R(cy - uy * 3 + ny * 4), "B") // correa
+    } }
+  // manos: una toma el bidón de abajo, la otra lo empuja contra la espalda
+  const ux = Math.sin(ps.lean), uy = -Math.cos(ps.lean), nx = -Math.cos(ps.lean), ny = -Math.sin(ps.lean)
+  const hip = [18, groundHip(ps)]
+  ps.grip = [[R(hip[0] + ux * 1.5 + nx * 3), R(hip[1] + uy * 1.5 + ny * 3)], [R(hip[0] + ux * 3 + nx * 5), R(hip[1] + uy * 3 + ny * 5)]]
+  return ps
+}
+animT("tomero_carry", { ...T, frames: 12, fps: 11 }, (c) => tomero(c, carryPose(c.frame, 12, true)))
+animT("tomero_carryq", { ...T, frames: 4, fps: 3 }, (c) => tomero(c, carryPose(c.frame, 4, false)))
+// cargar combustible: levanta el bidón y lo vuelca en la boca de carga del ala (0-1 levanta, 2-5 vuelca)
+animT("tomero_carga", { ...T, frames: 6, fps: 6 }, (c) => { const f = c.frame, t = Math.min(1, f / 2), bob = f >= 2 ? (f % 2) : 0
+  const ang = t * 1.15 + bob * 0.08, bx = 27 + t * 4, by = 36 - t * 12 + bob
+  tomero(c, { lean: 0.05 + 0.1 * t, hy: 0, head: f >= 2 ? 1 : 0, legs: [[0.25, 0.1], [-0.2, 0.08]],
+    grip: [[R(bx + 4 * Math.cos(ang) - 3), R(by - 4)], [R(bx - 4), R(by - 6 + t * 2)]], arms: [[0.1, 0.3], [-0.1, 0.2]] })
+  jerry(c, bx, by, ang)
+  if (f >= 2) { const sx = R(bx + 8 * Math.cos(ang) + 6 * Math.sin(ang)), sy = R(by + 8 * Math.sin(ang) - 4); c.vline(sx + 1, sy, 4 + bob, "#8fb8e0"); c.px(sx + 1, sy + 5 + bob, "#cfe6ff") } // chorrito
+})
+
+// Avioneta fumigadora (ala baja, rueda de cola), vista de costado mirando a la derecha.
+// Se dibuja recta y se inclina con un corte (cola abajo, nariz arriba) como todo avión de rueda de cola parado.
+// Cuadro 0: quieta con la hélice parada; 1: sin hélice (el juego le pone "avioneta_helice" girando encima).
+const AV = { Y: "#d6a21f", D: "#9a7012", L: "#f0cc58", w: "#dcd6c6", W: "#a29c8c", g: "#2e3a46", G: "#7c9ab4", m: "#5a5e66", M: "#35373c", l: "#9298a2", t: "#222226", r: "#b0322a", o: "#6e4a2a" }
+function tilted(c, k = 0.13, x0 = 86) { // misma interfaz que c, pero con la cola bajada
+  const T2 = (x, y) => [x, R(y + Math.max(0, x0 - x) * k)]
+  return {
+    poly: (a, col) => { const o = []; for (let i = 0; i < a.length; i += 2) o.push(...T2(a[i], a[i + 1])); c.poly(o, col) },
+    line: (x0_, y0, x1, y1, col, w) => c.line(...T2(x0_, y0), ...T2(x1, y1), col, w),
+    px: (x, y, col) => c.px(...T2(x, y), col),
+    rect: (x, y, w, h, col) => c.poly([...T2(x, y), ...T2(x + w, y), ...T2(x + w, y + h), ...T2(x, y + h)], col),
+    hline: (x, y, n, col) => c.line(...T2(x, y), ...T2(x + n - 1, y), col),
+    vline: (x, y, n, col) => { const [a, b] = T2(x, y); c.vline(a, b, n, col) },
+    circ: (x, y, r, col) => c.circ(...T2(x, y), r, col), ellipse: (x, y, rx, ry, col) => c.ellipse(...T2(x, y), rx, ry, col),
+  }
+}
+// la misma avioneta vista más de lejos (en vuelo): el mismo dibujo con todas las medidas escaladas, en vuelo recto
+function scaled(c, s) { const S = (v) => R(v * s)
+  return { frame: c.frame,
+    poly: (a, col) => c.poly(a.map(S), col), line: (x0, y0, x1, y1, col, w) => c.line(S(x0), S(y0), S(x1), S(y1), col, w && w > 1 ? Math.max(1, R(w * s)) : w),
+    px: (x, y, col) => c.px(S(x), S(y), col), rect: (x, y, w, h, col) => c.rect(S(x), S(y), Math.max(1, S(w)), Math.max(1, S(h)), col),
+    hline: (x, y, n, col) => c.hline(S(x), S(y), Math.max(1, S(n)), col), vline: (x, y, n, col) => c.vline(S(x), S(y), Math.max(1, S(n)), col),
+    circ: (x, y, r, col) => c.circ(S(x), S(y), Math.max(1, S(r)), col), ellipse: (x, y, rx, ry, col) => c.ellipse(S(x), S(y), Math.max(1, S(rx)), Math.max(1, S(ry)), col),
+    ring: (x, y, r, col) => c.ring(S(x), S(y), Math.max(1, S(r)), col) } }
+anim("avioneta_lejos", { w: 84, h: 39, frames: 1, fps: 1, outline: "k" }, (c1) => { const c0 = scaled(c1, .67); avBody(c0, tilted(c0, 0), 1) })
+sprite("avioneta_lejos_piloto", { w: 8, h: 8 }, (c) => { c.rect(3, 3, 3, 4, "s"); c.px(5, 4, "k"); c.rect(1, 2, 7, 2, "h"); c.rect(2, 0, 5, 2, "h"); c.hline(2, 0, 5, "y"); c.hline(2, 1, 5, "R") })
+anim("avioneta", { w: 124, h: 56, frames: 2, fps: 1, outline: "k" }, (c0) => avBody(c0, tilted(c0), c0.frame))
+function avBody(c0, c, f) {
+  // estabilizador horizontal y deriva
+  c.poly([2, 27, 26, 26, 26, 29, 2, 30], AV.D); c.hline(2, 27, 24, AV.Y)
+  c.poly([6, 28, 10, 10, 17, 8, 23, 12, 30, 26], AV.Y); c.line(10, 11, 8, 27, AV.D); c.line(11, 10, 16, 9, AV.L)
+  c.rect(10, 12, 5, 3, AV.r); c.rect(9, 15, 4, 2, AV.w)
+  // fuselaje
+  c.poly([8, 27, 40, 24, 62, 20, 88, 18, 96, 17, 112, 18, 115, 21, 115, 31, 112, 34, 96, 37, 60, 38, 30, 34, 8, 32], AV.Y)
+  c.poly([8, 30, 30, 32, 60, 35, 96, 34, 112, 32, 112, 34, 96, 37, 60, 38, 30, 34, 8, 32], AV.D)
+  c.line(9, 27, 40, 24, AV.L); c.line(40, 24, 62, 20, AV.L); c.line(88, 18, 112, 18, AV.L)
+  c.line(10, 29, 96, 27, AV.w); c.line(10, 30, 96, 28, AV.W)                                     // franja blanca
+  for (let x = 20; x < 58; x += 7) c.px(x, 31 - Math.round((x - 20) * .05), AV.M)                  // remaches
+  for (const [x, w] of [[36, 2], [39, 2], [42, 1], [44, 2], [47, 2]]) c.rect(x, 31, w, 2, AV.M)  // matrícula gastada
+  // tolva del producto delante de la cabina, con su tapa
+  c.rect(84, 15, 10, 3, AV.m); c.hline(84, 15, 10, AV.l); c.rect(87, 13, 4, 2, AV.M)
+  // cabina con arco antivuelco y vidrio
+  c.poly([62, 20, 65, 8, 80, 8, 88, 18], AV.M); c.poly([64, 19, 66, 10, 79, 10, 86, 18], AV.g)
+  c.line(67, 17, 71, 11, AV.G); c.line(69, 17, 73, 11, AV.G); c.line(81, 11, 84, 16, AV.G); c.vline(75, 10, 9, AV.M)
+  // capó: paneles, toma de aire, escape y el hollín en la panza
+  c.rect(98, 19, 14, 14, AV.Y); c.vline(98, 18, 17, AV.D); c.vline(105, 18, 17, AV.D); c.rect(108, 30, 5, 3, AV.M)
+  c.line(100, 35, 90, 39, AV.m); c.px(89, 39, AV.M); c.line(88, 37, 66, 38, AV.o)
+  c.rect(112, 19, 3, 3, AV.r); c.rect(112, 28, 3, 3, AV.r)
+  // ala baja con la barra de fumigar y sus picos
+  c.poly([54, 35, 99, 33, 101, 37, 54, 39], AV.Y); c.hline(55, 35, 44, AV.L); c.hline(54, 38, 46, AV.D); c.vline(60, 35, 4, AV.D)
+  c.rect(95, 33, 6, 2, AV.r); c.px(70, 34, AV.l); c.px(71, 34, AV.M)                               // puntera y boca de carga
+  c.hline(54, 41, 46, AV.m); for (let x = 56; x < 100; x += 6) c.px(x, 42, AV.l)
+  // tren principal y rueda de cola (cortita, la cola ya está baja)
+  c.line(86, 37, 84, 46, AV.M, 2); c0.circ(84, 49, 5, AV.t); c0.circ(84, 49, 2, AV.m); c0.px(83, 48, AV.l)
+  c.line(12, 31, 11, 37, AV.M); c.circ(11, 40, 2, AV.t); c.px(11, 40, AV.l)
+  // cubo de la hélice y, quieta, las dos palas con las puntas rojas
+  c.ellipse(117, 26, 3, 4, AV.m); c.px(118, 24, AV.l); c.px(116, 28, AV.M)
+  if (f === 0) { c.line(119, 6, 119, 46, AV.M, 2); c.vline(119, 22, 8, AV.m); c.rect(118, 5, 2, 3, AV.r); c.rect(118, 45, 2, 3, AV.r) }
+}
+// La avioneta girando en la pista (de costado a de atrás, doblando hacia la cordillera): un modelo 3D chico
+// hecho de puntos (fuselaje, ala baja con diedro, cola, cabina, tren) que se proyecta en cada ángulo y se
+// pinta con la paleta de la avioneta en 3 tonos por material, con contorno. Así los cuadros intermedios son
+// consistentes entre sí (tres cuartos, casi de atrás...).
+const AV3 = (() => {
+  const pts = [] // [x, y, z, nx, ny, nz, mat]  x: nariz, y: ala izquierda, z: arriba
+  const add = (x, y, z, nx, ny, nz, m) => pts.push([x, y, z, nx, ny, nz, m])
+  // fuselaje: secciones elípticas a lo largo de x
+  const sec = (x) => { // [semiancho, semialto, centro z]
+    if (x > 44) return [7.5, 8, 1]                                // capó del motor
+    if (x > 22) return [7.5 - (44 - x) * .02, 8.5, 1.5]             // tolva
+    if (x > 0) return [7, 8.5, 1.5]                                 // cabina
+    const t = -x / 55; return [7 - 5.3 * t, 8.5 - 5.5 * t, 1.5 + 2.5 * t] // cono de cola
+  }
+  for (let x = -55; x <= 55; x += .45) { const [w, h, zc] = sec(x)
+    for (let a = 0; a < Math.PI * 2; a += .45 / Math.max(w, h)) { const cy = Math.cos(a), cz = Math.sin(a)
+      const stripe = Math.abs(cz - .05) < .09 && x < 40, red = x > 52
+      add(x, cy * w, zc + cz * h, 0, cy / w, cz / h, red ? 'r' : stripe ? 'w' : 'Y') }
+    if (x > 54.5) for (let r = 0; r < 7; r += .5) for (let a = 0; a < 6.3; a += .5 / Math.max(1, r)) add(55.5, Math.cos(a) * r, 1 + Math.sin(a) * r, 1, 0, 0, r < 3 ? 'm' : 'Y') // trompa
+  }
+  // cabina con vidrio y arco
+  for (let x = 0; x <= 22; x += .45) { const top = 21 - Math.abs(x - 11) * .35
+    for (let y = -5.5; y <= 5.5; y += .45) { const z = 9 + (top - 9) * Math.sqrt(Math.max(0, 1 - (y / 5.6) ** 2)); add(x, y, z, 0, y / 6, 1, Math.abs(x - 11) < .5 ? 'M' : 'g') }
+    for (const sg of [-1, 1]) for (let z = 9; z < top; z += .45) add(x, sg * 5.6, z, 0, sg, .2, x > 20.5 || x < .5 ? 'M' : 'g') }
+  // ala baja con diedro, punteras rojas y la barra de fumigar
+  for (let y = -60; y <= 60; y += .45) { const z0 = -6 + Math.abs(y) * .06, tip = Math.abs(y) > 56
+    for (let x = -6; x <= 20; x += .45) { const m = tip ? 'r' : 'Y'; add(x, y, z0 + 1.5, 0, 0, 1, x > 17 ? 'L' : m); add(x, y, z0 - 1.5, 0, 0, -1, 'D') }
+    for (let z = -1.5; z <= 1.5; z += .45) { add(20, y, z0 + z, 1, 0, 0, 'L'); add(-6, y, z0 + z, -1, 0, 0, 'D') }
+    if (Math.abs(y) > 9) add(-4, y, z0 - 3.5, 0, 0, -1, 'm') }
+  // estabilizador horizontal y deriva (con las franjas rojas y blancas)
+  for (let y = -22; y <= 22; y += .45) for (let x = -56; x <= -45; x += .45) { add(x, y, 3.5, 0, 0, 1, 'Y'); add(x, y, 2.5, 0, 0, -1, 'D') }
+  for (let z = 3; z <= 27; z += .45) { const x0 = -56, x1 = -44 - (z - 3) * .32
+    for (let x = x0; x <= x1; x += .45) { const m = z > 18 && z < 23 ? 'r' : z > 15 && z < 18 ? 'w' : 'Y'; add(x, 1, z, 0, 1, 0, m); add(x, -1, z, 0, -1, 0, m) } }
+  // tren principal y rueda de cola
+  for (const sg of [-1, 1]) { for (let t = 0; t <= 1; t += .05) add(12 - t * 2, sg * (8 + t * 9), -6 - t * 10, 0, sg, 0, 'M')
+    for (let r = 0; r <= 5; r += .45) for (let a = 0; a < 6.3; a += .4 / Math.max(1, r)) for (const dy of [-1.5, 1.5]) add(10 + Math.cos(a) * r, sg * 17 + dy, -19 + Math.sin(a) * r, 0, Math.sign(dy), 0, r < 2 ? 'm' : 't') }
+  for (let a = 0; a < 6.3; a += .3) for (let r = 0; r <= 2; r += .45) add(-52 + Math.cos(a) * r, 0, -8 + Math.sin(a) * r, 0, 1, 0, 't')
+  return pts
+})()
+const AV3R = { Y: ["#8c6510", "#d6a21f", "#f0cc58"], D: ["#6a4c0c", "#9a7012", "#c08e1c"], L: ["#b8902a", "#f0cc58", "#fae28c"], w: ["#8c8676", "#cfc9b9", "#ebe6d8"], r: ["#6e1c18", "#b0322a", "#d65a44"],
+  g: ["#1e2830", "#2e3a46", "#7c9ab4"], M: ["#222326", "#35373c", "#5a5e66"], m: ["#35373c", "#5a5e66", "#9298a2"], t: ["#141416", "#222226", "#3a3a40"] }
+function renderAV3(c, yaw, W2, H2) { // yaw 0: de costado mirando a la derecha; π/2: de atrás (la nariz hacia el fondo)
+  const pitch = .1, el = .14, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), ce = Math.cos(el), se = Math.sin(el)
+  const zb = new Float32Array(W2 * H2).fill(-1e9), col = new Array(W2 * H2)
+  const Lx = -.45, Ly = .55, Lz = .7 // luz: arriba, de la izquierda y desde el lado del que mira
+  for (const [x0, y0, z0, nx0, ny0, nz0, m] of AV3) {
+    // cola baja (rueda de cola): rotar en pitch alrededor de y
+    let x = x0 * cp - z0 * sp, z = x0 * sp + z0 * cp, nx = nx0 * cp - nz0 * sp, nz = nx0 * sp + nz0 * cp, y = y0, ny = ny0
+    // yaw: la nariz va de +X (pantalla derecha) hacia +Y (hacia el fondo)
+    const X = x * cy - y * sy, Y = x * sy + y * cy, NX = nx * cy - ny * sy, NY = nx * sy + ny * cy
+    // cámara apenas desde arriba: profundidad = Y, alto en pantalla = z
+    const depth = Y * ce - z * se, up = z * ce + Y * se, nl = Math.hypot(NX, NY, nz) || 1
+    if ((-NY * ce - nz * se) / nl > .35 && m !== 'g') continue // cara de espaldas: no se dibuja (el z-buffer hace el resto)
+    const px = Math.round(W2 / 2 + X), py = Math.round(H2 - 26 - up); if (px < 0 || py < 0 || px >= W2 || py >= H2) continue
+    const i = py * W2 + px; if (-depth <= zb[i]) continue; zb[i] = -depth
+    const lam = (NX * Lx + nz * Lz - NY * Ly) / nl, k = lam > .45 ? 2 : lam > -.05 ? 1 : 0
+    col[i] = AV3R[m][k]
+  }
+  for (let i = 0; i < col.length; i++) if (col[i]) c.px(i % W2, (i / W2) | 0, col[i])
+}
+anim("avioneta_giro", { w: 132, h: 62, frames: 12, fps: 8, outline: "k" }, (c) => renderAV3(c, c.frame / 11 * Math.PI / 2, 132, 62))
+// la misma avioneta vista desde atrás (cuando dobla hacia la cordillera para despegar):
+// ala baja con diedro y la barra de fumigar, deriva y estabilizador, cabina con Tomero de espaldas
+sprite("avioneta_atras", { w: 124, h: 58, outline: "k" }, (c) => {
+  // ala: borde de fuga, con diedro (las puntas más altas)
+  c.poly([2, 30, 46, 36, 78, 36, 122, 30, 122, 34, 78, 40, 46, 40, 2, 34], AV.Y)
+  c.line(2, 30, 46, 36, AV.L); c.line(78, 36, 122, 30, AV.L); c.line(2, 34, 46, 40, AV.D); c.line(78, 40, 122, 34, AV.D)
+  c.line(14, 32, 40, 36, AV.D); c.line(84, 36, 110, 32, AV.D)                                         // flaps
+  c.rect(2, 30, 3, 3, AV.r); c.rect(119, 30, 3, 3, AV.r)                                               // punteras
+  c.line(6, 37, 46, 43, AV.m); c.line(78, 43, 118, 37, AV.m); for (let i = 0; i < 7; i++) { c.px(9 + i * 6, 38 + Math.round(i * .9), AV.l); c.px(114 - i * 6, 38 + Math.round(i * .9), AV.l) } // barra de fumigar
+  // tren principal (ruedas de canto) y rueda de cola
+  for (const x of [44, 79]) { c.line(x, 39, x + (x < 60 ? -2 : 2), 48, AV.M, 2); c.ellipse(x + (x < 60 ? -2 : 2), 51, 2, 5, AV.t); c.px(x + (x < 60 ? -2 : 2), 50, AV.m) }
+  c.vline(61, 44, 6, AV.M); c.ellipse(61, 52, 1, 3, AV.t)
+  // fuselaje (sección que se angosta hacia la cola, que es lo más cercano)
+  c.ellipse(61, 30, 12, 11, AV.Y); c.ellipse(61, 33, 11, 8, AV.D); c.ellipse(61, 29, 10, 8, AV.Y); c.line(52, 24, 58, 20, AV.L)
+  c.hline(51, 31, 21, AV.w); c.hline(51, 32, 21, AV.W)                                               // la franja blanca, vista de atrás
+  // cabina con arco antivuelco: Tomero de espaldas, con el sombrero
+  c.poly([51, 22, 54, 8, 68, 8, 71, 22], AV.M); c.poly([53, 21, 55, 10, 67, 10, 69, 21], AV.g)
+  c.rect(58, 13, 6, 6, "#6a4a30"); c.rect(56, 12, 10, 2, "#4a3626"); c.rect(58, 9, 6, 3, "#4a3626"); c.hline(58, 11, 6, "#8a2a24") // pelo, ala y copa del sombrero, cinta
+  c.line(55, 20, 57, 11, AV.G); c.vline(61, 8, 2, AV.M)
+  // estabilizador horizontal y deriva (lo más cercano)
+  c.poly([36, 33, 86, 33, 86, 36, 36, 36], AV.Y); c.hline(36, 33, 50, AV.L); c.hline(36, 36, 50, AV.D)
+  c.poly([59, 36, 59, 6, 61, 3, 63, 6, 63, 36], AV.Y); c.vline(59, 6, 30, AV.D); c.vline(62, 5, 31, AV.L)
+  c.rect(59, 9, 5, 4, AV.r); c.rect(59, 13, 5, 2, AV.w)                                               // las franjas de la cola
+  c.px(61, 2, AV.r)                                                                                   // baliza
+})
+// hélice girando: un disco claro casi transparente con una pala que se adivina (sin contorno)
+anim("avioneta_helice", { w: 5, h: 44, frames: 3, fps: 30 }, (c) => { const f = c.frame
+  for (let y = 0; y < 44; y++) { const e = Math.abs(y - 21.5) / 22, x = e > .92 ? 2 : e > .75 ? 1 : 0
+    if ((y + f * 5) % 7 < 3) c.px(x, y, "#b8bcc4"); if ((y + f * 5) % 7 === 0) c.px(4 - x, y, "#8a8e96") }
+  const b = [6, 21, 34][f]; c.rect(1, b, 3, 4, "#5a5e66"); c.px(2, b, "#c0443a")
+})
+// cabeza de Tomero con el sombrero, para verlo en la cabina
+sprite("avioneta_piloto", { w: 12, h: 12 }, (c) => {
+  c.rect(4, 5, 5, 6, "s"); c.rect(4, 5, 2, 6, "S"); c.px(7, 7, "k"); c.rect(1, 4, 11, 2, "h"); c.hline(1, 5, 11, "H"); c.rect(3, 0, 7, 4, "h"); c.hline(3, 0, 7, "y"); c.hline(3, 3, 7, "R") })
+// manga de viento al costado de la pista (4 cuadros: se infla y aletea)
+anim("manga", { w: 34, h: 48, frames: 4, fps: 6, outline: "k" }, (c) => { const f = c.frame
+  c.vline(4, 6, 42, "#5a5e66"); c.vline(5, 6, 42, "#8a8f98"); c.rect(3, 46, 4, 2, "#35373c"); c.ring(6, 8, 2, "#8a8f98")
+  for (let i = 0; i < 5; i++) { const x0 = 8 + i * 5, dy = Math.round(Math.sin(f * 1.6 + i * .9) * (i * .45)), h = 6 - i * .7
+    c.rect(x0, 8 - Math.round(h / 2) + dy + Math.round(i * .9), 5, Math.max(2, Math.round(h)), i % 2 ? "#e8e2d4" : "#d0442e")
+    c.hline(x0, 8 + Math.round(h / 2) + dy + Math.round(i * .9) - 1, 5, i % 2 ? "#a8a294" : "#8a2a1e") }
+})
+// campera de cuero colgada en su percha (ícono de la mochila)
+sprite("campera", { w: 22, h: 24, outline: "k" }, (c) => {
+  c.ring(11, 2, 1, "#8a8f98"); c.line(4, 6, 11, 3, "#8a8f98"); c.line(18, 6, 11, 3, "#8a8f98")
+  c.poly([4, 6, 18, 6, 21, 20, 18, 21, 17, 11, 16, 23, 6, 23, 5, 11, 4, 21, 1, 20], "5")
+  c.poly([1, 20, 4, 21, 5, 11, 4, 7], "6"); c.poly([21, 20, 18, 21, 17, 11, 18, 7], "6")       // mangas
+  c.poly([8, 6, 11, 11, 14, 6], "7"); c.line(8, 6, 10, 11, "6"); c.line(14, 6, 12, 11, "6")        // solapas
+  c.vline(11, 11, 12, "8"); c.px(7, 15, "7"); c.px(15, 15, "7"); c.hline(6, 22, 10, "6"); c.line(6, 8, 6, 20, "7")
+})
+// galpón parabólico del fumigador: chapa acanalada con óxido, portón corredizo entreabierto, cartel y lámpara
+const GP = { l: "#9aa0a6", m: "#7a8086", d: "#5a5f66", k: "#3e4248", r: "#8a4e2c", R: "#6a3a22", v: "#55705a", V: "#3c5242", n: "#101214" }
+sprite("galpon", { w: 200, h: 100 }, (c) => {
+  const top = (x) => 44 - 38 * (1 - ((x - 100) / 92) ** 2)
+  for (let x = 8; x <= 192; x++) { const t0 = Math.round(top(x)), k = x % 4
+    c.vline(x, t0, 100 - t0, k === 0 ? GP.l : k === 3 ? GP.k : GP.m)
+    if ((x * 7) % 23 === 0) c.vline(x, t0 + 1, 6 + (x % 11), GP.r)                                  // óxido que chorrea del arco
+    if ((x * 5) % 31 === 0) c.vline(x, t0 + 3, 14 + (x % 7), GP.R) }
+  for (let x = 8; x <= 192; x++) { const t0 = Math.round(top(x)); c.px(x, t0, "#c0c6cc"); c.px(x, t0 + 1, GP.d) } // borde del arco
+  for (let x = 8; x <= 192; x++) { const h = 8 + Math.round(2 * Math.sin(x * .3) + 2 * Math.sin(x * .07)); c.vline(x, 100 - h, h, x % 4 === 0 ? GP.d : GP.k); c.vline(x, 97, 3, "#4a3a2c") } // barro que salpica la lluvia
+  c.hline(8, 62, 185, GP.d); c.hline(8, 63, 185, GP.l)                                              // junta de las chapas
+  // portón corredizo: riel, una hoja cerrada (pintada de verde) y el hueco oscuro
+  c.rect(56, 40, 92, 3, GP.k); c.hline(56, 40, 92, GP.l)
+  c.rect(100, 44, 34, 56, GP.n); c.rect(102, 70, 14, 30, "#1a1d20"); c.circ(122, 88, 9, "#1c1f22"); c.circ(122, 88, 4, GP.n) // adentro: un tractor que apenas se ve
+  for (let x = 66; x < 100; x++) c.vline(x, 44, 56, x % 4 === 0 ? GP.v : x % 4 === 3 ? GP.V : "#4a6450")
+  c.vline(99, 44, 56, GP.k); c.rect(92, 70, 4, 2, GP.k); for (let y = 50; y < 96; y += 9) c.hline(67, y, 32, GP.V)
+  c.rect(134, 44, 2, 56, GP.k)
+  // cartel pintado sobre el portón
+  c.rect(62, 26, 76, 11, "#c8c0aa"); c.rect(62, 36, 76, 1, "#8a8270"); c.text(100, 29, "AEROAPLICACIONES", "#9a2a22", { align: "c" })
+  // lámpara de galpón sobre el portón
+  c.line(100, 38, 104, 40, GP.k); c.rect(102, 40, 6, 2, GP.k); c.rect(103, 42, 4, 1, "#ffe2a0")
+  // ventanitas con el vidrio roto
+  for (const wx of [24, 156]) { c.rect(wx, 52, 18, 12, GP.k); c.rect(wx + 1, 53, 16, 10, "#16191c"); c.line(wx + 2, 54, wx + 8, 60, "#6e8296"); c.line(wx + 12, 53, wx + 16, 58, "#6e8296"); c.vline(wx + 9, 53, 10, GP.k) }
+})
+
+// Nave nodriza (Cap. 2), con influencia de Moebius: casco largo de marfil con costillas pastel,
+// velas dorsales finas, góndolas colgantes con ojos de buey verdes y tentáculos que sueltan medusas. Mira a la izquierda.
+anim("nodriza", { w: 168, h: 76, frames: 6, fps: 5, outline: "k" }, (c) => {
+  const ph = c.phase * Math.PI * 2, cy = 28, x0 = 6, x1 = 160
+  const CR = ["#f6ecd4", "#e4d0a6", "#c8ad80", "#94795a", "#5e4a3a"], RIB = ["#e48a6a", "#b85e48"], TEAL = ["#7cc4bc", "#4f9890", "#2f6a66"]
+  const half = (x) => { const u = (x - x0) / (x1 - x0); return u <= 0 || u >= 1 ? 0 : 15 * Math.pow(Math.sin(Math.PI * Math.pow(u, .8)), .55) * (1.12 - .45 * u) }
+  // velas dorsales: membranas finas, translúcidas, con varillas
+  for (const [bx, hh, lean] of [[40, 16, -.5], [70, 20, -.45], [102, 15, -.4], [128, 10, -.35]]) {
+    const top = cy - half(bx)
+    for (let k = 0; k < hh; k++) { const t = k / hh, w = Math.round((1 - t) * 14 + 2), x = Math.round(bx + lean * k * 1.6 + Math.sin(ph + bx) * t * 1.5)
+      for (let i = 0; i < w; i++) c.px(x + i, Math.round(top - k + 1), (i === 0 || (i % 5 === 0)) ? TEAL[2] : (k + i) % 2 ? TEAL[0] : TEAL[1]) }
+  }
+  // casco
+  for (let x = x0; x <= x1; x++) { const h = half(x); if (h < .6) continue
+    for (let y = Math.round(cy - h); y <= Math.round(cy + h); y++) { const ny = (y - cy) / h, u = (x - x0) / (x1 - x0)
+      let t = (ny + .55) * 2.1 + (u < .12 ? (0.12 - u) * 8 : 0); t = Math.max(0, Math.min(4, Math.round(t + ((x + y) % 2) * .35)))
+      let col = CR[t]
+      const rib = (x - 18) % 19; if (x > 24 && x < x1 - 8 && rib < 2) col = RIB[t > 2 ? 1 : 0]            // costillas
+      if (x > 24 && x < x1 - 8 && rib === 2 && t < 3) col = CR[Math.min(4, t + 1)]
+      if (Math.abs(ny - .1) < .09 && x > 30 && x < x1 - 14) col = t > 2 ? TEAL[2] : TEAL[1]               // franja turquesa
+      c.px(x, y, col) } }
+  // ojos de buey ámbar a lo largo del casco (parpadean)
+  for (let i = 0; i < 9; i++) { const x = 34 + i * 13, y = Math.round(cy - 4 + Math.sin(i) * .5), on = (i + c.frame) % 4 !== 0
+    c.rect(x, y, 3, 2, on ? "#ffd27a" : "#8f6a3a"); if (on) c.px(x + 1, y, "#fff4c8") }
+  // proa: un lente verde rodeado de anillos (el "ojo" de la nave)
+  c.circ(14, cy, 6, "#d8c49c"); c.circ(14, cy, 4, "#2f6a66"); c.circ(14, cy, 3, "#2bd16b"); c.circ(13, cy - 1, 1, "#7dff9a"); c.px(12, cy - 2, "#e8fff0")
+  // góndolas colgantes con portillos verdes
+  for (const [gx, gr] of [[52, 7], [86, 9], [118, 6]]) { const gy = Math.round(cy + half(gx) + gr - 3)
+    c.ellipse(gx, gy, gr + 2, gr, "#c8ad80"); c.ellipse(gx, gy - 1, gr + 1, gr - 2, "#e4d0a6"); c.hline(gx - gr, gy + gr - 1, gr * 2, "#94795a")
+    for (let k = -1; k <= 1; k++) { c.px(gx + k * 3, gy + 1, "#2bd16b"); c.px(gx + k * 3, gy, "#7dff9a") }
+    // tentáculos que cuelgan y se mecen, con una gota de luz en la punta
+    for (let k = 0; k < 3; k++) { const tx0 = gx - 4 + k * 4, L = 10 + ((gx + k * 7) % 9)
+      let px0 = tx0, py0 = gy + gr - 1
+      for (let j = 1; j <= L; j++) { const x = Math.round(tx0 + Math.sin(ph + j * .35 + k + gx) * j * .18), y = gy + gr - 1 + j
+        c.px(x, y, j % 3 ? "#b9a6d6" : "#8a76a8"); px0 = x; py0 = y }
+      c.px(px0, py0 + 1, "#7dff9a"); c.px(px0, py0 + 2, "#2bd16b") } }
+  // cola: aletas finas en abanico
+  for (let k = 0; k < 5; k++) { const a = -.5 + k * .25; for (let j = 0; j < 9; j++) c.px(Math.round(x1 - 2 + Math.cos(a) * j), Math.round(cy + Math.sin(a) * j * 1.4), j > 6 ? RIB[0] : CR[2]) }
+})
+// Medusa del portal (Cap. 2, el vuelo): la que eligió Cris del set de bichos con influencia de Moebius.
+// Campana de durazno con volados turquesa, cintas que flotan y un ojo colgando debajo. Dos tamaños.
+function medusa(c, k) {
+  const ph = c.phase * Math.PI * 2, pu = Math.sin(ph), X = (v) => R(v * k), cx = 30
+  const ry = 11 + R(pu * 2), rx = 21 - R(pu * 2)
+  const half = (fn) => { fn(1); fn(-1) } // simétrica
+  for (let i = 0; i < 4; i++) for (const sd of [1, -1]) { const x0 = cx + sd * (2 + i * 6), col = i % 2 ? "#76549a" : "#9ad6cf" // cintas
+    for (let y = 0; y < 40 - i * 4; y++) c.rect(X(x0 + Math.sin(ph + y * .18 + i + (sd > 0 ? 1.3 : 0)) * (2 + y * .08)), X(26 + y), Math.max(1, X(y < 10 ? 2 : 1)), Math.max(1, X(1)), col) }
+  const top = 24 - ry - 8
+  for (let y = top; y <= 24; y++) { const t = (24 - y) / (24 - top), hw = rx * Math.sqrt(1 - t * t); c.rect(X(cx - hw), X(y), Math.max(1, X(hw * 2)), Math.max(1, X(1)), "#f3c7a6") }
+  for (let y = top + 3; y <= 23; y++) { const t = (24 - y) / (24 - top), hw = rx * Math.sqrt(1 - t * t); c.rect(X(cx - hw), X(y), Math.max(1, X(2)), 1, "#d98c74"); c.rect(X(cx + hw) - 1, X(y), 1, 1, "#d98c74") }
+  c.ellipse(X(cx), X(24), X(rx), Math.max(1, X(3)), "#9ad6cf")
+  for (let x = cx - rx; x < cx + rx; x += 3) c.rect(X(x), X(25 + ((x / 3 | 0) % 2)), Math.max(1, X(2)), Math.max(1, X(2)), "#4f9c9f") // volados
+  for (let i = 1; i < 4; i++) half((sd) => c.line(X(cx - sd * i * 5), X(26 - ry - 6 + i * 2), X(cx - sd * i * 6), X(22), "#d98c74")) // franjas
+  c.ellipse(X(23), X(24 - ry - 3), Math.max(1, X(4)), Math.max(1, X(2)), "#f6e8bb")
+  c.ellipse(X(cx), X(31), X(5), X(4), "#f6e8bb"); c.ellipse(X(cx), X(31), Math.max(1, X(3)), Math.max(1, X(3)), "#3f2b5e"); c.rect(X(cx - 1), X(30), Math.max(1, X(2)), Math.max(1, X(2)), "g"); c.px(X(cx - 1), X(30), "G")
+}
+anim("medusa", { w: 38, h: 46, frames: 10, fps: 8, outline: "k" }, (c) => medusa(c, .62))
+anim("medusa_g", { w: 60, h: 72, frames: 10, fps: 7, outline: "k" }, (c) => medusa(c, 1))
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g"], { pad: 1 })

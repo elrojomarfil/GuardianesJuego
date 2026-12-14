@@ -84,4 +84,11 @@ escribir('papel.mp3', parejo(fundido(recortar_inicio(leer('papel.mp3')), fin=.3)
 escribir('puerta-cerrada.mp3', parejo(fundido(recortar_inicio(leer('puerta-cerrada.mp3')), fin=.3), .14))
 # entrar a la casa: los primeros pasos sobre el piso de madera
 casa = leer('pasos-casa.mp3'); escribir('pasos-casa.mp3', normal(fundido(casa[int(SR * 1.55):int(SR * 4.3)], fin=.7), .7))
+# Cap. 2: la avioneta. El arranque entero (aviso + motor que prende) y un loop del motor en vuelo:
+# se toma un tramo parejo de la grabación y se cruzan las puntas para que empalme sin salto.
+escribir('avioneta-arranca.mp3', normal(fundido(leer('motor aviso enciende.mp3'), fin=1.2)), 80)
+v = leer('avioneta volando.mp3'); a, b, xf = int(SR * 10), int(SR * 34), int(SR * 1.5)
+lazo = v[a:b].copy(); cola = v[b:b + xf]
+lazo[:xf] = lazo[:xf] * np.linspace(0, 1, xf) + cola * np.linspace(1, 0, xf)
+escribir('avioneta-vuela.mp3', normal(lazo, .8), 80)
 for f in sorted(os.listdir(SAL)): print(f, os.path.getsize(os.path.join(SAL, f)))
