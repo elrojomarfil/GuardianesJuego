@@ -819,18 +819,18 @@ const MUS = { hold: true, buf: {}, voice: null, cur: null, want: null, // hold: 
 try { MUS.on = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
 async function loadMusic() {
   MUS.bus = AC.createGain(); MUS.bus.gain.value = MUS.on ? MUS.vol : 0; MUS.bus.connect(master);
-  await Promise.all(['camino', 'ente', 'vuelo'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
+  await Promise.all(['camino', 'ente', 'vuelo', 'miedo', 'ramirez'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
   MUS.ready = true; const w = MUS.want; MUS.cur = undefined; music(w);
 }
 /** Pasa a otra canción con un fundido (null = silencio). */
 function music(name) {
   MUS.want = name; if (!MUS.ready || MUS.cur === name) return; MUS.cur = name;
-  const buf = name ? MUS.buf[name] || (name === 'ente' ? MUS.buf.camino : null) : null;
+  const buf = name ? MUS.buf[name] || (name === 'ente' ? MUS.buf.camino : name === 'ramirez' ? MUS.buf.ente : null) : null;
   if (MUS.voice && MUS.voice.buf === buf) return;
   const t = AC.currentTime;
   if (MUS.voice) { const v = MUS.voice; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, .4); v.src.stop(t + 2.5); MUS.voice = null; }
   if (!buf) return;
-  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.2); src.connect(g); g.connect(MUS.bus); src.start(t); MUS.voice = { src, g, buf };
+  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'miedo' ? 3 : name === 'ramirez' ? .4 : 1.2)); // la del capítulo vuelve despacio; la pelea entra de golpe src.connect(g); g.connect(MUS.bus); src.start(t); MUS.voice = { src, g, buf };
 }
 function toggleMusic() { MUS.on = !MUS.on; try { localStorage.setItem('guardianes-musica', MUS.on ? 'si' : 'no'); } catch (e) { } if (MUS.bus) MUS.bus.gain.setTargetAtTime(MUS.on ? MUS.vol : 0, AC.currentTime, .1); const b = document.getElementById('bm'); if (b) b.classList.toggle('off', !MUS.on); msg = { t: 0, text: MUS.on ? 'MÚSICA PRENDIDA' : 'MÚSICA APAGADA' }; }
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
@@ -840,6 +840,7 @@ function sfx(kind) {
   const noise = (dur, f, q, vol, type = 'lowpass') => { const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl); fl.connect(g); g.connect(master); s.start(t); s.stop(t + dur); };
   const tone = (f0, f1, dur, vol, type = 'sine') => { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur); };
   if (kind === 'whoosh') noise(.12, 1800, .7, .15, 'bandpass');
+  if (kind === 'golpeMusica') { noise(1.4, 220, .7, .9); tone(90, 28, 1.6, .7); noise(.9, 2600, 9, .35, 'bandpass'); tone(1900, 1300, .8, .08, 'sawtooth'); } // el golpe que abre la pelea con Ramírez
   if (kind === 'step') noise(.08, 300, 1, .25);
   if (kind === 'hit') { noise(.12, 600, 1, .5); tone(140, 50, .12, .4); }
   if (kind === 'shot' && !snd('escopeta', { vol: .95, rev: .3, echo: .25 })) shotgunBlast();
@@ -1000,7 +1001,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : C3.on ? (C3.pelea ? 'ente' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : C3.on ? (C3.pelea ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode === 'titulo') { portalStep(dt); waterStep(dt); updateParts(dt); } // el título va sobre el juego, que sigue vivo detrás
@@ -3112,7 +3113,7 @@ function c3Step(dt) {
   if (INV.linterna) C3.bat = Math.max(0, C3.bat - dt);
   if (C3.guard === 'bano' && C3.zona === '7A' && !UI.mode && time > (C3.golpe || 0)) { C3.golpe = time + 3 + Math.random() * 3; sfx('thud'); shake = .12; } // golpes del otro lado de la puerta del baño
   if (C3.guard === 'vivo') { const z = c3Guard(); if (!z.alive) { C3.guard = 'muerto'; C3.pelea = false; c3Later(.8, () => say(LINES.c3VigiMuerto)); }
-    else { C3.pelea = !!z.seen; if (z.seen && !C3.visto) { C3.visto = true; shake = .4; msg = { t: 0, text: '¡RAMÍREZ!' }; } } }
+    else { C3.pelea = !!z.seen; if (z.seen && !C3.visto) { C3.visto = true; shake = .4; sfx('golpeMusica'); msg = { t: 0, text: '¡RAMÍREZ!' }; } } }
 }
 function finCap3() {
   C3.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() }; try { localStorage.setItem('guardianes-cap3', 'piso7'); } catch (e) { }
