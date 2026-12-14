@@ -1141,7 +1141,7 @@ function resetLevel() {
 }
 // ---------- CAP. 2 · EL VIAJE ----------
 // Cuando cae el Ente, aparece el título y el camino sigue: la avioneta del fumigador (sin nafta), el galpón con el
-// bidón y la campera de cuero, y la vuelta con el bidón a la espalda. Con el tanque lleno y el mapa, despega a San Carlos.
+// bidón y la campera de cuero, y la vuelta con el bidón a la espalda. Con el tanque lleno y el mapa, despega a Tunuyán.
 function startCap2() {
   C2.on = true; C2.t0 = 0; VIDAS = CFG.player.vidas; P.hp = CFG.player.hp; acid.length = pools.length = beams.length = 0; P.burn = 0;
   C2.inv0 = { ...INV, ammo: P.ammo };
@@ -1218,7 +1218,7 @@ function flyStep(dt) {
 }
 function finCap2() {
   motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = 'RUMBO A<br>SAN CARLOS'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = 'RUMBO A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
 }
 // la avioneta: quieta en la pista, o despegando (se dibuja inclinada desde la rueda principal)
 const [planeC, planeX] = mk(150, 74);
@@ -1523,7 +1523,7 @@ const LINES = {
   mochila: ['Mi mochila. Acá puedo guardar lo que encuentre.', 'La abro tocándola arriba a la izquierda (o con I).'],
   mochilaVer: ['Mi mochila de siempre, con la bolsa de dormir atada arriba.'],
   casaVecino: ['La casa de los vecinos. La puerta estaba abierta y no hay nadie...', '...y esa mancha verde no me gusta nada.'],
-  nota: [{ who: 'NOTA', text: '"Nos vamos para el sur por la ruta 40. Dicen que en San Carlos el agua todavía está limpia."' },
+  nota: [{ who: 'NOTA', text: '"Nos vamos para el sur por la ruta 40, a Tunuyán, donde pasamos las vacaciones. Dicen que allá el agua todavía está limpia."' },
     { who: 'NOTA', text: '"Si alguien lee esto: el mapa es para que nos encuentren."' }, 'El mapa... lo voy a necesitar.'],
   mapaSinMochila: ['Un mapa del Valle de Uco con una ruta marcada.', 'No tengo dónde guardarlo... la mochila quedó en casa.'],
   mapa: ['Un mapa del Valle de Uco con una ruta marcada en rojo.', 'Lo guardo en la mochila: me va a servir más adelante.'],
@@ -1532,7 +1532,7 @@ const LINES = {
   botiquin: ['Un botiquín. A la mochila.', 'Lo uso desde la mochila cuando me lastimen.'],
   botiquinVer: ['Un botiquín de primeros auxilios. Me puede salvar el pellejo.'],
   mancha: ['Baba verde. Todavía brilla, y huele a uva podrida.', 'Va hacia la puerta... como si alguien se hubiera ido arrastrándose.'],
-  fotoVecino: ['Los vecinos, el verano pasado en el dique.', 'Ojalá hayan llegado a irse.'],
+  fotoVecino: ['Los vecinos de vacaciones en Tunuyán, el verano pasado.', 'Ojalá hayan llegado a irse.'],
   ventanaRota: ['El vidrio está roto de afuera para adentro.', 'Algo entró por acá.'],
   sombrero: ['El sombrero de paja del abuelo. Con este salía a dar el turno de agua antes de que saliera el sol.'],
   dulces: ['Dulce de membrillo y duraznos en almíbar. Los hacía la abuela con la fruta del fondo.', 'Si salgo de esta, vuelvo por ellos.'],
@@ -1540,17 +1540,17 @@ const LINES = {
   damajuana: ['Una damajuana de vino de la cosecha pasada. Hoy no es noche para brindar.'],
   arañazos: ['Tres surcos en la pared, hasta el adobe.', 'Esto no lo hizo una persona.'],
   alacena: ['La alacena quedó abierta y la loza está rota en el piso.', 'Se fueron apurados... o los apuraron.'],
-  juguete: ['El caballito de madera del nene de los vecinos.', 'Espero que lo estén extrañando en San Carlos.'],
+  juguete: ['El caballito de madera del nene de los vecinos.', 'Espero que lo estén extrañando en Tunuyán.'],
   cerrada: ['Cerrada con llave. Adentro algo respira...', 'Mejor sigo.'],
   // ---- Cap. 2 · El Viaje ----
-  cap2: ['Se terminó... por ahora. Pero el portal sigue abierto allá atrás.', 'La nota de los vecinos decía San Carlos. A pie no llego nunca.',
+  cap2: ['Se terminó... por ahora. Pero el portal sigue abierto allá atrás.', 'La nota de los vecinos decía Tunuyán. A pie no llego nunca.',
     'Más adelante está la pista del fumigador. Si la avioneta sigue ahí, con el mapa puedo volar hasta ellos.'],
   cap2Reinicio: ['El viaje vuelve a empezar...', 'La avioneta sigue en la pista. La nafta está en el galpón.'],
   avionetaSeca: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }, 'El tanque está seco.', 'Más adelante está el galpón del fumigador: ahí tiene que haber nafta.'],
   avionetaOtra: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }],
-  cargaHecha: ['Tanque lleno. Veinte litros alcanzan para llegar a San Carlos.'],
+  cargaHecha: ['Tanque lleno. Veinte litros alcanzan para llegar a Tunuyán.'],
   sinMapa: ['Tengo nafta, pero sin un mapa no sé para dónde volar.', 'En el galpón había una carta de vuelo... me la tendría que haber traído.'],
-  despegue: ['La ruta de los vecinos: San Carlos, por la 40, siempre al sur.', 'El abuelo decía que el agua manda. Esta noche manda el viento.', 'Allá vamos.'],
+  despegue: ['La ruta de los vecinos: Tunuyán, por la 40, siempre al sur.', 'El abuelo decía que el agua manda. Esta noche manda el viento.', 'Allá vamos.'],
   refuerzos: ['¡Vienen más! Los atrajo el ruido del galpón.', 'Tengo que llegar a la avioneta con el bidón.'],
   galpon: ['El galpón del fumigador. Huele a nafta y a veneno para la helada.', 'Si hay combustible para la avioneta, tiene que estar acá.'],
   bidon: ['Un bidón de 20 litros de nafta de aviación. Lleno.', 'Pesa una barbaridad: con esto a la espalda no voy a poder correr.'],
@@ -1980,8 +1980,8 @@ function drawMap() { // mapa del Valle de Uco dibujado a mano (ubicaciones reale
   col.fillStyle = '#4f7ea8'; for (let k = 0; k < 120; k++) { const t = k / 120; col.fillRect(x + 30 + t * 150 + Math.sin(t * 9) * 6 | 0, y + 96 + Math.sin(t * 4) * 10 + t * 30 | 0, 2, 1); } pt(col, 'río Tunuyán', x + 120, y + 130, '#3d6488');
   col.fillStyle = '#7a6440'; for (let k = 0; k < h - 10; k += 3) col.fillRect(x + 170 + Math.sin(k * .03) * 6 | 0, y + 5 + k, 1, 2); pt(col, 'RN 40', x + 178, y + 8, '#6b5a3a');
   for (const [n, dx, dy] of [['Tupungato', 120, 30], ['Tunuyán', 150, 88], ['San Carlos', 140, 148]]) { col.fillStyle = '#3a2e20'; col.fillRect(x + dx - 2, y + dy - 2, 4, 4); pt(col, n, x + dx - textW(n) - 5, y + dy - 3, '#3a2e20'); }
-  col.fillStyle = '#c02a2a'; for (let k = 0; k < 130; k += 2) col.fillRect(x + 168 + Math.sin(k * .05) * 5 | 0, y + 20 + k, 2, 1);
-  col.strokeStyle = '#c02a2a'; col.lineWidth = 1; col.beginPath(); col.arc(x + 140, y + 148, 8, 0, 7); col.stroke(); pt(col, 'ACÁ', x + 104, y + 154, '#c02a2a');
+  col.fillStyle = '#c02a2a'; for (let k = 0; k < 70; k += 2) col.fillRect(x + 168 + Math.sin(k * .05) * 5 | 0, y + 20 + k, 2, 1);
+  col.strokeStyle = '#c02a2a'; col.lineWidth = 1; col.beginPath(); col.arc(x + 150, y + 88, 8, 0, 7); col.stroke(); pt(col, 'ACÁ', x + 162, y + 92, '#c02a2a');
   pt(col, 'VALLE DE UCO', x + 60, y + 8, '#3a2e20');
   if (Math.sin(time * 4) > -.3) pt(col, 'tocá para cerrar', (W - textW('tocá para cerrar')) / 2, y + h + 6, '#cfe');
 }
@@ -2323,7 +2323,7 @@ function drawHUD() {
     if (a > 0) { const s = 'Valle de Uco · pista del fumigador · 03:31'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a)); }
   } else if (time - startT < 5 && !ENTE.awake) {
     const a = Math.min(1, (time - startT) * 2, (5 - (time - startT)) * 1.5);
-    const s = 'Tunuyán · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
+    const s = 'Valle de Uco · ruta 40 · 02:47'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
   }
   if (msg && (msg.t < 3.5 || P.dead)) { const a = Math.min(1, msg.t * 3, P.dead ? 1 : (3.5 - msg.t) * 2); col.fillStyle = rgb(0, 0, 0, .45 * a); col.fillRect(0, 40, W, 16); pt(col, msg.text, (W - textW(msg.text)) / 2, 45, rgb(230, 240, 255, a)); }
 }

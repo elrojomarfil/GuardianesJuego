@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Amanecer sobre el Valle de Uco · prueba de vuelo</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated;image-rendering:crisp-edges}
+  #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#bde;font:16px monospace;text-align:center;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="rot">Girá el celu para jugar ↻</div>
+<script>
+// PROTOTYPE - NOT FOR PRODUCTION
+'use strict';
+// Prueba de diseño del Cap. 2: el vuelo en la avioneta, en primera persona, mientras amanece sobre el Valle de Uco.
+// Real: el LAVIASA PA-25 Puelche (Mendoza), la cordillera al oeste, el sol que sale por el este, la luz rosada en
+// la cordillera antes que en el valle (alpenglow), la franja rosa del lado opuesto al sol (cinturón de Venus).
+// Ficción jugable: el portal, los bichos voladores y la geografía del suelo (se repite cada 10 km).
+
+const W = 320, H = 180, RW = 368, RH = 300, CXB = RW / 2, CYB = RH / 2, F = 170;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+cv.width = W; cv.height = H; ctx.imageSmoothingEnabled = false;
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const pack = (r, g, b) => (clamp(r, 0, 255) | 0) | ((clamp(g, 0, 255) | 0) << 8) | ((clamp(b, 0, 255) | 0) << 16);
+const wrapA = a => { a %= Math.PI * 2; if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; return a; };
+
+
+// ---------- letra de píxeles ----------
+const FONT = {};
+(() => {
+  const def = (ch, ...rows) => { FONT[ch] = { rows, dy: 0 }; };
+  const defUp = (ch, ...rows) => { FONT[ch] = { rows, dy: -2 }; };
+            def('A', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('B', '####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.');
+            def('C', '.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.');
+            def('D', '####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.');
+            def('E', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            def('F', '#####', '#....', '#....', '####.', '#....', '#....', '#....');
+            def('G', '.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####');
+            def('H', '#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            def('I', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('J', '..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..');
+            def('K', '#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#');
+            def('L', '#....', '#....', '#....', '#....', '#....', '#....', '#####');
+            def('M', '#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#');
+            def('N', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('O', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('P', '####.', '#...#', '#...#', '####.', '#....', '#....', '#....');
+            def('Q', '.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#');
+            def('R', '####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#');
+            def('S', '.####', '#....', '#....', '.###.', '....#', '....#', '####.');
+            def('T', '#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..');
+            def('U', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            def('V', '#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('W', '#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#');
+            def('X', '#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#');
+            def('Y', '#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..');
+            def('Z', '#####', '....#', '...#.', '..#..', '.#...', '#....', '#####');
+            def('a', '....', '....', '.##.', '...#', '.###', '#..#', '.###');
+            def('b', '#...', '#...', '###.', '#..#', '#..#', '#..#', '###.');
+            def('c', '...', '...', '.##', '#..', '#..', '#..', '.##');
+            def('d', '...#', '...#', '.###', '#..#', '#..#', '#..#', '.###');
+            def('e', '....', '....', '.##.', '#..#', '####', '#...', '.###');
+            def('f', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.');
+            def('g', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('h', '#...', '#...', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('i', '#', '.', '#', '#', '#', '#', '#');
+            def('j', '..#', '...', '..#', '..#', '..#', '..#', '..#', '#.#', '.#.');
+            def('k', '#...', '#...', '#..#', '#.#.', '##..', '#.#.', '#..#');
+            def('l', '#.', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('m', '.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#');
+            def('n', '....', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('o', '....', '....', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('p', '....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...');
+            def('q', '....', '....', '.###', '#..#', '#..#', '#..#', '.###', '...#', '...#');
+            def('r', '...', '...', '#.#', '##.', '#..', '#..', '#..');
+            def('s', '...', '...', '.##', '#..', '.#.', '..#', '##.');
+            def('t', '.#.', '.#.', '###', '.#.', '.#.', '.#.', '..#');
+            def('u', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('v', '.....', '.....', '#...#', '#...#', '#...#', '.#.#.', '..#..');
+            def('w', '.....', '.....', '#...#', '#...#', '#.#.#', '#.#.#', '.#.#.');
+            def('x', '....', '....', '#..#', '#..#', '.##.', '#..#', '#..#');
+            def('y', '....', '....', '#..#', '#..#', '#..#', '#..#', '.###', '...#', '.##.');
+            def('z', '....', '....', '####', '...#', '.##.', '#...', '####');
+            def('á', '..#.', '.#..', '.##.', '...#', '.###', '#..#', '.###');
+            def('é', '..#.', '.#..', '.##.', '#..#', '####', '#...', '.###');
+            def('í', '.#', '#.', '.#', '.#', '.#', '.#', '.#');
+            def('ó', '..#.', '.#..', '.##.', '#..#', '#..#', '#..#', '.##.');
+            def('ú', '..#.', '.#..', '#..#', '#..#', '#..#', '#..#', '.###');
+            def('ñ', '.##.', '....', '###.', '#..#', '#..#', '#..#', '#..#');
+            def('ü', '#..#', '....', '#..#', '#..#', '#..#', '#..#', '.###');
+            defUp('Á', '...#.', '..#..', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#');
+            defUp('É', '...#.', '..#..', '#####', '#....', '#....', '####.', '#....', '#....', '#####');
+            defUp('Í', '..#', '.#.', '###', '.#.', '.#.', '.#.', '.#.', '.#.', '###');
+            defUp('Ó', '...#.', '..#..', '.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ú', '...#.', '..#..', '#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.');
+            defUp('Ñ', '.##.#', '#..#.', '#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#');
+            def('¡', '#', '.', '#', '#', '#', '#', '#');
+            def('¿', '..#..', '.....', '..#..', '.##..', '#....', '#...#', '.###.');
+            def('0', '.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.');
+            def('1', '.#.', '##.', '.#.', '.#.', '.#.', '.#.', '###');
+            def('2', '.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####');
+            def('3', '####.', '....#', '....#', '.###.', '....#', '....#', '####.');
+            def('4', '...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.');
+            def('5', '#####', '#....', '####.', '....#', '....#', '#...#', '.###.');
+            def('6', '.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.');
+            def('7', '#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...');
+            def('8', '.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.');
+            def('9', '.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.');
+            def('.', '.', '.', '.', '.', '.', '.', '#');
+            def(',', '..', '..', '..', '..', '..', '.#', '.#', '#.');
+            def('!', '#', '#', '#', '#', '#', '.', '#');
+            def('?', '.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..');
+            def("'", '#', '#', '.', '.', '.', '.', '.');
+            def('"', '#.#', '#.#', '...', '...', '...', '...', '...');
+            def('-', '...', '...', '...', '###', '...', '...', '...');
+            def(':', '.', '.', '#', '.', '.', '.', '#');
+            def(';', '..', '..', '.#', '..', '..', '.#', '#.');
+            def('/', '....#', '...#.', '...#.', '..#..', '.#...', '.#...', '#....');
+            def('×', '.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#');
+            def('·', '.', '.', '.', '#', '.', '.', '.');
+            def('(', '.#', '#.', '#.', '#.', '#.', '#.', '.#');
+            def('[', '##', '#.', '#.', '#.', '#.', '#.', '##');
+            def(']', '##', '.#', '.#', '.#', '.#', '.#', '##');
+            def('<', '...#', '..#.', '.#..', '#...', '.#..', '..#.', '...#');
+            def('>', '#...', '.#..', '..#.', '...#', '..#.', '.#..', '#...');
+            def(')', '#.', '.#', '.#', '.#', '.#', '.#', '#.');
+            def('+', '...', '...', '.#.', '###', '.#.', '...', '...');
+            def('%', '##..#', '##.#.', '...#.', '..#..', '.#...', '.#.##', '#..##');
+            def('♥', '.....', '##.##', '#####', '#####', '.###.', '..#..', '.....');
+            def('▶', '#...', '##..', '###.', '####', '###.', '##..', '#...');
+            def('◀', '...#', '..##', '.###', '####', '.###', '..##', '...#');
+            def('▼', '.....', '.....', '#####', '.###.', '..#..', '.....', '.....');
+            def('▲', '.....', '.....', '..#..', '.###.', '#####', '.....', '.....');
+            def('■', '.....', '#####', '#####', '#####', '#####', '#####', '.....');
+            def('□', '.....', '#####', '#...#', '#...#', '#...#', '#####', '.....');
+            def('♪', '..##', '..#.', '..#.', '..#.', '.##.', '###.', '.#..');
+            def(' ', '..', '..', '..', '..', '..', '..', '..');
+})();
+const glyph = ch => FONT[ch] || FONT['?'];
+const textW = (s, sc = 1) => { let w = 0; for (const ch of s) w += (glyph(ch).rows[0].length + 1) * sc; return Math.max(0, w - sc); };
+function pt(c, s, x, y, col, sc = 1) {
+  c.fillStyle = col; x = Math.round(x); y = Math.round(y);
+  for (const ch of s) {
+    const g = glyph(ch);
+    for (let r = 0; r < g.rows.length; r++) for (let b = 0; b < g.rows[r].length; b++)
+      if (g.rows[r][b] === '#') c.fillRect(x + b * sc, y + (r + g.dy) * sc, sc, sc);
+    x += (g.rows[0].length + 1) * sc;
+  }
+}
+
+// ---------- azar y ruido ----------
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+function vn(x, y) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy); const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1); return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy; }
+const fbm = (x, y) => vn(x, y) * .5 + vn(x * 2.03, y * 2.03) * .3 + vn(x * 4.1, y * 4.1) * .2;
+
+// ---------- el suelo del valle (textura que se repite cada 10 km) ----------
+const TEX = 1024, MSK = TEX - 1, M = 10; // 10 m por texel
+const SOIL = 0, VINE = 1, GRASS = 2, ROAD = 3, ASPH = 4, WATER = 5, ROOF = 6, LIGHT = 7, POPL = 8, SHAD = 9, STONE = 10, ORCH = 11, RUNW = 12, ROOF2 = 13, VINE2 = 14, DRY = 15;
+const BASE = [[142, 114, 86], [58, 92, 42], [100, 112, 58], [168, 148, 116], [60, 60, 64], [40, 58, 76], [150, 80, 60], [90, 80, 70], [38, 60, 32], [54, 50, 42], [148, 142, 130], [74, 100, 50], [176, 160, 128], [126, 126, 130], [80, 108, 48], [166, 146, 108]];
+const MAT = new Uint8Array(TEX * TEX);
+const MIPS = []; // [{n, alb:Uint32Array, emi:Uint8Array}]
+const POP = [], PGRID = new Map(), PCELL = 512; // álamos (metros) y su grilla para buscar cerca
+let RUNWAY;
+function genGround() {
+  const R = rng(1234), I = (x, y) => (y & MSK) * TEX + (x & MSK), set = (x, y, m) => { MAT[I(x, y)] = m; };
+  const cuts = () => { const a = [0]; let x = 0; for (;;) { x += 16 + Math.floor(R() * 26); if (x > TEX - 14) break; a.push(x); } a.push(TEX); return a; };
+  const xs = cuts(), ys = cuts(), pop = [];
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) {
+    const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1], r = R(), dir = R() < .5;
+    const type = r < .40 ? 0 : r < .54 ? 1 : r < .67 ? 2 : r < .80 ? 3 : r < .92 ? 4 : 5;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const a = dir ? x : y; let m;
+      if (type === 0) m = (a % 2 === 0) ? VINE : SOIL;
+      else if (type === 1) m = (a % 3 === 0) ? SOIL : VINE2;
+      else if (type === 2) m = (x % 3 === 0 && y % 3 === 0) ? ORCH : ((x * 7 + y * 3) % 5 === 0 ? SOIL : GRASS);
+      else if (type === 3) m = GRASS; else if (type === 4) m = SOIL; else m = DRY;
+      set(x, y, m);
+    }
+    const top = R(), left = R();
+    if (top < .3) for (let x = x0; x < x1; x++) set(x, y0, ROAD);
+    else if (top < .62) { for (let x = x0; x < x1; x++) { set(x, y0, POPL); set(x, y0 + 1, SHAD); if (x % 2 === 0) pop.push([x * M + 5, -(y0 * M + 5)]); } if (top < .45) for (let x = x0; x < x1; x++) set(x, y0 + 2, WATER); }
+    if (left < .25) for (let y = y0; y < y1; y++) set(x0, y, ROAD);
+    else if (left < .55) for (let y = y0 + 1; y < y1; y++) { set(x0, y, POPL); set(x0 - 1, y, SHAD); if (y % 2 === 0) pop.push([x0 * M + 5, -(y * M + 5)]); }
+  }
+  // río Tunuyán: cauce ancho de piedras con brazos de agua
+  for (let x = 0; x < TEX; x++) {
+    const yc = TEX * .64 + 38 * Math.sin(2 * Math.PI * x / TEX) + 14 * Math.sin(2 * Math.PI * 3 * x / TEX + 1.3);
+    for (let d = -10; d <= 10; d++) {
+      const y = Math.round(yc + d), w1 = Math.abs(d - 4 * Math.sin(x * .04)), w2 = Math.abs(d + 3 * Math.sin(x * .07 + 2));
+      set(x, y, Math.abs(d) > 8 ? (hash(x, y) < .5 ? GRASS : STONE) : (w1 < 1.3 || w2 < 1) ? WATER : STONE);
+    }
+  }
+  // ruta 40 con álamos a los dos lados
+  for (let y = 0; y < TEX; y++) {
+    const xc = Math.round(TEX * .3 + 20 * Math.sin(2 * Math.PI * y / TEX * 2));
+    set(xc - 1, y, ROAD); set(xc, y, ASPH); set(xc + 1, y, ASPH); set(xc + 2, y, ROAD);
+    if (y % 2 === 0) { pop.push([(xc - 2) * M + 5, -(y * M + 5)]); pop.push([(xc + 3) * M + 5, -(y * M + 5)]); }
+  }
+  // un pueblo sobre la ruta, con luces en las esquinas y ventanas prendidas
+  const TX = TEX * .3 | 0, TY = TEX * .42 | 0;
+  for (let y = TY - 70; y < TY + 70; y++) for (let x = TX - 70; x < TX + 70; x++) {
+    const d = Math.hypot(x - TX, y - TY) + (fbm(x * .05, y * .05) - .5) * 40; if (d > 62) continue;
+    const sx = x % 9 === 0, sy = y % 9 === 0;
+    if (sx && sy) set(x, y, hash(x, y) < .8 ? LIGHT : ROAD);
+    else if (sx || sy) set(x, y, ROAD);
+    else { const h = hash(x / 9 | 0, y / 9 | 0), h2 = hash(x, y); set(x, y, h2 < .05 ? LIGHT : h < .45 ? ROOF : h < .8 ? ROOF2 : GRASS); }
+  }
+  // casas sueltas entre las fincas
+  for (let k = 0; k < 170; k++) {
+    const x = R() * TEX | 0, y = R() * TEX | 0, m = R() < .5 ? ROOF : ROOF2;
+    set(x, y, m); set(x + 1, y, m); set(x, y + 1, m); set(x + 1, y + 1, m); if (R() < .55) set(x + 2, y + 1, LIGHT);
+    for (let i = 2; i < 8; i++) set(x - i, y + 2, ROAD);
+  }
+  // la pista del fumigador (norte-sur) y el galpón
+  const RX = TEX * .55 | 0, RY = TEX * .82 | 0;
+  for (let y = RY - 42; y <= RY + 42; y++) { for (let x = RX - 3; x <= RX + 3; x++) set(x, y, x === RX - 3 || x === RX + 3 ? GRASS : (Math.abs(x - RX) <= 1 ? RUNW : SOIL)); }
+  for (let y = RY + 30; y < RY + 36; y++) for (let x = RX + 6; x < RX + 10; x++) set(x, y, ROOF2);
+  RUNWAY = { E: RX * M + 5, N: -(RY * M) };
+  for (const p of pop) { // sin álamos sobre la pista
+    const dx = p[0] / M - RX, dy = -p[1] / M - RY; if (Math.abs(dx) < 7 && Math.abs(dy) < 50) continue;
+    p.push(20 + hash(p[0], p[1]) * 9); POP.push(p);
+    const k = Math.floor(p[0] / PCELL) + ',' + Math.floor(p[1] / PCELL); if (!PGRID.has(k)) PGRID.set(k, []); PGRID.get(k).push(p);
+  }
+  // colores base y mapas reducidos (para que lo lejano no titile)
+  let n = TEX, alb = new Uint32Array(n * n), emi = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, m = MAT[i], b = BASE[m], s = .84 + .22 * hash(x * 7, y * 13) + .2 * (vn(x * .04, y * .04) - .5);
+    alb[i] = m === WATER ? pack(30, 44, 60) : pack(b[0] * s, b[1] * s, b[2] * s); emi[i] = m === LIGHT ? 255 : 0;
+  }
+  MIPS.push({ n, alb, emi });
+  for (let l = 1; l < 5; l++) {
+    const p = MIPS[l - 1], m2 = p.n >> 1, a2 = new Uint32Array(m2 * m2), e2 = new Uint8Array(m2 * m2);
+    for (let y = 0; y < m2; y++) for (let x = 0; x < m2; x++) {
+      let r = 0, g = 0, b = 0, e = 0;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const j = (y * 2 + dy) * p.n + x * 2 + dx, c = p.alb[j]; r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; e += p.emi[j]; }
+      a2[y * m2 + x] = pack(r / 4, g / 4, b / 4); e2[y * m2 + x] = Math.min(255, e / 2.2);
+    }
+    MIPS.push({ n: m2, alb: a2, emi: e2 });
+  }
+}
+
+// ---------- cielo, cordillera y nubes ----------
+// tablas por altura del sol (grados): cenit, horizonte, horizonte del lado del sol, franja rosa opuesta, nubes
+const TAB = (rows) => s => { if (s <= rows[0][0]) return rows[0][1]; for (let i = 1; i < rows.length; i++) if (s <= rows[i][0]) { const [a, ca] = rows[i - 1], [b, cb] = rows[i]; return lerp3(ca, cb, (s - a) / (b - a)); } return rows[rows.length - 1][1]; };
+const ZEN = TAB([[-12, [5, 8, 20]], [-8, [9, 15, 38]], [-5, [18, 32, 72]], [-2, [32, 58, 110]], [0, [44, 80, 138]], [4, [58, 106, 174]], [9, [70, 122, 196]]]);
+const HOR = TAB([[-12, [14, 20, 40]], [-8, [30, 34, 62]], [-5, [64, 62, 94]], [-2, [124, 112, 136]], [0, [170, 156, 166]], [4, [196, 196, 204]], [9, [204, 212, 222]]]);
+const SUNH = TAB([[-12, [18, 22, 44]], [-8, [86, 54, 80]], [-5, [190, 92, 76]], [-2, [246, 146, 86]], [0, [255, 186, 116]], [4, [255, 224, 168]], [9, [255, 240, 212]]]);
+const BELT = TAB([[-12, [14, 20, 40]], [-7, [54, 50, 84]], [-3, [160, 120, 150]], [0, [200, 160, 176]], [3, [200, 194, 206]], [9, [204, 212, 222]]]);
+const CLD_SUN = TAB([[-12, [22, 24, 38]], [-7, [70, 40, 60]], [-4, [200, 70, 76]], [-1, [255, 132, 88]], [2, [255, 196, 140]], [6, [244, 236, 226]]]);
+const CLD_OPP = TAB([[-12, [18, 20, 34]], [-7, [42, 38, 62]], [-4, [118, 80, 110]], [-1, [190, 130, 140]], [2, [226, 196, 196]], [6, [236, 234, 236]]]);
+const AGLOW = TAB([[-5, [180, 110, 140]], [-3, [255, 128, 138]], [-1, [255, 150, 128]], [1, [255, 180, 130]], [4, [255, 216, 176]], [9, [255, 240, 226]]]);
+const AMB = TAB([[-12, [.16, .19, .32]], [-8, [.22, .24, .38]], [-5, [.32, .32, .45]], [-2, [.48, .45, .55]], [0, [.6, .56, .6]], [4, [.8, .78, .76]], [9, [.9, .9, .88]]]);
+const NE = 128, NA = 64, EMAX = .8, NAZ = 1440;
+const SKY = new Uint32Array(NE * NA), CLDC = new Uint32Array(NA);
+const PROF = new Float32Array(NAZ), SNOW = new Float32Array(NAZ), MTX = new Float32Array(64 * NAZ), CLD = new Uint8Array(NE * NAZ);
+function genSky() {
+  for (let i = 0; i < NAZ; i++) {
+    const az = i / 4, w = clamp(Math.min(az - 182, 358 - az) / 18, 0, 1), we = Math.pow(w, .45); // los Andes, de suroeste a noroeste
+    let h = (.045 + .065 * fbm(i * .012, 1.7) + .02 * sstep(300, 340, az) + .025 * Math.abs(vn(i * .06, 4.2) - .5) * 2) * we;
+    h += .052 * Math.exp(-Math.pow((az - 298) / 2.6, 2)) * Math.min(1, we * 1.4); // el Tupungato (volcán, 6570 m)
+    const ew = Math.max(0, 1 - Math.abs(az - 100) / 75), east = (.004 + .007 * fbm(i * .03, 5.5)) * Math.min(1, ew * 2);
+    PROF[i] = Math.max(h, east, .0015); SNOW[i] = .42 + .22 * (fbm(i * .05, 9.1) - .5) * 2;
+    for (let r = 0; r < 64; r++) MTX[r * NAZ + i] = fbm(i * .09 + r * .03, r * .13) * .6 + vn(i * .35 - r * .2, r * .4) * .4;
+  }
+  for (let e = 0; e < NE; e++) for (let i = 0; i < NAZ; i++) {
+    const el = e / NE * EMAX; if (el < .03 || el > .45) continue;
+    const band = Math.exp(-Math.pow((el - .16) / .07, 2)), d = fbm(i * .018, el * 26) * .7 + fbm(i * .07, el * 70) * .3;
+    CLD[e * NAZ + i] = clamp((d - .52) * 4 * band, 0, 1) * 220 | 0;
+  }
+}
+function skyRGB(el, dAz, s) {
+  const t = Math.pow(Math.min(1, el / .6), .55); let c = lerp3(HOR(s), ZEN(s), t);
+  const beltAmt = sstep(-9, -4, s) * (1 - sstep(1, 5, s)), opp = Math.max(0, (dAz - Math.PI / 2) / (Math.PI / 2));
+  c = lerp3(c, BELT(s), opp * opp * Math.exp(-Math.pow((el - .07) / .05, 2)) * beltAmt * .85);
+  c = lerp3(c, [44, 54, 90], opp * opp * Math.exp(-Math.pow(el / .03, 2)) * beltAmt * .5); // sombra de la Tierra
+  const wid = .65 + .5 * (1 - sstep(-8, 2, s)), sk = Math.exp(-(dAz * dAz) / (wid * wid)), gh = Math.exp(-el / (.1 + .08 * sstep(-2, 8, s)));
+  c = lerp3(c, SUNH(s), sk * gh);
+  const se = s * Math.PI / 180, d = Math.hypot(dAz, el - se), up = sstep(-4, 1, s);
+  const halo = Math.exp(-d / .09) * up;
+  return [c[0] + 255 * halo * .55, c[1] + 225 * halo * .55, c[2] + 170 * halo * .5];
+}
+
+// ---------- sprites: álamo, bicho volador, portal, brillos ----------
+const POPS = [];
+function genPoplars() {
+  for (let l = 0; l < 8; l++) {
+    const s = -12 + l * 3, amb = AMB(s), sun = sstep(-1, 5, s), [c, x] = mk(7, 26);
+    for (let y = 0; y < 24; y++) {
+      const t = y / 24, w = Math.max(1, Math.round(Math.sin(Math.min(1, t * 1.25 + .05) * Math.PI) * 3.3));
+      for (let i = -w + 1; i < w; i++) {
+        const side = i > 0 ? 1 : i < 0 ? -1 : 0, n = hash(i * 31 + l, y * 17) * .25;
+        const k = .75 + n + side * .12 + (side > 0 ? sun * .35 : 0);
+        x.fillStyle = rgb([38 * k * amb[0] / .6 + (side > 0 ? 70 * sun : 0), 62 * k * amb[1] / .6 + (side > 0 ? 50 * sun : 0), 32 * k * amb[2] / .6]);
+        x.fillRect(3 + i, y, 1, 1);
+      }
+    }
+    x.fillStyle = rgb([60 * amb[0], 46 * amb[1], 34 * amb[2]]); x.fillRect(3, 24, 1, 2);
+    POPS.push(c);
+  }
+}
+const BICHO = []; // 4 cuadros de aleteo, visto de frente: alas de membrana, un ojo verde y tentáculos
+function genBicho() {
+  for (let f = 0; f < 4; f++) {
+    const [c, x] = mk(48, 30), tip = [-9, -3, 5, 0][f], px = (X, Y, col) => { x.fillStyle = col; x.fillRect(X, Y, 1, 1); };
+    for (const sg of [-1, 1]) {
+      for (let i = 0; i < 20; i++) {
+        const t = i / 20, top = 12 + tip * t * t - Math.sin(t * Math.PI) * 2, bot = 15 + tip * t * .6 + Math.sin(t * 7) * 1.5 * t + 2 * (1 - t);
+        for (let y = Math.round(top); y <= Math.round(bot); y++) px(24 + sg * (3 + i), y, (y === Math.round(top)) ? '#4a3452' : '#24162a');
+        if (i % 6 === 5) for (let y = Math.round(top); y <= Math.round(bot) + 2; y++) px(24 + sg * (3 + i), y, '#55405c');
+      }
+    }
+    x.fillStyle = '#1a0f1e'; x.fillRect(20, 10, 9, 8); x.fillRect(21, 9, 7, 10); x.fillRect(22, 8, 5, 12);
+    x.fillStyle = '#3cff8c'; x.fillRect(23, 12, 3, 2); x.fillStyle = '#d8ffe8'; x.fillRect(24, 12, 1, 1);
+    for (let k = 0; k < 3; k++) for (let y = 0; y < 8; y++) px(22 + k * 2 + Math.round(Math.sin(y * .7 + f + k) * 1.2), 19 + y, '#2a1a30');
+    BICHO.push(c);
+  }
+}
+const PORTAL = [];
+function genPortal() {
+  for (let f = 0; f < 8; f++) {
+    const [c, x] = mk(64, 64), id = x.createImageData(64, 64), d = id.data;
+    for (let y = 0; y < 64; y++) for (let X = 0; X < 64; X++) {
+      const dx = X - 32, dy = (y - 32) * 1.08, r = Math.hypot(dx, dy) / 30; if (r > 1) continue;
+      const th = Math.atan2(dy, dx), arm = Math.sin(th * 3 + r * 9 - f * Math.PI * 2 / 8 * 3), ring = Math.exp(-Math.pow((r - .93) / .06, 2));
+      let k = Math.max(0, arm) * Math.pow(r, .8) * .9 + ring * 1.2 + hash(X + f * 64, y) * .12 * r; k *= r < .25 ? r / .25 : 1;
+      const i = (y * 64 + X) * 4; d[i] = 70 * k + 30 * ring; d[i + 1] = 255 * Math.min(1, k); d[i + 2] = 140 * k; d[i + 3] = 255 * Math.min(1, k * 1.2);
+    }
+    x.putImageData(id, 0, 0); PORTAL.push(c);
+  }
+}
+const GLOW = {};
+function glowSprite(col) { const k = col.join(); if (GLOW[k]) return GLOW[k]; const [c, x] = mk(64, 64), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, rgb(col, 1)); g.addColorStop(.35, rgb(col, .35)); g.addColorStop(1, rgb(col, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return GLOW[k] = c; }
+
+// ---------- cabina del Puelche (a partir del diagrama de la ficha técnica) ----------
+let CKN, CKD; // cabina de noche y de día
+function drawCockpit(L) { // L: multiplicador de luz [r,g,b]
+  const [c, x] = mk(W, H), f = (col) => rgb([col[0] * L[0], col[1] * L[1], col[2] * L[2]]);
+  const poly = (pts, col) => { x.fillStyle = f(col); x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) x.lineTo(p[0], p[1]); x.closePath(); x.fill(); };
+  const R = (X, Y, w, h, col) => { x.fillStyle = f(col); x.fillRect(X, Y, w, h); };
+  // alas bajas amarillas, que se ven por las ventanillas de los costados
+  poly([[0, 94], [64, 104], [70, 114], [0, 124]], [214, 176, 50]); poly([[0, 94], [64, 104], [64, 106], [0, 97]], [240, 210, 96]);
+  poly([[320, 94], [256, 104], [250, 114], [320, 124]], [214, 176, 50]); poly([[320, 94], [256, 104], [256, 106], [320, 97]], [240, 210, 96]);
+  for (let i = 0; i < 6; i++) { R(8 + i * 9, 106 + i, 1, 1, [150, 120, 40]); R(311 - i * 9, 106 + i, 1, 1, [150, 120, 40]); }
+  // trompa: capot amarillo con la tolva, y la boca del tanque arriba, delante del parabrisas
+  poly([[110, 102], [210, 102], [236, 124], [84, 124]], [206, 168, 46]); poly([[110, 102], [210, 102], [212, 104], [108, 104]], [244, 214, 100]);
+  R(136, 106, 48, 9, [176, 140, 36]); R(137, 107, 46, 1, [226, 196, 86]);
+  R(156, 103, 8, 3, [120, 120, 126]); R(157, 102, 6, 1, [180, 180, 186]); // tapa del tanque de 200 L
+  // marco del parabrisas: barra de arriba, parantes y el poste del medio
+  R(0, 0, W, 7, [62, 64, 70]); R(0, 6, W, 1, [110, 112, 120]);
+  poly([[0, 7], [12, 7], [74, 120], [60, 120]], [66, 68, 74]); poly([[12, 7], [14, 7], [76, 120], [74, 120]], [120, 122, 130]);
+  poly([[320, 7], [308, 7], [246, 120], [260, 120]], [66, 68, 74]); poly([[308, 7], [306, 7], [244, 120], [246, 120]], [120, 122, 130]);
+  R(159, 7, 3, 92, [70, 72, 78]); R(159, 7, 1, 92, [120, 122, 130]);
+  // paredes de la cabina
+  poly([[0, 120], [60, 118], [62, 180], [0, 180]], [58, 60, 64]); poly([[320, 120], [260, 118], [258, 180], [320, 180]], [58, 60, 64]);
+  // visera del tablero
+  x.fillStyle = f([30, 30, 34]); x.beginPath(); x.moveTo(56, 128); x.quadraticCurveTo(160, 108, 264, 128); x.lineTo(264, 132); x.lineTo(56, 132); x.fill();
+  // tablero
+  R(58, 130, 204, 50, [146, 150, 156]); R(58, 130, 204, 1, [190, 194, 200]);
+  for (const [X, Y] of [[62, 134], [254, 134], [62, 174], [254, 174], [124, 134], [196, 134]]) R(X, Y, 2, 2, [96, 98, 104]);
+  R(128, 134, 30, 30, [24, 24, 28]); // el hueco negro del medio, como en el diagrama
+  R(60, 168, 200, 12, [120, 124, 130]); // fila de interruptores
+  for (let i = 0; i < 6; i++) R(70 + i * 9, 171, 3, 5, i === 2 || i === 3 ? [190, 40, 40] : [40, 40, 44]); // magnetos, master y alternador (rojos)
+  R(126, 171, 6, 6, [200, 200, 206]); R(127, 172, 4, 4, [140, 140, 146]); // arranque
+  R(206, 171, 6, 6, [220, 220, 226]); R(220, 171, 6, 6, [40, 40, 44]); // cebador y aire caliente
+  // cuadrante de motor a la izquierda: acelerador negro, paso de hélice azul, mezcla roja
+  R(18, 146, 28, 34, [72, 92, 130]); R(18, 146, 28, 2, [110, 130, 170]);
+  for (const [X, col] of [[22, [24, 24, 26]], [30, [40, 80, 190]], [38, [190, 36, 36]]]) { R(X + 1, 136, 2, 12, [90, 92, 96]); R(X, 131, 5, 6, col); R(X, 131, 5, 1, col.map(v => Math.min(255, v + 60))); }
+  // el mapa de los vecinos, pegado con cinta en la pared izquierda
+  x.save(); x.translate(26, 126); x.rotate(-.12); R(-16, -11, 32, 22, [214, 202, 162]); R(-16, -11, 32, 1, [236, 226, 190]); R(-1, -11, 1, 22, [186, 172, 130]);
+  R(-14, -9, 6, 1, [140, 124, 90]); R(-14, -6, 4, 1, [140, 124, 90]); for (let k = 0; k < 16; k++) R(4 + Math.round(Math.sin(k * .5) * 2), -8 + k, 1, 1, [192, 40, 40]);
+  R(3, 6, 4, 4, [192, 40, 40]); R(4, 7, 2, 2, [214, 202, 162]); R(-18, -12, 6, 3, [230, 230, 210]); R(12, 9, 6, 3, [230, 230, 210]); x.restore();
+  // GPS sobre la visera
+  R(144, 112, 32, 17, [34, 34, 38]); R(145, 113, 30, 1, [70, 70, 76]); R(147, 115, 20, 11, [40, 52, 46]); for (let i = 0; i < 3; i++) R(169, 115 + i * 4, 4, 2, [70, 70, 76]);
+  // palanca de mando: la base (el puño se dibuja aparte, porque se mueve)
+  R(150, 176, 20, 4, [30, 30, 32]);
+  return c;
+}
+function gauge(x, X, Y, r, ticks, night) {
+  x.fillStyle = '#2a2a2e'; x.beginPath(); x.arc(X, Y, r + 1.5, 0, 7); x.fill();
+  x.fillStyle = '#0c0c0e'; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill();
+  x.fillStyle = night ? '#9fd8a8' : '#d8d8d8';
+  for (let i = 0; i < ticks; i++) { const a = -Math.PI * 1.25 + i / (ticks - 1) * Math.PI * 1.5; x.fillRect(X + Math.cos(a) * (r - 2) | 0, Y + Math.sin(a) * (r - 2) | 0, 1, 1); }
+}
+function needle(x, X, Y, r, t, col) { // t de 0 a 1 en el arco del instrumento
+  const a = -Math.PI * 1.25 + clamp(t, 0, 1) * Math.PI * 1.5; x.fillStyle = col;
+  for (let k = 0; k < r - 2; k++) x.fillRect(Math.round(X + Math.cos(a) * k), Math.round(Y + Math.sin(a) * k), 1, 1);
+}
+
+// ---------- estado ----------
+const S = {
+  mode: 'eleccion', route: null, T: 0, speedX: 1, s: -9,
+  E: 0, N: 0, alt: 2.4, hd: 0, pitch: 0, roll: 0, V: 0, rpm: 0, fuel: 60,
+  shake: 0, hit: 0, msgs: [], said: {}, bichos: [], spawn: 3, portal: null, dust: [],
+};
+const IN = { x: 0, y: 0, keys: {}, ptr: null, ox: 0, oy: 0 };
+function say(k, lines) { if (S.said[k]) return; S.said[k] = 1; for (const l of lines) S.msgs.push({ t: l, d: 3.2 }); }
+function reset(route) {
+  Object.assign(S, { mode: 'pista', route, T: 0, s: -9, alt: 2.4, pitch: 0, roll: 0, V: 0, rpm: 700, shake: 0, hit: 0, msgs: [], said: {}, bichos: [], spawn: 4, dust: [] });
+  S.hd = route === 'S' ? Math.PI : 0;
+  const fx = Math.sin(S.hd), fy = Math.cos(S.hd);
+  S.E = RUNWAY.E - fx * 380; S.N = RUNWAY.N - fy * 380;
+  // el portal sigue abierto: adelante y a la izquierda de la pista, en el cielo
+  S.portal = { E: S.E + fx * 5200 - fy * 1500, N: S.N + fy * 5200 + fx * 1500, A: 650, r: 380 };
+  say('pista', route === 'S'
+    ? ['TOMERO: Bueno, abuelo... es como el tractor, pero con alas.', 'TOMERO: Al sur, a Tunuyán. El mapa de los vecinos dice por la 40.']
+    : ['TOMERO: Bueno, abuelo... es como el tractor, pero con alas.', 'TOMERO: Al norte, a la Ciudad. El GPS no agarra señal: voy a ojo.']);
+}
+
+// ---------- paso de simulación ----------
+function step(dt) {
+  if (S.mode === 'eleccion') { S.T += dt * .2; return; }
+  S.T += dt * S.speedX; S.s = -9 + 17 * clamp(S.T / 190, 0, 1);
+  let ix = IN.x, iy = IN.y;
+  if (IN.keys.ArrowLeft || IN.keys.KeyA) ix = -1; if (IN.keys.ArrowRight || IN.keys.KeyD) ix = 1;
+  if (IN.keys.ArrowUp || IN.keys.KeyW) iy = -1; if (IN.keys.ArrowDown || IN.keys.KeyS) iy = 1;
+  S.ix = ix; S.iy = iy;
+  const fx = Math.sin(S.hd), fy = Math.cos(S.hd);
+  if (S.mode === 'pista') {
+    S.V = Math.min(34, S.V + 3.4 * dt); S.rpm = Math.min(2650, S.rpm + 520 * dt); S.shake = .8 + S.V / 34;
+    if (S.V > 26) { S.pitch += (.13 - S.pitch) * dt * 1.5; S.alt += S.V * Math.sin(S.pitch) * dt * (S.V - 26) / 8; }
+    if (S.alt > 3.2) { S.mode = 'despegue'; say('vuela', ['TOMERO: ¡Vuela! ¡Esto vuela!', 'TOMERO: ...y ahora, ¿cómo era para girar?']); }
+    if (S.V > 8 && Math.random() < dt * 40) for (const sg of [-1, 1]) S.dust.push({ x: 160 + sg * (70 + Math.random() * 60), y: 150 + Math.random() * 20, vx: sg * (40 + Math.random() * 60), vy: -10 - Math.random() * 20, t: 0 });
+  } else {
+    S.V += (50 - S.V) * dt * .3; S.shake = Math.max(.15, S.shake - dt * .6);
+    if (S.mode === 'despegue') { S.pitch += (.14 - S.pitch) * dt * 2; if (S.alt > 90) { S.mode = 'vuelo'; say('control', ['Mové la palanca (arrastrá el dedo o las flechas) para esquivar.']); } }
+    else {
+      S.roll += (ix * .55 - S.roll) * dt * 2.4; S.pitch += (-iy * .2 - S.pitch) * dt * 1.8;
+      if (S.alt < 40 && S.pitch < .05) { S.pitch += dt * .6; say('bajo', ['TOMERO: ¡Uy, los álamos! ¡Arriba, arriba!']); }
+      if (S.alt > 1400) S.pitch = Math.min(S.pitch, 0);
+    }
+    S.hd += 9.8 * Math.tan(S.roll) / Math.max(20, S.V) * dt * 1.7;
+    S.alt = clamp(S.alt + S.V * Math.sin(S.pitch) * dt, 3, 1500);
+    S.rpm += ((2300 + S.pitch * 1800) - S.rpm) * dt;
+  }
+  S.E += fx * S.V * dt; S.N += fy * S.V * dt;
+  S.fuel = Math.max(0, 60 - S.T / 60 * 48 / 60 * 6); // 48 L/h, el tiempo del juego va más rápido
+  // bichos que salen del portal
+  if (S.mode !== 'pista' || S.V > 15) {
+    S.spawn -= dt;
+    if (S.spawn <= 0) {
+      S.spawn = S.mode === 'vuelo' ? 1.6 + Math.random() * 2 : 3;
+      const P = S.portal, a = Math.random() * Math.PI * 2;
+      const near = S.mode === 'vuelo' && Math.random() < .6, dd = 1300 + Math.random() * 900, lat = (Math.random() - .5) * 1200;
+      const b = { E: near ? S.E + fx * dd + fy * lat : P.E + Math.cos(a) * P.r * .4, N: near ? S.N + fy * dd - fx * lat : P.N + Math.sin(a) * P.r * .4, A: near ? S.alt + 60 + Math.random() * 200 : P.A + Math.sin(a) * P.r * .3, ph: Math.random() * 4, hunt: S.mode === 'vuelo', spd: 85 + Math.random() * 25, off: (Math.random() - .5) * 30, offA: (Math.random() - .5) * 16 };
+      S.bichos.push(b);
+      if (S.mode === 'vuelo') say('bichos', ['TOMERO: El portal sigue abierto... ¡y salen bichos con alas!', 'TOMERO: ¡Esquivalos!']);
+    }
+  }
+    for (const b of S.bichos) {
+    let tx, ty, ta;
+    if (b.hunt) { const dp = Math.hypot(S.E - b.E, S.N - b.N, S.alt - b.A), lt = dp / (b.spd + S.V); tx = S.E + fx * S.V * lt + (b.off || 0) * fy; ty = S.N + fy * S.V * lt - (b.off || 0) * fx; ta = S.alt + (b.offA || 0); if (dp < 90) b.loose = 1; }
+    if (b.hunt && !b.loose) { const dx = tx - b.E, dy = ty - b.N, da = ta - b.A, d = Math.hypot(dx, dy, da) || 1; b.vE = dx / d * b.spd; b.vN = dy / d * b.spd; b.vA = da / d * b.spd; }
+    else if (!b.hunt && b.vE === undefined) { b.vE = (Math.random() - .5) * 40; b.vN = (Math.random() - .5) * 40; b.vA = (Math.random() - .2) * 10; }
+    b.E += b.vE * dt; b.N += b.vN * dt; b.A += b.vA * dt; b.ph += dt * 9;
+    const dd = Math.hypot(b.E - S.E, b.N - S.N, b.A - S.alt);
+    if (dd < 16 && !b.dead) { b.dead = 1; S.hit = 1; S.shake = 3; const L = ['TOMERO: ¡Uy! ¡Me pegó en el ala!', 'TOMERO: ¡Fuera, bicho!', 'TOMERO: Eso dolió... al avión.']; S.msgs.unshift({ t: L[Math.random() * 3 | 0], d: 2 }); }
+    b.far = Math.hypot(b.E - S.E, b.N - S.N);
+  }
+  S.bichos = S.bichos.filter(b => !b.dead && b.far < 9000 && !(b.loose && ((b.E - S.E) * fx + (b.N - S.N) * fy) < -200));
+  S.hit = Math.max(0, S.hit - dt * 2);
+  if (S.s > -3) say('alba', ['TOMERO: Mirá la cordillera... se pone rosada antes que el valle.']);
+  if (S.s > .3) say('sol', ['TOMERO: Sale el sol. Por fin un poco de luz.', S.route === 'N' ? 'TOMERO: Cordillera a la izquierda, sol a la derecha: voy bien para el norte.' : 'TOMERO: Cordillera a la derecha, sol a la izquierda: voy bien para el sur.']);
+  for (const m of S.msgs.slice(0, 1)) m.d -= dt; if (S.msgs.length && S.msgs[0].d <= 0) S.msgs.shift();
+  for (const d of S.dust) { d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; } S.dust = S.dust.filter(d => d.t < .8);
+}
+
+// ---------- render del mundo (sin alabeo; el alabeo se aplica al final) ----------
+const [bufC, bufX] = mk(RW, RH), img = bufX.createImageData(RW, RH), px = new Uint32Array(img.data.buffer);
+const cAz = new Float32Array(RW), cAi = new Int32Array(RW), cA4 = new Int32Array(RW), cMt = new Float32Array(RW), cHc = new Uint32Array(RW);
+const STARS = []; { const R = rng(77); for (let i = 0; i < 260; i++) STARS.push([R() * Math.PI * 2, Math.pow(R(), 1.6) * 1.3 + .02, .3 + R() * .7]); }
+function renderWorld() {
+  const s = S.s, hz = CYB + S.pitch * F, fx = Math.sin(S.hd), fy = Math.cos(S.hd), rx = Math.cos(S.hd), ry = -Math.sin(S.hd);
+  const sunAz = 100 * Math.PI / 180, sunEl = s * Math.PI / 180;
+  for (let e = 0; e < NE; e++) for (let a = 0; a < NA; a++) { const c = skyRGB(e / NE * EMAX, a / (NA - 1) * Math.PI, s); SKY[e * NA + a] = pack(c[0], c[1], c[2]); }
+  const cs = CLD_SUN(s), co = CLD_OPP(s); for (let a = 0; a < NA; a++) { const k = Math.exp(-Math.pow(a / (NA - 1) * Math.PI / 1.1, 2)); const c = lerp3(co, cs, k); CLDC[a] = pack(c[0], c[1], c[2]); }
+  for (let x = 0; x < RW; x++) {
+    let az = S.hd + Math.atan((x - CXB) / F); az = ((az % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    cAz[x] = az; cA4[x] = (az / (Math.PI * 2) * NAZ | 0) % NAZ; cAi[x] = Math.round(Math.abs(wrapA(az - sunAz)) / Math.PI * (NA - 1));
+    cMt[x] = PROF[cA4[x]]; cHc[x] = SKY[cAi[x]];
+  }
+  const amb = AMB(s), sunK = sstep(-1, 6, s), lr = (amb[0] + sunK * .25) * 256 | 0, lg = (amb[1] + sunK * .2) * 256 | 0, lb = (amb[2] + sunK * .1) * 256 | 0;
+  const night = 1 - sstep(-6, 1, s), emR = 255 * night, emG = 180 * night, emB = 100 * night;
+  const ag = AGLOW(s), litFrac = clamp((s + 5) / 7, 0, 1), mSh = lerp3(HOR(s), [40, 50, 80], .5);
+  const fogD = 9000 + 7000 * sstep(-2, 8, s);
+  // posición del sol en pantalla
+  const sdx = wrapA(sunAz - S.hd), sunX = Math.abs(sdx) < 1.3 ? CXB + Math.tan(sdx) * F : -999, sunY = hz - sunEl * F;
+  for (let y = 0; y < RH; y++) {
+    const row = y * RW;
+    if (y < hz) {
+      const el = (hz - y) / F, ei = Math.min(NE - 1, el / EMAX * NE | 0), cb = ei * NAZ;
+      for (let x = 0; x < RW; x++) {
+        let c;
+        if (el < cMt[x]) { // cordillera
+          const f = el / cMt[x], a4 = cA4[x], n = MTX[(f * 63 | 0) * NAZ + a4], snow = f > SNOW[a4] + (n - .5) * .25;
+          const lit = f > 1 - litFrac * (.7 + n * .6) && cMt[x] > .02, base = snow ? [236, 240, 250] : [104, 98, 108], k = .7 + n * .45;
+          let r, g, b;
+          if (lit) { r = base[0] * ag[0] / 255 * k; g = base[1] * ag[1] / 255 * k; b = base[2] * ag[2] / 255 * k; }
+          else { r = base[0] * mSh[0] / 200 * k; g = base[1] * mSh[1] / 200 * k; b = base[2] * mSh[2] / 200 * k; }
+          const hc = cHc[x], hz2 = .35 + (1 - f) * .3; r = r * (1 - hz2) + (hc & 255) * hz2; g = g * (1 - hz2) + (hc >> 8 & 255) * hz2; b = b * (1 - hz2) + (hc >> 16 & 255) * hz2;
+          c = pack(r, g, b);
+        } else {
+          c = SKY[ei * NA + cAi[x]];
+          const d = CLD[cb + cA4[x]];
+          if (d) { const cc = CLDC[cAi[x]], k = d, ik = 256 - k; c = (((c & 255) * ik + (cc & 255) * k) >> 8) | ((((c >> 8 & 255) * ik + (cc >> 8 & 255) * k) >> 8) << 8) | ((((c >> 16 & 255) * ik + (cc >> 16 & 255) * k) >> 8) << 16); }
+          const dxs = x - sunX, dys = y - sunY; if (dxs * dxs + dys * dys < 18) c = pack(255, 246, 220);
+        }
+        px[row + x] = 0xff000000 | c;
+      }
+    } else {
+      const dy = y - hz + .5, dist = S.alt * F / dy;
+      if (dist > 60000) { for (let x = 0; x < RW; x++) px[row + x] = 0xff000000 | cHc[x]; continue; }
+      const foot = dist / F / M, lvl = clamp(Math.floor(Math.log2(Math.max(1, foot * 1.2))), 0, 4), mp = MIPS[lvl], n = mp.n, msk = n - 1, sc = 1 / (M * (1 << lvl));
+      const fk = (1 - Math.exp(-dist / fogD)) * 256 | 0, ifk = 256 - fk;
+      const el = (y - hz) / F, ei = Math.min(NE - 1, el / EMAX * NE | 0);
+      let E = S.E + fx * dist + rx * (-CXB) * dist / F, N = S.N + fy * dist + ry * (-CXB) * dist / F;
+      const dE = rx * dist / F, dN = ry * dist / F;
+      for (let x = 0; x < RW; x++, E += dE, N += dN) {
+        const tx = (E * sc | 0) & msk, ty = (-N * sc | 0) & msk, i = ty * n + tx;
+        let r, g, b;
+        if (lvl === 0 && MAT[i] === WATER) { const c = SKY[ei * NA + cAi[x]]; r = (c & 255) * .7 + 8; g = (c >> 8 & 255) * .72 + 10; b = (c >> 16 & 255) * .78 + 14; }
+        else { const a = mp.alb[i], e = mp.emi[i] / 255; r = ((a & 255) * lr >> 8) + emR * e; g = ((a >> 8 & 255) * lg >> 8) + emG * e; b = ((a >> 16 & 255) * lb >> 8) + emB * e; }
+        const hc = cHc[x];
+        r = (r * ifk + (hc & 255) * fk) >> 8; g = (g * ifk + (hc >> 8 & 255) * fk) >> 8; b = (b * ifk + (hc >> 16 & 255) * fk) >> 8;
+        px[row + x] = 0xff000000 | (r > 255 ? 255 : r) | ((g > 255 ? 255 : g) << 8) | ((b > 255 ? 255 : b) << 16);
+      }
+    }
+  }
+  // estrellas
+  const starK = 1 - sstep(-7, -2, s);
+  if (starK > 0) for (const [az, el, br] of STARS) {
+    const d = wrapA(az - S.hd); if (Math.abs(d) > 1) continue;
+    const x = CXB + Math.tan(d) * F | 0, y = hz - el * F | 0; if (x < 0 || x >= RW || y < 0 || y >= RH || el < PROF[(az / (Math.PI * 2) * NAZ | 0) % NAZ] + .01 || CLD[Math.min(NE - 1, el / EMAX * NE | 0) * NAZ + ((az / (Math.PI * 2) * NAZ | 0) % NAZ)] > 40) continue;
+    const k = starK * br * (.7 + .3 * Math.sin(S.T * 3 + az * 50)), i = y * RW + x, c = px[i];
+    px[i] = 0xff000000 | pack((c & 255) + 200 * k, (c >> 8 & 255) + 205 * k, (c >> 16 & 255) + 220 * k);
+  }
+  bufX.putImageData(img, 0, 0);
+  return { hz, fx, fy, rx, ry };
+}
+function proj(v, E, N, A) {
+  const dx = E - S.E, dn = N - S.N, z = dx * v.fx + dn * v.fy; if (z < 4) return null;
+  const xr = dx * v.rx + dn * v.ry; return { x: CXB + xr * F / z, y: v.hz + (S.alt - A) * F / z, k: F / z, z };
+}
+function renderObjects(v) {
+  const s = S.s, b = bufX;
+  // luna que se pone al oeste
+  const moonK = 1 - sstep(-6, 2, s), md = wrapA(250 * Math.PI / 180 - S.hd);
+  if (moonK > 0 && Math.abs(md) < 1.1) { const mx = CXB + Math.tan(md) * F, my = v.hz - (.14 - s * .004) * F; b.globalAlpha = moonK; b.globalCompositeOperation = 'lighter'; b.drawImage(glowSprite([120, 140, 190]), mx - 16, my - 16, 32, 32); b.globalCompositeOperation = 'source-over'; b.fillStyle = '#e8ecf4'; b.beginPath(); b.arc(mx, my, 4, 0, 7); b.fill(); b.fillStyle = 'rgba(160,170,200,.6)'; b.fillRect(mx - 2 | 0, my - 1 | 0, 2, 2); b.globalAlpha = 1; }
+  // brillo del sol
+  const sd = wrapA(100 * Math.PI / 180 - S.hd), up = sstep(-3, 2, s);
+  if (up > 0 && Math.abs(sd) < 1.3) { const sx = CXB + Math.tan(sd) * F, sy = v.hz - s * Math.PI / 180 * F; b.globalCompositeOperation = 'lighter'; b.globalAlpha = up * .9; b.drawImage(glowSprite([255, 170, 90]), sx - 60, sy - 40, 120, 80); b.globalAlpha = up * .6; b.drawImage(glowSprite([255, 230, 180]), sx - 14, sy - 14, 28, 28); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; }
+  // el portal
+  const P = S.portal, pp = proj(v, P.E, P.N, P.A);
+  if (pp) {
+    const r = P.r * pp.k, day = sstep(-2, 6, s);
+    b.globalCompositeOperation = 'lighter'; b.globalAlpha = .9 - day * .4; b.drawImage(glowSprite([60, 255, 130]), pp.x - r * 3, pp.y - r * 3, r * 6, r * 6);
+    b.globalAlpha = 1; b.drawImage(PORTAL[(S.T * 10 | 0) % 8], pp.x - r, pp.y - r, r * 2, r * 2); b.globalCompositeOperation = 'source-over';
+    b.fillStyle = 'rgba(4,16,10,.8)'; b.beginPath(); b.arc(pp.x, pp.y, r * .2, 0, 7); b.fill();
+  }
+  // álamos cerca (de lejos ya son parte de la textura)
+  const list = [], cx = Math.floor(S.E / PCELL), cy = Math.floor(S.N / PCELL), RAD = S.alt < 200 ? 4 : 3, li = clamp(Math.round((s + 12) / 3), 0, 7);
+  for (let j = -RAD; j <= RAD; j++) for (let i = -RAD; i <= RAD; i++) {
+    const NC = TEX * M / PCELL, wi = cx + i, wj = cy + j, bi = ((wi % NC) + NC) % NC, bj = ((wj % NC) + NC) % NC - NC;
+    const arr = PGRID.get(bi + ',' + bj); if (!arr) continue;
+    const offE = (wi - bi) * PCELL, offN = (wj - bj) * PCELL;
+    for (const p of arr) { const q = proj(v, p[0] + offE, p[1] + offN, 0); if (!q || q.z > 2000) continue; const h = p[2] * q.k; if (h < 2) continue; list.push([q, h]); }
+  }
+  list.sort((a, c) => c[0].z - a[0].z);
+  const fogD = 9000 + 7000 * sstep(-2, 8, s);
+  for (const [q, h] of list) { b.globalAlpha = Math.exp(-q.z / fogD); b.drawImage(POPS[li], q.x - h * .14, q.y - h, Math.max(1, h * .28), h); }
+  b.globalAlpha = 1;
+  // bichos voladores
+  const bl = [];
+  for (const o of S.bichos) { const q = proj(v, o.E, o.N, o.A); if (q) bl.push([q, o]); }
+  bl.sort((a, c) => c[0].z - a[0].z);
+  for (const [q, o] of bl) {
+    const w = Math.max(2, 14 * q.k * 3.4), h = w * 30 / 48;
+    b.drawImage(BICHO[(o.ph | 0) % 4], q.x - w / 2, q.y - h / 2, w, h);
+    const gw = Math.max(5, w * .3); b.globalCompositeOperation = 'lighter'; b.drawImage(glowSprite([60, 255, 140]), q.x - gw / 2, q.y - h * .1 - gw / 2, gw, gw); b.globalCompositeOperation = 'source-over';
+    if (w < 5) { b.fillStyle = '#7dffb0'; b.fillRect(q.x | 0, q.y - h * .1 | 0, 1, 1); }
+  }
+}
+
+// ---------- tablero y textos ----------
+function hhmm() { const m = 7 * 60 + 2 + S.s * 4; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0'); }
+function drawPanel() {
+  const s = S.s, day = sstep(-6, 3, s), night = 1 - day;
+  ctx.globalAlpha = 1; ctx.drawImage(CKN, 0, 0); ctx.globalAlpha = day; ctx.drawImage(CKD, 0, 0); ctx.globalAlpha = 1;
+  // la hélice: un disco borroso con dos palas que giran
+  const rot = S.T * S.rpm / 60 * Math.PI * 2 * .013;
+  ctx.globalAlpha = (.07 + .03 * Math.sin(S.T * 40)) * clamp(S.rpm / 1500, 0, 1); 
+  ctx.globalAlpha = .12; ctx.strokeStyle = '#111'; ctx.lineWidth = 3; for (const o of [0, Math.PI]) { ctx.beginPath(); ctx.moveTo(160, 99); ctx.lineTo(160 + Math.cos(rot + o) * 60, 99 + Math.sin(rot + o) * 58); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  // instrumentos
+  const g = [[74, 142, 'vel'], [96, 142, 'act'], [118, 150, 'alt'], [74, 160, 'rum'], [190, 142, 'ace'], [212, 142, 'rpm'], [234, 142, 'naf'], [190, 160, 'reloj']];
+  for (const [X, Y, k] of g) {
+    gauge(ctx, X, Y, 8, k === 'act' || k === 'rum' ? 0 : 9, night > .5);
+    const nc = night > .5 ? '#ffb060' : '#f4f4f4';
+    if (k === 'vel') needle(ctx, X, Y, 8, S.V * 3.6 / 220, nc);
+    if (k === 'alt') needle(ctx, X, Y, 8, (S.alt % 300) / 300, nc);
+    if (k === 'rpm') needle(ctx, X, Y, 8, S.rpm / 3000, nc);
+    if (k === 'ace') needle(ctx, X, Y, 8, S.rpm > 600 ? .62 : 0, nc);
+    if (k === 'naf') { needle(ctx, X, Y, 8, S.fuel / 200, '#ff4040'); }
+    if (k === 'reloj') { const m = 7 * 60 + 2 + s * 4; needle(ctx, X, Y, 8, (m % 60) / 60, nc); }
+    if (k === 'act') { // horizonte artificial
+      ctx.save(); ctx.beginPath(); ctx.arc(X, Y, 7.5, 0, 7); ctx.clip(); ctx.translate(X, Y); ctx.rotate(-S.roll); ctx.fillStyle = '#3a78c8'; ctx.fillRect(-12, -12, 24, 12 + S.pitch * 30); ctx.fillStyle = '#7a4a24'; ctx.fillRect(-12, S.pitch * 30, 24, 14); ctx.restore();
+      ctx.fillStyle = '#ffcc33'; ctx.fillRect(X - 4, Y, 3, 1); ctx.fillRect(X + 2, Y, 3, 1); ctx.fillRect(X, Y - 1, 1, 1);
+    }
+    if (k === 'rum') { const d = ((S.hd * 180 / Math.PI) % 360 + 360) % 360, l = ['N', 'E', 'S', 'O'][Math.round(d / 90) % 4]; pt(ctx, l, X - 2, Y - 3, night > .5 ? '#ffb060' : '#fff'); }
+  }
+  // la aguja del flotante del tanque (como en la ficha: se ve desde la cabina)
+  // GPS sin señal
+  const blink = Math.sin(S.T * 5) > 0; ctx.fillStyle = night > .5 ? '#0e2a1a' : '#2a3a32'; ctx.fillRect(147, 115, 20, 11);
+  if (blink) { ctx.fillStyle = '#ff5050'; ctx.fillRect(150, 117, 1, 7); ctx.fillRect(151, 118, 1, 1); ctx.fillRect(152, 119, 1, 1); ctx.fillRect(153, 120, 1, 1); ctx.fillRect(154, 121, 1, 1); ctx.fillRect(155, 117, 1, 7); }
+  ctx.fillStyle = blink ? '#80ff90' : '#406848'; ctx.fillRect(158, 118, 6, 1); ctx.fillRect(160, 117, 2, 3); ctx.fillStyle = '#ff5050'; ctx.fillRect(158, 122, 7, 1);
+  // puño de la palanca, que se mueve con el dedo
+  const sx = 160 + (S.ix || 0) * 5, sy = 160 + (S.iy || 0) * 4; ctx.fillStyle = '#1c1c1e'; ctx.fillRect(sx - 2, sy, 4, 180 - sy); ctx.fillStyle = '#2c2c30'; ctx.fillRect(sx - 4, sy - 10, 8, 12); ctx.fillStyle = '#4a4a50'; ctx.fillRect(sx - 3, sy - 9, 2, 9); ctx.fillStyle = '#c03030'; ctx.fillRect(sx - 1, sy - 12, 2, 2);
+  // textos
+  const hud = `${hhmm()} · ${S.route === 'S' ? 'SUR · TUNUYÁN' : 'NORTE · CIUDAD DE MENDOZA'}`;
+  pt(ctx, hud, 6, 10, 'rgba(0,0,0,.6)'); pt(ctx, hud, 5, 9, '#e8f0ff');
+  pt(ctx, `ALT ${Math.round(S.alt * 3.28)} PIES · ${Math.round(S.V * 3.6)} KM/H · NAFTA ${Math.round(S.fuel)} L`, 5, 19, 'rgba(232,240,255,.75)');
+  const btns = buttons(); for (const [x, y, w, h, t] of btns) { ctx.fillStyle = 'rgba(10,20,50,.75)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#8ab'; ctx.fillRect(x, y, w, 1); pt(ctx, t, x + (w - textW(t)) / 2, y + 3, '#fff'); }
+  if (S.msgs.length) { const m = S.msgs[0].t, w = textW(m); ctx.fillStyle = 'rgba(0,0,10,.6)'; ctx.fillRect((W - w) / 2 - 4, 30, w + 8, 12); pt(ctx, m, (W - w) / 2, 32, '#fff'); }
+}
+function buttons() { return [[W - 34, 4, 30, 13, S.speedX > 1 ? 'x1' : 'x6'], [W - 70, 4, 32, 13, 'OTRA']]; }
+function drawChoice() {
+  ctx.fillStyle = 'rgba(0,0,12,.55)'; ctx.fillRect(0, 0, W, H);
+  const t1 = 'ANTES DE DESPEGAR', t2 = '¿Adónde vas?';
+  pt(ctx, t1, (W - textW(t1)) / 2, 20, '#ffd27a'); pt(ctx, t2, (W - textW(t2)) / 2, 32, '#fff');
+  for (const [i, a, b, c] of [[0, 'BUSCAR A LOS VECINOS', 'Al sur, a Tunuyán, con el mapa.', 'Tenés el presentimiento de que algo les pasó.'], [1, 'IR A LA CIUDAD DE MENDOZA', 'Al norte. El GPS no tiene señal:', 'vas con la intuición.']]) {
+    const [x, y, w, h] = card(i); ctx.fillStyle = 'rgba(16,34,90,.92)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#9ab8ff'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
+    pt(ctx, a, x + 8, y + 7, '#ffd27a'); pt(ctx, b, x + 8, y + 19, '#fff'); pt(ctx, c, x + 8, y + 29, '#cdd');
+  }
+  const n = 'Prueba de diseño del Cap. 2 · tocá una opción';
+  pt(ctx, n, (W - textW(n)) / 2, H - 14, 'rgba(220,230,255,.8)');
+}
+const card = i => [40, 50 + i * 50, 240, 42];
+
+// ---------- cuadro ----------
+function frame() {
+  const v = renderWorld(); renderObjects(v);
+  for (const d of S.dust) { bufX.globalAlpha = (1 - d.t / .8) * .5; bufX.fillStyle = '#b8a888'; bufX.fillRect(d.x + 24 | 0, d.y + 60 | 0, 3, 2); } bufX.globalAlpha = 1;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const sh = S.shake, ox = (Math.random() - .5) * sh, oy = (Math.random() - .5) * sh;
+  ctx.save(); ctx.translate(W / 2 + ox, H / 2 + oy); ctx.rotate(-S.roll); ctx.drawImage(bufC, -CXB, -CYB); ctx.restore();
+  ctx.save(); ctx.translate(ox * .5 | 0, oy * .5 | 0); drawPanel(); ctx.restore();
+  if (S.hit > 0) { ctx.fillStyle = `rgba(255,40,40,${S.hit * .35})`; ctx.fillRect(0, 0, W, H); }
+  if (S.mode === 'eleccion') drawChoice();
+}
+
+// ---------- entrada ----------
+function toCanvas(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+cv.addEventListener('pointerdown', e => {
+  audioOn(); const [x, y] = toCanvas(e);
+  if (S.mode === 'eleccion') { for (const i of [0, 1]) { const [cx, cy, w, h] = card(i); if (x > cx && x < cx + w && y > cy && y < cy + h) reset(i === 0 ? 'S' : 'N'); } return; }
+  for (const [bx, by, w, h, t] of buttons()) if (x > bx && x < bx + w && y > by && y < by + h) { if (t === 'OTRA') S.mode = 'eleccion'; else S.speedX = S.speedX > 1 ? 1 : 6; return; }
+  IN.ptr = e.pointerId; IN.ox = x; IN.oy = y; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => { if (e.pointerId !== IN.ptr) return; const [x, y] = toCanvas(e); IN.x = clamp((x - IN.ox) / 40, -1, 1); IN.y = clamp((y - IN.oy) / 30, -1, 1); });
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (e.pointerId !== IN.ptr) return; IN.ptr = null; IN.x = IN.y = 0; });
+addEventListener('keydown', e => { IN.keys[e.code] = 1; if (S.mode === 'eleccion' && (e.code === 'Digit1' || e.code === 'Digit2')) { audioOn(); reset(e.code === 'Digit1' ? 'S' : 'N'); } });
+addEventListener('keyup', e => { IN.keys[e.code] = 0; });
+
+// ---------- motor sintetizado (Lycoming de 6 cilindros, más o menos) ----------
+let AC, motor;
+function audioOn() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const o1 = AC.createOscillator(), o2 = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain();
+    o1.type = 'sawtooth'; o2.type = 'square'; lp.type = 'lowpass'; lp.frequency.value = 380; g.gain.value = 0;
+    const nb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = AC.createBufferSource(), bp = AC.createBiquadFilter(), ng = AC.createGain(); ns.buffer = nb; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 700; ng.gain.value = .012;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); ns.connect(bp); bp.connect(ng); ng.connect(g); g.connect(AC.destination); o1.start(); o2.start(); ns.start();
+    motor = { o1, o2, g };
+  } catch (e) { AC = null; }
+}
+function audioTick() { if (!motor) return; const f = S.rpm / 60 * 3; motor.o1.frequency.setTargetAtTime(f, AC.currentTime, .1); motor.o2.frequency.setTargetAtTime(f * .5, AC.currentTime, .1); motor.g.gain.setTargetAtTime(S.mode === 'eleccion' ? 0 : .07, AC.currentTime, .3); }
+
+// ---------- arranque ----------
+function resize() {
+  const a = innerWidth / innerHeight, sc = Math.min(innerWidth / W, innerHeight / H);
+  cv.style.width = W * sc + 'px'; cv.style.height = H * sc + 'px';
+  document.getElementById('rot').style.display = a < 1 ? 'flex' : 'none';
+}
+resize(); addEventListener('resize', resize);
+genGround(); genSky(); genPoplars(); genBicho(); genPortal();
+CKN = drawCockpit([.34, .36, .52]); CKD = drawCockpit([1, .93, .84]);
+reset('N'); S.mode = 'eleccion'; S.s = -9;
+const q = new URLSearchParams(location.search); if (q.get('ruta')) { reset(q.get('ruta') === 's' ? 'S' : 'N'); if (q.get('t')) { S.T = +q.get('t'); } }
+window.__S = S;
+let last = performance.now();
+(function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); frame(); audioTick(); requestAnimationFrame(loop); })(last);
+</script>
+</body>
+</html>
