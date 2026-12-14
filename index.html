@@ -106,7 +106,9 @@ const CFG = {
       cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
       calorVel: 7, calorTrepa: 8, calorTermica: 6, calorBajo: 18, frio: 5, frioPica: 6, frioAletas: 16, humoHasta: 85 } }, // codo: donde la pista dobla hacia la cordillera
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
-  cap3: { x0: 5000, techo: 38, apagonSolo: 30, poseidos: [[1493, 'vigilador']], cargador: 15,
+  cap3: { x0: 5000, techo: 38, apagonSolo: 30, poseidos: [], cargador: 15,
+    // Ramírez mutado: vida, velocidades (px/s) en el piso, trepando y en el techo, caída, segundos en el piso antes de trepar, alcance y daño del zarpazo, pausa entre zarpazos y cuánto acecha colgado antes de tirarse
+    mutado: { hp: 14, piso: 74, trepa: 64, techo: 58, gravedad: 640, pisoT: 2.6, alcance: 36, dmg: 1, pausa: .9, acecha: .55 },
     // el departamento 7 A, de costado: [pared izquierda, pared derecha] y dónde entra Josefa (todo en x del piso)
     d7a: { x0: 980, x1: 1580, entra: 1004 },
     pistola: { ammo: 15, cd: .35, range: 230, pellets: 1, spread: 0, dmgNear: 3, dmgFar: 2, aimSpeed: 2.6 },
@@ -901,6 +903,7 @@ function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GR
 }
 // golpe de puño o patada: le pega al primer poseído al alcance (los que se arrastran también)
 function attackHits(range, dmg, kind, push = 7) {
+  if (C3.on && mutVivo() && C3.zona === '7A' && ['piso', 'ataca', 'golpeado'].includes(MUT.modo)) { const dx = (MUT.x + C3X() - (P.x + 22)) * P.face; if (dx > -6 && dx < range + 24) { mutDamage(dmg, MUT.x + C3X() - P.face * 10, FEET - 24); return true; } }
   for (const z of ZS) {
     if (!z.alive || z.st === 'muere') continue; const dx = (z.x - P.x) * P.face;
     if (dx > -4 && dx < range) { damageZ(z, dmg, push, null, null, 'golpe'); return true; }
@@ -931,12 +934,14 @@ function fireShot() {
     if (!hit) for (; d < S.range; d += 2) {
       x = mx + dx * d; y = my + dy * d; if (y > FEET + 1) break;
       if (ENTE.st !== 'muere' && ENTE.st !== 'muerto') { const h = enteHitAt(x, y); if (h) { hit = { ente: h }; break; } }
+      if (C3.on && mutHitAt(x, y)) { hit = { mut: true }; break; }
       for (const z of ZS) { if (!z.alive || z.st === 'muere') continue; const w = CFG.tipos[z.type].w, top = z.legs === 0 ? FEET - CFG.zonas.reptaAlto : FEET - 44 + (z.legs === 1 ? 4 : 0);
         const x0 = z.legs === 0 ? z.x + 2 : z.x + w[0], x1 = z.legs === 0 ? z.x + 42 : z.x + w[1]; if (x > x0 && x < x1 && y > top && y < FEET) { hit = z; break; } }
       if (hit) break;
     }
     tracers.push({ x0: mx, y0: my, x1: x, y1: y, life: .09, len: d });
-    if (hit && hit.ente) { if (!hitBy.has(ENTE)) { hitBy.add(ENTE); enteDamage(hit.ente, d < 50 ? 2 : 1, x, y); } }
+    if (hit && hit.mut) { if (!hitBy.has(MUT)) { hitBy.add(MUT); mutDamage(d < 50 ? S.dmgNear : S.dmgFar, x, y); } }
+    else if (hit && hit.ente) { if (!hitBy.has(ENTE)) { hitBy.add(ENTE); enteDamage(hit.ente, d < 50 ? 2 : 1, x, y); } }
     else if (hit && !hitBy.has(hit)) { hitBy.add(hit); const Z0 = CFG.zonas, up = FEET - y, cojo = hit.legs === 1;
       const zona = hit.legs === 0 ? 'pecho' : up > (cojo ? Z0.cojoCabeza : Z0.cabeza) ? 'cabeza' : up < (cojo ? Z0.cojoPiernas : Z0.piernas) ? 'piernas' : 'pecho';
       damageZ(hit, d < 50 ? S.dmgNear : S.dmgFar, 16, x, y, zona); }
@@ -1156,6 +1161,7 @@ function restart() {
   for (const z of ZS) if (z.st === 'muere') z.alive = false;
   for (const z of ZS) if (z.alive) Object.assign(z, { x: z.home, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1, grabCd: 0 });
   for (const z of ZS) if (z.alive && Math.abs(z.x - P.x) < 90) z.x = P.x + (z.x >= P.x ? 90 : -90);
+  if (C3.on) mutReset();
   if (boss) {
     // el Ente no se cura cuando Tomero muere: conserva el daño, las patas cortadas y la mojada de la ola
     const { hp, cortes, tents, mojado } = ENTE; enteReset(true); Object.assign(ENTE, { hp, cortes, tents, mojado }); ENTE.cd = 2.5;
@@ -3035,10 +3041,140 @@ const hasGun = () => C3.on ? INV.pistola : INV.escopeta;
 function c3Later(s, fn) { C3.ev.push({ at: time + s, fn }); }
 function c3Tick() { const now = C3.ev.filter(e => time >= e.at); if (!now.length) return; C3.ev = C3.ev.filter(e => time < e.at); for (const e of now) e.fn(); }
 CFG.cap3.poseidos.forEach(([x, type]) => ZS.push({ x: CFG.cap3.x0 + x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: 0, face: -1, cd: 0, hit: 0, alive: false, home: CFG.cap3.x0 + x, vx: 0, cap: 3, late: true, sight: 260 }));
-const c3Guard = () => ZS.find(z => z.cap === 3);
+// ---------- Ramírez mutado (Cap. 3): la mutación que trepa ----------
+// Sale del baño en cuatro patas, corre por el piso, sube por la pared, cruza el techo hasta quedar arriba de Josefa
+// y se le tira encima. Se le puede disparar en el piso, en la pared, en el techo y en el aire. Al morir le revienta
+// la masa de la espalda y salpica todo el 7 A (piso, paredes y techo). Todo en x del piso (local, como C3SPOTS).
+// Sprites en su propia hoja: arte/mutado.png (arte/mutado.px.js).
+const sheetM = new Image(); sheetM.src = 'arte/mutado.png'; const FRM = {};
+fetch('arte/mutado.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRM[k] = v.frame; }).catch(e => console.error('no se pudo leer mutado.json', e));
+Object.assign(ANIM, { mutado_corre: { n: 16, fps: 22 }, mutado_pared: { n: 16, fps: 18 }, mutado_techo: { n: 16, fps: 18 }, mutado_quieto: { n: 10, fps: 8 }, mutado_techoquieto: { n: 10, fps: 8 },
+  mutado_ataca: { n: 9, fps: 16 }, mutado_salto: { n: 6, fps: 12 }, mutado_golpeado: { n: 3, fps: 12 }, mutado_muere: { n: 20, fps: 12 } });
+const MUT = { on: false, modo: 'nada', x: 0, y: 0, t: 0, face: -1, hp: 0, hit: 0, cd: 0, pisoT: 0, pared: 1, vy: 0, vx: 0, pego: false, voz: 0, paso: 0, gotas: [], manchas: [], visto: false };
+const mutVivo = () => MUT.on && !['muere', 'cadaver', 'caeMuerto', 'nada'].includes(MUT.modo);
+function mutSale() { // sale del baño
+  const M = CFG.cap3.mutado; Object.assign(MUT, { on: true, modo: 'piso', x: 1515, y: FEET, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.4, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0 });
+  mutVoz('chilla');
+}
+function mutReset() { if (!mutVivo()) return; Object.assign(MUT, { modo: 'piso', x: 1500, y: FEET, t: 0, face: -1, cd: 1.5, pisoT: 0, vy: 0, vx: 0 }); }
+function mutVoz(kind) {
+  if (kind === 'chilla') { const b = SND['zombi-normal']; if (!b || !snd('zombi-normal', { off: Math.random() * Math.max(0, b.duration - 1), dur: .9, vol: 1.1, rate: 1.35 + Math.random() * .15, rev: .35 })) sfx('growl'); }
+  else if (kind === 'sisea') { const b = SND['zombi-muerde']; if (!b || !snd('zombi-muerde', { off: Math.random() * Math.max(0, b.duration - .6), dur: .6, vol: .9, rate: 1.6, rev: .4 })) sfx('sizzle'); }
+  else if (kind === 'muere') { if (!snd('ente-grito', { dur: 1.4, vol: .9, rate: 1.55, rev: .4 })) sfx('scream'); }
+}
+function mutPasos(dt, cada) { MUT.paso -= dt; if (MUT.paso > 0) return; MUT.paso = cada; const b = SND['pasos-corre']; if (b) snd('pasos-corre', { off: Math.random() * Math.max(0, b.duration - .2), dur: .16, vol: .35, rate: 1.9 }); }
+// caja que recibe los tiros, en x del mundo
+function mutBox() { const M = MUT, o = C3X(), T = CFG.cap3.techo;
+  if (M.modo === 'pared') return M.pared > 0 ? [o + 1560 - 30, M.y - 32, o + 1560, M.y + 32] : [o + 1000, M.y - 32, o + 1030, M.y + 32];
+  if (M.modo === 'techo' || M.modo === 'acecha') return [o + M.x - 30, T, o + M.x + 30, T + 30];
+  if (M.modo === 'cae' || M.modo === 'caeMuerto') return [o + M.x - 26, M.y - 34, o + M.x + 26, M.y];
+  return [o + M.x - 30, FEET - 30, o + M.x + 30, FEET]; }
+function mutHitAt(x, y) { if (!mutVivo() || C3.zona !== '7A') return false; const b = mutBox(); return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }
+function mutSangre(x, y, n, fuerza = 1) { // salpica: gotas que vuelan y quedan pegadas donde caen
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (40 + Math.random() * 150) * fuerza;
+    MUT.gotas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * fuerza, t: 0, pega: .12 + Math.random() * .9 * fuerza, s: Math.random() < .35 ? 2 + (Math.random() * 3 | 0) : 1, c: mutColor() }); } }
+const mutColor = () => { const r = Math.random(); return r < .45 ? [120, 14, 30] : r < .75 ? [176, 40, 58] : r < .92 ? [200, 114, 108] : [125, 255, 166]; };
+function mutMancha(x, y, s, c, donde) {
+  const m = MUT.manchas; if (m.length > 900) m.splice(0, 60);
+  const k = c.map(v => v * (.8 + Math.random() * .3)), glow = c[1] > 200;
+  if (donde === 'piso') { m.push({ x: x - s, y: FEET + 1, w: s * 2 + 1, h: 1, c: k, glow }); if (s > 1) m.push({ x: x - s + 1, y: FEET + 2, w: s * 2 - 1, h: 1, c: k, glow }); }
+  else if (donde === 'techo') { const T = CFG.cap3.techo; m.push({ x: x - s, y: T, w: s * 2 + 1, h: 1, c: k, glow }); if (Math.random() < .5) m.push({ x, y: T + 1, w: 1, h: 1 + (Math.random() * 4 | 0), c: k, glow }); }
+  else if (donde === 'lado') { m.push({ x: x | 0, y: y - s, w: 1, h: s * 2 + 2 + (Math.random() * 6 | 0), c: k, glow }); }
+  else { m.push({ x: x - (s >> 1), y: y - (s >> 1), w: s, h: s, c: k, glow }); if (Math.random() < .6) m.push({ x: x | 0, y: y + (s >> 1), w: 1, h: 2 + (Math.random() * 9 | 0), c: k.map(v => v * .8), glow }); } // en la pared del fondo: chorrea
+}
+function mutDamage(dm, hx, hy) {
+  if (!mutVivo()) return; const M = MUT; M.hp -= dm; M.hit = .22; mutSangre(hx - C3X(), hy, 6, .5);
+  if (M.hp <= 0) { mutVoz('muere'); if (['piso', 'ataca', 'golpeado'].includes(M.modo)) mutMuere(); else { if (M.modo === 'pared') M.x = M.pared > 0 ? 1530 : 1030; if (M.modo === 'techo' || M.modo === 'acecha') M.y = CFG.cap3.techo + 34; M.modo = 'caeMuerto'; M.t = 0; M.vy = 0; } return; }
+  if (M.modo === 'piso' && Math.random() < .5) { M.modo = 'golpeado'; M.t = 0; M.x += P.face * 4; }
+  if (Math.random() < .35) mutVoz('chilla');
+}
+function mutMuere() { Object.assign(MUT, { modo: 'muere', t: 0, y: FEET, pego: false }); }
+function mutExplota() { // la masa de la espalda revienta
+  const x = MUT.x, y = FEET - 26; shake = .9; hitStop = .08; sfx('boom'); sfx('splash'); sfx('hit');
+  mutSangre(x, y, 260, 1.7); mutSangre(x, y - 10, 60, 2.4); // lo que sale disparado hasta el techo y las paredes
+  for (let i = 0; i < 90; i++) { const a = -Math.PI * Math.random(), v = 60 + Math.random() * 200, c = mutColor(); parts.push({ x: C3X() + x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .8 + Math.random() * 1.2, c, glow: c[1] > 200, grav: 1 }); }
+  for (let i = 0; i < 40; i++) mutMancha(x + (Math.random() - .5) * 120, 0, 1 + (Math.random() * 5 | 0), mutColor(), 'piso'); // el charco grande
+}
+function mutStep(dt) {
+  const M = MUT, C = CFG.cap3.mutado, T = CFG.cap3.techo; if (!M.on) return;
+  // gotas en vuelo: quedan pegadas en el piso, el techo, las paredes o la pared del fondo
+  for (let i = M.gotas.length - 1; i >= 0; i--) { const g = M.gotas[i]; g.vy += 420 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.t += dt;
+    let donde = g.y >= FEET ? 'piso' : g.y <= T + 1 ? 'techo' : g.x <= 1001 ? 'lado' : g.x >= 1559 ? 'lado' : g.t > g.pega ? 'fondo' : null;
+    if (donde) { mutMancha(Math.max(1001, Math.min(1559, g.x)), Math.max(T, Math.min(FEET, g.y)), g.s, g.c, donde); M.gotas.splice(i, 1); } }
+  if (M.hit > 0) M.hit -= dt;
+  if (!mutVivo() && M.modo !== 'muere' && M.modo !== 'caeMuerto') return;
+  M.t += dt; M.cd -= dt;
+  const pc = P.x + 22 - C3X(), dx = pc - M.x, quieto = UI.mode || P.dead || C3.zona !== '7A';
+  if (M.modo === 'muere') { if (!M.pego && M.t >= 8 / 12) { M.pego = true; mutExplota(); } if (M.t > 20 / 12) { M.modo = 'cadaver'; C3.pelea = false; } return; }
+  if (M.modo === 'caeMuerto') { M.vy += C.gravedad * dt; M.y += M.vy * dt; if (M.y >= FEET) { M.y = FEET; shake = .4; sfx('thud'); mutMuere(); } return; }
+  if (quieto) return;
+  if (M.modo === 'piso' || M.modo === 'golpeado') {
+    if (M.modo === 'golpeado') { if (M.t > .25) { M.modo = 'piso'; M.t = 0; } return; }
+    M.pisoT += dt;
+    if (M.pisoT > C.pisoT) { // se va a la pared más cercana y trepa
+      M.pared = M.x > 1280 ? 1 : -1; const wx = M.pared > 0 ? 1530 : 1030; M.face = Math.sign(wx - M.x) || M.pared;
+      M.x += M.face * C.piso * dt; mutPasos(dt, .11);
+      if (Math.abs(wx - M.x) < 3) { M.x = wx; M.modo = 'pared'; M.t = 0; M.y = FEET - 34; mutVoz('sisea'); }
+      return; }
+    M.face = Math.sign(dx) || M.face;
+    if (Math.abs(dx) < C.alcance && M.cd <= 0 && P.y < 20) { M.modo = 'ataca'; M.t = 0; M.pego = false; mutVoz('chilla'); return; }
+    if (Math.abs(dx) > C.alcance - 10) { M.x += M.face * C.piso * dt; mutPasos(dt, .11); }
+    M.x = Math.max(1034, Math.min(1526, M.x));
+  } else if (M.modo === 'ataca') {
+    if (!M.pego && M.t >= 4 / 16) { M.pego = true; if (Math.abs(dx) < C.alcance + 6 && P.y < 24) hurtPlayer(C.dmg, C3X() + M.x); }
+    if (M.t >= 9 / 16) { M.modo = 'piso'; M.t = 0; M.cd = C.pausa; }
+  } else if (M.modo === 'pared') {
+    M.y -= C.trepa * dt; mutPasos(dt, .14);
+    if (M.y <= T + 30) { M.modo = 'techo'; M.t = 0; M.x = M.pared > 0 ? 1526 : 1034; M.face = -M.pared; }
+  } else if (M.modo === 'techo') {
+    M.face = Math.sign(dx) || M.face; M.x += M.face * C.techo * dt; mutPasos(dt, .14); M.x = Math.max(1034, Math.min(1526, M.x));
+    if (Math.abs(dx) < 6 || M.t > 7) { M.modo = 'acecha'; M.t = 0; mutVoz('sisea'); }
+  } else if (M.modo === 'acecha') {
+    M.x += Math.sign(dx) * Math.min(Math.abs(dx), 20 * dt);
+    if (M.t > C.acecha) { M.modo = 'cae'; M.t = 0; M.y = T + 34; M.vy = 0; M.vx = Math.sign(dx) * Math.min(60, Math.abs(dx) * 3); mutVoz('chilla'); }
+  } else if (M.modo === 'cae') {
+    M.vy += C.gravedad * dt; M.y += M.vy * dt; M.x = Math.max(1034, Math.min(1526, M.x + M.vx * dt)); M.face = Math.sign(dx) || M.face;
+    if (M.y >= FEET) { M.y = FEET; shake = .35; sfx('thud'); if (Math.abs(dx) < 26) hurtPlayer(C.dmg, C3X() + M.x); M.modo = 'piso'; M.t = 0; M.pisoT = 0; M.cd = .6; }
+  }
+}
+// las manchas: quedan pegadas en el 7 A (se dibujan antes de la luz, así se ven con la linterna)
+function mutManchas(ox) { if (C3.zona !== '7A') return;
+  for (const m of MUT.manchas) { const x = m.x - ox; if (x < -8 || x > W + 8) continue; if (!m.cs) m.cs = rgb(...m.c); col.fillStyle = m.cs; col.fillRect(x | 0, m.y | 0, m.w, m.h);
+    if (m.glow) { emi.fillStyle = 'rgba(90,255,150,.5)'; emi.fillRect(x | 0, m.y | 0, m.w, m.h); } }
+  for (const g of MUT.gotas) { const x = g.x - ox; col.fillStyle = rgb(...g.c); col.fillRect(x | 0, g.y | 0, g.s, g.s); }
+}
+function mutDraw() {
+  const M = MUT; if (!M.on || M.modo === 'nada' || C3.zona !== '7A') return; const T = CFG.cap3.techo, sx = M.x + C3X() - camX;
+  let k, x, y, flip = M.face < 0;
+  const at = (n, loop = true) => frameKey(n, M.t, loop);
+  switch (M.modo) {
+    case 'pared': k = at('mutado_pared'); flip = M.pared < 0; break;
+    case 'techo': k = at('mutado_techo'); break;
+    case 'acecha': k = at('mutado_techoquieto'); break;
+    case 'cae': k = 'mutado_salto_' + Math.min(5, 2 + Math.floor(M.t * 10)); break;
+    case 'caeMuerto': k = at('mutado_golpeado', false); break;
+    case 'ataca': k = at('mutado_ataca', false); break;
+    case 'golpeado': k = at('mutado_golpeado', false); break;
+    case 'muere': k = at('mutado_muere', false); break;
+    case 'cadaver': k = 'mutado_muere_19'; break;
+    default: k = (M.cd > 0 && M.pisoT < CFG.cap3.mutado.pisoT && Math.abs(P.x + 22 - C3X() - M.x) < CFG.cap3.mutado.alcance) ? at('mutado_quieto') : at('mutado_corre');
+  }
+  const f = FRM[k]; if (!f || !sheetM.complete) return;
+  if (M.modo === 'pared') { x = M.pared > 0 ? 1560 - f.w + C3X() - camX : 1000 + C3X() - camX; y = M.y - f.h / 2; }
+  else if (M.modo === 'techo' || M.modo === 'acecha') { x = sx - f.w / 2; y = T - 1; }
+  else if (M.modo === 'cae' || M.modo === 'caeMuerto') { x = sx - f.w / 2; y = M.y - f.h + 4; }
+  else { x = sx - f.w / 2; y = FEET + 2 - f.h; }
+  if (M.modo !== 'muere' && M.modo !== 'cadaver' && M.modo !== 'pared') { col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx - 16 | 0, FEET - 1, 32, 2); }
+  drawLitSrc(col, sheetM, f.x, f.y, f.w, f.h, x, y, flip, .35);
+  if (M.hit > 0) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = M.hit * 3; drawLitSrc(col, sheetM, f.x, f.y, f.w, f.h, x, y, flip, 1); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over'; }
+  // los ojitos verdes de la espalda se ven en la oscuridad
+  if (mutVivo()) { const cx = x + f.w / 2, cy = y + f.h / 2, j = (M.modo === 'pared' ? [M.pared > 0 ? -8 : 8, 4] : M.modo === 'techo' || M.modo === 'acecha' ? [-4 * (flip ? -1 : 1), 6] : [-8 * (flip ? -1 : 1), -6]);
+    for (let i = 0; i < 5; i++) { const ex = cx + j[0] + Math.sin(i * 2.3) * 7, ey = cy + j[1] + Math.cos(i * 1.7) * 4; emi.fillStyle = `rgba(110,255,160,${.55 + .35 * Math.sin(time * 5 + i)})`; emi.fillRect(ex | 0, ey | 0, 1, 1); }
+    glowDot(emi, cx + j[0], cy + j[1], 10, [80, 255, 140], .12); }
+}
 
 function startCap3() {
-  C3.on = true; Object.assign(C3, { zona: 'piso', visto: false, bano: false, golpe: 0, t0: time, t2: 0, apT: 0, apagado: false, bat: CFG.cap3.linterna.bateria, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], hecho: {}, fin: false });
+  C3.on = true; Object.assign(MUT, { on: false, modo: 'nada', gotas: [], manchas: [] }); Object.assign(C3, { zona: 'piso', visto: false, bano: false, golpe: 0, t0: time, t2: 0, apT: 0, apagado: false, bat: CFG.cap3.linterna.bateria, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], hecho: {}, fin: false });
   for (const z of ZS) if (z.cap !== 3) z.alive = false;
   enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
   Object.assign(INV, { mochila: true, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false, linterna: false, pistola: false, pilas: 0 });
@@ -3096,24 +3232,23 @@ function c3Puerta7A() {
 // adentro del 7 A (de costado): él está de espaldas en la cocina y se da vuelta cuando ella se acerca
 function c3Entrar7A() {
   sfx('door'); C3.zona = '7A'; Object.assign(P, { x: C3X() + CFG.cap3.d7a.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
-  const z = c3Guard();
   if (C3.guard === 'adentro') { C3.guard = 'bano'; C3.golpe = time + 2.5; say(LINES.c3Entra7A); } // está encerrado en el baño: no se lo ve
-  else if (z.alive) Object.assign(z, { x: z.home, st: 'quieto', face: 1, seen: false, vx: 0 });
+  else mutReset();
 }
 function c3Salir7A() { sfx('doorClose'); C3.zona = 'piso'; Object.assign(P, { x: C3X() + 733, face: -1, st: 'quieto', aiming: false }); camX = Math.max(c3Cam()[0], Math.min(c3Cam()[1], P.x - 140)); }
 // al salir de la pieza con la pistola, la puerta del baño está abierta: sale él y ataca
 function c3SaleRamirez() {
-  const z = c3Guard(); C3.bano = true; P.face = 1; sfx('door');
-  say(LINES.c3BanoAbierto, () => c3Later(.5, () => { C3.guard = 'vivo'; sfx('slam'); shake = .5;
-    Object.assign(z, { alive: true, x: z.home, st: 'camina', t: 0, face: -1, seen: false, hp: CFG.tipos[z.type].hp, legs: 2, cd: .8, grabCd: 0, vx: 0 }); }));
+  C3.bano = true; P.face = 1; sfx('door');
+  say(LINES.c3BanoAbierto, () => c3Later(.5, () => { C3.guard = 'vivo'; sfx('slam'); shake = .5; mutSale(); }));
 }
 function c3PiezaRamirez() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'deptoVigilador', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false; if (!UI.seen.deptoVigilador) { UI.seen.deptoVigilador = true; say(LINES.c3DeptoVigi); } }
 function c3Step(dt) {
   c3Tick();
   if (INV.linterna) C3.bat = Math.max(0, C3.bat - dt);
   if (C3.guard === 'bano' && C3.zona === '7A' && !UI.mode && time > (C3.golpe || 0)) { C3.golpe = time + 3 + Math.random() * 3; sfx('thud'); shake = .12; } // golpes del otro lado de la puerta del baño
-  if (C3.guard === 'vivo') { const z = c3Guard(); if (!z.alive) { C3.guard = 'muerto'; C3.pelea = false; c3Later(.8, () => say(LINES.c3VigiMuerto)); }
-    else { C3.pelea = !!z.seen; if (z.seen && !C3.visto) { C3.visto = true; shake = .4; sfx('golpeMusica'); msg = { t: 0, text: '¡RAMÍREZ!' }; } } }
+  mutStep(dt);
+  if (C3.guard === 'vivo') { if (!mutVivo()) { C3.guard = 'muerto'; c3Later(3.2, () => { C3.pelea = false; say(LINES.c3VigiMuerto); }); }
+    else { C3.pelea = true; if (!C3.visto) { C3.visto = true; shake = .4; sfx('golpeMusica'); msg = { t: 0, text: '¡RAMÍREZ!' }; } } }
 }
 function finCap3() {
   C3.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() }; try { localStorage.setItem('guardianes-cap3', 'piso7'); } catch (e) { }
@@ -3274,7 +3409,7 @@ function c3Light(ox) {
     const g = lx.createLinearGradient(0, w.y + w.h, 0, FEET + 6); g.addColorStop(0, rgb(...Lk.luna)); g.addColorStop(1, rgb(...Lk.luna.map(v => v * .5)));
     lx.fillStyle = g; poly(lx, [X(w.x), w.y + w.h, X(w.x + w.w), w.y + w.h, X(w.x + w.w - 36), FEET + 6, X(w.x - 40), FEET + 6], g); }
   { const sx = X(890); const g = lx.createRadialGradient(sx, 104, 2, sx, 104, 80); g.addColorStop(0, rgb(...Lk.salida)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 80, 24, 160, 170); } // el cartel de SALIDA tiene batería
-  const z = c3Guard(); if (C3.door7A) { const sx = X(755), g = lx.createRadialGradient(sx, 150, 2, sx, 150, 40); g.addColorStop(0, 'rgba(30,70,40,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 40, 110, 80, 80); }
+  if (C3.door7A) { const sx = X(755), g = lx.createRadialGradient(sx, 150, 2, sx, 150, 40); g.addColorStop(0, 'rgba(30,70,40,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 40, 110, 80, 80); }
   const L = C3.lamp; if (INV.linterna && L && !UI.room) {
     const k = c3LampK(), [ox0, oy0, a] = L, ang = -a, len = CFG.cap3.linterna.largo * (.6 + .4 * k);
     // la luz no atraviesa paredes: si la puerta del 7 B está cerrada, queda de un lado
@@ -3297,8 +3432,8 @@ function drawCap3(cam) {
   if (!C3.bg) buildCap3(); const ox = Math.round(cam);
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
-  c3Dynamic(ox - C3X());
-  drawChars(); drawParts();
+  c3Dynamic(ox - C3X()); mutManchas(ox - C3X());
+  mutDraw(); drawChars(); drawParts();
   c3Light(ox - C3X());
   drawHUD();
 }
@@ -3539,7 +3674,7 @@ Object.assign(LINES, {
   c3Entra7A: [{ who: 'JOSEFA', text: '¿Ramírez? Paso, ¿eh?' }, { who: 'JOSEFA', text: 'No hay nadie. Pero algo golpea, al fondo.' }],
   c3A7BanoCerrado: [{ who: 'JOSEFA', text: 'El baño, cerrado con llave. Del otro lado algo golpea la puerta. Despacio. Una y otra vez.' }, { who: 'JOSEFA', text: '¿Ramírez? ...No contesta.' }],
   c3BanoAbierto: [{ who: 'JOSEFA', text: 'La puerta del baño... está abierta.' }],
-  c3VigiMuerto: [{ who: 'JOSEFA', text: 'Esos ojos verdes. Esas ramitas en la espalda. Algo le creció adentro.' }, { who: 'JOSEFA', text: 'Por eso estaba encerrado.' }],
+  c3VigiMuerto: [{ who: 'JOSEFA', text: 'Esa cosa que le creció en la espalda... reventó.' }, { who: 'JOSEFA', text: 'Eso ya no era Ramírez. Por eso estaba encerrado.' }],
   c3DeptoVigi: [{ who: 'JOSEFA', text: 'Huele a encierro. Y a algo dulce, podrido, como uva pasada.' }],
   c3Pistola: [{ who: 'JOSEFA', text: 'Una nueve milímetros, en la mesa de luz. Cargada.' }, { who: 'JOSEFA', text: 'Linterna en una mano, pistola en la otra.' }],
   c3PistolaVer: [{ who: 'JOSEFA', text: 'Cargada. Pesa más de lo que parece.' }],
