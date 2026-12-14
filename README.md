@@ -47,7 +47,8 @@ La última suelta una ola que le saca 13 de 24 al Ente. Hay una caja de cartucho
 - La misma noche, en un edificio de 7 pisos del centro de Mendoza (2 departamentos por piso). Josefa vive en el 7 B.
 - Arranca en su pieza, en primera persona, mirando la ciudad por la ventana hasta que se corta la luz. Hay que agarrar la **linterna** para salir.
 - Afuera de la pieza el juego es 2D: living, baño, cocina (pilas en el cajón, llaves en la mesita) y el pasillo, iluminados solo por la linterna (la batería baja; las pilas se usan desde la bandolera).
-- El vecino del 7 A es vigilador y ya está poseído: se le toca la puerta, sale y hay que matarlo a piñas. En su departamento está la **pistola** (15 balas). Con la pistola en mano se baja por la escalera: por ahora el capítulo termina en el piso 7.
+- El vecino del 7 A, Ramírez, trabaja en seguridad privada y ya está poseído. Se le toca la puerta, se abre sola y adentro (otro departamento en 2D) está de espaldas en la cocina: hay que matarlo a piñas. Su pieza es en primera persona: ahí está la **pistola** (15 balas) y la foto con la nieta. Con la pistola en mano se baja por la escalera: por ahora el capítulo termina en el piso 7.
+- Apuntar con la palanca (celu): inclinarla arriba o abajo apunta la linterna mientras Josefa camina; con la pistola en mano apunta el arma y un toque de ACCIÓN dispara hacia ahí. Con teclado, mantener ▲ alumbra hacia arriba.
 - Se elige con el botón CAP. 3 de la portada o la tecla 3. Josefa sin arma lleva la linterna en todas las animaciones (`josefal_*` en el spritesheet).
 
 ## Cómo se trabaja

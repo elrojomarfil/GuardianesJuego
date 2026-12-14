@@ -292,6 +292,8 @@ function tomero(c, ps) {
   }
   if (G) { drawAimedGun(c, G, ps.flash); armTo(G.fore, false); return }
   if (ps.grip && ps.grip[0]) { armTo(ps.grip[0], false); return }
+  if (ps.lamp !== undefined) { // Cap. 3: el brazo estirado alumbra hacia donde apunta la palanca (0 = adelante, + = arriba)
+    const la = [Math.PI / 2 + ps.lamp - 0.15, 0.15]; linternaMano(c, la, arm(la[0], la[1], false)); return }
   let a0 = ps.arms[0]
   if (LINT && !ps.prone && LAMP_ARM[ANIM.name.replace("tomero_", "")]) a0 = LAMP_ARM[ANIM.name.replace("tomero_", "")](ANIM.c, a0)
   const wr = arm(a0[0], a0[1], false)
@@ -515,6 +517,13 @@ AIM_STAND.forEach((a, i) => animJ("josefa_lapunta" + i, { ...TW, frames: 2, fps:
 AIM_CROUCH.forEach((a, i) => animJ("josefa_lagapunta" + i, { ...TW, frames: 2, fps: 1 }, (c) => tomero(c, { ...PCROUCH(a), linterna: true, flash: c.frame })))
 animJ("josefa_lcamina", { ...TW, frames: 12, fps: 12 }, (c) => { const w = walkPose12(c.frame)
   tomero(c, { ...w, ox: OX, oy: OY, lean: 0.12, pistol: 0.03 * Math.sin(c.phase * Math.PI * 4), linterna: true, head: 1 }) })
+// Cap. 3: apuntar con la palanca. Con la linterna sola (parada y caminando) y con la pistola caminando, en los 8 ángulos de AIM_STAND.
+const LMIRA = (a, b) => ({ ox: OX, oy: OY, hy: b > 0.3 ? 0 : 1, lean: 0.06 - 0.04 * a, legs: [[0.1, 0.05], [-0.12, 0.05]], arms: [[0, 0], [-0.1, 0.2]], lamp: a, head: a > 0.8 ? -1 : 1 })
+AIM_STAND.forEach((a, i) => animJ("josefa_lmira" + i, { ...TW, frames: 6, fps: 5 }, (c) => tomero(c, LMIRA(a, Math.sin(c.phase * Math.PI * 2)))))
+AIM_STAND.forEach((a, i) => animJ("josefa_lmcamina" + i, { ...TW, frames: 12, fps: 14 }, (c) => { const w = walkPose12(c.frame)
+  tomero(c, { ...w, ox: OX, oy: OY, lamp: a + 0.03 * Math.sin(c.phase * Math.PI * 4), head: a > 0.8 ? -1 : 1 }) }))
+AIM_STAND.forEach((a, i) => animJ("josefa_lpcamina" + i, { ...TW, frames: 12, fps: 12 }, (c) => { const w = walkPose12(c.frame)
+  tomero(c, { ...w, ox: OX, oy: OY, lean: 0.12 - 0.06 * a, pistol: a + 0.03 * Math.sin(c.phase * Math.PI * 4), linterna: true, head: a > 0.8 ? -1 : 1 }) }))
 // boca del caño de cada cuadro de apuntar, en píxeles del cuadro (con el borde de 1 px): el juego tira la bala desde ahí
 {
   const out = {}
