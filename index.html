@@ -76,7 +76,7 @@ const CFG = {
   aim: { stand: [-0.45, -0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5], crouch: [-0.2, 0, 0.3, 0.6, 0.9, 1.2, 1.5], prone: [0, 0.18] },
   poseido: { hp: 3, speed: 15, sight: 170, reach: 20, dmg: 1, atkCd: 1.4 },
   // tres poseídos genéricos: el viñatero, la mujer (rápida y frágil) y el gordo (lento y duro)
-  tipos: { poseido: { hp: 3, speed: 15, w: [12, 32] }, mujer: { hp: 2, speed: 21, w: [13, 31] }, gordo: { hp: 6, speed: 10, w: [9, 35] } },
+  tipos: { poseido: { hp: 3, speed: 15, w: [12, 32] }, mujer: { hp: 2, speed: 21, w: [13, 31] }, gordo: { hp: 6, speed: 10, w: [9, 35] }, vigilador: { hp: 7, speed: 17, w: [12, 33] } },
   // zonas del disparo, medidas desde los pies hacia arriba
   zonas: { cabeza: 37, piernas: 19, cojoCabeza: 33, cojoPiernas: 16, reptaAlto: 12 },
   cojo: { speed: .6 }, repta: { speed: .45 },
@@ -85,7 +85,7 @@ const CFG = {
     cd: 1.7, eye: 6, eyeFar: .75, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
     acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, ojoCarga: 9, rayo: { charge: 1.7, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
   // agarre: el poseído te alcanza, te toma de los hombros y muerde el cuello; ACCIÓN repetido lo empuja
-  agarre: { first: .6, bite: 1.05, dmg: 1, mash: { poseido: 3, mujer: 2, gordo: 5 }, decay: .8, push: 160, stun: 1.2, cd: 2.2, off: { poseido: 14, mujer: 14, gordo: 16 } },
+  agarre: { first: .6, bite: 1.05, dmg: 1, mash: { poseido: 3, mujer: 2, gordo: 5, vigilador: 4 }, decay: .8, push: 160, stun: 1.2, cd: 2.2, off: { poseido: 14, mujer: 14, gordo: 16, vigilador: 14 } },
   agua: { speed: 80, ola: 13, olaSpeed: 170 },
   // volante de la compuerta: 3 toques de ACCIÓN, media vuelta cada uno (toma/vuelta/suelta en segundos)
   volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
@@ -105,6 +105,12 @@ const CFG = {
       largoS: 7000, largoN: 8600, estadio: .97, velMin: 45, velMax: 115, velAterriza: 70, techo: 40, suelo: 178, bajo: 136, toque: 70, huella: 420, sh: 38,
       cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
       calorVel: 7, calorTrepa: 8, calorTermica: 6, calorBajo: 18, frio: 5, frioPica: 6, frioAletas: 16, humoHasta: 85 } }, // codo: donde la pista dobla hacia la cordillera
+  // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
+  cap3: { x0: 5000, techo: 38, apagonSolo: 30, poseidos: [[733, 'vigilador']], cargador: 15,
+    pistola: { ammo: 15, cd: .35, range: 230, pellets: 1, spread: 0, dmgNear: 3, dmgFar: 2, aimSpeed: 2.6 },
+    // linterna: largo del haz, capas [medio ángulo, fuerza] (de la más ancha a la más fina), segundos de pila, con cuánto empieza a titilar y lo mínimo que alumbra sin pila
+    linterna: { largo: 190, capas: [[.42, .2], [.3, .42], [.17, .55]], bateria: 300, baja: .2, minimo: .3 },
+    luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] } },
 };
 
 // ---------- azar con semilla ----------
@@ -507,7 +513,7 @@ const ANIM = {
   avioneta_helice: { n: 3, fps: 30 }, manga: { n: 4, fps: 6 }, nodriza: { n: 6, fps: 5 }, medusa: { n: 10, fps: 8 }, medusa_g: { n: 10, fps: 7 },
   ente_brazo: { n: 8, fps: 7 }, ente_brazo_golpe: { n: 6, fps: 10 }, ente_pata: { n: 8, fps: 7 },
 };
-for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
+for (const t of ['poseido', 'mujer', 'gordo', 'vigilador']) Object.assign(ANIM, {
   [t + '_camina']: { n: 8, fps: 8 }, [t + '_quieto']: { n: 4, fps: 4 }, [t + '_ataca']: { n: 5, fps: 10 }, [t + '_golpeado']: { n: 2, fps: 8 },
   [t + '_cae']: { n: 5, fps: 9 }, [t + '_vuela']: { n: 6, fps: 12 }, [t + '_sincabeza']: { n: 7, fps: 10 },
   [t + '_cojo_camina']: { n: 8, fps: 8 }, [t + '_cojo_ataca']: { n: 4, fps: 10 },
@@ -515,7 +521,9 @@ for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
 });
 const [sprC, spr] = mk(210, 160), [rimC, rim] = mk(210, 160);
 // boca del caño en cada cuadro de apuntar (lo calcula arte/personajes.px.js al armar el spritesheet)
-const MUZZLE = {"tomero_apunta0":[47,36],"tomero_apunta1":[48,32],"tomero_apunta2":[48,28],"tomero_apunta3":[47,22],"tomero_apunta4":[46,17],"tomero_apunta5":[43,13],"tomero_apunta6":[38,10],"tomero_apunta7":[33,9],"tomero_agapunta0":[48,37],"tomero_agapunta1":[49,33],"tomero_agapunta2":[48,27],"tomero_agapunta3":[46,22],"tomero_agapunta4":[43,18],"tomero_agapunta5":[39,15],"tomero_agapunta6":[33,14],"tomero_tierrapunta0":[55,50],"tomero_tierrapunta1":[55,47]};
+const MUZZLE = {"tomero_apunta0":[47,36],"tomero_apunta1":[48,32],"tomero_apunta2":[48,28],"tomero_apunta3":[47,22],"tomero_apunta4":[46,17],"tomero_apunta5":[43,13],"tomero_apunta6":[38,10],"tomero_apunta7":[33,9],"tomero_agapunta0":[48,37],"tomero_agapunta1":[49,33],"tomero_agapunta2":[48,27],"tomero_agapunta3":[46,22],"tomero_agapunta4":[43,18],"tomero_agapunta5":[39,15],"tomero_agapunta6":[33,14],"tomero_tierrapunta0":[55,50],"tomero_tierrapunta1":[55,47],"josefa_lapunta0":[47,32],"josefa_papunta0":[47,32],"josefa_lapunta1":[47,28],"josefa_papunta1":[47,28],"josefa_lapunta2":[46,24],"josefa_papunta2":[46,24],"josefa_lapunta3":[44,20],"josefa_papunta3":[44,20],"josefa_lapunta4":[40,16],"josefa_papunta4":[40,16],"josefa_lapunta5":[36,13],"josefa_papunta5":[36,13],"josefa_lapunta6":[32,12],"josefa_papunta6":[32,12],"josefa_lapunta7":[30,11],"josefa_papunta7":[30,11],"josefa_lagapunta0":[47,32],"josefa_pagapunta0":[47,32],"josefa_lagapunta1":[46,28],"josefa_pagapunta1":[46,28],"josefa_lagapunta2":[44,24],"josefa_pagapunta2":[44,24],"josefa_lagapunta3":[40,20],"josefa_pagapunta3":[40,20],"josefa_lagapunta4":[35,17],"josefa_pagapunta4":[35,17],"josefa_lagapunta5":[32,16],"josefa_pagapunta5":[32,16],"josefa_lagapunta6":[30,15],"josefa_pagapunta6":[30,15],"josefa_ptierrapunta0":[51,49],"josefa_ptierrapunta1":[51,46]};
+// dónde está la linterna de Josefa en cada cuadro [x, y, ángulo (+ arriba)] (lo imprime el build de arte/personajes.px.js)
+const LAMP = {"josefal_quieto_0":[32,29,-0.27],"josefal_quieto_1":[33,28,-0.24],"josefal_quieto_2":[33,28,-0.24],"josefal_quieto_3":[32,29,-0.27],"josefal_quieto_4":[32,30,-0.3],"josefal_quieto_5":[32,30,-0.3],"josefal_camina_0":[34,28,-0.2],"josefal_camina_1":[34,27,-0.15],"josefal_camina_2":[34,27,-0.15],"josefal_camina_3":[34,28,-0.2],"josefal_camina_4":[33,29,-0.25],"josefal_camina_5":[33,29,-0.25],"josefal_camina_6":[34,28,-0.2],"josefal_camina_7":[34,27,-0.15],"josefal_camina_8":[34,27,-0.15],"josefal_camina_9":[34,28,-0.2],"josefal_camina_10":[33,29,-0.25],"josefal_camina_11":[33,29,-0.25],"josefal_corre_0":[38,29,-0.02],"josefal_corre_1":[38,25,0.08],"josefal_corre_2":[38,24,0.12],"josefal_corre_3":[38,25,0.08],"josefal_corre_4":[38,27,-0.02],"josefal_corre_5":[37,30,-0.12],"josefal_corre_6":[37,30,-0.16],"josefal_corre_7":[37,30,-0.12],"josefal_corre_8":[38,29,-0.02],"josefal_corre_9":[38,25,0.08],"josefal_corre_10":[38,24,0.12],"josefal_corre_11":[38,25,0.08],"josefal_corre_12":[38,27,-0.02],"josefal_corre_13":[37,30,-0.12],"josefal_corre_14":[37,30,-0.16],"josefal_corre_15":[37,30,-0.12],"josefal_salta_0":[35,35,-0.37],"josefal_salta_1":[36,23,-0.07],"josefal_salta_2":[36,20,0.03],"josefal_salta_3":[35,21,-0.02],"josefal_salta_4":[34,24,-0.07],"josefal_salta_5":[36,35,-0.27],"josefal_guardia_0":[34,25,0.13],"josefal_guardia_1":[34,26,0.18],"josefal_guardia_2":[34,26,0.13],"josefal_guardia_3":[34,26,0.08],"josefal_jab_0":[30,18,0.88],"josefal_jab_1":[27,18,0.98],"josefal_jab_2":[40,20,0.18],"josefal_jab_3":[41,21,0.03],"josefal_jab_4":[36,19,0.53],"josefal_gancho_0":[30,18,0.88],"josefal_gancho_1":[32,21,0.88],"josefal_gancho_2":[34,20,0.88],"josefal_gancho_3":[33,17,0.88],"josefal_gancho_4":[33,17,0.88],"josefal_gancho_5":[31,18,0.88],"josefal_patada_0":[30,18,0.88],"josefal_patada_1":[30,17,0.83],"josefal_patada_2":[29,23,0.23],"josefal_patada_3":[20,33,-0.67],"josefal_patada_4":[19,33,-0.72],"josefal_patada_5":[28,22,0.33],"josefal_patada_6":[30,18,0.88],"josefal_golpeado_0":[6,36,-2.07],"josefal_golpeado_1":[2,36,-2.07],"josefal_golpeado_2":[4,36,-2.07],"josefal_agarrado_0":[31,19,0.48],"josefal_agarrado_1":[29,19,0.53],"josefal_agarrado_2":[27,19,0.58],"josefal_agarrado_3":[28,19,0.58],"josefal_agarrado_4":[31,19,0.48],"josefal_agarrado_5":[31,19,0.43],"josefal_empuja_0":[26,18,0.93],"josefal_empuja_1":[29,18,1.03],"josefal_empuja_2":[43,21,0.08],"josefal_empuja_3":[44,21,0.03],"josefal_empuja_4":[39,19,0.43],"josefal_empuja_5":[30,18,0.88],"josefal_agachado_0":[38,35,-0.17],"josefal_cae_0":[-2,28,-2.77],"josefal_cae_1":[-9,29,-3.07],"josefal_cae_2":[-12,33,2.91],"josefal_cae_3":[-12,35,2.61],"josefal_cae_4":[-8,33,2.31],"josefal_pecho_0":[50,47,0.48],"josefal_reptasin_0":[51,49,0.18],"josefal_reptasin_1":[49,51,0.21],"josefal_reptasin_2":[49,50,0.23],"josefal_reptasin_3":[49,51,0.21],"josefal_reptasin_4":[49,52,0.18],"josefal_reptasin_5":[53,47,0.21],"josefal_reptasin_6":[53,46,0.23],"josefal_reptasin_7":[53,47,0.21],"josefal_tierrasin_0":[49,36,0.13],"josefal_tierrasin_1":[50,31,0.63],"josefal_tierrasin_2":[43,31,1.33],"josefal_tierrasin_3":[50,47,0.48],"josefa_linterna_0":[44,29,0],"josefa_linterna_1":[44,27,0.02],"josefa_linterna_2":[44,27,0.02],"josefa_linterna_3":[44,29,0],"josefa_linterna_4":[44,29,-0.02],"josefa_linterna_5":[44,29,-0.02],"josefa_linterna_tiro_0":[44,29,0],"josefa_linterna_tiro_1":[41,24,0.35],"josefa_linterna_tiro_2":[42,26,0.2],"josefa_linterna_tiro_3":[44,28,0.07],"josefa_linterna_tiro_4":[44,29,0],"josefa_lapunta0_0":[44,35,-0.45],"josefa_lapunta0_1":[44,35,-0.45],"josefa_lapunta1_0":[45,32,-0.2],"josefa_lapunta1_1":[45,32,-0.2],"josefa_lapunta2_0":[45,29,0],"josefa_lapunta2_1":[45,29,0],"josefa_lapunta3_0":[44,24,0.3],"josefa_lapunta3_1":[44,24,0.3],"josefa_lapunta4_0":[41,20,0.6],"josefa_lapunta4_1":[41,20,0.6],"josefa_lapunta5_0":[38,16,0.9],"josefa_lapunta5_1":[38,16,0.9],"josefa_lapunta6_0":[36,14,1.2],"josefa_lapunta6_1":[36,14,1.2],"josefa_lapunta7_0":[34,13,1.5],"josefa_lapunta7_1":[34,13,1.5],"josefa_lagapunta0_0":[44,36,-0.2],"josefa_lagapunta0_1":[44,36,-0.2],"josefa_lagapunta1_0":[45,33,0],"josefa_lagapunta1_1":[45,33,0],"josefa_lagapunta2_0":[44,28,0.3],"josefa_lagapunta2_1":[44,28,0.3],"josefa_lagapunta3_0":[41,24,0.6],"josefa_lagapunta3_1":[41,24,0.6],"josefa_lagapunta4_0":[38,20,0.9],"josefa_lagapunta4_1":[38,20,0.9],"josefa_lagapunta5_0":[35,18,1.2],"josefa_lagapunta5_1":[35,18,1.2],"josefa_lagapunta6_0":[34,17,1.5],"josefa_lagapunta6_1":[34,17,1.5],"josefa_lcamina_0":[44,28,0],"josefa_lcamina_1":[44,27,0.03],"josefa_lcamina_2":[44,26,0.03],"josefa_lcamina_3":[44,27,0],"josefa_lcamina_4":[44,28,-0.03],"josefa_lcamina_5":[44,28,-0.03],"josefa_lcamina_6":[44,28,0],"josefa_lcamina_7":[44,27,0.03],"josefa_lcamina_8":[44,26,0.03],"josefa_lcamina_9":[44,27,0],"josefa_lcamina_10":[44,28,-0.03],"josefa_lcamina_11":[44,28,-0.03]};
 function drawLit(ctx, key, x, y, flip, moonRim = .5, o) { const f = FR[key]; if (f) drawLitSrc(ctx, sheet, f.x, f.y, f.w, f.h, x, y, flip, moonRim, o); }
 // dibuja una imagen iluminada por las luces cercanas, con borde de luna y silueta negra en el emisivo
 // x, y en pantalla; las luces están en coordenadas del mundo (o.lx: centro en el mundo, para dibujar fuera de pantalla). o.noEmi: no tapa el emisivo
@@ -545,6 +553,7 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
   emi.drawImage(rimC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
 }
 const blackOf = cv => { const [c, x] = mk(cv.width, cv.height); x.drawImage(cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); return c; };
+Object.assign(ANIM, { josefa_linterna: { n: 6, fps: 5 }, josefa_lcamina: { n: 12, fps: 12 } }); // Cap. 3: Josefa con pistola y linterna
 const frameKey = (name, t, loop = true) => { const a = ANIM[name]; let i = Math.floor(t * a.fps); i = loop ? i % a.n : Math.min(a.n - 1, i); return `${name}_${i}`; };
 
 // ---------- estado ----------
@@ -563,7 +572,7 @@ const VOLS = { i: -1, q: 0, a0: 0, x0: 0, turning: false };
 const PICK = { taken: false };
 const GRAB = { z: null, t: 0, bite: 0, mash: 0 };
 // lo que Tomero lleva encima: empieza sin nada; la escopeta y la mochila están en su casa, el mapa en la de los vecinos
-const INV = { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false };
+const INV = { mochila: false, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false, linterna: false, pistola: false, pilas: 0, llaves: false };
 // Cap. 2: on (empezó), muerto (cuándo cayó el Ente), avisado (ya vio el cartel de la avioneta), lleno (cargó la nafta),
 // refuerzos (salieron los poseídos de la vuelta), vuelo (despegue en curso), fin (cartel final), inv0 (lo que traía del Cap. 1)
 const C2 = { tomados: 0, cargados: 0, on: false, muerto: -1, avisado: false, lleno: false, refuerzos: false, vuelo: null, fin: false, inv0: null, t0: 0 };
@@ -860,6 +869,10 @@ function sfx(kind) {
   if (kind === 'papel' && !snd('papel', { vol: CFG.sonidos.volPapel, rev: .08 })) noise(.3, 3000, .6, .15, 'bandpass');
   if (kind === 'cerrada' && !snd('puerta-cerrada', { vol: CFG.sonidos.volCerrada, rev: .12 })) { noise(.12, 900, 2, .3, 'bandpass'); tone(300, 200, .1, .1, 'square'); }
   if (kind === 'sel') tone(1200, 1000, .03, .06, 'square');
+  if (kind === 'pistola') { const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1700; fl.Q.value = .7; const g = AC.createGain(); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); s.connect(fl); fl.connect(g); fxOut(g, 1, .6, .45); s.start(t); s.stop(t + .25); tone(160, 40, .18, .55, 'square'); noise(.4, 400, .8, .5); } // un tiro seco que rebota en el pasillo
+  if (kind === 'knock') for (let i = 0; i < 3; i++) { const t2 = t + i * .22, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(130, t2); o.frequency.exponentialRampToValueAtTime(60, t2 + .08); g.gain.setValueAtTime(.5, t2); g.gain.exponentialRampToValueAtTime(.001, t2 + .1); o.connect(g); g.connect(master); o.start(t2); o.stop(t2 + .12); }
+  if (kind === 'thud') { noise(.4, 140, 1, .9); tone(70, 35, .35, .5); }
+  if (kind === 'apagon') { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(100, t); o.frequency.exponentialRampToValueAtTime(28, t + 2.6); const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 300; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.12, t + .2); g.gain.linearRampToValueAtTime(.08, t + 2.3); g.gain.exponentialRampToValueAtTime(.001, t + 2.8); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + 2.9); }
   if (kind === 'die') { noise(.8, 3000, .4, .35, 'highpass'); tone(400, 1200, .6, .12, 'triangle'); }
 }
 
@@ -893,7 +906,7 @@ function attackHits(range, dmg, kind, push = 7) {
 }
 // cuadro del tomero apuntando: el ángulo dibujado más cercano
 function aimKey() {
-  const list = CFG.aim[P.aimPose], base = { stand: 'tomero_apunta', crouch: 'tomero_agapunta', prone: 'tomero_tierrapunta' }[P.aimPose];
+  const list = CFG.aim[P.aimPose], base = (C3.on ? { stand: 'josefa_lapunta', crouch: 'josefa_lagapunta', prone: 'josefa_ptierrapunta' } : { stand: 'tomero_apunta', crouch: 'tomero_agapunta', prone: 'tomero_tierrapunta' })[P.aimPose];
   let bi = 0; list.forEach((a, i) => { if (Math.abs(a - P.aim) < Math.abs(list[bi] - P.aim)) bi = i; });
   return base + bi;
 }
@@ -902,7 +915,7 @@ function tomeroDrawPos(k) { const f = FR[k] || { w: 46, h: 52 }; return [P.x - (
 function muzzleWorld() { const k = aimKey(), [x, y, f] = tomeroDrawPos(k + '_0'), m = MUZZLE[k] || [40, 20]; return [x + (P.face < 0 ? f.w - m[0] : m[0]), y + m[1]]; }
 // el disparo: perdigones en abanico desde la boca del caño, en el ángulo apuntado
 function fireShot() {
-  const S = CFG.shotgun; P.ammo--; P.st = 'dispara'; P.t = 0; P.cd = S.cd; muzzle = 1; shake = .25; sfx('shot'); setTimeout(() => sfx('pump'), 300);
+  const S = C3.on ? CFG.cap3.pistola : CFG.shotgun; P.ammo--; P.st = 'dispara'; P.t = 0; P.cd = S.cd; muzzle = C3.on ? .75 : 1; shake = C3.on ? .12 : .25; if (C3.on) sfx('pistola'); else { sfx('shot'); setTimeout(() => sfx('pump'), 300); }
   const [mx, my] = muzzleWorld(), hitBy = new Set();
   // el perdigón del centro va primero: decide la zona del impacto (cabeza, pecho o piernas)
   const order = [...Array(S.pellets).keys()].sort((a, b) => Math.abs(a - (S.pellets - 1) / 2) - Math.abs(b - (S.pellets - 1) / 2));
@@ -984,7 +997,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : C3.on ? (C3.pelea ? 'ente' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode === 'titulo') { portalStep(dt); waterStep(dt); updateParts(dt); } // el título va sobre el juego, que sigue vivo detrás
@@ -1012,7 +1025,7 @@ function step(dt) {
   const wantRun = (P.run || keys.ShiftLeft || keys.ShiftRight) && !INV.bidon; // con 20 litros a la espalda no se corre
   // cuerpo a tierra: mantener ▼ agachado
   P.downT = P.crouch ? P.downT + dt : 0;
-  let busy = P.st === 'carga' || !!GRAB.z || (P.st === 'empuja' && P.t < .43) || (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < .45) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
+  let busy = P.st === 'carga' || !!GRAB.z || (P.st === 'empuja' && P.t < .43) || (atk && P.t < atk.dur) || (P.st === 'dispara' && P.t < (C3.on ? .25 : .45)) || (P.st === 'golpeado' && P.t < cp.hurtTime) || ((P.st === 'tierra' || P.st === 'levanta') && P.t < .34);
   if (P.st === 'tierra' && P.t >= .34) { P.st = 'pecho'; P.t = 0; }
   if (P.st === 'levanta' && P.t >= .34) { P.prone = false; P.st = 'quieto'; }
   if (atk && P.t >= atk.dur) {
@@ -1031,7 +1044,7 @@ function step(dt) {
     busy = true;
   } else if (!busy && AIMIN.held && P.cd <= 0 && !air && P.st !== 'tierra' && P.st !== 'levanta') {
     if (P.ammo > 0) { P.aiming = true; P.aimT = 0; P.aim = 0; P.aimPose = P.prone ? 'prone' : P.crouch ? 'crouch' : 'stand'; P.st = 'apunta'; P.t = 0; sfx('pump'); busy = true; }
-    else if (pressed.shoot) { sfx('empty'); P.cd = .3; msg = { t: 0, text: 'SIN CARTUCHOS' }; }
+    else if (pressed.shoot) { sfx('empty'); P.cd = .3; msg = { t: 0, text: C3.on ? 'SIN BALAS' : 'SIN CARTUCHOS' }; }
   }
   if (!AIMIN.held) AIMIN.release = false;
   if (pressed.turn && !busy && !air && !inVolante()) { const gi = gateHere(); if (gi >= 0) startVolante(gi); }
@@ -1040,6 +1053,7 @@ function step(dt) {
   const door = nearDoor();
   if (door && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; enterDoor(door); return; }
   if (nearPlane() && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; planeAct(); return; }
+  const spot = c3Spot(); if (spot && !busy && !air && (pressed.up || pressed.jump)) { pressed.jump = pressed.up = false; P.st = 'quieto'; spot.act(); return; }
   if (!busy && P.prone) {
     if (pressed.jump || pressed.down || pressed.up) { P.st = 'levanta'; P.t = 0; sfx('step'); }
     else if (dir) { P.face = dir; if (P.st !== 'repta') { P.st = 'repta'; P.t = 0; } P.x += dir * cp.crawl * dt; }
@@ -1061,7 +1075,8 @@ function step(dt) {
   if (P.st === 'aterriza' && P.t > .1) P.st = 'quieto';
   if (atk && P.pendingHit !== undefined) { P.pendingHit -= dt; if (P.pendingHit <= 0) { if (attackHits(atk.range, atk.dmg, 'punch', atk.push)) { P.landed = true; sfx('hit'); shake = P.combo === 2 ? .2 : .1; hitStop = P.combo === 2 ? .08 : .04; } P.pendingHit = undefined; } }
   for (let i = tracers.length - 1; i >= 0; i--) { tracers[i].life -= dt; if (tracers[i].life <= 0) tracers.splice(i, 1); }
-  P.x = Math.max(10, Math.min((C2.on ? WORLD : CAP1_END) - 60, P.x)); // hasta que cae el Ente, el camino termina detrás de él
+  if (C3.on) { const [b0, b1] = c3Bounds(); P.x = Math.max(b0, Math.min(b1, P.x)); }
+  else P.x = Math.max(10, Math.min((C2.on ? WORLD : CAP1_END) - 60, P.x)); // hasta que cae el Ente, el camino termina detrás de él
   muzzle = Math.max(0, muzzle - dt * 7); shake = Math.max(0, shake - dt);
   grabStep(dt);
   // poseídos
@@ -1096,7 +1111,7 @@ function step(dt) {
     if (q.life <= 0) { disintegrate(q.type + '_pierna_' + (Math.floor(q.r) % 4), q.x + 14, q.y + 34, false); limbs.splice(i, 1); } }
   portalStep(dt); waterStep(dt); enteStep(dt); footsteps();
   // cámara
-  camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = Math.max(0, Math.min((C2.on ? WORLD : CAP1_END) - W, camX));
+  camX += ((P.x + 22 - W * .42 + P.face * 20) - camX) * Math.min(1, dt * 3); camX = C3.on ? Math.max(C3X(), Math.min(C3X() + C3LEN - W, camX)) : Math.max(0, Math.min((C2.on ? WORLD : CAP1_END) - W, camX)); if (C3.on) c3Step(dt);
   updateParts(dt);
   // luces que titilan
   for (const L of LIGHTS) L.curK = L.fire ? .8 + .25 * Math.sin(time * 13 + Math.sin(time * 7)) + Math.random() * .1 : L.lantern ? .9 + .1 * Math.sin(time * 9) : 1;
@@ -1115,13 +1130,14 @@ function die(text) {
   P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; P.deathX = P.x; VIDAS--;
   msg = { t: 0, text: VIDAS > 0 ? text + ' · ' + (VIDAS === 1 ? 'queda 1 vida' : 'quedan ' + VIDAS + ' vidas') + ' · tocá para volver' : text + ' · sin vidas · tocá para empezar de nuevo' };
 }
-function checkpointX(x) { let best = C2.on ? CFG.cap2.inicio : 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22);
+function checkpointX(x) { if (C3.on) return C3.door7B ? C3X() + 480 : C3X() + 30; let best = C2.on ? CFG.cap2.inicio : 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22);
   if (C2.lleno || INV.bidon || C2.cargados) best = Math.max(best, CFG.cap2.avioneta - 20); // con el bidón o el tanque lleno, se vuelve a la avioneta
   return best; }
 function restart() {
   GRAB.z = null; GRAB.jolt = 0; P.y = 0; P.vy = 0; P.combo = -1; P.hp = CFG.player.hp; P.dead = false; P.st = 'quieto'; P.face = 1; P.aiming = false; P.prone = false; msg = null; P.inv = 1.2;
   limbs.length = 0; acid.length = pools.length = beams.length = 0; P.burn = 0;
-  if (VIDAS <= 0) return C2.on ? resetCap2() : resetLevel();
+  if (VIDAS <= 0) return C3.on ? resetCap3() : C2.on ? resetCap2() : resetLevel();
+  if (INV.pistola) P.ammo = Math.max(P.ammo, 6);
   if (INV.escopeta) P.ammo = Math.max(P.ammo, 5); // unos cartuchos de yapa para no quedar a los puños
   const boss = ENTE.awake && ENTE.st !== 'muerto' && ENTE.st !== 'muere';
   P.x = boss ? CFG.ente.x - 220 : checkpointX(P.deathX ?? P.x);
@@ -2015,17 +2031,20 @@ function nearDoor() { if (P.y > 0 || P.prone || GRAB.z || P.dead) return null; r
 
 // interfaz: modos 'talk' (diálogo sobre el mundo), 'room' (dentro de una casa), 'bag' (mochila), 'map' (mapa)
 const UI = { mode: null, prev: null, room: null, sel: 0, menu: null, msel: 0, dlg: null, fade: 0, seen: {}, taken: {}, radioOn: true, radioHeard: false, bake: null, ok: false, back: false, mv: 0, mvy: 0, tap: null, jx: 0, jy: 0, bsel: 0 };
-function say(lines, then) { msg = null; UI.dlg = { lines: lines.map(l => typeof l === 'string' ? { who: 'TOMERO', text: l } : l), i: 0, ch: 0, then }; if (!UI.mode) UI.mode = 'talk'; if (UI.dlg.lines[0].who.startsWith('RADIO')) sfx('radio'); }
+function say(lines, then) { msg = null; UI.dlg = { lines: lines.map(l => typeof l === 'string' ? { who: C3.on ? 'JOSEFA' : 'TOMERO', text: l } : l), i: 0, ch: 0, then }; if (!UI.mode) UI.mode = 'talk'; if (UI.dlg.lines[0].who.startsWith('RADIO')) sfx('radio'); }
 function enterDoor(d) {
   if (!d.room) { sfx('cerrada'); say(LINES.cerrada); return; }
   sfx('door'); sfx('casa'); Object.assign(UI, { mode: 'room', room: d.room, sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen[d.room]) { UI.seen[d.room] = true; say(LINES[d.room]); }
 }
-function exitRoom() { const was = UI.room; if (was === 'cabina') ckReset(); sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1;
+function exitRoom() { const was = UI.room; if (was === 'piezaJosefa' && !c3SalirPieza()) return; if (was === 'cabina') ckReset(); sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1;
+  if (was === 'piezaJosefa') { P.x = C3X() + 30; camX = C3X(); C3.t2 = time; say(LINES.c3Living); }
+  if (was === 'deptoVigilador') { P.x = C3X() + 733; P.face = -1; }
   if (was === 'galpon') { P.face = -1; if (INV.bidon && C2.tomados >= CFG.cap2.bidones && !C2.refuerzos) refuerzos(); } }
 function takeItem(id) { UI.taken[id] = true; UI.bake = null; sfx('item'); }
 // lo que se puede hacer con cada cosa: [{ label, run }]
 function actionsFor(id) {
+  if (/^(pz|vg)/.test(id)) return c3Actions(id);
   const ver = k => () => say(LINES[k]);
   switch (id) {
     case 'ckLlave': return [{ label: CK.master ? 'Apagar' : 'Prender', run: () => { if (CK.motor) { say(LINES.ckNoApagar); return; } CK.master = !CK.master; sfx('click'); say(CK.master ? LINES.ckMaster : LINES.ckMasterOff); } }];
@@ -2520,21 +2539,27 @@ function drawRumbo() {
 function win(x, y, w, h, a = .86) { emi.fillStyle = rgb(0, 0, 0, Math.min(1, a + .1)); emi.fillRect(x, y, w, h); col.fillStyle = rgb(6, 10, 20, a); col.fillRect(x, y, w, h); col.fillStyle = rgb(140, 160, 200, .9); col.fillRect(x, y, w, 1); col.fillRect(x, y + h - 1, w, 1); col.fillRect(x, y, 1, h); col.fillRect(x + w - 1, y, 1, h); col.fillStyle = rgb(60, 74, 110); col.fillRect(x + 1, y + 1, w - 2, 1); }
 function wrapText(t, maxW) { const out = []; let line = ''; for (const w of t.split(' ')) { const s = line ? line + ' ' + w : w; if (textW(s) > maxW && line) { out.push(line); line = w; } else line = s; } if (line) out.push(line); return out; }
 function drawDialog() {
-  const D = UI.dlg; if (!D) return; const L = D.lines[D.i], x = 8, w = W - 16 - (QUAL.touch ? 86 : 0), h = 42, y = UI.room ? H - h - 6 : 40; // afuera va arriba: abajo se reflejaría en los charcos
+  const D = UI.dlg; if (!D) return; const L = D.lines[D.i], x = 8, w = W - 16 - (QUAL.touch ? 86 : 0), h = 42, y = UI.room ? H - h - 6 : C3.on ? 52 : 40; // afuera va arriba: abajo se reflejaría en los charcos
   win(x, y, w, h); const who = L.who, ww = textW(who) + 10, radio = who.startsWith('RADIO'), nota = who === 'NOTA';
   win(x + 6, y - 9, ww, 11, .95); pt(col, who, x + 11, y - 7, radio ? '#ffb03b' : nota ? '#e8e0c8' : '#ffe08a'); if (radio) pt(emi, who, x + 11, y - 7, 'rgba(255,150,60,.5)');
   const lines = wrapText(L.text, w - 16); let left = Math.floor(D.ch);
   lines.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; pt(col, part, x + 8, y + 7 + i * 10, radio ? '#ffd9a8' : '#e8eef8'); });
   if (D.ch >= L.text.length && Math.sin(time * 6) > 0) pt(col, '▼', x + w - 12, y + h - 10, '#ffe08a');
 }
-function drawBagIcon(x, y) { col.fillStyle = '#7b5634'; col.fillRect(x, y + 2, 9, 9); col.fillStyle = '#55391f'; col.fillRect(x, y + 2, 9, 3); col.fillStyle = '#46603c'; col.fillRect(x - 1, y, 11, 3); col.fillStyle = '#9c7246'; col.fillRect(x + 3, y + 7, 3, 1); pt(col, 'MOCHILA', x + 13, y + 3, '#b8c4d0'); }
+function drawBagIcon(x, y, label = 'MOCHILA') { col.fillStyle = '#7b5634'; col.fillRect(x, y + 2, 9, 9); col.fillStyle = '#55391f'; col.fillRect(x, y + 2, 9, 3); col.fillStyle = '#46603c'; col.fillRect(x - 1, y, 11, 3); col.fillStyle = '#9c7246'; col.fillRect(x + 3, y + 7, 3, 1); pt(col, label, x + 13, y + 3, '#b8c4d0'); }
 function itemIcon(id, x, y) {
   if (id === 'escopeta') { col.fillStyle = '#6b4426'; col.fillRect(x, y + 6, 7, 3); col.fillStyle = '#4a4650'; col.fillRect(x + 7, y + 5, 5, 3); col.fillStyle = '#262326'; col.fillRect(x + 12, y + 5, 10, 2); col.fillStyle = '#8a8890'; col.fillRect(x + 12, y + 5, 10, 1); }
   if (id === 'mapa') { col.fillStyle = '#cebe8e'; col.fillRect(x + 3, y + 1, 16, 12); col.fillStyle = '#5a82aa'; col.fillRect(x + 5, y + 6, 12, 1); col.fillStyle = '#be2828'; for (let i = 0; i < 5; i++) col.fillRect(x + 5 + i * 3, y + 3 + (i % 2) * 2, 2, 1); }
   if (id === 'campera' || id === 'bidon') { const f = FR[id]; if (f) { const s = id === 'campera' ? .6 : .7; col.drawImage(sheet, f.x, f.y, f.w, f.h, x + 11 - f.w * s / 2 | 0, y - 2, f.w * s | 0, f.h * s | 0); } }
+  if (id === 'linterna') { col.fillStyle = '#4a4650'; col.fillRect(x + 3, y + 5, 12, 4); col.fillStyle = '#6a6670'; col.fillRect(x + 15, y + 4, 3, 6); col.fillStyle = '#ffe9a8'; col.fillRect(x + 18, y + 5, 1, 4); }
+  if (id === 'pistola') { col.fillStyle = '#262326'; col.fillRect(x + 4, y + 4, 14, 3); col.fillRect(x + 6, y + 7, 4, 5); col.fillStyle = '#4a4650'; col.fillRect(x + 4, y + 4, 14, 1); }
+  if (id === 'pilas') { for (const dx of [5, 11]) { col.fillStyle = '#2a2a30'; col.fillRect(x + dx, y + 3, 5, 9); col.fillStyle = '#c8a040'; col.fillRect(x + dx, y + 3, 5, 2); col.fillStyle = '#a0a0a8'; col.fillRect(x + dx + 2, y + 2, 1, 1); } }
+  if (id === 'llaves') { col.fillStyle = '#d8b850'; col.fillRect(x + 5, y + 4, 4, 4); col.fillRect(x + 9, y + 5, 8, 2); col.fillRect(x + 14, y + 7, 1, 2); col.fillRect(x + 16, y + 7, 1, 2); }
   if (id === 'botiquin') { col.fillStyle = '#ceceC4'; col.fillRect(x + 4, y + 2, 14, 11); col.fillStyle = '#be2828'; col.fillRect(x + 10, y + 4, 3, 7); col.fillRect(x + 7, y + 6, 9, 3); }
 }
-function bagSlots() { return [INV.escopeta && { id: 'escopeta', name: 'Escopeta del abuelo', n: P.ammo + ' cartuchos' }, INV.mapa && { id: 'mapa', name: 'Mapa del Valle de Uco', n: 'ver' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' },
+function bagSlots() { if (C3.on) return [INV.linterna && { id: 'linterna', name: 'Linterna', n: Math.round(C3.bat / CFG.cap3.linterna.bateria * 100) + ' %' }, INV.pistola && { id: 'pistola', name: 'Pistola 9 mm', n: P.ammo + ' balas' },
+  INV.pilas > 0 && { id: 'pilas', name: 'Pilas', n: '×' + INV.pilas + ' · usar' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' }, INV.llaves && { id: 'llaves', name: 'Llaves del 7 B', n: '' }].filter(Boolean);
+  return [INV.escopeta && { id: 'escopeta', name: 'Escopeta del abuelo', n: P.ammo + ' cartuchos' }, INV.mapa && { id: 'mapa', name: 'Mapa del Valle de Uco', n: 'ver' }, INV.botiquin > 0 && { id: 'botiquin', name: 'Botiquín', n: '×' + INV.botiquin + ' · usar' },
   INV.campera && { id: 'campera', name: 'Campera de cuero', n: 'puesta · -' + Math.round(CFG.cap2.campera * 100) + ' %' }, INV.bidon && { id: 'bidon', name: 'Bidón de nafta', n: '20 L' }].filter(Boolean); }
 function bagRect(i) { const w = 200, x = (W - w) / 2 | 0; return [x + 8, 52 + i * 22, w - 16, 20]; }
 function drawBag() {
@@ -2590,6 +2615,7 @@ const TUTOS = {
 };
 function showTuto(id) { TUTO.seen[id] = true; UI.mode = 'tuto'; UI.tuto = { id, t: 0 }; P.aiming = false; AIMIN.held = false; AIMIN.release = false; document.getElementById('arc').classList.remove('on'); sfx('sel'); }
 function tutoCheck() { if (P.dead || GRAB.z || inVolante()) return false;
+  if (P.gun && C3.on && !TUTO.seen.pistola) { showTuto('pistola'); return true; }
   if (P.gun && !TUTO.seen.escopeta) { showTuto('escopeta'); return true; }
   if (!TUTO.seen.compuerta && gateHere() >= 0) { showTuto('compuerta'); return true; }
   return false; }
@@ -2613,9 +2639,9 @@ function drawTuto() {
   // ilustración animada: Tomero haciendo lo que dice la tarjeta
   col.fillStyle = 'rgba(30,40,60,.6)'; col.fillRect(ix, y + 8, 98, h - 16);
   let step = 0;
-  if (T.id === 'escopeta') { const c = t % 3.2, held = c > .3 && c < 2.3, list = CFG.aim.stand;
+  if (T.id === 'escopeta' || T.id === 'pistola') { const J = T.id === 'pistola', c = t % 3.2, held = c > .3 && c < 2.3, list = CFG.aim.stand;
     const a = c < .5 ? 0 : c < 2.3 ? Math.sin((c - .5) / 1.8 * Math.PI) * 1.5 : 0; let bi = 0; list.forEach((v, i) => { if (Math.abs(v - a) < Math.abs(list[bi] - a)) bi = i; });
-    const fire = c >= 2.3 && c < 2.42, k = c < .3 || c > 2.7 ? 'tomero_quieto_0' : 'tomero_apunta' + bi + (fire ? '_1' : '_0'), f = FR[k] || { w: 46, h: 52 };
+    const fire = c >= 2.3 && c < 2.42, k = c < .3 || c > 2.7 ? (J ? 'josefa_linterna_0' : 'tomero_quieto_0') : (J ? 'josefa_lapunta' : 'tomero_apunta') + bi + (fire ? '_1' : '_0'), f = FR[k] || { w: 46, h: 52 };
     sprAt(k, ix + 4 + (k.startsWith('tomero_quieto') ? 7 : 0), y + 10 + (56 - f.h));
     step = c < .3 ? -1 : c < .5 ? 0 : c < 2.3 ? 1 : c < 2.7 ? 2 : -1;
     const by = y + h - 32;
@@ -2636,6 +2662,7 @@ function drawTuto() {
   if (T.t > .6 && Math.sin(time * 5) > -.3) { const s2 = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s2, x + w - 8 - textW(s2), y + h - 10, '#7fa0c0'); }
 }
 function uiStep(dt) {
+  if (C3.on) c3RoomStep();
   if (UI.fade > 0) UI.fade = Math.max(0, UI.fade - dt * 2.5);
   const ok = UI.ok, back = UI.back, tap = UI.tap; let mv = UI.mv, mvy = UI.mvy; UI.ok = UI.back = false; UI.tap = null; UI.mv = UI.mvy = 0;
   // palanca: un empujón de costado o arriba/abajo mueve el cursor una vez
@@ -2658,7 +2685,11 @@ function uiStep(dt) {
     if (back) { UI.mode = UI.prev; return; }
     const it = sl[pick]; if (!it) return;
     if (it.id === 'mapa') { UI.mode = 'map'; UI.prev = UI.prev; }
-    if (it.id === 'botiquin') { if (P.hp >= CFG.player.hp) say(['Estoy entero. Lo guardo para cuando haga falta.']); else { INV.botiquin--; P.hp = Math.min(CFG.player.hp, P.hp + 3); sfx('item'); say(['Me vendo como puedo. Mucho mejor.']); } UI.mode = 'bag'; }
+    if (it.id === 'pilas') { if (C3.bat > CFG.cap3.linterna.bateria * .8) say(['La linterna todavía anda bien. Las guardo.']); else { INV.pilas--; C3.bat = CFG.cap3.linterna.bateria; sfx('click'); say(['Pilas nuevas. Ahora sí se ve.']); } UI.mode = 'bag'; }
+    if (it.id === 'linterna') say(['La linterna de Potrerillos. Pila al ' + Math.round(C3.bat / CFG.cap3.linterna.bateria * 100) + ' %.']);
+    if (it.id === 'pistola') say(['La pistola de don Ramírez. Me quedan ' + P.ammo + ' balas.']);
+    if (it.id === 'llaves') say(['Las llaves de mi departamento.']);
+    if (it.id === 'botiquin') { if (P.hp >= CFG.player.hp) say([C3.on ? 'Estoy entera. Lo guardo para cuando haga falta.' : 'Estoy entero. Lo guardo para cuando haga falta.']); else { INV.botiquin--; P.hp = Math.min(CFG.player.hp, P.hp + 3); sfx('item'); say(['Me vendo como puedo. Mucho mejor.']); } UI.mode = 'bag'; }
     if (it.id === 'escopeta') say(['La escopeta del abuelo. Me quedan ' + P.ammo + ' cartuchos.']);
     if (it.id === 'campera') say(LINES.camperaVer);
     if (it.id === 'bidon') say(['20 litros de nafta de aviación. Hay que llevarlos a la avioneta.']);
@@ -2682,13 +2713,13 @@ function uiStep(dt) {
 // botones del celu según el momento: ARMA solo con escopeta; ▲ dice ENTRAR frente a una puerta
 let btnState = '';
 function syncButtons() {
-  const bw = document.getElementById('bw'), bj = document.getElementById('bj'), d = !UI.mode && started ? nearDoor() : null;
+  const bw = document.getElementById('bw'), bj = document.getElementById('bj'), sp = !UI.mode && started ? c3Spot() : null, d = !UI.mode && started ? nearDoor() || sp : null;
   const gv = !UI.mode && started && (inVolante() || gateHere() >= 0);
-  const st = FL.on ? 'vuelo' : (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j') + (gv ? 'c' : '');
+  const st = FL.on ? 'vuelo' : (hasGun() && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' + (sp ? spotTag(sp) : '') : 'j') + (gv ? 'c' : '');
   if (st === btnState) return; btnState = st; document.body.classList.toggle('ui', !!UI.mode); bj.classList.remove('off');
   if (FL.on) { bw.classList.add('off'); bj.innerHTML = '▲'; bj.classList.add('off'); document.getElementById('ba').innerHTML = '<small>ALETAS</small>'; return; }
-  bw.classList.toggle('off', !(INV.escopeta && !UI.mode));
-  bj.innerHTML = UI.mode ? '<small>VOLVER</small>' : d ? '<small>ENTRAR</small>' : '▲';
+  bw.classList.toggle('off', !(hasGun() && !UI.mode));
+  bj.innerHTML = UI.mode ? '<small>VOLVER</small>' : sp ? '<small>' + (spotTag(sp).length > 7 ? 'USAR' : spotTag(sp)) + '</small>' : d ? '<small>ENTRAR</small>' : '▲';
   document.getElementById('ba').innerHTML = gv ? '<small>GIRAR</small>' : '<small>ACCIÓN</small>';
 }
 
@@ -2844,12 +2875,15 @@ function drawChars() {
   else if (INV.bidon && P.st === 'quieto') k = frameKey('tomero_carryq', P.t);
   else k = frameKey('tomero_quieto', P.t);
   // arranca sin mochila hasta que la agarra en su casa; en el Cap. 2 se puede poner la campera de cuero del piloto
-  k = k.replace('tomero_', 'tomero' + (INV.campera ? 'cuero' : '') + (INV.mochila ? '' : 'sin') + '_');
+  k = C3.on ? josefaKey(k) : k.replace('tomero_', 'tomero' + (INV.campera ? 'cuero' : '') + (INV.mochila ? '' : 'sin') + '_');
   if (INV.bidon && P.st !== 'carga' && !k.includes('_carry')) { const b = FR.bidon, lean = P.st === 'corre' ? 4 : P.st === 'camina' ? 1 : 0, prone = P.prone || P.st === 'tierra';
     if (b) drawLit(col, 'bidon', P.x + 22 - P.face * (prone ? 2 : 9 + lean) - b.w / 2 - camX, FEET - (prone ? 14 : 41) - P.y + (P.st === 'agachado' ? 8 : 0), P.face < 0, .5); } // el bidón atado a la espalda
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
   const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.z && GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
   if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
+  if (C3.on) { const Lp = LAMP[k], f = FR[k] || { w: 46, h: 52 }; // la linterna: de dónde sale el haz y hacia dónde
+    C3.lamp = Lp ? [dx0 - camX + recoil + (P.face < 0 ? f.w - 1 - Lp[0] : Lp[0]), Math.round(dy0) + Lp[1], P.face < 0 ? Math.PI - Lp[2] : Lp[2]]
+      : [P.x + 22 + P.face * 16 - camX, FEET - 10 - P.y, P.face < 0 ? Math.PI - P.aim : P.aim]; }
   if (GRAB.z) { const z = GRAB.z, zk = frameKey(z.type + '_muerde', GRAB.t), zx = z.x - camX + (GRAB.jolt > 0 ? P.face : 0);
     drawLit(col, zk, zx, FEET - 50, z.face < 0, .35);
     const ex = zx + (z.face < 0 ? 46 - 31 : 31); emi.fillStyle = 'rgba(90,255,150,.9)'; emi.fillRect(ex - 1 | 0, FEET - 50 + 14, 3, 2); }
@@ -2891,8 +2925,11 @@ function drawHUD() {
     if (f > .02) { col.save(); col.beginPath(); col.rect(x, 0, Math.max(1, Math.round(7 * f)), 20); col.clip(); pt(col, '♥', x, 8, '#e04a4a'); col.restore(); } }
   pt(col, '×' + Math.max(0, VIDAS), 8 + CFG.player.hp * 8 + 4, 8, '#c8b8b8');
   if (INV.campera) { const x = 8 + CFG.player.hp * 8 + 22; col.fillStyle = '#3a2a25'; col.fillRect(x, 8, 7, 7); col.fillStyle = '#6b4e43'; col.fillRect(x + 1, 8, 2, 2); col.fillRect(x + 4, 8, 2, 2); col.fillStyle = '#b4aca0'; col.fillRect(x + 3, 10, 1, 5); pt(col, 'CUERO', x + 10, 8, '#c8a890'); }
-  const am = (!INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo) + (INV.bidon ? ' · BIDÓN 20 L' : ''); pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
-  if (INV.mochila) drawBagIcon(8, 28);
+  const am = C3.on ? (!INV.pistola ? 'PUÑOS' : P.gun ? 'PISTOLA · ' + P.ammo : 'PUÑOS · pistola ' + P.ammo) : (!INV.escopeta ? 'PUÑOS' : P.gun ? 'ESCOPETA · ' + P.ammo : 'PUÑOS · escopeta ' + P.ammo) + (INV.bidon ? ' · BIDÓN 20 L' : ''); pt(col, am, 8, 18, P.gun ? '#ffd890' : '#b8c4d0');
+  if (C3.on && INV.linterna) { const x = 8 + CFG.player.hp * 8 + 22, f = C3.bat / CFG.cap3.linterna.bateria, low = f < CFG.cap3.linterna.baja; // la pila de la linterna
+    col.fillStyle = '#8a8a90'; col.fillRect(x, 9, 14, 6); col.fillRect(x + 14, 11, 2, 2); col.fillStyle = '#16161a'; col.fillRect(x + 1, 10, 12, 4);
+    col.fillStyle = low ? (Math.sin(time * 8) > 0 ? '#e05a3a' : '#6a2a1a') : '#ffe08a'; col.fillRect(x + 1, 10, Math.max(1, Math.round(12 * f)), 4); if (INV.pilas) pt(col, '+' + INV.pilas, x + 19, 8, '#c8b890'); }
+  if (INV.mochila) drawBagIcon(8, 28, C3.on ? 'BANDOLERA' : 'MOCHILA');
   if (ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge && !P.dead) { const s = '¡Tengo que dispararle al ojo antes de que ataque!', on = Math.sin(time * 10) > -.4;
     col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect((W - textW(s)) / 2 - 6, 30, textW(s) + 12, 13); if (on) { pt(col, s, (W - textW(s)) / 2, 33, '#d8ffe4'); pt(emi, s, (W - textW(s)) / 2, 33, 'rgba(90,255,140,.45)'); } }
   if (GRAB.z) { const s = '¡ACCIÓN! ¡SACÁTELO DE ENCIMA!', on = Math.sin(time * 18) > -.2, w = 90, f = Math.min(1, GRAB.mash / CFG.agarre.mash[GRAB.z.type]);
@@ -2905,6 +2942,8 @@ function drawHUD() {
   if (C2.vuelo && C2.vuelo.ph === 'elige' && !UI.mode) drawRumbo();
   if (started && !UI.mode && nearPlane()) { const s = '▲ ' + (C2.lleno ? 'SUBIR' : INV.bidon ? 'CARGAR NAFTA' : C2.cargados ? 'AVIONETA · ' + C2.cargados * 20 + ' L' : 'AVIONETA'), x = CFG.cap2.avioneta + 70 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 74, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 74, rgb(255, 170, 90, .35 * a)); }
   const d = started && !UI.mode && !GRAB.z ? nearDoor() : null;
+  const sp = started && !UI.mode && !GRAB.z ? c3Spot() : null;
+  if (sp) { const s = '▲ ' + spotTag(sp), x = C3X() + sp.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 72, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 72, rgb(255, 170, 90, .35 * a)); }
   if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
   if (!started) {
     col.fillStyle = 'rgba(0,0,0,.4)'; col.fillRect(0, 64, W, 60);
@@ -2915,6 +2954,9 @@ function drawHUD() {
     // ayuda de controles en dos renglones para que entre en el ancho (las flechas están en la letra de píxeles: ▲ ▼)
     if (!('ontouchstart' in window)) for (const [i, k] of ['Z acción: piñas / apuntar y tirar · Q arma · Shift correr', '▲ ▼ apuntan · ▼ mantener: al piso'].entries()) pt(col, k, (W - textW(k)) / 2, 128 + i * 9, '#7f93a8');
     if (C2_OK) { const [bx, by, bw, bh] = cap2Btn(), s = QUAL.touch ? 'CAP. 2 · EL VIAJE ▶' : 'CAP. 2 · EL VIAJE ▶ (tecla 2)'; win(bx, by, bw, bh, .9); pt(col, s, bx + (bw - textW(s)) / 2, by + 4, '#ff8a80'); }
+    { const [bx, by, bw, bh] = cap3Btn(), s = QUAL.touch ? 'CAP. 3 · MIEDO A LA OSCURIDAD ▶' : 'CAP. 3 · MIEDO A LA OSCURIDAD ▶ (tecla 3)'; win(bx, by, bw, bh, .9); pt(col, s, bx + (bw - textW(s)) / 2, by + 4, '#c8a8ff'); }
+  } else if (C3.on && C3.t2 > 0 && time - C3.t2 < 5) {
+    const a = Math.min(1, (time - C3.t2) * 2, (5 - (time - C3.t2)) * 1.5), s = 'Ciudad de Mendoza · 7 B · 02:58'; if (a > 0) pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
   } else if (C2.on && C2.t0 > 0 && !C2.vuelo && time - C2.t0 < 5) {
     const a = Math.min(1, (time - C2.t0) * 2, (5 - (time - C2.t0)) * 1.5);
     if (a > 0) { const s = 'Valle de Uco · pista del fumigador · 03:31'; pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a)); }
@@ -2929,7 +2971,7 @@ function frame() {
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
   const cam = camX + shx, inRoom = !!UI.room;
   nrm.clearRect(0, 0, W, H);
-  if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else {
+  if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
   // haz de luna: columnas de luz entre los álamos (van al emisivo: la niebla las hace visibles)
@@ -2956,10 +2998,10 @@ function frame() {
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
   // adentro de una casa: los rayos salen de la ventana, no hay acequia ni charcos, y el portal queda lejos
-  const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : moonPos, pp = RM && !(RM.under && CK.fase === 'pista') ? [-4000, -4000] : portalPos;
+  const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, C3V = C3.on && !inRoom, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : C3V ? (C3.lamp && INV.linterna ? C3.lamp : [-4000, -4000]) : moonPos, pp = (RM && !(RM.under && CK.fase === 'pista' && UI.room === 'cabina')) || C3V ? [-4000, -4000] : portalPos;
   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
-  gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM || FLY ? 900 : FEET); gl.uniform1f(U.uAcqT, RM || FLY ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM || FLY ? -10 : ACQ_BOT);
-  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
+  gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM || FLY || C3V ? 900 : FEET); gl.uniform1f(U.uAcqT, RM || FLY || C3V ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM || FLY || C3V ? -10 : ACQ_BOT);
+  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
   const LS = RM ? RM.vlights(W / 2 | 0).slice(0, 6) : [], lp = new Float32Array(24), lc = new Float32Array(24);
   LS.forEach((L, i) => { lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([...L.c, L.d], i * 4); });
   gl.uniform4fv(U.uLp, lp); gl.uniform4fv(U.uLc, lc); gl.uniform1f(U.uLn, LS.length); gl.uniform1f(U.uVol, RM ? 1 : 0);
@@ -2967,19 +3009,495 @@ function frame() {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
+
+// ---------- CAP. 3 · MIEDO A LA OSCURIDAD ----------
+// Josefa, la misma noche que Tomero, en un edificio del centro de Mendoza. Empieza en su pieza (primera persona):
+// mira la Ciudad por la ventana y se corta la luz en todos lados. Con la linterna de la mesa de luz sale al
+// departamento (2D, de costado). Todo está a oscuras: lo único que alumbra es la linterna, que gasta pilas.
+// En el piso 7 hay dos departamentos. En el de enfrente (7 A) vive un vigilador de seguridad privada: ya está
+// convertido y hay que matarlo a golpes. En su departamento está la pistola.
+// El piso 7 vive lejos del valle, en x = CFG.cap3.x0 en adelante, así nada del Cap. 1 se cruza.
+const C3 = { on: false, t0: 0, t2: 0, apT: 0, apagado: false, bat: 0, lamp: null, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], spot: null, hecho: {}, fin: false };
+const C3X = () => CFG.cap3.x0;
+const C3LEN = 940;
+const hasGun = () => C3.on ? INV.pistola : INV.escopeta;
+function c3Later(s, fn) { C3.ev.push({ at: time + s, fn }); }
+function c3Tick() { const now = C3.ev.filter(e => time >= e.at); if (!now.length) return; C3.ev = C3.ev.filter(e => time < e.at); for (const e of now) e.fn(); }
+CFG.cap3.poseidos.forEach(([x, type]) => ZS.push({ x: CFG.cap3.x0 + x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: 0, face: -1, cd: 0, hit: 0, alive: false, home: CFG.cap3.x0 + x, vx: 0, cap: 3, late: true, sight: 260 }));
+const c3Guard = () => ZS.find(z => z.cap === 3);
+
+function startCap3() {
+  C3.on = true; Object.assign(C3, { t0: time, t2: 0, apT: 0, apagado: false, bat: CFG.cap3.linterna.bateria, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], hecho: {}, fin: false });
+  for (const z of ZS) if (z.cap !== 3) z.alive = false;
+  enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
+  Object.assign(INV, { mochila: true, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false, linterna: false, pistola: false, pilas: 0 });
+  P.ammo = 0; P.gun = false; P.hp = CFG.player.hp; VIDAS = CFG.player.vidas; P.x = C3X() + 18; P.face = 1; camX = C3X(); TUTO.seen.compuerta = TUTO.seen.escopeta = true;
+  UI.taken = {}; UI.seen = {}; MUS.hold = false;
+  Object.assign(UI, { room: 'piezaJosefa', sel: 0, menu: null, fade: 1, bake: null });
+  showChapter(3);
+}
+function resetCap3() {
+  VIDAS = CFG.player.vidas; P.hp = CFG.player.hp; P.x = C3.door7B ? C3X() + 480 : C3X() + 30; camX = Math.max(C3X(), P.x - 140);
+  if (INV.pistola) P.ammo = Math.max(P.ammo, 10); C3.bat = Math.max(C3.bat, CFG.cap3.linterna.bateria * .5);
+  say(LINES.c3Reinicio);
+}
+// límites de Josefa: el departamento hasta que abre la puerta con la llave
+function c3Bounds() { const x0 = C3X(); return [x0 + 6, (C3.door7B ? x0 + 912 : x0 + 448) - 22]; }
+
+// ---------- cosas del piso: se usan con ▲ parada adelante ----------
+const C3SPOTS = [
+  { x: 42, tag: 'PIEZA', act: () => say(LINES.c3Pieza) },
+  { x: 145, tag: 'VENTANA', act: () => say(LINES.c3Ventana2d) },
+  { x: 228, tag: 'TELE', act: () => say(LINES.c3Tele2d) },
+  { x: 281, tag: 'BIBLIOTECA', act: () => say(LINES.c3Biblio2d) },
+  { x: 319, tag: 'BAÑO', act: () => { if (C3.hecho.botiquin) return say(LINES.c3BanoVacio); C3.hecho.botiquin = true; INV.botiquin++; sfx('item'); say(LINES.c3Botiquin); } },
+  { x: 354, tag: 'HELADERA', act: () => { if (C3.hecho.agua) return say(LINES.c3HeladeraOtra); C3.hecho.agua = true; P.hp = Math.min(CFG.player.hp, P.hp + 1); sfx('item'); say(LINES.c3Heladera); } },
+  { x: 398, tag: 'CAJÓN', act: () => { if (C3.hecho.pilas) return say(LINES.c3CajonVacio); C3.hecho.pilas = true; INV.pilas++; sfx('item'); say(LINES.c3Pilas); } },
+  { x: 434, tag: 'LLAVES', when: () => !C3.hecho.llaves, act: () => { C3.hecho.llaves = true; INV.llaves = true; sfx('item'); say(LINES.c3Llaves); } },
+  { x: 447, tag: 'PUERTA', when: () => !C3.door7B, act: () => { if (!INV.llaves) { sfx('cerrada'); return say(LINES.c3PuertaLlave); } C3.door7B = true; sfx('door'); say(LINES.c3Pasillo); } },
+  { x: 580, tag: 'ASCENSOR', act: () => say(LINES.c3Ascensor) },
+  { x: 644, tag: 'MATAFUEGOS', act: () => say(LINES.c3Matafuegos) },
+  { x: 694, tag: 'CARTELERA', act: () => { sfx('papel'); say(LINES.c3Cartelera); } },
+  { x: 755, tag: () => C3.guard === 'nada' ? 'TOCAR' : C3.guard === 'muerto' ? 'ENTRAR' : null, act: c3Puerta7A },
+  { x: 890, tag: 'ESCALERA', act: () => { if (!INV.pistola) return say(LINES.c3EscaleraNo); say(LINES.c3Escalera, finCap3); } },
+];
+const spotTag = s => typeof s.tag === 'function' ? s.tag() : s.tag;
+function c3Spot() { if (!C3.on || UI.room || P.y > 0 || P.prone || GRAB.z || P.dead) return null; const c = P.x + 22 - C3X(); let best = null, bd = 11;
+  for (const s of C3SPOTS) { if (s.when && !s.when()) continue; if (!spotTag(s)) continue; const d = Math.abs(c - s.x); if (d < bd) { bd = d; best = s; } } return best; }
+// el vecino: golpear, silencio, un golpe del otro lado... y sale
+function c3Puerta7A() {
+  if (C3.guard === 'muerto') { sfx('door'); Object.assign(UI, { mode: 'room', room: 'deptoVigilador', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false; if (!UI.seen.deptoVigilador) { UI.seen.deptoVigilador = true; say(LINES.c3DeptoVigi); } return; }
+  if (C3.guard !== 'nada') return;
+  C3.guard = 'golpeado'; sfx('knock');
+  const sale = () => { // la puerta revienta y sale él
+    const z = c3Guard(); C3.door7A = true; C3.guard = 'vivo'; C3.pelea = true; sfx('slam'); shake = .6;
+    Object.assign(z, { alive: true, x: C3X() + 733, home: C3X() + 733, st: 'camina', t: 0, face: -1, seen: false, hp: CFG.tipos[z.type].hp, legs: 2, cd: .6, grabCd: 0, vx: 0 });
+    for (let i = 0; i < 14; i++) parts.push({ x: C3X() + 740 + Math.random() * 30, y: FEET - 30 - Math.random() * 30, vx: -30 - Math.random() * 60, vy: -20 - Math.random() * 40, life: .7, c: [120, 90, 60], grav: 1 });
+    msg = { t: 0, text: '¡DON RAMÍREZ!' }; };
+  say(LINES.c3Toca, () => c3Later(1.4, () => { sfx('thud'); shake = .2; c3Later(.9, () => say(LINES.c3Toca2, () => c3Later(1.1, sale))); }));
+}
+function c3Step(dt) {
+  c3Tick();
+  if (INV.linterna) C3.bat = Math.max(0, C3.bat - dt);
+  if (C3.guard === 'vivo') { const z = c3Guard(); if (!z.alive) { C3.guard = 'muerto'; C3.pelea = false; c3Later(.8, () => say(LINES.c3VigiMuerto)); } }
+}
+function finCap3() {
+  C3.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() }; try { localStorage.setItem('guardianes-cap3', 'piso7'); } catch (e) { }
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL PISO 7'; c.querySelector('.t').innerHTML = 'MIEDO A LA<br>OSCURIDAD'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+}
+// cuánto alumbra la linterna (con poca pila titila y baja)
+function c3LampK() { const B = CFG.cap3.linterna, f = C3.bat / B.bateria; if (f > B.baja) return 1;
+  const fl = Math.sin(time * 23) * Math.sin(time * 7.3) > .55 ? .25 : 1; return Math.max(B.minimo, f / B.baja) * fl; }
+
+// ---------- el piso 7 de costado: se pinta una vez ----------
+// Corte del edificio: losa arriba y abajo, el departamento 7 B (pieza, living, baño, cocina), la pared con la puerta
+// y el pasillo (ascensor, matafuegos, la puerta del 7 A y la escalera con el cartel de SALIDA).
+// Se pinta en sus colores de verdad; la oscuridad y la linterna se ponen después, encima.
+function buildCap3() {
+  const [cc, c] = mk(C3LEN, H), [ec, e] = mk(C3LEN, H), Rn = srnd(33), F = FEET, top = 38;
+  const r = (x, y, w, h, k) => { c.fillStyle = Array.isArray(k) ? rgb(...k) : k; c.fillRect(x, y, w, h); };
+  // losa de arriba (la terraza) y de abajo (el techo del 6)
+  r(0, 0, C3LEN, top, [74, 72, 70]); r(0, top - 3, C3LEN, 3, [56, 54, 52]); for (let x = 0; x < C3LEN; x += 7) r(x, 4 + (x * 3) % 22, 3, 1, [62, 60, 58]);
+  r(0, F + 6, C3LEN, H - F - 6, [64, 62, 60]); r(0, F + 6, C3LEN, 2, [84, 82, 80]); r(0, F + 20, C3LEN, H, [10, 10, 12]);
+  // cortes de hormigón con rayado (paredes de afuera y la medianera del departamento)
+  const cut = (x, y, w, h) => { r(x, y, w, h, [96, 94, 90]); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = rgb(70, 68, 66); c.lineWidth = 1; for (let k = -h; k < w; k += 5) { c.beginPath(); c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); c.stroke(); } c.restore(); };
+  // ---- departamento 7 B ----
+  r(20, top, 430, F - top, [176, 166, 152]);                                  // pared pintada
+  r(20, top, 430, 4, [196, 188, 176]);                                        // moldura del techo
+  r(20, F - 8, 430, 8, [116, 84, 58]); r(20, F - 8, 430, 1, [140, 104, 72]);  // zócalo de madera
+  r(20, F, 430, 6, [150, 104, 64]); for (let x = 20; x < 450; x += 14) r(x, F, 1, 6, [112, 76, 46]); r(20, F, 430, 1, [176, 128, 82]); // parquet
+  // pieza (puerta entornada: adentro, lo oscuro)
+  r(28, 118, 30, 65, [214, 206, 192]); r(31, 121, 24, 62, [14, 12, 18]); r(46, 121, 9, 62, [196, 188, 172]); r(47, 150, 2, 3, [150, 130, 70]);
+  // lámpara de pie (apagada)
+  r(70, 112, 1, 71, [60, 58, 56]); c.fillStyle = rgb(206, 190, 160); poly(c, [64, 112, 78, 112, 75, 100, 67, 100], rgb(206, 190, 160)); r(66, 181, 9, 2, [60, 58, 56]);
+  // ventanal del living: la Ciudad apagada, la luna y, al sur, una luz verde
+  { const x = 100, y = 62, w = 92, h = 78;
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, rgb(14, 16, 34)); g.addColorStop(1, rgb(34, 32, 56)); c.fillStyle = g; c.fillRect(x, y, w, h);
+    for (let i = 0; i < 26; i++) r(x + Rn() * w | 0, y + Rn() * h * .5 | 0, 1, 1, [150 + Rn() * 80, 160 + Rn() * 70, 200]);
+    c.fillStyle = rgb(226, 226, 210); c.beginPath(); c.arc(x + 70, y + 14, 4, 0, 7); c.fill(); c.fillStyle = rgb(190, 190, 178); c.fillRect(x + 68, y + 12, 2, 2);
+    e.fillStyle = rgb(120, 130, 170, .5); e.beginPath(); e.arc(x + 70, y + 14, 5, 0, 7); e.fill();
+    let bx = x; while (bx < x + w) { const bw = 8 + Rn() * 14 | 0, bh = 14 + Rn() * 34 | 0; r(bx, y + h - bh, bw, bh, [30, 30, 46]); if (Rn() < .4) r(bx + 2, y + h - bh + 4, 1, 1, [230, 150, 70]); bx += bw + 1; } // edificios sin luz; alguna vela
+    bx = x - 4; while (bx < x + w) { const bw = 12 + Rn() * 18 | 0, bh = 6 + Rn() * 18 | 0; r(bx, y + h - bh, bw, bh, [18, 18, 28]); bx += bw; }
+    e.fillStyle = rgb(40, 150, 80, .12); e.fillRect(x + w - 26, y + h - 22, 20, 6); r(x + w - 18, y + h - 19, 2, 1, [110, 230, 150]); // el resplandor verde, lejos al sur
+    c.fillStyle = rgb(18, 28, 22); for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(x + 4 + Rn() * 26, y + h - 4 - Rn() * 26, 3 + Rn() * 4, 0, 7); c.fill(); } // la copa de un plátano
+    r(x - 3, y - 3, w + 6, 3, [150, 150, 156]); r(x - 3, y + h, w + 6, 4, [150, 150, 156]); r(x - 3, y, 3, h, [150, 150, 156]); r(x + w, y, 3, h, [150, 150, 156]); r(x + w / 2 - 1, y, 3, h, [150, 150, 156]);
+    for (const [cxx, s] of [[x - 12, 1], [x + w + 3, -1]]) for (let yy = y - 6; yy < y + h + 12; yy++) { const ww = 10 + Math.round(Math.sin(yy * .35) * 1.5); r(cxx + (s < 0 ? 0 : 12 - ww), yy, ww, 1, [120, 62, 74]); if (yy % 5 < 1) r(cxx + 4, yy, 1, 1, [92, 44, 56]); } }
+  // sillón con almohadones y mesa ratona con el mate
+  r(76, 150, 78, 22, [60, 92, 100]); r(72, 142, 86, 10, [52, 80, 88]); r(70, 150, 8, 26, [48, 74, 82]); r(152, 150, 8, 26, [48, 74, 82]); r(76, 170, 78, 6, [42, 64, 72]);
+  r(84, 144, 20, 10, [176, 140, 60]); r(126, 144, 20, 10, [150, 70, 80]); r(76, 176, 3, 7, [40, 30, 24]); r(151, 176, 3, 7, [40, 30, 24]);
+  r(164, 168, 34, 3, [120, 86, 56]); r(166, 171, 2, 12, [96, 68, 44]); r(194, 171, 2, 12, [96, 68, 44]); r(176, 163, 5, 5, [110, 76, 44]); r(178, 159, 1, 5, [196, 196, 200]); r(186, 165, 8, 3, [180, 60, 50]);
+  // mueble de la tele, tele plana apagada, cuadro
+  r(204, 160, 48, 23, [116, 84, 58]); r(204, 160, 48, 2, [140, 104, 72]); r(227, 163, 1, 18, [90, 64, 44]); r(212, 170, 8, 2, [70, 50, 34]); r(236, 170, 8, 2, [70, 50, 34]);
+  r(208, 126, 40, 26, [16, 16, 20]); r(210, 128, 36, 22, [26, 28, 34]); r(212, 129, 10, 1, [60, 64, 74]); r(226, 152, 4, 8, [30, 30, 34]);
+  r(212, 76, 30, 22, [92, 66, 44]); r(214, 78, 26, 18, [200, 184, 150]); c.fillStyle = rgb(120, 110, 140); poly(c, [214, 96, 222, 84, 228, 90, 234, 82, 240, 96], rgb(120, 110, 140)); r(230, 82, 2, 2, [230, 230, 220]); // cuadro: la cordillera
+  // planta y biblioteca con libros
+  r(254, 170, 8, 13, [150, 82, 56]); c.fillStyle = rgb(54, 100, 60); for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(258 + Math.sin(i * 2.1) * 5, 160 - i * 2, 4, 2, Math.sin(i) * .8, 0, 7); c.fill(); }
+  r(264, 92, 36, 91, [120, 86, 56]); r(266, 94, 32, 87, [64, 46, 32]);
+  for (const sy of [94, 116, 138, 160]) { r(266, sy + 20, 32, 2, [120, 86, 56]); let bx = 267; while (bx < 296) { const bw = 2 + Rn() * 3 | 0, bh = 12 + Rn() * 7 | 0; r(bx, sy + 20 - bh, bw, bh, [[150, 50, 50], [60, 90, 140], [200, 170, 90], [70, 120, 80], [190, 180, 170], [110, 70, 120]][Rn() * 6 | 0]); bx += bw + (Rn() < .2 ? 2 : 0); } }
+  // puerta del baño
+  r(304, 118, 30, 65, [214, 206, 192]); r(307, 121, 24, 62, [196, 190, 178]); r(309, 124, 20, 24, [186, 180, 168]); r(309, 152, 20, 26, [186, 180, 168]); r(326, 150, 3, 2, [160, 150, 120]);
+  r(340, 128, 4, 6, [230, 226, 216]); r(341, 129, 2, 2, [200, 196, 186]); // llave de luz
+  // cocina: heladera, azulejos, bajomesada, pileta, anafe y alacena
+  r(338, 104, 30, 79, [206, 206, 200]); r(338, 136, 30, 1, [160, 160, 156]); r(363, 110, 2, 20, [150, 150, 150]); r(363, 140, 2, 24, [150, 150, 150]); r(344, 114, 3, 3, [200, 60, 50]); r(352, 120, 4, 3, [60, 120, 190]); r(346, 124, 6, 6, [240, 236, 220]);
+  r(368, 116, 66, 32, [200, 200, 194]); for (let x = 368; x < 434; x += 8) r(x, 116, 1, 32, [170, 170, 166]); for (let y = 116; y < 148; y += 8) r(368, y, 66, 1, [170, 170, 166]);
+  r(368, 84, 66, 28, [150, 116, 80]); r(368, 97, 66, 1, [116, 86, 58]); for (const x of [383, 400, 417]) r(x, 84, 1, 28, [116, 86, 58]); r(380, 102, 2, 4, [80, 70, 60]); r(396, 102, 2, 4, [80, 70, 60]); r(414, 102, 2, 4, [80, 70, 60]);
+  r(366, 148, 70, 4, [58, 58, 62]); r(366, 148, 70, 1, [96, 96, 104]);
+  r(368, 152, 66, 31, [150, 116, 80]); r(368, 160, 66, 1, [116, 86, 58]); for (const x of [390, 412]) r(x, 152, 1, 31, [116, 86, 58]); r(395, 155, 8, 2, [190, 190, 196]); r(376, 166, 2, 6, [190, 190, 196]); r(420, 166, 2, 6, [190, 190, 196]);
+  r(374, 146, 16, 2, [150, 154, 160]); r(381, 138, 2, 8, [170, 174, 180]); r(381, 138, 6, 2, [170, 174, 180]); // pileta y canilla
+  r(410, 146, 20, 2, [30, 30, 34]); r(412, 145, 6, 1, [60, 60, 66]); r(421, 145, 6, 1, [60, 60, 66]); // anafe
+  r(436, 112, 8, 6, [120, 86, 56]); // el gancho de las llaves (las llaves se pintan aparte)
+  // ---- la medianera con la puerta del departamento ----
+  cut(450, top, 24, 122 - top); r(450, F + 6, 24, H, [64, 62, 60]); r(452, 120, 20, 2, [110, 80, 52]);
+  // ---- pasillo ----
+  r(474, top, 446, F - top, [150, 156, 140]); r(474, 140, 446, F - 140, [104, 116, 100]); r(474, 139, 446, 2, [80, 90, 78]); r(474, top, 446, 4, [170, 176, 160]);
+  r(474, F, 446, 6, [122, 122, 118]); for (let x = 474; x < 920; x += 20) r(x, F, 1, 6, [96, 96, 92]); for (let i = 0; i < 70; i++) r(474 + Rn() * 446 | 0, F + 1 + Rn() * 5 | 0, 1, 1, Rn() < .5 ? [150, 150, 146] : [90, 90, 88]); // granito
+  for (const x of [540, 700, 860]) { r(x - 7, top, 14, 3, [190, 190, 186]); r(x - 5, top + 3, 10, 2, [170, 170, 166]); } // plafones apagados
+  // ascensor
+  r(554, 110, 52, 73, [96, 98, 104]); r(558, 114, 44, 69, [150, 154, 160]); r(579, 114, 2, 69, [110, 114, 120]); for (const x of [562, 584]) r(x, 120, 14, 1, [176, 180, 186]);
+  r(572, 100, 16, 8, [30, 30, 34]); r(577, 101, 6, 6, [60, 30, 28]); r(610, 136, 6, 12, [120, 120, 124]); r(612, 139, 2, 2, [60, 60, 64]); r(612, 143, 2, 2, [60, 60, 64]);
+  // matafuegos en su gabinete
+  r(636, 116, 16, 34, [150, 40, 36]); r(638, 118, 12, 30, [70, 70, 76]); r(640, 124, 8, 22, [190, 40, 34]); r(642, 120, 4, 4, [40, 40, 44]); r(639, 132, 3, 1, [230, 220, 200]);
+  // cartelera del consorcio con papeles
+  r(680, 96, 30, 24, [130, 96, 62]); r(682, 98, 26, 20, [170, 140, 100]); r(684, 100, 9, 11, [230, 226, 210]); r(695, 101, 10, 8, [240, 230, 160]); r(686, 104, 5, 1, [120, 120, 120]); r(697, 104, 6, 1, [120, 110, 80]); r(690, 112, 14, 4, [210, 220, 230]);
+  // puerta del 7 A (marco: la hoja se pinta aparte) y la placa
+  r(737, 114, 36, 69, [96, 70, 48]); r(745, 106, 20, 6, [180, 150, 80]); c.fillStyle = rgb(70, 50, 30); c.font = '6px monospace';
+  pt(c, '7 A', 749, 107, rgb(70, 50, 30));
+  r(742, 180, 26, 3, [90, 60, 50]);
+  // un ficus de plástico
+  r(800, 168, 12, 15, [90, 90, 96]); c.fillStyle = rgb(60, 96, 56); for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse(806 + Math.sin(i * 1.7) * 7, 158 - i * 3, 4, 2, Math.sin(i * 2) * .7, 0, 7); c.fill(); } r(805, 130, 2, 38, [90, 70, 50]);
+  // escalera: puerta cortafuego gris con barral y vidrio armado, el cartel de SALIDA arriba
+  r(872, 112, 36, 71, [70, 72, 76]); r(876, 116, 28, 67, [128, 132, 136]); r(880, 124, 10, 14, [60, 70, 80]); for (let i = 0; i < 4; i++) { r(880, 126 + i * 3, 10, 1, [90, 100, 110]); r(882 + i * 2, 124, 1, 14, [90, 100, 110]); } r(878, 150, 24, 3, [170, 172, 176]);
+  r(870, 98, 40, 11, [230, 236, 230]); r(871, 99, 38, 9, [30, 150, 80]); pt(c, 'SALIDA', 873, 101, '#e8ffe8'); e.fillStyle = rgb(60, 255, 130, .9); e.fillRect(871, 99, 38, 9);
+  cut(920, top, 20, F - top + 6);
+  cut(0, top, 20, F - top + 6);
+  C3.bg = cc; C3.em = ec;
+}
+// lo que cambia: la puerta del 7 B, la del 7 A, las llaves en su gancho
+function c3Dynamic(ox) {
+  const X = x => x - ox, r = (x, y, w, h, k) => { col.fillStyle = rgb(...k); col.fillRect(X(x) | 0, y, w, h); };
+  if (!C3.hecho.llaves) { r(437, 118, 1, 3, [200, 170, 70]); r(436, 121, 3, 4, [220, 190, 80]); r(441, 118, 1, 4, [180, 180, 186]); r(440, 122, 3, 3, [200, 200, 206]); }
+  if (!C3.door7B) { r(454, 122, 16, 61, [124, 86, 56]); r(454, 122, 16, 1, [150, 110, 72]); r(455, 126, 14, 24, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(466, 150, 3, 2, [200, 180, 110]); }
+  else { r(474, 122, 18, 61, [110, 76, 48]); r(474, 122, 2, 61, [80, 56, 36]); r(488, 150, 2, 2, [200, 180, 110]); }
+  if (!C3.door7A) { r(740, 117, 30, 66, [120, 80, 52]); r(743, 121, 24, 26, [104, 70, 44]); r(743, 151, 24, 28, [104, 70, 44]); r(764, 148, 3, 2, [200, 180, 110]); r(754, 130, 2, 2, [20, 20, 24]); }
+  else { r(740, 117, 30, 66, [8, 8, 12]); col.fillStyle = rgb(120, 80, 52); poly(col, [X(770), 117, X(781), 112, X(781), 188, X(770), 183], rgb(120, 80, 52)); r(744, 160, 3, 1, [60, 120, 70]); }
+}
+// ---------- la luz del piso 7 ----------
+const C3WIN = [{ x: 100, y: 62, w: 92, h: 78 }];
+let c3LM = null;
+function c3Light(ox) {
+  if (!c3LM || c3LM[0].width !== W) c3LM = mk(W, H); const [lc, lx] = c3LM, X = x => x - ox, Lk = CFG.cap3.luz;
+  lx.globalCompositeOperation = 'source-over'; lx.fillStyle = rgb(...Lk.ambiente); lx.fillRect(0, 0, W, H); lx.globalCompositeOperation = 'lighter';
+  for (const w of C3WIN) { // la luna entra por el ventanal y cae en diagonal al piso
+    lx.fillStyle = rgb(...Lk.luna); lx.fillRect(X(w.x), w.y, w.w, w.h);
+    const g = lx.createLinearGradient(0, w.y + w.h, 0, FEET + 6); g.addColorStop(0, rgb(...Lk.luna)); g.addColorStop(1, rgb(...Lk.luna.map(v => v * .5)));
+    lx.fillStyle = g; poly(lx, [X(w.x), w.y + w.h, X(w.x + w.w), w.y + w.h, X(w.x + w.w - 36), FEET + 6, X(w.x - 40), FEET + 6], g); }
+  { const sx = X(890); const g = lx.createRadialGradient(sx, 104, 2, sx, 104, 80); g.addColorStop(0, rgb(...Lk.salida)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 80, 24, 160, 170); } // el cartel de SALIDA tiene batería
+  const z = c3Guard(); if (C3.door7A) { const sx = X(755), g = lx.createRadialGradient(sx, 150, 2, sx, 150, 40); g.addColorStop(0, 'rgba(30,70,40,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 40, 110, 80, 80); }
+  const L = C3.lamp; if (INV.linterna && L && !UI.room) {
+    const k = c3LampK(), [ox0, oy0, a] = L, ang = -a, len = CFG.cap3.linterna.largo * (.6 + .4 * k);
+    // la luz no atraviesa paredes: si la puerta del 7 B está cerrada, queda de un lado
+    const wx = ox0 + ox, lo = C3.door7B ? 20 : wx < 452 ? 20 : 474, hi = C3.door7B ? 920 : wx < 452 ? 452 : 920; // en coordenadas del piso
+    lx.save(); lx.beginPath(); lx.rect(lo - ox, CFG.cap3.techo, hi - lo, H); lx.clip();
+    for (const [ha, al] of CFG.cap3.linterna.capas) { const g = lx.createRadialGradient(ox0, oy0, 1, ox0, oy0, len); g.addColorStop(0, rgb(255, 238, 205, al * k)); g.addColorStop(.55, rgb(255, 226, 182, al * k * .55)); g.addColorStop(1, 'rgba(255,220,170,0)');
+      lx.fillStyle = g; lx.beginPath(); lx.moveTo(ox0, oy0); lx.arc(ox0, oy0, len, ang - ha, ang + ha); lx.closePath(); lx.fill(); }
+    const g2 = lx.createRadialGradient(ox0, oy0, 1, ox0, oy0, 58); g2.addColorStop(0, rgb(210, 190, 160, .75 * k)); g2.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g2; lx.fillRect(ox0 - 58, oy0 - 58, 116, 116); // lo que rebota cerca
+    lx.restore();
+    // en la niebla: el haz se ve, con polvo que flota adentro
+    emi.save(); emi.beginPath(); emi.rect(lo - ox, CFG.cap3.techo, hi - lo, H); emi.clip(); emi.globalCompositeOperation = 'lighter';
+    const g3 = emi.createRadialGradient(ox0, oy0, 1, ox0, oy0, len * .9); g3.addColorStop(0, rgb(255, 220, 170, .16 * k)); g3.addColorStop(1, 'rgba(255,200,140,0)'); emi.fillStyle = g3;
+    emi.beginPath(); emi.moveTo(ox0, oy0); emi.arc(ox0, oy0, len * .9, ang - .2, ang + .2); emi.closePath(); emi.fill();
+    for (let i = 0; i < 26; i++) { const d = ((i * 37 + time * 9) % len), s = Math.sin(i * 12.9 + time * .6) * .18, px = ox0 + Math.cos(ang + s) * d, py = oy0 + Math.sin(ang + s) * d + Math.sin(time + i) * 2; emi.fillStyle = rgb(255, 230, 190, .35 * k * (1 - d / len)); emi.fillRect(px | 0, py | 0, 1, 1); }
+    emi.restore(); glowDot(emi, ox0, oy0, 7, [255, 236, 200], .7 * k);
+  }
+  col.globalCompositeOperation = 'multiply'; col.drawImage(lc, 0, 0); col.globalCompositeOperation = 'source-over';
+}
+function drawCap3(cam) {
+  if (!C3.bg) buildCap3(); const ox = Math.round(cam);
+  col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
+  emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
+  c3Dynamic(ox - C3X());
+  drawChars(); drawParts();
+  c3Light(ox - C3X());
+  drawHUD();
+}
+
+// ---------- la pieza de Josefa y el departamento del vecino: primera persona ----------
+// Departamento de ciudad: paredes pintadas, cielorraso liso, parquet. Se arma sobre la caja de roomShell.
+function aptShell(c, cx, k, seed) {
+  const S = roomShell(c, cx, k, [], seed), { x0, x1, y0, y1 } = S, zh = 8, Rr = srnd(seed + 5);
+  poly(c, [0, 0, W, 0, W, S.rt, x1, y0, x0, y0, 0, S.lt], rgb(...k.cane));                                      // cielorraso liso
+  c.fillStyle = shade(k.cane, .9); c.fillRect(x0, y0 - 2, x1 - x0, 2);
+  poly(c, [0, S.lt, x0, y0, x0, y1, 0, S.lb], rgb(...k.side)); poly(c, [W, S.rt, x1, y0, x1, y1, W, S.rb], rgb(...k.side));
+  c.fillStyle = rgb(...k.wall); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  c.fillStyle = rgb(...k.zoc); c.fillRect(x0, y1 - zh, x1 - x0, zh); poly(c, [0, S.lb - 14, x0, y1 - zh, x0, y1, 0, S.lb], rgb(...k.zoc)); poly(c, [W, S.rb - 14, x1, y1 - zh, x1, y1, W, S.rb], rgb(...k.zoc));
+  poly(c, [0, S.lb, x0, y1, x1, y1, W, S.rb, W, H, 0, H], rgb(...k.floor));                                      // parquet en espina
+  for (let i = -24; i <= 24; i++) { const xa = cx + i * 10, xb = cx + i * 10 * 3.2; c.strokeStyle = shade(k.floor, .8); c.lineWidth = 1; c.beginPath(); c.moveTo(xa, y1); c.lineTo(xb, H + 40); c.stroke(); }
+  for (let z = 1, row = 0; z > .3; z -= .07, row++) { const y = (100 + (y1 - 100) / z) | 0; if (y > H) continue; c.fillStyle = shade(k.floor, .78); for (let i = -24; i <= 24; i += 2) { const s = (y - 100) / (y1 - 100), xx = cx + (i + row % 2) * 10 * s; c.fillRect(xx | 0, y, Math.max(1, 10 * s) | 0, 1); } }
+  for (let i = 0; i < 8; i++) { c.fillStyle = shade(k.floor, 1.1); c.fillRect(Rr() * W | 0, y1 + 10 + Rr() * 50 | 0, 6, 1); }
+  return S;
+}
+// la ventana de la pieza: la Ciudad de noche, edificios, plátanos y luces que se apagan de lejos hacia acá
+const PZ = { x: -72, y: 44, w: 114, h: 78 };
+const CITY = (() => { const Rr = srnd(91), out = []; for (let layer = 0; layer < 3; layer++) { let x = -6; while (x < PZ.w + 6) { const w = (layer === 2 ? 14 : 8) + Rr() * (layer === 2 ? 18 : 12) | 0, h = [30, 22, 14][layer] + Rr() * [40, 34, 22][layer] | 0;
+  const wins = []; for (let yy = 4; yy < h - 3; yy += 4) for (let xx = 2; xx < w - 2; xx += 3) if (Rr() < .5) wins.push([xx, yy, Rr() < .7 ? 0 : Rr() < .5 ? 1 : 2]);
+  out.push({ layer, x, w, h, wins, off: .3 + (2 - layer) * .05 + (layer === 0 ? 0 : layer === 1 ? .9 : 1.8) + Rr() * .5 }); x += w + (layer === 2 ? 2 : 1); } } return out; })();
+function cityView(cx, dark) {
+  const x0 = cx + PZ.x, y0 = PZ.y, w = PZ.w, h = PZ.h, ap = C3.apT ? time - C3.apT : -1;
+  col.save(); col.beginPath(); col.rect(x0, y0, w, h); col.clip();
+  const g = col.createLinearGradient(0, y0, 0, y0 + h); const k = Math.max(0, Math.min(1, ap / 3));
+  g.addColorStop(0, rgb(...mixc([30, 24, 62], [10, 12, 30], k))); g.addColorStop(1, rgb(...mixc([96, 62, 110], [26, 26, 50], k))); col.fillStyle = g; col.fillRect(x0, y0, w, h);
+  for (let i = 0; i < 40; i++) { const sx = x0 + (i * 53.7) % w, sy = y0 + (i * 31.3) % (h * .5), tw = .3 + .7 * Math.abs(Math.sin(time * (.5 + i % 4) + i)); col.fillStyle = rgb(210, 220, 255, tw * (.25 + .6 * k)); col.fillRect(sx | 0, sy | 0, 1, 1); }
+  col.fillStyle = rgb(230, 228, 214); col.beginPath(); col.arc(x0 + 86, y0 + 14, 4, 0, 7); col.fill(); glowDot(emi, x0 + 86, y0 + 14, 10, [160, 170, 220], .35);
+  if (k > .5) { const p = .5 + .5 * Math.sin(time * 1.3); glowDot(emi, x0 + w - 10, y0 + h - 17, 9, [60, 255, 140], .14 * p * (k - .5) * 2); col.fillStyle = rgb(90, 220, 140, .6 * p); col.fillRect(x0 + w - 10, y0 + h - 18, 3, 1); } // al sur, el verde
+  for (const B of CITY) { const bx = x0 + B.x, by = y0 + h - B.h - [14, 8, 0][B.layer], base = [[62, 48, 92], [42, 36, 70], [22, 22, 40]][B.layer];
+    col.fillStyle = rgb(...mixc(base, base.map(v => v * .55), k)); col.fillRect(bx, by, B.w, B.h + 20);
+    const on = ap < 0 || ap < B.off;
+    if (on) for (const [wx, wy, t] of B.wins) { const c = [[255, 206, 120], [150, 200, 255], [255, 140, 170]][t], fl = ap > B.off - .3 && ap > 0 ? (Math.random() < .5 ? .3 : 1) : 1; col.fillStyle = rgb(...c, .9 * fl); col.fillRect(bx + wx, by + wy, 1, 2); emi.fillStyle = rgb(...c, .5 * fl * (B.layer === 2 ? 1 : .6)); emi.fillRect(bx + wx, by + wy, 1, 2); }
+    else if (B.layer === 2 && B.wins.length > 6) { const [wx, wy] = B.wins[3]; col.fillStyle = rgb(240, 150, 70, .7 + .3 * Math.sin(time * 9 + B.x)); col.fillRect(bx + wx, by + wy, 1, 1); } } // alguien prendió una vela
+  const lampsOn = ap < 0 || ap < 2.2; for (let i = 0; i < 4; i++) { const lx = x0 + 10 + i * 30, ly = y0 + h - 12; col.fillStyle = rgb(30, 30, 36); col.fillRect(lx, ly, 1, 12); if (lampsOn) { col.fillStyle = rgb(255, 190, 110); col.fillRect(lx - 1, ly, 3, 1); glowDot(emi, lx, ly + 1, 12, [255, 170, 90], .35); } }
+  col.fillStyle = rgb(...mixc([24, 34, 30], [12, 16, 16], k)); for (let i = 0; i < 46; i++) { const a = i * 2.39996, rr = Math.sqrt(i) * 4.2; col.beginPath(); col.arc(x0 + 14 + Math.cos(a) * rr * 1.3, y0 + h - 6 + Math.sin(a) * rr * .8, 4 + (i % 3), 0, 7); col.fill(); } // la copa de un plátano de la vereda
+  col.restore();
+}
+// la linterna en primera persona: un círculo que sigue a lo que elegís (cuando ya la tenés)
+function fpSpot(cx) { if (!INV.linterna) return []; const objs = roomObjs(), o = objs[Math.min(UI.sel, objs.length - 1)], [x, y, w, h] = objRect(o), tx = x + w / 2, ty = y + h / 2;
+  if (!C3.spot) C3.spot = [tx, ty]; C3.spot[0] += (tx - C3.spot[0]) * .18; C3.spot[1] += (ty - C3.spot[1]) * .18; const k = c3LampK();
+  return [{ x: C3.spot[0], y: C3.spot[1], z: 26, r: 76, c: [1.2 * k, 1.05 * k, .82 * k], d: .9 }, { x: C3.spot[0], y: C3.spot[1], z: 50, r: 200, c: [.16 * k, .14 * k, .12 * k], d: .9 }]; }
+function fpBeam() { } // (el haz en primera persona lo hace la luz del shader: un halo encima lo quemaba a blanco)
+Object.assign(ROOMDEF, {
+  piezaJosefa: {
+    title: 'PIEZA DE JOSEFA', k: { cane: [196, 190, 200], beam: [150, 140, 150], side: [120, 104, 140], floor: [140, 96, 64], wall: [136, 118, 160], adobe: [120, 100, 140], zoc: [92, 70, 60] },
+    get amb() { return C3.apagado ? [34, 36, 60] : [92, 84, 120]; }, key: [-.35, -.5, .79], get gain() { return C3.apagado ? 3.4 : 2.6; }, moon: { x: -15, y: 70 },
+    objs: [
+      { id: 'pzVentana', name: 'Ventana', dx: -72, y: 44, w: 114, h: 78 }, { id: 'pzTele', name: 'Tele', dx: -176, y: 100, w: 40, h: 32 },
+      { id: 'pzFoto', name: 'Foto', dx: -122, y: 54, w: 26, h: 30 }, { id: 'pzGuirnalda', name: 'Lucecitas', dx: -80, y: 34, w: 130, h: 8 },
+      { id: 'pzPlanta', name: 'Potus', dx: 50, y: 40, w: 16, h: 40 }, { id: 'pzBiblio', name: 'Biblioteca', dx: 70, y: 46, w: 52, h: 100 },
+      { id: 'pzVelador', name: 'Velador', dx: 134, y: 104, w: 22, h: 30 }, { id: 'pzCelu', name: 'Celular', dx: 160, y: 132, w: 14, h: 6 },
+      { id: 'pzCajon', name: 'Mesa de luz', dx: 128, y: 138, w: 56, h: 30 }, { id: 'pzCama', name: 'Cama', dx: -150, y: 160, w: 250, h: 50 },
+    ],
+    vlights(cx) { const ap = C3.apT ? time - C3.apT : -1, out = [];
+      if (!C3.apagado) { const fl = ap > 1.4 ? (Math.random() < .5 ? .15 : 1) : 1;
+        out.push({ x: cx + 145, y: 112, z: 26, r: 210, c: [.8 * fl, .5 * fl, .26 * fl], d: .9 }, { x: cx - 156, y: 116, z: 20, r: 130, c: [.25 * fl, .42 * fl, .8 * fl], d: .7 },
+          { x: cx - 15, y: 40, z: 20, r: 150, c: [.6 * fl, .38 * fl, .22 * fl], d: .6 }); }
+      out.push({ x: cx - 15, y: 84, z: 30, r: C3.apagado ? 190 : 210, c: C3.apagado ? [.2, .24, .46] : [.4, .3, .58], d: .56 });
+      return [...out, ...fpSpot(cx)]; },
+    under(cx) { cityView(cx); },
+    draw(L, e, cx) {
+      const Rr = srnd(17), S = aptShell(L(VOLDEPTH.pared), cx, this.k, 19), w = L(VOLDEPTH.pared);
+      w.clearRect(cx + PZ.x, PZ.y, PZ.w, PZ.h); // el vidrio: atrás se ve la Ciudad
+      // pósters y cosas pegadas: un afiche de la Vendimia, un mapa de estrellas
+      w.fillStyle = rgb(168, 150, 120); w.fillRect(cx + 26 + 22, 60, 1, 1);
+      const h = L(VOLDEPTH.colgado);
+      // marco de aluminio con dos hojas, la guirnalda arriba, cortinas
+      h.fillStyle = rgb(150, 150, 158); h.fillRect(cx + PZ.x - 3, PZ.y - 3, PZ.w + 6, 3); h.fillRect(cx + PZ.x - 3, PZ.y + PZ.h, PZ.w + 6, 5); h.fillRect(cx + PZ.x - 3, PZ.y, 3, PZ.h); h.fillRect(cx + PZ.x + PZ.w, PZ.y, 3, PZ.h); h.fillRect(cx + PZ.x + PZ.w / 2 - 1, PZ.y, 3, PZ.h);
+      h.fillStyle = rgb(110, 110, 118); h.fillRect(cx + PZ.x - 3, PZ.y + PZ.h + 4, PZ.w + 6, 1);
+      for (const [xx, s] of [[cx + PZ.x - 18, 1], [cx + PZ.x + PZ.w + 3, -1]]) for (let yy = PZ.y - 8; yy < PZ.y + PZ.h + 30; yy++) { const ww = 14 + Math.round(Math.sin(yy * .3) * 2 + (yy > PZ.y + PZ.h ? (yy - PZ.y - PZ.h) * .3 : 0)); h.fillStyle = rgb(150, 80, 96); h.fillRect(s > 0 ? xx + 16 - ww : xx, yy, ww, 1); if (yy % 6 < 2) { h.fillStyle = rgb(118, 58, 74); h.fillRect(xx + 6, yy, 1, 1); } }
+      h.fillStyle = rgb(60, 56, 64); for (let i = 0; i <= 130; i++) h.fillRect(cx - 80 + i, 37 + Math.round(Math.sin(i / 130 * Math.PI * 3) * 2), 1, 1); // cable de la guirnalda
+      // foto enmarcada y un afiche de la Vendimia
+      h.fillStyle = rgb(40, 32, 30); h.fillRect(cx - 122, 54, 26, 30); h.fillStyle = rgb(196, 176, 140); h.fillRect(cx - 120, 56, 22, 26); h.fillStyle = rgb(110, 130, 160); h.fillRect(cx - 120, 56, 22, 12); h.fillStyle = rgb(150, 120, 90); h.fillRect(cx - 120, 70, 22, 12);
+      h.fillStyle = rgb(60, 44, 36); h.fillRect(cx - 114, 62, 3, 10); h.fillRect(cx - 106, 64, 3, 8); h.fillStyle = rgb(120, 80, 60); h.fillRect(cx - 114, 60, 3, 3); h.fillRect(cx - 106, 62, 3, 3);
+      h.fillStyle = rgb(190, 60, 70); h.fillRect(cx - 168, 46, 30, 42); h.fillStyle = rgb(230, 190, 90); h.beginPath(); h.arc(cx - 153, 62, 8, 0, 7); h.fill(); h.fillStyle = rgb(110, 40, 70); for (let i = 0; i < 5; i++) h.fillRect(cx - 164 + i * 5, 76 - (i % 2) * 3, 4, 10); // racimo
+      h.fillStyle = rgb(240, 220, 190); h.fillRect(cx - 164, 81, 22, 3);
+      // potus colgando de un macramé
+      h.fillStyle = rgb(170, 150, 120); h.fillRect(cx + 57, 34, 1, 12); h.fillStyle = rgb(160, 90, 60); h.fillRect(cx + 52, 46, 12, 8); h.fillStyle = rgb(70, 130, 70);
+      for (let i = 0; i < 18; i++) { h.beginPath(); h.ellipse(cx + 52 + (i % 3) * 5 + Math.sin(i) * 2, 52 + i * 1.6, 2.5, 1.5, Math.sin(i) * .9, 0, 7); h.fill(); }
+      // biblioteca, cómoda con la tele de tubo
+      const f = L(VOLDEPTH.fondo);
+      plank(f, cx + 70, 46, 52, 104, [116, 84, 60], Rr, 1); f.fillStyle = rgb(58, 42, 32); f.fillRect(cx + 73, 49, 46, 98);
+      for (let s = 0; s < 4; s++) { const sy = 49 + s * 25; f.fillStyle = rgb(116, 84, 60); f.fillRect(cx + 73, sy + 22, 46, 3); let bx = cx + 74; while (bx < cx + 117) { const bw = 2 + Rr() * 3 | 0, bh = 12 + Rr() * 8 | 0; f.fillStyle = rgb(...[[170, 60, 60], [60, 100, 150], [210, 180, 100], [80, 130, 90], [200, 190, 180], [120, 80, 130]][Rr() * 6 | 0]); f.fillRect(bx, sy + 22 - bh, bw, bh); bx += bw + (Rr() < .15 ? 3 : 0); } }
+      plank(f, cx - 186, 130, 64, 36, [120, 88, 62], Rr); f.fillStyle = rgb(96, 70, 48); f.fillRect(cx - 186, 147, 64, 1); f.fillStyle = rgb(200, 180, 120); f.fillRect(cx - 158, 138, 6, 2); f.fillRect(cx - 158, 155, 6, 2);
+      f.fillStyle = rgb(64, 62, 70); f.fillRect(cx - 178, 98, 44, 34); f.fillStyle = rgb(40, 40, 46); f.fillRect(cx - 174, 102, 30, 24); f.fillStyle = rgb(90, 90, 96); f.fillRect(cx - 140, 104, 4, 4); f.fillRect(cx - 140, 112, 4, 4); // tele de tubo
+      // mesa de luz con el velador y el celular
+      plank(f, cx + 128, 138, 56, 30, [122, 92, 64], Rr); f.fillStyle = rgb(98, 72, 50); f.fillRect(cx + 128, 150, 56, 1); f.fillStyle = rgb(200, 180, 120); f.fillRect(cx + 152, 143, 8, 2);
+      const a = L(VOLDEPTH.arriba);
+      a.fillStyle = rgb(80, 70, 60); a.fillRect(cx + 143, 122, 4, 16); a.fillStyle = rgb(60, 54, 48); a.fillRect(cx + 138, 136, 14, 2);
+      a.fillStyle = rgb(226, 206, 170); poly(a, [cx + 134, 122, cx + 156, 122, cx + 151, 106, cx + 139, 106], rgb(226, 206, 170)); // pantalla del velador
+      a.fillStyle = rgb(30, 30, 36); a.fillRect(cx + 162, 134, 10, 4); // celular
+      a.fillStyle = rgb(200, 60, 40); a.fillRect(cx - 168, 94, 2, 4); a.fillStyle = rgb(100, 140, 80); for (let i = 0; i < 6; i++) a.fillRect(cx - 132 + i, 124 - i, 1, 1); // antena
+      // cerca: la cama, con el acolchado de rombos y la almohada
+      const n = L(VOLDEPTH.cerca);
+      poly(n, [cx - 170, 178, cx + 118, 170, cx + 150, 216, cx - 200, 216], rgb(70, 60, 110));
+      for (let y = 172; y < 216; y += 6) for (let x = -190; x < 150; x += 12) { n.fillStyle = rgb(90, 78, 140); n.fillRect(cx + x + (y / 6 % 2) * 6, y, 2, 2); }
+      poly(n, [cx + 40, 166, cx + 112, 162, cx + 120, 176, cx + 46, 180], rgb(210, 206, 220)); n.fillStyle = rgb(180, 176, 196); n.fillRect(cx + 50, 174, 60, 2);
+      n.fillStyle = rgb(110, 80, 56); n.fillRect(cx + 116, 150, 6, 30); // respaldo
+      poly(n, [cx - 200, 216, cx - 170, 178, cx - 120, 182, cx - 160, 216], rgb(60, 52, 96)); // pliegue
+      return S;
+    },
+    lit(c, e, cx) { const out = [];
+      if (!C3.apagado) { c.fillStyle = rgb(255, 232, 180); c.fillRect(cx + 140, 118, 10, 4); e.fillStyle = rgb(255, 190, 110, .35); e.fillRect(cx + 138, 116, 14, 6); out.push([cx + 134, 106, 22, 16]);
+        c.fillStyle = rgb(120, 170, 230); c.fillRect(cx - 174, 102, 30, 24); e.fillStyle = rgb(90, 140, 230, .8); e.fillRect(cx - 174, 102, 30, 24); out.push([cx - 174, 102, 30, 24]);
+        for (let i = 0; i <= 130; i += 10) { const by = 38 + Math.round(Math.sin(i / 130 * Math.PI * 3) * 2); c.fillStyle = rgb(255, 210, 140); c.fillRect(cx - 80 + i, by, 2, 2); e.fillStyle = rgb(255, 180, 100, .9); e.fillRect(cx - 81 + i, by - 1, 4, 4); out.push([cx - 81 + i, by - 1, 4, 4]); } }
+      else { c.fillStyle = rgb(30, 34, 40); c.fillRect(cx - 174, 102, 30, 24); }
+      return out; },
+    live(cx) { const ap = C3.apT ? time - C3.apT : -1;
+      if (!C3.apagado) { const fl = ap > 1.4 && Math.random() < .5 ? .2 : 1; glowDot(emi, cx + 145, 118, 18 * fl, [255, 180, 100], .22 * fl);
+        for (let y = 102; y < 126; y += 2) { col.fillStyle = rgb(150 + Math.random() * 90, 180 + Math.random() * 70, 255, .5); col.fillRect(cx - 174 + (Math.random() * 26 | 0), y + (Math.random() * 2 | 0), 4, 1); } // estática de la tele
+        for (let i = 0; i <= 130; i += 10) glowDot(emi, cx - 79 + i, 39 + Math.round(Math.sin(i / 130 * Math.PI * 3) * 2), 5, [255, 190, 110], .3 * fl * (.7 + .3 * Math.sin(time * 3 + i))); }
+      fpBeam(cx);
+      if (time - C3.t0 < 6 && UI.mode === 'room') { const s = 'Ciudad de Mendoza · calle San Martín · piso 7 · 02:47', a = Math.min(1, (time - C3.t0) * 2, (6 - (time - C3.t0)) * 1.5); pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a)); } },
+  },
+  deptoVigilador: {
+    title: 'DEPARTAMENTO 7 A', k: { cane: [180, 176, 166], beam: [140, 130, 120], side: [150, 136, 110], floor: [110, 84, 60], wall: [170, 154, 122], adobe: [150, 136, 110], zoc: [90, 70, 50] },
+    amb: [30, 32, 50], key: [.4, -.5, .76], gain: 3.4, moon: { x: 90, y: 70 },
+    objs: [
+      { id: 'vgPistola', name: 'Pistola', dx: -40, y: 150, w: 26, h: 10, when: () => !UI.taken.vgPistola }, { id: 'vgCargador', name: 'Cargador', dx: -6, y: 152, w: 12, h: 8, when: () => !UI.taken.vgCargador },
+      { id: 'vgHandy', name: 'Handy', dx: 22, y: 146, w: 10, h: 14 }, { id: 'vgPilas', name: 'Linterna del vigilador', dx: 150, y: 140, w: 30, h: 12, when: () => !UI.taken.vgPilas },
+      { id: 'vgFoto', name: 'Foto', dx: -150, y: 70, w: 24, h: 28 }, { id: 'vgPlanilla', name: 'Planilla de turnos', dx: -112, y: 66, w: 22, h: 30 },
+      { id: 'vgReloj', name: 'Reloj', dx: -30, y: 52, w: 18, h: 18 }, { id: 'vgVentana', name: 'Ventana', dx: 60, y: 50, w: 70, h: 60 },
+      { id: 'vgUniforme', name: 'Campera del uniforme', dx: -190, y: 96, w: 30, h: 50 },
+    ],
+    vlights(cx) { return [{ x: cx + 95, y: 80, z: 30, r: 190, c: [.18, .22, .42], d: .56 }, ...fpSpot(cx)]; },
+    under(cx) { const x0 = cx + 60, y0 = 50, w = 70, h = 60; col.save(); col.beginPath(); col.rect(x0, y0, w, h); col.clip();
+      const g = col.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, rgb(10, 12, 30)); g.addColorStop(1, rgb(30, 32, 56)); col.fillStyle = g; col.fillRect(x0, y0, w, h);
+      for (let i = 0; i < 20; i++) { col.fillStyle = rgb(210, 220, 255, .3 + .5 * Math.abs(Math.sin(time + i))); col.fillRect(x0 + (i * 37) % w, y0 + (i * 13) % 30, 1, 1); }
+      col.fillStyle = rgb(20, 22, 36); col.beginPath(); col.moveTo(x0, y0 + h); for (let i = 0; i <= w; i += 4) col.lineTo(x0 + i, y0 + 30 + Math.abs(Math.sin(i * .09)) * 12 + Math.sin(i * .3) * 3); col.lineTo(x0 + w, y0 + h); col.fill(); // la cordillera, negra
+      col.fillStyle = rgb(200, 210, 230); for (let i = 0; i < w; i += 4) { const yy = y0 + 30 + Math.abs(Math.sin(i * .09)) * 12 + Math.sin(i * .3) * 3; if (yy < y0 + 38) col.fillRect(x0 + i, yy | 0, 2, 1); } // nieve con luna
+      col.fillStyle = rgb(14, 14, 22); let bx = x0; while (bx < x0 + w) { const bw = 6 + (bx * 7) % 10, bh = 6 + (bx * 13) % 16; col.fillRect(bx, y0 + h - bh, bw, bh); bx += bw + 1; }
+      col.restore(); },
+    draw(L, e, cx) {
+      const Rr = srnd(23), S = aptShell(L(VOLDEPTH.pared), cx, this.k, 29), w = L(VOLDEPTH.pared); w.clearRect(cx + 60, 50, 70, 60);
+      const h = L(VOLDEPTH.colgado);
+      h.fillStyle = rgb(140, 140, 146); h.fillRect(cx + 57, 47, 76, 3); h.fillRect(cx + 57, 110, 76, 4); h.fillRect(cx + 57, 50, 3, 60); h.fillRect(cx + 130, 50, 3, 60); h.fillRect(cx + 94, 50, 2, 60);
+      h.fillStyle = rgb(60, 62, 70); for (let yy = 46; yy < 112; yy += 3) h.fillRect(cx + 56, yy, 78, 1); // persiana a medio bajar
+      h.fillStyle = rgb(40, 32, 28); h.fillRect(cx - 150, 70, 24, 28); h.fillStyle = rgb(170, 150, 120); h.fillRect(cx - 148, 72, 20, 24); h.fillStyle = rgb(80, 120, 70); h.fillRect(cx - 148, 86, 20, 10); h.fillStyle = rgb(50, 40, 40); h.fillRect(cx - 144, 76, 4, 12); h.fillStyle = rgb(70, 50, 50); h.fillRect(cx - 135, 82, 3, 6); // él y la nieta
+      h.fillStyle = rgb(230, 226, 214); h.fillRect(cx - 112, 66, 22, 30); h.fillStyle = rgb(120, 120, 120); for (let i = 0; i < 8; i++) h.fillRect(cx - 110, 70 + i * 3, 18, 1); h.fillStyle = rgb(180, 50, 40); h.fillRect(cx - 110, 85, 6, 1);
+      h.fillStyle = rgb(230, 226, 210); h.beginPath(); h.arc(cx - 21, 61, 9, 0, 7); h.fill(); h.fillStyle = rgb(40, 40, 40); h.fillRect(cx - 21, 54, 1, 7); h.fillRect(cx - 26, 62, 5, 1); // reloj parado a las 2:47 (más o menos)
+      h.fillStyle = rgb(90, 80, 70); h.fillRect(cx - 177, 92, 4, 3); // perchero
+      h.fillStyle = rgb(40, 52, 84); poly(h, [cx - 188, 98, cx - 162, 98, cx - 160, 146, cx - 190, 146], rgb(40, 52, 84)); h.fillStyle = rgb(28, 36, 60); h.fillRect(cx - 176, 98, 2, 48); h.fillStyle = rgb(200, 170, 70); h.fillRect(cx - 184, 108, 4, 4);
+      h.fillStyle = rgb(230, 230, 230); h.fillRect(cx - 186, 120, 12, 3); // SEGURIDAD
+      const f = L(VOLDEPTH.fondo);
+      plank(f, cx - 80, 160, 150, 8, [120, 90, 60], Rr); f.fillStyle = rgb(90, 66, 44); f.fillRect(cx - 74, 168, 5, 40); f.fillRect(cx + 60, 168, 5, 40); // la mesa
+      plank(f, cx + 140, 150, 50, 40, [110, 80, 56], Rr); f.fillStyle = rgb(200, 180, 120); f.fillRect(cx + 160, 160, 8, 2);
+      const a = L(VOLDEPTH.arriba);
+      if (!UI.taken.vgPistola) { a.fillStyle = rgb(60, 44, 30); a.fillRect(cx - 40, 152, 24, 7); a.fillStyle = rgb(36, 36, 40); a.fillRect(cx - 36, 150, 18, 4); a.fillRect(cx - 22, 150, 4, 8); a.fillStyle = rgb(80, 80, 88); a.fillRect(cx - 36, 150, 16, 1); } // pistola en la cartuchera
+      if (!UI.taken.vgCargador) { a.fillStyle = rgb(30, 30, 34); a.fillRect(cx - 4, 152, 4, 8); a.fillRect(cx + 1, 153, 4, 7); a.fillStyle = rgb(200, 170, 80); a.fillRect(cx - 4, 152, 4, 1); }
+      a.fillStyle = rgb(26, 26, 30); a.fillRect(cx + 23, 146, 8, 14); a.fillRect(cx + 29, 138, 1, 8); a.fillStyle = rgb(60, 60, 66); a.fillRect(cx + 24, 149, 6, 4); // handy
+      a.fillStyle = rgb(170, 60, 40); a.fillRect(cx + 40, 148, 8, 12); a.fillStyle = rgb(120, 110, 100); a.fillRect(cx + 52, 144, 6, 16); a.fillStyle = rgb(80, 120, 60); a.fillRect(cx + 40, 146, 8, 2); // mate y termo
+      if (!UI.taken.vgPilas) { a.fillStyle = rgb(30, 30, 34); a.fillRect(cx + 152, 144, 24, 5); a.fillStyle = rgb(60, 60, 66); a.fillRect(cx + 174, 143, 4, 7); }
+      const n = L(VOLDEPTH.cerca); // un sillón dado vuelta, de cuando salió
+      n.fillStyle = rgb(80, 70, 60); poly(n, [cx - 230, 216, cx - 200, 170, cx - 130, 176, cx - 150, 216], rgb(80, 70, 60)); n.fillStyle = rgb(60, 52, 46); n.fillRect(cx - 196, 178, 50, 3);
+      n.fillStyle = rgb(60, 110, 60); for (let i = 0; i < 9; i++) n.fillRect(cx + 120 + i * 9, 200 + Math.round(Math.sin(i) * 4), 6, 2); // zarcillos verdes en el piso
+      return S;
+    },
+    lit(c, e, cx) { c.fillStyle = rgb(90, 220, 130); for (let i = 0; i < 9; i += 2) c.fillRect(cx + 121 + i * 9, 200 + Math.round(Math.sin(i) * 4), 2, 1); e.fillStyle = rgb(60, 255, 130, .18); for (let i = 0; i < 9; i += 2) e.fillRect(cx + 121 + i * 9, 200 + Math.round(Math.sin(i) * 4), 2, 1);
+      if (!UI.taken.vgPilas) { c.fillStyle = rgb(255, 230, 170); c.fillRect(cx + 177, 145, 1, 3); } return [[cx + 120, 196, 80, 10]]; },
+    live(cx) { fpBeam(cx); const p = .5 + .5 * Math.sin(time * 2.5); for (let i = 0; i < 9; i += 2) glowDot(emi, cx + 122 + i * 9, 200 + Math.round(Math.sin(i) * 4), 4, [60, 255, 130], .08 * p);
+      if (Math.sin(time * 4) > .9) glowDot(emi, cx + 30, 140, 3, [255, 60, 40], .8); }, // la lucecita del handy
+  },
+});
+// el apagón: la Ciudad se apaga de lejos hacia acá y después la pieza
+function c3Apagon() { if (C3.apT) return; C3.apT = time; sfx('apagon');
+  c3Later(2.6, () => { C3.apagado = true; UI.bake = null; sfx('click'); });
+  c3Later(3.8, () => say(LINES.c3Apagon)); }
+function c3RoomStep() { c3Tick(); if (UI.room === 'piezaJosefa' && !C3.apT && UI.mode === 'room' && !UI.dlg && time - C3.t0 > CFG.cap3.apagonSolo) c3Apagon(); }
+function c3SalirPieza() {
+  if (!C3.apagado) { say(C3.apT ? LINES.c3Espera : LINES.c3NoSalir); return false; }
+  if (!INV.linterna) { say(LINES.c3SinLinterna); return false; }
+  return true;
+}
+function c3Actions(id) {
+  const ver = k => () => say(LINES[k]), A = C3.apagado;
+  switch (id) {
+    case 'pzVentana': return [{ label: 'Mirar', run: () => A ? say(LINES.c3VentanaPost) : say(LINES.c3VentanaPre, c3Apagon) }];
+    case 'pzTele': return [{ label: A ? 'Prender' : 'Mirar', run: ver(A ? 'c3TelePost' : 'c3TelePre') }];
+    case 'pzGuirnalda': return [{ label: 'Mirar', run: ver(A ? 'c3GuirPost' : 'c3GuirPre') }];
+    case 'pzVelador': return [{ label: A ? 'Prender' : 'Mirar', run: () => { sfx('click'); say(LINES[A ? 'c3VeladorPost' : 'c3VeladorPre']); } }];
+    case 'pzCelu': return [{ label: 'Mirar', run: ver(A ? 'c3CeluPost' : 'c3CeluPre') }];
+    case 'pzCajon': return INV.linterna ? [{ label: 'Abrir', run: ver('c3CajonVacioP') }]
+      : [{ label: 'Abrir', run: () => { if (!A) return say(LINES.c3CajonPre); INV.linterna = true; UI.taken.linterna = true; sfx('item'); sfx('click'); say(LINES.c3Linterna); } }];
+    case 'pzCama': return [{ label: 'Acostarse', run: ver('c3Cama') }];
+    case 'vgPistola': return [{ label: 'Tomar', run: () => { takeItem('vgPistola'); INV.pistola = true; P.ammo += CFG.cap3.pistola.ammo; P.gun = true; sfx('pump'); say(LINES.c3Pistola); syncButtons(); } }, { label: 'Examinar', run: ver('c3PistolaVer') }];
+    case 'vgCargador': return [{ label: 'Tomar', run: () => { if (!INV.pistola) return say(LINES.c3CargadorSin); takeItem('vgCargador'); P.ammo += CFG.cap3.cargador; sfx('pump'); say(LINES.c3Cargador); } }];
+    case 'vgPilas': return [{ label: 'Sacarle las pilas', run: () => { takeItem('vgPilas'); INV.pilas++; say(LINES.c3PilasVigi); } }];
+    case 'vgHandy': return [{ label: 'Escuchar', run: () => say(LINES.c3Handy) }];
+  }
+  return [{ label: 'Examinar', run: () => say(LINES[id.replace(/^(pz|vg)/, 'c3' + (id.startsWith('pz') ? 'Pz' : 'Vg'))] || ['...']) }];
+}
+Object.assign(LINES, {
+  c3Intro: [{ who: 'JOSEFA', text: 'Las tres menos cuarto y yo acá, otra vez sin poder dormir.' }, { who: 'JOSEFA', text: 'Desde la ventana se ve toda la Ciudad. Me calma mirar las luces.' }],
+  c3VentanaPre: [{ who: 'JOSEFA', text: 'La San Martín vacía. Los plátanos quietos, ni una hoja se mueve.' }, { who: 'JOSEFA', text: 'Las luces de los edificios parecen otra ciudad, una más tranquila que esta.' }],
+  c3Apagon: [{ who: 'JOSEFA', text: '¿Qué...?' }, { who: 'JOSEFA', text: 'Se cortó la luz. En todos lados. No queda una ventana prendida.' }, { who: 'JOSEFA', text: '¿Y esa luz verde, allá lejos, al sur?' }, { who: 'JOSEFA', text: 'La linterna. Tengo una en la mesa de luz.' }],
+  c3VentanaPost: [{ who: 'JOSEFA', text: 'Toda la Ciudad a oscuras. Ni un auto. Ni una sirena.' }, { who: 'JOSEFA', text: 'Allá al sur, esa luz verde late. Como si respirara.' }],
+  c3TelePre: [{ who: 'JOSEFA', text: 'La tele vieja de la abuela, prendida sin volumen. Me hace compañía.' }],
+  c3TelePost: [{ who: 'JOSEFA', text: 'Nada. Ni el zumbido.' }],
+  c3GuirPre: [{ who: 'JOSEFA', text: 'Las lucecitas que colgué para no dormir a oscuras.' }],
+  c3GuirPost: [{ who: 'JOSEFA', text: 'Apagadas. Como todo.' }],
+  c3VeladorPre: [{ who: 'JOSEFA', text: 'Mi velador. Clic. Clic. Anda, por ahora.' }],
+  c3VeladorPost: [{ who: 'JOSEFA', text: 'Clic. Clic. Nada.' }],
+  c3CeluPre: [{ who: 'JOSEFA', text: 'Ningún mensaje. Mejor.' }],
+  c3CeluPost: [{ who: 'JOSEFA', text: 'Sin señal. Y con el 4 % de batería. Genial.' }],
+  c3CajonPre: [{ who: 'JOSEFA', text: 'Cosas de la facu, cargadores, una linterna. Nada que me haga falta ahora.' }],
+  c3Linterna: [{ who: 'JOSEFA', text: 'La linterna de cuando íbamos a acampar a Potrerillos.' }, { who: 'JOSEFA', text: 'Prende. Por suerte le puse pilas el verano pasado.' }],
+  c3CajonVacioP: [{ who: 'JOSEFA', text: 'Cargadores y apuntes. Nada más.' }],
+  c3Cama: [{ who: 'JOSEFA', text: 'No. Así no me duermo ni loca.' }],
+  c3PzFoto: [{ who: 'JOSEFA', text: 'Mi hermano y yo en el Cerro de la Gloria. Hace mil que no lo llamo.' }],
+  c3PzPlanta: [{ who: 'JOSEFA', text: 'El potus. El único que no se me murió.' }],
+  c3PzBiblio: [{ who: 'JOSEFA', text: 'Los apuntes de la facu y novelas que empecé y no terminé.' }],
+  c3NoSalir: [{ who: 'JOSEFA', text: 'Son casi las tres. No tengo adónde ir.' }],
+  c3Espera: [{ who: 'JOSEFA', text: 'Esperá... ¿qué pasa con las luces?' }],
+  c3SinLinterna: [{ who: 'JOSEFA', text: 'No veo ni mis manos. Necesito algo para alumbrar.' }],
+  c3Living: [{ who: 'JOSEFA', text: 'El departamento a oscuras parece otro.' }, { who: 'JOSEFA', text: 'Voy a ver si los vecinos también se quedaron sin luz. Don Ramírez, el del 7 A, es de seguridad. Seguro sabe algo.' }],
+  c3Pieza: [{ who: 'JOSEFA', text: 'Mi pieza. No vuelvo a quedarme ahí a oscuras.' }],
+  c3Ventana2d: [{ who: 'JOSEFA', text: 'La Ciudad apagada. Abajo, en la vereda, algo se mueve entre los plátanos.' }],
+  c3Tele2d: [{ who: 'JOSEFA', text: 'Sin luz. Obvio.' }],
+  c3Biblio2d: [{ who: 'JOSEFA', text: 'La biblioteca que armé con cajones de la verdulería.' }],
+  c3Botiquin: [{ who: 'JOSEFA', text: 'El botiquín del baño: gasas, alcohol, curitas. Me lo llevo.' }],
+  c3BanoVacio: [{ who: 'JOSEFA', text: 'Ya me llevé el botiquín.' }],
+  c3Heladera: [{ who: 'JOSEFA', text: 'Todavía está fría. Un vaso de agua y me calmo un poco.' }],
+  c3HeladeraOtra: [{ who: 'JOSEFA', text: 'Mejor no la abro más, que se va el frío.' }],
+  c3Pilas: [{ who: 'JOSEFA', text: 'Pilas. Las guardo para la linterna.' }],
+  c3CajonVacio: [{ who: 'JOSEFA', text: 'Cubiertos y bolsitas. Nada más.' }],
+  c3Llaves: [{ who: 'JOSEFA', text: 'Las llaves, en el gancho de siempre.' }],
+  c3PuertaLlave: [{ who: 'JOSEFA', text: 'Cerrada con llave. ¿Dónde dejé las llaves?' }],
+  c3Pasillo: [{ who: 'JOSEFA', text: 'El pasillo. Más oscuro que el departamento.' }],
+  c3Ascensor: [{ who: 'JOSEFA', text: 'Sin luz no anda. Y aunque anduviera, no me meto ahí ni loca.' }],
+  c3Matafuegos: [{ who: 'JOSEFA', text: 'Un matafuegos. Ojalá fuera un incendio lo que está pasando.' }],
+  c3Cartelera: [{ who: 'NOTA', text: 'REUNIÓN DE CONSORCIO: jueves 20 h. Tema: el ruido de la terraza. Firmado: la administración.' }],
+  c3Toca: [{ who: 'JOSEFA', text: '¿Don Ramírez? Soy Josefa, la del 7 B.' }, { who: 'JOSEFA', text: '¿Usted también se quedó sin luz?' }],
+  c3Toca2: [{ who: 'JOSEFA', text: '...¿Don Ramírez? ¿Está bien?' }],
+  c3VigiMuerto: [{ who: 'JOSEFA', text: 'Perdón... perdón, don Ramírez.' }, { who: 'JOSEFA', text: 'Esos ojos verdes. Esas ramitas en la espalda. Algo le creció adentro.' }, { who: 'JOSEFA', text: 'Él siempre andaba armado. Tiene que haber algo en su departamento.' }],
+  c3DeptoVigi: [{ who: 'JOSEFA', text: 'Huele a encierro. Y a algo dulce, podrido, como uva pasada.' }],
+  c3Pistola: [{ who: 'JOSEFA', text: 'Una nueve milímetros. Don Ramírez me llevó una vez al polígono, \"por las dudas\", dijo.' }, { who: 'JOSEFA', text: 'Linterna en una mano, pistola en la otra. Muñeca contra muñeca, como me enseñó.' }],
+  c3PistolaVer: [{ who: 'JOSEFA', text: 'Cargada. Pesa más de lo que parece.' }],
+  c3Cargador: [{ who: 'JOSEFA', text: 'Un cargador lleno. Me lo llevo.' }],
+  c3CargadorSin: [{ who: 'JOSEFA', text: 'Primero lo primero: ¿dónde está el arma?' }],
+  c3PilasVigi: [{ who: 'JOSEFA', text: 'Su linterna está rota, pero las pilas sirven.' }],
+  c3Handy: [{ who: 'RADIO', text: '...base a todos los móviles... corte general en todo el Gran Mendoza... ¿alguien me copia?...' }, { who: 'RADIO', text: '...móvil doce, estoy en el Valle de Uco, ruta 40... hay una luz verde en el cielo... la gente está rara... cambio...' }, { who: 'RADIO', text: '...(estática)...' }],
+  c3VgFoto: [{ who: 'JOSEFA', text: 'Don Ramírez con la nieta en el Parque. Se lo veía feliz.' }],
+  c3VgPlanilla: [{ who: 'JOSEFA', text: 'La planilla de turnos. Esta noche le tocaba franco.' }],
+  c3VgReloj: [{ who: 'JOSEFA', text: 'El reloj de la cocina. Se paró a las 2:47.' }],
+  c3VgVentana: [{ who: 'JOSEFA', text: 'De este lado se ve la Cordillera, negra contra el cielo.' }],
+  c3VgUniforme: [{ who: 'JOSEFA', text: 'La campera del uniforme. SEGURIDAD, dice atrás.' }],
+  c3EscaleraNo: [{ who: 'JOSEFA', text: 'Siete pisos a oscuras. No bajo sin algo para defenderme.' }],
+  c3Escalera: [{ who: 'JOSEFA', text: 'La escalera de emergencia. Siete pisos hasta la calle.' }, { who: 'JOSEFA', text: 'Abajo se oye algo. Respirá, Josefa. Un piso por vez.' }],
+  c3Reinicio: [{ who: 'JOSEFA', text: 'Otra vez. Respirá. Despacio.' }],
+});
+TUTOS.pistola = { title: 'PISTOLA Y LINTERNA',
+  touch: ['Mantené ACCIÓN apretado para apuntar: la linterna alumbra hacia donde apuntás.', 'Mové la palanca en media luna para subir o bajar el arma.', 'Soltá ACCIÓN para disparar. A la cabeza es lo más seguro.', 'ARMA guarda la pistola y volvés a los puños (con la linterna en la mano).'],
+  keys: ['Mantené X para apuntar: la linterna alumbra hacia donde apuntás.', '▲ y ▼ suben y bajan el arma.', 'Soltá X para disparar. A la cabeza es lo más seguro.', 'Q guarda la pistola y volvés a los puños (con la linterna en la mano).'] };
+// la clave del cuadro de Josefa a partir de la que se eligió para Tomero
+function josefaKey(k) {
+  if (!k.startsWith('tomero_')) return k; // apuntando ya viene armada (josefa_lapunta…)
+  const b = k.slice(7);
+  if (P.gun && INV.pistola) { if (/^(quieto|guardia)_/.test(b)) return frameKey('josefa_linterna', P.t); if (/^camina_/.test(b)) return frameKey('josefa_lcamina', P.t); }
+  return (INV.linterna ? 'josefal_' : 'josefa_') + b.replace(/^tierra_/, 'tierrasin_').replace(/^repta_/, 'reptasin_').replace(/^tierrapunta0_0$/, 'pecho_0');
+}
+
 // ---------- entrada ----------
-function begin(cap = 1) { if (started) return; started = true; startT = time; startAudio(); if (cap === 2) skipToCap2(); else showChapter(); }
+function begin(cap = 1) { if (started) return; started = true; startT = time; startAudio(); if (cap === 3) startCap3(); else if (cap === 2) skipToCap2(); else showChapter(); }
 function cap2Btn() { const w = 150; return [(W - w) / 2 | 0, 146, w, 14]; } // botón del Cap. 2 en la pantalla de inicio
-function tapCap(e) { if (!C2_OK || started) return 1; const r = document.getElementById('gl').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, [bx, by, bw, bh] = cap2Btn();
+function cap3Btn() { const w = 200; return [(W - w) / 2 | 0, 164, w, 14]; } // el Cap. 3 (Josefa) se puede jugar desde el principio
+function tapCap(e) { if (started) return 1; const r = document.getElementById('gl').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, [bx, by, bw, bh] = cap2Btn(), [cx3, cy3, cw3, ch3] = cap3Btn();
+  if (x > cx3 - 4 && x < cx3 + cw3 + 4 && y > cy3 - 4 && y < cy3 + ch3 + 6) return 3; if (!C2_OK) return 1;
   return x > bx - 4 && x < bx + bw + 4 && y > by - 6 && y < by + bh + 6 ? 2 : 1; }
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
 function showChapter(n = 1) { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false, n }; const c = document.getElementById('cap');
-  c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
+  c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 3 ? 'MIEDO A LA<br>OSCURIDAD' : n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
+  if (n === 3) return;
   if (n === 2) { const m = motorOn(.07); if (m) { motorSet(m, .45); setTimeout(() => motorOff(m, 1.5), 3800); } return; } // una avioneta que se oye lejos
   setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
 function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0) / 1000; const c = document.getElementById('cap'); // en tiempo real: aunque el celu vaya lento, el título dura lo mismo
   if (!C.out && (C.t > 4.6 || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
-  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; if (C.n === 2) { C2.t0 = time; say(LINES.cap2); } else say(LINES.intro); } }
+  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; if (C.n === 3) { UI.mode = 'room'; C3.t0 = time; say(LINES.c3Intro); } else if (C.n === 2) { C2.t0 = time; say(LINES.cap2); } else say(LINES.intro); } }
 function pause() { if (!started || UI.mode || P.dead) return; UI.prev = null; UI.mode = 'pausa'; if (AC) AC.suspend(); }
 function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
 addEventListener('keydown', e => {
@@ -2990,10 +3508,11 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
   if (e.code === 'Digit2' && C2_OK && !started) { begin(2); return; }
+  if (e.code === 'Digit3' && !started) { begin(3); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { pause(); return; }
   if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
   if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
-  if (e.code === 'KeyX' || e.code === 'KeyK') { if (INV.escopeta && !GRAB.z && !inVolante() && gateHere() < 0) P.gun = true; actionDown(); }
+  if (e.code === 'KeyX' || e.code === 'KeyK') { if (hasGun() && !GRAB.z && !inVolante() && gateHere() < 0) P.gun = true; actionDown(); }
   if (e.code === 'KeyQ') toggleGun();
   if (e.code === 'ArrowDown' || e.code === 'KeyS') pressed.down = true;
   for (const [c, d] of [['ArrowLeft', -1], ['KeyA', -1], ['ArrowRight', 1], ['KeyD', 1]]) if (e.code === c) tapDir(d);
@@ -3007,7 +3526,7 @@ const ACT = { held: false };
 function actionDown() { ACT.held = true; pressed.any = true; if (UI.mode) { UI.ok = true; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { if (C2.vuelo.sel) C2.vuelo.pick = C2.vuelo.sel; return; } if (GRAB.z) { pressed.mash = true; return; }
   if (started && (inVolante() || gateHere() >= 0)) { pressed.turn = true; return; } if (P.gun) { pressed.shoot = true; AIMIN.held = true; AIMIN.drag = null; document.getElementById('arc').classList.add('on'); } else pressed.punch = true; }
 function actionUp() { ACT.held = false; if (AIMIN.held) { AIMIN.held = false; AIMIN.release = true; } document.getElementById('arc').classList.remove('on'); }
-function toggleGun() { if (P.aiming || GRAB.z || UI.mode) return; if (!INV.escopeta) { msg = { t: 0, text: 'NO TENGO ARMA' }; return; } P.gun = !P.gun; P.combo = -1; sfx(P.gun ? 'pump' : 'whoosh'); msg = { t: 0, text: P.gun ? 'ESCOPETA EN MANO' : 'A LOS PUÑOS' }; }
+function toggleGun() { if (P.aiming || GRAB.z || UI.mode) return; if (!hasGun()) { msg = { t: 0, text: 'NO TENGO ARMA' }; return; } P.gun = !P.gun; P.combo = -1; sfx(P.gun ? 'pump' : 'whoosh'); msg = { t: 0, text: P.gun ? (C3.on ? 'PISTOLA EN MANO' : 'ESCOPETA EN MANO') : 'A LOS PUÑOS' }; }
 // doble toque en una dirección = correr
 const lastTap = { '-1': -9, '1': -9 };
 function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] < CFG.player.dblTap) P.run = true; lastTap[d] = now; }
