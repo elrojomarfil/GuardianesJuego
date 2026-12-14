@@ -91,4 +91,9 @@ v = leer('avioneta volando.mp3'); a, b, xf = int(SR * 10), int(SR * 34), int(SR 
 lazo = v[a:b].copy(); cola = v[b:b + xf]
 lazo[:xf] = lazo[:xf] * np.linspace(0, 1, xf) + cola * np.linspace(1, 0, xf)
 escribir('avioneta-vuela.mp3', normal(lazo, .8), 80)
+# Cap. 3: la pistola 9 mm de Josefa y el monstruo Ramírez (gruñido y muerte), grabados por Cris
+escribir('pistola.mp3', normal(fundido(recortar_inicio(leer('sonidopistola9mm.mp3'))[:int(SR * 1.4)], fin=.7)), 96)
+escribir('mutado-grune.mp3', parejo(corto('monstruoramieezgruñido.mp3', 2.6, .6), .18), 80)
+mm = leer('monstruo Ramirezmuere.mp3'); e, hop = env(mm); i0 = max(0, int(SR * hop * np.argmax(e > e.max() * .2)) - int(SR * .02))  # arranca con un clic y casi un segundo de silencio
+escribir('mutado-muere.mp3', parejo(fundido(mm[i0:i0 + int(SR * 2.6)], fin=.8), .2), 80)
 for f in sorted(os.listdir(SAL)): print(f, os.path.getsize(os.path.join(SAL, f)))

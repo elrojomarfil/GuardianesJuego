@@ -112,8 +112,9 @@ const CFG = {
     // el departamento 7 A, de costado: [pared izquierda, pared derecha] y dónde entra Josefa (todo en x del piso)
     d7a: { x0: 980, x1: 1580, entra: 1004 },
     pistola: { ammo: 15, cd: .35, range: 230, pellets: 1, spread: 0, dmgNear: 3, dmgFar: 2, aimSpeed: 2.6 },
-    // linterna: largo del haz, capas [medio ángulo, fuerza] (de la más ancha a la más fina), segundos de pila, con cuánto empieza a titilar y lo mínimo que alumbra sin pila
-    linterna: { largo: 190, capas: [[.42, .2], [.3, .42], [.17, .55]], bateria: 300, baja: .2, minimo: .3 },
+    // linterna: largo del haz, medio ángulo, ancho del núcleo (rad), fuerza, escalones de la caída, cuánto junta donde pega, color,
+    // cuánto se ve en el aire (volumen) y cuánto va a la niebla del shader; segundos de pila, con cuánto empieza a titilar y lo mínimo que alumbra sin pila
+    linterna: { largo: 200, medio: .36, nucleo: .17, fuerza: 1.25, pasos: 14, pega: 1.45, color: [255, 238, 210], volumen: .11, niebla: .07, rebote: 46, bateria: 300, baja: .2, minimo: .3 },
     luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] } },
 };
 
@@ -781,7 +782,7 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela'].map(async n => {
+  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela', 'pistola', 'mutado-grune', 'mutado-muere'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
 /** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
@@ -832,7 +833,8 @@ function music(name) {
   const t = AC.currentTime;
   if (MUS.voice) { const v = MUS.voice; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, .4); v.src.stop(t + 2.5); MUS.voice = null; }
   if (!buf) return;
-  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'miedo' ? 3 : name === 'ramirez' ? .4 : 1.2)); // la del capítulo vuelve despacio; la pelea entra de golpe src.connect(g); g.connect(MUS.bus); src.start(t); MUS.voice = { src, g, buf };
+  const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'miedo' ? 3 : name === 'ramirez' ? .4 : 1.2)); // la del capítulo vuelve despacio; la pelea entra de golpe
+  src.connect(g); g.connect(MUS.bus); src.start(t); MUS.voice = { src, g, buf };
 }
 function toggleMusic() { MUS.on = !MUS.on; try { localStorage.setItem('guardianes-musica', MUS.on ? 'si' : 'no'); } catch (e) { } if (MUS.bus) MUS.bus.gain.setTargetAtTime(MUS.on ? MUS.vol : 0, AC.currentTime, .1); const b = document.getElementById('bm'); if (b) b.classList.toggle('off', !MUS.on); msg = { t: 0, text: MUS.on ? 'MÚSICA PRENDIDA' : 'MÚSICA APAGADA' }; }
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
@@ -875,7 +877,7 @@ function sfx(kind) {
   if (kind === 'papel' && !snd('papel', { vol: CFG.sonidos.volPapel, rev: .08 })) noise(.3, 3000, .6, .15, 'bandpass');
   if (kind === 'cerrada' && !snd('puerta-cerrada', { vol: CFG.sonidos.volCerrada, rev: .12 })) { noise(.12, 900, 2, .3, 'bandpass'); tone(300, 200, .1, .1, 'square'); }
   if (kind === 'sel') tone(1200, 1000, .03, .06, 'square');
-  if (kind === 'pistola') { const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1700; fl.Q.value = .7; const g = AC.createGain(); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); s.connect(fl); fl.connect(g); fxOut(g, 1, .6, .45); s.start(t); s.stop(t + .25); tone(160, 40, .18, .55, 'square'); noise(.4, 400, .8, .5); } // un tiro seco que rebota en el pasillo
+  if (kind === 'pistola' && !snd('pistola', { vol: 1, rev: .35, echo: .3 })) { const s = AC.createBufferSource(); s.buffer = noiseBuf; const fl = AC.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1700; fl.Q.value = .7; const g = AC.createGain(); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); s.connect(fl); fl.connect(g); fxOut(g, 1, .6, .45); s.start(t); s.stop(t + .25); tone(160, 40, .18, .55, 'square'); noise(.4, 400, .8, .5); } // un tiro seco que rebota en el pasillo
   if (kind === 'knock') for (let i = 0; i < 3; i++) { const t2 = t + i * .22, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(130, t2); o.frequency.exponentialRampToValueAtTime(60, t2 + .08); g.gain.setValueAtTime(.5, t2); g.gain.exponentialRampToValueAtTime(.001, t2 + .1); o.connect(g); g.connect(master); o.start(t2); o.stop(t2 + .12); }
   if (kind === 'thud') { noise(.4, 140, 1, .9); tone(70, 35, .35, .5); }
   if (kind === 'apagon') { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(100, t); o.frequency.exponentialRampToValueAtTime(28, t + 2.6); const fl = AC.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 300; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.12, t + .2); g.gain.linearRampToValueAtTime(.08, t + 2.3); g.gain.exponentialRampToValueAtTime(.001, t + 2.8); o.connect(fl); fl.connect(g); g.connect(master); o.start(t); o.stop(t + 2.9); }
@@ -3057,10 +3059,11 @@ function mutSale() { // sale del baño
   mutVoz('chilla');
 }
 function mutReset() { if (!mutVivo()) return; Object.assign(MUT, { modo: 'piso', x: 1500, y: FEET, t: 0, face: -1, cd: 1.5, pisoT: 0, vy: 0, vx: 0 }); }
-function mutVoz(kind) {
-  if (kind === 'chilla') { const b = SND['zombi-normal']; if (!b || !snd('zombi-normal', { off: Math.random() * Math.max(0, b.duration - 1), dur: .9, vol: 1.1, rate: 1.35 + Math.random() * .15, rev: .35 })) sfx('growl'); }
-  else if (kind === 'sisea') { const b = SND['zombi-muerde']; if (!b || !snd('zombi-muerde', { off: Math.random() * Math.max(0, b.duration - .6), dur: .6, vol: .9, rate: 1.6, rev: .4 })) sfx('sizzle'); }
-  else if (kind === 'muere') { if (!snd('ente-grito', { dur: 1.4, vol: .9, rate: 1.55, rev: .4 })) sfx('scream'); }
+function mutVoz(kind) { // gruñido y muerte grabados por Cris (sonidos/mutado-*); si no cargan, los sintetizados
+  const g = SND['mutado-grune'];
+  if (kind === 'chilla') { if (!g || !snd('mutado-grune', { off: Math.random() * Math.max(0, g.duration - 1.3), dur: 1.2, vol: 1.1, rate: .95 + Math.random() * .15, rev: .35 })) sfx('growl'); }
+  else if (kind === 'sisea') { if (!g || !snd('mutado-grune', { off: Math.random() * Math.max(0, g.duration - .8), dur: .7, vol: .8, rate: 1.25, rev: .45 })) sfx('sizzle'); }
+  else if (kind === 'muere') { if (!snd('mutado-muere', { vol: 1.1, rev: .35 })) sfx('scream'); }
 }
 function mutPasos(dt, cada) { MUT.paso -= dt; if (MUT.paso > 0) return; MUT.paso = cada; const b = SND['pasos-corre']; if (b) snd('pasos-corre', { off: Math.random() * Math.max(0, b.duration - .2), dur: .16, vol: .35, rate: 1.9 }); }
 // caja que recibe los tiros, en x del mundo
@@ -3410,23 +3413,58 @@ function c3Light(ox) {
     lx.fillStyle = g; poly(lx, [X(w.x), w.y + w.h, X(w.x + w.w), w.y + w.h, X(w.x + w.w - 36), FEET + 6, X(w.x - 40), FEET + 6], g); }
   { const sx = X(890); const g = lx.createRadialGradient(sx, 104, 2, sx, 104, 80); g.addColorStop(0, rgb(...Lk.salida)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 80, 24, 160, 170); } // el cartel de SALIDA tiene batería
   if (C3.door7A) { const sx = X(755), g = lx.createRadialGradient(sx, 150, 2, sx, 150, 40); g.addColorStop(0, 'rgba(30,70,40,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 40, 110, 80, 80); }
-  const L = C3.lamp; if (INV.linterna && L && !UI.room) {
-    const k = c3LampK(), [ox0, oy0, a] = L, ang = -a, len = CFG.cap3.linterna.largo * (.6 + .4 * k);
+  const L = C3.lamp; let haz = null;
+  if (INV.linterna && L && !UI.room) {
+    const k = c3LampK(), [ox0, oy0, a] = L, B = CFG.cap3.linterna, len = B.largo * (.6 + .4 * k);
     // la luz no atraviesa paredes: si la puerta del 7 B está cerrada, queda de un lado
     const wx = ox0 + ox, A7 = C3.zona === '7A', lo = A7 ? 1000 : C3.door7B ? 20 : wx < 452 ? 20 : 474, hi = A7 ? 1560 : C3.door7B ? 920 : wx < 452 ? 452 : 920; // en coordenadas del piso
-    lx.save(); lx.beginPath(); lx.rect(lo - ox, CFG.cap3.techo, hi - lo, H); lx.clip();
-    for (const [ha, al] of CFG.cap3.linterna.capas) { const g = lx.createRadialGradient(ox0, oy0, 1, ox0, oy0, len); g.addColorStop(0, rgb(255, 238, 205, al * k)); g.addColorStop(.55, rgb(255, 226, 182, al * k * .55)); g.addColorStop(1, 'rgba(255,220,170,0)');
-      lx.fillStyle = g; lx.beginPath(); lx.moveTo(ox0, oy0); lx.arc(ox0, oy0, len, ang - ha, ang + ha); lx.closePath(); lx.fill(); }
-    const g2 = lx.createRadialGradient(ox0, oy0, 1, ox0, oy0, 58); g2.addColorStop(0, rgb(210, 190, 160, .75 * k)); g2.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g2; lx.fillRect(ox0 - 58, oy0 - 58, 116, 116); // lo que rebota cerca
-    lx.restore();
-    // en la niebla: el haz se ve, con polvo que flota adentro
-    emi.save(); emi.beginPath(); emi.rect(lo - ox, CFG.cap3.techo, hi - lo, H); emi.clip(); emi.globalCompositeOperation = 'lighter';
-    const g3 = emi.createRadialGradient(ox0, oy0, 1, ox0, oy0, len * .9); g3.addColorStop(0, rgb(255, 220, 170, .16 * k)); g3.addColorStop(1, 'rgba(255,200,140,0)'); emi.fillStyle = g3;
-    emi.beginPath(); emi.moveTo(ox0, oy0); emi.arc(ox0, oy0, len * .9, ang - .2, ang + .2); emi.closePath(); emi.fill();
-    for (let i = 0; i < 26; i++) { const d = ((i * 37 + time * 9) % len), s = Math.sin(i * 12.9 + time * .6) * .18, px = ox0 + Math.cos(ang + s) * d, py = oy0 + Math.sin(ang + s) * d + Math.sin(time + i) * 2; emi.fillStyle = rgb(255, 230, 190, .35 * k * (1 - d / len)); emi.fillRect(px | 0, py | 0, 1, 1); }
-    emi.restore(); glowDot(emi, ox0, oy0, 7, [255, 236, 200], .7 * k);
+    haz = c3Haz(ox0, oy0, -a, len, k, lo - ox, hi - ox);
+    if (haz) { lx.drawImage(haz.c, haz.x, haz.y); }
+    // lo que rebota cerca: la pared y el piso devuelven un poco de luz y se ve a Josefa (suave, sin borde)
+    const R0 = B.rebote * (1 + .25 * Math.min(1, Math.abs(Math.sin(a)))), g = lx.createRadialGradient(ox0, oy0, 0, ox0, oy0, R0);
+    g.addColorStop(0, rgb(...B.color.map(v => v * .32 * k))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12 * k))); g.addColorStop(1, 'rgba(0,0,0,0)');
+    lx.fillStyle = g; lx.fillRect(Math.max(lo - ox, ox0 - R0), Math.max(CFG.cap3.techo, oy0 - R0), Math.min(hi - ox, ox0 + R0) - Math.max(lo - ox, ox0 - R0), R0 * 2);
   }
   col.globalCompositeOperation = 'multiply'; col.drawImage(lc, 0, 0); col.globalCompositeOperation = 'source-over';
+  if (haz) { // el volumen: el haz se ve en el aire (polvo en suspensión), como luz que se suma encima de todo
+    const B = CFG.cap3.linterna, k = c3LampK(), [ox0, oy0] = L;
+    col.globalCompositeOperation = 'lighter'; col.globalAlpha = B.volumen; col.drawImage(haz.c, haz.x, haz.y); col.globalAlpha = 1;
+    for (let i = 0; i < 34; i++) { const d = ((i * 37 + time * 7) % haz.len), s = Math.sin(i * 12.9 + time * .5) * .22, px = ox0 + Math.cos(haz.ang + s) * d, py = oy0 + Math.sin(haz.ang + s) * d + Math.sin(time * .8 + i) * 2;
+      col.fillStyle = rgb(255, 236, 205, .5 * k * (1 - d / haz.len) * (.5 + .5 * Math.sin(time * 2 + i * 3))); col.fillRect(px | 0, py | 0, 1, 1); }
+    col.globalCompositeOperation = 'source-over';
+    emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = B.niebla; emi.drawImage(haz.c, haz.x, haz.y); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; // la niebla del shader lo dispersa
+    emi.fillStyle = rgb(255, 240, 210, .8 * k); emi.fillRect(ox0 - 1 | 0, oy0 - 1 | 0, 2, 2); // el vidrio prendido
+  }
+}
+// Un solo haz, calculado píxel por píxel (como la luz de pixelcore): núcleo y borde suaves, se apaga con la distancia,
+// junta luz donde pega (piso, techo, paredes), Ramírez le hace sombra y la caída sale tramada en escalones de píxel.
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const HAZ = { c: null, x: null, id: null };
+function c3Haz(ox0, oy0, ang, len, k, lo, hi) {
+  const B = CFG.cap3.linterna, T = CFG.cap3.techo, ha = B.medio, ca = Math.cos(ang), sa = Math.sin(ang);
+  let x0 = ox0, x1 = ox0, y0 = oy0, y1 = oy0; for (let t = -ha; t <= ha; t += ha / 4) { const px = ox0 + Math.cos(ang + t) * len, py = oy0 + Math.sin(ang + t) * len; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+  x0 = Math.max(Math.floor(x0) - 1, Math.ceil(lo), 0); x1 = Math.min(Math.ceil(x1) + 1, Math.floor(hi), W); y0 = Math.max(Math.floor(y0) - 1, T); y1 = Math.min(Math.ceil(y1) + 1, H);
+  const w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return null;
+  if (!HAZ.c || HAZ.c.width < w || HAZ.c.height < h) { HAZ.c = document.createElement('canvas'); HAZ.c.width = Math.max(w, 240); HAZ.c.height = Math.max(h, H); HAZ.x = HAZ.c.getContext('2d'); }
+  if (!HAZ.id || HAZ.id.width !== w || HAZ.id.height !== h) HAZ.id = HAZ.x.createImageData(w, h);
+  const d8 = HAZ.id.data, col = B.color, fz = B.fuerza * k, sig2 = B.nucleo * B.nucleo, cosHa = Math.cos(ha);
+  // la sombra de Ramírez: su caja en pantalla (si está vivo y en el 7 A)
+  let sb = null; if (C3.zona === '7A' && mutVivo()) { const b = mutBox(); sb = [b[0] - camX + 4, b[1] + 3, b[2] - camX - 4, b[3] - 2]; }
+  for (let yy = 0; yy < h; yy++) { const py = y0 + yy + .5, dy = py - oy0;
+    for (let xx = 0; xx < w; xx++) { const o = (yy * w + xx) * 4, px = x0 + xx + .5, dx = px - ox0, d = Math.hypot(dx, dy);
+      let I = 0;
+      if (d < len && d > .5) { const c = (dx * ca + dy * sa) / d; // coseno del ángulo con el eje del haz
+        if (c > cosHa) { const th = Math.acos(Math.min(1, c)), f = 1 - d / len;
+          I = (Math.exp(-th * th / sig2) * .8 + .2 * (1 - th / ha)) * f * f * (3 - 2 * f) * (1 + 1.6 / (1 + d * .08));
+          if (py > FEET - 3 || py < T + 3 || px < lo + 3 || px > hi - 3) I *= B.pega; // donde pega, junta luz
+          if (sb && d > 6) { // sombra: el rayo cruza la caja de Ramírez antes de llegar a este píxel
+            let t0 = 0, t1 = 1; for (const [p0, dd, a0, a1] of [[ox0, dx, sb[0], sb[2]], [oy0, dy, sb[1], sb[3]]]) { if (Math.abs(dd) < 1e-6) { if (p0 < a0 || p0 > a1) { t0 = 2; break; } continue; } let ta = (a0 - p0) / dd, tb = (a1 - p0) / dd; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); }
+            if (t0 < t1 && t1 < .995) I *= .12; }
+        } }
+      const q = Math.max(0, Math.floor(I * fz * B.pasos + BAYER4[(xx + x0 & 3) + ((yy + y0 & 3) << 2)] / 16)) / B.pasos; // escalones tramados
+      d8[o] = col[0] * q; d8[o + 1] = col[1] * q; d8[o + 2] = col[2] * q; d8[o + 3] = 255; } }
+  HAZ.x.clearRect(0, 0, HAZ.c.width, HAZ.c.height); HAZ.x.putImageData(HAZ.id, 0, 0);
+  return { c: HAZ.c, x: x0, y: y0, len, ang, w, h };
 }
 function drawCap3(cam) {
   if (!C3.bg) buildCap3(); const ox = Math.round(cam);
