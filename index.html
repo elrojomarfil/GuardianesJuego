@@ -111,7 +111,7 @@ const CFG = {
     poseidos: [[1880, 'poseido', '6', 1622, 2074, 150, -1], [2046, 'mujer', '6', 1622, 2074, 170, -1], [2700, 'viejita', '6A', 2174, 2706, 0, 1]],
     // el piso 6 de costado: el pasillo (h) y el 6 A (a), en x del piso; el 6 B (Hernán) es en primera persona.
     // botiquín grande del 6 A (vale por 4) y hasta dónde ve la viejita mientras está quieta en su rincón
-    piso6: { h: { x0: 1600, x1: 2140, llega: 1648 }, a: { x0: 2160, x1: 2780, entra: 2184 }, botiquin: 4, vistaVieja: 64 },
+    piso6: { h: { x0: 1600, x1: 2140, llega: 1648 }, a: { x0: 2160, x1: 2780, entra: 2184 }, b: { x0: 2800, x1: 3380, entra: 2832 }, botiquin: 4, agua: 2, vistaVieja: 64 },
     // la escalera entre pisos (animación): escalones por segundo, px/s en los descansos, volumen de las pisadas
     escalera: { pasos: 2.6, camina: 34, volPasos: .9, ambiente: [58, 58, 74] },
     // Ramírez mutado: vida, velocidades (px/s) en el piso, trepando y en el techo, caída, segundos en el piso antes de trepar, alcance y daño del zarpazo, pausa entre zarpazos y cuánto acecha colgado antes de tirarse
@@ -1158,7 +1158,7 @@ function die(text) {
   P.dead = true; P.st = 'cae'; P.t = 0; P.y = 0; P.deathX = P.x; VIDAS--;
   msg = { t: 0, text: VIDAS > 0 ? text + ' · ' + (VIDAS === 1 ? 'queda 1 vida' : 'quedan ' + VIDAS + ' vidas') + ' · tocá para volver' : text + ' · sin vidas · tocá para empezar de nuevo' };
 }
-function checkpointX(x) { if (C3.on) return C3.zona === '7A' ? C3X() + CFG.cap3.d7a.entra : C3.zona === '6' ? C3X() + CFG.cap3.piso6.h.llega - 22 : C3.zona === '6A' ? C3X() + CFG.cap3.piso6.a.entra : C3.door7B ? C3X() + 480 : C3X() + 30; let best = C2.on ? CFG.cap2.inicio : 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22);
+function checkpointX(x) { if (C3.on) return C3.zona === '7A' ? C3X() + CFG.cap3.d7a.entra : C3.zona === '6' ? C3X() + CFG.cap3.piso6.h.llega - 22 : C3.zona === '6A' ? C3X() + CFG.cap3.piso6.a.entra : C3.zona === '6B' ? C3X() + CFG.cap3.piso6.b.entra : C3.door7B ? C3X() + 480 : C3X() + 30; let best = C2.on ? CFG.cap2.inicio : 80; for (const d of DOORS) if (d.x - 22 < x - 30) best = Math.max(best, d.x - 22);
   if (C2.lleno || INV.bidon || C2.cargados) best = Math.max(best, CFG.cap2.avioneta - 20); // con el bidón o el tanque lleno, se vuelve a la avioneta
   return best; }
 function restart() {
@@ -2068,7 +2068,7 @@ function enterDoor(d) {
 }
 function exitRoom() { const was = UI.room; if (was === 'piezaJosefa' && !c3SalirPieza()) return; if (was === 'cabina') ckReset(); sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1;
   if (was === 'piezaJosefa') { P.x = C3X() + 30; camX = C3X(); C3.t2 = time; say(LINES.c3Living); }
-  if (was === 'deptoHernan') { P.x = C3X() + 1990 - 22; P.face = -1; }
+  if (was === 'deptoHernan') { P.x = C3X() + 3300 - 22; P.face = -1; }
   if (was === 'deptoVigilador') { P.x = C3X() + 1455 - 22; P.face = -1; if (C3.guard === 'bano' && INV.pistola) c3SaleRamirez(); }
   if (was === 'galpon') { P.face = -1; if (INV.bidon && C2.tomados >= CFG.cap2.bidones && !C2.refuerzos) refuerzos(); } }
 function takeItem(id) { UI.taken[id] = true; UI.bake = null; sfx('item'); }
@@ -3052,7 +3052,7 @@ function frame() {
 // El piso 7 vive lejos del valle, en x = CFG.cap3.x0 en adelante, así nada del Cap. 1 se cruza.
 const C3 = { on: false, zona: 'piso', t0: 0, t2: 0, apT: 0, apagado: false, bat: 0, lamp: null, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], spot: null, hecho: {}, fin: false };
 const C3X = () => CFG.cap3.x0;
-const C3LEN = 2780; // el piso 7 (7 B y pasillo) hasta 940; el 7 A de 980 a 1580; el pasillo del 6 de 1600 a 2140 y el 6 A de 2160 a 2780
+const C3LEN = 3380; // el piso 7 (7 B y pasillo) hasta 940; el 7 A de 980 a 1580; el pasillo del 6 de 1600 a 2140, el 6 A de 2160 a 2780 y el 6 B de 2800 a 3380
 const hasGun = () => C3.on ? INV.pistola : INV.escopeta;
 function c3Later(s, fn) { C3.ev.push({ at: time + s, fn }); }
 function c3Tick() { const now = C3.ev.filter(e => time >= e.at); if (!now.length) return; C3.ev = C3.ev.filter(e => time < e.at); for (const e of now) e.fn(); }
@@ -3210,7 +3210,7 @@ function resetCap3() {
 }
 // límites de Josefa: el departamento hasta que abre la puerta con la llave
 // la zona de costado donde está Josefa: el 7 A, el pasillo del 6 o el 6 A (el piso 7 es aparte)
-function c3Z() { const P6 = CFG.cap3.piso6; return C3.zona === '7A' ? CFG.cap3.d7a : C3.zona === '6' ? P6.h : C3.zona === '6A' ? P6.a : null; }
+function c3Z() { const P6 = CFG.cap3.piso6; return C3.zona === '7A' ? CFG.cap3.d7a : C3.zona === '6' ? P6.h : C3.zona === '6A' ? P6.a : C3.zona === '6B' ? P6.b : null; }
 function c3Bounds() { const x0 = C3X(), A = c3Z(); if (A) return [x0 + A.x0 + 14, x0 + A.x1 - 46]; return [x0 + 6, (C3.door7B ? x0 + 912 : x0 + 448) - 22]; }
 // hasta dónde va la cámara: el piso o el 7 A (son dos lugares separados)
 function c3Cam() { const x0 = C3X(), A = c3Z(); return A ? [x0 + A.x0, Math.max(x0 + A.x0, x0 + A.x1 - W)] : [x0, x0 + 940 - W]; }
@@ -3232,8 +3232,12 @@ function c3Puerta6A() {
 function c3Entrar6A() { sfx('door'); C3.zona = '6A'; Object.assign(P, { x: C3X() + CFG.cap3.piso6.a.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
   if (!C3.hecho.entro6A) { C3.hecho.entro6A = true; say(LINES.c3Entra6A); } }
 function c3Salir6A() { sfx('doorClose'); C3.zona = '6'; Object.assign(P, { x: C3X() + 1860 - 22, face: -1, st: 'quieto', aiming: false }); const [c0, c1] = c3Cam(); camX = Math.max(c0, Math.min(c1, P.x - 140)); }
-function c3Entrar6B() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'deptoHernan', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
-  if (!UI.seen.deptoHernan) { UI.seen.deptoHernan = true; say(LINES.c3Hernan); } }
+// el 6 B de costado (living, escritorio, cocina) y, al fondo, la pieza de Hernán en primera persona
+function c3Entrar6B() { sfx('door'); C3.zona = '6B'; Object.assign(P, { x: C3X() + CFG.cap3.piso6.b.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
+  if (!C3.hecho.entro6B) { C3.hecho.entro6B = true; say(LINES.c3Hernan); } }
+function c3Salir6B() { sfx('doorClose'); C3.zona = '6'; Object.assign(P, { x: C3X() + 1990 - 22, face: -1, st: 'quieto', aiming: false }); const [c0, c1] = c3Cam(); camX = Math.max(c0, Math.min(c1, P.x - 140)); }
+function c3PiezaHernan() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'deptoHernan', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
+  if (!UI.seen.deptoHernan) { UI.seen.deptoHernan = true; say(LINES.c3PiezaHernan); } }
 // la viejita se da vuelta: un golpe de música y su nombre
 function c3Vieja(z) { if (C3.viejaVista) return; C3.viejaVista = true; shake = .45; sfx('golpeMusica'); msg = { t: 0, text: '¡DOÑA NÉLIDA!' }; z.cd = .5; }
 const C3SPOTS6 = [
@@ -3251,6 +3255,15 @@ const C3SPOTS6 = [
   { z: '6A', x: 2412, tag: 'FOTOS', act: () => say(LINES.c3Fotos) },
   { z: '6A', x: 2484, tag: 'TELE', act: () => say(LINES.c3Tele6A) },
   { z: '6A', x: 2546, tag: 'MÁQUINA', act: () => say(LINES.c3Maquina) },
+  { z: '6B', x: 2840, tag: 'SALIR', act: c3Salir6B },
+  { z: '6B', x: 2900, tag: 'CORCHO', act: () => say(LINES.c3Corcho) },
+  { z: '6B', x: 2968, tag: 'TELESCOPIO', act: () => say(LINES.c3Telescopio) },
+  { z: '6B', x: 3030, tag: 'ESCRITORIO', act: () => { if (C3.hecho.pilasHn) return say(LINES.c3EscritorioVacio); C3.hecho.pilasHn = true; INV.pilas += 2; sfx('item'); say(LINES.c3PilasHn); } },
+  { z: '6B', x: 3088, tag: 'BIBLIOTECA', act: () => say(LINES.c3HnLibros) },
+  { z: '6B', x: 3150, tag: 'HELADERA', act: () => say(LINES.c3HeladeraHn) },
+  { z: '6B', x: 3192, tag: 'ALACENA', act: () => { if (C3.hecho.aguaHn) return say(LINES.c3AlacenaVacia); C3.hecho.aguaHn = true; P.hp = Math.min(CFG.player.hp, P.hp + CFG.cap3.piso6.agua); sfx('item'); say(LINES.c3AguaHn); } },
+  { z: '6B', x: 3248, tag: 'MAPA', act: () => { sfx('papel'); say(LINES.c3MapaHn); } },
+  { z: '6B', x: 3302, tag: 'PIEZA', act: c3PiezaHernan },
   { z: '6A', x: 2606, tag: 'BOTIQUÍN', when: () => !C3.hecho.botiquin6, act: () => { C3.hecho.botiquin6 = true; INV.botiquin += CFG.cap3.piso6.botiquin; sfx('item'); say(LINES.c3Botiquin6); } },
 ];
 // el piso 6 de costado (se suma a buildCap3): pasillo y 6 A
@@ -3325,6 +3338,52 @@ function buildPiso6(r, cut, c, e, Rn, F, top) {
   r(2654, 114, 30, 69, [96, 70, 48]); r(2657, 117, 24, 66, [110, 76, 50]); r(2679, 148, 2, 2, [200, 180, 110]);
   r(2720, top + 10, 30, 30, [126, 100, 100]); // una mancha de humedad en el rincón
   for (const x of [2300, 2520]) { r(x - 6, top, 12, 3, [180, 176, 160]); r(x - 4, top + 3, 8, 6, [220, 200, 160]); r(x - 2, top + 9, 4, 1, [200, 180, 140]); } // arañitas de vidrio apagadas
+}
+// el 6 B de costado (se suma a buildCap3): el living-escritorio de Hernán, la cocina y la puerta de su pieza
+function build6B(r, cut, c, e, Rn, F, top) {
+  cut(2780, top, 20, F - top + 6); cut(2800, top, 20, F - top + 6); cut(3360, top, 20, F - top + 6);
+  r(2820, top, 540, F - top, [150, 162, 150]); r(2820, top, 540, 4, [170, 182, 170]); for (let i = 0; i < 50; i++) r(2820 + Rn() * 540 | 0, top + 6 + Rn() * 120 | 0, 1 + Rn() * 3 | 0, 1, [136, 148, 136]);
+  r(2820, F - 7, 540, 7, [90, 72, 54]); r(2820, F, 540, 6, [130, 96, 64]); for (let x = 2820; x < 3360; x += 12) r(x, F, 1, 6, [100, 72, 46]); r(2820, F, 540, 1, [160, 120, 80]); // parquet
+  // la puerta de entrada (por dentro), forzada
+  r(2822, 114, 30, 69, [96, 70, 48]); r(2825, 117, 24, 66, [12, 12, 16]); c.fillStyle = rgb(120, 80, 52); poly(c, [2849, 117, 2858, 112, 2858, 188, 2849, 183], rgb(120, 80, 52)); r(2830, 150, 3, 1, [170, 130, 90]);
+  // corcho con fotos de galaxias y post-its
+  r(2880, 84, 40, 30, [150, 110, 70]); for (const [x, y, k] of [[2883, 87, [30, 30, 60]], [2895, 88, [60, 30, 70]], [2907, 86, [20, 40, 70]], [2884, 100, [240, 230, 120]], [2898, 101, [230, 140, 160]], [2909, 100, [230, 226, 214]]]) { r(x, y, 9, 9, k); r(x + 4, y, 1, 1, [200, 40, 40]); }
+  r(2886, 90, 1, 1, [230, 230, 255]); r(2898, 91, 3, 1, [200, 180, 255]); r(2910, 89, 2, 2, [255, 230, 200]);
+  // ventana con el telescopio apuntando al sur
+  { const x = 2940, y = 66, w = 56, h = 64, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, rgb(12, 14, 32)); g.addColorStop(1, rgb(32, 30, 54)); c.fillStyle = g; c.fillRect(x, y, w, h);
+    for (let i = 0; i < 14; i++) r(x + Rn() * w | 0, y + Rn() * 30 | 0, 1, 1, [170, 180, 220]); let bx = x; while (bx < x + w) { const bw = 6 + Rn() * 10 | 0, bh = 10 + Rn() * 28 | 0; r(bx, y + h - bh, bw, bh, [22, 22, 36]); bx += bw + 1; }
+    e.fillStyle = rgb(40, 150, 80, .15); e.fillRect(x + w - 18, y + h - 26, 14, 6); r(x + w - 12, y + h - 23, 2, 1, [110, 230, 150]);
+    r(x - 3, y - 3, w + 6, 3, [150, 150, 156]); r(x - 3, y + h, w + 6, 4, [150, 150, 156]); r(x - 3, y, 3, h, [150, 150, 156]); r(x + w, y, 3, h, [150, 150, 156]); r(x + w / 2 - 1, y, 2, h, [150, 150, 156]); }
+  c.strokeStyle = rgb(200, 200, 206); c.lineWidth = 3; c.beginPath(); c.moveTo(2960, 132); c.lineTo(2986, 118); c.stroke(); c.strokeStyle = rgb(60, 60, 66); c.lineWidth = 1;
+  for (const [a, b] of [[2964, 183], [2972, 183], [2980, 183]]) { c.beginPath(); c.moveTo(2972, 136); c.lineTo(a, b); c.stroke(); }
+  // escritorio con la compu de escritorio apagada, papers y el cajón
+  r(3006, 150, 52, 4, [120, 96, 70]); r(3008, 154, 4, 29, [90, 70, 50]); r(3034, 154, 22, 29, [110, 86, 62]); r(3036, 160, 18, 1, [80, 60, 40]); r(3036, 170, 18, 1, [80, 60, 40]); r(3043, 157, 4, 1, [190, 190, 196]); r(3043, 166, 4, 1, [190, 190, 196]);
+  r(3012, 128, 26, 20, [40, 40, 46]); r(3014, 130, 22, 15, [20, 22, 28]); r(3023, 148, 4, 2, [40, 40, 46]); for (let i = 0; i < 5; i++) r(3040 + (i % 2), 148 - i * 2, 14, 2, [236 - i * 8, 232 - i * 8, 220 - i * 8]);
+  // biblioteca hasta el techo, con libros de más apilados arriba
+  r(3066, 60, 44, 123, [96, 70, 48]); r(3068, 62, 40, 119, [50, 36, 26]);
+  for (const sy of [62, 86, 110, 134, 158]) { r(3068, sy + 22, 40, 2, [96, 70, 48]); let bx = 3069; while (bx < 3106) { const bw = 2 + Rn() * 3 | 0, bh = 12 + Rn() * 8 | 0; r(bx, sy + 22 - bh, bw, bh, [[150, 50, 50], [60, 90, 140], [200, 170, 90], [230, 226, 214], [70, 120, 80], [40, 40, 50]][Rn() * 6 | 0]); bx += bw + (Rn() < .2 ? 2 : 0); } }
+  for (let i = 0; i < 5; i++) r(3070 + (i % 2) * 3, 56 - i * 3, 30, 3, [[150, 50, 50], [230, 226, 214], [60, 90, 140]][i % 3]);
+  // cocina: heladera, mesada, alacena con el bidón de agua y vajilla sucia
+  r(3134, 106, 28, 77, [206, 206, 200]); r(3134, 136, 28, 1, [160, 160, 156]); r(3157, 112, 2, 18, [150, 150, 150]); r(3157, 142, 2, 22, [150, 150, 150]); r(3140, 116, 6, 8, [230, 226, 214]);
+  r(3164, 120, 60, 30, [196, 200, 194]); for (let x = 3164; x < 3224; x += 7) r(x, 120, 1, 30, [168, 172, 164]);
+  r(3162, 150, 64, 4, [58, 58, 62]); r(3164, 154, 60, 29, [140, 110, 80]); r(3194, 154, 1, 29, [110, 84, 58]);
+  r(3164, 86, 60, 28, [140, 110, 80]); r(3194, 86, 1, 28, [110, 84, 58]); r(3188, 100, 2, 4, [80, 70, 60]); r(3198, 100, 2, 4, [80, 70, 60]);
+  r(3172, 140, 8, 10, [180, 200, 220]); r(3174, 137, 4, 3, [60, 120, 190]); r(3184, 146, 10, 4, [200, 196, 186]); r(3200, 144, 6, 6, [220, 210, 190]); r(3210, 146, 8, 4, [190, 190, 196]); // bidón, platos, taza
+  // el mapa de Mendoza con chinches y el Valle de Uco encerrado en rojo
+  r(3234, 82, 30, 38, [236, 230, 210]); r(3236, 84, 26, 34, [210, 214, 190]); c.strokeStyle = rgb(120, 140, 170); c.beginPath(); c.moveTo(3240, 86); c.lineTo(3246, 100); c.lineTo(3244, 116); c.stroke();
+  for (const [x, y] of [[3240, 90], [3250, 88], [3256, 96], [3246, 106], [3252, 112]]) r(x, y, 1, 1, [40, 120, 200]);
+  c.strokeStyle = rgb(200, 40, 40); c.beginPath(); c.ellipse(3249, 109, 7, 5, 0, 0, 7); c.stroke(); r(3248, 108, 2, 2, [200, 40, 40]);
+  // la puerta de la pieza, entornada: adentro, lo oscuro
+  r(3286, 114, 32, 69, [190, 182, 160]); r(3289, 117, 26, 66, [12, 12, 16]); r(3306, 117, 9, 66, [170, 160, 140]); r(3307, 148, 2, 3, [150, 130, 70]);
+  for (let i = 0; i < 14; i++) r(2860 + Rn() * 480 | 0, F - 2 + (Rn() * 2 | 0), 5 + Rn() * 4 | 0, 2, [214, 210, 200]); // hojas por el piso
+  for (const x of [2960, 3180]) { r(x - 6, top, 12, 3, [180, 176, 160]); r(x - 4, top + 3, 8, 3, [210, 206, 190]); }
+}
+// lo que cambia en el 6 B: el cajón del escritorio abierto y el bidón que se tomó
+function c3Dynamic6B(ox) {
+  const X = x => x - ox, r = (x, y, w, h, k) => { col.fillStyle = rgb(...k); col.fillRect(X(x) | 0, y, w, h); };
+  if (C3.hecho.pilasHn) { r(3034, 160, 24, 10, [80, 60, 40]); r(3036, 162, 20, 6, [40, 30, 22]); }
+  else { r(3044, 162, 3, 5, [200, 160, 60]); r(3048, 162, 3, 5, [200, 160, 60]); } // las pilas asomando
+  if (C3.hecho.aguaHn) r(3172, 137, 8, 13, [120, 140, 160]);
 }
 // lo que cambia en el piso 6: la puerta del 6 A y el botiquín
 function c3Dynamic6(ox) {
@@ -3620,7 +3679,7 @@ function buildCap3() {
   for (let i = 0; i < 26; i++) { const x = 1360 + i * 4 + (Rn() * 3 | 0), y = F + 1 + (Rn() * 4 | 0); r(x, y, 3, 1, [50, 96, 56]); if (i % 3 === 0) { r(x + 1, y, 1, 1, [110, 230, 140]); e.fillStyle = rgb(60, 255, 130, .35); e.fillRect(x + 1, y, 1, 1); } }
   for (const x of [1120, 1360, 1490]) { r(x - 6, top, 12, 3, [180, 176, 160]); r(x - 4, top + 3, 8, 3, [210, 206, 190]); } // plafones apagados
   cut(980, top, 20, F - top + 6); cut(1560, top, 20, F - top + 6);
-  buildPiso6(r, cut, c, e, Rn, F, top);
+  buildPiso6(r, cut, c, e, Rn, F, top); build6B(r, cut, c, e, Rn, F, top);
   C3.bg = cc; C3.em = ec;
 }
 // lo que cambia: la puerta del 7 B, la del 7 A, las llaves en su gancho
@@ -3634,7 +3693,7 @@ function c3Dynamic(ox) {
   else { r(740, 117, 30, 66, [8, 8, 12]); col.fillStyle = rgb(120, 80, 52); poly(col, [X(770), 117, X(781), 112, X(781), 188, X(770), 183], rgb(120, 80, 52)); r(744, 160, 3, 1, [60, 120, 70]); }
 }
 // ---------- la luz del piso 7 ----------
-const C3WIN = [{ x: 100, y: 62, w: 92, h: 78 }, { x: 1180, y: 66, w: 70, h: 64 }, { x: 2300, y: 70, w: 56, h: 60 }];
+const C3WIN = [{ x: 100, y: 62, w: 92, h: 78 }, { x: 1180, y: 66, w: 70, h: 64 }, { x: 2300, y: 70, w: 56, h: 60 }, { x: 2940, y: 66, w: 56, h: 64 }];
 let c3LM = null;
 function c3Light(ox) {
   if (!c3LM || c3LM[0].width !== W) c3LM = mk(W, H); const [lc, lx] = c3LM, X = x => x - ox, Lk = CFG.cap3.luz;
@@ -3703,7 +3762,7 @@ function drawCap3(cam) {
   if (!C3.bg) buildCap3(); const ox = Math.round(cam);
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
-  c3Dynamic(ox - C3X()); c3Dynamic6(ox - C3X()); mutManchas(ox - C3X());
+  c3Dynamic(ox - C3X()); c3Dynamic6(ox - C3X()); c3Dynamic6B(ox - C3X()); mutManchas(ox - C3X());
   mutDraw(); drawChars(); drawParts();
   c3Light(ox - C3X());
   drawHUD();
@@ -4003,13 +4062,13 @@ function pizarraArte(c, x, y, w, h, grande) {
 }
 Object.assign(ROOMDEF, {
   deptoHernan: {
-    title: '6 B · HERNÁN', k: { cane: [176, 178, 172], beam: [140, 140, 130], side: [130, 140, 130], floor: [100, 80, 60], wall: [156, 168, 156], adobe: [130, 140, 130], zoc: [80, 70, 56] },
+    title: 'PIEZA DE HERNÁN', k: { cane: [176, 178, 172], beam: [140, 140, 130], side: [130, 140, 130], floor: [100, 80, 60], wall: [156, 168, 156], adobe: [130, 140, 130], zoc: [80, 70, 56] },
     amb: [26, 30, 48], key: [.4, -.5, .76], gain: 3.4, moon: { x: 75, y: 70 },
     objs: [
       { id: 'hnPizarra', name: 'Pizarra', dx: -152, y: 38, w: 134, h: 82 }, { id: 'hnVentana', name: 'Ventana', dx: 40, y: 50, w: 70, h: 60 },
       { id: 'hnLibros', name: 'Biblioteca', dx: 136, y: 54, w: 66, h: 100 }, { id: 'hnCompu', name: 'Computadora', dx: -78, y: 130, w: 32, h: 22 },
       { id: 'hnCuaderno', name: 'Cuaderno', dx: -40, y: 147, w: 24, h: 11 }, { id: 'hnCredencial', name: 'Credencial', dx: -10, y: 150, w: 14, h: 8 },
-      { id: 'hnTaza', name: 'Taza', dx: 14, y: 143, w: 9, h: 11 }, { id: 'hnPapeles', name: 'Papeles', dx: 30, y: 188, w: 80, h: 22 },
+      { id: 'hnTaza', name: 'Taza', dx: 14, y: 143, w: 9, h: 11 }, { id: 'hnCama', name: 'Cama', dx: -166, y: 168, w: 132, h: 46 }, { id: 'hnPapeles', name: 'Papeles', dx: 30, y: 188, w: 80, h: 22 },
     ],
     vlights(cx) { return [{ x: cx + 75, y: 80, z: 30, r: 190, c: [.18, .22, .42], d: .56 }, ...fpSpot(cx)]; },
     under(cx) { const x0 = cx + 40, y0 = 50, w = 70, h = 60; col.save(); col.beginPath(); col.rect(x0, y0, w, h); col.clip();
@@ -4036,7 +4095,10 @@ Object.assign(ROOMDEF, {
       for (let i = 0; i < 6; i++) { a.fillStyle = rgb(236 - i * 6, 232 - i * 6, 220 - i * 6); a.fillRect(cx + 26 + Rr() * 10 | 0, 148 - i * 2, 16, 2); } // una pila de papers
       const n = L(VOLDEPTH.cerca); // hojas por el piso, la silla volcada y libros abiertos
       for (let i = 0; i < 24; i++) { const px = cx - 200 + Rr() * 330, py = 186 + Rr() * 26; poly(n, [px, py, px + 14, py - 2 + Rr() * 4, px + 15, py + 8, px + 1, py + 9], rgb(...[[236, 232, 220], [226, 224, 214], [240, 236, 200]][i % 3])); n.fillStyle = rgb(60, 70, 120); n.fillRect(px + 3 | 0, py + 3 | 0, 8, 1); n.fillRect(px + 3 | 0, py + 5 | 0, 6, 1); }
-      n.fillStyle = rgb(50, 50, 56); n.fillRect(cx - 170, 176, 30, 4); n.fillRect(cx - 168, 160, 3, 18); n.fillRect(cx - 146, 180, 3, 22); n.fillRect(cx - 172, 200, 34, 3); // la silla de escritorio volcada
+      n.fillStyle = rgb(70, 50, 36); n.fillRect(cx - 166, 150, 8, 66); poly(n, [cx - 166, 186, cx - 40, 180, cx - 26, 216, cx - 166, 216], rgb(90, 66, 46)); // la cama sin hacer, con la frazada en el piso
+      poly(n, [cx - 160, 178, cx - 42, 172, cx - 34, 196, cx - 160, 204], rgb(200, 200, 196)); poly(n, [cx - 130, 176, cx - 60, 172, cx - 30, 210, cx - 80, 216], rgb(70, 90, 130));
+      n.fillStyle = rgb(226, 224, 216); n.fillRect(cx - 156, 168, 30, 10); n.fillStyle = rgb(236, 232, 220); n.fillRect(cx - 116, 180, 14, 10); n.fillStyle = rgb(60, 70, 120); n.fillRect(cx - 114, 183, 10, 1); n.fillRect(cx - 114, 186, 8, 1); // y una hoja arriba de la almohada
+      n.fillStyle = rgb(50, 50, 56); n.fillRect(cx + 60, 176, 30, 4); n.fillRect(cx + 62, 160, 3, 18); n.fillRect(cx + 84, 180, 3, 22); n.fillRect(cx + 58, 200, 34, 3); // la silla de escritorio volcada
       poly(n, [cx + 120, 200, cx + 140, 196, cx + 160, 202, cx + 140, 208], rgb(150, 50, 50)); poly(n, [cx + 140, 196, cx + 141, 207, cx + 160, 202], rgb(236, 232, 220));
       return S;
     },
@@ -4079,13 +4141,23 @@ Object.assign(LINES, {
   c3Maquina: [{ who: 'JOSEFA', text: 'La Singer. Me arregló el pantalón de la facu y no me quiso cobrar.' }],
   c3Botiquin6: [{ who: 'JOSEFA', text: 'Un botiquín enorme, de los de antes. Cuatro cajas de remedios, vendas, de todo.' }, { who: 'JOSEFA', text: 'Perdón, doña Nélida. Me lo llevo.' }],
   c3ViejaMuerta: [{ who: 'JOSEFA', text: 'Doña Nélida...' }, { who: 'JOSEFA', text: 'Perdón. Perdón.' }],
-  c3Hernan: [{ who: 'JOSEFA', text: 'El 6 B. Hernán, el del CONICET. Le forzaron la puerta.' }, { who: 'JOSEFA', text: 'Todo revuelto. Pero no hay nadie.' }],
+  c3Hernan: [{ who: 'JOSEFA', text: 'El 6 B. Hernán, el del CONICET. Le forzaron la puerta.' }, { who: 'JOSEFA', text: 'Todo revuelto. Pero no hay nadie. ¿Hernán?' }],
   c3Pizarra: [{ who: 'JOSEFA', text: 'Cuentas por todos lados. Decenas, tachadas. Rombos con flechas, cilindros, letras que no entiendo.' }, { who: 'JOSEFA', text: 'En el medio, encerrado en un círculo rojo: ZAdS = ZCFT.' }, { who: 'PIZARRA', text: 'No hay dos mundos. Es el mismo libro escrito en dos idiomas.' }, { who: 'JOSEFA', text: 'La conjetura de Maldacena. Hernán hablaba de eso hasta en el ascensor.' }],
   c3Cuaderno: [{ who: 'CUADERNO', text: 'La gravedad es la sombra que proyecta el entrelazamiento.' }, { who: 'CUADERNO', text: '(Debajo, con una letra más apurada, apenas se lee:) Si cortas el hilo en la frontera, el espacio aquí adentro se desgarra.' }, { who: 'JOSEFA', text: '¿Qué viste, Hernán? ¿Adónde fuiste?' }],
   c3HnVentana: [{ who: 'JOSEFA', text: 'Desde acá se ve el verde, al sur. Más grande que antes.' }],
   c3HnLibros: [{ who: 'JOSEFA', text: 'Física, física y más física. Y un libro de Borges con la tapa gastada.' }],
   c3HnCompu: [{ who: 'JOSEFA', text: 'La compu, sin batería casi. En la pantalla bloqueada dice: "simulación 47 de 50".' }],
   c3HnCredencial: [{ who: 'JOSEFA', text: 'Su credencial del CONICET. Investigador, física teórica.' }, { who: 'JOSEFA', text: 'Sin la credencial no entraba ni al instituto. Se fue apurado.' }],
+  c3PiezaHernan: [{ who: 'JOSEFA', text: 'Su pieza. Acá trabajaba de verdad: la pizarra al lado de la cama.' }],
+  c3HnCama: [{ who: 'JOSEFA', text: 'La cama sin hacer. Arriba de la almohada, una hoja con más cuentas.' }, { who: 'JOSEFA', text: 'Este hombre no dormía.' }],
+  c3Corcho: [{ who: 'JOSEFA', text: 'Fotos de galaxias, un afiche de un congreso en Bariloche y un post-it: "¿y si la frontera es el valle?"' }],
+  c3Telescopio: [{ who: 'JOSEFA', text: 'Un telescopio apuntando al sur. Al verde.' }, { who: 'JOSEFA', text: 'Lo estaba mirando antes que nadie.' }],
+  c3PilasHn: [{ who: 'JOSEFA', text: 'En el cajón del escritorio: dos pilas nuevas, todavía en el blíster.' }, { who: 'JOSEFA', text: 'Gracias, Hernán.' }],
+  c3EscritorioVacio: [{ who: 'JOSEFA', text: 'Biromes sin tinta y resúmenes de congresos. Nada más.' }],
+  c3HeladeraHn: [{ who: 'JOSEFA', text: 'Vacía. Un limón seco y una cerveza. No es momento.' }],
+  c3AguaHn: [{ who: 'JOSEFA', text: 'Un bidón de agua y barritas de cereal. Como y tomo un poco.' }, { who: 'JOSEFA', text: 'Me vuelve el alma al cuerpo.' }],
+  c3AlacenaVacia: [{ who: 'JOSEFA', text: 'Ya no queda nada.' }],
+  c3MapaHn: [{ who: 'JOSEFA', text: 'Un mapa de Mendoza lleno de chinches. Con fibra roja encerró el Valle de Uco.' }, { who: 'JOSEFA', text: 'Al lado escribió la fecha de hoy. Y la hora: 2:47.' }],
   c3HnTaza: [{ who: 'JOSEFA', text: 'Café frío. Lleno hasta la mitad.' }],
   c3HnPapeles: [{ who: 'JOSEFA', text: 'Papers en inglés, impresos y subrayados. Uno dice "black hole interior" con tres signos de pregunta.' }],
 });
