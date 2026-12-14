@@ -99,14 +99,6 @@ const CFG = {
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, manga: 2846, galpon: 3440, espera: 3.5, campera: .08, bidones: 2, cartuchos: 6, bidonVel: .85, carga: 3.2,
     poseidos: [[2990, 'poseido'], [3190, 'mujer'], [3330, 'gordo'], [3480, 'poseido'], [3700, 'mujer']],
-    vuelo_salidaS: ['Al sur, siguiendo la ruta 40. Aguanten, vecinos.'], vuelo_salidaN: ['Al norte. La Ciudad tiene que estar por allá.'],
-  vuelo_calor: ['El motor se está calentando. Abro las aletas del capó.'], vuelo_humo: ['¡Tira humo! Hay que enfriarlo.'],
-  vuelo_bajo: ['¡Muy bajo! Así el motor no aguanta.'], vuelo_fuego: ['¡Fuego! ¡Nos vamos a pique!'],
-  vuelo_bajada: ['Una bajada de aire frío de la cordillera. ¡Me chupa para abajo!'], vuelo_termica: ['Aire caliente que sube: me levanta, pero calienta el motor.'],
-  vuelo_medio: ['Ya clarea. Allá atrás quedó el portal.'],
-  vuelo_cercaS: ['¡Ahí está Tunuyán! La torre de la iglesia.'], vuelo_cercaN: ['¡Las torres de luz del Gambarte! Bajo en la cancha.'],
-  vuelo_aterriza: ['Esa huella marcada. Despacio y bien abajo.'], vuelo_aterrizaN: ['Entre los conos, en el medio de la cancha. Despacio...'], vuelo_lento: ['¡Muy rápido! Hay que frenar antes de tocar.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'],
-  vuelo_llego: ['En tierra. Enterito... más o menos.'],
   refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
     vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45,
       // el nivel del vuelo: largo en px hasta cada destino, velocidad, casco (golpes), litros de agua y nafta, hielo en el carburador, altura de techo y suelo
@@ -1299,16 +1291,18 @@ const FLG = 198; // línea de las ruedas sobre el suelo (en la pantalla)
 function startVuelo(dest, desde = 0) {
   const V = CFG.cap2.vuelo, F = C2.vuelo;
   Object.assign(FL, { on: true, done: false, dest, t: 0, dist: desde, L: dest === 'N' ? V.largoN : V.largoS, x: 40, y: 56, v: V.velMin + 20, vy: 0, temp: 30,
-    humo: false, bajo: 0, fx: [], aire: [], aviso: null, land: null, fin: 0, fuego: 0, boom: 0, said: {}, cam0: CFG.cap2.avioneta + 200, ck: desde });
+    humo: false, bajo: 0, cola: [], fx: [], aire: [], aviso: null, land: null, fin: 0, fuego: 0, boom: 0, said: {}, cam0: CFG.cap2.avioneta + 200, ck: desde });
   F.ph = 'vuelo'; P.gun = false; if (!desde) flSay('salida'); skyInit(); if (dest === 'N') stadInit();
 }
-function flSay(k) { if (FL.said[k]) return; FL.said[k] = 1; const L = LINES['vuelo_' + k + FL.dest] || LINES['vuelo_' + k]; if (L) FL.aviso = { t: 0, lines: L, i: 0 }; }
+function flSay(k) { if (FL.said[k]) return; FL.said[k] = 1; const L = LINES['vuelo_' + k + FL.dest] || LINES['vuelo_' + k]; if (!L) return;
+  // los avisos urgentes cortan lo que se está diciendo; el resto espera su turno para que no se pisen
+  if (!FL.aviso || ['fuego', 'bajo', 'humo', 'lento', 'llego'].includes(k)) FL.aviso = { t: 0, lines: L, i: 0 }; else (FL.cola = FL.cola || []).push(L); }
 // el aire de cada tramo: bajadas (empujan abajo) y térmicas (suben y calientan), fijas en el camino para que se puedan aprender
 function aireEn(wx) { const z = Math.floor(wx / 520), h = Math.sin(z * 12.9898) * 43758.5453, r = h - Math.floor(h), u = (wx % 520) / 520;
   if (z < 2 || u < .25 || u > .75 || (FL.land && wx > FL.land.x0 - 500)) return 0; return r < .42 ? -1 : r > .72 ? 1 : 0; }
 function flStep(dt) {
   const V = CFG.cap2.vuelo, F = C2.vuelo; FL.t += dt; shake = Math.max(0, shake - dt);
-  if (FL.aviso) { FL.aviso.t += dt; if (FL.aviso.t > 3.2) { FL.aviso.i++; FL.aviso.t = 0; if (FL.aviso.i >= FL.aviso.lines.length) FL.aviso = null; } }
+  if (FL.aviso) { FL.aviso.t += dt; if (FL.aviso.t > 3.2) { FL.aviso.i++; FL.aviso.t = 0; if (FL.aviso.i >= FL.aviso.lines.length) { const n = FL.cola && FL.cola.shift(); FL.aviso = n ? { t: 0, lines: n, i: 0 } : null; } } }
   DAWN = Math.min(1, FL.dist / FL.L);
   if (FL.fin) { FL.fin += dt; FL.v = Math.max(0, FL.v - 30 * dt); FL.dist += FL.v * dt; motorSet(F.M, .15, .15); updFx(dt); if (FL.fin > 4.5) { FL.done = true; finCap2(); } return; }
   if (FL.fuego) { // se prende fuego y se viene abajo; al tocar el suelo, explota
@@ -1346,7 +1340,7 @@ function flStep(dt) {
   if (FL.temp > 80) flSay('calor');
   if (FL.temp >= 100 && FL.bajo) { FL.fuego = .01; FL.y = Math.min(FL.y, V.bajo - 10); flSay('fuego'); sfx('hit'); shake = .6; return; }
   FL.dist += FL.v * dt;
-  if (p > .33) flSay('medio'); if (p > .75) flSay('cerca');
+  if (DAWN > .42) flSay('medio'); if (p > .84) flSay('cerca');
   motorSet(F.M, FL.humo ? .3 + .15 * Math.sin(FL.t * 9) : .45 + .45 * xs + (iy < 0 ? .1 : 0), .2);
   // aterrizaje: aparece la huella (o la avenida); hay que tocar adentro, lento y sin golpear
   if (!FL.land && (FL.dest === 'N' ? FL.dist > stadX() - W - 60 : p > .94)) { const a = FL.dest === 'N' ? stadX() + 200 : FL.dist + W + 60; FL.land = { x0: a, x1: a + V.huella }; flSay('aterriza'); }
@@ -1566,7 +1560,7 @@ function drawFlightHUD() {
   if (FL.bajo && !FL.fuego) { const s = '¡MUY BAJO!', a = .6 + .4 * Math.sin(time * 12); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 120, 100, a)); }
   else if (FL.humo) { const s = 'MOTOR RECALENTADO: ENFRIALO', a = .6 + .4 * Math.sin(time * 6); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 190, 140, a)); }
   if (FL.land && !FL.fin && !FL.fuego) { const s = FL.dest === 'N' ? 'LENTO Y DESPACIO EN LA CANCHA' : 'LENTO Y DESPACIO SOBRE LA HUELLA'; pt(col, s, (W - textW(s)) / 2, 42, rgb(255, 226, 160, .7 + .3 * Math.sin(time * 5))); }
-  if (FL.aviso) { const L = FL.aviso.lines[FL.aviso.i], a = Math.min(1, FL.aviso.t * 4, (3.2 - FL.aviso.t) * 3), lw = textW(L) + 12; win((W - lw) / 2, 54, lw, 14, .7 * a); pt(col, L, (W - lw) / 2 + 6, 57, rgb(230, 240, 255, a)); }
+  if (FL.aviso) { const L = FL.aviso.lines[FL.aviso.i], a = Math.min(1, FL.aviso.t * 4, (3.2 - FL.aviso.t) * 3), lw = textW(L) + 12; win(6, H - 25, lw, 15, .75 * a); pt(col, L, 12, H - 21, rgb(230, 240, 255, a)); } // lo que piensa Tomero, abajo, sin tapar la avioneta
   if (FL.t < 7 && !FL.ck) { const s = QUAL.touch ? 'palanca: volar · ACCIÓN: aletas (enfría)' : 'flechas: volar · Z: aletas del capó (enfría)'; pt(col, s, (W - textW(s)) / 2, 42, rgb(200, 214, 240, Math.min(1, 7 - FL.t))); }
 }
 // la avioneta: quieta en la pista, o despegando (se dibuja inclinada desde la rueda principal)
@@ -1888,6 +1882,15 @@ function drawWater() {
 
 // ---------- historia: lo que se dice, se lee y se escucha (los lugares son reales, la invasión es ficción) ----------
 const LINES = {
+  // el vuelo del Cap. 2
+  vuelo_salidaS: ['Al sur, siguiendo la ruta 40. Aguanten, vecinos.'], vuelo_salidaN: ['Al norte. La Ciudad tiene que estar por allá.'],
+  vuelo_calor: ['El motor se está calentando. Abro las aletas del capó.'], vuelo_humo: ['¡Tira humo! Hay que enfriarlo.'],
+  vuelo_bajo: ['¡Muy bajo! Así el motor no aguanta.'], vuelo_fuego: ['¡Fuego! ¡Nos vamos a pique!'],
+  vuelo_bajada: ['Una bajada de aire frío de la cordillera. ¡Me chupa para abajo!'], vuelo_termica: ['Aire caliente que sube: me levanta, pero calienta el motor.'],
+  vuelo_medio: ['Por fin está saliendo el sol.', 'Tengo una hermosa vista desde aquí.', 'Esta luz me hace sentir un poco más seguro...', '...o eso espero.'],
+  vuelo_cercaS: ['Ya no me queda mucho combustible...', 'Tendré que aterrizar cerca de Tunuyán.'], vuelo_cercaN: ['Ya no me queda mucho combustible...', 'Tendré que aterrizar en el estadio de fútbol.'],
+  vuelo_aterriza: ['Esa huella marcada. Despacio y bien abajo.'], vuelo_aterrizaN: ['Entre los conos, en el medio de la cancha. Despacio...'], vuelo_lento: ['¡Muy rápido! Hay que frenar antes de tocar.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'],
+  vuelo_llego: ['En tierra. Enterito... más o menos.'],
   intro: ['Las 02:47. Un estruendo en la cordillera y se cortó la luz en todo el valle.', 'En casa quedó la radio a pilas prendida... mejor me fijo qué pasa.'],
   casaTomero: ['Mi casa. Sin luz, solo el quinqué del abuelo.', 'La radio sigue hablando sola.'],
   radio: [{ who: 'RADIO 98.1', text: '...interrumpimos la programación. Se confirma una invasión en Mendoza.' },
