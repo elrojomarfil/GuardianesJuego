@@ -113,3 +113,5 @@ Desde los primeros 10 segundos hay invasores que caminan hacia el jugador y quit
 - [x] Vidas en el Cap. 2: se reaparece al inicio del capítulo, en el galpón o en la avioneta si ya tenés el bidón; sin vidas vuelve a empezar el Cap. 2 (no el 1).
 - [x] Una vez que se llegó al Cap. 2, la pantalla de inicio ofrece empezar directo ahí (botón o tecla 2; también con ?cap=2).
 - El valle del Cap. 1 sale idéntico: lo nuevo usa otra semilla de azar.
+
+- [x] Despegue de costado (pedido de Cris): la avioneta carretea hasta el codo de la pista, dobla a la izquierda hacia la cordillera (sprite nuevo avioneta_atras, vista de atrás), el portal queda a la izquierda y se elige ◀ Tunuyán (sur, los vecinos) o Ciudad de Mendoza (norte) ▶. Se aleja hacia el fondo y despega. El vuelo en primera persona está en prueba aparte (prototypes/amanecer-vuelo-concept).

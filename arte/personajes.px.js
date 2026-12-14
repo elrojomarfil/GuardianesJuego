@@ -645,6 +645,31 @@ anim("avioneta", { w: 124, h: 56, frames: 2, fps: 1, outline: "k" }, (c0) => { c
   c.ellipse(117, 26, 3, 4, AV.m); c.px(118, 24, AV.l); c.px(116, 28, AV.M)
   if (f === 0) { c.line(119, 6, 119, 46, AV.M, 2); c.vline(119, 22, 8, AV.m); c.rect(118, 5, 2, 3, AV.r); c.rect(118, 45, 2, 3, AV.r) }
 })
+// la misma avioneta vista desde atrás (cuando dobla hacia la cordillera para despegar):
+// ala baja con diedro y la barra de fumigar, deriva y estabilizador, cabina con Tomero de espaldas
+sprite("avioneta_atras", { w: 124, h: 58, outline: "k" }, (c) => {
+  // ala: borde de fuga, con diedro (las puntas más altas)
+  c.poly([2, 30, 46, 36, 78, 36, 122, 30, 122, 34, 78, 40, 46, 40, 2, 34], AV.Y)
+  c.line(2, 30, 46, 36, AV.L); c.line(78, 36, 122, 30, AV.L); c.line(2, 34, 46, 40, AV.D); c.line(78, 40, 122, 34, AV.D)
+  c.line(14, 32, 40, 36, AV.D); c.line(84, 36, 110, 32, AV.D)                                         // flaps
+  c.rect(2, 30, 3, 3, AV.r); c.rect(119, 30, 3, 3, AV.r)                                               // punteras
+  c.line(6, 37, 46, 43, AV.m); c.line(78, 43, 118, 37, AV.m); for (let i = 0; i < 7; i++) { c.px(9 + i * 6, 38 + Math.round(i * .9), AV.l); c.px(114 - i * 6, 38 + Math.round(i * .9), AV.l) } // barra de fumigar
+  // tren principal (ruedas de canto) y rueda de cola
+  for (const x of [44, 79]) { c.line(x, 39, x + (x < 60 ? -2 : 2), 48, AV.M, 2); c.ellipse(x + (x < 60 ? -2 : 2), 51, 2, 5, AV.t); c.px(x + (x < 60 ? -2 : 2), 50, AV.m) }
+  c.vline(61, 44, 6, AV.M); c.ellipse(61, 52, 1, 3, AV.t)
+  // fuselaje (sección que se angosta hacia la cola, que es lo más cercano)
+  c.ellipse(61, 30, 12, 11, AV.Y); c.ellipse(61, 33, 11, 8, AV.D); c.ellipse(61, 29, 10, 8, AV.Y); c.line(52, 24, 58, 20, AV.L)
+  c.hline(51, 31, 21, AV.w); c.hline(51, 32, 21, AV.W)                                               // la franja blanca, vista de atrás
+  // cabina con arco antivuelco: Tomero de espaldas, con el sombrero
+  c.poly([51, 22, 54, 8, 68, 8, 71, 22], AV.M); c.poly([53, 21, 55, 10, 67, 10, 69, 21], AV.g)
+  c.rect(58, 13, 6, 6, "#6a4a30"); c.rect(56, 12, 10, 2, "#4a3626"); c.rect(58, 9, 6, 3, "#4a3626"); c.hline(58, 11, 6, "#8a2a24") // pelo, ala y copa del sombrero, cinta
+  c.line(55, 20, 57, 11, AV.G); c.vline(61, 8, 2, AV.M)
+  // estabilizador horizontal y deriva (lo más cercano)
+  c.poly([36, 33, 86, 33, 86, 36, 36, 36], AV.Y); c.hline(36, 33, 50, AV.L); c.hline(36, 36, 50, AV.D)
+  c.poly([59, 36, 59, 6, 61, 3, 63, 6, 63, 36], AV.Y); c.vline(59, 6, 30, AV.D); c.vline(62, 5, 31, AV.L)
+  c.rect(59, 9, 5, 4, AV.r); c.rect(59, 13, 5, 2, AV.w)                                               // las franjas de la cola
+  c.px(61, 2, AV.r)                                                                                   // baliza
+})
 // hélice girando: un disco claro casi transparente con una pala que se adivina (sin contorno)
 anim("avioneta_helice", { w: 5, h: 44, frames: 3, fps: 30 }, (c) => { const f = c.frame
   for (let y = 0; y < 44; y++) { const e = Math.abs(y - 21.5) / 22, x = e > .92 ? 2 : e > .75 ? 1 : 0
@@ -694,4 +719,4 @@ sprite("galpon", { w: 200, h: 100 }, (c) => {
   for (const wx of [24, 156]) { c.rect(wx, 52, 18, 12, GP.k); c.rect(wx + 1, 53, 16, 10, "#16191c"); c.line(wx + 2, 54, wx + 8, 60, "#6e8296"); c.line(wx + 12, 53, wx + 16, 58, "#6e8296"); c.vline(wx + 9, 53, 10, GP.k) }
 })
 
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon"], { pad: 1 })

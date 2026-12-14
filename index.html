@@ -100,7 +100,7 @@ const CFG = {
   cap2: { inicio: 2290, avioneta: 2600, manga: 2846, galpon: 3440, espera: 3.5, campera: .08, cartuchos: 6, bidonVel: .85, carga: 3.2,
     poseidos: [[2990, 'poseido'], [3190, 'mujer'], [3330, 'gordo'], [3480, 'poseido'], [3700, 'mujer']],
     refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
-    vuelo: { arranque: 1.6, acel: 42, vmax: 135, rotar: 300, trepa: .2 } },
+    vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45 } }, // codo: donde la pista dobla hacia la cordillera
 };
 
 // ---------- azar con semilla ----------
@@ -1198,32 +1198,67 @@ function motorSet(M, k, vol) { if (!M) return; const t = AC.currentTime;
   M.am.frequency.setTargetAtTime(7 + 40 * k, t, .3); M.bp.frequency.setTargetAtTime(500 + 1500 * k, t, .3); if (vol !== undefined) M.g.gain.setTargetAtTime(vol, t, .4); }
 function motorOff(M, fade = .8) { if (!M) return; const t = AC.currentTime; M.g.gain.setTargetAtTime(0, t, fade / 3); for (const s of [M.o, M.o2, M.am, M.n]) try { s.stop(t + fade * 2); } catch (e) { } }
 function startFlight() {
-  C2.vuelo = { t: 0, x: CFG.cap2.avioneta, y: 0, ang: 0, v: 0, M: motorOn() }; P.hidden = true; P.st = 'quieto'; INV.bidon = false;
+  C2.vuelo = { t: 0, ph: 'arranque', x: CFG.cap2.avioneta, y: 0, ang: 0, v: 0, turn: 0, depth: 0, side: 0, pick: 0, M: motorOn() }; P.hidden = true; P.st = 'quieto'; INV.bidon = false;
   sfx('doorClose'); shake = .15;
 }
+// El despegue de costado: arranca, carretea hasta el codo de la pista, dobla a la izquierda (hacia la cordillera,
+// la vemos de atrás), el jugador elige ◀ Tunuyán (sur) o Ciudad (norte) ▶ y la avioneta se aleja y despega hacia el fondo.
 function flyStep(dt) {
-  const F = C2.vuelo, V = CFG.cap2.vuelo; F.t += dt;
-  if (F.t > V.arranque) { F.v = Math.min(V.vmax, F.v + V.acel * dt); F.x += F.v * dt; }
-  const run = F.x - CFG.cap2.avioneta, air = run > V.rotar;
-  // carrera: con velocidad levanta la cola (queda derecha); al final rota y trepa
-  const want = air ? -V.trepa : F.v > 45 ? .1 : 0; F.ang += (want - F.ang) * Math.min(1, dt * 2.5);
-  if (air) F.y += Math.max(0, -Math.sin(F.ang)) * F.v * dt * 1.4;
-  else if (F.v > 8 && Math.random() < .8) for (const wx of [86, 12]) parts.push({ x: F.x + wx + Math.random() * 6, y: FEET - 1, vx: -20 - F.v * .3 * Math.random(), vy: -10 - Math.random() * 14, life: 1.2, c: [120, 104, 82], smoke: true });
-  if (F.t > .4 && F.t < V.arranque && Math.random() < .3) parts.push({ x: F.x + 112, y: FEET - 30, vx: -30, vy: -6, life: .9, c: [90, 90, 96], smoke: true }); // humo del arranque
-  shake = Math.max(shake, F.y < 4 && F.v > 20 ? .06 : 0);
-  motorSet(F.M, Math.min(1, (F.t > .4 ? .25 : 0) + F.v / V.vmax * .75), F.y > 60 ? Math.max(0, .22 - (F.y - 60) / 400) : undefined);
-  camX += ((F.x + 63 - W * .45) - camX) * Math.min(1, dt * 2); camX = Math.max(0, Math.min(WORLD - W, camX));
+  const F = C2.vuelo, V = CFG.cap2.vuelo, a0 = CFG.cap2.avioneta; F.t += dt;
+  const dust = (n) => { if (Math.random() < n) for (const wx of F.turn < .5 ? [86, 12] : [40, 86]) parts.push({ x: F.x + wx + Math.random() * 6, y: FEET - 1 - F.depth * 30, vx: (F.turn < .5 ? -20 - F.v * .3 * Math.random() : (Math.random() - .5) * 30), vy: -10 - Math.random() * 14, life: 1.2, c: [120, 104, 82], smoke: true }); };
+  if (F.ph === 'arranque') { if (F.t > .4 && Math.random() < .3) parts.push({ x: F.x + 112, y: FEET - 30, vx: -30, vy: -6, life: .9, c: [90, 90, 96], smoke: true }); if (F.t > V.arranque) F.ph = 'carreteo'; }
+  else if (F.ph === 'carreteo') { F.v = Math.min(V.carreteo, F.v + 20 * dt); F.x += F.v * dt; dust(.4); if (F.x - a0 >= V.codo) { F.ph = 'giro'; F.tg = 0; } }
+  else if (F.ph === 'giro') {
+    F.tg += dt; const k = Math.min(1, F.tg / V.giro); F.turn = k * k * (3 - 2 * k); F.v = V.carreteo * (1 - F.turn * .8); F.x += F.v * dt * (1 - F.turn); F.depth = F.turn * .06; dust(.3);
+    if (k >= 1) { F.ph = 'elige'; say(LINES.elegirRumbo); }
+  }
+  else if (F.ph === 'elige') {
+    if (!UI.mode) { // flechas, palanca o tocar la mitad de la pantalla
+      const jx = JOY.on ? JOY.x : 0;
+      if (keys.ArrowLeft || keys.KeyA || jx < -.5) F.pick = -1; if (keys.ArrowRight || keys.KeyD || jx > .5) F.pick = 1;
+      if (F.pick) { F.side = F.pick; F.dest = F.pick < 0 ? 'S' : 'N'; F.ph = 'despegue'; F.td = 0; say(F.dest === 'S' ? LINES.rumboSur : LINES.rumboNorte); sfx('sel'); }
+    }
+  }
+  else if (F.ph === 'despegue' && !UI.mode) {
+    F.td += dt; F.v += dt * 30;
+    F.depth = Math.min(1, F.depth + (.03 + V.acel * F.td) * dt);
+    if (F.depth > V.sube) F.y += (F.depth - V.sube) * 140 * dt;     // ya en el aire: trepa
+    if (F.depth < V.sube) dust(.6);
+    if (F.depth >= 1 || F.td > 9) finCap2();
+  }
+  shake = Math.max(shake, F.depth < V.sube && F.v > 20 ? .05 : 0);
+  motorSet(F.M, Math.min(1, (F.t > .4 ? .25 : 0) + (F.ph === 'despegue' ? .5 + F.depth * .5 : F.ph === 'carreteo' ? .15 : 0)), F.ph === 'despegue' ? Math.max(0, .22 * (1 - F.depth * .8)) : undefined);
+  camX += ((Math.min(F.x, a0 + V.codo) + 63 - W * .5) - camX) * Math.min(1, dt * 2); camX = Math.max(0, Math.min(WORLD - W, camX));
   portalStep(dt); updateParts(dt);
-  if (F.y > 150 || F.x > WORLD + 40 || F.t > 18) finCap2();
 }
 function finCap2() {
-  motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = 'RUMBO A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'RUMBO A LA<br>CIUDAD DE MENDOZA' : 'RUMBO A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
 }
 // la avioneta: quieta en la pista, o despegando (se dibuja inclinada desde la rueda principal)
 const [planeC, planeX] = mk(150, 74);
+const [planeR, planeRX] = mk(130, 62);
+function drawStrip() { // el codo de la pista: una huella de tierra que se va hacia la cordillera
+  const cx = CFG.cap2.avioneta + CFG.cap2.vuelo.codo + 63 - camX; if (cx < -80 || cx > W + 80) return;
+  for (let y = 0; y < 44; y++) { const t = y / 44, w = 40 * (1 - t) + 4 * t, Y = FEET + 1 - y;
+    col.fillStyle = rgb(70 - t * 20, 60 - t * 16, 46 - t * 10, .85 - t * .4); col.fillRect(Math.round(cx - w), Y, Math.round(w * 2), 1);
+    if (y % 6 < 3) { col.fillStyle = rgb(110, 98, 78, .5 - t * .3); col.fillRect(Math.round(cx), Y, 1, 1); } }
+}
+function drawPlaneBack(F) { // de atrás: más chica y más arriba cuanto más lejos, con el disco de la hélice delante de la trompa
+  const sc = 1 - F.depth * .86, ex = F.turn < 1 ? (F.turn - .5) * 2 : 1, cx = F.x + 63 - camX + F.side * Math.pow(F.depth, 2) * 70, base = FEET + 2 - F.depth * 38 - F.y * sc;
+  planeRX.clearRect(0, 0, 130, 62); drawLit(planeRX, 'avioneta_atras', 2, 2, false, .5, { lx: F.x + 63, noEmi: true });
+  const w = 126 * sc * Math.max(.15, ex), h = 60 * sc;
+  col.fillStyle = `rgba(0,0,0,${.4 * Math.max(0, 1 - F.y / 40)})`; col.fillRect(Math.round(cx - 50 * sc), Math.round(FEET + 1 - F.depth * 38), Math.round(100 * sc), 2);
+  if (F.t > .4) { col.globalAlpha = .18; col.fillStyle = '#c8ccd4'; col.beginPath(); col.ellipse(cx, base - 34 * sc, 24 * sc * Math.max(.15, ex), 24 * sc, 0, 0, 7); col.fill(); col.globalAlpha = 1; }
+  const tilt = F.side * Math.min(.35, F.y / 120);
+  col.save(); col.translate(Math.round(cx), Math.round(base)); col.rotate(tilt); col.drawImage(planeR, 0, 0, 128, 60, -w / 2, -h, w, h); col.restore();
+  emi.save(); emi.translate(Math.round(cx), Math.round(base)); emi.rotate(tilt); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeR, 0, 0, 128, 60, -w / 2, -h, w, h); emi.restore(); emi.globalCompositeOperation = 'source-over';
+  if (Math.sin(time * 9) > .6) glowDot(emi, cx, base - 57 * sc, 8 * sc + 2, [255, 60, 50], .9);
+}
 function drawPlane() {
-  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; if (sx < -150 || sx > W + 30) return;
+  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; drawStrip(); if (sx < -150 || sx > W + 30) return;
+  if (F && F.turn >= .5) { drawPlaneBack(F); return; }
+  const squash = F ? Math.max(.2, 1 - F.turn * 1.6) : 1;
   const fb = FR.avioneta_0; if (!fb) return; const spin = F && F.t > .4;
   planeX.clearRect(0, 0, 150, 74);
   drawLit(planeX, spin ? 'avioneta_1' : 'avioneta_0', 2, 8, false, .5, { lx: ax + 63, noEmi: true });
@@ -1231,10 +1266,10 @@ function drawPlane() {
   if (spin) { const h = FR['avioneta_helice_' + Math.floor(time * 30) % 3]; if (h) { planeX.globalAlpha = .85; planeX.drawImage(sheet, h.x, h.y, h.w, h.h, 119, 13, h.w, h.h); planeX.globalAlpha = 1; } }
   const px = 2 + 85, py = 8 + 57, ang = F ? F.ang : 0, X = sx + 85, Y = FEET + 2 - (F ? F.y : 0); // pivote: donde la rueda principal toca el piso
   col.fillStyle = `rgba(0,0,0,${.45 * Math.max(0, 1 - (F ? F.y : 0) / 50)})`; col.fillRect(sx + 6 | 0, FEET, 110, 2);
-  col.save(); col.translate(Math.round(X), Math.round(Y)); col.rotate(ang); col.drawImage(planeC, -px, -py); col.restore();
+  col.save(); col.translate(Math.round(X - (1 - squash) * 22), Math.round(Y)); col.rotate(ang); col.scale(squash, 1); col.drawImage(planeC, -px, -py); col.restore();
   // la sombra en el emisivo (tapa el portal de atrás) y las luces de navegación
-  emi.save(); emi.translate(Math.round(X), Math.round(Y)); emi.rotate(ang); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
-  if (F) { const rot = (u, v) => [X + (u - px) * Math.cos(ang) - (v - py) * Math.sin(ang), Y + (u - px) * Math.sin(ang) + (v - py) * Math.cos(ang)];
+  emi.save(); emi.translate(Math.round(X - (1 - squash) * 22), Math.round(Y)); emi.rotate(ang); emi.scale(squash, 1); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
+  if (F && F.turn === 0) { const rot = (u, v) => [X + (u - px) * Math.cos(ang) - (v - py) * Math.sin(ang), Y + (u - px) * Math.sin(ang) + (v - py) * Math.cos(ang)];
     if (Math.sin(time * 9) > .6) { const [bx, by] = rot(20, 18); glowDot(emi, bx, by, 8, [255, 60, 50], .9); col.fillStyle = '#ff6a5a'; col.fillRect(bx | 0, by | 0, 2, 2); }
     const [nx, ny] = rot(122, 34); emi.globalCompositeOperation = 'lighter'; const g = emi.createLinearGradient(nx, ny, nx + 90, ny + 10); g.addColorStop(0, 'rgba(255,240,200,.5)'); g.addColorStop(1, 'rgba(255,240,200,0)');
     emi.fillStyle = g; emi.beginPath(); emi.moveTo(nx, ny - 2); emi.lineTo(nx + 90 * Math.cos(ang) + 20 * Math.sin(ang), ny + 90 * Math.sin(ang) - 14); emi.lineTo(nx + 90 * Math.cos(ang) - 10 * Math.sin(ang), ny + 90 * Math.sin(ang) + 22); emi.fill(); emi.globalCompositeOperation = 'source-over'; }
@@ -1550,7 +1585,10 @@ const LINES = {
   avionetaOtra: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }],
   cargaHecha: ['Tanque lleno. Veinte litros alcanzan para llegar a Tunuyán.'],
   sinMapa: ['Tengo nafta, pero sin un mapa no sé para dónde volar.', 'En el galpón había una carta de vuelo... me la tendría que haber traído.'],
-  despegue: ['La ruta de los vecinos: Tunuyán, por la 40, siempre al sur.', 'El abuelo decía que el agua manda. Esta noche manda el viento.', 'Allá vamos.'],
+  elegirRumbo: ['Ahí está la cordillera. Y el portal... sigue abierto, a la izquierda.', 'Los vecinos se fueron al sur, a Tunuyán. Tengo un presentimiento feo.', 'O voy al norte, a la Ciudad, a ver qué queda. ¿Para dónde?'],
+  rumboSur: ['Al sur. A buscar a los vecinos.', 'Agarrate, abuelo.'],
+  rumboNorte: ['Al norte, a la Ciudad. El GPS no anda: voy con la intuición.', 'Agarrate, abuelo.'],
+  despegue: ['Tanque lleno y el mapa en el bolsillo.', 'El abuelo decía que el agua manda. Esta noche manda el viento.', 'Allá vamos.'],
   refuerzos: ['¡Vienen más! Los atrajo el ruido del galpón.', 'Tengo que llegar a la avioneta con el bidón.'],
   galpon: ['El galpón del fumigador. Huele a nafta y a veneno para la helada.', 'Si hay combustible para la avioneta, tiene que estar acá.'],
   bidon: ['Un bidón de 20 litros de nafta de aviación. Lleno.', 'Pesa una barbaridad: con esto a la espalda no voy a poder correr.'],
@@ -2166,7 +2204,7 @@ function pcol(c, a) { const q = Math.max(0, Math.min(16, Math.round(a * 16))), k
 function drawPortal() {
   // el portal está lejos, al fondo del valle: se queda atrás a medida que avanzás y no se superpone con la pelea del Ente
   const cx = W * .74 - camX * CFG.portal.parallax, cy = 46, P0 = PORTAL; portalPos = [cx, cy];
-  if (cx < -170) { portalPos = [-400, cy]; return; }
+  if (cx < -170) { portalPos = [-400, cy]; if (C2.on) glowDot(emi, -20, 52, 150, [60, 255, 130], .28 + .06 * Math.sin(time * 2)); return; } // ya quedó atrás, a la izquierda: se adivina el resplandor
   const px = (x, y, c, a, e = 0, w = 1) => { col.fillStyle = pcol(c, a); col.fillRect(x | 0, y | 0, w, 1); if (e > .03) { emi.fillStyle = pcol(c, e); emi.fillRect(x | 0, y | 0, w, 1); } };
   // nubes que giran alrededor, iluminadas de verde por dentro
   for (const q of P0.clouds) { const x = cx + Math.cos(q.a) * q.r * 1.7, y = cy + Math.sin(q.a) * q.r * .42 + q.y; const lit = Math.round(Math.max(0, 1 - q.r / 80) * 8) / 8; px(x, y, [20 + 40 * lit, 40 + 120 * lit, 46 + 70 * lit], .55, 0, q.w); }
@@ -2307,6 +2345,10 @@ function drawHUD() {
   if (gi >= 0) { const s = QUAL.touch ? 'ACCIÓN · abrir compuerta' : 'Z · abrir compuerta', x = gates[gi] + 8 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(200, 230, 255, a)); pt(emi, s, x, FEET - 66, rgb(120, 170, 255, .35 * a)); }
   if (inVolante() && VOLS.i >= 0) { const n = CFG.volante.vueltas, x0 = gates[VOLS.i] + 8 - camX - (n * 6 - 2) / 2; // vueltas hechas
     for (let k = 0; k < n; k++) { const on = k < WATER.turns[VOLS.i]; col.fillStyle = on ? '#9fd0ff' : 'rgba(0,0,0,.5)'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); if (on) { emi.fillStyle = 'rgba(120,180,255,.5)'; emi.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 4); } else { col.fillStyle = '#9fd0ff'; col.fillRect(x0 + k * 6 | 0, FEET - 62, 4, 1); } } }
+  if (C2.vuelo && C2.vuelo.ph === 'elige' && !UI.mode) { const a = .75 + .25 * Math.sin(time * 5);
+    for (const [s1, s2, x] of [['◀ TUNUYÁN', 'al sur · los vecinos', 14], ['CIUDAD DE MENDOZA ▶', 'al norte · con intuición', W - 14 - textW('CIUDAD DE MENDOZA ▶')]]) {
+      col.fillStyle = 'rgba(8,14,40,.78)'; col.fillRect(x - 6, 52, textW(s1) + 12, 26); pt(col, s1, x, 56, rgb(255, 214, 130, a)); pt(emi, s1, x, 56, rgb(255, 170, 90, .3 * a)); pt(col, s2, x, 67, '#cfd8ff'); }
+    const s = QUAL.touch ? 'tocá un lado o mové la palanca' : '◀ ▶ para elegir'; pt(col, s, (W - textW(s)) / 2, 86, rgb(220, 230, 255, a)); }
   if (started && !UI.mode && nearPlane()) { const s = '▲ ' + (C2.lleno ? 'SUBIR' : INV.bidon ? 'CARGAR NAFTA' : 'AVIONETA'), x = CFG.cap2.avioneta + 70 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 74, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 74, rgb(255, 170, 90, .35 * a)); }
   const d = started && !UI.mode && !GRAB.z ? nearDoor() : null;
   if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
@@ -2416,7 +2458,7 @@ const lastTap = { '-1': -9, '1': -9 };
 function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] < CFG.player.dblTap) P.run = true; lastTap[d] = now; }
 // tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
 document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
-  if (UI.mode) { UI.tap = [x, y]; return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
+  if (UI.mode) { UI.tap = [x, y]; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { C2.vuelo.pick = x < W / 2 ? -1 : 1; return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
 addEventListener('pointerdown', e => { pressed.any = true; begin(tapCap(e)); });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 // botones de la derecha: ACCIÓN, SALTO y ARMA
