@@ -21,6 +21,15 @@ Andes al oeste y el Tupungato al noroeste, el sol saliendo por el este, el alpen
 cinturón de Venus. Ficción: el portal, los bichos y el trazado de fincas (se repite cada
 10 km).
 
+**Segunda vuelta (feedback de Cris: le faltaba el pixel art del juego, la jugabilidad no le gustó).**
+Paleta en escalones con tramado Bayer, nubes de dos tonos, cordillera en facetas, brillos en
+anillos y cabina con contorno de 1 px. Barra de avance hacia la meta (solo cuenta lo que vas en
+el rumbo) y el amanecer avanza con ella. Interacción: acelerador (nafta 60 L), AGUA de la tolva
+(680 L, moja y deshace a los bichos cercanos), hielo en el carburador (AIRE CAL., si no se para
+y hay que darle ARRANQUE, que arranca de suerte), manta que se prende del ala (sacudir la
+palanca), baba de medusa en el parabrisas, cóndor en picada, enjambre de racimos, daño del
+avión y aterrizaje al llegar. Teclas: flechas, Q/E acelerador, espacio agua, C aire caliente.
+
 **Estado.** En curso: esperando que Cris la pruebe.
 
 **Hallazgos.** Pendiente.
