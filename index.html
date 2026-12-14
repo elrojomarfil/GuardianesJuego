@@ -799,14 +799,14 @@ function footsteps() {
   const n = run ? S.nCorre : S.nCamina, sep = run ? S.pasoCorre : S.pasoCamina, i = (STEPS.n = (STEPS.n + 1 + (Math.random() * 2 | 0)) % n);
   snd(run ? 'pasos-corre' : 'pasos-camina', { off: i * sep, dur: sep * .95, vol: (run ? S.volCorre : S.volCamina) * (.85 + Math.random() * .3), rate: .94 + Math.random() * .12, rev: .08 });
 }
-// ---------- música: music/camino suena en el recorrido y music/ente en la pelea (mp3, ogg o wav) ----------
+// ---------- música: music/camino suena en el recorrido, music/ente en la pelea y music/vuelo desde que arranca el motor de la avioneta (mp3, ogg o wav) ----------
 // Para usar otra música alcanza con reemplazar esos archivos por otros con el mismo nombre.
 const MUS = { hold: true, buf: {}, voice: null, cur: null, want: null, // hold: callada hasta que termina el grito del título
   ready: false, bus: null, on: true, vol: .7 };
 try { MUS.on = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
 async function loadMusic() {
   MUS.bus = AC.createGain(); MUS.bus.gain.value = MUS.on ? MUS.vol : 0; MUS.bus.connect(master);
-  await Promise.all(['camino', 'ente'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
+  await Promise.all(['camino', 'ente', 'vuelo'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
   MUS.ready = true; const w = MUS.want; MUS.cur = undefined; music(w);
 }
 /** Pasa a otra canción con un fundido (null = silencio). */
@@ -983,8 +983,8 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold || C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
-    if (MUS.on) { const v = UI.room ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
+  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+    if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
   if (tutoCheck()) return;
