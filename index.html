@@ -106,7 +106,7 @@ const CFG = {
       cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
       calorVel: 7, calorTrepa: 8, calorTermica: 6, calorBajo: 18, frio: 5, frioPica: 6, frioAletas: 16, humoHasta: 85 } }, // codo: donde la pista dobla hacia la cordillera
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
-  cap3: { x0: 5000, techo: 38, apagonSolo: 30, poseidos: [[1380, 'vigilador']], cargador: 15,
+  cap3: { x0: 5000, techo: 38, apagonSolo: 30, poseidos: [[1493, 'vigilador']], cargador: 15,
     // el departamento 7 A, de costado: [pared izquierda, pared derecha] y dónde entra Josefa (todo en x del piso)
     d7a: { x0: 980, x1: 1580, entra: 1004 },
     pistola: { ammo: 15, cd: .35, range: 230, pellets: 1, spread: 0, dmgNear: 3, dmgFar: 2, aimSpeed: 2.6 },
@@ -2049,7 +2049,7 @@ function enterDoor(d) {
 }
 function exitRoom() { const was = UI.room; if (was === 'piezaJosefa' && !c3SalirPieza()) return; if (was === 'cabina') ckReset(); sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1;
   if (was === 'piezaJosefa') { P.x = C3X() + 30; camX = C3X(); C3.t2 = time; say(LINES.c3Living); }
-  if (was === 'deptoVigilador') { P.x = C3X() + 1455 - 22; P.face = -1; }
+  if (was === 'deptoVigilador') { P.x = C3X() + 1455 - 22; P.face = -1; if (C3.guard === 'bano' && INV.pistola) c3SaleRamirez(); }
   if (was === 'galpon') { P.face = -1; if (INV.bidon && C2.tomados >= CFG.cap2.bidones && !C2.refuerzos) refuerzos(); } }
 function takeItem(id) { UI.taken[id] = true; UI.bake = null; sfx('item'); }
 // lo que se puede hacer con cada cosa: [{ label, run }]
@@ -3037,7 +3037,7 @@ CFG.cap3.poseidos.forEach(([x, type]) => ZS.push({ x: CFG.cap3.x0 + x, type, hp:
 const c3Guard = () => ZS.find(z => z.cap === 3);
 
 function startCap3() {
-  C3.on = true; Object.assign(C3, { zona: 'piso', visto: false, t0: time, t2: 0, apT: 0, apagado: false, bat: CFG.cap3.linterna.bateria, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], hecho: {}, fin: false });
+  C3.on = true; Object.assign(C3, { zona: 'piso', visto: false, bano: false, golpe: 0, t0: time, t2: 0, apT: 0, apagado: false, bat: CFG.cap3.linterna.bateria, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], hecho: {}, fin: false });
   for (const z of ZS) if (z.cap !== 3) z.alive = false;
   enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
   Object.assign(INV, { mochila: true, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false, linterna: false, pistola: false, pilas: 0 });
@@ -3078,8 +3078,8 @@ const C3SPOTS = [
   { z: '7A', x: 1215, tag: 'VENTANA', act: () => say(LINES.c3VgVentana) },
   { z: '7A', x: 1266, tag: 'DIPLOMA', act: () => say(LINES.c3A7Diploma) },
   { z: '7A', x: 1304, tag: 'HELADERA', act: () => say(LINES.c3A7Heladera) },
-  { z: '7A', x: 1455, tag: 'PIEZA', when: () => C3.guard === 'muerto', act: c3PiezaRamirez },
-  { z: '7A', x: 1515, tag: 'BAÑO', act: () => say(LINES.c3A7Bano) },
+  { z: '7A', x: 1455, tag: 'PIEZA', when: () => C3.guard !== 'vivo', act: c3PiezaRamirez },
+  { z: '7A', x: 1515, tag: 'BAÑO', when: () => C3.guard !== 'vivo', act: () => { if (C3.guard !== 'bano') return say(LINES.c3A7Bano); sfx('thud'); shake = .25; say(LINES.c3A7BanoCerrado); } },
 ];
 const spotTag = s => typeof s.tag === 'function' ? s.tag() : s.tag;
 function c3Spot() { if (!C3.on || UI.room || P.y > 0 || P.prone || GRAB.z || P.dead) return null; const c = P.x + 22 - C3X(); let best = null, bd = 11;
@@ -3096,14 +3096,21 @@ function c3Puerta7A() {
 function c3Entrar7A() {
   sfx('door'); C3.zona = '7A'; Object.assign(P, { x: C3X() + CFG.cap3.d7a.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
   const z = c3Guard();
-  if (C3.guard === 'adentro') { C3.guard = 'vivo'; Object.assign(z, { alive: true, x: z.home, st: 'quieto', t: 0, face: 1, seen: false, hp: CFG.tipos[z.type].hp, legs: 2, cd: .8, grabCd: 0, vx: 0 }); say(LINES.c3Entra7A); }
+  if (C3.guard === 'adentro') { C3.guard = 'bano'; C3.golpe = time + 2.5; say(LINES.c3Entra7A); } // está encerrado en el baño: no se lo ve
   else if (z.alive) Object.assign(z, { x: z.home, st: 'quieto', face: 1, seen: false, vx: 0 });
 }
 function c3Salir7A() { sfx('doorClose'); C3.zona = 'piso'; Object.assign(P, { x: C3X() + 733, face: -1, st: 'quieto', aiming: false }); camX = Math.max(c3Cam()[0], Math.min(c3Cam()[1], P.x - 140)); }
+// al salir de la pieza con la pistola, la puerta del baño está abierta: sale él y ataca
+function c3SaleRamirez() {
+  const z = c3Guard(); C3.bano = true; P.face = 1; sfx('door');
+  say(LINES.c3BanoAbierto, () => c3Later(.5, () => { C3.guard = 'vivo'; sfx('slam'); shake = .5;
+    Object.assign(z, { alive: true, x: z.home, st: 'camina', t: 0, face: -1, seen: false, hp: CFG.tipos[z.type].hp, legs: 2, cd: .8, grabCd: 0, vx: 0 }); }));
+}
 function c3PiezaRamirez() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'deptoVigilador', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false; if (!UI.seen.deptoVigilador) { UI.seen.deptoVigilador = true; say(LINES.c3DeptoVigi); } }
 function c3Step(dt) {
   c3Tick();
   if (INV.linterna) C3.bat = Math.max(0, C3.bat - dt);
+  if (C3.guard === 'bano' && C3.zona === '7A' && !UI.mode && time > (C3.golpe || 0)) { C3.golpe = time + 3 + Math.random() * 3; sfx('thud'); shake = .12; } // golpes del otro lado de la puerta del baño
   if (C3.guard === 'vivo') { const z = c3Guard(); if (!z.alive) { C3.guard = 'muerto'; C3.pelea = false; c3Later(.8, () => say(LINES.c3VigiMuerto)); }
     else { C3.pelea = !!z.seen; if (z.seen && !C3.visto) { C3.visto = true; shake = .4; msg = { t: 0, text: '¡RAMÍREZ!' }; } } }
 }
@@ -3251,6 +3258,7 @@ function c3Dynamic(ox) {
   if (!C3.hecho.llaves) { r(437, 118, 1, 3, [200, 170, 70]); r(436, 121, 3, 4, [220, 190, 80]); r(441, 118, 1, 4, [180, 180, 186]); r(440, 122, 3, 3, [200, 200, 206]); }
   if (!C3.door7B) { r(454, 122, 16, 61, [124, 86, 56]); r(454, 122, 16, 1, [150, 110, 72]); r(455, 126, 14, 24, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(466, 150, 3, 2, [200, 180, 110]); }
   else { r(474, 122, 18, 61, [110, 76, 48]); r(474, 122, 2, 61, [80, 56, 36]); r(488, 150, 2, 2, [200, 180, 110]); }
+  if (C3.bano) { r(1503, 117, 24, 66, [10, 10, 14]); col.fillStyle = rgb(176, 170, 150); poly(col, [X(1527), 117, X(1537), 112, X(1537), 188, X(1527), 183], rgb(176, 170, 150)); }
   if (!C3.door7A) { r(740, 117, 30, 66, [120, 80, 52]); r(743, 121, 24, 26, [104, 70, 44]); r(743, 151, 24, 28, [104, 70, 44]); r(764, 148, 3, 2, [200, 180, 110]); r(754, 130, 2, 2, [20, 20, 24]); }
   else { r(740, 117, 30, 66, [8, 8, 12]); col.fillStyle = rgb(120, 80, 52); poly(col, [X(770), 117, X(781), 112, X(781), 188, X(770), 183], rgb(120, 80, 52)); r(744, 160, 3, 1, [60, 120, 70]); }
 }
@@ -3527,8 +3535,10 @@ Object.assign(LINES, {
   c3Toca: [{ who: 'JOSEFA', text: '¿Ramírez? Soy la del 7 B.' }, { who: 'JOSEFA', text: '¿Usted también está sin luz?' }],
   c3Toca2: [{ who: 'JOSEFA', text: '...¿Hola?' }],
   c3Abierta: [{ who: 'JOSEFA', text: 'La puerta se abrió sola. No tenía llave.' }],
-  c3Entra7A: [{ who: 'JOSEFA', text: '¿Ramírez? Paso, ¿eh?' }],
-  c3VigiMuerto: [{ who: 'JOSEFA', text: 'Esos ojos verdes. Esas ramitas en la espalda. Algo le creció adentro.' }, { who: 'JOSEFA', text: 'Era de seguridad. Tiene que tener un arma en algún lado.' }],
+  c3Entra7A: [{ who: 'JOSEFA', text: '¿Ramírez? Paso, ¿eh?' }, { who: 'JOSEFA', text: 'No hay nadie. Pero algo golpea, al fondo.' }],
+  c3A7BanoCerrado: [{ who: 'JOSEFA', text: 'El baño, cerrado con llave. Del otro lado algo golpea la puerta. Despacio. Una y otra vez.' }, { who: 'JOSEFA', text: '¿Ramírez? ...No contesta.' }],
+  c3BanoAbierto: [{ who: 'JOSEFA', text: 'La puerta del baño... está abierta.' }],
+  c3VigiMuerto: [{ who: 'JOSEFA', text: 'Esos ojos verdes. Esas ramitas en la espalda. Algo le creció adentro.' }, { who: 'JOSEFA', text: 'Por eso estaba encerrado.' }],
   c3DeptoVigi: [{ who: 'JOSEFA', text: 'Huele a encierro. Y a algo dulce, podrido, como uva pasada.' }],
   c3Pistola: [{ who: 'JOSEFA', text: 'Una nueve milímetros, en la mesa de luz. Cargada.' }, { who: 'JOSEFA', text: 'Linterna en una mano, pistola en la otra.' }],
   c3PistolaVer: [{ who: 'JOSEFA', text: 'Cargada. Pesa más de lo que parece.' }],
