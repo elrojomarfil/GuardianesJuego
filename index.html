@@ -1130,9 +1130,11 @@ function restart() {
   for (const z of ZS) if (z.alive) Object.assign(z, { x: z.home, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1, grabCd: 0 });
   for (const z of ZS) if (z.alive && Math.abs(z.x - P.x) < 90) z.x = P.x + (z.x >= P.x ? 90 : -90);
   if (boss) {
-    enteReset(true); ENTE.cd = 2.5;
-    const Wt = WATER, last = gates.length - 1; Wt.open[last] = false; Wt.openT[last] = -9; Wt.wave = null; Wt.hold = 0; Wt.turns[last] = 0;
-    if (Wt.open[last - 1]) { Wt.target = gates[last]; Wt.wet = Math.min(Wt.wet, gates[last]); }
+    // el Ente no se cura cuando Tomero muere: conserva el daño, las patas cortadas y la mojada de la ola
+    const { hp, cortes, tents, mojado } = ENTE; enteReset(true); Object.assign(ENTE, { hp, cortes, tents, mojado }); ENTE.cd = 2.5;
+    // la compuerta del final se rearma solo si la ola todavía no le pegó (una ola por partida)
+    const Wt = WATER, last = gates.length - 1; if (!mojado) { Wt.open[last] = false; Wt.openT[last] = -9; Wt.wave = null; Wt.hold = 0; Wt.turns[last] = 0;
+    if (Wt.open[last - 1]) { Wt.target = gates[last]; Wt.wet = Math.min(Wt.wet, gates[last]); } }
   } else if (ENTE.st !== 'muerto') enteReset(false);
   sfx('step');
 }
@@ -1666,7 +1668,7 @@ const ESLOT = {
 };
 function enteReset(awake) {
   const E = ENTE, C = CFG.ente;
-  Object.assign(E, { x: C.x, bx: C.x, by: FEET - 120, hp: C.hp, st: awake ? 'quieto' : 'dormido', at: 0, cd: 1.2, hit: 0, awake: !!awake, wave: false, cortes: 0, beamHit: false, pieces: [], walk: false, wt: 0, stepT: 0 });
+  Object.assign(E, { x: C.x, bx: C.x, by: FEET - 120, hp: C.hp, st: awake ? 'quieto' : 'dormido', at: 0, cd: 1.2, hit: 0, awake: !!awake, wave: false, mojado: false, cortes: 0, beamHit: false, pieces: [], walk: false, wt: 0, stepT: 0 });
   E.tents = [...ESLOT.pata.map(([x, y, back], i) => ({ kind: 'pata', i, x, y, back, hp: C.tentHp.pata, alive: true })),
              ...ESLOT.brazo.map(([x, y, back], i) => ({ kind: 'brazo', i, x, y, back, hp: C.tentHp.brazo, alive: true }))];
 }
@@ -1882,7 +1884,7 @@ function waterStep(dt) {
   if (wv) { wv.x += A.olaSpeed * dt; Wt.wet = Math.max(Wt.wet, wv.x);
     for (let k = 0; k < 5; k++) parts.push({ x: wv.x - Math.random() * 14, y: ACQ_TOP - 22 - Math.random() * 18, vx: 40 + Math.random() * 60, vy: -40 - Math.random() * 40, life: .7, c: [200, 225, 255], glow: false, grav: 1 });
     const E = ENTE;
-    if (!wv.hit && wv.x > E.bx + 10 && E.st !== 'muere' && E.st !== 'muerto') { wv.hit = true; // la ola le pega al Ente: le saca más de la mitad
+    if (!wv.hit && wv.x > E.bx + 10 && E.st !== 'muere' && E.st !== 'muerto') { wv.hit = true; E.mojado = true; // la ola le pega al Ente: le saca más de la mitad
       const before = E.hp; if (!E.awake) enteWake(); E.hp -= A.ola; E.hit = .5; shake = .8; sfx('splash'); sfx('roar');
       for (const t of E.tents.filter(t => t.kind === 'pata' && t.alive).slice(0, 2)) sever(t, true);
       for (let i = 0; i < 60; i++) parts.push({ x: E.bx + 10 + Math.random() * 60, y: FEET - 10 - Math.random() * 40, vx: 30 + Math.random() * 80, vy: -60 - Math.random() * 90, life: 1, c: [200, 225, 255], glow: false, grav: 1 });
@@ -2906,11 +2908,12 @@ function drawHUD() {
   if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
   if (!started) {
     col.fillStyle = 'rgba(0,0,0,.4)'; col.fillRect(0, 64, W, 60);
-    const s1 = 'MENDOZA INVADIDA', s2 = 'Valle de Uco · prueba v2', s3 = 'tocá para empezar';
+    const s1 = 'MENDOZA INVADIDA', s2 = 'Valle de Uco', s3 = 'tocá para empezar';
     pt(col, s1, (W - textW(s1, 2)) / 2, 70, '#e6f2ff', 2); pt(emi, s1, (W - textW(s1, 2)) / 2, 70, 'rgba(120,180,255,.35)', 2);
     pt(col, s2, (W - textW(s2)) / 2, 92, '#9fb4cc');
     if (Math.sin(time * 4) > -.3) pt(col, s3, (W - textW(s3)) / 2, 106, '#cfe');
-    const k = 'Z acción (piñas / apuntar y tirar) · Q arma · ↑↓ apuntan · ↓ mantener: al piso · Shift: correr'; if (!('ontouchstart' in window)) pt(col, k, (W - textW(k)) / 2, 132, '#7f93a8');
+    // ayuda de controles en dos renglones para que entre en el ancho (las flechas están en la letra de píxeles: ▲ ▼)
+    if (!('ontouchstart' in window)) for (const [i, k] of ['Z acción: piñas / apuntar y tirar · Q arma · Shift correr', '▲ ▼ apuntan · ▼ mantener: al piso'].entries()) pt(col, k, (W - textW(k)) / 2, 128 + i * 9, '#7f93a8');
     if (C2_OK) { const [bx, by, bw, bh] = cap2Btn(), s = QUAL.touch ? 'CAP. 2 · EL VIAJE ▶' : 'CAP. 2 · EL VIAJE ▶ (tecla 2)'; win(bx, by, bw, bh, .9); pt(col, s, bx + (bw - textW(s)) / 2, by + 4, '#ff8a80'); }
   } else if (C2.on && C2.t0 > 0 && !C2.vuelo && time - C2.t0 < 5) {
     const a = Math.min(1, (time - C2.t0) * 2, (5 - (time - C2.t0)) * 1.5);
