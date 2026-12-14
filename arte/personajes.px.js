@@ -636,7 +636,18 @@ function tilted(c, k = 0.13, x0 = 86) { // misma interfaz que c, pero con la col
     circ: (x, y, r, col) => c.circ(...T2(x, y), r, col), ellipse: (x, y, rx, ry, col) => c.ellipse(...T2(x, y), rx, ry, col),
   }
 }
-anim("avioneta", { w: 124, h: 56, frames: 2, fps: 1, outline: "k" }, (c0) => { const f = c0.frame, c = tilted(c0)
+// la misma avioneta vista más de lejos (en vuelo): el mismo dibujo con todas las medidas escaladas, en vuelo recto
+function scaled(c, s) { const S = (v) => R(v * s)
+  return { frame: c.frame,
+    poly: (a, col) => c.poly(a.map(S), col), line: (x0, y0, x1, y1, col, w) => c.line(S(x0), S(y0), S(x1), S(y1), col, w && w > 1 ? Math.max(1, R(w * s)) : w),
+    px: (x, y, col) => c.px(S(x), S(y), col), rect: (x, y, w, h, col) => c.rect(S(x), S(y), Math.max(1, S(w)), Math.max(1, S(h)), col),
+    hline: (x, y, n, col) => c.hline(S(x), S(y), Math.max(1, S(n)), col), vline: (x, y, n, col) => c.vline(S(x), S(y), Math.max(1, S(n)), col),
+    circ: (x, y, r, col) => c.circ(S(x), S(y), Math.max(1, S(r)), col), ellipse: (x, y, rx, ry, col) => c.ellipse(S(x), S(y), Math.max(1, S(rx)), Math.max(1, S(ry)), col),
+    ring: (x, y, r, col) => c.ring(S(x), S(y), Math.max(1, S(r)), col) } }
+anim("avioneta_lejos", { w: 84, h: 39, frames: 1, fps: 1, outline: "k" }, (c1) => { const c0 = scaled(c1, .67); avBody(c0, tilted(c0, 0), 1) })
+sprite("avioneta_lejos_piloto", { w: 8, h: 8 }, (c) => { c.rect(3, 3, 3, 4, "s"); c.px(5, 4, "k"); c.rect(1, 2, 7, 2, "h"); c.rect(2, 0, 5, 2, "h"); c.hline(2, 0, 5, "y"); c.hline(2, 1, 5, "R") })
+anim("avioneta", { w: 124, h: 56, frames: 2, fps: 1, outline: "k" }, (c0) => avBody(c0, tilted(c0), c0.frame))
+function avBody(c0, c, f) {
   // estabilizador horizontal y deriva
   c.poly([2, 27, 26, 26, 26, 29, 2, 30], AV.D); c.hline(2, 27, 24, AV.Y)
   c.poly([6, 28, 10, 10, 17, 8, 23, 12, 30, 26], AV.Y); c.line(10, 11, 8, 27, AV.D); c.line(11, 10, 16, 9, AV.L)
@@ -663,11 +674,11 @@ anim("avioneta", { w: 124, h: 56, frames: 2, fps: 1, outline: "k" }, (c0) => { c
   c.hline(54, 41, 46, AV.m); for (let x = 56; x < 100; x += 6) c.px(x, 42, AV.l)
   // tren principal y rueda de cola (cortita, la cola ya está baja)
   c.line(86, 37, 84, 46, AV.M, 2); c0.circ(84, 49, 5, AV.t); c0.circ(84, 49, 2, AV.m); c0.px(83, 48, AV.l)
-  c.line(12, 31, 11, 37, AV.M); c0.circ(11, 50, 2, AV.t); c0.px(11, 50, AV.l)
+  c.line(12, 31, 11, 37, AV.M); c.circ(11, 40, 2, AV.t); c.px(11, 40, AV.l)
   // cubo de la hélice y, quieta, las dos palas con las puntas rojas
   c.ellipse(117, 26, 3, 4, AV.m); c.px(118, 24, AV.l); c.px(116, 28, AV.M)
   if (f === 0) { c.line(119, 6, 119, 46, AV.M, 2); c.vline(119, 22, 8, AV.m); c.rect(118, 5, 2, 3, AV.r); c.rect(118, 45, 2, 3, AV.r) }
-})
+}
 // La avioneta girando en la pista (de costado a de atrás, doblando hacia la cordillera): un modelo 3D chico
 // hecho de puntos (fuselaje, ala baja con diedro, cola, cabina, tren) que se proyecta en cada ángulo y se
 // pinta con la paleta de la avioneta en 3 tonos por material, con contorno. Así los cuadros intermedios son
@@ -861,4 +872,4 @@ function medusa(c, k) {
 }
 anim("medusa", { w: 38, h: 46, frames: 10, fps: 8, outline: "k" }, (c) => medusa(c, .62))
 anim("medusa_g", { w: 60, h: 72, frames: 10, fps: 7, outline: "k" }, (c) => medusa(c, 1))
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g"], { pad: 1 })

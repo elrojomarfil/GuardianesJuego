@@ -100,18 +100,19 @@ const CFG = {
   cap2: { inicio: 2290, avioneta: 2600, manga: 2846, galpon: 3440, espera: 3.5, campera: .08, bidones: 2, cartuchos: 6, bidonVel: .85, carga: 3.2,
     poseidos: [[2990, 'poseido'], [3190, 'mujer'], [3330, 'gordo'], [3480, 'poseido'], [3700, 'mujer']],
     vuelo_salidaS: ['Al sur, siguiendo la ruta 40. Aguanten, vecinos.'], vuelo_salidaN: ['Al norte. La Ciudad tiene que estar por allá.'],
-  vuelo_calor: ['El motor se está calentando. Abro las aletas del capó.'], vuelo_recalienta: ['¡Se recalentó! No tira...'],
+  vuelo_calor: ['El motor se está calentando. Abro las aletas del capó.'], vuelo_humo: ['¡Tira humo! Hay que enfriarlo.'],
+  vuelo_bajo: ['¡Muy bajo! Así el motor no aguanta.'], vuelo_fuego: ['¡Fuego! ¡Nos vamos a pique!'],
   vuelo_bajada: ['Una bajada de aire frío de la cordillera. ¡Me chupa para abajo!'], vuelo_termica: ['Aire caliente que sube: me levanta, pero calienta el motor.'],
-  vuelo_alamos: ['¡Los álamos! Más arriba.'], vuelo_medio: ['Ya clarea. Allá atrás quedó el portal.'],
-  vuelo_cercaS: ['¡Ahí está Tunuyán! La torre de la iglesia.'], vuelo_cercaN: ['Humo... la Ciudad. Algo pasó acá.'],
-  vuelo_aterriza: ['Esa huella marcada. Despacio y bien abajo.'], vuelo_lento: ['¡Muy rápido! Hay que frenar antes de tocar.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'],
-  vuelo_llego: ['En tierra. Enterito... más o menos.'], vuelo_choque: ['¡Nos vamos a pique!'],
+  vuelo_medio: ['Ya clarea. Allá atrás quedó el portal.'],
+  vuelo_cercaS: ['¡Ahí está Tunuyán! La torre de la iglesia.'], vuelo_cercaN: ['La Ciudad... ni un alma. Bajo en la avenida.'],
+  vuelo_aterriza: ['Esa huella marcada. Despacio y bien abajo.'], vuelo_aterrizaN: ['La avenida San Martín. Despacio...'], vuelo_lento: ['¡Muy rápido! Hay que frenar antes de tocar.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'],
+  vuelo_llego: ['En tierra. Enterito... más o menos.'],
   refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
     vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45,
       // el nivel del vuelo: largo en px hasta cada destino, velocidad, casco (golpes), litros de agua y nafta, hielo en el carburador, altura de techo y suelo
-      largoS: 7000, largoN: 8600, velMin: 45, velMax: 115, velAterriza: 70, casco: 5, techo: 50, suelo: 150, alamos: 20, toque: 70, huella: 420, corte: 3.5,
-      cae: 26, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeCorte: 40, bajada: 36, termica: 30,
-      calorVel: 7, calorTrepa: 9, calorTermica: 6, frio: 5, frioPica: 6, frioAletas: 16 } }, // codo: donde la pista dobla hacia la cordillera
+      largoS: 7000, largoN: 8600, ciudad: .9, velMin: 45, velMax: 115, velAterriza: 70, techo: 40, suelo: 178, bajo: 128, toque: 70, huella: 420, sh: 22,
+      cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
+      calorVel: 7, calorTrepa: 8, calorTermica: 6, calorBajo: 18, frio: 5, frioPica: 6, frioAletas: 16, humoHasta: 85 } }, // codo: donde la pista dobla hacia la cordillera
 };
 
 // ---------- azar con semilla ----------
@@ -1281,157 +1282,295 @@ function flyStep(dt) {
   portalStep(dt); updateParts(dt);
 }
 function finCap2() {
-  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = false; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
+  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = !!FL.done; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
   const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA A LA<br>CIUDAD DE MENDOZA' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
 }
-// ---------- EL VUELO (Cap. 2): de costado, con el fondo y la luz del Cap. 1 y el alba que va llegando ----------
-// La misma avioneta del arranque. Palanca o flechas en las cuatro direcciones: adelante acelera (avanza más rápido
-// y calienta el motor), atrás frena; arriba trepa (calienta), abajo pica (enfría con el viento).
-// ACCIÓN mantenido abre las aletas del capó: enfría mucho, pero frena y la avioneta se viene abajo.
-// Si el motor se recalienta, pierde fuerza un rato y cae. Abajo esperan las cortinas de álamos.
-// El aire tampoco ayuda: bajadas de aire frío de la cordillera y térmicas que suben pero calientan.
-// Al final hay que bajar despacio sobre la huella marcada para aterrizar.
+// ---------- EL VUELO (Cap. 2): de costado, más alto y visto de más lejos, con el fondo y la luz del Cap. 1 ----------
+// La misma avioneta del arranque, vista de lejos. Palanca o flechas en las cuatro direcciones: adelante acelera
+// (calienta), atrás frena; arriba trepa (calienta), abajo pica (enfría con el viento).
+// ACCIÓN mantenido abre las aletas del capó: enfría mucho, pero frena y la avioneta baja.
+// Volar bajo es peligroso: la avioneta titila en rojo y el motor se calienta mucho más. Si llega al máximo
+// estando bajo, se prende fuego y se cae. Si se recalienta arriba, solo tira humo y trepa menos.
+// El aire: bajadas de aire frío de la cordillera y térmicas que suben pero calientan.
+// Al sur se aterriza en una huella de tierra; al norte se llega a la Ciudad y se baja en la avenida.
 const FL = { on: false };
 let DAWN = 0; // 0 noche, 1 mañana: lo usa el cielo
-function startVuelo(dest) {
+const FLG = 198; // línea de las ruedas sobre el suelo (en la pantalla)
+function startVuelo(dest, desde = 0) {
   const V = CFG.cap2.vuelo, F = C2.vuelo;
-  Object.assign(FL, { on: true, dest, t: 0, dist: 0, L: dest === 'N' ? V.largoN : V.largoS, x: 40, y: 60, v: V.velMin + 20, vy: 0, temp: 30, hp: V.casco,
-    corte: 0, inv: 0, fx: [], aire: [], aviso: null, land: null, fin: 0, crash: 0, said: {}, cam0: CFG.cap2.avioneta + 200 });
-  F.ph = 'vuelo'; P.gun = false; flSay('salida');
+  Object.assign(FL, { on: true, done: false, dest, t: 0, dist: desde, L: dest === 'N' ? V.largoN : V.largoS, x: 40, y: 70, v: V.velMin + 20, vy: 0, temp: 30,
+    humo: false, bajo: 0, fx: [], aire: [], aviso: null, land: null, fin: 0, fuego: 0, boom: 0, said: {}, cam0: CFG.cap2.avioneta + 200, ck: desde });
+  F.ph = 'vuelo'; P.gun = false; if (!desde) flSay('salida'); skyInit(); if (dest === 'N') cityInit();
 }
 function flSay(k) { if (FL.said[k]) return; FL.said[k] = 1; const L = LINES['vuelo_' + k + FL.dest] || LINES['vuelo_' + k]; if (L) FL.aviso = { t: 0, lines: L, i: 0 }; }
 // el aire de cada tramo: bajadas (empujan abajo) y térmicas (suben y calientan), fijas en el camino para que se puedan aprender
 function aireEn(wx) { const z = Math.floor(wx / 520), h = Math.sin(z * 12.9898) * 43758.5453, r = h - Math.floor(h), u = (wx % 520) / 520;
-  if (z < 2 || u < .25 || u > .75) return 0; return r < .42 ? -1 : r > .72 ? 1 : 0; }
+  if (z < 2 || u < .25 || u > .75 || (FL.land && wx > FL.land.x0 - 500)) return 0; return r < .42 ? -1 : r > .72 ? 1 : 0; }
+const cityX = () => FL.L * CFG.cap2.vuelo.ciudad; // dónde empiezan las fachadas (en el camino)
 function flStep(dt) {
-  const V = CFG.cap2.vuelo, F = C2.vuelo; FL.t += dt; FL.inv = Math.max(0, FL.inv - dt); shake = Math.max(0, shake - dt);
+  const V = CFG.cap2.vuelo, F = C2.vuelo; FL.t += dt; shake = Math.max(0, shake - dt);
   if (FL.aviso) { FL.aviso.t += dt; if (FL.aviso.t > 3.2) { FL.aviso.i++; FL.aviso.t = 0; if (FL.aviso.i >= FL.aviso.lines.length) FL.aviso = null; } }
   DAWN = Math.min(1, FL.dist / FL.L);
-  if (FL.fin) { FL.fin += dt; FL.v = Math.max(0, FL.v - 30 * dt); FL.dist += FL.v * dt; motorSet(F.M, .15, .15); updFx(dt); if (FL.fin > 4.5) finCap2(); return; }
-  if (FL.crash) { FL.crash += dt; FL.y = Math.min(V.suelo, FL.y + 70 * dt); FL.dist += 20 * dt; updFx(dt); if (FL.crash > 2.8) startVuelo(FL.dest); return; }
+  if (FL.fin) { FL.fin += dt; FL.v = Math.max(0, FL.v - 30 * dt); FL.dist += FL.v * dt; motorSet(F.M, .15, .15); updFx(dt); if (FL.fin > 4.5) { FL.done = true; finCap2(); } return; }
+  if (FL.fuego) { // se prende fuego y se viene abajo; al tocar el suelo, explota
+    FL.fuego += dt; FL.vy = FL.fuego < 1.5 ? FL.vy + (18 + Math.sin(FL.fuego * 9) * 30 - FL.vy) * dt * 3 : Math.min(160, FL.vy + 120 * dt); FL.y += FL.vy * dt; FL.dist += FL.v * dt; FL.v = Math.max(30, FL.v - 10 * dt);
+    for (let i = 0; i < 4; i++) FL.fx.push({ x: FL.x + 66 + Math.random() * 18, y: FL.y + 4 + Math.random() * 10, vx: -FL.v * .4 - Math.random() * 30, vy: -20 - Math.random() * 30, life: .5 + Math.random() * .4, fire: 1 });
+    FL.fx.push({ x: FL.x + 60, y: FL.y, vx: -FL.v * .5, vy: -12, life: 1.6, c: [40, 36, 36], big: 1 });
+    if (FL.y >= V.suelo && !FL.boom) { FL.boom = .01; FL.y = V.suelo; shake = 1.2; sfx('boom'); motorSet(F.M, .05, 0);
+      for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI, s = 40 + Math.random() * 140; FL.fx.push({ x: FL.x + 50, y: FL.y + 14, vx: Math.cos(a) * s, vy: -Math.sin(a) * s, life: .6 + Math.random() * .9, fire: Math.random() < .7 ? 1 : 0, c: [50, 44, 40] }); } }
+    if (FL.boom) { FL.boom += dt; FL.v = 0; if (FL.boom > 3) startVuelo(FL.dest, FL.ck); }
+    updFx(dt); return; }
   const p = FL.dist / FL.L, jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0;
+  FL.ck = Math.max(FL.ck, Math.floor(p * 3) / 3 * FL.L); // se reintenta desde el último tercio pasado
   const ix = (keys.ArrowRight || keys.KeyD || jx > .3 ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || jx < -.3 ? 1 : 0), iy = (keys.ArrowDown || keys.KeyS || jy > .3 ? 1 : 0) - (keys.ArrowUp || keys.KeyW || jy < -.3 ? 1 : 0);
   pressed.jump = pressed.up = false;
-  const aletas = ACT.held, potencia = FL.corte > 0 ? .25 : 1;
+  const aletas = ACT.held;
+  if (FL.temp >= 99.5 && !FL.humo) { FL.humo = true; flSay('humo'); sfx('cerrada'); }
+  if (FL.humo && FL.temp < V.humoHasta) FL.humo = false;
   // velocidad: adelante acelera, atrás frena; las aletas abiertas frenan
   const vWant = ix > 0 ? V.velMax : ix < 0 ? V.velMin : (V.velMin + V.velMax) / 2;
-  FL.v += ((vWant * (potencia < 1 ? .7 : 1) - (aletas ? 18 : 0)) - FL.v) * dt * .9;
-  // la avioneta se adelanta o se atrasa en la pantalla según la velocidad
-  const xs = (FL.v - V.velMin) / (V.velMax - V.velMin); FL.x += ((20 + xs * (W - 190)) - FL.x) * dt * 1.5;
+  FL.v += ((vWant - (aletas ? 18 : 0)) - FL.v) * dt * .9;
+  const xs = (FL.v - V.velMin) / (V.velMax - V.velMin); FL.x += ((20 + xs * (W - 150)) - FL.x) * dt * 1.5;
   // altura: siempre pesa; trepar necesita motor y velocidad; el aire empuja
-  const zona = aireEn(FL.dist + FL.x + 80), sust = (FL.v - V.velMin) / (V.velMax - V.velMin) * V.sust;
-  let vyWant = V.cae - sust + (aletas ? V.caeAletas : 0) + (potencia < 1 ? V.caeCorte : 0) + (zona < 0 ? V.bajada : zona > 0 ? -V.termica : 0);
-  if (iy < 0) vyWant -= V.trepa * potencia; if (iy > 0) vyWant += V.pica;
+  const zona = aireEn(FL.dist + FL.x + 58), sust = xs * V.sust;
+  let vyWant = V.cae - sust + (aletas ? V.caeAletas : 0) + (FL.humo ? V.caeHumo : 0) + (zona < 0 ? V.bajada : zona > 0 ? -V.termica : 0);
+  if (iy < 0) vyWant -= V.trepa * (FL.humo ? .55 : 1); if (iy > 0) vyWant += V.pica;
   FL.vy += (vyWant - FL.vy) * dt * 2.2; FL.y += FL.vy * dt; if (FL.y < V.techo) { FL.y = V.techo; FL.vy = Math.max(0, FL.vy); }
   if (zona < 0) flSay('bajada'); if (zona > 0) flSay('termica');
+  // volar bajo: titila en rojo y calienta (salvo bajando a aterrizar)
+  const ruedas = FL.dist + FL.x + 58, aterrizando = FL.land && ruedas > FL.land.x0 - 260 && ruedas < FL.land.x1 + 20;
+  FL.bajo = FL.y > V.bajo && !aterrizando ? FL.bajo + dt : 0; if (FL.bajo > .3) flSay('bajo');
   // temperatura del motor
-  const calor = (FL.v - V.velMin) / (V.velMax - V.velMin) * V.calorVel + (iy < 0 ? V.calorTrepa : 0) + (zona > 0 ? V.calorTermica : 0);
+  const calor = xs * V.calorVel + (iy < 0 ? V.calorTrepa : 0) + (zona > 0 ? V.calorTermica : 0) + (FL.bajo ? V.calorBajo : 0);
   const frio = V.frio + (iy > 0 ? V.frioPica : 0) + (aletas ? V.frioAletas : 0);
   FL.temp = Math.max(20, Math.min(100, FL.temp + (calor - frio) * dt));
   if (FL.temp > 80) flSay('calor');
-  if (FL.temp >= 99.5 && FL.corte <= 0) { FL.corte = V.corte; sfx('cerrada'); flSay('recalienta'); shake = .4; }
-  if (FL.corte > 0) { FL.corte -= dt; FL.temp = Math.max(70, FL.temp - 6 * dt); }
+  if (FL.temp >= 100 && FL.bajo) { FL.fuego = .01; FL.y = Math.min(FL.y, V.bajo - 10); flSay('fuego'); sfx('hit'); shake = .6; return; }
   FL.dist += FL.v * dt;
   if (p > .33) flSay('medio'); if (p > .75) flSay('cerca');
-  motorSet(F.M, potencia < 1 ? .25 + .2 * Math.sin(FL.t * 11) : .45 + .45 * xs + (iy < 0 ? .1 : 0), .2 * (potencia < 1 ? .5 : 1));
-  // aterrizaje: aparece la huella; hay que tocar tierra adentro, lento y sin golpear
+  motorSet(F.M, FL.humo ? .3 + .15 * Math.sin(FL.t * 9) : .45 + .45 * xs + (iy < 0 ? .1 : 0), .2);
+  // aterrizaje: aparece la huella (o la avenida); hay que tocar adentro, lento y sin golpear
   if (p > .94 && !FL.land) { FL.land = { x0: FL.dist + W + 60, x1: FL.dist + W + 60 + V.huella }; flSay('aterriza'); }
-  const ruedas = FL.dist + FL.x + 87;
-  // cortina de álamos y suelo
-  const sobre = cortinas(FL.cam0 + FL.dist).find(C => FL.x + 87 + 40 > C.x0 && FL.x + 87 - 60 < C.x1);
-  if (sobre && FL.y + 20 > 178 - sobre.hh + 6) { if (FL.inv <= 0) { flHit(1); FL.vy = -60; flSay('alamos'); } }
   if (FL.y >= V.suelo) {
     const L = FL.land;
-    if (L && ruedas > L.x0 && ruedas < L.x1 && FL.vy < V.toque && FL.v < V.velAterriza) { FL.y = V.suelo; FL.vy = 0; FL.fin = .01; flSay('llego'); for (let i = 0; i < 14; i++) FL.fx.push({ x: FL.x + 80, y: V.suelo + 16, vx: -20 - Math.random() * 40, vy: -Math.random() * 30, life: .8, c: [150, 120, 84] }); return; }
-    FL.y = V.suelo - 3; FL.vy = -70; flHit(1); if (L && FL.v >= V.velAterriza) flSay('lento');
+    if (L && ruedas > L.x0 && ruedas < L.x1 && FL.vy < V.toque && FL.v < V.velAterriza) { FL.y = V.suelo; FL.vy = 0; FL.fin = .01; flSay('llego'); for (let i = 0; i < 14; i++) FL.fx.push({ x: FL.x + 56, y: FLG, vx: -20 - Math.random() * 40, vy: -Math.random() * 30, life: .8, c: FL.dest === 'N' ? [110, 110, 110] : [150, 120, 84] }); return; }
+    if (L && ruedas > L.x0 && ruedas < L.x1) { FL.y = V.suelo - 4; FL.vy = -50; shake = .3; sfx('hit'); flSay('lento'); } // rebota: muy rápido
+    else { FL.fuego = .01; FL.boom = 0; flSay('fuego'); }
   }
   if (FL.land && ruedas > FL.land.x1 + 40) { FL.dist -= 700; FL.land = null; flSay('otraVuelta'); FL.said.aterriza = 0; }
-  // humo cuando está caliente; polvo y hojas que muestran el aire
-  if (FL.temp > 75 && Math.random() < (FL.temp - 70) / 40) FL.fx.push({ x: FL.x + 127, y: FL.y - 10, vx: -50 - FL.v * .3, vy: -15, life: .9, c: FL.temp > 92 ? [60, 58, 60] : [150, 150, 156] });
+  // humo cuando está caliente; viento que muestra el aire
+  if (FL.temp > 75 && Math.random() < (FL.temp - 70) / (FL.humo ? 12 : 40)) FL.fx.push({ x: FL.x + 76, y: FL.y - 6, vx: -40 - FL.v * .3, vy: -10, life: FL.humo ? 1.6 : .9, c: FL.humo ? [58, 56, 58] : [150, 150, 156], big: FL.humo ? 1 : 0 });
   if (zona && Math.random() < .4) FL.aire.push({ x: W + 4, y: 30 + Math.random() * 130, z: zona, life: 3 });
   for (const a of FL.aire) { a.x -= FL.v * 1.1 * dt; a.y += (a.z < 0 ? 26 : -26) * dt; a.life -= dt; } FL.aire = FL.aire.filter(a => a.life > 0 && a.x > -10);
   updFx(dt);
 }
-function flHit(n) { if (FL.inv > 0) return; FL.hp -= n; FL.inv = 1.4; shake = .5; sfx('hit');
-  for (let i = 0; i < 10; i++) FL.fx.push({ x: FL.x + 90, y: FL.y + 10, vx: (Math.random() - .5) * 80, vy: -Math.random() * 60, life: .7, c: [60, 90, 50] });
-  if (FL.hp <= 0) { FL.crash = .01; motorSet(C2.vuelo.M, .1, .05); sfx('boom'); flSay('choque'); } }
-function updFx(dt) { for (const f of FL.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 60 * dt; f.life -= dt; } FL.fx = FL.fx.filter(f => f.life > 0); }
+function updFx(dt) { for (const f of FL.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.fire ? -20 : f.big ? -4 : 60) * dt; f.life -= dt; } FL.fx = FL.fx.filter(f => f.life > 0); if (FL.fx.length > 400) FL.fx.splice(0, FL.fx.length - 400); }
+
+// ---------- el cielo del alba (ideas de pixelcore: franjas onduladas con costuras tramadas y nubes iluminadas de un lado) ----------
+const SKYK = [ // arriba, medio, horizonte: noche, alba, mañana
+  [[4, 7, 14], [13, 24, 40], [27, 42, 60]], [[20, 26, 62], [92, 64, 118], [226, 124, 118]], [[62, 104, 168], [160, 156, 192], [250, 206, 156]]];
+const BAY4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const SKYC = { k: -1 };
+function skyKey(i, d) { const a = d < .5 ? SKYK[0][i] : SKYK[1][i], b = d < .5 ? SKYK[1][i] : SKYK[2][i]; return mixc(a, b, d < .5 ? d * 2 : (d - .5) * 2); }
+function skyBands(d) { // el cielo en 9 franjas, rehecho solo cuando el alba cambia un paso
+  const q = Math.round(d * 60); if (SKYC.k === q && SKYC.w === W) return SKYC.c; d = q / 60;
+  if (!SKYC.c || SKYC.w !== W) { [SKYC.c, SKYC.x] = mk(W, 160); SKYC.w = W; }
+  const N = 9, tones = []; for (let i = 0; i < N; i++) { const u = i / (N - 1); tones.push(u < .6 ? mixc(skyKey(0, d), skyKey(1, d), u / .6) : mixc(skyKey(1, d), skyKey(2, d), (u - .6) / .4)); }
+  const im = SKYC.x.createImageData(W, 160), a = im.data;
+  for (let x = 0; x < W; x++) { const wv = Math.sin(x * .031 + 1.7) * 3 + Math.sin(x * .011) * 4;
+    for (let y = 0; y < 160; y++) { const u = Math.max(0, Math.min(1, (y + wv) / 160)), t = Math.pow(u, 1.25) * (N - 1), b = Math.floor(t), f = t - b;
+      const seam = (f - .7) / .3, k = Math.min(N - 1, b + (seam > 0 && seam * 16 > BAY4[(y & 3) * 4 + (x & 3)] ? 1 : 0)), c = tones[k], o = (y * W + x) * 4;
+      a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; } }
+  SKYC.x.putImageData(im, 0, 0); SKYC.k = q; return SKYC.c;
+}
+// nubes: dos bancos en paralaje, cada uno pintado en 4 tonos (sombra, cuerpo, luz, borde) con la luz que viene
+// de abajo y de frente (el sol sale detrás de quien mira, del lado del este); tres paletas que se funden
+const CLOUDS = [];
+function vnoise(x, y, P) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, h = (a, b) => { const s = Math.sin(((a % P) + P) % P * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }
+function skyInit() {
+  if (CLOUDS.length) return;
+  const PALS = [[[14, 20, 34], [22, 30, 50], [36, 46, 70], [58, 70, 98]], [[58, 40, 78], [112, 70, 112], [226, 122, 122], [255, 196, 156]], [[120, 128, 160], [172, 172, 196], [244, 224, 214], [255, 248, 236]]];
+  for (const [top, bot, cw, ch, cov, f, seed0] of [[30, 64, 56, 15, .4, .06, 3], [66, 104, 84, 19, .38, .16, 9]]) {
+    const w = 1280, P = Math.round(w / cw), T = new Uint8Array(w * 120), inside = (x, y) => y >= 0 && y < 120 && T[y * w + ((x % w) + w) % w] > 0;
+    for (let y = top - 14; y < bot; y++) for (let x = 0; x < w; x++) {
+      const n = vnoise(x / cw, y / ch + seed0, P) * .6 + vnoise(x / cw * 2.3, y / ch * 2.3 + seed0, Math.round(P * 2.3)) * .3 + vnoise(x / cw * 5, y / ch * 5, P * 5) * .1;
+      const v = (y - (top - 14)) / (bot - top + 14), prof = Math.sin(Math.min(1, v * 1.2) * Math.PI) * (y > bot - 3 ? .4 : 1);
+      if (n * prof > cov) T[y * w + x] = 1; }
+    const tone = new Uint8Array(w * 120); // 1 sombra, 2 cuerpo, 3 luz, 4 borde
+    for (let y = 0; y < 120; y++) for (let x = 0; x < w; x++) { if (!T[y * w + x]) continue;
+      let k = 2; if (!inside(x, y + 1) || !inside(x + 1, y + 1)) k = 4; else if (!inside(x, y + 2) || !inside(x + 1, y + 3)) k = 3; else if (inside(x, y + 6) && inside(x, y - 2) && !inside(x, y - 5)) k = 1; else if (inside(x, y + 8)) k = 1; tone[y * w + x] = k; }
+    const cv = PALS.map(pal => { const [c, x] = mk(w, 120), im = x.createImageData(w, 120), a = im.data;
+      for (let i = 0; i < w * 120; i++) if (tone[i]) { const q = pal[tone[i] - 1]; a[i * 4] = q[0]; a[i * 4 + 1] = q[1]; a[i * 4 + 2] = q[2]; a[i * 4 + 3] = 255; }
+      x.putImageData(im, 0, 0); return c; });
+    CLOUDS.push({ f, cv, w });
+  }
+}
+function drawClouds(cam, i) { const C = CLOUDS[i]; if (!C) return; const d = DAWN, k = d < .5 ? 0 : 1, t = d < .5 ? d * 2 : (d - .5) * 2, ox = ((Math.round(cam * C.f + time * (2 + i * 2)) % C.w) + C.w) % C.w;
+  for (const [cv, a] of [[C.cv[k], 1], [C.cv[k + 1], t]]) { if (a <= 0) continue; col.globalAlpha = a * (i ? .95 : .85);
+    for (const [sx, dx] of [[ox, 0], [0, C.w - ox]]) { const ww = Math.min(W - dx, C.w - sx); if (ww > 0 && dx < W) col.drawImage(cv, sx, 0, ww, 120, dx, 0, ww, 120); } }
+  col.globalAlpha = 1; }
+
+// ---------- la Ciudad de Mendoza (al norte): la calle San Martín de la prueba de la lluvia, al alba ----------
+const CITY = {};
+function cityInit() {
+  if (CITY.main) return; let sd = 4242; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }, ri2 = (a, b) => Math.floor(a + r() * (b - a + 1)), pk = a => a[Math.floor(r() * a.length)];
+  const nr = (c, x, y, w, h, [R0, G0, B0], amp) => { for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const n = (r() - .5) * amp; c.fillStyle = rgb(R0 + n, G0 + n, B0 + n); c.fillRect(x + xx, y + yy, 1, 1); } };
+  const VT = 168, AY = 181, SY = 191, WD = 1900;
+  // la ciudad lejana: edificios con ventanas, antenas con luz roja y alguna cúpula
+  { const w = 1400, [cc, c] = mk(w, H), [ec, e] = mk(w, H); let x = 0;
+    while (x < w) { const bw = ri2(18, 46), bh = ri2(30, 84), top = 156 - bh; c.fillStyle = rgb(30 + ri2(0, 8), 34 + ri2(0, 8), 46 + ri2(0, 8)); c.fillRect(x, top, bw, H - top); c.fillStyle = 'rgba(255,200,170,.25)'; c.fillRect(x + bw - 2, top, 2, H - top);
+      for (let wy = top + 4; wy < 152; wy += 6) for (let wx = x + 3; wx < x + bw - 3; wx += 5) if (r() < .1) { const cl = pk([[255, 190, 110], [200, 230, 255], [255, 220, 160]]); c.fillStyle = rgb(...cl); c.fillRect(wx, wy, 2, 2); e.fillStyle = rgb(...cl, .5); e.fillRect(wx, wy, 2, 2); }
+      if (r() < .15) { c.fillStyle = rgb(18, 24, 30); c.fillRect(x + bw / 2 | 0, top - 14, 1, 14); e.fillStyle = 'rgb(255,40,40)'; e.fillRect(x + bw / 2 | 0, top - 15, 1, 1); c.fillStyle = 'rgb(255,60,60)'; c.fillRect(x + bw / 2 | 0, top - 15, 1, 1); }
+      x += bw + ri2(0, 4); }
+    CITY.far = { cc, ec, w }; }
+  // plátanos (la arboleda de las calles)
+  { const w = 1200, [cc, c] = mk(w, H); for (let x = 0; x < w; x += ri2(10, 22)) { const rr = ri2(12, 22), cy = ri2(150, 166); for (let k = 0; k < 40; k++) { const a = r() * 6.28, d = r() * rr; c.fillStyle = rgb(24 + ri2(0, 10), 40 + ri2(0, 12), 34 + ri2(0, 8)); c.fillRect(x + Math.cos(a) * d | 0, cy + Math.sin(a) * d * .7 | 0, ri2(2, 4), ri2(2, 3)); } }
+    CITY.trees = { cc, w }; }
+  // fachadas, vereda, acequia y la avenida
+  const [cc, c] = mk(WD, H), [ec, e] = mk(WD, H);
+  const PAL = [[176, 132, 92], [190, 120, 110], [120, 140, 110], [168, 96, 70], [110, 130, 150], [196, 168, 110], [130, 86, 76], [90, 120, 120]];
+  const lit = [];
+  const plan = [[0, 96, 96, 'casa'], [96, 112, 76, 'local', 'KIOSCO EL TOMERO'], [208, 120, 118, 'casa'], [328, 26, 0, 'hueco'], [354, 150, 90, 'local', 'FARMACIA DEL ZANJÓN'], [504, 104, 110, 'ladrillo'], [608, 90, 84, 'casa'], [698, 30, 0, 'hueco'],
+    [728, 140, 128, 'casa'], [868, 120, 84, 'local', 'DESPENSA LOS ANDES'], [988, 96, 100, 'local', 'BODEGA PARRA'], [1084, 120, 112, 'ladrillo'], [1204, 40, 0, 'hueco'], [1244, 160, 92, 'local', 'BAR LA ACEQUIA'], [1404, 120, 70, 'casa'], [1524, 100, 0, 'hueco'], [1624, 128, 96, 'local', 'ALMACÉN SAN MARTÍN'], [1752, 148, 118, 'casa']];
+  for (const [x, w, h, kind, sign] of plan) {
+    if (kind === 'hueco') { nr(c, x, VT - 26, w, 26, [96, 84, 72], 16); for (let xx = x; xx < x + w; xx += 4) { c.fillStyle = rgb(30, 40, 30); c.fillRect(xx, VT - 28 - ri2(0, 3), 2, 3); } continue; }
+    const top = VT - h, wall = pk(PAL); nr(c, x, top, w, h, wall, 14);
+    if (kind === 'ladrillo') for (let y = top + 10; y < VT - 10; y += 3) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x, y, w, 1); for (let xx = x + ((y / 3) % 2) * 3; xx < x + w; xx += 6) c.fillRect(xx, y - 2, 1, 2); }
+    for (let k = 0; k < w / 5; k++) { c.fillStyle = rgb(0, 0, 0, .1 + r() * .1); c.fillRect(x + ri2(0, w - 1), top + 8, 1, ri2(10, h - 12)); }
+    nr(c, x, VT - 12, w, 12, [wall[0] * .55, wall[1] * .55, wall[2] * .58], 10);
+    const cor = [wall[0] * 1.1, wall[1] * 1.1, wall[2] * 1.08]; nr(c, x - 2, top, w + 4, 3, cor, 8); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x - 2, top + 3, w + 4, 1);
+    for (let xx = x + 2; xx < x + w - 2; xx += 4) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(xx, top + 8, 2, 2); }
+    if (r() < .6) { nr(c, x - 2, top - 9, w + 4, 2, cor, 8); for (let xx = x; xx < x + w; xx += 3) { c.fillStyle = rgb(...cor); c.fillRect(xx, top - 7, 2, 7); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(xx + 1, top - 7, 1, 7); } }
+    if (kind === 'local') { const ox = x + 6, ow = w - 12, oy = VT - 46;
+      if (sign) { c.fillStyle = rgb(40, 30, 26); c.fillRect(ox, oy - 14, ow, 11); pt(c, sign, ox + (ow - textW(sign)) / 2, oy - 12, rgb(210, 190, 150)); }
+      if (r() < .55) { for (let y = oy; y < VT - 12; y += 2) { c.fillStyle = rgb(92, 96, 98); c.fillRect(ox, y, ow, 1); c.fillStyle = rgb(60, 62, 66); c.fillRect(ox, y + 1, ow, 1); } pt(c, pk(['EL ENTE NOS MIRA', 'NO SALGAN', '¿Y EL AGUA?', 'RUTA 40']), ox + 3, oy + 14 + ri2(0, 10), rgb(...pk([[60, 200, 110], [220, 70, 70], [230, 230, 230]]), .8)); }
+      else lit.push({ x: ox, y: oy, w: ow, h: VT - 12 - oy, shop: true }); }
+    else { const n = Math.max(1, Math.floor((w - 8) / 24)), gap = (w - n * 13) / (n + 1), door = ri2(0, n - 1), two = h > 98;
+      for (let i = 0; i < n; i++) { const ox = Math.round(x + gap + i * (13 + gap)), isD = i === door, oh = isD ? 48 : 36, oy = VT - 12 - oh + (isD ? 12 : 0) - (isD ? 0 : 6);
+        c.fillStyle = rgb(wall[0] * 1.15, wall[1] * 1.15, wall[2] * 1.1); c.fillRect(ox - 2, oy - 4, 17, oh + 4);
+        if (isD) { nr(c, ox, oy, 13, oh, [70, 46, 32], 12); c.fillStyle = rgb(200, 170, 80); c.fillRect(ox + 10, oy + 24, 1, 2); }
+        else if (r() < .3) lit.push({ x: ox, y: oy, w: 13, h: oh }); else { c.fillStyle = rgb(18, 24, 30); c.fillRect(ox, oy, 13, oh); for (let xx = ox + 1; xx < ox + 13; xx += 3) { c.fillStyle = rgb(20, 20, 22); c.fillRect(xx, oy, 1, oh); } }
+        if (two) { const uy = oy - 44; c.fillStyle = rgb(wall[0] * 1.15, wall[1] * 1.15, wall[2] * 1.1); c.fillRect(ox - 2, uy - 3, 17, 33); if (r() < .25) lit.push({ x: ox, y: uy, w: 13, h: 30 }); else { c.fillStyle = rgb(16, 20, 26); c.fillRect(ox, uy, 13, 30); }
+          c.fillStyle = rgb(18, 18, 20); c.fillRect(ox - 4, uy + 20, 21, 1); for (let xx = ox - 4; xx < ox + 17; xx += 2) c.fillRect(xx, uy + 20, 1, 10); } } } }
+  c.fillStyle = rgb(10, 10, 12); for (let x = 0; x < WD; x++) { c.fillRect(x, 54 + Math.round(6 * Math.sin((x % 210) / 210 * Math.PI)), 1, 1); } // cables
+  nr(c, 0, VT, WD, AY - VT, [96, 92, 86], 14); for (let x = 0; x < WD; x += 8) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, VT, 1, AY - VT); } c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, VT, WD, 2);
+  nr(c, 0, AY, WD, SY - AY, [60, 58, 56], 18); c.fillStyle = rgb(150, 146, 136); c.fillRect(0, AY, WD, 1); c.fillStyle = rgb(70, 96, 120); c.fillRect(0, AY + 5, WD, 3); // la acequia con agua
+  c.fillStyle = rgb(170, 166, 156); c.fillRect(0, SY, WD, 2); nr(c, 0, SY + 2, WD, H - SY - 2, [62, 64, 68], 12); for (let x = 0; x < WD; x += 30) { c.fillStyle = rgb(170, 150, 70); c.fillRect(x, 208, 14, 1); }
+  // faroles y carteles de neón (siguen prendidos)
+  for (let x = 120; x < WD; x += 210) { c.fillStyle = rgb(30, 34, 36); c.fillRect(x + 14, 78, 2, AY - 78); for (let k = 0; k <= 14; k++) c.fillRect(x + 14 - k, 78 - Math.round(Math.sin(k / 14 * Math.PI) * 6), 1, 2); c.fillStyle = rgb(255, 200, 130); c.fillRect(x - 2, 85, 5, 3); glowDot(e, x, 87, 14, [255, 165, 80], .8); }
+  for (const [x, y, t, cl] of [[150, 66, 'KIOSCO', [255, 60, 70]], [440, 70, 'FARMACIA', [60, 255, 140]], [1010, 74, 'VINOS', [255, 180, 60]], [1300, 66, 'BAR', [255, 80, 200]], [1660, 72, 'ALMACÉN', [255, 210, 120]]]) {
+    const w = textW(t) + 8; c.fillStyle = rgb(14, 14, 18); c.fillRect(x, y, w, 13); pt(c, t, x + 4, y + 3, rgb(...cl)); pt(e, t, x + 4, y + 3, rgb(...cl)); glowDot(e, x + w / 2, y + 6, w * .7, cl, .35); }
+  // ventanas y vidrieras encendidas
+  for (const o of lit) { const warm = o.shop ? [180, 165, 120] : pk([[255, 196, 110], [255, 170, 90], [240, 220, 170]]); c.fillStyle = rgb(...warm); c.fillRect(o.x, o.y, o.w, o.h); e.fillStyle = rgb(...warm, o.shop ? .22 : .4); e.fillRect(o.x, o.y, o.w, o.h);
+    for (let xx = o.x + 1; xx < o.x + o.w; xx += 3) { c.fillStyle = rgb(20, 20, 22); c.fillRect(xx, o.y, 1, o.h); } }
+  CITY.main = { cc, ec, w: WD };
+}
 
 function drawFlight() {
-  const V = CFG.cap2.vuelo, keep = camX, cam = FL.cam0 + FL.dist, sh = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
-  // el mismo cielo y las mismas capas del Cap. 1 (cordillera, precordillera, álamos, bodegas), que se repiten a lo largo del viaje
+  const V = CFG.cap2.vuelo, keep = camX, cam = FL.cam0 + FL.dist, sh = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0, SHL = V.sh;
+  const cK = FL.dest === 'N' ? Math.max(0, Math.min(1, (FL.dist - (cityX() - 900)) / 700)) : 0, csx = cityX() - FL.dist; // la ciudad se acerca
+  // el mismo cielo del Cap. 1 (luna, estrellas, portal, nave), sobre las franjas del alba
   camX = cam; drawSky(); camX = keep;
-  for (const Ly of LAYERS) { const w = Ly.cc.width, ox = ((Math.round(cam * Ly.f) % w) + w) % w;
+  drawClouds(cam, 0);
+  // las capas del Cap. 1 (cordillera, precordillera, álamos, bodegas), más abajo porque se vuela más alto
+  for (let li = 0; li < LAYERS.length; li++) { const Ly = LAYERS[li], w = Ly.cc.width, ox = ((Math.round(cam * Ly.f) % w) + w) % w, fade = li >= 2 ? 1 - cK : 1; if (fade <= 0) continue;
+    col.globalAlpha = fade;
     for (const [sx, dx] of [[ox, 0], [0, w - ox]]) { const ww = Math.min(W - dx, w - sx); if (ww <= 0 || dx >= W) continue;
-      col.drawImage(Ly.cc, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(Ly.ec, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'source-over'; } }
-  // el alba: el cielo y la cordillera se van entibiando
-  if (DAWN > 0) { const g = col.createLinearGradient(0, 0, 0, 150), a = Math.min(1, DAWN * 1.15);
-    g.addColorStop(0, rgb(70, 90, 160, .35 * a)); g.addColorStop(.55, rgb(230, 130, 120, .4 * a)); g.addColorStop(.8, rgb(255, 190, 120, .5 * a)); g.addColorStop(1, rgb(255, 210, 150, .25 * a));
-    col.globalCompositeOperation = 'soft-light'; col.fillStyle = g; col.fillRect(0, 0, W, H); col.globalCompositeOperation = 'source-over';
-    col.globalCompositeOperation = 'screen'; col.fillStyle = rgb(255, 170, 160, .16 * Math.max(0, 1 - Math.abs(DAWN - .55) / .35)); col.fillRect(0, 0, W, 110); col.globalCompositeOperation = 'source-over'; }
-  // el valle de cerca: paños de viña, acequias con la luz del cielo y cortinas de álamos que pasan rápido
-  const fy = 168; col.fillStyle = rgb(...mixc([18, 26, 28], [60, 84, 52], DAWN)); col.fillRect(0, fy, W, H - fy);
-  for (let y = fy + 2; y < H; y += 3) { col.fillStyle = rgb(...mixc([26, 38, 36], [84, 116, 66], DAWN)); const sp = 3 + (y - fy) * .2; for (let x = -((cam * (1 + (y - fy) * .01)) % (sp * 2)); x < W; x += sp * 2) col.fillRect(x | 0, y, Math.max(1, sp | 0), 1); }
-  for (let i = 0; i < 6; i++) { const x = ((i * 233 - cam * 1.1) % (W + 300) + W + 300) % (W + 300) - 150; col.fillStyle = rgb(...mixc([40, 60, 90], [150, 190, 220], DAWN)); col.fillRect(x | 0, fy + 10 + (i % 3) * 9, 90, 1); }
-  // la viña de cerca: hileras con postes y hojas
-  for (let x = -((cam * 1.15) % 9); x < W; x += 9) { col.fillStyle = rgb(...mixc([30, 26, 22], [96, 74, 50], DAWN)); col.fillRect(Math.round(x), 186, 1, 14);
-    col.fillStyle = rgb(...mixc([20, 34, 26], [62, 104, 48], DAWN)); col.fillRect(Math.round(x) - 3, 184, 7, 4); col.fillStyle = rgb(...mixc([30, 48, 40], [110, 150, 70], DAWN)); col.fillRect(Math.round(x) - 2, 184, 3, 1); }
-  col.fillStyle = rgb(...mixc([44, 52, 60], [140, 130, 110], DAWN)); col.fillRect(0, 189, W, 1);
-  for (const C of cortinas(cam)) { if (C.x1 < -20 || C.x0 > W + 20) continue;
-    for (let i = 0; i < C.n; i++) { const x = C.x0 + i * 7 + ((i * 3) % 4), hh = C.hh + ((i * 5) % 7) - 3;
-      poplarFL(x, 178, hh, mixc([10, 16, 20], [30, 56, 32], DAWN), mixc([30, 44, 56], [96, 112, 62], DAWN)); } }
-  // el destino aparece al final
-  const town = FL.L * .94 + W + CFG.cap2.vuelo.huella + 100 - FL.dist; if (town < W + 200) drawDestino(town);
-  // la huella para aterrizar
+      col.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = fade; emi.drawImage(Ly.ec, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
+    col.globalAlpha = 1;
+    if (li === 0 && DAWN > .15) alpenglow(Ly, ox, SHL); }
+  // la ciudad lejana y sus plátanos, que van tapando el valle
+  if (cK > 0) for (const [L, f, dy] of [[CITY.far, .3, SHL - 6], [CITY.trees, .6, SHL - 4]]) { const ox = ((Math.round(cam * f) % L.w) + L.w) % L.w; col.globalAlpha = cK;
+    for (const [sx, dx] of [[ox, 0], [0, L.w - ox]]) { const ww = Math.min(W - dx, L.w - sx); if (ww <= 0 || dx >= W) continue; col.drawImage(L.cc, sx, 0, ww, H - dy, dx, dy, ww, H - dy); if (L.ec) { emi.globalAlpha = cK; emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, sx, 0, ww, H - dy, dx, dy, ww, H - dy); emi.globalCompositeOperation = 'source-over'; emi.globalAlpha = 1; } }
+    col.globalAlpha = 1; }
+  drawClouds(cam, 1);
+  // el alba entibia todo de a poco
+  if (DAWN > 0) { const g = col.createLinearGradient(0, 0, 0, H), a = Math.min(1, DAWN * 1.15);
+    g.addColorStop(0, rgb(70, 90, 160, .25 * a)); g.addColorStop(.6, rgb(230, 140, 120, .3 * a)); g.addColorStop(1, rgb(255, 200, 140, .25 * a));
+    col.globalCompositeOperation = 'soft-light'; col.fillStyle = g; col.fillRect(0, 0, W, H); col.globalCompositeOperation = 'source-over'; }
+  // el valle de cerca, chiquito allá abajo: viña en hileras, alguna acequia y cortinas de álamos (de fondo, no se chocan)
+  const fy = 188, ex = cK > 0 ? Math.max(0, Math.min(W, csx)) : W;
+  col.fillStyle = rgb(...mixc([16, 24, 26], [74, 92, 58], DAWN)); col.fillRect(0, fy, ex, H - fy);
+  for (let y = fy + 2; y < H; y += 3) { col.fillStyle = rgb(...mixc([24, 36, 34], [96, 122, 70], DAWN)); const sp = 2 + (y - fy) * .12; for (let x = -((cam * (1 + (y - fy) * .006)) % (sp * 2)); x < ex; x += sp * 2) col.fillRect(x | 0, y, Math.max(1, sp | 0), 1); }
+  for (let i = 0; i < 5; i++) { const x = ((i * 271 - cam * 1.05) % (W + 300) + W + 300) % (W + 300) - 150; if (x + 70 < ex) { col.fillStyle = rgb(...mixc([40, 60, 90], [170, 200, 225], DAWN)); col.fillRect(x | 0, fy + 4 + (i % 3) * 7, 70, 1); } }
+  for (const C of cortinas(cam)) { if (C.x1 < -20 || C.x0 > ex) continue;
+    for (let i = 0; i < C.n; i++) { const x = C.x0 + i * 5 + ((i * 3) % 3), hh = C.hh + ((i * 5) % 5) - 2; if (x < ex) poplarFL(x, fy + 4, hh, mixc([12, 18, 22], [36, 60, 36], DAWN), mixc([30, 44, 56], [120, 120, 70], DAWN)); } }
+  // la Ciudad: las fachadas de la calle San Martín, con la vereda, la acequia y la avenida
+  if (FL.dest === 'N' && csx < W + 10) { const M = CITY.main, x0 = Math.round(csx), sx = Math.max(0, -x0), dx = Math.max(0, x0), ww = Math.min(M.w - sx, W - dx);
+    if (ww > 0) { col.drawImage(M.cc, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(M.ec, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'source-over';
+      col.globalCompositeOperation = 'multiply'; col.fillStyle = rgb(...mixc([70, 84, 116], [210, 180, 176], DAWN)); col.fillRect(dx, 0, ww, H); col.globalCompositeOperation = 'source-over';
+      emi.globalCompositeOperation = 'lighter'; emi.drawImage(M.ec, sx, 0, ww, H, dx, 0, ww, H); emi.globalCompositeOperation = 'source-over'; } }
+  // la huella para aterrizar (o la avenida en la Ciudad)
   if (FL.land) { const x0 = FL.land.x0 - FL.dist, x1 = FL.land.x1 - FL.dist;
-    if (x1 > -10 && x0 < W + 10) { col.fillStyle = rgb(...mixc([70, 56, 40], [150, 120, 84], DAWN)); col.fillRect(Math.round(x0), V.suelo + 18, Math.round(x1 - x0), 6); col.fillStyle = rgb(...mixc([50, 40, 30], [110, 86, 58], DAWN)); col.fillRect(Math.round(x0), V.suelo + 20, Math.round(x1 - x0), 1); col.fillRect(Math.round(x0), V.suelo + 23, Math.round(x1 - x0), 1);
-      for (const x of [x0, x1]) { col.fillStyle = '#c8a060'; col.fillRect(Math.round(x) - 3, V.suelo + 14, 6, 4); } col.fillStyle = '#d23a2a'; col.fillRect(Math.round(x0) + 2, V.suelo - 4, 5, 3); col.fillStyle = '#6a5040'; col.fillRect(Math.round(x0) + 1, V.suelo - 4, 1, 18);
-      glowDot(emi, x0 + 4, V.suelo - 3, 6, [255, 90, 60], .5); } }
+    if (x1 > -10 && x0 < W + 10) { if (FL.dest === 'N') { for (let x = Math.round(x0); x < x1; x += 10) { col.fillStyle = '#e8e2d0'; col.fillRect(x, FLG + 4, 5, 1); } for (const x of [x0, x1]) { col.fillStyle = '#ff7a2a'; col.fillRect(Math.round(x) - 1, FLG - 2, 3, 5); col.fillStyle = '#fff'; col.fillRect(Math.round(x) - 1, FLG, 3, 1); glowDot(emi, x, FLG, 6, [255, 120, 40], .5); } }
+      else { col.fillStyle = rgb(...mixc([70, 56, 40], [156, 126, 88], DAWN)); col.fillRect(Math.round(x0), FLG - 1, Math.round(x1 - x0), 5); col.fillStyle = rgb(...mixc([50, 40, 30], [112, 88, 60], DAWN)); col.fillRect(Math.round(x0), FLG, Math.round(x1 - x0), 1); col.fillRect(Math.round(x0), FLG + 2, Math.round(x1 - x0), 1);
+        col.fillStyle = '#d23a2a'; col.fillRect(Math.round(x0) + 2, FLG - 16, 4, 3); col.fillStyle = '#6a5040'; col.fillRect(Math.round(x0) + 1, FLG - 16, 1, 16); glowDot(emi, x0 + 4, FLG - 15, 5, [255, 90, 60], .5); } } }
+  // el pueblo (Tunuyán) en el horizonte del final
+  if (FL.dest !== 'N') { const town = FL.L * .94 + W + V.huella + 100 - FL.dist; if (town < W + 200) drawDestino(town); }
   // el aire: líneas de viento que bajan (frío) o suben (térmica)
   for (const a of FL.aire) { col.fillStyle = a.z < 0 ? 'rgba(170,200,240,.35)' : 'rgba(255,200,150,.3)'; col.fillRect(a.x | 0, a.y | 0, 7, 1); col.fillRect((a.x | 0) + 2, (a.y | 0) + (a.z < 0 ? -1 : 1), 3, 1); }
-  // la avioneta: el mismo dibujo del arranque, con su luz y su hélice
-  const ang = Math.max(-.22, Math.min(.22, FL.vy / 220)) + (FL.crash ? Math.min(.5, FL.crash * .3) : 0), px = 87, py = 65, X = FL.x + px, Y = FL.y + 20 + sh;
-  planeX.clearRect(0, 0, 150, 74); drawLit(planeX, 'avioneta_1', 2, 8, false, .5, { lx: cam + X, noEmi: true }); drawLit(planeX, 'avioneta_piloto', 67, 9, false, .4, { lx: cam + X, noEmi: true });
-  if (!FL.crash) { const hl = FR['avioneta_helice_' + Math.floor(time * 30) % 3]; if (hl) { planeX.globalAlpha = FL.corte > 0 ? .5 : .85; planeX.drawImage(sheet, hl.x, hl.y, hl.w, hl.h, 119, 13, hl.w, hl.h); planeX.globalAlpha = 1; } }
-  if (ACT.held && !FL.crash) { planeX.fillStyle = '#2a2a2e'; for (let i = 0; i < 3; i++) planeX.fillRect(100 + i * 4, 36, 2, 4); } // aletas del capó abiertas
-  const blink = FL.inv > 0 && Math.floor(time * 16) % 2;
-  if (!blink) { col.save(); col.translate(Math.round(X), Math.round(Y)); col.rotate(ang); col.drawImage(planeC, -px, -py); col.restore(); }
-  emi.save(); emi.translate(Math.round(X), Math.round(Y)); emi.rotate(ang); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
-  if (Math.sin(time * 9) > .6) glowDot(emi, X - 65, Y - 39, 8, [255, 60, 50], .9);
-  if (FL.temp > 85) glowDot(emi, X + 40, Y - 30, 10, [255, 110, 40], (FL.temp - 85) / 20);
-  for (const f of FL.fx) { col.fillStyle = rgb(...f.c, Math.min(.8, f.life)); col.fillRect(f.x | 0, f.y | 0, 2, 2); }
+  // la avioneta, vista de lejos: el mismo dibujo, con su luz y su hélice; titila en rojo cuando va muy baja
+  const ang = Math.max(-.22, Math.min(.22, FL.vy / 220)) + (FL.fuego ? Math.min(.6, FL.fuego * .4) : 0), px = 58, py = 37, X = FL.x + px, Y = FL.y + 20 + sh;
+  if (!FL.boom) {
+    planeX.clearRect(0, 0, 150, 74); drawLit(planeX, 'avioneta_lejos_0', 2, 2, false, .5, { lx: cam + X, noEmi: true }); drawLit(planeX, 'avioneta_lejos_piloto', 45, 3, false, .4, { lx: cam + X, noEmi: true });
+    const hl = FR['avioneta_helice_' + Math.floor(time * 30) % 3]; if (hl) { planeX.globalAlpha = .85; planeX.drawImage(sheet, hl.x, hl.y, hl.w, hl.h, 80, 4, 4, 30); planeX.globalAlpha = 1; }
+    if (ACT.held) { planeX.fillStyle = '#2a2a2e'; for (let i = 0; i < 3; i++) planeX.fillRect(68 + i * 3, 25, 1, 3); } // aletas del capó abiertas
+    if ((FL.bajo && Math.floor(time * 8) % 2) || FL.fuego) { planeX.globalCompositeOperation = 'source-atop'; planeX.fillStyle = FL.fuego ? 'rgba(255,90,30,.45)' : 'rgba(255,40,30,.55)'; planeX.fillRect(0, 0, 150, 74); planeX.globalCompositeOperation = 'source-over'; }
+    col.save(); col.translate(Math.round(X), Math.round(Y)); col.rotate(ang); col.drawImage(planeC, -px, -py); col.restore();
+    emi.save(); emi.translate(Math.round(X), Math.round(Y)); emi.rotate(ang); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
+    if (Math.sin(time * 9) > .6) glowDot(emi, X - 43, Y - 30, 4, [255, 60, 50], .55);
+    if (FL.bajo && Math.floor(time * 8) % 2) glowDot(emi, X - 5, Y - 16, 22, [255, 40, 30], .35);
+    if (FL.temp > 85 || FL.fuego) glowDot(emi, X + 22, Y - 20, FL.fuego ? 16 : 8, [255, 110, 40], FL.fuego ? .9 : (FL.temp - 85) / 20); }
+  if (FL.boom) { const b = FL.boom, bx = FL.x + 50, by = FLG - 8;
+    if (b < 1.1) { const R0 = 6 + Math.min(1, b * 2.5) * 34; for (const [k, c] of [[1, [120, 40, 20]], [.78, [230, 90, 30]], [.55, [255, 170, 60]], [.32, [255, 240, 190]]]) { const r = R0 * k * (b < .6 ? 1 : 1 - (b - .6) * 1.6); if (r < 1) continue;
+        col.fillStyle = rgb(...c); for (let y = -r; y <= r * .6; y++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - y * y)) * (1 + Math.sin(y * 1.7 + b * 20) * .08)); col.fillRect(Math.round(bx - w), Math.round(by + y), w * 2, 1); } }
+      glowDot(emi, bx, by, 90 * (1.1 - b), [255, 160, 60], 1); }
+    for (let i = 0; i < 3; i++) FL.fx.push({ x: bx - 14 + Math.random() * 28, y: FLG - 2, vx: (Math.random() - .5) * 10, vy: -20 - Math.random() * 30, life: .5 + Math.random() * .5, fire: 1 });
+    if (Math.random() < .5) FL.fx.push({ x: bx - 10 + Math.random() * 20, y: FLG - 10, vx: -6, vy: -14, life: 2, c: [30, 28, 28], big: 1 });
+    col.fillStyle = '#1a1614'; col.fillRect(bx - 18, FLG - 4, 36, 5); col.fillStyle = '#3a3026'; col.fillRect(bx - 12, FLG - 7, 10, 3); col.fillRect(bx + 4, FLG - 6, 8, 2); }
+  for (const f of FL.fx) { if (f.fire) { const k = Math.min(1, f.life * 1.6), c = k > .6 ? [255, 230, 140] : k > .3 ? [255, 130, 40] : [170, 50, 20]; col.fillStyle = rgb(...c, Math.min(1, f.life * 2)); col.fillRect(f.x | 0, f.y | 0, 2, 2); emi.fillStyle = rgb(...c, Math.min(.8, f.life)); emi.fillRect(f.x | 0, f.y | 0, 2, 2); }
+    else { const s = f.big ? 2 + Math.round((1.6 - f.life) * 3) : 2; col.fillStyle = rgb(...f.c, Math.min(.75, f.life)); col.fillRect(f.x | 0, f.y | 0, s, s); } }
   drawFlightHUD();
 }
-// cortinas de álamos cerca del suelo (pasan a 1,25 de la velocidad): las mismas para chocar y para dibujar
-const CORT = { f: 1.25, paso: 300 };
+function alpenglow(Ly, ox, SHL) { // la luz rosada del alba sobre la nieve de la cordillera
+  const a = Math.min(1, (DAWN - .15) * 2.2) * (1 - Math.max(0, DAWN - .85) * 3);
+  if (!FL.ag) FL.ag = mk(W, H); const [c, x] = FL.ag; if (c.width !== W) { c.width = W; x.imageSmoothingEnabled = false; } x.clearRect(0, 0, W, H);
+  for (const [sx, dx] of [[ox, 0], [0, Ly.cc.width - ox]]) { const ww = Math.min(W - dx, Ly.cc.width - sx); if (ww > 0 && dx < W) x.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); }
+  x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 40, 0, 140); g.addColorStop(0, 'rgba(255,150,140,.85)'); g.addColorStop(.5, 'rgba(240,110,120,.45)'); g.addColorStop(1, 'rgba(120,60,90,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  col.globalCompositeOperation = 'screen'; col.globalAlpha = Math.max(0, a) * .75; col.drawImage(c, 0, 0); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over';
+}
+// cortinas de álamos allá abajo (decorado: con la avioneta alta no se tocan)
+const CORT = { f: 1.05, paso: 260 };
 function cortinas(cam) { const out = [], c = cam * CORT.f, j0 = Math.floor(c / CORT.paso) - 1;
   for (let j = j0; j < j0 + Math.ceil(W / CORT.paso) + 3; j++) { const h = Math.sin(j * 78.233) * 43758.5453, r = h - Math.floor(h); if (j < 2 || r < .25) continue;
-    const x0 = j * CORT.paso + r * 120 - c, n = 6 + Math.floor(r * 10); if (FL.land) { const a = FL.land.x0 - FL.dist, b = FL.land.x1 - FL.dist; if (x0 + n * 7 > a - 140 && x0 < b + 40) continue; }
-    out.push({ j, x0, x1: x0 + n * 7, n, hh: 46 + Math.floor(r * 18) }); } return out; }
+    const x0 = j * CORT.paso + r * 120 - c, n = 6 + Math.floor(r * 10);
+    if (FL.land) { const a = FL.land.x0 - FL.dist, b = FL.land.x1 - FL.dist; if (x0 + n * 5 > a - 40 && x0 < b + 20) continue; }
+    out.push({ j, x0, x1: x0 + n * 5, n, hh: 22 + Math.floor(r * 10) }); } return out; }
 function poplarFL(x, base, h, c, lit) { for (let y = 0; y < h; y++) { const t = y / h, w = Math.max(1, Math.round(Math.sin(Math.min(1, t * 1.15) * Math.PI) * h * .1)); col.fillStyle = rgb(...c); col.fillRect(Math.round(x - w / 2), base - h + y, w, 1); if (y % 3 === 0) { col.fillStyle = rgb(...lit); col.fillRect(Math.round(x - w / 2), base - h + y, 1, 1); } } }
-function drawDestino(x) { // el destino en el horizonte del valle, con la luz del momento
-  const base = 152, c0 = mixc([20, 26, 36], [78, 78, 92], DAWN), c1 = mixc([30, 36, 48], [170, 130, 110], DAWN);
-  if (FL.dest === 'N') { for (let i = 0; i < 18; i++) { const bx = x + i * 11, bh = 10 + (i * 37) % 28; col.fillStyle = rgb(...c0); col.fillRect(Math.round(bx), base - bh, 10, bh + 1); col.fillStyle = rgb(...c1); col.fillRect(Math.round(bx) + 9, base - bh, 1, bh + 1); col.fillRect(Math.round(bx), base - bh, 10, 1);
-      for (let k = 1; k < bh / 5; k++) if ((i + k) % 3) { col.fillStyle = 'rgba(255,214,140,.7)'; col.fillRect(Math.round(bx) + 3, base - bh + k * 5, 1, 1); emi.fillStyle = 'rgba(255,170,90,.4)'; emi.fillRect(Math.round(bx) + 3, base - bh + k * 5, 1, 1); } }
-    if (Math.random() < .3) FL.fx.push({ x: x + 50 + Math.random() * 100, y: base - 34, vx: -6, vy: -10, life: 1.6, c: [70, 70, 74] }); }
-  else { const roof = mixc([30, 20, 20], [150, 70, 50], DAWN); for (let i = 0; i < 12; i++) { const bx = x + i * 13, bh = 5 + (i * 13) % 4; col.fillStyle = rgb(...c0); col.fillRect(Math.round(bx), base - bh, 10, bh + 1); col.fillStyle = rgb(...roof); col.fillRect(Math.round(bx) - 1, base - bh - 1, 12, 1);
-      if (i % 3 === 1) { col.fillStyle = 'rgba(255,200,120,.8)'; col.fillRect(Math.round(bx) + 4, base - 3, 2, 2); emi.fillStyle = 'rgba(255,170,90,.5)'; emi.fillRect(Math.round(bx) + 4, base - 3, 2, 2); } }
-    const tx = Math.round(x) + 70; col.fillStyle = rgb(...c0); col.fillRect(tx, base - 20, 5, 20); col.fillRect(tx - 1, base - 21, 7, 1); col.fillRect(tx + 2, base - 27, 1, 6); col.fillRect(tx + 1, base - 25, 3, 1); } // la iglesia
+function drawDestino(x) { // Tunuyán en el horizonte del valle, con la luz del momento
+  const base = 190, c0 = mixc([20, 26, 36], [96, 88, 96], DAWN), roof = mixc([30, 20, 20], [150, 70, 50], DAWN), c1 = mixc([30, 36, 48], [200, 160, 130], DAWN);
+  for (let i = 0; i < 14; i++) { const bx = x + i * 12, bh = 5 + (i * 13) % 4; col.fillStyle = rgb(...c0); col.fillRect(Math.round(bx), base - bh, 10, bh + 1); col.fillStyle = rgb(...c1); col.fillRect(Math.round(bx) + 9, base - bh, 1, bh); col.fillStyle = rgb(...roof); col.fillRect(Math.round(bx) - 1, base - bh - 1, 12, 1);
+    if (i % 3 === 1) { col.fillStyle = 'rgba(255,200,120,.8)'; col.fillRect(Math.round(bx) + 4, base - 3, 2, 2); emi.fillStyle = 'rgba(255,170,90,.5)'; emi.fillRect(Math.round(bx) + 4, base - 3, 2, 2); } }
+  const tx = Math.round(x) + 76; col.fillStyle = rgb(...c0); col.fillRect(tx, base - 20, 5, 20); col.fillRect(tx - 1, base - 21, 7, 1); col.fillRect(tx + 2, base - 27, 1, 6); col.fillRect(tx + 1, base - 25, 3, 1); col.fillStyle = rgb(...c1); col.fillRect(tx + 4, base - 20, 1, 20); // la iglesia
 }
 function drawFlightHUD() {
-  const p = Math.min(1, FL.dist / FL.L), bx = 70, bw = W - 140, by = 8, dst = FL.dest === 'N' ? 'CIUDAD' : 'TUNUYÁN';
+  const V = CFG.cap2.vuelo, p = Math.min(1, FL.dist / FL.L), bx = 70, bw = W - 140, by = 8, dst = FL.dest === 'N' ? 'CIUDAD' : 'TUNUYÁN';
   win(bx - 6, by - 4, bw + 12, 16, .55); col.fillStyle = '#2a3550'; col.fillRect(bx, by + 4, bw, 2); col.fillStyle = '#ffd27a'; col.fillRect(bx, by + 4, Math.round(bw * p), 2);
   pt(col, 'PISTA', bx - textW('PISTA') - 10, by, '#9fb0c8'); pt(col, dst, bx + bw + 10, by, '#ffe08a');
   const ix = bx + Math.round(bw * p); col.fillStyle = '#f0c040'; col.fillRect(ix - 3, by + 2, 7, 3); col.fillRect(ix - 1, by, 2, 7); col.fillRect(ix - 4, by + 4, 2, 1);
-  // temperatura del motor (verde, ámbar, rojo) y el casco
+  // temperatura del motor (verde, ámbar, rojo) y la altura
   const hx = W - 122, y0 = H - 25; win(hx, y0 - 4, 118, 25, .6);
   pt(col, 'MOTOR', hx + 4, y0, '#c8d4e4'); const tw = 60, t = (FL.temp - 20) / 80;
   for (let i = 0; i < tw; i++) { const u = i / tw; col.fillStyle = u < t ? (u < .6 ? '#5ad27a' : u < .8 ? '#f0c040' : (FL.temp > 92 && Math.sin(time * 12) > 0 ? '#ffffff' : '#ff5040')) : '#2a3550'; col.fillRect(hx + 52 + i, y0 + 1, 1, 5); }
-  pt(col, 'CASCO', hx + 4, y0 + 9, '#c8d4e4'); for (let i = 0; i < CFG.cap2.vuelo.casco; i++) { col.fillStyle = i < FL.hp ? '#e8c060' : '#3a4250'; col.fillRect(hx + 52 + i * 8, y0 + 10, 6, 5); }
-  if (FL.corte > 0) { const s = '¡MOTOR RECALENTADO!', a = .6 + .4 * Math.sin(time * 9); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 150, 120, a)); }
-  if (FL.land && !FL.fin && !FL.crash) { const s = 'LENTO Y DESPACIO SOBRE LA HUELLA'; pt(col, s, (W - textW(s)) / 2, 42, rgb(255, 226, 160, .7 + .3 * Math.sin(time * 5))); }
+  pt(col, 'ALTURA', hx + 4, y0 + 9, '#c8d4e4'); const al = 1 - (FL.y - V.techo) / (V.suelo - V.techo), lo = 1 - (V.bajo - V.techo) / (V.suelo - V.techo);
+  for (let i = 0; i < tw; i++) { const u = i / tw; col.fillStyle = u < lo ? (u < al ? '#ff5040' : '#4a2a30') : (u < al ? '#8fc8ff' : '#2a3550'); col.fillRect(hx + 52 + i, y0 + 10, 1, 5); }
+  if (FL.bajo && !FL.fuego) { const s = '¡MUY BAJO!', a = .6 + .4 * Math.sin(time * 12); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 120, 100, a)); }
+  else if (FL.humo) { const s = 'MOTOR RECALENTADO: ENFRIALO', a = .6 + .4 * Math.sin(time * 6); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 190, 140, a)); }
+  if (FL.land && !FL.fin && !FL.fuego) { const s = FL.dest === 'N' ? 'LENTO Y DESPACIO EN LA AVENIDA' : 'LENTO Y DESPACIO SOBRE LA HUELLA'; pt(col, s, (W - textW(s)) / 2, 42, rgb(255, 226, 160, .7 + .3 * Math.sin(time * 5))); }
   if (FL.aviso) { const L = FL.aviso.lines[FL.aviso.i], a = Math.min(1, FL.aviso.t * 4, (3.2 - FL.aviso.t) * 3), lw = textW(L) + 12; win((W - lw) / 2, 54, lw, 14, .7 * a); pt(col, L, (W - lw) / 2 + 6, 57, rgb(230, 240, 255, a)); }
-  if (FL.t < 7) { const s = QUAL.touch ? 'palanca: volar · ACCIÓN: aletas (enfría)' : 'flechas: volar · Z: aletas del capó (enfría)'; pt(col, s, (W - textW(s)) / 2, 26, rgb(200, 214, 240, Math.min(1, 7 - FL.t))); }
+  if (FL.t < 7 && !FL.ck) { const s = QUAL.touch ? 'palanca: volar · ACCIÓN: aletas (enfría)' : 'flechas: volar · Z: aletas del capó (enfría)'; pt(col, s, (W - textW(s)) / 2, 42, rgb(200, 214, 240, Math.min(1, 7 - FL.t))); }
 }
 // la avioneta: quieta en la pista, o despegando (se dibuja inclinada desde la rueda principal)
 const [planeC, planeX] = mk(150, 74);
@@ -2533,7 +2672,7 @@ function drawNodriza(x, y) {
 function drawSky() {
   const g = col.createLinearGradient(0, 0, 0, 150), dw = FL.on ? DAWN : 0, mx3 = (a, b) => rgb(...mixc(a, b, dw));
   g.addColorStop(0, mx3([4, 7, 14], [40, 64, 120])); g.addColorStop(.7, mx3([13, 24, 40], [150, 120, 150])); g.addColorStop(1, mx3([27, 42, 60], [250, 180, 130]));
-  col.fillStyle = g; col.fillRect(0, 0, W, H);
+  col.fillStyle = g; col.fillRect(0, 0, W, H); if (FL.on) col.drawImage(skyBands(DAWN), 0, 0);
   // estrellas
   for (let i = 0; i < 90; i++) { const x = (i * 137.5 - camX * .02) % W, y = (i * 53) % 90; const tw = (.4 + .6 * Math.abs(Math.sin(time * (1 + i % 5) + i))) * (1 - (FL.on ? DAWN : 0) * 1.3); col.fillStyle = rgb(200, 215, 255, Math.max(0, tw * .8)); col.fillRect((x + W) % W | 0, y, 1, 1); }
   // luna
