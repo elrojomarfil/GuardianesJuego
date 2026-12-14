@@ -774,6 +774,23 @@ anim("avioneta_helice", { w: 5, h: 44, frames: 3, fps: 30 }, (c) => { const f = 
 // cabeza de Tomero con el sombrero, para verlo en la cabina
 sprite("avioneta_piloto", { w: 12, h: 12 }, (c) => {
   c.rect(4, 5, 5, 6, "s"); c.rect(4, 5, 2, 6, "S"); c.px(7, 7, "k"); c.rect(1, 4, 11, 2, "h"); c.hline(1, 5, 11, "H"); c.rect(3, 0, 7, 4, "h"); c.hline(3, 0, 7, "y"); c.hline(3, 3, 7, "R") })
+// torcaza en vuelo, de costado mirando a la derecha: silueta negra (el ala de acá un poco más clara para que
+// se lea el aleteo). 8 cuadros de aleteo con el ala en dos partes (brazo y mano, la mano atrasada) y 1 planeando.
+// El ala de costado se ve más larga cuanto más arriba o abajo está (horizontal queda escorzada).
+function torcaza(c, up, lag, plan) {
+  const K = "#121216", A = "#2a2a32", N = "#1e1e26", sy = 10
+  const wing = (a1, a2, col, dx) => { // a: ángulo del ala (+ arriba, - abajo); el largo visible es el seno (de costado)
+    const L1 = 4.2, L2 = 5.6, ex = 9.5 + dx, ey = sy - L1 * Math.sin(a1), tx = ex - 2.5 - (1 - Math.abs(Math.sin(a2))) * 1.5, ty = ey - L2 * Math.sin(a2), s = Math.sign(Math.sin(a1)) || 1
+    c.poly([R(12 + dx), sy, R(ex + 1.2), R(ey), R(tx), R(ty), R(ex - 2.2), R(ey + s * 1.2), R(8 + dx), R(sy + .5)], col) }
+  wing(up * .85 + .2, lag * .85 + .25, A, 1.5)                                                                // ala de allá
+  c.poly([17, 10, 15, 8, 13, 8, 11, 8, 7, 9, 4, 9, 1, 8, 0, 9, 1, 12, 4, 11, 7, 12, 11, 12, 14, 11, 16, 11], K) // cuerpo y cola en abanico
+  c.circ(14, 9, 2, K); c.px(17, 9, K); c.px(18, 10, "#3a3a42")                                                // cabeza y pico
+  wing(up, lag, plan ? K : N, 0)                                                                              // ala de acá
+}
+anim("torcaza", { w: 20, h: 21, frames: 8, fps: 14 }, (c) => { const p = c.frame / 8 * Math.PI * 2
+  torcaza(c, 1.2 * Math.cos(p) + .15, 1.35 * Math.cos(p - .9) + .15, false) })
+sprite("torcaza_planea", { w: 20, h: 21 }, (c) => torcaza(c, .25, .12, true))
+
 // manga de viento al costado de la pista (4 cuadros: se infla y aletea)
 anim("manga", { w: 34, h: 48, frames: 4, fps: 6, outline: "k" }, (c) => { const f = c.frame
   c.vline(4, 6, 42, "#5a5e66"); c.vline(5, 6, 42, "#8a8f98"); c.rect(3, 46, 4, 2, "#35373c"); c.ring(6, 8, 2, "#8a8f98")
@@ -872,4 +889,4 @@ function medusa(c, k) {
 }
 anim("medusa", { w: 38, h: 46, frames: 10, fps: 8, outline: "k" }, (c) => medusa(c, .62))
 anim("medusa_g", { w: 60, h: 72, frames: 10, fps: 7, outline: "k" }, (c) => medusa(c, 1))
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
