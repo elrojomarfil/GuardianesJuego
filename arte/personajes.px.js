@@ -842,4 +842,23 @@ anim("nodriza", { w: 168, h: 76, frames: 6, fps: 5, outline: "k" }, (c) => {
   // cola: aletas finas en abanico
   for (let k = 0; k < 5; k++) { const a = -.5 + k * .25; for (let j = 0; j < 9; j++) c.px(Math.round(x1 - 2 + Math.cos(a) * j), Math.round(cy + Math.sin(a) * j * 1.4), j > 6 ? RIB[0] : CR[2]) }
 })
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza"], { pad: 1 })
+// Medusa del portal (Cap. 2, el vuelo): la que eligió Cris del set de bichos con influencia de Moebius.
+// Campana de durazno con volados turquesa, cintas que flotan y un ojo colgando debajo. Dos tamaños.
+function medusa(c, k) {
+  const ph = c.phase * Math.PI * 2, pu = Math.sin(ph), X = (v) => R(v * k), cx = 30
+  const ry = 11 + R(pu * 2), rx = 21 - R(pu * 2)
+  const half = (fn) => { fn(1); fn(-1) } // simétrica
+  for (let i = 0; i < 4; i++) for (const sd of [1, -1]) { const x0 = cx + sd * (2 + i * 6), col = i % 2 ? "#76549a" : "#9ad6cf" // cintas
+    for (let y = 0; y < 40 - i * 4; y++) c.rect(X(x0 + Math.sin(ph + y * .18 + i + (sd > 0 ? 1.3 : 0)) * (2 + y * .08)), X(26 + y), Math.max(1, X(y < 10 ? 2 : 1)), Math.max(1, X(1)), col) }
+  const top = 24 - ry - 8
+  for (let y = top; y <= 24; y++) { const t = (24 - y) / (24 - top), hw = rx * Math.sqrt(1 - t * t); c.rect(X(cx - hw), X(y), Math.max(1, X(hw * 2)), Math.max(1, X(1)), "#f3c7a6") }
+  for (let y = top + 3; y <= 23; y++) { const t = (24 - y) / (24 - top), hw = rx * Math.sqrt(1 - t * t); c.rect(X(cx - hw), X(y), Math.max(1, X(2)), 1, "#d98c74"); c.rect(X(cx + hw) - 1, X(y), 1, 1, "#d98c74") }
+  c.ellipse(X(cx), X(24), X(rx), Math.max(1, X(3)), "#9ad6cf")
+  for (let x = cx - rx; x < cx + rx; x += 3) c.rect(X(x), X(25 + ((x / 3 | 0) % 2)), Math.max(1, X(2)), Math.max(1, X(2)), "#4f9c9f") // volados
+  for (let i = 1; i < 4; i++) half((sd) => c.line(X(cx - sd * i * 5), X(26 - ry - 6 + i * 2), X(cx - sd * i * 6), X(22), "#d98c74")) // franjas
+  c.ellipse(X(23), X(24 - ry - 3), Math.max(1, X(4)), Math.max(1, X(2)), "#f6e8bb")
+  c.ellipse(X(cx), X(31), X(5), X(4), "#f6e8bb"); c.ellipse(X(cx), X(31), Math.max(1, X(3)), Math.max(1, X(3)), "#3f2b5e"); c.rect(X(cx - 1), X(30), Math.max(1, X(2)), Math.max(1, X(2)), "g"); c.px(X(cx - 1), X(30), "G")
+}
+anim("medusa", { w: 38, h: 46, frames: 10, fps: 8, outline: "k" }, (c) => medusa(c, .62))
+anim("medusa_g", { w: 60, h: 72, frames: 10, fps: 7, outline: "k" }, (c) => medusa(c, 1))
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g"], { pad: 1 })

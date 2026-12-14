@@ -22275,6 +22275,426 @@
     "h": 78
    },
    "duration": 200
+  },
+  "medusa_0": {
+   "frame": {
+    "x": 855,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_1": {
+   "frame": {
+    "x": 896,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_2": {
+   "frame": {
+    "x": 937,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_3": {
+   "frame": {
+    "x": 978,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_4": {
+   "frame": {
+    "x": 1019,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_5": {
+   "frame": {
+    "x": 1060,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_6": {
+   "frame": {
+    "x": 1101,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_7": {
+   "frame": {
+    "x": 1142,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_8": {
+   "frame": {
+    "x": 1183,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_9": {
+   "frame": {
+    "x": 1224,
+    "y": 1894,
+    "w": 40,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 40,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 40,
+    "h": 48
+   },
+   "duration": 125
+  },
+  "medusa_g_0": {
+   "frame": {
+    "x": 1265,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_1": {
+   "frame": {
+    "x": 1328,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_2": {
+   "frame": {
+    "x": 1391,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_3": {
+   "frame": {
+    "x": 1454,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_4": {
+   "frame": {
+    "x": 1517,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_5": {
+   "frame": {
+    "x": 1580,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_6": {
+   "frame": {
+    "x": 1643,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_7": {
+   "frame": {
+    "x": 1706,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_8": {
+   "frame": {
+    "x": 1769,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
+  },
+  "medusa_g_9": {
+   "frame": {
+    "x": 1832,
+    "y": 1894,
+    "w": 62,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 62,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 62,
+    "h": 74
+   },
+   "duration": 143
   }
  },
  "meta": {
@@ -23605,6 +24025,18 @@
     "name": "nodriza",
     "from": 1055,
     "to": 1060,
+    "direction": "forward"
+   },
+   {
+    "name": "medusa",
+    "from": 1061,
+    "to": 1070,
+    "direction": "forward"
+   },
+   {
+    "name": "medusa_g",
+    "from": 1071,
+    "to": 1080,
     "direction": "forward"
    }
   ]

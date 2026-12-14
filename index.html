@@ -99,8 +99,15 @@ const CFG = {
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, manga: 2846, galpon: 3440, espera: 3.5, campera: .08, bidones: 2, cartuchos: 6, bidonVel: .85, carga: 3.2,
     poseidos: [[2990, 'poseido'], [3190, 'mujer'], [3330, 'gordo'], [3480, 'poseido'], [3700, 'mujer']],
-    refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
-    vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45 } }, // codo: donde la pista dobla hacia la cordillera
+    vuelo_salidaS: ['Al sur, siguiendo la ruta 40. Aguanten, vecinos.'], vuelo_salidaN: ['Al norte. La Ciudad tiene que estar por allá.'],
+  vuelo_hielo: ['¡Tose el motor! Hielo en el carburador. ¡Aire caliente!'], vuelo_hielo2: ['¡Otra vez el hielo!'], vuelo_aire: ['Volvió. Uf.'],
+  vuelo_medio: ['Ya amanece. Las medusas no paran de bajar de esa nave.'], vuelo_nafta: ['Poca nafta. No me puedo distraer.'], vuelo_sinAgua: ['Se acabó el agua de la tolva.'],
+  vuelo_cercaS: ['¡Ahí está Tunuyán! La torre de la iglesia.'], vuelo_cercaN: ['Humo... la Ciudad. Algo pasó acá.'],
+  vuelo_aterriza: ['Esa huella marcada. Bajo despacio.'], vuelo_otraVuelta: ['Me pasé. Doy otra vuelta.'], vuelo_llego: ['En tierra. Enterito... más o menos.'], vuelo_choque: ['¡Nos vamos a pique!'],
+  refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
+    vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45,
+      // el nivel del vuelo: largo en px hasta cada destino, velocidad, casco (golpes), litros de agua y nafta, hielo en el carburador, altura de techo y suelo
+      largoS: 7000, largoN: 8600, vel: 75, casco: 5, agua: 680, aguaGasto: 45, nafta: 40, consumo: .26, hielo0: 22, hieloCada: 32, trepa: 150, techo: 28, suelo: 174, toque: 70, huella: 380 } }, // codo: donde la pista dobla hacia la cordillera
 };
 
 // ---------- azar con semilla ----------
@@ -499,7 +506,7 @@ const ANIM = {
   ente_quieto: { n: 8, fps: 6 }, ente_escupe: { n: 7, fps: 10 }, ente_rayo: { n: 8, fps: 8 }, ente_herido: { n: 3, fps: 10 }, ente_muere: { n: 10, fps: 8 },
   tomero_agarrado: { n: 6, fps: 9 }, tomero_empuja: { n: 6, fps: 14 },
   tomero_volante_toma: { n: 4, fps: 12 }, tomero_volante: { n: 8, fps: 16 }, tomero_volante_suelta: { n: 6, fps: 9 }, tomero_carga: { n: 6, fps: 6 }, tomero_carry: { n: 12, fps: 11 }, tomero_carryq: { n: 4, fps: 3 },
-  avioneta_helice: { n: 3, fps: 30 }, manga: { n: 4, fps: 6 }, nodriza: { n: 6, fps: 5 },
+  avioneta_helice: { n: 3, fps: 30 }, manga: { n: 4, fps: 6 }, nodriza: { n: 6, fps: 5 }, medusa: { n: 10, fps: 8 }, medusa_g: { n: 10, fps: 7 },
   ente_brazo: { n: 8, fps: 7 }, ente_brazo_golpe: { n: 6, fps: 10 }, ente_pata: { n: 8, fps: 7 },
 };
 for (const t of ['poseido', 'mujer', 'gordo']) Object.assign(ANIM, {
@@ -762,7 +769,7 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada'].map(async n => {
+  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
 /** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
@@ -1157,7 +1164,7 @@ function skipToCap2() {
   enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
   P.x = CFG.ente.x - 40; camX = P.x - 140; MUS.hold = false; startCap2();
 }
-function resetCap2() { ckReset();
+function resetCap2() { ckReset(); FL.on = false;
   VIDAS = CFG.player.vidas; const I = C2.inv0 || INV;
   Object.assign(INV, { mochila: I.mochila, escopeta: I.escopeta, mapa: I.mapa, botiquin: I.botiquin, cartuchos: I.cartuchos, bidon: false, campera: false });
   P.ammo = Math.max(I.ammo || 0, INV.escopeta ? 5 : 0); P.x = CFG.cap2.inicio; camX = P.x - 140;
@@ -1183,8 +1190,12 @@ function planeAct() {
 }
 function cargaLista() { C2.cargados++; C2.lleno = C2.cargados >= CFG.cap2.bidones; INV.bidon = false; P.st = 'quieto'; P.t = 0; sfx('item'); say(C2.lleno ? LINES.cargaHecha : LINES.cargaMitad); }
 // motor de la avioneta: dos osciladores graves con el temblor de los cilindros y el soplido de la hélice
-function motorOn(vol = .22) {
+function motorOn(vol = .22, delay = 0) {
   if (!AC) return null; const t = AC.currentTime, M = { vol };
+  if (SND['avioneta-vuela']) { // la grabación de Cris en lazo: más rápida y más brillante cuanto más acelera
+    M.smp = true; M.s = AC.createBufferSource(); M.s.buffer = SND['avioneta-vuela']; M.s.loop = true; M.s.playbackRate.value = .7;
+    M.lp = AC.createBiquadFilter(); M.lp.type = 'lowpass'; M.lp.frequency.value = 900; M.g = AC.createGain(); M.g.gain.setValueAtTime(0, t); M.g.gain.setValueAtTime(0, t + delay); M.g.gain.linearRampToValueAtTime(vol, t + delay + 1.5);
+    M.s.connect(M.lp); M.lp.connect(M.g); fxOut(M.g, 1, .25, .1); M.s.start(t + delay); return M; }
   M.o = AC.createOscillator(); M.o.type = 'sawtooth'; M.o.frequency.value = 26; M.o2 = AC.createOscillator(); M.o2.type = 'square'; M.o2.frequency.value = 52;
   M.lp = AC.createBiquadFilter(); M.lp.type = 'lowpass'; M.lp.frequency.value = 260;
   M.am = AC.createOscillator(); M.am.frequency.value = 7; const ag = AC.createGain(); ag.gain.value = .4; M.mod = AC.createGain(); M.mod.gain.value = .6; M.am.connect(ag); ag.connect(M.mod.gain);
@@ -1194,9 +1205,11 @@ function motorOn(vol = .22) {
   for (const s of [M.o, M.o2, M.am, M.n]) s.start(t); return M;
 }
 function motorSet(M, k, vol) { if (!M) return; const t = AC.currentTime;
+  if (M.smp) { M.s.playbackRate.setTargetAtTime(.62 + .5 * k, t, .4); M.lp.frequency.setTargetAtTime(600 + 5200 * k, t, .3); if (vol !== undefined) M.g.gain.setTargetAtTime(vol * 1.6, t, .4); return; }
   M.o.frequency.setTargetAtTime(26 + 34 * k, t, .3); M.o2.frequency.setTargetAtTime(52 + 68 * k, t, .3); M.lp.frequency.setTargetAtTime(260 + 1400 * k, t, .3);
   M.am.frequency.setTargetAtTime(7 + 40 * k, t, .3); M.bp.frequency.setTargetAtTime(500 + 1500 * k, t, .3); if (vol !== undefined) M.g.gain.setTargetAtTime(vol, t, .4); }
-function motorOff(M, fade = .8) { if (!M) return; const t = AC.currentTime; M.g.gain.setTargetAtTime(0, t, fade / 3); for (const s of [M.o, M.o2, M.am, M.n]) try { s.stop(t + fade * 2); } catch (e) { } }
+function motorOff(M, fade = .8) { if (!M) return; const t = AC.currentTime;
+  if (M.smp) { M.g.gain.setTargetAtTime(0, t, fade / 3); try { M.s.stop(t + fade * 2); } catch (e) { } return; } M.g.gain.setTargetAtTime(0, t, fade / 3); for (const s of [M.o, M.o2, M.am, M.n]) try { s.stop(t + fade * 2); } catch (e) { } }
 function startFlight(M) {
   C2.vuelo = { t: M ? CFG.cap2.vuelo.arranque - .3 : 0, ph: 'arranque', x: CFG.cap2.avioneta, y: 0, ang: 0, v: 0, turn: 0, depth: 0, side: 0, pick: 0, sel: 0, M: M || motorOn() }; P.hidden = true; P.st = 'quieto'; INV.bidon = false;
   if (!M) sfx('doorClose'); shake = .15;
@@ -1214,15 +1227,16 @@ function ckArranque() {
   if (CK.motor) { say(LINES.ckYaAnda); return; }
   if (!CK.master) { sfx('click'); say(LINES.ckSinLlave); return; }
   CK.intentos++; CK.crank = 1.1; sfx('crank');
-  if (!CK.cebado && CK.intentos < 2) { setTimeout(() => say(LINES.ckTose), 900); return; }
-  setTimeout(() => { CK.motor = true; CK.M = motorOn(.2); shake = .2; say(CK.cebado && CK.acel ? LINES.ckArrancaBien : LINES.ckArrancaSuerte); }, 900);
+  if (!CK.cebado && CK.intentos < 2) { snd('avioneta-arranca', { dur: 1.5, vol: .8 }); setTimeout(() => say(LINES.ckTose), 900); return; }
+  const grab = snd('avioneta-arranca', { vol: .9 }); CK.M = motorOn(.2, grab ? 3.4 : 0);
+  setTimeout(() => { CK.motor = true; shake = .2; say(CK.cebado && CK.acel ? LINES.ckArrancaBien : LINES.ckArrancaSuerte, ckCarretear); }, 900);
 }
 function ckCarretear() { const M = CK.M; CK.M = null; Object.assign(UI, { mode: null, room: null, menu: null, bake: null, fade: 0 }); startFlight(M); }
 function ckAlinear() { CK.alin = true; CK.off = (Math.random() < .5 ? -1 : 1) * (26 + Math.random() * 14); CK.ok = 0; say(LINES.ckAlinear); }
 // cada cuadro mientras se acomoda: la trompa se va de costado sola (viento, la rueda de cola) y se corrige con ◀ ▶
 function ckStep(dt, tap) {
   CK.pa += dt * (CK.motor ? 40 : CK.crank > 0 ? 9 : 0); CK.crank = Math.max(0, CK.crank - dt);
-  if (CK.motor && CK.M) motorSet(CK.M, CK.alin ? .2 : .08, .2);
+  if (CK.motor && CK.M && CK.fase === 'pista') motorSet(CK.M, .2, .2);
   if (!CK.alin || UI.dlg) return false;
   const jx = JOY.on ? JOY.x : 0, dir = (keys.ArrowLeft || keys.KeyA || jx < -.4 ? -1 : 0) + (keys.ArrowRight || keys.KeyD || jx > .4 ? 1 : 0);
   if (tap) CK.off -= (tap[0] < W / 2 ? -1 : 1) * 7;
@@ -1234,6 +1248,7 @@ function ckStep(dt, tap) {
 // El despegue de costado: arranca, carretea hasta el codo de la pista, dobla a la izquierda (hacia la cordillera,
 // la vemos de atrás), el jugador elige ◀ Tunuyán (sur) o Ciudad (norte) ▶ y la avioneta se aleja y despega hacia el fondo.
 function flyStep(dt) {
+  if (C2.vuelo.ph === 'vuelo') { flStep(dt); return; }
   const F = C2.vuelo, V = CFG.cap2.vuelo, a0 = CFG.cap2.avioneta; F.t += dt;
   const dust = (n) => { if (Math.random() < n) for (const wx of F.turn < .5 ? [86, 12] : [40, 86]) parts.push({ x: F.x + wx + Math.random() * 6, y: FEET - 1 - F.depth * 30, vx: (F.turn < .5 ? -20 - F.v * .3 * Math.random() : (Math.random() - .5) * 30), vy: -10 - Math.random() * 14, life: 1.2, c: [120, 104, 82], smoke: true }); };
   if (F.ph === 'arranque') { if (F.t > .4 && Math.random() < .3) parts.push({ x: F.x + 112, y: FEET - 30, vx: -30, vy: -6, life: .9, c: [90, 90, 96], smoke: true }); if (F.t > V.arranque) F.ph = 'carreteo'; }
@@ -1254,7 +1269,7 @@ function flyStep(dt) {
     F.depth = Math.min(1, F.depth + (.03 + V.acel * F.td) * dt);
     if (F.depth > V.sube) F.y += (F.depth - V.sube) * 140 * dt;     // ya en el aire: trepa
     if (F.depth < V.sube) dust(.6);
-    if (F.depth >= 1 || F.td > 9) finCap2();
+    if (F.depth >= 1 || F.td > 9) { startVuelo(F.dest); return; }
   }
   shake = Math.max(shake, F.depth < V.sube && F.v > 20 ? .05 : 0);
   motorSet(F.M, Math.min(1, (F.t > .4 ? .25 : 0) + (F.ph === 'despegue' ? .5 + F.depth * .5 : F.ph === 'carreteo' ? .15 : 0)), F.ph === 'despegue' ? Math.max(0, .22 * (1 - F.depth * .8)) : undefined);
@@ -1262,8 +1277,156 @@ function flyStep(dt) {
   portalStep(dt); updateParts(dt);
 }
 function finCap2() {
-  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'RUMBO A LA<br>CIUDAD DE MENDOZA' : 'RUMBO A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = false; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA A LA<br>CIUDAD DE MENDOZA' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+}
+// ---------- EL VUELO (Cap. 2): de costado, con el alba ----------
+// La avioneta vuela hacia la derecha. Palanca o ▲▼: subir y bajar. ACCIÓN: agua de la tolva contra las medusas.
+// ▲ (Espacio o C en el teclado): aire caliente cuando se hiela el carburador. La barra de arriba muestra cuánto falta.
+// Al final hay que bajar despacio sobre la huella de tierra marcada para aterrizar.
+const FL = { on: false };
+function startVuelo(dest) {
+  const V = CFG.cap2.vuelo, F = C2.vuelo;
+  Object.assign(FL, { on: true, dest, t: 0, dist: 0, L: dest === 'N' ? V.largoN : V.largoS, y: 70, vy: 0, hp: V.casco, agua: V.agua, nafta: V.nafta,
+    hielo: false, iceT: V.hielo0, crash: 0, inv: 0, jel: [], spr: [], fx: [], spawn: 2.5, aviso: null, land: null, fin: 0, baba: 0, said: {} });
+  F.ph = 'vuelo'; P.gun = false; motorSet(F.M, .8, .22); flSay('salida');
+}
+function flSay(k) { if (FL.said[k]) return; FL.said[k] = 1; const L = LINES['vuelo_' + k + (LINES['vuelo_' + k + FL.dest] ? FL.dest : '')] || LINES['vuelo_' + k]; if (L) FL.aviso = { t: 0, lines: L, i: 0 }; }
+function flStep(dt) {
+  const V = CFG.cap2.vuelo, F = C2.vuelo; FL.t += dt; shake = Math.max(0, shake - dt); FL.inv = Math.max(0, FL.inv - dt); FL.baba = Math.max(0, FL.baba - dt * .25);
+  if (FL.aviso) { FL.aviso.t += dt; if (FL.aviso.t > 3.2) { FL.aviso.i++; FL.aviso.t = 0; if (FL.aviso.i >= FL.aviso.lines.length) FL.aviso = null; } }
+  if (FL.fin) { FL.fin += dt; FL.dist += Math.max(0, V.vel * (1 - (FL.fin - 1) / 2.5)) * dt; if (FL.fin > 4.5) finCap2(); updFx(dt); return; }
+  if (FL.crash) { FL.crash += dt; FL.y = Math.min(V.suelo, FL.y + 60 * dt); updFx(dt); if (FL.crash > 2.6) startVuelo(FL.dest); return; }
+  const p = FL.dist / FL.L, jy = JOY.on ? JOY.y : 0;
+  const up = keys.ArrowUp || keys.KeyW || jy < -.3, dn = keys.ArrowDown || keys.KeyS || jy > .3;
+  // el carburador se hiela de a ratos: el motor tose y la avioneta cae hasta que se da aire caliente
+  if (!FL.hielo && FL.t > FL.iceT && p < .9) { FL.hielo = true; FL.hT = 0; sfx('cerrada'); flSay('hielo' + (FL.said.hielo ? 2 : '')); FL.said.hielo = 1; }
+  const aire = pressed.jump && !pressed.up; pressed.jump = pressed.up = false;
+  if (FL.hielo) { FL.hT += dt; if (aire) { FL.hielo = false; FL.iceT = FL.t + V.hieloCada * (.8 + Math.random() * .4); sfx('pump'); flSay('aire'); } }
+  const motor = FL.hielo ? .25 + .2 * Math.sin(FL.t * 9) : FL.nafta > 0 ? 1 : 0;
+  // altura: palanca con inercia; sin motor, se planea hacia abajo
+  const want = (dn ? 1 : 0) - (up && motor > .5 ? 1 : 0);
+  FL.vy += (want * V.trepa - FL.vy * 2.2) * dt * 3; FL.vy += (1 - motor) * 46 * dt;
+  FL.y += FL.vy * dt; if (FL.y < V.techo) { FL.y = V.techo; FL.vy = Math.max(0, FL.vy); }
+  FL.dist += V.vel * (.7 + .3 * motor) * dt; FL.nafta = Math.max(0, FL.nafta - V.consumo * dt * (up ? 1.3 : 1));
+  if (FL.nafta < 8) flSay('nafta'); if (p > .33) flSay('medio'); if (p > .72) flSay('cerca');
+  motorSet(F.M, .55 + .35 * motor + (up ? .1 : 0), .2 * (.4 + .6 * motor));
+  // aterrizaje: al final aparece la huella marcada; hay que tocar tierra adentro y sin golpear
+  if (p > .93 && !FL.land) { FL.land = { x0: FL.L * .985, x1: FL.L * .985 + V.huella }; flSay('aterriza'); }
+  if (FL.y >= V.suelo) {
+    const L = FL.land, sx = FL.dist + 70; // las ruedas
+    if (L && sx > L.x0 && sx < L.x1 && FL.vy < V.toque) { FL.y = V.suelo; FL.vy = 0; FL.fin = .01; motorSet(F.M, .2, .12); flSay('llego'); burst(70, V.suelo + 18, [150, 120, 84], 14); return; }
+    FL.y = V.suelo - 2; FL.vy = -70; flHit(1, true);
+    if (L && sx > L.x1) { FL.dist = L.x0 - 600; flSay('otraVuelta'); }
+  }
+  if (FL.nafta <= 0 && !FL.land && FL.y >= V.suelo - 3) flHit(99);
+  // agua de la tolva: ACCIÓN mantenido
+  if (ACT.held && FL.agua > 0) { FL.agua = Math.max(0, FL.agua - V.aguaGasto * dt); for (let k = 0; k < 3; k++) FL.spr.push({ x: 64 + Math.random() * 6, y: FL.y + 14, vx: 70 + Math.random() * 60, vy: 30 + Math.random() * 70, life: .9 }); if (FL.t - (FL.flowT || -9) > .6) { FL.flowT = FL.t; sfx('flow'); } }
+  else if (ACT.held && !FL.said.sinAgua) flSay('sinAgua');
+  for (const s of FL.spr) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 140 * dt; s.life -= dt; }
+  FL.spr = FL.spr.filter(s => s.life > 0 && s.y < 210);
+  // medusas: salen de la nave nodriza y vienen flotando de frente; cada vez más, y alguna grande
+  FL.spawn -= dt; const dens = .55 + p * 1.4;
+  if (FL.spawn <= 0 && p < .92) { FL.spawn = (2.6 - p * 1.4) / dens * (.6 + Math.random() * .8); const big = p > .25 && Math.random() < .25;
+    FL.jel.push({ x: W + 30, y: 30 + Math.random() * 120, big, hp: big ? 6 : 2, ph: Math.random() * 6, vx: big ? 16 : 26 + Math.random() * 20, hit: 0, dead: 0 }); }
+  for (const j of FL.jel) {
+    j.ph += dt; j.x -= (V.vel * .5 + j.vx) * dt; j.y += Math.sin(j.ph * 1.7) * 12 * dt + (FL.y - j.y) * (j.big ? .05 : .12) * dt; j.hit = Math.max(0, j.hit - dt);
+    if (j.dead) { j.dead += dt; continue; }
+    const r = j.big ? 18 : 11, cx = j.x, cy = j.y;
+    for (const s of FL.spr) if (s.life > 0 && Math.abs(s.x - cx) < r && Math.abs(s.y - cy) < r) { s.life = 0; j.hp -= .25; j.hit = .1; if (j.hp <= 0) { j.dead = .01; burst(cx, cy, [243, 199, 166], 16); burst(cx, cy, [154, 214, 207], 10); sfx('splash'); } }
+    if (!j.dead && FL.inv <= 0 && Math.abs(cx - 58) < r + 26 && Math.abs(cy - (FL.y + 8)) < r + 8) { flHit(j.big ? 2 : 1); FL.baba = 1; j.dead = .01; burst(cx, cy, [90, 255, 140], 14); }
+  }
+  FL.jel = FL.jel.filter(j => j.x > -60 && (!j.dead || j.dead < .5));
+  updFx(dt);
+}
+function flHit(n, suelo) { if (FL.inv > 0 && n < 99) return; FL.hp -= n; FL.inv = 1.2; shake = .5; sfx('hit'); burst(60, FL.y + 10, suelo ? [150, 120, 84] : [255, 210, 150], 12);
+  if (FL.hp <= 0) { FL.crash = .01; motorSet(C2.vuelo.M, .1, .05); sfx('boom'); flSay('choque'); } }
+function burst(x, y, c, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 20 + Math.random() * 60; FL.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: .5 + Math.random() * .5, c }); } }
+function updFx(dt) { for (const f of FL.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 90 * dt; f.life -= dt; } FL.fx = FL.fx.filter(f => f.life > 0); }
+
+// el cielo del alba: de la noche al día según cuánto se avanzó (p de 0 a 1)
+const SKY = [[0, [4, 7, 14], [27, 42, 60]], [.3, [14, 22, 52], [110, 70, 96]], [.55, [40, 62, 120], [240, 150, 110]], [.8, [70, 112, 178], [246, 200, 150]], [1, [92, 140, 200], [224, 222, 200]]];
+function skyAt(p) { let a = SKY[0], b = SKY[SKY.length - 1]; for (let i = 0; i < SKY.length - 1; i++) if (p >= SKY[i][0] && p <= SKY[i + 1][0]) { a = SKY[i]; b = SKY[i + 1]; }
+  const t = (p - a[0]) / Math.max(1e-6, b[0] - a[0]), m = (u, v) => u.map((x, i) => x + (v[i] - x) * t); return [m(a[1], b[1]), m(a[2], b[2])]; }
+// cordillera y precordillera: siluetas que no se repiten a la vista (ruido de varias ondas)
+const tri = (u) => 1 - 2 * Math.abs(u - Math.floor(u) - .5); // diente de sierra simétrico: picos con facetas, como la cordillera del Cap. 1
+function drawFlight() {
+  const V = CFG.cap2.vuelo, p = Math.min(1, FL.dist / FL.L), [top, hor] = skyAt(p), d = FL.dist, sh = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
+  // cielo en bandas (como pixel art, sin degradé liso)
+  for (let y = 0; y < 132; y += 3) { const t = Math.pow(y / 132, 1.4); col.fillStyle = rgb(...mixc(top, hor, Math.round(t * 8) / 8)); col.fillRect(0, y, W, 3); }
+  const night = Math.max(0, 1 - p / .45);
+  for (let i = 0; i < 80; i++) { const x = ((i * 137.5 - d * .01) % W + W) % W, y = (i * 53) % 100; col.fillStyle = rgb(210, 220, 255, night * (.4 + .5 * Math.abs(Math.sin(time * (1 + i % 4) + i)))); col.fillRect(x | 0, y, 1, 1); }
+  if (night > 0) { const mx = W * .2 - d * .004, my = 26 + p * 30; col.fillStyle = rgb(232, 238, 252, night); col.beginPath(); col.arc(mx, my, 7, 0, 7); col.fill(); emi.fillStyle = rgb(190, 210, 255, .8 * night); emi.beginPath(); emi.arc(mx, my, 7, 0, 7); emi.fill(); }
+  // la nave nodriza se queda atrás de a poco
+  if (p < .6) drawNodriza(W * .55 - d * .06, 20 + p * 20);
+  // cordillera lejana: facetas con luz y sombra, nieve arriba con el rosa del alba (alpenglow) que pasa a blanco
+  const L1 = Math.min(1, p * 1.5), glowP = Math.max(0, 1 - Math.abs(p - .5) / .3);
+  const rockD = mixc([14, 18, 32], [70, 66, 84], L1), rockL = mixc([30, 36, 58], [132, 116, 120], L1), snowL = mixc(mixc([120, 130, 160], [252, 246, 240], L1), [250, 160, 166], glowP * .7), snowD = mixc([70, 80, 110], [176, 184, 206], L1);
+  const hB = (wx) => 30 + 38 * tri(wx / 170) + 18 * tri(wx / 63 + .3), hM = (wx) => hB(wx) + 8 * tri(wx / 23 + .7);
+  const haze = mixc(hor, top, .25);
+  for (let x = 0; x < W; x++) { const wx = x + d * .08, h = hM(wx), y0 = Math.round(128 - h), lit = hB(wx + 2) < hB(wx), rk = lit ? rockL : rockD;
+    for (let b = 0; b < 3; b++) { const ya = b ? Math.round(y0 + (132 - y0) * (b / 3)) : y0, yb = Math.round(y0 + (132 - y0) * ((b + 1) / 3)); col.fillStyle = rgb(...mixc(rk, haze, b * .22)); col.fillRect(x, ya, 1, yb - ya); } // más lejos abajo: bruma
+    const sd = Math.max(0, h - 50) * .7 + 2 * tri(wx / 7); if (sd >= 1) { col.fillStyle = rgb(...(lit ? snowL : snowD)); col.fillRect(x, y0, 1, Math.round(sd)); } }
+  // precordillera: lomas pardas más cerca
+  const preD = mixc([10, 12, 18], [96, 74, 56], L1), preL = mixc([18, 20, 28], [138, 106, 76], L1), hP = (wx) => 12 + 14 * tri(wx / 90 + .2) + 6 * tri(wx / 31);
+  for (let x = 0; x < W; x++) { const wx = x + d * .2 + 900, h = hP(wx); col.fillStyle = rgb(...(tri((wx + 1) / 90 + .2) < tri(wx / 90 + .2) ? preL : preD)); col.fillRect(x, Math.round(140 - h), 1, Math.round(h) + 2); }
+  // el valle: viñedos en hileras, álamos, la ruta 40 y el río; con la luz del día aparecen los colores
+  const fld = mixc([16, 26, 22], [70, 110, 54], Math.min(1, p * 1.2)), row = mixc([10, 18, 14], [44, 76, 34], Math.min(1, p * 1.2));
+  col.fillStyle = rgb(...fld); col.fillRect(0, 138, W, H - 138);
+  for (let y = 140; y < H; y += 3) { const sp = 2 + (y - 140) * .12; col.fillStyle = rgb(...row); for (let x = -((d * (.4 + (y - 140) * .012)) % (sp * 2)); x < W; x += sp * 2) col.fillRect(x | 0, y, Math.max(1, sp | 0), 1); }
+  const rio = 158, ruta = 176; col.fillStyle = rgb(...mixc([30, 50, 80], [120, 170, 200], Math.min(1, p * 1.2))); col.fillRect(0, rio, W, 3); col.fillStyle = rgb(...mixc([40, 60, 90], [200, 230, 240], Math.min(1, p))); for (let x = -((d * .7) % 13); x < W; x += 13) col.fillRect(x | 0, rio, 4, 1);
+  col.fillStyle = rgb(...mixc([30, 30, 34], [88, 86, 84], Math.min(1, p))); col.fillRect(0, ruta, W, 4); col.fillStyle = rgb(...mixc([90, 80, 40], [230, 210, 120], Math.min(1, p))); for (let x = -((d * .85) % 16); x < W; x += 16) col.fillRect(x | 0, ruta + 2, 7, 1);
+  for (let i = 0; i < 14; i++) { const base = i * 97, x = ((base - d * .95) % (W + 200) + W + 200) % (W + 200) - 100, hh = 26 + (i * 13) % 14; // hileras de álamos
+    col.fillStyle = rgb(...mixc([8, 14, 12], [38, 70, 34], Math.min(1, p * 1.2))); col.beginPath(); col.moveTo(x - 3, 192); col.lineTo(x, 192 - hh); col.lineTo(x + 3, 192); col.fill(); }
+  // el destino: el pueblo (Tunuyán, al sur) o la Ciudad (al norte) asoma al final
+  const town = (FL.L - d) * .95 + 40; if (town < W + 120) drawDestino(town, p);
+  // la huella para aterrizar, marcada con fardos y una bandera
+  if (FL.land) { const x0 = FL.land.x0 - d, x1 = FL.land.x1 - d; if (x1 > -10 && x0 < W + 10) { col.fillStyle = rgb(150, 120, 84); col.fillRect(Math.round(x0), 190, Math.round(x1 - x0), 6); col.fillStyle = rgb(120, 94, 64); col.fillRect(Math.round(x0), 192, Math.round(x1 - x0), 1); col.fillRect(Math.round(x0), 195, Math.round(x1 - x0), 1);
+    for (const x of [x0, x1]) { col.fillStyle = '#c8a060'; col.fillRect(Math.round(x) - 3, 186, 6, 4); } col.fillStyle = '#d23a2a'; col.fillRect(Math.round(x0) + 2, 170, 5, 3); col.fillStyle = '#6a5040'; col.fillRect(Math.round(x0) + 1, 170, 1, 16); } }
+  // medusas
+  for (const j of FL.jel) { const k = (j.big ? 'medusa_g' : 'medusa'), f = FR[k + '_0']; if (!f) continue; const fk = frameKey(k, j.ph), g = FR[fk];
+    const a = j.dead ? Math.max(0, 1 - j.dead * 2) : 1; col.globalAlpha = a; col.drawImage(sheet, g.x, g.y, g.w, g.h, Math.round(j.x - g.w / 2), Math.round(j.y - g.h * .35), g.w, g.h); col.globalAlpha = 1;
+    if (j.hit) { col.fillStyle = 'rgba(255,255,255,.5)'; col.fillRect(Math.round(j.x - g.w / 3), Math.round(j.y - g.h * .3), Math.round(g.w * .66), 6); }
+    glowDot(emi, j.x, j.y + (j.big ? 9 : 5), j.big ? 10 : 6, [90, 255, 150], .5 * a); }
+  // la avioneta
+  const fb = FR.avioneta_1; if (fb) { const ang = Math.max(-.3, Math.min(.3, FL.vy / 160)) + (FL.crash ? FL.crash * .4 : 0), s = .62, px = 85, py = 57;
+    planeX.clearRect(0, 0, 150, 74); drawLit(planeX, 'avioneta_1', 2, 8, false, .5, { lx: 0, noEmi: true }); drawLit(planeX, 'avioneta_piloto', 67, 9, false, .4, { lx: 0, noEmi: true });
+    if (!FL.crash) { const hl = FR['avioneta_helice_' + Math.floor(time * 30) % 3]; if (hl) { planeX.globalAlpha = .85; planeX.drawImage(sheet, hl.x, hl.y, hl.w, hl.h, 119, 13, hl.w, hl.h); planeX.globalAlpha = 1; } }
+    if (FL.baba > 0) { planeX.globalAlpha = FL.baba; planeX.fillStyle = '#5aff8c'; for (let i = 0; i < 6; i++) planeX.fillRect(78 + i * 5, 16 + (i * 7) % 9, 4, 3); planeX.globalAlpha = 1; }
+    const X = 12 + px * s, Y = FL.y + 16 + sh, blink = FL.inv > 0 && Math.floor(time * 16) % 2;
+    if (!blink) { col.save(); col.translate(X, Y); col.rotate(ang); col.scale(s, s); col.drawImage(planeC, -px, -py); col.restore(); }
+    emi.save(); emi.translate(X, Y); emi.rotate(ang); emi.scale(s, s); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(planeC, -px, -py); emi.restore(); emi.globalCompositeOperation = 'source-over';
+    if (Math.sin(time * 9) > .6) glowDot(emi, X - 66 * s * Math.cos(ang), Y - 40 * s, 5, [255, 60, 50], .8);
+    if (FL.hielo || FL.crash) for (let i = 0; i < 2; i++) FL.fx.push({ x: X + 30, y: Y - 18, vx: -40 - Math.random() * 30, vy: -10 - Math.random() * 10, life: .6, c: [70, 70, 76] }); }
+  for (const s2 of FL.spr) { col.fillStyle = 'rgba(170,210,255,.85)'; col.fillRect(s2.x | 0, s2.y | 0, 2, 2); }
+  for (const f of FL.fx) { col.fillStyle = rgb(...f.c, Math.min(1, f.life * 2)); col.fillRect(f.x | 0, f.y | 0, 2, 2); }
+  drawFlightHUD(p);
+}
+function drawDestino(x, p) { // siluetas del destino que se acercan, en el horizonte del valle
+  const base = 142;
+  if (FL.dest === 'N') { const c0 = mixc([20, 24, 34], [112, 118, 132], Math.min(1, p)); for (let i = 0; i < 18; i++) { const bx = x + i * 11, bh = 8 + (i * 37) % 26; col.fillStyle = rgb(...c0); col.fillRect(Math.round(bx), base - bh, 10, bh + 1);
+      for (let k = 1; k < bh / 5; k++) if ((i + k) % 3) { col.fillStyle = 'rgba(255,214,140,.6)'; col.fillRect(Math.round(bx) + 3, base - bh + k * 5, 1, 1); } }
+    if (Math.random() < .3) FL.fx.push({ x: x + 50 + Math.random() * 100, y: base - 30, vx: -4, vy: -8, life: 1.5, c: [70, 70, 74] }); } // humo
+  else { const c0 = mixc([22, 20, 22], [196, 170, 140], Math.min(1, p)), roof = mixc([20, 14, 14], [150, 70, 50], Math.min(1, p));
+    for (let i = 0; i < 12; i++) { const bx = x + i * 13, bh = 4 + (i * 13) % 4; col.fillStyle = rgb(...c0); col.fillRect(Math.round(bx), base - bh, 10, bh + 1); col.fillStyle = rgb(...roof); col.fillRect(Math.round(bx) - 1, base - bh - 1, 12, 1); }
+    const tx = Math.round(x) + 70; col.fillStyle = rgb(...c0); col.fillRect(tx, base - 18, 5, 18); col.fillRect(tx - 1, base - 19, 7, 1); col.fillRect(tx + 2, base - 24, 1, 5); col.fillRect(tx + 1, base - 22, 3, 1); } // la iglesia
+}
+function drawFlightHUD(p) {
+  // barra de avance: de la pista al destino
+  const bx = 70, bw = W - 140, by = 8, dst = FL.dest === 'N' ? 'CIUDAD' : 'TUNUYÁN';
+  win(bx - 6, by - 4, bw + 12, 16, .55); col.fillStyle = '#2a3550'; col.fillRect(bx, by + 4, bw, 2); col.fillStyle = '#ffd27a'; col.fillRect(bx, by + 4, Math.round(bw * p), 2);
+  pt(col, 'PISTA', bx - textW('PISTA') - 10, by, '#9fb0c8'); pt(col, dst, bx + bw + 10, by, '#ffe08a');
+  const ix = bx + Math.round(bw * p); col.fillStyle = '#f0c040'; col.fillRect(ix - 3, by + 2, 7, 3); col.fillRect(ix - 1, by, 2, 7); col.fillRect(ix - 4, by + 4, 2, 1);
+  // casco, agua y nafta abajo a la izquierda
+  const y0 = H - 33, hx = W - 118; win(hx, y0 - 4, 114, 33, .55);
+  pt(col, 'CASCO', hx + 4, y0, '#c8d4e4'); for (let i = 0; i < CFG.cap2.vuelo.casco; i++) { col.fillStyle = i < FL.hp ? '#e8c060' : '#3a4250'; col.fillRect(hx + 48 + i * 7, y0 + 1, 5, 5); }
+  const bar = (lab, y, v, max, c) => { pt(col, lab, hx + 4, y, '#c8d4e4'); col.fillStyle = '#2a3550'; col.fillRect(hx + 48, y + 2, 56, 3); col.fillStyle = c; col.fillRect(hx + 48, y + 2, Math.round(56 * v / max), 3); };
+  bar('AGUA', y0 + 9, FL.agua, CFG.cap2.vuelo.agua, '#7cc8ff'); bar('NAFTA', y0 + 18, FL.nafta, CFG.cap2.vuelo.nafta, FL.nafta < 8 && Math.sin(time * 8) > 0 ? '#ff6050' : '#e0a040');
+  if (FL.hielo) { const s = QUAL.touch ? 'HIELO EN EL CARBURADOR · TOCÁ ▲ AIRE CALIENTE' : 'HIELO EN EL CARBURADOR · ESPACIO: AIRE CALIENTE', a = .6 + .4 * Math.sin(time * 9); win((W - textW(s)) / 2 - 6, 26, textW(s) + 12, 12, .8); pt(col, s, (W - textW(s)) / 2, 29, rgb(255, 150, 120, a)); }
+  if (FL.land && !FL.fin && !FL.crash) { const s = 'BAJÁ DESPACIO SOBRE LA HUELLA'; pt(col, s, (W - textW(s)) / 2, 42, rgb(255, 226, 160, .7 + .3 * Math.sin(time * 5))); }
+  if (FL.aviso) { const L = FL.aviso.lines[FL.aviso.i], a = Math.min(1, FL.aviso.t * 4, (3.2 - FL.aviso.t) * 3); const lw = textW(L) + 12; win((W - lw) / 2, 54, lw, 14, .7 * a); pt(col, L, (W - lw) / 2 + 6, 57, rgb(230, 240, 255, a)); }
+  if (FL.t < 6 && !QUAL.touch) { const s = '▲▼ altura · Z agua'; pt(col, s, (W - textW(s)) / 2, 26, rgb(200, 214, 240, Math.min(1, (6 - FL.t)))); }
+  if (FL.t < 6 && QUAL.touch) { const s = 'palanca: altura · ACCIÓN: agua'; pt(col, s, (W - textW(s)) / 2, 26, rgb(200, 214, 240, Math.min(1, (6 - FL.t)))); }
 }
 // la avioneta: quieta en la pista, o despegando (se dibuja inclinada desde la rueda principal)
 const [planeC, planeX] = mk(150, 74);
@@ -1623,12 +1786,11 @@ const LINES = {
   juguete: ['El caballito de madera del nene de los vecinos.', 'Espero que lo estén extrañando en Tunuyán.'],
   cerrada: ['Cerrada con llave. Adentro algo respira...', 'Mejor sigo.'],
   // ---- Cap. 2 · El Viaje ----
-  cap2: ['Se terminó... por ahora. Pero el portal sigue abierto allá atrás.', 'La nota de los vecinos decía Tunuyán. A pie no llego nunca.',
-    'Más adelante está la pista del fumigador. Si la avioneta sigue ahí, con el mapa puedo volar hasta ellos.'],
+  cap2: ['Se terminó... por ahora. Pero el portal sigue abierto allá atrás.', 'Más adelante está la pista del fumigador. Si la avioneta sigue ahí, salgo de acá.'],
   cap2Reinicio: ['El viaje vuelve a empezar...', 'La avioneta sigue en la pista. La nafta está en el galpón.'],
   avionetaSeca: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }, 'El tanque está seco.', 'Más adelante está el galpón del fumigador: ahí tiene que haber nafta.'],
   avionetaOtra: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }],
-  cargaHecha: ['Cuarenta litros en el tanque. Con eso llego a Tunuyán o a la Ciudad, si no me pongo a pasear.'],
+  cargaHecha: ['Cuarenta litros en el tanque. Con eso llego lejos, si no me pongo a pasear.'],
   cargaMitad: ['Veinte litros. No alcanza: tengo que volver al galpón por el otro bidón.'],
   bidonUno: ['Ya tengo uno a la espalda. De a uno, Tomero, que no sos una mula.'],
   bidon2: ['El segundo bidón. Ojalá no me estén esperando afuera.'],
@@ -2332,8 +2494,9 @@ let btnState = '';
 function syncButtons() {
   const bw = document.getElementById('bw'), bj = document.getElementById('bj'), d = !UI.mode && started ? nearDoor() : null;
   const gv = !UI.mode && started && (inVolante() || gateHere() >= 0);
-  const st = (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j') + (gv ? 'c' : '');
+  const st = FL.on ? 'vuelo' : (INV.escopeta && !UI.mode ? 'g' : '') + '|' + (UI.mode ? 'v' : d ? 'e' : 'j') + (gv ? 'c' : '');
   if (st === btnState) return; btnState = st; document.body.classList.toggle('ui', !!UI.mode);
+  if (FL.on) { bw.classList.add('off'); bj.innerHTML = '<small>AIRE CAL.</small>'; document.getElementById('ba').innerHTML = '<small>AGUA</small>'; return; }
   bw.classList.toggle('off', !(INV.escopeta && !UI.mode));
   bj.innerHTML = UI.mode ? '<small>VOLVER</small>' : d ? '<small>ENTRAR</small>' : '▲';
   document.getElementById('ba').innerHTML = gv ? '<small>GIRAR</small>' : '<small>ACCIÓN</small>';
@@ -2574,7 +2737,7 @@ function frame() {
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
   const cam = camX + shx, inRoom = !!UI.room;
   nrm.clearRect(0, 0, W, H);
-  if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else {
+  if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
   // haz de luna: columnas de luz entre los álamos (van al emisivo: la niebla las hace visibles)
@@ -2600,14 +2763,15 @@ function frame() {
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
+  const FLYRM = { moon: { x: -400, y: -400 }, key: [0, 0, 1], gain: 1, vlights: () => [], fly: true }; // en vuelo: sin acequia ni reflejos
   // adentro de una casa: los rayos salen de la ventana, no hay acequia ni charcos, y el portal queda lejos
-  const RM = inRoom ? ROOMDEF[UI.room] : null, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : moonPos, pp = RM && !(RM.under && CK.fase === 'pista') ? [-4000, -4000] : portalPos;
+  const RM = inRoom ? ROOMDEF[UI.room] : FL.on ? FLYRM : null, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : moonPos, pp = RM && !(RM.under && CK.fase === 'pista') ? [-4000, -4000] : portalPos;
   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
   gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM ? 900 : FEET); gl.uniform1f(U.uAcqT, RM ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM ? -10 : ACQ_BOT);
   gl.uniform1f(U.uCam, RM ? 0 : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
   const LS = RM ? RM.vlights(W / 2 | 0).slice(0, 6) : [], lp = new Float32Array(24), lc = new Float32Array(24);
   LS.forEach((L, i) => { lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([...L.c, L.d], i * 4); });
-  gl.uniform4fv(U.uLp, lp); gl.uniform4fv(U.uLc, lc); gl.uniform1f(U.uLn, LS.length); gl.uniform1f(U.uVol, RM ? 1 : 0);
+  gl.uniform4fv(U.uLp, lp); gl.uniform4fv(U.uLc, lc); gl.uniform1f(U.uLn, LS.length); gl.uniform1f(U.uVol, RM && !RM.fly ? 1 : 0);
   if (RM) { gl.uniform3f(U.uKey, ...RM.key); gl.uniform1f(U.uLgain, RM.gain); }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
