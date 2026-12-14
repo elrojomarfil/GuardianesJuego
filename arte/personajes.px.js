@@ -119,7 +119,7 @@ function coletaAng(ps) { // a: ángulo medio, m: cuánto latiguea, k: ciclos de 
   const n = ANIM.name, f = ANIM.c.frame || 0
   if (ps.prone) return { a: 1.7, m: /repta/.test(n) ? 0.35 : 0.1, k: 2 }
   if (/corre/.test(n)) return { a: 1.15, m: 0.75, k: 2 }
-  if (/camina|carry$/.test(n)) return { a: 0.45, m: 0.6, k: 2 }
+  if (/camina|carry$|baja|sube/.test(n)) return { a: 0.45, m: 0.6, k: 2 }
   if (/salta/.test(n)) return { a: [0.2, -0.2, 0.7, 1.6, 2.3, 1.2][f], m: 0.45, k: 1 }
   if (/cae/.test(n)) return { a: 0.4 + f * 0.35, m: 0.4, k: 1 }
   if (/golpeado/.test(n)) return { a: [0.9, 1.6, 1.1][f], m: 0.4, k: 1 }
@@ -170,6 +170,8 @@ const LAMP_ARM = {
   salta: (c) => [[0.4, 0.9, 1.0, 0.95, 0.8, 0.5][c.frame], [0.8, 0.6, 0.6, 0.6, 0.7, 0.8][c.frame]],
   agachado: () => [0.75, 0.65],
   guardia: (c) => [0.45, 1.25 + 0.05 * Math.sin(c.phase * Math.PI * 2)],
+  baja: (c) => [0.3 + 0.05 * Math.sin(c.phase * Math.PI * 4), 0.6], // alumbra los escalones de abajo
+  sube: (c) => [1.0 + 0.05 * Math.sin(c.phase * Math.PI * 4), 0.75],
 }
 const LAMPS = {}
 function lampRec(p, d) { if (!ANIM.full) return; LAMPS[ANIM.full + "_" + (ANIM.c.frame || 0)] = [R(p[0]) + 1, R(p[1]) + 1, Math.round(Math.atan2(-d[1], d[0]) * 100) / 100] }
@@ -338,6 +340,26 @@ animT("tomero_quieto", { ...T, frames: 6, fps: 5 }, (c) => {
   tomero(c, { hy: b > 0.3 ? 0 : 1, legs: [[0.1, 0.05], [-0.12, 0.05]], arms: [[0.12 + b * .03, 0.25], [-0.1, 0.2]], head: b > 0.3 ? 0 : 1 })
 })
 animT("tomero_camina", { ...T, frames: 12, fps: 14 }, (c) => tomero(c, walkPose12(c.frame)))
+// Cap. 3: Josefa baja y sube la escalera del edificio (escalones de 8 de pisada y 5 de alto). El cuerpo queda quieto
+// en el cuadro y el juego lo corre en diagonal; los pies se calculan con IK: el que apoya queda clavado en su
+// escalón (en el cuadro va para atrás y para arriba al bajar) y el otro pasa por encima del borde y busca el siguiente.
+function ikLeg(fx, fy) { const d = Math.min(15.8, Math.hypot(fx, fy)), phi = Math.atan2(fx, fy), b = Math.acos(d / 16); return [phi + b, 2 * b] }
+function stairPose(f, down) {
+  const ease = (v) => v * v * (3 - 2 * v)
+  const foot = (u) => { // u en [0, 2): apoya en [0, 1), pasa en [1, 2)
+    if (u < 1) return down ? [4 - 8 * u, 15 - 5 * u] : [4 - 8 * u, 10 + 5 * u]
+    const v = u - 1
+    return down ? [-4 + 8 * ease(v), 10 + 5 * v * v - 2.5 * Math.sin(Math.PI * v)] : [-4 + 8 * ease(v), 15 - 5 * v - 4 * Math.sin(Math.PI * v)]
+  }
+  const u = f / 4, a = foot(u % 2), b = foot((u + 1) % 2), sw = Math.sin(u * Math.PI)
+  const arm = (k) => [0.05 + 0.25 * k, 0.4]
+  return { hy: R(down ? Math.abs(sw) * 1 : -Math.abs(sw) * 1), lean: down ? -0.02 : 0.22, legs: [ikLeg(...a), ikLeg(...b)], arms: [arm(-sw), arm(sw)], head: down ? 1 : 0 }
+}
+// solo Josefa con la linterna (la cutscene de la escalera)
+const animL = (name, o, fn) => { const full = name.replace("tomero_", "josefal_"), run = (c) => { SINMOCHILA = true; JOSEFA = true; LINT = true; ANIM = { name, full, c }; try { return fn(c) } finally { SINMOCHILA = false; JOSEFA = false; LINT = false } }
+  anim(full, o, run); LAMPREG.push([full, o.frames || 1, run]) }
+animL("tomero_baja", { ...T, frames: 8, fps: 8 }, (c) => tomero(c, stairPose(c.frame, true)))
+animL("tomero_sube", { ...T, frames: 8, fps: 8 }, (c) => tomero(c, stairPose(c.frame, false)))
 animT("tomero_corre", { ...T, frames: 16, fps: 20 }, (c) => tomero(c, runPose16(c.frame)))
 // salto: 0 impulso, 1 despegue, 2 subida recogido, 3 cima, 4 caída, 5 aterrizaje
 animT("tomero_salta", { ...T, frames: 6, fps: 10, loop: false }, (c) => {
@@ -548,9 +570,13 @@ const TYPES = {
   mujer:   { wB: 3, wF: 3, legW: 3, armW: 2, shirt: ["K", "M", "O"], pants: ["z", "Z"], head: "pelo", skirt: true },
   gordo:   { wB: 5, wF: 6, legW: 5, armW: 4, shirt: ["Y", "X", "x"], pants: ["t", "T"], head: "pelado", belly: true },
   vigilador: { wB: 4, wF: 4, legW: 4, armW: 3, shirt: ["{", "}", "|"], pants: ["-", "'"], head: "gorra", boots: true, badge: true },
+  // Cap. 3, piso 6: la vecina del 6 A, una viejita. Encorvada, rodete blanco, saquito de lana lila sobre la bata
+  // floreada, medias color piel caídas y pantuflas rosas. Flaquita: brazos y piernas finitos.
+  viejita: { wB: 3, wF: 3, legW: 3, armW: 2, shirt: ["#6e5a80", "#4a3a5a", "#8f7aa2"], pants: ["#b9a088", "#8c7562"], head: "rodete", skirt: true,
+    skirtC: ["#7a8a9c", "#55606e"], flores: ["#d8c25a", "#d98aa0"], pantuflas: ["#d98aa0", "#a8607a"], encorvada: 0.3 },
 }
 function poseido(c, ps, K = TYPES.poseido) {
-  const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps)], lean = ps.lean ?? 0.35
+  const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps)], lean = (ps.lean ?? 0.35) + (K.encorvada && (ps.lean ?? .35) > 0 ? K.encorvada : 0)
   const sh = P(hip[0], hip[1], Math.PI - lean, 11), neck = P(hip[0], hip[1], Math.PI - lean, 12)
   const ux = (sh[0] - hip[0]) / 11, uy = (sh[1] - hip[1]) / 11, bk = [uy, -ux]
   const Q = (p, a, b) => [R(p[0] + ux * a + bk[0] * b), R(p[1] + uy * a + bk[1] * b)]
@@ -561,6 +587,7 @@ function poseido(c, ps, K = TYPES.poseido) {
     tube(c, hip, knee, K.legW, back ? K.pants[1] : K.pants[0], K.pants[1], null); tube(c, knee, ank, Math.max(2, K.legW - 1), back ? (K.boots ? K.pants[1] : "Z") : K.skirt ? "z" : K.pants[0], K.boots ? K.pants[1] : "Z", null)
     const ax = R(ank[0]), ay = R(ank[1])
     if (K.boots) { c.rect(ax - 2, ay - 1, 5, 3, "'"); c.hline(ax - 1, ay + 1, 5, "-"); return } // borceguíes
+    if (K.pantuflas) { c.rect(ax - 1, ay, 5, 2, back ? K.pantuflas[1] : K.pantuflas[0]); c.px(ax + 3, ay, K.pantuflas[1]); return } // pantuflas
     c.rect(ax - 1, ay, 4, 2, back ? "Z" : "z"); c.px(ax + 3, ay + 1, "Z") // descalzo
   }
   const arm = (s, e, back) => {
@@ -577,7 +604,8 @@ function poseido(c, ps, K = TYPES.poseido) {
   if (K.belly) { const bc = Q(hip, 4, -K.wF + 1); c.ellipse(bc[0], bc[1], 3, 3, K.shirt[0]); c.px(bc[0] + R(-bk[0] * 2), bc[1] + R(-bk[1] * 2), "z"); const b2 = Q(hip, 2, -K.wF - 1); c.px(b2[0], b2[1], "z") } // panza que asoma
   if (K.badge) { const b = Q(hip, 8, -K.wF + 2); c.rect(b[0], b[1], 2, 2, "`"); const b2 = Q(hip, 0, 0); c.line(...Q(hip, 0, K.wB), ...Q(hip, 0, -K.wF), "'"); c.px(b2[0], b2[1], "`"); const r = Q(hip, 9, K.wB - 1); c.px(r[0], r[1], "'") } // escudo, cinturón y el handy en el hombro
   if (K.hole) { const hp = Q(hip, 5, 0); c.rect(hp[0] - 1, hp[1] - 1, 3, 3, "z"); c.px(hp[0], hp[1], "Z") }
-  if (K.skirt) { const s1 = Q(hip, 1, K.wB + 1), s2 = Q(hip, 1, -K.wF - 1), s3 = Q(hip, -8, -K.wF - 3), s4 = Q(hip, -8, K.wB + 2); c.poly([...s1, ...s2, ...s3, ...s4], "K"); c.line(...s4, ...s3, "M"); c.line(...s1, ...s4, "M") }
+  if (K.skirt) { const SC = K.skirtC || ["K", "M"], s1 = Q(hip, 1, K.wB + 1), s2 = Q(hip, 1, -K.wF - 1), s3 = Q(hip, -8, -K.wF - 3), s4 = Q(hip, -8, K.wB + 2); c.poly([...s1, ...s2, ...s3, ...s4], SC[0]); c.line(...s4, ...s3, SC[1]); c.line(...s1, ...s4, SC[1])
+    if (K.flores) for (const [a, b, i] of [[-2, 1, 0], [-5, -2, 1], [-3, -4, 0], [-6, 2, 1], [0, -1, 1]]) { const fp = Q(hip, a, b); c.px(fp[0], fp[1], K.flores[i]) } } // bata floreada
   else c.line(...Q(hip, 0, K.wB), ...Q(hip, 0, -K.wF), "T")
   // parra creciendo de la espalda
   for (const [d, l] of [[2, 6], [5, 5], [8, 4]]) { const p0 = Q(sh, -d, K.wB), x1 = R(p0[0] + bk[0] * l + ux * l / 2), y1 = R(p0[1] + bk[1] * l + uy * l / 2); c.line(p0[0], p0[1], x1, y1, "V"); c.px(x1, y1 - 1, "v"); c.px(x1 + 1, y1 - 1, "u") }
@@ -594,6 +622,8 @@ function poseido(c, ps, K = TYPES.poseido) {
     if (K.head === "boina") { c.rect(hx - 3, hy - 6, 7, 2, "T"); c.hline(hx - 3, hy - 4, 8, "T"); c.px(hx + 4, hy - 5, "T") }
     if (K.head === "pelo") { c.rect(hx - 3, hy - 6, 8, 3, "U"); c.hline(hx - 3, hy - 6, 6, "W"); c.px(hx + 4, hy - 4, "U") }
     if (K.head === "gorra") { c.rect(hx - 3, hy - 7, 7, 3, "}"); c.hline(hx - 2, hy - 7, 5, "{"); c.hline(hx - 1, hy - 4, 7, "'"); c.px(hx + 1, hy - 6, "`") } // gorra con visera y escudito
+    if (K.head === "rodete") { c.rect(hx - 3, hy - 6, 7, 3, "#d6d2c8"); c.hline(hx - 2, hy - 6, 5, "#eeeae0"); c.rect(hx - 6, hy - 7, 4, 4, "#d6d2c8"); c.px(hx - 5, hy - 6, "#eeeae0"); c.px(hx - 3, hy - 3, "#b4b0a6"); c.px(hx + 4, hy - 4, "#d6d2c8") // pelo blanco tirante con rodete atrás
+      c.px(hx - 6, hy - 4, "#a8a49a"); c.px(hx + 1, hy + 3, "Z"); c.px(hx - 1, hy + 2, "Z") } // pelitos sueltos y arrugas
     if (K.head === "pelado") { c.hline(hx - 2, hy - 5, 6, "Z"); c.px(hx + 1, hy - 4, "V"); c.px(hx - 1, hy + 3, "Z"); c.px(hx, hy + 3, "Z") } // calva y papada
   }
   arm(ps.arms[0][0], ps.arms[0][1], false)
@@ -1100,7 +1130,7 @@ function medusa(c, k) {
 }
 anim("medusa", { w: 38, h: 46, frames: 10, fps: 8, outline: "k" }, (c) => medusa(c, .62))
 anim("medusa_g", { w: 60, h: 72, frames: 10, fps: 7, outline: "k" }, (c) => medusa(c, 1))
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
 
 // Dónde está la linterna en cada cuadro (píxeles del cuadro con el borde, y hacia dónde alumbra: + = arriba).
 // pxl dibuja recién después de leer el archivo, así que acá se recorren las poses con un lienzo que no pinta.
