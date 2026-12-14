@@ -22149,6 +22149,132 @@
     "w": 200,
     "h": 100
    }
+  },
+  "nodriza_0": {
+   "frame": {
+    "x": 2525,
+    "y": 1793,
+    "w": 170,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 78
+   },
+   "duration": 200
+  },
+  "nodriza_1": {
+   "frame": {
+    "x": 0,
+    "y": 1894,
+    "w": 170,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 78
+   },
+   "duration": 200
+  },
+  "nodriza_2": {
+   "frame": {
+    "x": 171,
+    "y": 1894,
+    "w": 170,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 78
+   },
+   "duration": 200
+  },
+  "nodriza_3": {
+   "frame": {
+    "x": 342,
+    "y": 1894,
+    "w": 170,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 78
+   },
+   "duration": 200
+  },
+  "nodriza_4": {
+   "frame": {
+    "x": 513,
+    "y": 1894,
+    "w": 170,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 78
+   },
+   "duration": 200
+  },
+  "nodriza_5": {
+   "frame": {
+    "x": 684,
+    "y": 1894,
+    "w": 170,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 78
+   },
+   "duration": 200
   }
  },
  "meta": {
@@ -22157,7 +22283,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 2804,
-   "h": 1893
+   "h": 1972
   },
   "scale": "1",
   "frameTags": [
@@ -23473,6 +23599,12 @@
     "name": "manga",
     "from": 1049,
     "to": 1052,
+    "direction": "forward"
+   },
+   {
+    "name": "nodriza",
+    "from": 1055,
+    "to": 1060,
     "direction": "forward"
    }
   ]

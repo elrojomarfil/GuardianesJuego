@@ -803,4 +803,43 @@ sprite("galpon", { w: 200, h: 100 }, (c) => {
   for (const wx of [24, 156]) { c.rect(wx, 52, 18, 12, GP.k); c.rect(wx + 1, 53, 16, 10, "#16191c"); c.line(wx + 2, 54, wx + 8, 60, "#6e8296"); c.line(wx + 12, 53, wx + 16, 58, "#6e8296"); c.vline(wx + 9, 53, 10, GP.k) }
 })
 
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon"], { pad: 1 })
+// Nave nodriza (Cap. 2), con influencia de Moebius: casco largo de marfil con costillas pastel,
+// velas dorsales finas, góndolas colgantes con ojos de buey verdes y tentáculos que sueltan medusas. Mira a la izquierda.
+anim("nodriza", { w: 168, h: 76, frames: 6, fps: 5, outline: "k" }, (c) => {
+  const ph = c.phase * Math.PI * 2, cy = 28, x0 = 6, x1 = 160
+  const CR = ["#f6ecd4", "#e4d0a6", "#c8ad80", "#94795a", "#5e4a3a"], RIB = ["#e48a6a", "#b85e48"], TEAL = ["#7cc4bc", "#4f9890", "#2f6a66"]
+  const half = (x) => { const u = (x - x0) / (x1 - x0); return u <= 0 || u >= 1 ? 0 : 15 * Math.pow(Math.sin(Math.PI * Math.pow(u, .8)), .55) * (1.12 - .45 * u) }
+  // velas dorsales: membranas finas, translúcidas, con varillas
+  for (const [bx, hh, lean] of [[40, 16, -.5], [70, 20, -.45], [102, 15, -.4], [128, 10, -.35]]) {
+    const top = cy - half(bx)
+    for (let k = 0; k < hh; k++) { const t = k / hh, w = Math.round((1 - t) * 14 + 2), x = Math.round(bx + lean * k * 1.6 + Math.sin(ph + bx) * t * 1.5)
+      for (let i = 0; i < w; i++) c.px(x + i, Math.round(top - k + 1), (i === 0 || (i % 5 === 0)) ? TEAL[2] : (k + i) % 2 ? TEAL[0] : TEAL[1]) }
+  }
+  // casco
+  for (let x = x0; x <= x1; x++) { const h = half(x); if (h < .6) continue
+    for (let y = Math.round(cy - h); y <= Math.round(cy + h); y++) { const ny = (y - cy) / h, u = (x - x0) / (x1 - x0)
+      let t = (ny + .55) * 2.1 + (u < .12 ? (0.12 - u) * 8 : 0); t = Math.max(0, Math.min(4, Math.round(t + ((x + y) % 2) * .35)))
+      let col = CR[t]
+      const rib = (x - 18) % 19; if (x > 24 && x < x1 - 8 && rib < 2) col = RIB[t > 2 ? 1 : 0]            // costillas
+      if (x > 24 && x < x1 - 8 && rib === 2 && t < 3) col = CR[Math.min(4, t + 1)]
+      if (Math.abs(ny - .1) < .09 && x > 30 && x < x1 - 14) col = t > 2 ? TEAL[2] : TEAL[1]               // franja turquesa
+      c.px(x, y, col) } }
+  // ojos de buey ámbar a lo largo del casco (parpadean)
+  for (let i = 0; i < 9; i++) { const x = 34 + i * 13, y = Math.round(cy - 4 + Math.sin(i) * .5), on = (i + c.frame) % 4 !== 0
+    c.rect(x, y, 3, 2, on ? "#ffd27a" : "#8f6a3a"); if (on) c.px(x + 1, y, "#fff4c8") }
+  // proa: un lente verde rodeado de anillos (el "ojo" de la nave)
+  c.circ(14, cy, 6, "#d8c49c"); c.circ(14, cy, 4, "#2f6a66"); c.circ(14, cy, 3, "#2bd16b"); c.circ(13, cy - 1, 1, "#7dff9a"); c.px(12, cy - 2, "#e8fff0")
+  // góndolas colgantes con portillos verdes
+  for (const [gx, gr] of [[52, 7], [86, 9], [118, 6]]) { const gy = Math.round(cy + half(gx) + gr - 3)
+    c.ellipse(gx, gy, gr + 2, gr, "#c8ad80"); c.ellipse(gx, gy - 1, gr + 1, gr - 2, "#e4d0a6"); c.hline(gx - gr, gy + gr - 1, gr * 2, "#94795a")
+    for (let k = -1; k <= 1; k++) { c.px(gx + k * 3, gy + 1, "#2bd16b"); c.px(gx + k * 3, gy, "#7dff9a") }
+    // tentáculos que cuelgan y se mecen, con una gota de luz en la punta
+    for (let k = 0; k < 3; k++) { const tx0 = gx - 4 + k * 4, L = 10 + ((gx + k * 7) % 9)
+      let px0 = tx0, py0 = gy + gr - 1
+      for (let j = 1; j <= L; j++) { const x = Math.round(tx0 + Math.sin(ph + j * .35 + k + gx) * j * .18), y = gy + gr - 1 + j
+        c.px(x, y, j % 3 ? "#b9a6d6" : "#8a76a8"); px0 = x; py0 = y }
+      c.px(px0, py0 + 1, "#7dff9a"); c.px(px0, py0 + 2, "#2bd16b") } }
+  // cola: aletas finas en abanico
+  for (let k = 0; k < 5; k++) { const a = -.5 + k * .25; for (let j = 0; j < 9; j++) c.px(Math.round(x1 - 2 + Math.cos(a) * j), Math.round(cy + Math.sin(a) * j * 1.4), j > 6 ? RIB[0] : CR[2]) }
+})
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "poseido_*", "mujer_*", "gordo_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza"], { pad: 1 })
