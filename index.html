@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- agregado a la pantalla de inicio (iPhone y Android) se abre sin barras del navegador y acostado -->
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Mendoza Invadida · Valle de Uco</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -12,6 +16,9 @@
   .btn small{font-size:11px;letter-spacing:.5px}
   #ba{right:16px;bottom:16px;width:76px;height:76px;border-radius:50%} #bj{right:104px;bottom:20px;border-radius:50%}
   #bp{left:calc(50% + 24px);top:6px;width:38px;height:30px;border-radius:9px;font-size:14px}
+  #bf{left:calc(50% - 62px);top:6px;width:38px;height:30px;border-radius:9px} #bf svg{width:18px;height:18px}
+  #aviso{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:86vw;padding:8px 12px;border-radius:10px;background:rgba(10,14,30,.92);border:1px solid rgba(255,255,255,.25);color:#e6f2ff;font:13px/1.35 monospace;text-align:center;display:none;z-index:9;pointer-events:none}
+  #aviso.on{display:block}
   #bm{left:calc(50% - 19px);top:6px;width:38px;height:30px;border-radius:9px;font-size:16px} #bm.off{opacity:.35;text-decoration:line-through}
   #bw{right:26px;bottom:104px;width:56px;height:32px;border-radius:10px}
   #joy{position:absolute;left:18px;bottom:18px;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:rgba(10,18,20,.25);display:none;touch-action:none}
@@ -47,7 +54,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="joy"><div id="knob"></div></div>
-<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bm">♪</div><div class="btn" id="bp">II</div>
+<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bf" title="Pantalla completa"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></div><div class="btn" id="bm">♪</div><div id="aviso"></div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
 <div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
 <div id="rot">girá el celu ↻</div>
@@ -845,6 +852,19 @@ function music(name) {
   if (!buf) return;
   const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'miedo' ? 3 : name === 'ramirez' ? .4 : 1.2)); // la del capítulo vuelve despacio; la pelea entra de golpe
   src.connect(g); g.connect(MUS.bus); src.start(t); MUS.voice = { src, g, buf };
+}
+// ---------- pantalla completa y horizontal ----------
+const enPantallaCompleta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const instalado = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+function aviso(t, s = 6) { const a = document.getElementById('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), s * 1000); }
+async function pantallaCompleta() {
+  const d = document, el = d.documentElement;
+  if (enPantallaCompleta()) { try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) { } (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  const pide = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!pide) { // iPhone: Safari no deja poner una página en pantalla completa
+    aviso(instalado() ? 'Girá el teléfono para jugar acostado.' : 'En iPhone: tocá Compartir y "Agregar a inicio". Abierto desde ahí se juega sin barras. Girá el teléfono para jugar acostado.', 9); return; }
+  try { await pide.call(el, { navigationUI: 'hide' }); } catch (e) { aviso('El navegador no dejó poner pantalla completa.'); return; }
+  try { await screen.orientation.lock('landscape'); } catch (e) { if (innerHeight > innerWidth) aviso('Girá el teléfono para jugar acostado.'); }
 }
 function toggleMusic() { MUS.on = !MUS.on; try { localStorage.setItem('guardianes-musica', MUS.on ? 'si' : 'no'); } catch (e) { } if (MUS.bus) MUS.bus.gain.setTargetAtTime(MUS.on ? MUS.vol : 0, AC.currentTime, .1); const b = document.getElementById('bm'); if (b) b.classList.toggle('off', !MUS.on); msg = { t: 0, text: MUS.on ? 'MÚSICA PRENDIDA' : 'MÚSICA APAGADA' }; }
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
@@ -4246,6 +4266,9 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   for (const ev of ['pointerup', 'pointercancel']) ba.addEventListener(ev, () => { ba.classList.remove('on'); actionUp(); });
   bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode && started) { UI.back = true; return; } begin(); pressed.any = true; pressed.jump = true; });
   const bp = document.getElementById('bp'); bp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode === 'pausa') UI.ok = true; else pause(); });
+  // pantalla completa y acostado: en Android se traba en horizontal; en iPhone Safari no deja (solo videos), así que se avisa cómo
+  const bf = document.getElementById('bf'); bf.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+  bf.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); pantallaCompleta(); });
   const bm = document.getElementById('bm'); bm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); toggleMusic(); }); if (!MUS.on) bm.classList.add('off');
   bw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; toggleGun(); });
 }
