@@ -97,3 +97,5 @@ escribir('mutado-grune.mp3', parejo(corto('monstruoramieezgruñido.mp3', 2.6, .6
 mm = leer('monstruo Ramirezmuere.mp3'); e, hop = env(mm); i0 = max(0, int(SR * hop * np.argmax(e > e.max() * .2)) - int(SR * .02))  # arranca con un clic y casi un segundo de silencio
 escribir('mutado-muere.mp3', parejo(fundido(mm[i0:i0 + int(SR * 2.6)], fin=.8), .2), 80)
 for f in sorted(os.listdir(SAL)): print(f, os.path.getsize(os.path.join(SAL, f)))
+# Cap. 3: doña Nélida, la viejita del 6 A (Cris, "zombienelida"): suena al entrar a su departamento y sus gruñidos salen de acá
+escribir('zombi-nelida.mp3', parejo(fundido(recortar_inicio(leer('zombienelida.mp3')), fin=.8), .16), 80)
