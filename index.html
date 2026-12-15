@@ -654,7 +654,8 @@ const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D uCol,uEmi,uS,uXS,uN;
 uniform vec4 uLp[6],uLc[6];
-uniform float uLn,uLgain,uVol,uDay;
+uniform float uLn,uLgain,uVol,uDay,uPort;
+uniform vec3 uAmb,uKeyC;
 uniform vec3 uKey;
 uniform vec2 uRes,uMoon,uPortal;
 uniform float uT,uRefl,uAcqT,uAcqB,uCam,uHurt,uFlash,uWet,uGrain;
@@ -686,10 +687,13 @@ void main(){
     c+=c*acc*uLgain+acc*acc*.03;
     if(dep<.6){ float o=0.; for(int k=0;k<6;k++){ vec2 of=k==0?vec2(0.,-2.):k==1?vec2(-3.,0.):k==2?vec2(3.,0.):k==3?vec2(0.,-5.):k==4?vec2(-6.,-2.):vec2(6.,-2.); float b=NN(pp+of).b; if(b>dep+.1)o+=.17; } c*=1.-min(o,.8)*.55; }
    } }
-  // portada de día: luz calculada como en pixelcore. Albedo × (ambiente violeta + sol ámbar según la normal) + borde de contraluz
-  if(uDay>.5){ vec4 nb=NN(pp); if(nb.b>.05){ vec2 nxy=nb.rg*2.-1.; vec3 nn=normalize(vec3(nxy,sqrt(max(0.,1.-dot(nxy,nxy))))); float kd=max(dot(nn,normalize(uKey)),0.);
+  // portada: luz calculada como en pixelcore. Albedo × (ambiente + luna según la normal + luces puntuales reales con su caída)
+  if(uPort>.5){ vec4 nb=NN(pp); if(nb.b>.05){ vec2 nxy=nb.rg*2.-1.; vec3 nn=normalize(vec3(nxy,sqrt(max(0.,1.-dot(nxy,nxy))))); float kd=max(dot(nn,normalize(uKey)),0.);
     float rim=pow(1.-nn.z,2.)*max(dot(normalize(nxy+1e-4),normalize(uKey.xy)),0.);
-    c*=vec3(.30,.25,.42)+vec3(.98,.60,.30)*kd+vec3(.9,.5,.22)*rim*.4; } }
+    vec3 acc=vec3(0.);
+    for(int i=0;i<6;i++){ if(float(i)>=uLn)break; vec4 lp=uLp[i]; vec4 lc=uLc[i]; vec2 dl=lp.xy-pp; float dist=length(dl); if(dist>lp.w)continue;
+      float att=1.-dist/lp.w; att*=att; acc+=lc.rgb*att*(max(dot(nn,normalize(vec3(dl,lp.z))),0.)*.85+.15); }
+    c*=uAmb+uKeyC*(kd+rim*.6)+acc*1.6; } }
   // agua de la acequia: espejo con ondas que corren; charcos en el camino
   bool acq=pp.y>uAcqT&&pp.y<uAcqB&&wx<uWet;
   if(acq||d>0.){
@@ -715,7 +719,7 @@ void main(){
   vec3 gp=vec3(0.);q=p;dir=(uPortal-p)/26.;dec=1.;
   for(int k=0;k<26;k++){q+=dir;gp+=X(q)*dec;dec*=.93;}
   c+=gp*vec3(.3,1.,.6)*.05;
-  c+=gr*vec3(1.,.72,.42)*.11*uDay; // de día los rayos del sol entre las nubes pesan más
+  c+=gr*vec3(.6,.72,1.)*.08*uPort; // en la portada, los rayos de luna entre las nubes pesan más
   // niebla volumétrica: bancos bajos que se mueven y se iluminan
   float band=smoothstep(95.,uRefl-4.,p.y)*(1.-smoothstep(uRefl+6.,uRes.y,p.y)*.7);
   float fn=n(vec2(wx*.018+uT*.10,p.y*.04))*.55+n(vec2(wx*.05-uT*.16,p.y*.1+uT*.05))*.45;
@@ -735,7 +739,7 @@ function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.comp
 const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol', 'uDay']) U[k] = gl.getUniformLocation(prog, k);
+const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol', 'uDay', 'uPort', 'uAmb', 'uKeyC']) U[k] = gl.getUniformLocation(prog, k);
 const TEX = [colC, emiC, eSC, eXSC, nrmC].map((cv, i) => {
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
   const f = i === 0 || i === 4 ? gl.NEAREST : gl.LINEAR;
@@ -3061,13 +3065,14 @@ function frame() {
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
   // adentro de una casa: los rayos salen de la ventana, no hay acequia ni charcos, y el portal queda lejos
-  const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, PTD = !started, C3V = (C3.on || PTD) && !inRoom, mp = PTD ? PORT.sun : RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : C3V ? (C3.lamp && INV.linterna ? C3.lamp : [-4000, -4000]) : moonPos, pp = (RM && !(RM.under && CK.fase === 'pista' && UI.room === 'cabina')) || C3V ? [-4000, -4000] : portalPos;
+  const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, PTD = !started, C3V = (C3.on || PTD) && !inRoom, mp = PTD ? PORT.moon : RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : C3V ? (C3.lamp && INV.linterna ? C3.lamp : [-4000, -4000]) : moonPos, pp = (RM && !(RM.under && CK.fase === 'pista' && UI.room === 'cabina')) || C3V ? [-4000, -4000] : portalPos;
   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
   gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM || FLY || C3V ? 900 : FEET); gl.uniform1f(U.uAcqT, RM || FLY || C3V ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM || FLY || C3V ? -10 : ACQ_BOT);
-  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']); gl.uniform1f(U.uDay, PTD ? 1 : 0); if (PTD) gl.uniform3f(U.uKey, ...PORT.key);
+  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']); gl.uniform1f(U.uDay, 0); gl.uniform1f(U.uPort, PTD ? 1 : 0); if (PTD) { gl.uniform3f(U.uKey, ...PORT.key); gl.uniform3f(U.uAmb, .13, .15, .24); gl.uniform3f(U.uKeyC, .34, .42, .62); }
   const LS = RM ? RM.vlights(W / 2 | 0).slice(0, 6) : [], lp = new Float32Array(24), lc = new Float32Array(24);
   LS.forEach((L, i) => { lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([...L.c, L.d], i * 4); });
   gl.uniform4fv(U.uLp, lp); gl.uniform4fv(U.uLc, lc); gl.uniform1f(U.uLn, UI.mode === 'pizarra' ? 0 : LS.length); gl.uniform1f(U.uVol, RM && UI.mode !== 'pizarra' ? 1 : 0); // la pizarra de cerca va sin las luces del cuarto
+  if (PTD && PORT.L) { const lp2 = new Float32Array(24), lc2 = new Float32Array(24); PORT.L.forEach((L, i) => { lp2.set([L.x, L.y, L.z, L.r], i * 4); lc2.set([...L.c, 0], i * 4); }); gl.uniform4fv(U.uLp, lp2); gl.uniform4fv(U.uLc, lc2); gl.uniform1f(U.uLn, PORT.L.length); gl.uniform1f(U.uVol, 0); } // las luces de la portada
   if (RM) { gl.uniform3f(U.uKey, ...RM.key); gl.uniform1f(U.uLgain, RM.gain); }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
@@ -4214,12 +4219,13 @@ function josefaKey(k) {
   return (INV.linterna ? 'josefal_' : 'josefa_') + b.replace(/^tierra_/, 'tierrasin_').replace(/^repta_/, 'reptasin_').replace(/^tierrapunta0_0$/, 'pecho_0');
 }
 
-// ---------- PORTADA: el edificio Gómez y la cordillera al atardecer (réplica en píxeles de las fotos de Cris) ----------
-// Como en pixelcore, la luz se calcula: cada capa se hornea como albedo (color propio, sin sombrear) + normales,
-// y el shader (uDay) la ilumina con el sol del atardecer (ámbar, desde arriba a la izquierda) y un ambiente violeta.
-// Las nubes tapan el sol en el emisivo, así que los rayos volumétricos salen por los huecos; donde pasan, se posan
-// manchas de luz que corren por los cerros. Coordenadas de la foto (1100 × 736) → juego: X(px) = torre + (px − 820)·k, Y(py) = py·k.
-const PORT = { w: 0, sel: 0, solo: /[?&]portada=sola/.test(location.search), caps: [[1, 'UN GRITO EN LA NOCHE'], [2, 'EL VIAJE'], [3, 'MIEDO A LA OSCURIDAD']], key: [-.72, -.42, .56] };
+// ---------- PORTADA: el edificio Gómez y la cordillera en una noche de invierno (réplica en píxeles de las fotos de Cris) ----------
+// Como en pixelcore, la luz se calcula: cada capa se hornea como albedo (color propio, sin sombrear) + normales, y el shader
+// (uPort) la ilumina con la luna (fría, desde arriba a la izquierda), un ambiente nocturno y luces puntuales reales (reflectores
+// de la torre, la linterna, faroles). Las nubes tapan la luna en el emisivo: los rayos salen por los huecos y su luz corre por los cerros.
+// La ciudad sigue la foto marcada por Cris: al pie de la cordillera es llanura y barrio bajo con árboles; los edificios, solo adelante.
+// Coordenadas de la foto (1100 × 736) → juego: X(px) = torre + (px − 820)·k, Y(py) = py·k.
+const PORT = { w: 0, sel: 0, solo: /[?&]portada=sola/.test(location.search), caps: [[1, 'UN GRITO EN LA NOCHE'], [2, 'EL VIAJE'], [3, 'MIEDO A LA OSCURIDAD']], key: [-.55, -.6, .58] };
 const pHash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function pNoise(x, y, per = 0) { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
   const w = v => per ? ((v % per) + per) % per : v, a = pHash(w(xi), yi), b = pHash(w(xi + 1), yi), c = pHash(w(xi), yi + 1), d = pHash(w(xi + 1), yi + 1);
@@ -4235,12 +4241,12 @@ const PMID = [[-760, 300], [-620, 282], [-470, 312], [-330, 290], [-180, 268], [
 function pPts(P, x) { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) { const [x0, y0] = P[i - 1], [x1, y1] = P[i]; let f = (x - x0) / (x1 - x0); f = f * f * (3 - 2 * f); return y0 + (y1 - y0) * f; } return P[P.length - 1][1]; }
 function portBake() {
   const B = PORT, k = 216 / 736, Tx = W - 82, X = px => Tx + (px - 820) * k, Y = py => py * k, PX = gx => (gx - Tx) / k + 820, M = 48, yB = Math.round(Y(470));
-  Object.assign(B, { w: W, k, Tx, X, Y, yB, sun: [Math.round(Math.max(70, Tx - 96)), Math.round(Y(176))] });
+  Object.assign(B, { w: W, k, Tx, X, Y, yB, moon: [Math.round(Math.max(60, Tx - 64)), 38] });
   const img = () => { const [cv, c] = mk(W, H); return { cv, c, im: c.createImageData(W, H) }; }, put = (L, i, cc, a = 255) => { L.im.data[i] = cc[0]; L.im.data[i + 1] = cc[1]; L.im.data[i + 2] = cc[2]; L.im.data[i + 3] = a; }, done = L => { L.c.putImageData(L.im, 0, 0); return L.cv; };
-  // cielo del atardecer: violeta arriba, ámbar y ocre sobre la cordillera, con el resplandor del sol (el cielo no lleva normales: es la fuente)
-  { const L = img(), st = [[0, [58, 52, 96]], [34, [112, 78, 112]], [62, [196, 112, 86]], [yB - 30, [236, 158, 84]], [yB, [246, 190, 110]]], [sx, sy] = B.sun;
+  // cielo de noche nublado: casi negro arriba, gris azulado sobre la cordillera (la nieve devuelve algo de luz), y el halo de la luna
+  { const L = img(), st = [[0, [8, 10, 20]], [50, [18, 22, 38]], [yB - 20, [36, 42, 62]], [yB, [48, 54, 74]]], [mx, my] = B.moon;
     for (let y = 0; y < H; y++) { let a = st[0], b = st[st.length - 1]; for (let i = 1; i < st.length; i++) if (y <= st[i][0]) { a = st[i - 1]; b = st[i]; break; } const base = mixc(a[1], b[1], Math.min(1, (y - a[0]) / (b[0] - a[0] || 1)));
-      for (let x = 0; x < W; x++) { const g = Math.exp(-Math.hypot(x - sx, (y - sy) * 1.6) / 70), cc = mixc(base, [255, 214, 140], g * .6), d = (BAY[(y & 3) * 4 + (x & 3)] - .5) * 8; put(L, (y * W + x) * 4, cc.map(v => Math.round((v + d) / 6) * 6)); } }
+      for (let x = 0; x < W; x++) { const g = Math.exp(-Math.hypot(x - mx, y - my) / 46), cc = mixc(base, [120, 136, 170], g * .5), d = (BAY[(y & 3) * 4 + (x & 3)] - .5) * 5; put(L, (y * W + x) * 4, cc.map(v => Math.round((v + d) / 4) * 4)); } }
     B.sky = done(L); }
   // las dos cordilleras: albedo (nieve, roca, tierra) y normales del relieve (crestas, quebradas y la cara de cada cerro)
   const ridge = (P, amp, s1) => { const r = new Float32Array(W + 2 * M); for (let i = 0; i < r.length; i++) { const px = PX(i - M); r[i] = Y(pPts(P, px) + (pFbm(px * .011, s1, 5) - .5) * amp + (pNoise(px * .09, s1 + 4) - .5) * amp * .16); } return r; };
@@ -4262,33 +4268,41 @@ function portBake() {
   const P2 = W * 2, tile = (h, f) => { const A = mk(P2, h), Nn = mk(P2, h), ia = A[1].createImageData(P2, h), inn = Nn[1].createImageData(P2, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < P2; x++) { const o = f(x, y); if (!o) continue; const i = (y * P2 + x) * 4; ia.data.set([...o[0], o[1]], i); if (o[2]) inn.data.set([...o[2], o[1]], i); }
     A[1].putImageData(ia, 0, 0); Nn[1].putImageData(inn, 0, 0); return [A[0], Nn[0]]; };
-  const cum = (x, y, per, sd, base) => { const u = x / P2 * per; return pFbm(u, y * .19 + sd, 5, per) + sstep(base, base - 22, y) * .22 - sstep(base - 2, base + 2, y) * 2; }; // base plana abajo, copos arriba
-  [B.cum, B.cumN] = tile(64, (x, y) => { const d = cum(x, y, 14, 1.7, 52), a = sstep(.58, .66, d); if (a < .1) return null;
-    const gx = cum(x + 1, y, 14, 1.7, 52) - cum(x - 1, y, 14, 1.7, 52), gy = cum(x, y + 1, 14, 1.7, 52) - cum(x, y - 1, 14, 1.7, 52), cc = ramp([[204, 196, 204], [224, 218, 222], [240, 236, 236]], .4 + (d - .58) * 2, x, y);
-    return [cc, Math.round(Math.min(1, a * 1.3) * 255 / 32) * 32 | 0, nCol(-gx * 9, gy * 9 - .2, 1, .3)]; }); // el sol está bajo: la panza de la nube es la que se enciende
-  [B.cir, B.cirN] = tile(30, (x, y) => { const u = x / P2 * 14, n = pFbm(u, y * .3, 4, 14), env = Math.exp(-Math.pow((y - 12) / 7, 2)), a = sstep(.55, .8, n) * env; if (a < .1) return null; return [[236, 226, 228], Math.round(Math.min(.7, a) * 255 / 32) * 32 | 0, nCol(-.2, -.6, 1, .3)]; });
+  const cum = (x, y, per, sd, base) => { const u = x / P2 * per; return pFbm(u, y * .16 + sd, 5, per) + sstep(base, base - 26, y) * .2 - sstep(base - 2, base + 2, y) * 2; };
+  // nubes de nieve, pesadas y oscuras: la luna les ilumina el lomo
+  [B.cum, B.cumN] = tile(72, (x, y) => { const d = cum(x, y, 10, 1.7, 62), a = sstep(.5, .6, d); if (a < .1) return null;
+    const gx = cum(x + 1, y, 10, 1.7, 62) - cum(x - 1, y, 10, 1.7, 62), gy = cum(x, y + 1, 10, 1.7, 62) - cum(x, y - 1, 10, 1.7, 62), cc = ramp([[96, 100, 118], [118, 122, 140], [138, 142, 160]], .4 + (d - .5) * 2, x, y);
+    return [cc, Math.round(Math.min(1, a * 1.3) * 255 / 32) * 32 | 0, nCol(-gx * 9, -gy * 9 - .2, 1, .3)]; });
+  [B.cir, B.cirN] = tile(30, (x, y) => { const u = x / P2 * 14, n = pFbm(u, y * .3, 4, 14), env = Math.exp(-Math.pow((y - 12) / 7, 2)), a = sstep(.55, .8, n) * env; if (a < .1) return null; return [[150, 156, 176], Math.round(Math.min(.6, a) * 255 / 32) * 32 | 0, nCol(-.2, -.6, 1, .3)]; });
   [B.bank, B.bankN] = tile(44, (x, y) => { const u = x / P2 * 8.4, n = pFbm(u, y * .09 + 2, 5, 8.4), env = sstep(0, 14, y) * (1 - sstep(26, 44, y)), a = sstep(.36, .66, n + (1 - y / 44) * .08) * env; if (a < .06) return null;
-    const gy = pFbm(u, y * .09 + 2.09, 5, 8.4) - n; return [ramp([[214, 206, 212], [232, 226, 230]], n, x, y), Math.round(Math.min(.9, a * 1.25) * 255 / 24) * 24 | 0, nCol(-.3, -.5 - gy * 8, 1, .3)]; });
-  // luz y sombra de las nubes sobre los cerros: mismo ruido, la sombra donde hay nube y la luz donde se abre
-  B.shad = tile(90, (x, y) => { const n = pFbm(x / P2 * 6, y * .05, 4, 6), a = sstep(.58, .7, n); return a > .05 ? [[52, 40, 92], Math.round(a * .34 * 255)] : null; })[0];
-  B.luz = tile(90, (x, y) => { const n = pFbm(x / P2 * 6, y * .05, 4, 6), a = sstep(.42, .3, n); return a > .05 ? [[255, 160, 70], Math.round(a * .16 * 255)] : null; })[0];
+    const gy = pFbm(u, y * .09 + 2.09, 5, 8.4) - n; return [ramp([[150, 156, 172], [172, 178, 192]], n, x, y), Math.round(Math.min(.85, a * 1.2) * 255 / 24) * 24 | 0, nCol(-.3, -.5 - gy * 8, 1, .3)]; });
+  // luz de luna y sombra de las nubes sobre los cerros (mismo ruido: la luz cae donde la nube se abre)
+  B.shad = tile(90, (x, y) => { const n = pFbm(x / P2 * 6, y * .05, 4, 6), a = sstep(.55, .68, n); return a > .05 ? [[6, 8, 20], Math.round(a * .42 * 255)] : null; })[0];
+  B.luz = tile(90, (x, y) => { const n = pFbm(x / P2 * 6, y * .05, 4, 6), a = sstep(.42, .3, n); return a > .05 ? [[120, 150, 210], Math.round(a * .2 * 255)] : null; })[0];
+  // niebla baja que se arrastra por el valle
+  B.mist = tile(40, (x, y) => { const n = pFbm(x / P2 * 7, y * .12 + 5, 4, 7), env = Math.sin(Math.PI * y / 40), a = sstep(.4, .75, n) * env; return a > .04 ? [[110, 118, 140], Math.round(a * .55 * 255)] : null; })[0];
   [B.tmp, B.tc] = mk(W, H);
   { const [cv, c] = mk(W, H), g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(Math.max(.1, (Tx - 120) / W), 'rgba(0,0,0,1)'); g.addColorStop(Math.min(.99, (Tx - 20) / W), 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = g; c.fillRect(0, 0, W, H); B.bankMask = cv; }
-  // la ciudad: llanura con bruma al pie y filas de casas y árboles que se acercan (albedo + normales simples: techo hacia arriba, frente al frente)
-  { const [cv, c] = mk(W, H), [nv, nc] = mk(W, H); let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, NF = rgb(...nCol(0, -.15)), NT = rgb(...nCol(-.1, -1, .4)), NS = rgb(...nCol(1, 0, .4)),
-      P = (x, y, w, h, cc, nn = NF) => { c.fillStyle = rgb(...cc); c.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); nc.fillStyle = nn; nc.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); }, HZ = [214, 176, 140];
-    for (let y = yB - 4; y < yB + 6; y++) for (let x = 0; x < W; x++) P(x, y, 1, 1, mixc(mixc([132, 132, 108], [160, 140, 116], pNoise(x * .3, y * .8)), HZ, .5 - (y - yB + 4) * .03), NT);
-    B.lights = []; B.wins = [];
-    const BLD = [[214, 190, 172], [200, 170, 156], [184, 176, 170], [222, 214, 198], [168, 136, 120], [196, 196, 200], [146, 132, 126], [230, 224, 214], [186, 120, 98]], TRE = [[74, 104, 62], [62, 92, 56], [92, 120, 70], [84, 108, 60], [104, 128, 74]];
-    for (let y = yB + 2; y < H + 12; y += 1 + (y - yB) * .05) { const d = Math.min(1, (y - yB) / 50), hz = (1 - d) * .5;
-      for (let x = -6 + R() * 4; x < W + 6;) { if (R() < .3 + d * .15) { const r = 1 + d * 3.4 * (.5 + R()), cc = mixc(TRE[R() * TRE.length | 0], HZ, hz);
-          for (let ty = -r * 2; ty <= 0; ty++) for (let tx = -r * 1.2; tx <= r * 1.2; tx++) { const q = (tx / (r * 1.2)) ** 2 + ((ty + r) / r) ** 2; if (q > 1 + (pHash(x + tx | 0, y + ty | 0) - .5) * .5) continue; P(x + tx, y + ty, 1, 1, cc, rgb(...nCol(tx / r, (ty + r) / r - .3, .8))); }
-          x += r * 1.6; continue; }
-        const bw = 2 + R() * 5 * (.5 + d * 1.6), bh = 1 + R() * (2 + d * 9), cc = mixc(BLD[R() * BLD.length | 0], HZ, hz);
-        P(x, y - bh, bw, bh, cc); P(x, y - bh, bw, 1, cc, NT); P(x + bw - 1, y - bh, 1, bh, cc, NS);
-        if (bh > 4) for (let wy = y - bh + 2; wy < y - 1; wy += 2) for (let wx = x + 1; wx < x + bw - 1; wx += 2) if (R() < .7) { P(wx, wy, 1, 1, mixc(cc, [40, 40, 56], .5)); if (d > .25 && R() < .09) B.wins.push([wx | 0, wy | 0, R()]); }
-        if (d > .3 && R() < .04) B.lights.push([x + R() * bw | 0, y - bh + 1 | 0]);
-        x += bw + (R() < .2 ? 1 : 0); } }
+  // la ciudad como en la foto: llanura nevada al pie, alamedas y barrio bajo con muchos árboles pelados; casi sin edificios hasta adelante
+  { const [cv, c] = mk(W, H), [nv, nc] = mk(W, H); let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, NF = rgb(...nCol(0, -.2)), NT = rgb(...nCol(-.1, -1, .35)), NS = rgb(...nCol(1, 0, .4)),
+      P = (x, y, w, h, cc, nn = NF) => { c.fillStyle = rgb(...cc); c.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); nc.fillStyle = nn; nc.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); };
+    const yN = Math.round(Y(620)); B.lamps = []; B.wins = []; B.calles = [];
+    for (let y = yB - 4; y < H; y++) for (let x = 0; x < W; x++) { const n = pNoise(x * .25, y * .6), sn = sstep(.35, .65, pFbm(x * .08, y * .3, 3)); P(x, y, 1, 1, mixc(mixc([74, 70, 62], [92, 86, 74], n), [196, 202, 214], sn * .7), NT); } // tierra con nieve
+    const TRE = [[70, 58, 52], [86, 70, 60], [60, 54, 50], [100, 82, 70]], PIN = [[44, 60, 50], [54, 72, 58]], TEJ = [[150, 76, 58], [128, 70, 56], [170, 160, 150], [140, 138, 134]], PAR = [[206, 196, 182], [190, 178, 164], [216, 210, 200], [176, 166, 158]];
+    for (let y = yB; y < H + 8; y += y < yN ? 1.6 + (y - yB) * .07 : 3) { const d = Math.min(1.5, (y - yB) / (yN - yB)), far = Math.max(0, 1 - d);
+      if (R() < .2 + d * .08) B.calles.push(y | 0);
+      if (R() < .16) { const x0 = R() * W, len = 30 + R() * 90; for (let x = x0; x < x0 + len; x += 2 + far * 2) { const h = 2 + d * 5 + R() * 2; P(x, y - h, 1, h, mixc(TRE[R() * 4 | 0], [40, 40, 50], .2)); } } // alameda: hilera de álamos pelados
+      for (let x = -4 + R() * 6; x < W + 4;) { const q = R();
+        if (q < .42) { const r = .8 + d * 2.6 * (.6 + R()), ev = R() < .2, cc = ev ? PIN[R() * 2 | 0] : TRE[R() * 4 | 0]; // árbol pelado (o algún pino) hecho de ramitas, no de manchas
+          for (let ty = -r * 2; ty <= 0; ty++) for (let tx = -r; tx <= r; tx++) { const qq = (tx / r) ** 2 + ((ty + r) / r) ** 2; if (qq > 1 || (!ev && pHash(x + tx | 0, y + ty | 0) < .35)) continue; P(x + tx, y + ty, 1, 1, cc, rgb(...nCol(tx / r, (ty + r) / r - .4, .8))); }
+          x += r * 1.5 + R() * 2; continue; }
+        if (q < .42 + .2 * Math.min(1, .15 + d * d)) { const bw = 2 + d * 4 + R() * 2 * (.5 + d), bh = 1 + d * 2.4 + R() * d * 1.5, roof = TEJ[R() * 4 | 0]; // casa baja: paredes, techo con nieve
+          P(x, y - bh, bw, bh, PAR[R() * 4 | 0]); P(x + bw - 1, y - bh, 1, bh, PAR[3], NS); P(x - .5, y - bh - 1, bw + 1, 1, mixc(roof, [220, 226, 236], .6), NT); if (d > .5) P(x, y - bh, bw, 1, roof);
+          if (R() < .35 + d * .2) B.wins.push([x + 1 + R() * (bw - 2) | 0, y - 1 - R() * Math.max(0, bh - 2) | 0, R()]); x += bw + R() * 2; continue; }
+        if (q > .985 - d * .02) { const bw = 3 + d * 4, bh = 4 + d * 8 + R() * 4; P(x, y - bh, bw, bh, [178, 172, 166]); P(x, y - bh, bw, 1, [210, 214, 222], NT); P(x + bw - 1, y - bh, 1, bh, [150, 144, 140], NS); // algún edificio de pocos pisos
+          for (let wy = y - bh + 2; wy < y - 1; wy += 2) for (let wx = x + 1; wx < x + bw - 1; wx += 2) { P(wx, wy, 1, 1, [70, 72, 86]); if (R() < .25) B.wins.push([wx | 0, wy | 0, R()]); } x += bw + 1; continue; }
+        x += 1 + R() * (3 + far * 5); } }
+    for (const y of B.calles) for (let x = R() * 14; x < W; x += 12 + R() * 22) B.lamps.push([x | 0, y - 2 - (y > yN - 10 ? 2 : 0)]); // faroles de sodio a lo largo de las calles
     B.city = cv; B.cityN = nv; }
   // primer plano y la torre del edificio Gómez (según las dos fotos): albedo de hormigón claro, cobre del techo, mástil rojo; normales por cara
   { const [cv, c] = mk(W, H), [nv, nc] = mk(W, H), NF = nCol(0, 0), NL = nCol(-1, 0, .35), NR = nCol(1, 0, .35), NU = nCol(0, -1, .35), ND = nCol(0, .8, .6);
@@ -4297,14 +4311,14 @@ function portBake() {
       CON = [226, 218, 206], CONd = [196, 186, 174], GL = [40, 50, 62], GLm = [96, 102, 108], RED = [190, 36, 30], WHT = [236, 232, 226], CU = [112, 138, 122], CUd = [86, 108, 96], BR = [196, 132, 70];
     let sd = 3; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     // bloques de departamentos abajo a la izquierda y árboles
-    const blk = (x0, y0, x1, cc, band) => { P(x0, y0, x1, 740, cc); P(x0, y0, x1, y0 + 5, mixc(cc, [255, 255, 255], .2), NU); P(x1 - 8, y0, x1, 740, cc, NR); for (let y = y0 + 14; y < 736; y += band) { P(x0, y, x1, y + 4, mixc(cc, [70, 70, 84], .3), ND); for (let x = x0 + 8; x < x1 - 12; x += 22) P(x, y - 8, x + 10, y, mixc(cc, [36, 40, 56], .6)); } };
+    const blk = (x0, y0, x1, cc, band) => { P(x0, y0, x1, 740, cc); P(x0, y0, x1, y0 + 5, mixc(cc, [255, 255, 255], .2), NU); P(x1 - 8, y0, x1, 740, cc, NR); for (let y = y0 + 14; y < 736; y += band) { P(x0, y, x1, y + 4, mixc(cc, [70, 70, 84], .3), ND); for (let x = x0 + 8; x < x1 - 12; x += 22) { P(x, y - 8, x + 10, y, mixc(cc, [36, 40, 56], .6)); if (R() < .22) B.wins.push([Math.round(X(x + 2)), Math.round(Y(y - 6)), R(), Math.max(1, Math.round(6 * k)), 2]); } } };
     for (let ex = -60; X(ex) > -40; ex -= 110 + R() * 80) blk(ex - 90 - R() * 60, 600 + R() * 60, ex, [[214, 204, 190], [200, 194, 188], [224, 218, 210], [190, 174, 160]][R() * 4 | 0], 18 + R() * 6 | 0);
     blk(310, 566, 388, [176, 172, 168], 20); blk(360, 612, 420, [218, 214, 208], 16); blk(255, 624, 520, [222, 210, 192], 17); blk(520, 646, 640, [226, 222, 216], 15); blk(0, 600, 92, [218, 208, 190], 22);
     for (let i = 0; i < 4; i++) P(14 + i * 18, 640 + (i % 2) * 30, 28 + i * 18, 652 + (i % 2) * 30, [236, 236, 232]);
     P(16, 590, 20, 700, [228, 228, 230], NL); P(30, 600, 33, 700, [210, 210, 214], NL);
     for (const [tx, ty, tr] of [[120, 640, 30], [160, 620, 26], [200, 650, 34], [235, 612, 24], [300, 640, 22], [470, 700, 30], [560, 690, 26], [610, 700, 22], [110, 700, 40], [500, 610, 18]]) { const cx = X(tx), cy = Y(ty), r = tr * k;
       for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r * 1.1); x <= cx + r * 1.1; x++) { const dx = (x - cx) / (r * 1.1), dy = (y - cy) / r, n = pNoise(x * .6 + tx, y * .6), d = dx * dx + dy * dy; if (d > .75 + n * .45) continue;
-        Pg(x, y, 1, 1, ramp([[58, 92, 52], [72, 110, 60], [88, 126, 68]], n, x, y), nCol(dx * 1.2 + (n - .5), dy * 1.2 - .2 + (pNoise(x * .6, y * .6 + 3) - .5), .7)); } }
+        Pg(x, y, 1, 1, ramp([[44, 58, 48], [56, 72, 58], [86, 74, 64]], n, x, y), nCol(dx * 1.2 + (n - .5), dy * 1.2 - .2 + (pNoise(x * .6, y * .6 + 3) - .5), .7)); } }
     for (const ax of [606, 622]) P(ax, 380, ax + 3, 560, [150, 60, 50], NL);
     for (const [ax, at, ab] of [[1040, 420, 640], [1088, 408, 660]]) for (let y = at; y < ab; y += 6) { P(ax, y, ax + 14, y + 2, (y / 6 | 0) % 3 ? [140, 130, 130] : [190, 70, 56]); P(ax + ((y / 6 | 0) % 2 ? 0 : 10), y, ax + ((y / 6 | 0) % 2 ? 4 : 14), y + 6, [120, 112, 112]); }
     // azoteas de hormigón delante de la torre (segunda foto) y el edificio de la derecha
@@ -4344,49 +4358,55 @@ function portBake() {
     // riendas: del mástil a las puntas del travesaño y de ahí al balcón (el rombo de la foto)
     c.fillStyle = 'rgba(40,32,38,.8)'; const line = (ax, ay, bx, by) => { const x0 = X(ax), y0 = Y(ay), x1 = X(bx), y1 = Y(by), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); };
     line(818, 6, 703, 203); line(818, 6, 937, 203); line(818, 70, 740, 202); line(818, 70, 900, 202); line(703, 206, 728, 440); line(937, 206, 920, 440); line(-400, 160, 130, 470); line(1100, 150, 950, 380);
-    B.near = cv; B.nearN = nv; B.beacons = [[X(818), Y(2)], [X(703), Y(196)], [X(937), Y(196)]];
+    B.near = cv; B.nearN = nv; B.lant = [X(766), Y(296), X(876) - X(766), Y(324) - Y(296)];
+    // luces puntuales reales (como las de las casas): reflectores al pie de la torre, la linterna, dos faroles abajo y la baliza
+    B.L = [{ x: X(722), y: Y(790), z: 30, r: 120, c: [.95, .82, .62] }, { x: X(930), y: Y(790), z: 30, r: 120, c: [.95, .82, .62] }, { x: X(820), y: Y(312), z: 14, r: 46, c: [1, .78, .45] }, { x: X(150), y: Y(596), z: 18, r: 52, c: [1, .6, .25] }, { x: X(580), y: Y(628), z: 18, r: 52, c: [1, .6, .25] }, { x: X(818), y: Y(4), z: 6, r: 24, c: [1, .15, .1] }]; B.beacons = [[X(818), Y(2)], [X(703), Y(196)], [X(937), Y(196)]];
     B.glass = [[X(772), Y(487), X(838) - X(772), Y(712) - Y(487)], [X(756), Y(360), X(892) - X(756), Y(446) - Y(360)], [X(764), Y(294), X(878) - X(764), Y(326) - Y(294)]]; }
   let s2 = 11; const R2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
-  B.motes = []; for (let i = 0; i < 70; i++) B.motes.push([R2() * W, B.yB - 40 + R2() * 90, .3 + R2() * .7, R2() * 7]);
-  B.birds = []; for (let i = 0; i < 6; i++) B.birds.push([-(i % 3) * 7 - (i / 3 | 0) * 4, (i % 3) * 4 + (i / 3 | 0) * 7 - 6, R2() * 6]);
+  B.flakes = []; for (let i = 0; i < 360; i++) B.flakes.push([R2() * W, R2() * H, R2() < .8 ? .3 + R2() * .5 : 1 + R2() * .8, R2() * 7]); // copos en dos planos: lejos finitos, cerca de 2 px
+  B.autos = []; for (let i = 0; i < 4; i++) B.autos.push([B.calles[(B.calles.length * (.45 + i * .14)) | 0] || B.yB + 20, R2() * W, (R2() < .5 ? -1 : 1) * (6 + R2() * 8)]);
 }
 function drawPortada() {
   const B = PORT; if (B.w !== W) portBake();
-  const t = time, [sx, sy] = B.sun, L2 = (cv, nv, sp, y, a = 1) => { const o = Math.round(((t * sp) % (W * 2) + W * 2) % (W * 2)); for (const ox of [-o, W * 2 - o]) { col.globalAlpha = a; col.drawImage(cv, ox, y); col.globalAlpha = 1; if (nv) nrm.drawImage(nv, ox, y); } return o; };
+  const t = time, [mx, my] = B.moon, wrapO = sp => Math.round(((t * sp) % (W * 2) + W * 2) % (W * 2)),
+    L2 = (cv, nv, sp, y, a = 1) => { const o = wrapO(sp); for (const ox of [-o, W * 2 - o]) { col.globalAlpha = a; col.drawImage(cv, ox, y); col.globalAlpha = 1; if (nv) nrm.drawImage(nv, ox, y); } },
+    ocl = (cv, sp, y) => { const o = wrapO(sp); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(cv, -o, y); emi.drawImage(cv, W * 2 - o, y); emi.globalCompositeOperation = 'source-over'; },
+    gust = .6 + .4 * Math.sin(t * .23) * Math.sin(t * .071 + 2); // ráfagas: mueven la nieve y las nubes a la vez (una sola causa)
   col.drawImage(B.sky, 0, 0);
-  // el sol (fuente de luz real del emisivo): las nubes lo tapan y los rayos salen por los huecos
-  emi.fillStyle = 'rgba(255,190,110,.9)'; emi.beginPath(); emi.arc(sx, sy, 6, 0, 7); emi.fill(); emi.fillStyle = 'rgba(255,150,70,.22)'; emi.beginPath(); emi.arc(sx, sy, 14, 0, 7); emi.fill();
-  col.fillStyle = '#fff2cc'; col.beginPath(); col.arc(sx, sy, 6, 0, 7); col.fill();
-  const ocl = (cv, sp, y) => { const o = Math.round(((t * sp) % (W * 2) + W * 2) % (W * 2)); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(cv, -o, y); emi.drawImage(cv, W * 2 - o, y); emi.globalCompositeOperation = 'source-over'; };
-  L2(B.cir, B.cirN, 1.1, 6, .8); L2(B.cum, B.cumN, 2.2, 2); ocl(B.cum, 2.2, 2); ocl(B.cum, 2.2, 2);
-  col.drawImage(B.far, 0, 0); nrm.drawImage(B.farN, 0, 0); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(B.far, 0, 0); emi.globalCompositeOperation = 'source-over';
-  { const c = B.tc; c.clearRect(0, 0, W, H); const o = Math.round(((t * 2.4) % (W * 2) + W * 2) % (W * 2)), yb = Math.round(B.Y(238)) - 6 + Math.round(Math.sin(t * .13) * 1.5); c.drawImage(B.bank, -o, yb); c.drawImage(B.bank, W * 2 - o, yb);
+  // la luna: es la fuente del emisivo; las nubes la tapan y los rayos se cuelan por los huecos
+  col.fillStyle = '#dfe6f2'; col.beginPath(); col.arc(mx, my, 5, 0, 7); col.fill(); col.fillStyle = '#c4ccdc'; col.fillRect(mx - 2, my - 1, 2, 2); col.fillRect(mx + 1, my + 2, 1, 1);
+  emi.fillStyle = 'rgba(190,210,255,.85)'; emi.beginPath(); emi.arc(mx, my, 5, 0, 7); emi.fill(); emi.fillStyle = 'rgba(140,170,230,.18)'; emi.beginPath(); emi.arc(mx, my, 13, 0, 7); emi.fill();
+  L2(B.cir, B.cirN, 1.4, 8, .7); L2(B.cum, B.cumN, 3 + gust, -14); ocl(B.cum, 3 + gust, -14); ocl(B.cum, 3 + gust, -14);
+  col.drawImage(B.far, 0, 0); nrm.drawImage(B.farN, 0, 0);
+  // muy de vez en cuando, un resplandor verde detrás de la cordillera: algo se abre en el valle
+  { const g = (t % 29) - 22; if (g > 0 && g < 1.6) { const a = Math.max(0, Math.sin(g * 1.96)) * (Math.sin(t * 37) > -.4 ? 1 : .35), gx = W * .3, gy = B.yB - 30; const gr = emi.createRadialGradient(gx, gy, 0, gx, gy, 60); gr.addColorStop(0, rgb(90, 255, 140, .5 * a)); gr.addColorStop(1, 'rgba(90,255,140,0)'); emi.fillStyle = gr; emi.fillRect(gx - 60, gy - 60, 120, 80); } }
+  { const c = B.tc; c.clearRect(0, 0, W, H); const o = wrapO(2.4), yb = Math.round(B.Y(238)) - 6 + Math.round(Math.sin(t * .13) * 1.5); c.drawImage(B.bank, -o, yb); c.drawImage(B.bank, W * 2 - o, yb);
     c.globalCompositeOperation = 'destination-in'; c.drawImage(B.bankMask, 0, 0); c.globalCompositeOperation = 'source-over'; col.drawImage(B.tmp, 0, 0); nrm.drawImage(B.bankN, -o, yb); nrm.drawImage(B.bankN, W * 2 - o, yb); }
   col.drawImage(B.mid, 0, 0); nrm.drawImage(B.midN, 0, 0);
-  // sombras y luces de las nubes que corren por los cerros: donde se abre la nube, el sol se posa (también al emisivo, para que brille)
-  { const c = B.tc, o = Math.round(((t * 4) % (W * 2) + W * 2) % (W * 2));
+  // claros de luna que corren por los cerros cuando se abren las nubes, y la sombra de las nubes
+  { const c = B.tc, o = wrapO(5 + gust * 2);
     for (const [cv, op] of [[B.shad, 'source-over'], [B.luz, 'lighter']]) { c.clearRect(0, 0, W, H); c.drawImage(cv, -o, 40); c.drawImage(cv, W * 2 - o, 40); c.globalCompositeOperation = 'destination-in'; c.drawImage(B.mask, 0, 0); c.globalCompositeOperation = 'source-over';
-      col.globalCompositeOperation = op; col.drawImage(B.tmp, 0, 0); col.globalCompositeOperation = 'source-over';  } }
-  // haces de sol que bajan de las nubes a los cerros (columnas de luz en el aire, salen del sol)
-  emi.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 4; i++) { const ph = t * .05 + i * .27, bx = sx - 90 + ((ph * 140) % 260), a = Math.max(0, Math.sin(ph * 6.283 * .7 + i)) * .07, g = emi.createLinearGradient(0, sy + 10, 0, B.yB); g.addColorStop(0, `rgba(255,190,110,${a})`); g.addColorStop(1, 'rgba(255,170,90,0)');
-    const dx = (bx - sx) * 1.1; emi.beginPath(); emi.moveTo(bx - 3, sy + 10); emi.lineTo(bx + 4, sy + 10); emi.lineTo(bx + 4 + dx + 18, B.yB); emi.lineTo(bx - 3 + dx - 6, B.yB); col.globalCompositeOperation = 'lighter'; col.globalAlpha = .5; col.fillStyle = g; col.fill(); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over'; }
-  emi.globalCompositeOperation = 'source-over';
+      col.globalCompositeOperation = op; col.drawImage(B.tmp, 0, 0); col.globalCompositeOperation = 'source-over'; } }
   col.drawImage(B.city, 0, 0); nrm.drawImage(B.cityN, 0, 0);
-  // bruma ámbar del valle que ondula
-  for (let y = B.yB - 8; y < B.yB + 26; y += 2) { const a = .16 * (1 - Math.abs(y - B.yB - 4) / 22) * (.7 + .3 * Math.sin(t * .5 + y * .7)); if (a > 0) { col.fillStyle = rgb(240, 170, 100, a); col.fillRect(0, y, W, 2);  } }
-  // se prenden las primeras ventanas del atardecer, y algún vidrio refleja el sol
-  for (const [x, y, r] of B.wins) { const on = Math.sin(t * .15 + r * 40) > .2 - r * .3; if (!on) continue; col.fillStyle = '#ffcf7a'; col.fillRect(x, y, 1, 1); emi.fillStyle = 'rgba(255,170,80,.7)'; emi.fillRect(x, y, 1, 1); }
-  for (let i = 0; i < B.lights.length; i++) { const [x, y] = B.lights[i], p = (t * .7 + i * .618) % 4; if (p < .25) { const a = Math.sin(p / .25 * Math.PI); col.fillStyle = rgb(255, 236, 190, a); col.fillRect(x, y, 1, 1); emi.fillStyle = rgb(255, 200, 120, .8 * a); emi.fillRect(x - 1, y, 3, 1); emi.fillRect(x, y - 1, 1, 3); } }
-  { const T = 26, p = (t % T) / T, bx = -30 + p * (W + 60), by = 64 + Math.sin(p * 5) * 8; if (p < .97) for (const [dx, dy, ph] of B.birds) { const x = Math.round(bx + dx), y = Math.round(by + dy + Math.sin(t * 2 + ph)), up = Math.sin(t * 13 + ph) > 0; col.fillStyle = 'rgba(46,32,44,.9)'; col.fillRect(x, y, 1, 1); col.fillRect(x - 1, y + (up ? -1 : 0), 1, 1); col.fillRect(x + 1, y + (up ? -1 : 0), 1, 1); } }
+  // faroles de sodio: un punto con su charco de luz en la nieve; algunos parpadean, alguno está quemado
+  for (let i = 0; i < B.lamps.length; i++) { const [x, y] = B.lamps[i], h = pHash(i, 3); if (h < .07) continue; const fl = h > .93 ? (Math.sin(t * 23 + i) > .3 ? 1 : .15) : 1, far = y < B.yB + 14;
+    col.fillStyle = rgb(255, 170, 80, .16 * fl); col.fillRect(x - (far ? 1 : 3), y + 1, far ? 3 : 7, far ? 1 : 2); col.fillStyle = rgb(255, 196, 120, fl); col.fillRect(x, y, 1, 1); emi.fillStyle = rgb(255, 140, 50, .55 * fl); emi.fillRect(x - 1, y, 3, 1); emi.fillRect(x, y - 1, 1, 3); }
+  // ventanas encendidas que se prenden y se apagan despacio (gente despierta en una noche rara)
+  for (const [x, y, r, w = 1, h = 1] of B.wins) { if (Math.sin(t * .09 + r * 60) < .1 - r * .5) continue; col.fillStyle = r > .8 ? '#bfd2ff' : '#ffcf7a'; col.fillRect(x, y, w, h); emi.fillStyle = r > .8 ? 'rgba(120,150,255,.5)' : 'rgba(255,160,70,.55)'; emi.fillRect(x, y, w, h); }
+  // autos por las calles: dos faros que avanzan, luces rojas atrás
+  for (const A of B.autos) { const [y, x0, v] = A, x = Math.round(((x0 + t * v) % (W + 40) + W + 40) % (W + 40) - 20), f = v > 0 ? 1 : -1; col.fillStyle = '#fff4d8'; col.fillRect(x, y - 1, 1, 1); col.fillRect(x + f, y - 1, 1, 1); emi.fillStyle = 'rgba(255,230,180,.8)'; emi.fillRect(x + f * 2, y - 1, f * 4, 1); col.fillStyle = '#ff3020'; col.fillRect(x - f * 3, y - 1, 1, 1); emi.fillStyle = 'rgba(255,40,20,.6)'; emi.fillRect(x - f * 3, y - 1, 1, 1); }
+  // niebla que se arrastra por el valle, entre los barrios
+  { const o = wrapO(3); col.drawImage(B.mist, -o, B.yB - 14); col.drawImage(B.mist, W * 2 - o, B.yB - 14); const o2 = wrapO(-1.6); col.globalAlpha = .6; col.drawImage(B.mist, -o2, B.yB + 6); col.drawImage(B.mist, W * 2 - o2, B.yB + 6); col.globalAlpha = 1; }
   col.drawImage(B.near, 0, 0); nrm.drawImage(B.nearN, 0, 0);
   emi.globalCompositeOperation = 'destination-out'; emi.drawImage(B.near, 0, 0); emi.globalCompositeOperation = 'source-over'; // la torre tapa los rayos que pasan detrás
-  // el sol barre los vidrios de la torre
-  B.glass.forEach(([gx, gy, gw, gh], i) => { const p = ((t + i * .7) % 9) / 1.6; if (p > 1) return; const cx = gx - 10 + p * (gw + 20);
-    for (let y = gy | 0; y < gy + gh; y++) { const x0 = Math.round(cx + (y - gy) * .5); for (let x = x0; x < x0 + 4; x++) if (x >= gx && x < gx + gw) { const a = (x - x0 < 2 ? .55 : .3) * Math.sin(p * Math.PI); col.fillStyle = rgb(255, 210, 150, a); col.fillRect(x, y, 1, 1); emi.fillStyle = rgb(255, 170, 90, a * .3); emi.fillRect(x, y, 1, 1); } } });
-  B.beacons.forEach(([bx, by], i) => { if (Math.sin(t * 3.2 - i * .9) < .2) return; col.fillStyle = '#ff5040'; col.fillRect(Math.round(bx) - 1, Math.round(by), 2, 2); emi.fillStyle = 'rgba(255,60,40,.9)'; emi.fillRect(Math.round(bx) - 2, Math.round(by) - 1, 4, 4); });
-  // polvo dorado flotando en la luz baja
-  for (const [mx, my, z, ph] of B.motes) { const x = Math.round(((mx + t * 3 * z + Math.sin(t * .7 + ph) * 4) % W + W) % W), y = Math.round(my + Math.sin(t * .5 + ph) * 3), a = .4 + .4 * Math.sin(t * 1.3 + ph); col.fillStyle = rgb(255, 214, 150, a); col.fillRect(x, y, 1, 1); emi.fillStyle = rgb(255, 170, 90, a * .5); emi.fillRect(x, y, 1, 1); }
+  // la linterna de la torre encendida, con un temblor apenas (luz de verdad: también es una de las luces puntuales)
+  { const [lx, ly, lw, lh] = B.lant, f = .85 + .15 * Math.sin(t * 2.3) * Math.sin(t * 5.1);
+    col.globalCompositeOperation = 'lighter'; col.fillStyle = rgb(160, 110, 40, .55 * f); col.fillRect(lx, ly, lw, lh); col.globalCompositeOperation = 'source-over'; emi.fillStyle = rgb(255, 170, 70, .5 * f); emi.fillRect(lx, ly, lw, lh); }
+  B.beacons.forEach(([bx, by], i) => { if (Math.sin(t * 2.4 - i * .9) < .3) return; col.fillStyle = '#ff5040'; col.fillRect(Math.round(bx) - 1, Math.round(by), 2, 2); emi.fillStyle = 'rgba(255,60,40,.95)'; emi.fillRect(Math.round(bx) - 2, Math.round(by) - 1, 4, 4); });
+  // nevada sin parar, ladeada por las ráfagas; los copos de cerca se encienden al pasar por la luz de los reflectores
+  const wind = 6 + gust * 14;
+  for (const f of B.flakes) { const [fx, fy, z, ph] = f, x = Math.round(((fx + t * wind * z + Math.sin(t * 1.1 + ph) * 3 * z) % W + W) % W), y = Math.round((fy + t * (10 + 16 * z)) % H), big = z > 1;
+    const lit = big && Math.abs(x - B.Tx) < 46 && y > 120 ? .5 : 0; col.fillStyle = rgb(220 + lit * 35, 228 + lit * 10, 244 - lit * 40, big ? .9 : .5 + z * .4); col.fillRect(x, y, big ? 2 : 1, big ? 2 : 1); if (lit) { emi.fillStyle = 'rgba(255,220,160,.4)'; emi.fillRect(x, y, 2, 2); } }
 }
 // el menú va en HTML encima del canvas, con la letra de bloque roja de los títulos (Anton)
 function portMenu() { const el = document.getElementById('portada'); if (!el) return; el.querySelectorAll('.pcap').forEach((c, i) => c.classList.toggle('on', i === PORT.sel)); }
