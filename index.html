@@ -2815,6 +2815,10 @@ function drawTuto() {
     ls.forEach((ln, j) => pt(col, ln, tx + 10, ly + j * 9, on ? '#ffffff' : '#c8d2e0')); ly += ls.length * 9 + 4; });
   if (T.t > .6 && Math.sin(time * 5) > -.3) { const s2 = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s2, x + w - 8 - textW(s2), y + h - 10, '#7fa0c0'); }
 }
+/** Un menú chico sobre Josefa para las cosas del mundo de costado (como el de las casas): [{ label, run }]. */
+function spotMenu(opts) { UI.smenu = { opts, sel: 0 }; UI.mode = 'smenu'; sfx('sel'); }
+function drawSpotMenu() { const M = UI.smenu; if (!M) return; const mw = 70, mh = M.opts.length * 12 + 6, mx = Math.max(6, Math.min(W - mw - 6, P.x + 22 - camX - mw / 2 | 0)), my = Math.max(20, FEET - 92 - mh);
+  UI.smenuBox = [mx, my, mw]; win(mx, my, mw, mh, .92); M.opts.forEach((m, i) => { pt(col, m.label, mx + 14, my + 5 + i * 12, i === M.sel ? '#ffe08a' : '#c8d4e4'); if (i === M.sel) pt(col, '▶', mx + 5, my + 5 + i * 12, '#ffe08a'); }); }
 function uiStep(dt) {
   if (C3.on) c3RoomStep();
   if (UI.fade > 0) UI.fade = Math.max(0, UI.fade - dt * 2.5);
@@ -2834,6 +2838,13 @@ function uiStep(dt) {
   if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
   if (UI.mode === 'talk') { UI.mode = null; return; }
   if (UI.mode === 'map') { if (ok || back || tap) UI.mode = UI.prev || null; return; }
+  if (UI.mode === 'smenu') { const M = UI.smenu; if (!M) { UI.mode = null; return; }
+    if (mvy || mv) { M.sel = (M.sel + (mvy || mv) + M.opts.length) % M.opts.length; sfx('sel'); }
+    let pick = ok ? M.sel : -1;
+    if (tap && UI.smenuBox) { const [mx, my, mw] = UI.smenuBox; M.opts.forEach((m, i) => { if (tap[0] > mx && tap[0] < mx + mw && tap[1] > my + 2 + i * 12 && tap[1] < my + 14 + i * 12) pick = i; }); if (pick < 0) { UI.smenu = null; UI.mode = null; return; } }
+    if (back) { UI.smenu = null; UI.mode = null; return; }
+    if (pick >= 0) { const m = M.opts[pick]; UI.smenu = null; UI.mode = null; sfx('sel'); m.run(); }
+    return; }
   if (UI.mode === 'bag') { const sl = bagSlots();
     if (mvy || mv) { UI.bsel = (UI.bsel + (mvy || mv) + sl.length) % Math.max(1, sl.length); sfx('sel'); }
     let pick = ok ? UI.bsel : -1;
@@ -3141,7 +3152,7 @@ function frame() {
   col.drawImage(FG.cc, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H); emi.drawImage(FG.bk, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H);
   drawHUD(); }
   if (UI.mode === 'pizarra') drawPizarra();
-  if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
+  if (UI.mode === 'smenu') drawSpotMenu(); if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
   if (UI.mode === 'tuto') drawTuto();
   if (UI.mode === 'pausa') { col.fillStyle = 'rgba(0,0,0,.55)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.85)'; emi.fillRect(0, 0, W, H); const s = 'PAUSA', s2 = QUAL.touch ? 'tocá para seguir' : 'P, Esc o Z para seguir';
     pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
@@ -3593,7 +3604,8 @@ const C3SPOTS5 = [
   { z: '5', x: 3312, tag: 'CASCO', act: () => say(LINES.c4Casco) },
   { z: '5', x: 3386, tag: 'VENTANA', act: () => say(LINES.c4Ventana5B) },
   { z: '5', x: 3477, tag: 'BANCO', act: () => say(LINES.c4Banco) },
-  { z: '5', x: 3541, tag: 'LLAVERO', act: () => { if (INV.llavesEdificio || !C3.hecho.ruben) return say(LINES.c4Llavero); INV.llavesEdificio = true; sfx('item'); say(LINES.c4Llaves); } }, // las llaves del edificio están acá
+  { z: '5', x: 3541, tag: () => INV.llavesEdificio ? 'LLAVERO' : 'MANOJO CON LLAVES DEL ENCARGADO', act: () => { if (INV.llavesEdificio) return say(LINES.c4Llavero); if (!C3.hecho.ruben) return say(LINES.c4CajonRuben);
+    spotMenu([{ label: 'Examinar', run: () => say(LINES.c4ManojoVer) }, { label: 'Agarrar', run: () => { INV.llavesEdificio = true; sfx('item'); msg = { t: 0, text: 'LLAVES DEL ENCARGADO' }; } }]); } }, // las llaves del edificio (se pueden dejar: hay que volver a subir)
   { z: '5', x: 3574, tag: 'RADIO', act: () => say(LINES.c4Radio) },
   { z: '5', x: 3604, tag: 'CAJÓN', act: c4Cajon }, // el revólver de don Rubén, con su caja de balas
   { z: '5', x: 3650, tag: 'ESTANTE', act: () => { if (C3.hecho.cinta) return say(LINES.c4EstanteVacio); C3.hecho.cinta = true; sfx('item'); say(LINES.c4Cinta); } },
@@ -3604,7 +3616,7 @@ const C3SPOTS5 = [
   { z: '5', x: 3995, tag: '5 A', act: c3Entrar5A },
   { z: '5', x: 4026, tag: 'CAÑO', act: () => say(LINES.c4Cano) },
   { z: '5', x: 4114, tag: 'SUBIR', act: () => escalera('sube', c3LlegaPiso6, ['6', '5']) },
-  { z: '5', x: 4138, tag: 'BAJAR', act: () => { if (!LU.on) return say(C3.hecho.entro5A ? LINES.c4NoSinElla : LINES.c4NoBajar); if (!INV.llavesEdificio) return say(LINES.c4SinLlaves); say(LINES.c4Bajar, () => escalera('baja', c3LlegaPB, ['5', 'PB'])); } },
+  { z: '5', x: 4138, tag: 'BAJAR', act: () => { if (!LU.on) return say(C3.hecho.entro5A ? LINES.c4NoSinElla : LINES.c4NoBajar); say(LINES.c4Bajar, () => escalera('baja', c3LlegaPB, ['5', 'PB'])); } },
   { z: '5A', x: 4256, tag: 'SALIR', act: c3Salir5A },
   { z: '5A', x: 4270, tag: 'PILOTÍN', act: () => say(LINES.c4Pilotin) },
   { z: '5A', x: 4320, tag: 'JUGUETES', act: () => say(LINES.c4Juguetes) },
@@ -3820,7 +3832,7 @@ function monStep(dt) {
     if (M.t > 1.1 && !(M.col >= 1)) { const T = M.tents[1]; T.st = 'agonia'; ir(T, pbX(178), 96, 7); if (!M.col && M.t > 1.6) { M.col = .001; sfx('slam'); shake = .5; } }
     if (M.col) { M.col = Math.min(1, M.col + dt / B.cae); if (M.col >= 1 && !M.fin) { M.fin = true; shake = 1; sfx('boom'); sfx('thud'); for (let i = 0; i < 60; i++) parts.push({ x: pbX(30 + Math.random() * 150), y: FEET - Math.random() * 20, vx: (Math.random() - .5) * 120, vy: -20 - Math.random() * 70, life: .8 + Math.random(), c: [150, 146, 136], glow: false, grav: 1 }); } }
     if (M.col >= 1) for (const T of M.tents) if (T.st !== 'cortado') { T.muerto = true; const [lx, ly] = monCaido(T); T.vy = (T.vy || 0) + 500 * dt; T.y = Math.min(ly, T.y + T.vy * dt); T.x += (lx - T.x) * Math.min(1, dt * 3); } // caen y quedan tirados
-    if (M.t > 3.6) { M.st = 'muerto'; M.t = 0; for (const T of M.tents) if (T.st !== 'cortado') { T.muerto = true; [T.x, T.y] = monCaido(T); } c3Later(.6, () => say(LINES.c4Columna)); } }
+    if (M.t > 3.6) { M.st = 'muerto'; M.t = 0; for (const T of M.tents) if (T.st !== 'cortado') { T.muerto = true; [T.x, T.y] = monCaido(T); } } }
 }
 // el cuerpo, metido en la cabina: carne apretada contra las paredes, muchos ojos verdes y una boca vertical
 function monDrawCuerpo(ox) {
@@ -3893,16 +3905,16 @@ function c3LlegaPB() {
 }
 function c3Servicio() {
   if (monVivo()) return say(MON.libre ? LINES.c4ServicioPelea : LINES.c4ServicioSinEspe);
-  if (!INV.llavesEdificio) return say(LINES.c4SinLlaves);
+  if (!INV.llavesEdificio) { sfx('cerrada'); return say(LINES.c4SinLlaves); } // hay que volver a subir al taller
   sfx('door'); say(LINES.c4Sale, () => finCap4());
 }
 const C3SPOTSPB = [
-  { z: 'PB', x: CFG.cap4.pb.o + 84, tag: () => MON.col >= 1 ? 'PUERTA' : 'PUERTA DE CALLE', act: () => say(MON.col >= 1 ? LINES.c4Tapada : monVivo() ? LINES.c4CalleSinEspe : LINES.c4Calle) },
+  { z: 'PB', x: CFG.cap4.pb.o + 84, tag: 'PUERTA DE CALLE', act: () => say(MON.col >= 1 ? LINES.c4Tapada : monVivo() ? LINES.c4CalleSinEspe : LINES.c4Calle) },
   { z: 'PB', x: CFG.cap4.pb.o + 235, tag: 'BUZONES', act: () => say(LINES.c4Buzones) },
   { z: 'PB', x: CFG.cap4.pb.o + 330, tag: 'MOSTRADOR', act: () => say(LINES.c4Mostrador) },
   { z: 'PB', x: CFG.cap4.pb.o + 580, tag: () => monVivo() ? null : 'ASCENSOR', act: () => say(LINES.c4AscensorMuerto) },
   { z: 'PB', x: CFG.cap4.pb.o + 755, tag: 'SERVICIO', act: c3Servicio },
-  { z: 'PB', x: CFG.cap4.pb.o + 890, tag: 'ESCALERA', act: () => say(LINES.c4NoSubir) },
+  { z: 'PB', x: CFG.cap4.pb.o + 890, tag: 'ESCALERA', act: () => monVivo() ? say(LINES.c4NoSubir) : escalera('sube', c3LlegaPiso5, ['PB', '5']) }, // muerto el monstruo se puede volver a subir (por las llaves)
 ];
 // el lobby de costado: mármol, piso de damero, la vidriera de la entrada, buzones, el mostrador del portero,
 // las dos columnas (la de la izquierda es la que se cae: se dibuja aparte), el ascensor, la puerta de servicio y la escalera
@@ -4073,7 +4085,7 @@ function c3Step(dt) {
   mutStep(dt); monStep(dt); luStep(dt);
   if (C3.zona === '6' && !C3.hecho.entro6B && P.x + 22 < C3X() + 2050) { C3.hecho.entro6B = true; say(LINES.c3Hernan); }
   C3.ruido = c4Mojado(P.x + 22) && P.st === 'corre'; // chapotear: te oyen de más lejos
-  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, () => { C3.pelea = false; say(LINES.c4RubenMuerto); }); } }
+  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, () => { C3.pelea = false; }); } }
   if (C3.hecho.tras5A && MUT.zona === '5' && MUT.on && !mutVivo() && !C3.hecho.mut5) { C3.hecho.mut5 = true; if (LU.on) c3Later(2.4, () => say(LINES.c4MutMuerto)); }
   if (C3.viejaVista && !C3.hecho.viejaMuerta && !ZS.some(z => z.type === 'viejita' && z.alive)) { C3.hecho.viejaMuerta = true; c3Later(1, () => say(LINES.c3ViejaMuerta)); }
   if (C3.guard === 'vivo') { if (!mutVivo()) { C3.guard = 'muerto'; c3Later(3.2, () => { C3.pelea = false; say(LINES.c3VigiMuerto); }); }
@@ -4673,15 +4685,16 @@ Object.assign(LINES, {
   c4Columna: [{ who: 'JOSEFA', text: '¡No! ¡La puerta de calle!' }, { who: 'JOSEFA', text: 'Queda la de servicio. Tengo la llave de don Rubén.' }, { who: 'ESPE', text: '¿Ya se murió?' }, { who: 'JOSEFA', text: 'Sí. Vamos, Espe.' }],
   c4ServicioSinEspe: [{ who: 'JOSEFA', text: 'No me voy sin Espe.' }],
   c4ServicioPelea: [{ who: 'JOSEFA', text: 'Si le doy la espalda a eso, nos agarra a las dos.' }],
-  c4Sale: [{ who: 'JOSEFA', text: 'La llave entra. Gira.' }, { who: 'JOSEFA', text: 'Afuera, la noche. Agarrate fuerte, Espe.' }],
-  c4Tapada: [{ who: 'JOSEFA', text: 'La columna tapó la puerta de calle. Por acá no se sale.' }],
+  c4Sale: [{ who: 'JOSEFA', text: 'Vamos, Espe.' }],
+  c4Tapada: [{ who: 'JOSEFA', text: 'Ya no puedo salir por acá. Una columna tapa la salida.' }],
   c4CalleSinEspe: [{ who: 'JOSEFA', text: 'No me voy sin Espe.' }],
   c4Calle: [{ who: 'JOSEFA', text: 'La puerta de calle.' }],
   c4Buzones: [{ who: 'JOSEFA', text: 'Los buzones. Facturas que nadie va a pagar.' }],
   c4Mostrador: [{ who: 'JOSEFA', text: 'El mostrador del portero. El cuaderno de visitas, abierto en el día de hoy.' }],
   c4AscensorMuerto: [{ who: 'JOSEFA', text: 'No quiero ni mirar ahí adentro.' }],
   c4NoSubir: [{ who: 'JOSEFA', text: 'No vuelvo a subir.' }],
-  c4SinLlaves: [{ who: 'JOSEFA', text: 'Sin las llaves de don Rubén no salgo del edificio. Están en su taller, en el 5 B.' }],
+  c4SinLlaves: [{ who: 'JOSEFA', text: 'No tengo la llave. Quizás la encuentre en el departamento del encargado.' }],
+  c4ManojoVer: [{ who: 'JOSEFA', text: 'Las llaves de don Rubén.' }],
   c4MutMuerto: [{ who: 'ESPE', text: '¿Ya está?' }, { who: 'JOSEFA', text: 'Ya está. Vení, vamos abajo.' }],
   c4Llaves: [{ who: 'JOSEFA', text: 'Acá están: la de la puerta de calle y la de servicio. Me las llevo.' }],
   c4PiezaRuben: [{ who: 'JOSEFA', text: 'La pieza de él. Cerrada. Mejor no.' }],
