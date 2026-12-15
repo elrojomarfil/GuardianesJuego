@@ -751,6 +751,7 @@ const TEX = [colC, emiC, eSC, eXSC, nrmC].map((cv, i) => {
 // ---------- sonido ----------
 let AC = null, master = null, noiseBuf = null;
 function startAudio() {
+  if (AC) return; // ya arrancó con el primer toque en la portada
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .55;
     const comp = AC.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = .002; comp.release.value = .25; master.connect(comp); comp.connect(AC.destination);
@@ -861,7 +862,7 @@ const MUS = { hold: true, buf: {}, voice: null, cur: null, want: null, // hold: 
 try { MUS.on = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
 async function loadMusic() {
   MUS.bus = AC.createGain(); MUS.bus.gain.value = MUS.on ? MUS.vol : 0; MUS.bus.connect(master);
-  await Promise.all(['camino', 'ente', 'vuelo', 'miedo', 'ramirez'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
+  await Promise.all(['menu', 'camino', 'ente', 'vuelo', 'miedo', 'ramirez'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
   MUS.ready = true; const w = MUS.want; MUS.cur = undefined; music(w);
 }
 /** Pasa a otra canción con un fundido (null = silencio). */
@@ -1060,7 +1061,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(MUS.hold ? null : C3.on ? (C3.pelea ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { const E = ENTE; music(!started ? 'menu' : MUS.hold ? null : C3.on ? (C3.pelea ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode === 'titulo') { portalStep(dt); waterStep(dt); updateParts(dt); } // el título va sobre el juego, que sigue vivo detrás
@@ -4432,7 +4433,8 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
-  if (!started) { // la portada: elegir capítulo
+  if (!started) { // la portada: elegir capítulo (el primer toque de tecla también prende la música del menú)
+    if (!AC) startAudio();
     const d = { Digit1: 1, Digit2: 2, Digit3: 3, Numpad1: 1, Numpad2: 2, Numpad3: 3 }[e.code], n = PORT.caps.length;
     if (d) begin(d); else if (['ArrowUp', 'KeyW'].includes(e.code)) { PORT.sel = (PORT.sel + n - 1) % n; portMenu(); sfx('sel'); } else if (['ArrowDown', 'KeyS'].includes(e.code)) { PORT.sel = (PORT.sel + 1) % n; portMenu(); sfx('sel'); }
     else if (['Enter', 'Space', 'KeyZ', 'KeyJ'].includes(e.code)) begin(PORT.sel + 1);
@@ -4461,7 +4463,7 @@ function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] 
 // tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
 document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   if (UI.mode) { UI.tap = [x, y]; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { for (const o of [-1, 1]) { const [bx, by, bw, bh] = rumboBox(o); if (x > bx && x < bx + bw && y > by && y < by + bh) { C2.vuelo.sel = C2.vuelo.pick = o; } } return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
-addEventListener('pointerdown', e => { pressed.any = true; const c = tapCap(e); if (c) { PORT.sel = c - 1; begin(c); } });
+addEventListener('pointerdown', e => { pressed.any = true; if (!started && !AC) startAudio(); const c = tapCap(e); if (c) { PORT.sel = c - 1; begin(c); } });
 addEventListener('pointermove', e => { if (started || e.pointerType === 'touch') return; const c = tapCap(e); if (c && PORT.sel !== c - 1) { PORT.sel = c - 1; portMenu(); sfx('sel'); } });
 if (PORT.solo) document.getElementById('portada').style.visibility = 'hidden';
 document.querySelector('#portada .ay').textContent = 'ontouchstart' in window || navigator.maxTouchPoints > 0 ? 'tocá un capítulo para jugar' : '▲ ▼ elegir · Enter jugar · 1 2 3';
