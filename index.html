@@ -69,7 +69,7 @@
 <div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bf" title="Pantalla completa"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></div><div class="btn" id="bm">♪</div><div id="aviso"></div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
 <div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
-<div id="portada"><div class="tt">TEOREMA</div><div class="lista"><div class="pcap on" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div><div class="pcap" data-n="4"><span>CAPÍTULO 4</span>NO ESTÁS SOLA</div></div><div class="ay"></div></div>
+<div id="portada"><div class="tt">TEOREMA</div><div class="lista"><div class="pcap on" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div><div class="pcap" data-n="4"><span>CAPÍTULO 4</span>UNA PEQUEÑA ESPERANZA</div></div><div class="ay"></div></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -129,19 +129,26 @@ const CFG = {
       cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
       calorVel: 7, calorTrepa: 8, calorTermica: 6, calorBajo: 18, frio: 5, frioPica: 6, frioAletas: 16, humoHasta: 85 } }, // codo: donde la pista dobla hacia la cordillera
   // Cap. 4 · No estás sola: el piso 5 (desde x 3240 del edificio). h: el pasillo inundado con el 5 B de don Rubén;
-  // a: el 5 A de la familia de Lucía. agua: dónde hay agua en el piso y cuánto más lejos te oyen si corrés por ahí.
-  // lucia: velocidades (px/s), a qué distancia de Josefa camina o corre para alcanzarla, a qué distancia de un poseído
+  // a: el 5 A de la familia de Espe. agua: dónde hay agua en el piso y cuánto más lejos te oyen si corrés por ahí.
+  // espe: velocidades (px/s), a qué distancia de Josefa camina o corre para alcanzarla, a qué distancia de un poseído
   // se asusta y se esconde, y cuánto tarda en salir. escondites: dónde se mete en cada zona (x del edificio).
   cap4: { o: 3240, h: { x0: 3240, x1: 4160, llega: 4130 }, a: { x0: 4220, x1: 4820, entra: 4244 }, jugo: 1, pilas: 1,
     agua: { x0: 3714, x1: 4160, ruido: 2.2 },
-    lucia: { camina: 34, corre: 84, lejos: 64, cerca: 16, detras: 24, peligro: 115, calma: 1.4 },
+    espe: { camina: 34, corre: 84, lejos: 64, cerca: 16, detras: 24, peligro: 115, calma: 1.4,
+      // los poseídos también van por ella: vida (corazones), cada cuánto la muerden mientras la tienen agarrada (s),
+      // cuánto tarda en soltarse sola (s) y cuánto la dejan en paz después de soltarse (s). Si Josefa le pega al que
+      // la tiene, la suelta enseguida. Escondida en un escondite de verdad no la ven; agachada en cualquier lado, sí.
+      hp: 3, mordida: 1.25, suelta: 1.9, respiro: 1.3, huye: 90,
+      paraliza: .6, ganas: 1.6, salto: 110, embiste: 130 }, // paraliza: cuánto se queda dura del susto antes de correr. ganas: cuánto más rápido van
+      // los poseídos por ella; de más cerca que salto (px) se le tiran encima a embiste (px/s), más rápido de lo que ella corre
     escondites: { '5': [3470, 3700, 4044], '5A': [4330, 4520], '6': [1838, 2170], '6A': [2860] } },
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
   cap3: { x0: 5000, techo: 38, apagonSolo: 30, cargador: 15,
     // los poseídos del piso 6 (aparecen la primera vez que Josefa llega): [x, tipo, zona, de, hasta, cuánto ven, hacia dónde miran]
     // (los del piso 5 aparecen al llegar al 5; don Rubén, el jefe, cuando se abre la puerta del 5 B)
     poseidos: [[2300, 'poseido', '6', 1622, 2500, 150, -1], [2440, 'mujer', '6', 1622, 2500, 170, -1], [3120, 'viejita', '6A', 2594, 3126, 0, 1],
-      [3880, 'gordo', '5', 3716, 4140, 140, -1], [4050, 'poseido', '5', 3716, 4140, 150, -1], [3560, 'encargado', '5', 3262, 4140, 220, 1]],
+      [3880, 'gordo', '5', 3716, 4140, 140, -1], [4050, 'poseido', '5', 3716, 4140, 150, -1], [3560, 'encargado', '5', 3262, 4140, 220, 1],
+      [4128, 'poseido', '5', 3716, 4140, 240, -1, 'tras5A']], // este sube por la escalera cuando salís del 5 A con Espe
     // Todos los pisos tienen la misma planta que el 7, corrida: el 6 desde x 1600 y el 5 desde x 3240.
     // A la izquierda el departamento B (es la misma zona que el pasillo, como el 7 B), la medianera con la puerta del B
     // en 450, el pasillo (ascensor 554, la puerta del A en 737, la escalera en 872) y aparte, de 980 a 1580, el A.
@@ -564,8 +571,8 @@ const ANIM = {
   avioneta_helice: { n: 3, fps: 30 }, manga: { n: 4, fps: 6 }, nodriza: { n: 6, fps: 5 }, medusa: { n: 10, fps: 8 }, medusa_g: { n: 10, fps: 7 },
   ente_brazo: { n: 8, fps: 7 }, ente_brazo_golpe: { n: 6, fps: 10 }, ente_pata: { n: 8, fps: 7 },
 };
-// Lucía (Cap. 4): la nena que se suma y sigue a Josefa
-Object.assign(ANIM, { lucia_quieto: { n: 6, fps: 5 }, lucia_camina: { n: 12, fps: 14 }, lucia_corre: { n: 12, fps: 18 }, lucia_agacha: { n: 4, fps: 14 }, lucia_esconde: { n: 6, fps: 12 }, lucia_asustada: { n: 4, fps: 10 } });
+// Espe (Cap. 4): la nena que se suma y sigue a Josefa
+Object.assign(ANIM, { espe_quieto: { n: 6, fps: 5 }, espe_camina: { n: 12, fps: 14 }, espe_corre: { n: 12, fps: 18 }, espe_agacha: { n: 4, fps: 14 }, espe_esconde: { n: 6, fps: 12 }, espe_asustada: { n: 4, fps: 10 }, espe_forcejea: { n: 6, fps: 12 } });
 for (const t of ['poseido', 'mujer', 'gordo', 'vigilador', 'viejita', 'encargado']) Object.assign(ANIM, {
   [t + '_camina']: { n: 8, fps: 8 }, [t + '_quieto']: { n: 4, fps: 4 }, [t + '_ataca']: { n: 5, fps: 10 }, [t + '_golpeado']: { n: 2, fps: 8 },
   [t + '_cae']: { n: 5, fps: 9 }, [t + '_vuela']: { n: 6, fps: 12 }, [t + '_sincabeza']: { n: 7, fps: 10 },
@@ -1188,7 +1195,7 @@ function step(dt) {
   for (const z of ZS) {
     if (!z.alive || !zAca(z)) continue; z.t += dt; z.cd -= dt; z.hit = Math.max(0, z.hit - dt);
     if (z.lim) z.x = Math.max(z.lim[0], Math.min(z.lim[1], z.x)); // no atraviesan paredes
-    const dx = P.x - z.x, ad = Math.abs(dx), T = CFG.tipos[z.type];
+    let dx = P.x - z.x, ad = Math.abs(dx); const T = CFG.tipos[z.type];
     if (z.st === 'muere') { // anima la muerte elegida y después se desintegra
       z.x += z.vx * dt; z.vx *= Math.max(0, 1 - 3.5 * dt);
       if (z.muerte === 'sincabeza' && z.t < .35 && Math.random() < .6) parts.push({ x: z.x + 22 + (z.face < 0 ? 2 : -2), y: FEET - 40, vx: (Math.random() - .5) * 30, vy: -50 - Math.random() * 40, life: .6, c: [70, 210, 95], glow: true, grav: 1 });
@@ -1196,17 +1203,21 @@ function step(dt) {
     }
     z.grabCd = Math.max(0, (z.grabCd || 0) - dt);
     if (z.st === 'muerde') continue; // lo maneja grabStep
+    if (z.st === 'agarraE') continue; // tiene a Espe: lo maneja luStep
+    // ¿a quién va? a Espe, si está más cerca que Josefa y no está bien escondida
+    const tgE = z.cap === 3 && !P.dead && luExpuesta(z) && Math.abs(LU.x - 22 - z.x) < ad;
+    if (tgE) { dx = LU.x - 22 - z.x; ad = Math.abs(dx); }
     if (z.st === 'empujado') { z.x += z.vx * dt; z.vx *= Math.max(0, 1 - 4 * dt); if (z.t > CFG.agarre.stun) { z.st = 'camina'; z.t = 0; } continue; }
     if (z.st === 'golpeado') { if (z.t > .3) { z.st = 'camina'; z.t = 0; } continue; }
     const reach = cz.reach + (z.type === 'gordo' ? 3 : 0) + (T.alcance || 0);
-    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < reach + 6 && P.y < 14) { z.dealt = true; if (T.jefe) { hurtPlayer(T.dmg, z.x); shake = .3; sfx('thud'); } else if (z.legs === 2 && !GRAB.z && P.y < 4 && P.inv <= 0 && !z.grabCd && P.st !== 'empuja' && !P.dead) startGrab(z); else hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
-    const spd = T.speed * (z.legs === 1 ? CFG.cojo.speed : z.legs === 0 ? CFG.repta.speed : 1);
+    if (z.st === 'ataca') { if (z.t > .3 && !z.dealt && ad < reach + 6 && (tgE || P.y < 14)) { z.dealt = true; if (tgE) { if (z.legs === 2 && !T.jefe && !LU.grab) espeGrab(z); else espeHurt(1, z); } else if (T.jefe) { hurtPlayer(T.dmg, z.x); shake = .3; sfx('thud'); } else if (z.legs === 2 && !GRAB.z && P.y < 4 && P.inv <= 0 && !z.grabCd && P.st !== 'empuja' && !P.dead) startGrab(z); else hurtPlayer(cz.dmg, z.x); } if (z.t > .5) { z.st = 'camina'; z.t = 0; } continue; }
+    const spd = T.speed * (z.legs === 1 ? CFG.cojo.speed : z.legs === 0 ? CFG.repta.speed : 1) * (tgE ? CFG.cap4.espe.ganas : 1); // por la nena van con más ganas
     if (ad < (z.type === 'viejita' && !z.seen ? CFG.cap3.piso6.vistaVieja : (z.sight || cz.sight) * (C3.ruido && z.zona === C3.zona ? CFG.cap4.agua.ruido : 1))) {
       z.face = Math.sign(dx) || 1;
       const ZC = CFG.sonidos.zombi;
       if (!z.seen) { z.seen = true; z.vozT = ZC.cada[0] + Math.random() * (ZC.cada[1] - ZC.cada[0]); if (!zvoz(z)) sfx('growl'); if (z.type === 'viejita') c3Vieja(z); }
       else if (!P.dead && (z.vozT -= dt) <= 0) { z.vozT = ZC.cada[0] + Math.random() * (ZC.cada[1] - ZC.cada[0]); const v = zvoz(z); if (v && v !== true) z.voz = v; }
-      if (P.dead) { z.st = 'quieto'; } else if (ad > reach) { z.st = 'camina'; z.x += z.face * spd * dt * (z.legs === 2 ? (Math.sin(z.t * 5) > -.2 ? 1.3 : .2) : 1); }
+      if (P.dead) { z.st = 'quieto'; } else if (ad > reach) { z.st = 'camina'; z.x += z.face * dt * (tgE && z.legs === 2 && ad < CFG.cap4.espe.salto ? CFG.cap4.espe.embiste : spd * (z.legs === 2 ? (Math.sin(z.t * 5) > -.2 ? 1.3 : .2) : 1)); } // a la nena se le tiran encima
       else if (z.cd <= 0) { z.st = 'ataca'; z.t = 0; z.cd = cz.atkCd; z.dealt = false; }
     } else if (z.type === 'viejita' && !z.seen) z.st = 'quieto'; // parada en su rincón, de cara a la pared
     else { z.x += (z.home - z.x) * dt * .1; if (Math.abs(z.home - z.x) < 4) z.st = 'quieto'; else z.st = 'camina'; }
@@ -1252,7 +1263,7 @@ function restart() {
   for (const z of ZS) if (z.alive) Object.assign(z, { x: z.home, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1, grabCd: 0, face: z.face0 ?? z.face });
   for (const z of ZS) if (z.alive && Math.abs(z.x - P.x) < 90) z.x = P.x + (z.x >= P.x ? 90 : -90);
   if (C3.on) mutReset();
-  if (C3.on && LU.on) Object.assign(LU, { x: P.x + 22 - P.face * CFG.cap4.lucia.detras, zona: C3.zona, hide: null, miedo: 0, st: 'quieto', mov: false });
+  if (C3.on && LU.on) Object.assign(LU, { x: P.x + 22 - P.face * CFG.cap4.espe.detras, zona: C3.zona, hide: null, miedo: 0, st: 'quieto', mov: false, grab: null, hp: CFG.cap4.espe.hp, inv: 1.5, hurt: 0 });
   if (boss) {
     // el Ente no se cura cuando Tomero muere: conserva el daño, las patas cortadas y la mojada de la ola
     const { hp, cortes, tents, mojado } = ENTE; enteReset(true); Object.assign(ENTE, { hp, cortes, tents, mojado }); ENTE.cd = 2.5;
@@ -2147,7 +2158,7 @@ function enterDoor(d) {
 }
 function exitRoom() { const was = UI.room; if (was === 'piezaJosefa' && !c3SalirPieza()) return; if (was === 'cabina') ckReset(); sfx('doorClose'); UI.mode = null; UI.room = null; UI.menu = null; UI.bake = null; P.st = 'quieto'; P.face = 1;
   if (was === 'piezaJosefa') { P.x = C3X() + 30; camX = C3X(); C3.t2 = time; say(LINES.c3Living); }
-  if (was === 'piezaLucia') { P.x = C3X() + CFG.cap4.o + 1456 - 22; P.face = -1; if (LU.on) Object.assign(LU, { zona: '5A', x: P.x + 22 + 18, st: 'quieto', face: -1, hide: null, miedo: 0 }); }
+  if (was === 'piezaEspe') { P.x = C3X() + CFG.cap4.o + 1456 - 22; P.face = -1; if (LU.on) Object.assign(LU, { zona: '5A', x: P.x + 22 + 18, st: 'quieto', face: -1, hide: null, miedo: 0 }); }
   if (was === 'deptoHernan') { P.x = C3X() + 1642 - 22; P.face = 1; }
   if (was === 'deptoVigilador') { P.x = C3X() + 1455 - 22; P.face = -1; if (C3.guard === 'bano' && INV.pistola) c3SaleRamirez(); }
   if (was === 'galpon') { P.face = -1; if (INV.bidon && C2.tomados >= CFG.cap2.bidones && !C2.refuerzos) refuerzos(); } }
@@ -2947,6 +2958,7 @@ function drawChars() {
     const pre = z.type + (z.legs === 1 ? '_cojo' : z.legs === 0 ? '_repta' : '');
     const k = z.st === 'muere' ? frameKey(z.type + '_' + z.muerte, z.t, false)
       : z.st === 'empujado' ? frameKey(z.type + '_empujado', z.t, false)
+      : z.st === 'agarraE' ? frameKey(z.type + '_muerde', z.t)
       : z.st === 'ataca' ? frameKey(pre + '_ataca', z.t, false)
       : z.legs < 2 ? frameKey(z.legs === 1 ? pre + '_camina' : pre, z.st === 'quieto' ? 0 : z.t)
       : z.st === 'golpeado' ? frameKey(pre + '_golpeado', z.t, false) : z.st === 'quieto' ? frameKey(pre + '_quieto', z.t) : frameKey(pre + '_camina', z.t);
@@ -3043,6 +3055,7 @@ function drawHUD() {
     col.fillStyle = '#8a8a90'; col.fillRect(x, 9, 14, 6); col.fillRect(x + 14, 11, 2, 2); col.fillStyle = '#16161a'; col.fillRect(x + 1, 10, 12, 4);
     col.fillStyle = low ? (Math.sin(time * 8) > 0 ? '#e05a3a' : '#6a2a1a') : '#ffe08a'; col.fillRect(x + 1, 10, Math.max(1, Math.round(12 * f)), 4); if (INV.pilas) pt(col, '+' + INV.pilas, x + 19, 8, '#c8b890'); }
   if (INV.mochila) drawBagIcon(8, 28, C3.on ? 'BANDOLERA' : 'MOCHILA');
+  if (C3.on && LU.on) luHud();
   if (ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge && !P.dead) { const s = '¡Tengo que dispararle al ojo antes de que ataque!', on = Math.sin(time * 10) > -.4;
     col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect((W - textW(s)) / 2 - 6, 30, textW(s) + 12, 13); if (on) { pt(col, s, (W - textW(s)) / 2, 33, '#d8ffe4'); pt(emi, s, (W - textW(s)) / 2, 33, 'rgba(90,255,140,.45)'); } }
   if (GRAB.z) { const s = '¡ACCIÓN! ¡SACÁTELO DE ENCIMA!', on = Math.sin(time * 18) > -.2, w = 90, f = Math.min(1, GRAB.mash / CFG.agarre.mash[GRAB.z.type]);
@@ -3128,7 +3141,7 @@ const C3LEN = 4840; // cada piso con la planta del 7: el 7 de 0 a 1580, el 6 de 
 const hasGun = () => C3.on ? INV.pistola : INV.escopeta;
 function c3Later(s, fn) { C3.ev.push({ at: time + s, fn }); }
 function c3Tick() { const now = C3.ev.filter(e => time >= e.at); if (!now.length) return; C3.ev = C3.ev.filter(e => time < e.at); for (const e of now) e.fn(); }
-CFG.cap3.poseidos.forEach(([x, type, zona, a, b, sight, face]) => ZS.push({ x: CFG.cap3.x0 + x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: 0, face, face0: face, cd: 0, hit: 0, alive: false, home: CFG.cap3.x0 + x, vx: 0, cap: 3, late: true, zona, lim: [CFG.cap3.x0 + a, CFG.cap3.x0 + b], sight: sight || undefined }));
+CFG.cap3.poseidos.forEach(([x, type, zona, a, b, sight, face, tag]) => ZS.push({ tag, x: CFG.cap3.x0 + x, type, hp: CFG.tipos[type].hp, legs: 2, st: 'quieto', t: 0, face, face0: face, cd: 0, hit: 0, alive: false, home: CFG.cap3.x0 + x, vx: 0, cap: 3, late: true, zona, lim: [CFG.cap3.x0 + a, CFG.cap3.x0 + b], sight: sight || undefined }));
 // en el Cap. 3 cada poseído vive en su zona (pasillo, 6 A): solo se mueve y se le pega si Josefa está ahí
 const zAca = z => !z.zona || !C3.on || z.zona === C3.zona;
 // ---------- Ramírez mutado (Cap. 3): la mutación que trepa ----------
@@ -3266,7 +3279,7 @@ function mutDraw() {
 
 function startCap3() {
   C3.on = true; Object.assign(MUT, { on: false, modo: 'nada', gotas: [], manchas: [] }); Object.assign(C3, { zona: 'piso', visto: false, bano: false, golpe: 0, t0: time, t2: 0, apT: 0, apagado: false, bat: CFG.cap3.linterna.bateria, door7B: false, door7A: false, guard: 'nada', pelea: false, ev: [], hecho: {}, fin: false, piso6: false, door6A: false, viejaVista: false, piso5: false, door5B: false, cap4: false, fin4: false, ruido: false, llavesX: 0 });
-  Object.assign(LU, { on: false, zona: null, hide: null, miedo: 0, st: 'quieto' }); INV.llavesEdificio = false;
+  Object.assign(LU, { on: false, zona: null, hide: null, miedo: 0, st: 'quieto', grab: null, hp: CFG.cap4.espe.hp, inv: 0, hurt: 0 }); INV.llavesEdificio = false;
   for (const z of ZS) if (z.cap !== 3) z.alive = false; else Object.assign(z, { alive: false, x: z.home, face: z.face0, seen: false, st: 'quieto', hp: CFG.tipos[z.type].hp, legs: 2 });
   Object.assign(ESC, { on: false, done: null });
   enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
@@ -3292,7 +3305,7 @@ function c3Cam() { const x0 = C3X(), A = c3Z(); return A ? [x0 + A.x0, Math.max(
 function c3Paredes(wx) { const Z = c3Z(); if (C3.zona === '5' && !C3.door5B) return wx < CFG.cap4.o + 452 ? [Z.x0 + 20, CFG.cap4.o + 452] : [CFG.cap4.o + 474, Z.x1 - 20];
   if (Z) return [Z.x0 + 20, Z.x1 - 20]; return C3.door7B ? [20, 920] : wx < 452 ? [20, 452] : [474, 920]; }
 // los poseídos de un piso aparecen la primera vez que Josefa llega (don Rubén espera encerrado en el 5 B)
-function c3Spawn(piso) { for (const z of ZS) if (z.cap === 3 && z.zona[0] === piso && z.type !== 'encargado') Object.assign(z, { alive: true, x: z.home, face: z.face0, hp: CFG.tipos[z.type].hp, legs: 2, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 }); }
+function c3Spawn(piso) { for (const z of ZS) if (z.cap === 3 && z.zona[0] === piso && z.type !== 'encargado' && !z.tag) Object.assign(z, { alive: true, x: z.home, face: z.face0, hp: CFG.tipos[z.type].hp, legs: 2, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 0, grabCd: 0 }); }
 function c3Pone(x, face) { Object.assign(P, { x: C3X() + x - 22, face, st: 'quieto', aiming: false }); const [c0, c1] = c3Cam(); camX = Math.max(c0, Math.min(c1, P.x - 140)); }
 
 // ---------- Cap. 3 · el piso 6 ----------
@@ -3493,8 +3506,8 @@ function c3Dynamic6(ox) {
 // ---------- Cap. 4 · No estás sola: el piso 5 ----------
 // La misma planta que el 7 y el 6. A la izquierda el 5 B, el taller de don Rubén, el encargado del edificio: está
 // cerrado y él, convertido, espera adentro (es el jefe del piso). El pasillo está inundado: se rompió un caño y si
-// corrés chapoteás y los poseídos te oyen de más lejos. Aparte, el 5 A: la familia de Lucía. En la pieza de los chicos
-// (primera persona) Lucía está escondida en el placard; cuando Josefa la encuentra, se suma y la sigue.
+// corrés chapoteás y los poseídos te oyen de más lejos. Aparte, el 5 A: la familia de Espe. En la pieza de los chicos
+// (primera persona) Espe está escondida en el placard; cuando Josefa la encuentra, se suma y la sigue.
 const c4X = x => C3X() + CFG.cap4.o + x; // x del piso 5 (medidas del 7) → x del mundo
 const ruben = () => ZS.find(z => z.type === 'encargado');
 function c3LlegaPiso5(callada) {
@@ -3505,13 +3518,16 @@ function c3Puerta5B() { // la puerta del taller: adentro está él
   if (C3.door5B) return; C3.door5B = true; sfx('door'); shake = .3;
   const z = ruben(); Object.assign(z, { alive: true, x: z.home, face: 1, hp: CFG.tipos.encargado.hp, legs: 2, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1.2, grabCd: 0 });
   say(LINES.c4Puerta5B, () => { z.seen = true; z.st = 'camina'; C3.pelea = true; shake = .45; sfx('golpeMusica'); msg = { t: 0, text: '¡DON RUBÉN!' }; if (!zvoz(z)) sfx('growl');
-    if (LU.on) c3Later(1.6, () => { msg = { t: 0, text: 'LUCÍA: ¡ES DON RUBÉN, EL ENCARGADO!' }; }); });
+    if (LU.on) c3Later(1.6, () => { msg = { t: 0, text: 'ESPE: ¡ES DON RUBÉN, EL ENCARGADO!' }; }); });
 }
 function c3Entrar5A() { sfx('door'); C3.zona = '5A'; Object.assign(P, { x: C3X() + CFG.cap4.a.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
   if (!C3.hecho.entro5A) { C3.hecho.entro5A = true; say(LINES.c4Entra5A); } }
-function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755, -1); }
-function c3PiezaLucia() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaLucia', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
-  if (!UI.seen.piezaLucia) { UI.seen.piezaLucia = true; say(LINES.c4PiezaLucia); } }
+function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755, -1);
+  // la primera vez que salís con Espe, algo sube por la escalera
+  if (LU.on && !C3.hecho.tras5A) { C3.hecho.tras5A = true; const z = ZS.find(q => q.tag === 'tras5A');
+    if (z) c3Later(.9, () => { Object.assign(z, { alive: true, x: z.home, face: -1, hp: CFG.tipos[z.type].hp, legs: 2, st: 'camina', t: 0, seen: false, vx: 0, hit: 0, cd: 1, grabCd: 0 }); sfx('door'); shake = .15; c3Later(.5, () => say(LINES.c4Escalera)); }); } }
+function c3PiezaEspe() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaEspe', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
+  if (!UI.seen.piezaEspe) { UI.seen.piezaEspe = true; say(LINES.c4PiezaEspe); } }
 function finCap4() {
   C3.fin4 = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() }; try { localStorage.setItem('guardianes-cap4', 'fin'); } catch (e) { }
   const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'CAP. 4'; c.querySelector('.t').innerHTML = 'CONTINUARÁ'; c.querySelector('.s').textContent = 'el piso 4 · tocá para volver al inicio'; c.className = 'on';
@@ -3551,7 +3567,7 @@ const C3SPOTS5 = [
   { z: '5A', x: 4516, tag: 'MESA', act: () => say(LINES.c4Mesa) },
   { z: '5A', x: 4576, tag: 'HELADERA', act: () => say(LINES.c4Heladera) },
   { z: '5A', x: 4614, tag: 'ALACENA', act: () => { if (C3.hecho.jugo) return say(LINES.c4AlacenaVacia); C3.hecho.jugo = true; P.hp = Math.min(CFG.player.hp, P.hp + CFG.cap4.jugo); sfx('item'); say(LINES.c4Jugo); } },
-  { z: '5A', x: 4676, tag: 'PIEZA', act: c3PiezaLucia },
+  { z: '5A', x: 4676, tag: 'PIEZA', act: c3PiezaEspe },
   { z: '5A', x: 4735, tag: 'BAÑO', act: () => { sfx('cerrada'); say(LINES.c4Bano5A); } },
 ];
 // el piso 5 de costado (se suma a buildCap3): el taller de don Rubén, el pasillo con el caño roto y el 5 A
@@ -3607,9 +3623,9 @@ function buildPiso5(r, cut, c, e, Rn, F, top) {
     r(782, top + 4, 8, 8, [70, 74, 80]); c.fillStyle = rgb(120, 124, 130); poly(c, [782, top + 6, 776, top + 2, 778, top + 12, 782, top + 10], rgb(120, 124, 130)); poly(c, [790, top + 6, 796, top + 13, 794, top + 3, 790, top + 10], rgb(120, 124, 130));
     c.fillStyle = 'rgba(60,70,70,.35)'; c.beginPath(); c.ellipse(786, top + 10, 40, 14, 0, 0, Math.PI); c.fill();
     for (let i = 0; i < 26; i++) { const x = 700 + Rn() * 200 | 0; r(x, top + 14 + Rn() * 30 | 0, 1, 20 + Rn() * 70 | 0, [110, 120, 112]); } // chorreaduras
-    // un ficus de plástico (Lucía se esconde atrás)
+    // un ficus de plástico (Espe se esconde atrás)
     r(800, 168, 12, 15, [90, 90, 96]); c.fillStyle = rgb(60, 96, 56); for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse(806 + Math.sin(i * 1.7) * 7, 158 - i * 3, 4, 2, Math.sin(i * 2) * .7, 0, 7); c.fill(); } r(805, 130, 2, 38, [90, 70, 50]);
-    // ---- el 5 A: la familia de Lucía ----
+    // ---- el 5 A: la familia de Espe ----
     r(1000, top, 560, F - top, [198, 186, 150]); r(1000, top, 560, 4, [214, 204, 170]); // amarillo patito gastado
     for (let i = 0; i < 30; i++) r(1000 + Rn() * 560 | 0, top + 6 + Rn() * 120 | 0, 1 + Rn() * 3 | 0, 1, [184, 172, 138]);
     r(1000, F - 7, 560, 7, [116, 86, 60]); r(1000, F, 560, 6, [150, 108, 70]); for (let x = 1000; x < 1560; x += 14) r(x, F, 1, 6, [116, 80, 50]); r(1000, F, 560, 1, [176, 130, 86]); // parquet
@@ -3646,7 +3662,7 @@ function buildPiso5(r, cut, c, e, Rn, F, top) {
     // el pasillito: la puerta de la pieza de los chicos (con letras de colores y dibujos) y el baño
     r(1420, top, 2, F - top, [168, 158, 124]);
     r(1440, 114, 32, 69, [230, 226, 214]); r(1443, 117, 26, 66, [214, 208, 194]); r(1445, 120, 22, 24, [204, 198, 184]); r(1445, 150, 22, 28, [204, 198, 184]); r(1446, 148, 2, 2, [180, 150, 80]);
-    for (let i = 0; i < 5; i++) r(1446 + i * 4, 124, 3, 5, [[220, 50, 50], [60, 160, 70], [60, 100, 210], [240, 190, 40], [180, 70, 170]][i]); // L U C Í A
+    for (let i = 0; i < 4; i++) r(1448 + i * 4, 124, 3, 5, [[220, 50, 50], [60, 160, 70], [60, 100, 210], [240, 190, 40]][i]); // E S P E
     r(1448, 132, 16, 10, [240, 236, 226]); c.fillStyle = rgb(90, 210, 120); c.beginPath(); c.arc(1455, 136, 3, 0, 7); c.fill(); r(1452, 140, 8, 1, [60, 120, 70]); // otro sol verde
     r(1500, 114, 30, 69, [214, 206, 192]); r(1503, 117, 24, 66, [196, 190, 178]); r(1505, 120, 20, 26, [186, 180, 168]); r(1505, 150, 20, 28, [186, 180, 168]); r(1522, 148, 3, 2, [160, 150, 120]);
     for (const x of [1110, 1300, 1490]) { r(x - 6, top, 12, 3, [180, 176, 160]); r(x - 4, top + 3, 8, 3, [210, 206, 190]); }
@@ -3678,26 +3694,50 @@ function c3Dynamic5(ox) {
 const c4Mojado = x => C3.on && C3.zona === '5' && x > C3X() + CFG.cap4.agua.x0 && x < C3X() + CFG.cap4.agua.x1;
 function chapoteo(x, n = 6) { for (let i = 0; i < n; i++) parts.push({ x: x + (Math.random() - .5) * 10, y: FEET - 1, vx: (Math.random() - .5) * 50, vy: -30 - Math.random() * 50, life: .35 + Math.random() * .25, c: [170, 200, 220], glow: false, grav: 1 }); }
 
-// ---------- Lucía: la nena que se suma ----------
+// ---------- Espe: la nena que se suma ----------
 // Sigue a Josefa de cerca (camina o corre para alcanzarla, se queda un poco atrás). Si hay un poseído cerca se asusta:
 // corre al escondite más cercano que quede lejos de él (el sillón, la mesa, el ficus, el banco del taller) y se
-// queda ahí hecha un bollito hasta que pasa el peligro. Si Josefa se agacha, ella también. Los poseídos no la buscan.
-const LU = { on: false, x: 0, st: 'quieto', t: 0, face: 1, zona: null, miedo: 0, hide: null, susto: 0, mov: false, paso: 0 };
+// queda ahí hecha un bollito hasta que pasa el peligro. Si Josefa se agacha, ella también. Los poseídos también van
+// por ella: si la agarran forcejea, la muerden, y al rato se suelta y sale corriendo. Hay que defenderla.
+const LU = { on: false, x: 0, st: 'quieto', t: 0, face: 1, zona: null, miedo: 0, hide: null, susto: 0, mov: false, paso: 0, para: 0, real: false, grab: null, gt: 0, mord: 0, hp: 3, inv: 0, hurt: 0 };
+// ¿la pueden ver y agarrar? sí, salvo que esté escondida en un escondite de verdad (o recién se soltó).
+// Escondida, solo la encuentra uno que pasa justo al lado.
+function luExpuesta(z) { return LU.on && LU.zona === C3.zona && !UI.room && LU.inv <= 0 && LU.hp > 0 && !(LU.st === 'esconde' && LU.real && Math.abs(z.x + 22 - LU.x) > 26); }
+/** Un poseído agarra a Espe: ella forcejea; si nadie la ayuda, la muerde y al rato se suelta sola y sale corriendo. */
+function espeGrab(z) { Object.assign(LU, { grab: z, gt: 0, mord: CFG.cap4.espe.mordida * .4, hide: null, mov: false, susto: 1.5 });
+  z.st = 'agarraE'; z.t = 0; z.face = Math.sign(LU.x - z.x - 22) || z.face; LU.face = -z.face; luSet('forcejea');
+  if (!zvoz(z)) sfx('growl'); shake = .25; msg = { t: 0, text: '¡AGARRARON A ESPE!' }; }
+function espeHurt(n, z) { if (LU.hp <= 0) return; LU.hp -= n; LU.hurt = .5; shake = .3; sfx('hurt'); if (z && z.st !== 'agarraE') { LU.inv = CFG.cap4.espe.respiro * .6; LU.hide = null; LU.miedo = CFG.cap4.espe.calma; }
+  if (LU.hp <= 0 && !P.dead) die('ESPE NO LO LOGRÓ'); }
+// se suelta (sola o porque Josefa le pegó al poseído) y sale corriendo para el otro lado
+function luSuelta() { const z = LU.grab; LU.grab = null; LU.inv = CFG.cap4.espe.respiro; LU.hide = null; LU.miedo = CFG.cap4.espe.calma; LU.susto = 1;
+  if (z && z.alive && z.st === 'agarraE') { z.st = 'empujado'; z.t = 0; z.vx = -z.face * 90; z.grabCd = 1; } }
+function luHud() { const x = W - 10 - CFG.cap4.espe.hp * 8, y = ruben()?.alive && ruben().seen ? 20 : 10, s = 'ESPE';
+  pt(col, s, x - textW(s) - 5, y - 1, LU.grab && Math.sin(time * 16) > 0 ? '#ff8a6a' : '#d8f0c0');
+  for (let i = 0; i < CFG.cap4.espe.hp; i++) pt(col, '♥', x + i * 8, y - 2, i < LU.hp ? (LU.hurt > 0 && Math.sin(time * 30) > 0 ? '#fff' : '#7cc46a') : '#2a3a2a'); }
 function luSet(st) { if (LU.st !== st) { LU.st = st; LU.t = 0; } }
 function luStep(dt) {
-  if (!LU.on || UI.mode) return; const C = CFG.cap4.lucia;
-  if (LU.zona !== C3.zona) Object.assign(LU, { zona: C3.zona, x: P.x + 22 - P.face * C.detras, hide: null, miedo: 0, mov: false, st: 'quieto', t: 0 });
-  LU.t += dt; LU.susto = Math.max(0, LU.susto - dt);
+  if (!LU.on || UI.mode) return; const C = CFG.cap4.espe;
+  if (LU.zona !== C3.zona) { if (LU.grab) luSuelta(); Object.assign(LU, { zona: C3.zona, x: P.x + 22 - P.face * C.detras, hide: null, miedo: 0, mov: false, st: 'quieto', t: 0 }); }
+  LU.t += dt; LU.susto = Math.max(0, LU.susto - dt); LU.inv = Math.max(0, LU.inv - dt); LU.hurt = Math.max(0, LU.hurt - dt);
+  if (LU.hp <= 0) return luSet('esconde');
+  if (LU.grab) { // forcejea con el poseído que la agarró
+    const z = LU.grab; if (!z.alive || z.st !== 'agarraE') { luSuelta(); return luSet('corre'); }
+    LU.gt += dt; z.face = Math.sign(LU.x - z.x - 22) || z.face; z.x += (LU.x - 22 - z.face * 13 - z.x) * Math.min(1, dt * 10);
+    if ((LU.mord += dt) >= C.mordida) { LU.mord = 0; espeHurt(1); if (LU.hp <= 0) return; }
+    if (LU.gt >= C.suelta) { luSuelta(); return luSet('corre'); }
+    return luSet('forcejea'); }
   const [b0, b1] = c3Bounds(), lo = b0 + 18, hi = b1 + 26, jx = P.x + 22;
   // ¿hay peligro? un poseído (o el jefe) cerca de ella o de Josefa, o algo agarró a Josefa
   let am = null, dm = 1e9;
   for (const z of ZS) { if (!z.alive || z.st === 'muere' || !zAca(z) || !z.seen && z.st === 'quieto' && Math.abs(z.x + 22 - LU.x) > 60) continue; const d = Math.min(Math.abs(z.x + 22 - LU.x), Math.abs(z.x + 22 - jx) + 20); if (d < C.peligro && d < dm) { dm = d; am = z; } }
   if (!am && (GRAB.z || P.dead)) am = GRAB.z || { x: jx - 22 };
   if (am) {
-    if (LU.miedo <= 0) LU.susto = 1.2; LU.miedo = C.calma;
-    if (LU.hide == null) { const zx = am.x + 22, lejos = h => Math.abs(h - zx) > 50 && Math.sign(h - zx) === Math.sign(LU.x - zx || -1);
+    if (LU.miedo <= 0) { LU.susto = 1.2; if (!LU.inv) LU.para = C.paraliza; } LU.miedo = C.calma;
+    if (LU.para > 0) { LU.para -= dt; LU.face = Math.sign(am.x + 22 - LU.x) || LU.face; return luSet('asustada'); } // del susto se queda dura un momento
+    if (LU.hide == null) { const zx = am.x + 22, lejos = h => Math.abs(h - zx) > Math.max(50, Math.abs(LU.x - zx) - 15) && Math.sign(h - zx) === Math.sign(LU.x - zx || -1);
       const c = (CFG.cap4.escondites[C3.zona] || []).map(h => C3X() + h).filter(h => h > lo && h < hi && lejos(h) && Math.abs(h - LU.x) < 420).sort((a, b) => Math.abs(a - LU.x) - Math.abs(b - LU.x));
-      LU.hide = c.length ? c[0] : LU.x; }
+      LU.real = c.length > 0; LU.hide = c.length ? c[0] : LU.inv > 0 ? Math.max(lo, Math.min(hi, LU.x + Math.sign(LU.x - zx || 1) * C.huye)) : LU.x; }
   } else if (LU.miedo > 0 && (LU.miedo -= dt) <= 0) { LU.hide = null; luSet('agacha'); LU.t = 3 / 14; }
   if (LU.hide != null) { // al escondite, corriendo
     const dx = LU.hide - LU.x; if (Math.abs(dx) < 2) { LU.x = LU.hide; LU.face = Math.sign(jx - LU.x) || LU.face; return luSet('esconde'); }
@@ -3711,8 +3751,8 @@ function luStep(dt) {
   luSet(LU.miedo > 0 ? 'asustada' : 'quieto');
 }
 function luPaso(dt, run) { if ((LU.paso -= dt) > 0) return; LU.paso = run ? .2 : .32; if (c4Mojado(LU.x)) { chapoteo(LU.x, run ? 4 : 2); if (run) sfx('chapoteo'); } }
-// cuadro de Lucía según lo que está haciendo
-function luKey() { const s = LU.st; return s === 'agacha' ? frameKey('lucia_agacha', LU.t, false) : frameKey('lucia_' + s, LU.t); }
+// cuadro de Espe según lo que está haciendo
+function luKey() { const s = LU.st; if (s === 'forcejea') return frameKey('espe_forcejea', LU.t); return s === 'agacha' ? frameKey('espe_agacha', LU.t, false) : frameKey('espe_' + s, LU.t); }
 function luDraw() {
   if (!LU.on || LU.zona !== C3.zona || UI.room) return; const k = luKey(), F = FR[k]; if (!F) return;
   const sx = LU.x - camX; if (sx < -30 || sx > W + 30) return;
@@ -3854,8 +3894,8 @@ function drawEscalera() {
     col.strokeStyle = rgb(150, 100, 60); col.lineWidth = 2; col.beginPath(); col.moveTo(fx0, fy0 - 17); col.lineTo(fx0 + d * 80, fy0 + 33); col.stroke(); // pasamanos de madera
   };
   tramo(cx + 36, TY, -1); tramo(cx - 36, TY + 50, 1);
-  // Lucía, si viene: un poco atrás en el mismo camino
-  if (LU.on) { const q = escAt(Math.max(0, ESC.t - .75)).p, quieta = q.key.includes('quieto'), k = quieta ? frameKey('lucia_quieto', ESC.t) : frameKey('lucia_camina', ESC.t * 1.1), F2 = FR[k];
+  // Espe, si viene: un poco atrás en el mismo camino
+  if (LU.on) { const q = escAt(Math.max(0, ESC.t - .75)).p, quieta = q.key.includes('quieto'), k = quieta ? frameKey('espe_quieto', ESC.t) : frameKey('espe_camina', ESC.t * 1.1), F2 = FR[k];
     if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - F2.h + 4, q.face < 0, .6); }
   // Josefa
   const A = escAt(ESC.t), p = A.p, f = FR[p.key]; let lamp = null;
@@ -4097,7 +4137,7 @@ function drawCap3(cam) {
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
   c3Dynamic(ox - C3X()); c3Dynamic6(ox - C3X()); c3Dynamic6B(ox - C3X()); mutManchas(ox - C3X());
-  mutDraw(); luDraw(); drawChars(); c3Dynamic5(ox - C3X()); drawParts();
+  mutDraw(); if (!LU.grab) luDraw(); drawChars(); if (LU.grab) luDraw(); // agarrada, adelante del poseído para que se la vea c3Dynamic5(ox - C3X()); drawParts();
   c3Light(ox - C3X()); c3JefeBar();
   drawHUD();
 }
@@ -4271,10 +4311,10 @@ function c3JefeBar() { const z = ruben(); if (!z || !z.alive || !z.seen || z.st 
   if (z.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
 // ---------- Cap. 4: la pieza de los chicos del 5 A (primera persona) ----------
 // Una carpa hecha con sábanas y sillas, dibujos del "sol verde" por toda la pared, la camita, estrellitas que brillan
-// en el techo y, a la derecha, el placard. Adentro, escondida, está Lucía.
+// en el techo y, a la derecha, el placard. Adentro, escondida, está Espe.
 Object.assign(ROOMDEF, {
-  piezaLucia: {
-    title: 'PIEZA DE LUCÍA', k: { cane: [196, 186, 200], beam: [150, 140, 150], side: [150, 128, 150], floor: [146, 104, 70], wall: [186, 160, 186], adobe: [150, 128, 150], zoc: [120, 90, 70] },
+  piezaEspe: {
+    title: 'PIEZA DE ESPE', k: { cane: [196, 186, 200], beam: [150, 140, 150], side: [150, 128, 150], floor: [146, 104, 70], wall: [186, 160, 186], adobe: [150, 128, 150], zoc: [120, 90, 70] },
     amb: [30, 30, 52], key: [-.4, -.5, .76], gain: 3.4, moon: { x: -150, y: 70 },
     objs: [
       { id: 'lcPlacard', name: 'Placard', dx: 76, y: 40, w: 86, h: 124 }, { id: 'lcCarpa', name: 'Carpa de sábanas', dx: -70, y: 112, w: 120, h: 70 },
@@ -4303,7 +4343,7 @@ Object.assign(ROOMDEF, {
       if (C3.hecho.placard) { f.fillStyle = rgb(30, 26, 32); f.fillRect(pX + 3, pY + 4, pW - 6, pH - 6); f.fillStyle = rgb(120, 120, 126); f.fillRect(pX + 4, pY + 14, pW - 8, 2);
         for (let i = 0; i < 7; i++) { const k = [[90, 140, 90], [200, 110, 150], [220, 200, 120], [110, 130, 190], [150, 80, 80], [230, 230, 230], [100, 160, 160]][i]; f.fillStyle = rgb(...k); f.fillRect(pX + 8 + i * 11, pY + 16, 9, 34 + (i % 3) * 8); }
         f.fillStyle = rgb(70, 60, 50); f.fillRect(pX + 6, pY + pH - 22, pW - 12, 16); // cajas abajo
-        if (!LU.on) { const fr = FR.lucia_esconde_0; if (fr && sheet.complete) { f.imageSmoothingEnabled = false; f.save(); f.translate(pX + pW / 2 + 39, pY + pH - 4 - fr.h * 3); f.scale(-1, 1); f.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w * 3, fr.h * 3); f.restore(); } } }
+        if (!LU.on) { const fr = FR.espe_esconde_0; if (fr && sheet.complete) { f.imageSmoothingEnabled = false; f.save(); f.translate(pX + pW / 2 + 39, pY + pH - 4 - fr.h * 3); f.scale(-1, 1); f.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w * 3, fr.h * 3); f.restore(); } } }
       else { f.fillStyle = rgb(210, 204, 190); f.fillRect(pX + 6, pY + 10, pW / 2 - 10, pH - 16); f.fillRect(pX + pW / 2 + 4, pY + 10, pW / 2 - 10, pH - 16); f.fillStyle = rgb(170, 150, 110); f.fillRect(pX + pW / 2 - 6, pY + 62, 3, 8); f.fillRect(pX + pW / 2 + 3, pY + 62, 3, 8);
         f.fillStyle = rgb(240, 236, 226); f.fillRect(pX + 12, pY + 30, 22, 18); f.fillStyle = rgb(90, 210, 120); f.beginPath(); f.arc(pX + 24, pY + 38, 4, 0, 7); f.fill(); } // otro sol verde pegado en la puerta
       // la carpa: dos sillas y sábanas floreadas, con almohadones adentro
@@ -4325,9 +4365,9 @@ Object.assign(ROOMDEF, {
 });
 function c4Actions(id) {
   switch (id) {
-    case 'lcPlacard': return C3.hecho.placard ? [{ label: 'Mirar', run: () => say(LU.on ? LINES.c4PlacardVacio : LINES.c4Lucia) }]
+    case 'lcPlacard': return C3.hecho.placard ? [{ label: 'Mirar', run: () => say(LU.on ? LINES.c4PlacardVacio : LINES.c4Espe) }]
       : [{ label: 'Abrir', run: () => { C3.hecho.placard = true; UI.bake = null; sfx('door');
-        say(LINES.c4Lucia, () => { LU.on = true; UI.bake = null; Object.assign(LU, { zona: null, hide: null, miedo: 0 }); msg = { t: 0, text: 'LUCÍA TE SIGUE' }; sfx('item'); }); } }, { label: 'Escuchar', run: () => say(LINES.c4Llanto) }];
+        say(LINES.c4Espe, () => { LU.on = true; UI.bake = null; Object.assign(LU, { zona: null, hide: null, miedo: 0, grab: null, hp: CFG.cap4.espe.hp, inv: 0 }); msg = { t: 0, text: 'ESPE TE SIGUE' }; sfx('item'); }); } }, { label: 'Escuchar', run: () => say(LINES.c4Llanto) }];
     case 'lcCarpa': return [{ label: 'Mirar adentro', run: () => say(LINES.c4Carpa) }];
   }
   return [{ label: 'Examinar', run: () => say(LINES['c4' + id.slice(2)] || [{ who: 'JOSEFA', text: '...' }]) }];
@@ -4366,7 +4406,8 @@ Object.assign(LINES, {
   c4Llega: [{ who: 'JOSEFA', text: 'El quinto. Hay agua por todo el pasillo: se rompió un caño.' }, { who: 'JOSEFA', text: 'Si corro, chapoteo. Mejor despacio.' }, { who: 'JOSEFA', text: '...¿Eso es un llanto?' }],
   c4NoBajar: [{ who: 'JOSEFA', text: 'Ese llanto... viene del 5 A. No me puedo ir sin ver qué es.' }],
   c4NoSinElla: [{ who: 'JOSEFA', text: 'Hay alguien llorando en la pieza del fondo del 5 A. No me voy sin encontrarlo.' }],
-  c4Bajar: [{ who: 'JOSEFA', text: 'Vamos, Lucía. Agarrate de mi campera y no te sueltes.' }, { who: 'LUCÍA', text: 'Bueno.' }],
+  c4Escalera: [{ who: 'ESPE', text: '¡Josefa! ¡Viene alguien por la escalera!' }, { who: 'JOSEFA', text: 'Quedate atrás mío. Si te agarra, gritá y yo voy.' }],
+  c4Bajar: [{ who: 'JOSEFA', text: 'Vamos, Espe. Agarrate de mi campera y no te sueltes.' }, { who: 'ESPE', text: 'Bueno.' }],
   c4Puerta5B: [{ who: 'JOSEFA', text: 'El taller de don Rubén, el encargado. ¿Don Rubén? ¿Está ahí?' }, { who: 'JOSEFA', text: 'Está abierto...' }],
   c4RubenMuerto: [{ who: 'JOSEFA', text: 'Don Rubén... Siempre me subía las bolsas del súper.' }, { who: 'JOSEFA', text: 'Se le cayeron las llaves.' }],
   c4Llaves: [{ who: 'JOSEFA', text: 'Las llaves del edificio. La de la puerta de calle y la de la terraza.' }],
@@ -4393,7 +4434,7 @@ Object.assign(LINES, {
   c4Jugo: [{ who: 'JOSEFA', text: 'Un juguito y un paquete de galletitas. Me los como acá mismo.' }],
   c4AlacenaVacia: [{ who: 'JOSEFA', text: 'Vacía.' }],
   c4Bano5A: [{ who: 'JOSEFA', text: 'El baño, cerrado.' }],
-  c4PiezaLucia: [{ who: 'JOSEFA', text: 'La pieza de los chicos. Una carpa hecha con sábanas.' }, { who: 'JOSEFA', text: 'El llanto viene de acá adentro.' }],
+  c4PiezaEspe: [{ who: 'JOSEFA', text: 'La pieza de los chicos. Una carpa hecha con sábanas.' }, { who: 'JOSEFA', text: 'El llanto viene de acá adentro.' }],
   c4Llanto: [{ who: 'JOSEFA', text: 'Alguien llora bajito ahí adentro. Y trata de que no se escuche.' }],
   c4Carpa: [{ who: 'JOSEFA', text: 'Almohadones, una linterna sin pilas y un conejo de peluche.' }],
   c4Dibujos: [{ who: 'JOSEFA', text: 'Una familia de la mano. Y arriba, un sol verde.' }, { who: 'JOSEFA', text: 'Lo dibujó antes del apagón.' }],
@@ -4401,9 +4442,9 @@ Object.assign(LINES, {
   c4Cama: [{ who: 'JOSEFA', text: 'La camita, sin deshacer.' }],
   c4Estrellas: [{ who: 'JOSEFA', text: 'Estrellitas que brillan en la oscuridad. Es lo único que brilla.' }],
   c4PlacardVacio: [{ who: 'JOSEFA', text: 'Ropa de nena. Nada más.' }],
-  c4Lucia: [{ who: 'JOSEFA', text: '¿Hola? Tranquila... no te voy a hacer nada.' }, { who: 'LUCÍA', text: '¿Sos un monstruo?' },
-    { who: 'JOSEFA', text: 'No. Soy Josefa, vivo en el séptimo. ¿Cómo te llamás?' }, { who: 'LUCÍA', text: 'Lucía.' },
-    { who: 'JOSEFA', text: '¿Y tus papás, Lucía?' }, { who: 'LUCÍA', text: 'Mamá me dijo que me escondiera y que no saliera hasta que ella volviera.' }, { who: 'LUCÍA', text: 'Pero no volvió.' },
+  c4Espe: [{ who: 'JOSEFA', text: '¿Hola? Tranquila... no te voy a hacer nada.' }, { who: 'ESPE', text: '¿Sos un monstruo?' },
+    { who: 'JOSEFA', text: 'No. Soy Josefa, vivo en el séptimo. ¿Cómo te llamás?' }, { who: 'ESPE', text: 'Esperanza. Pero me dicen Espe.' },
+    { who: 'JOSEFA', text: '¿Y tus papás, Espe?' }, { who: 'ESPE', text: 'Mamá me dijo que me escondiera y que no saliera hasta que ella volviera.' }, { who: 'ESPE', text: 'Pero no volvió.' },
     { who: 'JOSEFA', text: 'Vení conmigo. No te voy a dejar sola.' }],
 });
 Object.assign(LINES, {
@@ -4636,7 +4677,7 @@ function josefaKey(k) {
 // de la torre, la linterna, faroles). Las nubes tapan la luna en el emisivo: los rayos salen por los huecos y su luz corre por los cerros.
 // La ciudad sigue la foto marcada por Cris: al pie de la cordillera es llanura y barrio bajo con árboles; los edificios, solo adelante.
 // Coordenadas de la foto (1100 × 736) → juego: X(px) = torre + (px − 820)·k, Y(py) = py·k.
-const PORT = { w: 0, sel: 0, solo: /[?&]portada=sola/.test(location.search), caps: [[1, 'UN GRITO EN LA NOCHE'], [2, 'EL VIAJE'], [3, 'MIEDO A LA OSCURIDAD'], [4, 'NO ESTÁS SOLA']], key: [-.55, -.6, .58] };
+const PORT = { w: 0, sel: 0, solo: /[?&]portada=sola/.test(location.search), caps: [[1, 'UN GRITO EN LA NOCHE'], [2, 'EL VIAJE'], [3, 'MIEDO A LA OSCURIDAD'], [4, 'UNA PEQUEÑA ESPERANZA']], key: [-.55, -.6, .58] };
 const pHash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function pNoise(x, y, per = 0) { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
   const w = v => per ? ((v % per) + per) % per : v, a = pHash(w(xi), yi), b = pHash(w(xi + 1), yi), c = pHash(w(xi), yi + 1), d = pHash(w(xi + 1), yi + 1);
@@ -4827,7 +4868,7 @@ function begin(cap) { if (started || !cap) return; started = true; document.body
 function tapCap(e) { if (started) return 0; const el = e.target && e.target.closest ? e.target.closest('.pcap') : null; return el ? +el.dataset.n : 0; } // 0 = no tocó ningún capítulo
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
 function showChapter(n = 1) { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false, n }; const c = document.getElementById('cap');
-  c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 4 ? 'NO ESTÁS<br>SOLA' : n === 3 ? 'MIEDO A LA<br>OSCURIDAD' : n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
+  c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 4 ? 'UNA PEQUEÑA<br>ESPERANZA' : n === 3 ? 'MIEDO A LA<br>OSCURIDAD' : n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
   if (n === 3 || n === 4) return;
   if (n === 2) { const m = motorOn(.07); if (m) { motorSet(m, .45); setTimeout(() => motorOff(m, 1.5), 3800); } return; } // una avioneta que se oye lejos
   setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado

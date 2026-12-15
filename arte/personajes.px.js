@@ -728,7 +728,7 @@ for (const [pre, K] of Object.entries(TYPES)) {
   })
 }
 
-// ---------------- LUCÍA ----------------
+// ---------------- ESPE ----------------
 // Cap. 4: la nena del 5 A (7-8 años). Vestidito verde musgo con cuellito, pelo castaño claro largo, vincha roja,
 // medias blancas y guillerminas. El mismo esqueleto que los grandes pero de chica: piernas de 6+6, torso de 8 y la
 // cabeza grande. Mira a la derecha y pisa en y = 32 (cuadro de 24x34); el pelo largo se mueve con cada animación.
@@ -785,25 +785,30 @@ function nena(c, ps) {
 const kidWalk = (f, n, amp = 1) => { const p = f / n * Math.PI * 2, L = (q) => [0.04 + 0.42 * amp * Math.sin(q), 0.1 + 1.0 * amp * Math.pow(Math.max(0, Math.cos(q + 0.45)), 1.5)]
   return { a: L(p), b: L(p + Math.PI), sn: Math.sin(p), s2: Math.sin(p * 2) } }
 // quieta: respira, se toma las manos adelante y el pelo apenas se mueve
-anim("lucia_quieto", { ...LU, frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2)
+anim("espe_quieto", { ...LU, frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2)
   nena(c, { legs: [[0.08, 0.04], [-0.08, 0.04]], arms: [[0.3, 0.75 + b * .05], [0.2, 0.85]], hy: b > 0.4 ? 1 : 0, head: b > 0.4 ? 1 : 0, pelo: 0.12 + b * .05, onda: c.phase * 6 }) })
 // camina: pasitos cortos
-anim("lucia_camina", { ...LU, frames: 12, fps: 14 }, (c) => { const w = kidWalk(c.frame, 12, 1)
+anim("espe_camina", { ...LU, frames: 12, fps: 14 }, (c) => { const w = kidWalk(c.frame, 12, 1)
   nena(c, { legs: [w.a, w.b], arms: [[0.05 - w.sn * 0.45, 0.35], [0.05 + w.sn * 0.45, 0.35]], lean: 0.08, pelo: 0.3 + w.s2 * .08, onda: c.phase * 12, vuelo: 1 + Math.abs(w.sn) * .5 }) })
 // corre: se inclina, los brazos van y vienen y el pelo vuela para atrás
-anim("lucia_corre", { ...LU, frames: 12, fps: 18 }, (c) => { const p = c.phase * Math.PI * 2, L = (q) => [0.05 + 0.78 * Math.sin(q), 0.25 + 1.9 * Math.pow(Math.max(0, Math.cos(q + 0.55)), 1.3)]
+anim("espe_corre", { ...LU, frames: 12, fps: 18 }, (c) => { const p = c.phase * Math.PI * 2, L = (q) => [0.05 + 0.78 * Math.sin(q), 0.25 + 1.9 * Math.pow(Math.max(0, Math.cos(q + 0.55)), 1.3)]
   const sn = Math.sin(p), lift = [0, 0, 1, 2, 1, 0, 0, 0, 1, 2, 1, 0][c.frame]
   nena(c, { legs: [L(p), L(p + Math.PI)], arms: [[-sn * 1.1 + 0.2, 1.5], [sn * 1.1 + 0.2, 1.5]], lean: 0.26, lift, pelo: 0.95 + Math.sin(p * 2) * .15, peloLen: 13, peloW: 1, onda: c.phase * 18, vuelo: 2, head: 0 }) })
 // se agacha (de parada a cuclillas): 4 cuadros, queda en el último
 const KID_SQ = (k) => ({ legs: [[0.15 + 1.15 * k, 0.15 + 2.35 * k], [0.05 + 1.05 * k, 0.1 + 2.45 * k]], lean: 0.05 + 0.45 * k })
-anim("lucia_agacha", { ...LU, frames: 4, fps: 14, loop: false }, (c) => { const k = c.frame / 3
+anim("espe_agacha", { ...LU, frames: 4, fps: 14, loop: false }, (c) => { const k = c.frame / 3
   nena(c, { ...KID_SQ(k), arms: [[0.3 + 0.9 * k, 1.0 + 0.6 * k], [0.2 + 0.8 * k, 1.1 + 0.5 * k]], pelo: 0.1, vuelo: 1 + 2 * k }) })
 // escondida: hecha un bollito, abrazada a las rodillas, la cara escondida y los ojos cerrados; tiembla
-anim("lucia_esconde", { ...LU, frames: 6, fps: 12 }, (c) => { const f = c.frame, j = [0, 1, 0, -1, 0, 1][f]
+anim("espe_esconde", { ...LU, frames: 6, fps: 12 }, (c) => { const f = c.frame, j = [0, 1, 0, -1, 0, 1][f]
   nena(c, { ...KID_SQ(1), lean: 0.75, hx: j > 0 ? 1 : 0, hy: f % 3 === 0 ? 1 : 0, arms: [[1.05 + j * .05, 0.9], [0.95, 1.0]], ojos: 0, head: 2, hdx: 1, pelo: 0.05, peloLen: 10, vuelo: 3 }) })
 // asustada de pie: las manos a la boca, los hombros arriba
-anim("lucia_asustada", { ...LU, frames: 4, fps: 10 }, (c) => { const j = [0, 1, 0, 1][c.frame]
+anim("espe_asustada", { ...LU, frames: 4, fps: 10 }, (c) => { const j = [0, 1, 0, 1][c.frame]
   nena(c, { legs: [[0.12, 0.2], [-0.04, 0.25]], arms: [[1.9, 2.4], [1.7, 2.5]], lean: -0.05, hx: j ? -1 : 0, pelo: 0.1, boca: 1 }) })
+// forcejea: un poseído la agarró de adelante. Tira el cuerpo para atrás, lo empuja con los dos brazos estirados,
+// los pies clavados (uno adelante, otro atrás), los ojos apretados, la boca abierta gritando y el pelo que latiguea
+anim("espe_forcejea", { ...LU, frames: 6, fps: 12 }, (c) => { const f = c.frame, j = [0, 1, 2, 1, 0, -1][f], p = c.phase * Math.PI * 2
+  nena(c, { legs: [[0.5, 0.35], [-0.45, 0.15]], arms: [[1.35 + j * .06, 0.12 - j * .04], [1.2 - j * .05, 0.25]], lean: -0.28 - j * .03, hx: -1 - (j > 0 ? 1 : 0), hdx: -1,
+    ojos: 0, boca: 1, pelo: 0.3 + Math.abs(Math.sin(p)) * .42, onda: c.phase * 20, peloLen: 13, vuelo: 1.3 }) })
 
 // ---------------- EL ENTE ----------------
 // Monstruo de un solo ojo: un saco de carne con púas en el lomo, un ojo enorme con párpados,
@@ -1255,7 +1260,7 @@ animB("tomero_patada", { ...T, frames: 7, fps: 16, loop: false }, (c) => { const
   tomero(c, { lean: [0.12, 0.05, -0.12, -0.32, -0.34, -0.15, 0.08][f], hx: [0, 0, -1, -2, -2, -1, 0][f], hy: [1, 0, 0, 0, 0, 0, 1][f],
     legs: [[[0.45, 0.35], [1.25, 2.3], [1.45, 1.7], [1.68, 0.1], [1.7, 0.0], [1.3, 2.0], [0.45, 0.4]][f], [-0.2, 0.08]],
     arms: [[0.6, 1.1], [[0.75, 1.75], [0.9, 1.5], [1.2, 1.2], [1.4, 0.9], [1.4, 0.9], [1.0, 1.4], [0.75, 1.75]][f]], barA: [2.4, 2.4, 2.5, 2.6, 2.6, 2.5, 2.4][f] }) })
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "encargado_*", "lucia_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "encargado_*", "espe_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
 
 // Dónde está la linterna en cada cuadro (píxeles del cuadro con el borde, y hacia dónde alumbra: + = arriba).
 // pxl dibuja recién después de leer el archivo, así que acá se recorren las poses con un lienzo que no pinta.
