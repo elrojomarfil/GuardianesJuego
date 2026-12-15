@@ -54,7 +54,16 @@
   body.portada #portada{display:block}
   #portada .tt{position:absolute;left:4vw;top:3vh;color:#e3161e;font-size:min(13vw,24vh);line-height:.9;letter-spacing:.06em;text-shadow:0 .05em 0 #3a0004,0 0 .12em rgba(0,0,0,.85),0 0 .5em rgba(255,0,0,.35);animation:capT 2.2s .2s cubic-bezier(.2,.7,.2,1) both,capFlick 5s 2.5s infinite}
   #portada .lista{position:absolute;left:4vw;bottom:9vh;display:flex;flex-direction:column;gap:1.2vh}
-  #portada .pcap{pointer-events:auto;cursor:pointer;color:#b0121a;font-size:min(5.4vw,9vh);line-height:1;letter-spacing:.03em;padding:.12em .5em .1em .6em;border-left:.12em solid transparent;
+  #portada .pop{pointer-events:auto;cursor:pointer;color:#b0121a;font-size:min(7vw,12vh);line-height:1;letter-spacing:.03em;padding:.1em .5em .06em .6em;border-left:.12em solid transparent;
+       text-shadow:0 .05em 0 #2a0003,0 0 .15em rgba(0,0,0,.9);background:linear-gradient(90deg,rgba(10,4,6,.55),rgba(10,4,6,0));transition:color .15s,transform .15s;animation:capN 1.2s ease-out both}
+  #portada .pop.on{color:#ff2a2a;border-left-color:#ff2a2a;transform:translateX(.25em);text-shadow:0 .05em 0 #3a0004,0 0 .12em rgba(0,0,0,.85),0 0 .45em rgba(255,30,20,.55)}
+  #portada .pop:nth-child(2){animation-delay:.15s}
+  #portada .pop.volver{font-size:min(3.4vw,6vh)}
+  /* CAPÍTULOS se despliega: el menú principal se va y los capítulos caen uno tras otro */
+  #portada #pcaps{display:none} #portada.caps #pmain{display:none} #portada.caps #pcaps{display:flex}
+  #portada.caps #pcaps>div{animation:pDesp .45s cubic-bezier(.2,.8,.2,1) both} #portada.caps #pcaps>div:nth-child(2){animation-delay:.07s} #portada.caps #pcaps>div:nth-child(3){animation-delay:.14s} #portada.caps #pcaps>div:nth-child(4){animation-delay:.21s} #portada.caps #pcaps>div:nth-child(5){animation-delay:.28s}
+  @keyframes pDesp{from{opacity:0;transform:translateY(-.6em) scaleY(.4);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+  #portada .pcap{pointer-events:auto;cursor:pointer;color:#b0121a;font-size:min(4.6vw,7.6vh);line-height:1;letter-spacing:.03em;padding:.12em .5em .1em .6em;border-left:.12em solid transparent;
        text-shadow:0 .05em 0 #2a0003,0 0 .15em rgba(0,0,0,.9);background:linear-gradient(90deg,rgba(10,4,6,.55),rgba(10,4,6,0));transition:color .15s,transform .15s;animation:capN 1.2s ease-out both}
   #portada .pcap span{display:block;color:#f0d8c8;font:min(1.8vw,3.2vh) monospace;letter-spacing:.25em;margin-bottom:.15em;text-shadow:0 1px 0 #000}
   #portada .pcap.on{color:#ff2a2a;border-left-color:#ff2a2a;transform:translateX(.25em);text-shadow:0 .05em 0 #3a0004,0 0 .12em rgba(0,0,0,.85),0 0 .45em rgba(255,30,20,.55)}
@@ -69,7 +78,7 @@
 <div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bf" title="Pantalla completa"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></div><div class="btn" id="bm">♪</div><div id="aviso"></div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
 <div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
-<div id="portada"><div class="tt">TEOREMA</div><div class="lista"><div class="pcap on" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div><div class="pcap" data-n="4"><span>CAPÍTULO 4</span>UNA PEQUEÑA ESPERANZA</div></div><div class="ay"></div></div>
+<div id="portada"><div class="tt">TEOREMA</div><div class="lista" id="pmain"><div class="pop on" data-a="nueva">NUEVA PARTIDA</div><div class="pop" data-a="caps">CAPÍTULOS</div></div><div class="lista" id="pcaps"><div class="pcap" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div><div class="pcap" data-n="4"><span>CAPÍTULO 4</span>UNA PEQUEÑA ESPERANZA</div><div class="pop volver" data-a="volver">‹ VOLVER</div></div><div class="ay"></div></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -4967,7 +4976,7 @@ function josefaKey(k) {
 // de la torre, la linterna, faroles). Las nubes tapan la luna en el emisivo: los rayos salen por los huecos y su luz corre por los cerros.
 // La ciudad sigue la foto marcada por Cris: al pie de la cordillera es llanura y barrio bajo con árboles; los edificios, solo adelante.
 // Coordenadas de la foto (1100 × 736) → juego: X(px) = torre + (px − 820)·k, Y(py) = py·k.
-const PORT = { w: 0, sel: 0, solo: /[?&]portada=sola/.test(location.search), caps: [[1, 'UN GRITO EN LA NOCHE'], [2, 'EL VIAJE'], [3, 'MIEDO A LA OSCURIDAD'], [4, 'UNA PEQUEÑA ESPERANZA']], key: [-.55, -.6, .58] };
+const PORT = { w: 0, sel: 0, menu: 'main', solo: /[?&]portada=sola/.test(location.search), caps: [[1, 'UN GRITO EN LA NOCHE'], [2, 'EL VIAJE'], [3, 'MIEDO A LA OSCURIDAD'], [4, 'UNA PEQUEÑA ESPERANZA']], key: [-.55, -.6, .58] };
 const pHash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function pNoise(x, y, per = 0) { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
   const w = v => per ? ((v % per) + per) % per : v, a = pHash(w(xi), yi), b = pHash(w(xi + 1), yi), c = pHash(w(xi), yi + 1), d = pHash(w(xi + 1), yi + 1);
@@ -5151,11 +5160,16 @@ function drawPortada() {
     const lit = big && Math.abs(x - B.Tx) < 46 && y > 120 ? .5 : 0; col.fillStyle = rgb(220 + lit * 35, 228 + lit * 10, 244 - lit * 40, big ? .9 : .5 + z * .4); col.fillRect(x, y, big ? 2 : 1, big ? 2 : 1); if (lit) { emi.fillStyle = 'rgba(255,220,160,.4)'; emi.fillRect(x, y, 2, 2); } }
 }
 // el menú va en HTML encima del canvas, con la letra de bloque roja de los títulos (Anton)
-function portMenu() { const el = document.getElementById('portada'); if (!el) return; el.querySelectorAll('.pcap').forEach((c, i) => c.classList.toggle('on', i === PORT.sel)); }
+// dos pantallas: la principal (NUEVA PARTIDA · CAPÍTULOS) y la lista de capítulos que se despliega (con VOLVER)
+function portItemsEl() { return [...document.querySelectorAll(PORT.menu === 'caps' ? '#pcaps [data-n], #pcaps [data-a]' : '#pmain [data-a]')]; }
+function portMenu() { const el = document.getElementById('portada'); if (!el) return; el.classList.toggle('caps', PORT.menu === 'caps'); portItemsEl().forEach((c, i) => c.classList.toggle('on', i === PORT.sel)); }
+function portAbrir(m) { PORT.menu = m; PORT.sel = 0; portMenu(); sfx('sel'); }
+/** Ejecuta un elemento del menú: nueva partida = Cap. 1; capítulos despliega la lista; volver vuelve; un capítulo lo arranca. */
+function portAct(el) { if (!el) return; if (el.dataset.n) return begin(+el.dataset.n); const a = el.dataset.a; if (a === 'nueva') begin(1); else if (a === 'caps') portAbrir('caps'); else if (a === 'volver') { portAbrir('main'); PORT.sel = 1; portMenu(); } }
 
 // ---------- entrada ----------
 function begin(cap) { if (started || !cap) return; started = true; document.body.classList.remove('portada'); startT = time; startAudio(); if (cap === 4) startCap4(); else if (cap === 3) startCap3(); else if (cap === 2) skipToCap2(); else showChapter(); }
-function tapCap(e) { if (started) return 0; const el = e.target && e.target.closest ? e.target.closest('.pcap') : null; return el ? +el.dataset.n : 0; } // 0 = no tocó ningún capítulo
+function tapCap(e) { if (started || !e.target || !e.target.closest) return null; const el = e.target.closest('#portada [data-n], #portada [data-a]'); return el && el.offsetParent !== null ? el : null; } // el elemento del menú que se tocó (o null)
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
 function showChapter(n = 1) { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false, n }; const c = document.getElementById('cap');
   c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 4 ? 'UNA PEQUEÑA<br>ESPERANZA' : n === 3 ? 'MIEDO A LA<br>OSCURIDAD' : n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
@@ -5176,9 +5190,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') { toggleMusic(); return; }
   if (!started) { // la portada: elegir capítulo (el primer toque de tecla también prende la música del menú)
     if (!AC) startAudio();
-    const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4 }[e.code], n = PORT.caps.length;
+    const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4 }[e.code], it = portItemsEl(), n = it.length;
     if (d) begin(d); else if (['ArrowUp', 'KeyW'].includes(e.code)) { PORT.sel = (PORT.sel + n - 1) % n; portMenu(); sfx('sel'); } else if (['ArrowDown', 'KeyS'].includes(e.code)) { PORT.sel = (PORT.sel + 1) % n; portMenu(); sfx('sel'); }
-    else if (['Enter', 'Space', 'KeyZ', 'KeyJ'].includes(e.code)) begin(PORT.sel + 1);
+    else if (['Enter', 'Space', 'KeyZ', 'KeyJ', 'ArrowRight'].includes(e.code)) portAct(it[PORT.sel]);
+    else if (PORT.menu === 'caps' && ['Escape', 'Backspace', 'KeyX', 'KeyK', 'ArrowLeft'].includes(e.code)) portAct(document.querySelector('#pcaps [data-a="volver"]'));
     e.preventDefault(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { pause(); return; }
   if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
@@ -5212,10 +5227,10 @@ function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] 
 // tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
 document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   if (UI.mode) { UI.tap = [x, y]; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { for (const o of [-1, 1]) { const [bx, by, bw, bh] = rumboBox(o); if (x > bx && x < bx + bw && y > by && y < by + bh) { C2.vuelo.sel = C2.vuelo.pick = o; } } return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
-addEventListener('pointerdown', e => { pressed.any = true; if (!started && !AC) startAudio(); const c = tapCap(e); if (c) { PORT.sel = c - 1; begin(c); } });
-addEventListener('pointermove', e => { if (started || e.pointerType === 'touch') return; const c = tapCap(e); if (c && PORT.sel !== c - 1) { PORT.sel = c - 1; portMenu(); sfx('sel'); } });
+addEventListener('pointerdown', e => { pressed.any = true; if (!started && !AC) startAudio(); const el = tapCap(e); if (el) portAct(el); });
+addEventListener('pointermove', e => { if (started || e.pointerType === 'touch') return; const el = tapCap(e), i = el ? portItemsEl().indexOf(el) : -1; if (i >= 0 && PORT.sel !== i) { PORT.sel = i; portMenu(); sfx('sel'); } });
 if (PORT.solo) document.getElementById('portada').style.visibility = 'hidden';
-document.querySelector('#portada .ay').textContent = 'ontouchstart' in window || navigator.maxTouchPoints > 0 ? 'tocá un capítulo para jugar' : '▲ ▼ elegir · Enter jugar · 1 2 3 4';
+document.querySelector('#portada .ay').textContent = 'ontouchstart' in window || navigator.maxTouchPoints > 0 ? 'tocá para elegir' : '▲ ▼ elegir · Enter aceptar · Esc volver · 1 2 3 4';
 document.body.classList.add('portada');
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 // botones de la derecha: ACCIÓN, SALTO y ARMA
