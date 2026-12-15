@@ -132,7 +132,7 @@ const CFG = {
   // a: el 5 A de la familia de Espe. agua: dónde hay agua en el piso y cuánto más lejos te oyen si corrés por ahí.
   // espe: velocidades (px/s), a qué distancia de Josefa camina o corre para alcanzarla, a qué distancia de un poseído
   // se asusta y se esconde, y cuánto tarda en salir. escondites: dónde se mete en cada zona (x del edificio).
-  cap4: { o: 3240, h: { x0: 3240, x1: 4160, llega: 4130 }, a: { x0: 4220, x1: 4820, entra: 4244 }, jugo: 1, pilas: 1,
+  cap4: { o: 3240, h: { x0: 3240, x1: 4160, llega: 4130 }, a: { x0: 4220, x1: 4820, entra: 4234 }, jugo: 1, pilas: 1,
     agua: { x0: 3714, x1: 4160, ruido: 2.2 },
     espe: { camina: 34, corre: 84, lejos: 64, cerca: 16, detras: 24, peligro: 115, calma: 1.4,
       // los poseídos también van por ella: vida (corazones), cada cuánto la muerden mientras la tienen agarrada (s),
@@ -3559,7 +3559,7 @@ const C3SPOTS5 = [
   { z: '5', x: 4026, tag: 'CAÑO', act: () => say(LINES.c4Cano) },
   { z: '5', x: 4114, tag: 'SUBIR', act: () => escalera('sube', c3LlegaPiso6, ['6', '5']) },
   { z: '5', x: 4138, tag: 'BAJAR', act: () => { if (!LU.on) return say(C3.hecho.entro5A ? LINES.c4NoSinElla : LINES.c4NoBajar); say(LINES.c4Bajar, () => escalera('baja', finCap4, ['5', '4'])); } },
-  { z: '5A', x: 4236, tag: 'SALIR', act: c3Salir5A },
+  { z: '5A', x: 4256, tag: 'SALIR', act: c3Salir5A },
   { z: '5A', x: 4270, tag: 'PILOTÍN', act: () => say(LINES.c4Pilotin) },
   { z: '5A', x: 4320, tag: 'JUGUETES', act: () => say(LINES.c4Juguetes) },
   { z: '5A', x: 4380, tag: 'MESITA', act: () => { if (C3.hecho.pilas5) return say(LINES.c4MesitaVacia); C3.hecho.pilas5 = true; INV.pilas += CFG.cap4.pilas; sfx('item'); say(LINES.c4Pilas); } },
