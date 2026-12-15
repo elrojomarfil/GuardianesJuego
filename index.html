@@ -137,7 +137,7 @@ const CFG = {
     // el monstruo del ascensor: vida del cuerpo, del tentáculo que tiene a Espe y de los que golpean; cada cuánto la lastima
     // en el aire (s), dónde la tiene [x del lobby, altura], cuánto amaga y queda clavado un golpe (s), a qué distancia pega,
     // cuánto tarda en volver a salir un tentáculo cortado (s) y cuánto tarda en caer la columna (s)
-    monstruo: { hp: 26, rehen: 7, tent: 5, dreno: 7, alto: [640, 76], amaga: .8, clavado: .7, radio: 20, dmg: 1, vuelve: 7, cae: 1.1 },
+    monstruo: { hp: 26, rehen: 7, tent: 5, dreno: 7, alto: [640, 76], amaga: .8, clavado: .7, radio: 20, dmg: 1, vuelve: 7, cae: 1.1, alcanceTiro: 380 },
     o: 3240, h: { x0: 3240, x1: 4160, llega: 4130 }, a: { x0: 4220, x1: 4820, entra: 4234 }, jugo: 1, pilas: 1,
     agua: { x0: 3714, x1: 4160, ruido: 2.2 },
     espe: { camina: 34, corre: 84, lejos: 64, cerca: 16, detras: 24, peligro: 115, calma: 1.4,
@@ -1018,7 +1018,8 @@ function hurtPlayer(dmg, from) { P.aiming = false; AIMIN.release = false; if (GR
 }
 // golpe de puño o patada: le pega al primer poseído al alcance (los que se arrastran también)
 function attackHits(range, dmg, kind, push = 7) {
-  if (C3.on && C3.zona === 'PB' && monVivo()) { const hx = P.x + 22 + P.face * range * .7; for (const y of [FEET - 30, FEET - 15, FEET - 4]) { const T = tentHit(hx, y); if (T) { monDamage({ tent: T }, dmg, hx, y); return true; } } }
+  if (C3.on && C3.zona === 'PB' && monVivo()) { const hx = P.x + 22 + P.face * range * .7; for (const y of [FEET - 30, FEET - 15, FEET - 4]) { const T = tentHit(hx, y); if (T) { monDamage({ tent: T }, dmg, hx, y); return true; } }
+    if (Math.abs(pbX(580) - (P.x + 22)) < range + 24) { monDamage({ cuerpo: true }, dmg, pbX(580) - P.face * 18, FEET - 30); return true; } }
   if (C3.on && mutVivo() && C3.zona === MUT.zona && ['piso', 'ataca', 'golpeado'].includes(MUT.modo)) { const dx = (MUT.x + C3X() - (P.x + 22)) * P.face; if (dx > -6 && dx < range + 24) { mutDamage(dmg, MUT.x + C3X() - P.face * 10, FEET - 24); return true; } }
   for (const z of ZS) {
     if (!z.alive || z.st === 'muere' || !zAca(z)) continue; const dx = (z.x - P.x) * P.face;
@@ -1041,13 +1042,14 @@ function fireShot() {
   const S = C3.on ? CFG.cap3.pistola : CFG.shotgun; P.ammo--; P.st = 'dispara'; P.t = 0; P.cd = S.cd; muzzle = C3.on ? .75 : 1; shake = C3.on ? .12 : .25; if (C3.on) sfx('pistola'); else { sfx('shot'); setTimeout(() => sfx('pump'), 300); }
   const [mx, my] = muzzleWorld(), hitBy = new Set();
   // el perdigón del centro va primero: decide la zona del impacto (cabeza, pecho o piernas)
+  const rng = C3.on && C3.zona === 'PB' ? Math.max(S.range, CFG.cap4.monstruo.alcanceTiro) : S.range; // el lobby es largo: la pistola llega al ascensor
   const order = [...Array(S.pellets).keys()].sort((a, b) => Math.abs(a - (S.pellets - 1) / 2) - Math.abs(b - (S.pellets - 1) / 2));
   for (const p of order) {
     const a = P.aim + (p - (S.pellets - 1) / 2) * S.spread, dx = Math.cos(a) * P.face, dy = -Math.sin(a);
     let x = mx, y = my, d = 0, hit = null;
     // el ojo manda: si el perdigón pasa cerca del ojo, le pega aunque el brazo o un tentáculo estén delante
     const eh = eyeOnRay(mx, my, dx, dy, S.range); if (eh) { d = eh.d; x = eh.x; y = eh.y; hit = { ente: 'ojo' }; }
-    if (!hit) for (; d < S.range; d += 2) {
+    if (!hit) for (; d < rng; d += 2) {
       x = mx + dx * d; y = my + dy * d; if (y > FEET + 1) break;
       if (ENTE.st !== 'muere' && ENTE.st !== 'muerto') { const h = enteHitAt(x, y); if (h) { hit = { ente: h }; break; } }
       if (C3.on && mutHitAt(x, y)) { hit = { mut: true }; break; }
@@ -3079,6 +3081,7 @@ function drawHUD() {
     col.fillStyle = '#8a8a90'; col.fillRect(x, 9, 14, 6); col.fillRect(x + 14, 11, 2, 2); col.fillStyle = '#16161a'; col.fillRect(x + 1, 10, 12, 4);
     col.fillStyle = low ? (Math.sin(time * 8) > 0 ? '#e05a3a' : '#6a2a1a') : '#ffe08a'; col.fillRect(x + 1, 10, Math.max(1, Math.round(12 * f)), 4); if (INV.pilas) pt(col, '+' + INV.pilas, x + 19, 8, '#c8b890'); }
   if (INV.mochila) drawBagIcon(8, 28, C3.on ? 'BANDOLERA' : 'MOCHILA');
+  if (C3.on && MON.on) monHud();
   if (C3.on && LU.on) luHud();
   if (ENTE.st === 'rayo' && ENTE.at < CFG.ente.rayo.charge && !P.dead) { const s = '¡Tengo que dispararle al ojo antes de que ataque!', on = Math.sin(time * 10) > -.4;
     col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect((W - textW(s)) / 2 - 6, 30, textW(s) + 12, 13); if (on) { pt(col, s, (W - textW(s)) / 2, 33, '#d8ffe4'); pt(emi, s, (W - textW(s)) / 2, 33, 'rgba(90,255,140,.45)'); } }
@@ -3744,16 +3747,16 @@ const pbX = x => C3X() + CFG.cap4.pb.o + x; // x del lobby → x del mundo
 function monAncla() { return [pbX(580), 150]; }
 function monReset() { const B = CFG.cap4.monstruo, [ax, ay] = monAncla();
   Object.assign(MON, { on: true, st: 'espera', t: 0, hp: B.hp, hit: 0, libre: false, ojos: 0, aviso: 0, col: 0, fin: false, dreno: 0 });
-  MON.tents = [{ rol: 'rehen', x: ax, y: ay, hp: B.rehen, hit: 0, st: 'guardado', t: 0, w: 5, fase: 0 },
+  MON.tents = [{ muerto: false, rol: 'rehen', x: ax, y: ay, hp: B.rehen, hit: 0, st: 'guardado', t: 0, w: 5, fase: 0 },
     { rol: 'golpe', x: ax - 30, y: ay + 10, hp: B.tent, hit: 0, st: 'quieto', t: 0, w: 5, fase: 1.7, cd: 1.6, lado: -1 },
     { rol: 'golpe', x: ax + 30, y: ay + 10, hp: B.tent, hit: 0, st: 'quieto', t: 0, w: 5, fase: 3.1, cd: 2.8, lado: 1 }]; }
 const monVivo = () => MON.on && ['espera', 'toma', 'pelea'].includes(MON.st);
 // la curva del tentáculo, de la cabina a la punta: puntos con una onda que viaja y un grosor que se afina
 function tentPts(T) { const [ax, ay] = monAncla(), N = 18, pts = [], dx = T.x - ax, dy = T.y - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, arc = Math.min(40, L * .25);
-  for (let i = 0; i <= N; i++) { const k = i / N, w = Math.sin(time * 4 + T.fase - k * 5) * (2 + L * .03) * k * (1 - k) * 4 - arc * 4 * k * (1 - k) * (T.x < ax ? -1 : 1) * 0;
-    pts.push([ax + dx * k + nx * w, ay + dy * k + ny * w - arc * Math.sin(k * Math.PI) * .6, Math.max(1.4, T.w * (1 - k * .8))]); }
+  const vivo = T.muerto ? 0 : 1; for (let i = 0; i <= N; i++) { const k = i / N, w = vivo * Math.sin(time * 4 + T.fase - k * 5) * (2 + L * .03) * k * (1 - k) * 4 - arc * 4 * k * (1 - k) * (T.x < ax ? -1 : 1) * 0;
+    pts.push([ax + dx * k + nx * w, Math.min(FEET - 2, ay + dy * k + ny * w - (vivo ? arc * Math.sin(k * Math.PI) * .6 : -12 * Math.sin(k * Math.PI))), Math.max(1.4, T.w * (1 - k * .8))]); }
   return pts; }
-function tentHit(x, y) { if (!monVivo()) return null; for (const T of MON.tents) { if (T.st === 'cortado' || T.st === 'guardado') continue; const P0 = tentPts(T); for (let i = 5; i < P0.length; i++) { const [px, py, w] = P0[i]; if (Math.hypot(x - px, y - py) < w + 3) return T; } } return null; }
+function tentHit(x, y) { if (!monVivo()) return null; if (MON.libre && x > pbX(556) && x < pbX(604) && y > 112) return null; /* adelante de la cabina manda el cuerpo */ for (const T of MON.tents) { if (T.st === 'cortado' || T.st === 'guardado') continue; const P0 = tentPts(T); for (let i = 5; i < P0.length; i++) { const [px, py, w] = P0[i]; if (Math.hypot(x - px, y - py) < w + 3) return T; } } return null; }
 /** ¿el tiro le pega? al tentáculo, o al cuerpo dentro de la cabina (que solo se lastima con Espe libre). */
 function monHitAt(x, y) { if (!monVivo() || C3.zona !== 'PB') return null; const T = tentHit(x, y); if (T) return { tent: T };
   if (x > pbX(560) && x < pbX(600) && y > 112 && y < FEET) return { cuerpo: true }; return null; }
@@ -3768,7 +3771,9 @@ function monDamage(h, dm, x, y) { const B = CFG.cap4.monstruo;
 function mutVozMon() { const g = SND['mutado-grune']; if (!g || !snd('mutado-grune', { off: Math.random() * Math.max(0, g.duration - 1.3), dur: 1.2, vol: 1.2, rate: .55 + Math.random() * .1, rev: .7, echo: .3 })) sfx('growl'); }
 // el tentáculo que la tenía se corta: Espe cae y corre a esconderse detrás del mostrador
 function monSuelta() { MON.libre = true; LU.hold = false; LU.vy = 0; LU.inv = 2; LU.hide = null; LU.miedo = CFG.cap4.espe.calma; msg = { t: 0, text: '¡ESPE ESTÁ LIBRE!' }; c3Later(1.2, () => say(LINES.c4Libre)); }
-function monMuere() { MON.st = 'muere'; MON.t = 0; shake = .8; sfx('boom'); mutVozMon(); C3.pelea = false; for (const T of MON.tents) if (T.st !== 'cortado') { T.st = 'agonia'; T.t = 0; } }
+// dónde queda tirada la punta de cada tentáculo muerto (en el piso, hacia su lado)
+function monCaido(T) { const [ax] = monAncla(), i = MON.tents.indexOf(T); return [ax + [-150, -95, 120][i], FEET - 3]; }
+function monMuere() { MON.st = 'muere'; MON.t = 0; shake = .8; sfx('boom'); mutVozMon(); C3.pelea = false; for (const T of MON.tents) { T.st = 'agonia'; T.t = 0; } } // hasta los cortados: vuelven a salir para morir
 function monStep(dt) {
   const M = MON, B = CFG.cap4.monstruo; if (!M.on || C3.zona !== 'PB') return; M.t += dt; M.hit = Math.max(0, M.hit - dt); M.grita = Math.max(0, M.grita - dt); M.dolor = Math.max(0, M.dolor - dt); if (LU.hold) M.holdT += dt; M.ojos = (M.ojos + dt) % 4;
   const [ax, ay] = monAncla(), jx = P.x + 22, quieto = UI.mode || P.dead, rehen = M.tents[0];
@@ -3791,10 +3796,11 @@ function monStep(dt) {
       else if (T.st === 'clavado') { if (T.t > B.clavado) { T.st = 'quieto'; T.t = 0; T.cd = (M.libre ? .7 : 1.1) + Math.random() * 1.2; } } }
   }
   if (M.st === 'muere') { // se retuerce; un tentáculo se sacude contra la columna y la voltea
-    for (const T of M.tents) if (T.st !== 'cortado') ir(T, ax + Math.sin(M.t * 9 + T.fase) * 50, ay + Math.cos(M.t * 7 + T.fase) * 30, 5);
-    if (M.t > 1.1) { const T = M.tents[1]; T.st = 'agonia'; ir(T, pbX(178), 96, 7); if (!M.col && M.t > 1.6) { M.col = .001; sfx('slam'); shake = .5; } }
+    if (!(M.col >= 1)) for (const T of M.tents) if (T.st !== 'cortado') ir(T, ax + Math.sin(M.t * 9 + T.fase) * 50, ay + Math.cos(M.t * 7 + T.fase) * 30, 5);
+    if (M.t > 1.1 && !(M.col >= 1)) { const T = M.tents[1]; T.st = 'agonia'; ir(T, pbX(178), 96, 7); if (!M.col && M.t > 1.6) { M.col = .001; sfx('slam'); shake = .5; } }
     if (M.col) { M.col = Math.min(1, M.col + dt / B.cae); if (M.col >= 1 && !M.fin) { M.fin = true; shake = 1; sfx('boom'); sfx('thud'); for (let i = 0; i < 60; i++) parts.push({ x: pbX(30 + Math.random() * 150), y: FEET - Math.random() * 20, vx: (Math.random() - .5) * 120, vy: -20 - Math.random() * 70, life: .8 + Math.random(), c: [150, 146, 136], glow: false, grav: 1 }); } }
-    if (M.t > 3.6) { M.st = 'muerto'; M.t = 0; c3Later(.6, () => say(LINES.c4Columna)); } }
+    if (M.col >= 1) for (const T of M.tents) if (T.st !== 'cortado') { T.muerto = true; const [lx, ly] = monCaido(T); T.vy = (T.vy || 0) + 500 * dt; T.y = Math.min(ly, T.y + T.vy * dt); T.x += (lx - T.x) * Math.min(1, dt * 3); } // caen y quedan tirados
+    if (M.t > 3.6) { M.st = 'muerto'; M.t = 0; for (const T of M.tents) if (T.st !== 'cortado') { T.muerto = true; [T.x, T.y] = monCaido(T); } c3Later(.6, () => say(LINES.c4Columna)); } }
 }
 // el cuerpo, metido en la cabina: carne apretada contra las paredes, muchos ojos verdes y una boca vertical
 function monDrawCuerpo(ox) {
@@ -3812,7 +3818,7 @@ function monDrawCuerpo(ox) {
 }
 function monDrawTents() {
   if (!MON.on || C3.zona !== 'PB') return;
-  for (const T of MON.tents) { if (T.st === 'guardado' || T.st === 'cortado' && MON.st === 'muerto') continue; const P0 = tentPts(T), amaga = T.st === 'amaga';
+  for (const T of MON.tents) { if (T.st === 'guardado' || T.st === 'cortado' && MON.st === 'muerto') continue; const P0 = tentPts(T), amaga = T.st === 'amaga' && !T.muerto;
     const lim = T.st === 'cortado' ? Math.max(4, P0.length - 1 - Math.floor(T.t * 30)) : P0.length; // el que se cortó se retrae
     // el tubo: discos de la hoja, uno cada píxel y medio a lo largo de la curva (más finos hacia la punta)
     let prev = null, acc = 0;
@@ -3825,12 +3831,18 @@ function monDrawTents() {
     const [ex, ey] = P0[lim - 1], [px2, py2] = P0[Math.max(0, lim - 3)];
     if (T.st === 'cortado') { col.fillStyle = rgb(110, 255, 160); col.fillRect(ex - camX - 1 | 0, ey - 1 | 0, 3, 3); emi.fillStyle = 'rgba(110,255,160,.8)'; emi.fillRect(ex - camX - 1 | 0, ey - 1 | 0, 3, 3); continue; }
     if (T.rol === 'rehen' && LU.hold) continue; // la punta es Espe enroscada: la dibuja luDraw
-    const d = ((Math.round(Math.atan2(ey - py2, ex - px2) / (Math.PI / 8)) % 16) + 16) % 16, k = (amaga ? 'asc_amaga' : 'asc_punta') + d + '_' + (Math.floor(time * (amaga ? 14 : 10) + T.fase * 3) % (amaga ? 6 : 8));
+    const d = ((Math.round(Math.atan2(ey - py2, ex - px2) / (Math.PI / 8)) % 16) + 16) % 16, k = (amaga ? 'asc_amaga' : 'asc_punta') + d + '_' + (T.muerto ? 0 : Math.floor(time * (amaga ? 14 : 10) + T.fase * 3) % (amaga ? 6 : 8));
     const f = FRA[k]; if (f && sheetA.complete) col.drawImage(sheetA, f.x, f.y, f.w, f.h, ex - camX - 16 | 0, ey - 16 | 0, f.w, f.h);
-    glowDot(emi, ex - camX, ey, amaga ? 10 : 4, amaga ? [255, 120, 90] : [90, 255, 150], amaga ? .5 + .3 * Math.sin(time * 20) : .12);
+    if (!T.muerto) glowDot(emi, ex - camX, ey, amaga ? 10 : 4, amaga ? [255, 120, 90] : [90, 255, 150], amaga ? .5 + .3 * Math.sin(time * 20) : .12);
   }
-  if (monVivo() && MON.libre) { const w = 84, x = W - w - 10, y = 10, f = Math.max(0, MON.hp) / CFG.cap4.monstruo.hp, s = 'EL ASCENSOR'; pt(col, s, x - textW(s) - 5, y - 1, '#c8ffd8');
-    col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = '#1d3a28'; col.fillRect(x, y, w, 4); col.fillStyle = '#7dff9a'; col.fillRect(x, y, w * f | 0, 4); }
+}
+// barra del monstruo (va con el HUD, después de la luz, así no la oscurece el edificio a oscuras)
+function monHud() {
+  if (MON.on && ['toma', 'pelea', 'muere'].includes(MON.st)) { // la barra del monstruo, toda la pelea; mientras tiene a Espe, apagada (no le entra nada)
+    const w = 84, x = W - w - 10, y = 10, f = Math.max(0, MON.hp) / CFG.cap4.monstruo.hp, s = 'EL ASCENSOR', on = MON.libre; pt(col, s, x - textW(s) - 5, y - 1, on ? '#c8ffd8' : '#9aaaa0');
+    col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = on ? '#1d3a28' : '#1a2220'; col.fillRect(x, y, w, 4); col.fillStyle = on ? '#7dff9a' : '#5f8a6c'; col.fillRect(x, y, w * f | 0, 4);
+    if (on) { emi.fillStyle = 'rgba(90,255,140,.5)'; emi.fillRect(x, y, w * f | 0, 4); if (MON.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
+    else { const t = 'primero soltá a Espe'; pt(col, t, x + w - textW(t), y + 7, '#c0d0c4'); } }
 }
 // la columna que cae (gira sobre su base hacia la izquierda y tapa la puerta de calle)
 function pbColumna(ox) { const X = x => CFG.cap4.pb.o + x - ox, a = -Math.PI / 2 * Math.pow(MON.col || 0, 2), top = 38, h = FEET - top + 2;
@@ -3908,7 +3920,7 @@ function espeHurt(n, z) { if (LU.hp <= 0) return; LU.hp -= n; LU.hurt = .5; shak
 // se suelta (sola o porque Josefa le pegó al poseído) y sale corriendo para el otro lado
 function luSuelta() { const z = LU.grab; LU.grab = null; LU.inv = CFG.cap4.espe.respiro; LU.hide = null; LU.miedo = CFG.cap4.espe.calma; LU.susto = 1;
   if (z && z.alive && z.st === 'agarraE') { z.st = 'empujado'; z.t = 0; z.vx = -z.face * 90; z.grabCd = 1; } }
-function luHud() { const x = W - 10 - CFG.cap4.espe.hp * 8, y = ruben()?.alive && ruben().seen ? 20 : 10, s = 'ESPE';
+function luHud() { const x = W - 10 - CFG.cap4.espe.hp * 8, y = ruben()?.alive && ruben().seen ? 20 : MON.on && ['toma', 'pelea', 'muere'].includes(MON.st) ? 27 : 10, s = 'ESPE';
   pt(col, s, x - textW(s) - 5, y - 1, LU.grab && Math.sin(time * 16) > 0 ? '#ff8a6a' : '#d8f0c0');
   for (let i = 0; i < CFG.cap4.espe.hp; i++) pt(col, '♥', x + i * 8, y - 2, i < LU.hp ? (LU.hurt > 0 && Math.sin(time * 30) > 0 ? '#fff' : '#7cc46a') : '#2a3a2a'); }
 function luSet(st) { if (LU.st !== st) { LU.st = st; LU.t = 0; } }
