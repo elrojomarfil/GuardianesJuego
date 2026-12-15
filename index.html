@@ -111,7 +111,8 @@ const CFG = {
   volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
   cajaCartuchos: { x: 1840, n: 8 },
   // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
-  sonidos: { pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, volCerrada: .85, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
+  sonidos: { nocheMenu: .55, // volumen del fondo de noche del menú, debajo de la música
+    pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, volCerrada: .85, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
     // voces de los poseídos: se oyen hasta `oye` px, gruñen cada `cada` s mientras te ven (nunca dos a la vez: `entre`), la mujer usa la voz del viñatero más aguda
     zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
@@ -862,7 +863,7 @@ const MUS = { hold: true, buf: {}, voice: null, cur: null, want: null, // hold: 
 try { MUS.on = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
 async function loadMusic() {
   MUS.bus = AC.createGain(); MUS.bus.gain.value = MUS.on ? MUS.vol : 0; MUS.bus.connect(master);
-  await Promise.all(['menu', 'camino', 'ente', 'vuelo', 'miedo', 'ramirez'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
+  await Promise.all(['menu', 'noche', 'camino', 'ente', 'vuelo', 'miedo', 'ramirez'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
   MUS.ready = true; const w = MUS.want; MUS.cur = undefined; music(w);
 }
 /** Pasa a otra canción con un fundido (null = silencio). */
@@ -876,6 +877,10 @@ function music(name) {
   const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'miedo' ? 3 : name === 'ramirez' ? .4 : 1.2)); // la del capítulo vuelve despacio; la pelea entra de golpe
   src.connect(g); g.connect(MUS.bus); src.start(t); MUS.voice = { src, g, buf };
 }
+/** Fondo de noche del menú (grabación de Cris, en lazo) debajo de la música; se va al elegir capítulo. Pasa por el bus de la música (el botón ♪ lo calla). */
+function nocheMenu() { const buf = MUS.buf.noche; if (!buf) return; const t = AC.currentTime;
+  if (!started && !MUS.amb) { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(CFG.sonidos.nocheMenu, t + 2.5); src.connect(g); g.connect(MUS.bus); src.start(t); MUS.amb = { src, g }; }
+  else if (started && MUS.amb) { const { src, g } = MUS.amb; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .6); src.stop(t + 4); MUS.amb = null; } }
 // ---------- pantalla completa y horizontal ----------
 const enPantallaCompleta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const instalado = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
@@ -1061,7 +1066,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { const E = ENTE; music(!started ? 'menu' : MUS.hold ? null : C3.on ? (C3.pelea ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { nocheMenu(); const E = ENTE; music(!started ? 'menu' : MUS.hold ? null : C3.on ? (C3.pelea ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode === 'titulo') { portalStep(dt); waterStep(dt); updateParts(dt); } // el título va sobre el juego, que sigue vivo detrás
