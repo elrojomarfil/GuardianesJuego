@@ -81,6 +81,14 @@ function pistolGeom(sh, ang, reach = 11.4, lift = 0.28) {
 }
 function drawPistol(c, G, flash) {
   const L = (s0, s1, o, col, w) => { const a = G.at(s0, o), b = G.at(s1, o); c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), col, w) }
+  if (REV) { // Cap. 4: el revólver .38 de don Rubén. Caño largo, tambor abultado, martillo atrás y cachas de madera
+    L(2.5, 8.5, -1.4, "e", 1); L(4, 8, -0.6, "E", 1); c.px(R(G.at(8.4, -2.2)[0]), R(G.at(8.4, -2.2)[1]), "e") // caño con la mira en la punta
+    L(0.2, 3, -1.2, "E", 3); L(0.6, 2.6, -2.6, "e", 1); L(0.6, 2.6, 0.4, "e", 1); { const q = G.at(1.6, -1.6); c.px(R(q[0]), R(q[1]), "w") } // tambor abultado, con un brillo
+    c.px(R(G.at(-0.8, -2.4)[0]), R(G.at(-0.8, -2.4)[1]), "e") // martillo
+    L(-0.6, 0.4, 0.6, "w", 2); L(-1, -0.2, 2.2, "w", 1) // cachas de madera
+    if (flash) { const m = G.at(10.5, -1.4); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(13.5, -1.4); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(11, -4); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(11, 1.2); c.px(R(m4[0]), R(m4[1]), "F"); const m5 = G.at(3, -3.4); c.px(R(m5[0]), R(m5[1]), "F") } // fogonazo más grande y la luz que escapa del tambor
+    return
+  }
   L(-1, 5, -1, "e", 1); L(-1, 4, -2, "E", 1); L(0, 1.5, 0.5, "e", 2); L(0, 0, 2, "e", 1) // corredera, cuerpo y culata
   if (flash) { const m = G.at(8, -1); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(10.5, -1); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(8.5, -3); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(8.5, 1); c.px(R(m4[0]), R(m4[1]), "F") }
 }
@@ -101,7 +109,7 @@ function drawAimedGun(c, G, flash) {
 // Cap. 2: con la campera de cuero del piloto puesta salen "tomerocuero_*" y "tomerocuerosin_*".
 // Josefa usa el mismo esqueleto y las mismas poses: cada animación sale también como "josefa_*".
 // Cap. 3: Josefa con la linterna en la mano (sin arma) sale como "josefal_*": la mano de adelante alumbra.
-let BAR = false, SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
+let REV = false, BAR = false, SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
 const SOLO_TOMERO = /volante|escopeta|carry|carga|apunta|_tierra$|_repta$/ // cosas que Josefa no hace (o hace con la pistola)
 const LAMPREG = [] // animaciones con linterna: se recorren al final para sacar dónde está la linterna en cada cuadro
 const animT = (name, o, fn) => {
@@ -526,7 +534,9 @@ animT("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // d
 // Animaciones solo de ella: guardia con la pistola baja, disparo con retroceso, apuntar parada (8 ángulos),
 // agachada (7) y cuerpo a tierra (2), y reptar con la pistola en la mano.
 const animJ = (name, o, fn) => { const run = (c) => { SINMOCHILA = true; JOSEFA = true; ANIM = { name, full: name, c }; try { return fn(c) } finally { SINMOCHILA = false; JOSEFA = false } }
-  anim(name, o, run); if (/josefa_l/.test(name)) LAMPREG.push([name, o.frames || 1, run]) }
+  anim(name, o, run); if (/josefa_l/.test(name)) LAMPREG.push([name, o.frames || 1, run])
+  // Cap. 4: lo que se hace con la pistola sale otra vez con el revólver .38 ("josefar_*"); la linterna queda en el mismo lugar
+  if (/^josefa_(linterna$|lcamina$|lapunta|lagapunta|ptierrapunta|lpcamina)/.test(name)) anim(name.replace("josefa_", "josefar_"), o, (c) => { REV = true; try { return run(c) } finally { REV = false } }) }
 animJ("josefa_pistola", { ...TW, frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2)
   tomero(c, { ox: OX, oy: OY, hy: b > 0.3 ? 0 : 1, lean: 0.05, legs: [[0.3, 0.15], [-0.3, 0.1]], pistol: -0.75, reach: 7.5, head: b > 0.3 ? 0 : 1 }) })
 animJ("josefa_pistola_tiro", { ...TW, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame
@@ -571,6 +581,12 @@ AIM_STAND.forEach((a, i) => animJ("josefa_lpcamina" + i, { ...TW, frames: 12, fp
   AIM_STAND.forEach((a, i) => out["josefa_papunta" + i] = out["josefa_lapunta" + i] = geoP(PSTAND(a)))
   AIM_CROUCH.forEach((a, i) => out["josefa_pagapunta" + i] = out["josefa_lagapunta" + i] = geoP(PCROUCH(a)))
   AIM_PRONE.forEach((a, i) => out["josefa_ptierrapunta" + i] = geoP(PPRONE(a)))
+  // revólver: el caño es más largo
+  const geoR = (ps) => { const hipX = 18 + (ps.hx || 0) + (ps.ox || 0), hipY = groundHip(ps) + (ps.oy || 0), lean = ps.lean || 0
+    const sh = P(hipX, hipY, Math.PI - lean, 11); const m = pistolGeom(sh, ps.pistol, ps.reach, ps.lift).at(9, -1.4); return [Math.round(m[0]) + 1, Math.round(m[1]) + 1] }
+  AIM_STAND.forEach((a, i) => out["josefar_lapunta" + i] = geoR(PSTAND(a)))
+  AIM_CROUCH.forEach((a, i) => out["josefar_lagapunta" + i] = geoR(PCROUCH(a)))
+  AIM_PRONE.forEach((a, i) => out["josefar_ptierrapunta" + i] = geoR(PPRONE(a)))
   console.log("MUZZLE " + JSON.stringify(out))
 }
 
@@ -1260,7 +1276,7 @@ animB("tomero_patada", { ...T, frames: 7, fps: 16, loop: false }, (c) => { const
   tomero(c, { lean: [0.12, 0.05, -0.12, -0.32, -0.34, -0.15, 0.08][f], hx: [0, 0, -1, -2, -2, -1, 0][f], hy: [1, 0, 0, 0, 0, 0, 1][f],
     legs: [[[0.45, 0.35], [1.25, 2.3], [1.45, 1.7], [1.68, 0.1], [1.7, 0.0], [1.3, 2.0], [0.45, 0.4]][f], [-0.2, 0.08]],
     arms: [[0.6, 1.1], [[0.75, 1.75], [0.9, 1.5], [1.2, 1.2], [1.4, 0.9], [1.4, 0.9], [1.0, 1.4], [0.75, 1.75]][f]], barA: [2.4, 2.4, 2.5, 2.6, 2.6, 2.5, 2.4][f] }) })
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "encargado_*", "espe_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "josefar_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "encargado_*", "espe_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
 
 // Dónde está la linterna en cada cuadro (píxeles del cuadro con el borde, y hacia dónde alumbra: + = arriba).
 // pxl dibuja recién después de leer el archivo, así que acá se recorren las poses con un lienzo que no pinta.

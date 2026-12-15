@@ -99,3 +99,7 @@ escribir('mutado-muere.mp3', parejo(fundido(mm[i0:i0 + int(SR * 2.6)], fin=.8), 
 for f in sorted(os.listdir(SAL)): print(f, os.path.getsize(os.path.join(SAL, f)))
 # Cap. 3: doña Nélida, la viejita del 6 A (Cris, "zombienelida"): suena al entrar a su departamento y sus gruñidos salen de acá
 escribir('zombi-nelida.mp3', parejo(fundido(recortar_inicio(leer('zombienelida.mp3')), fin=.8), .16), 80)
+# Cap. 4: el revólver .38 de don Rubén (Cris): el disparo, el ruido al sacarlo, y un casquillo que cae después de cada tiro de la pistola
+escribir('revolver.mp3', normal(fundido(recortar_inicio(leer('disparorevolver.mp3')), fin=.4)), 96)
+escribir('revolver-equipa.mp3', parejo(fundido(recortar_inicio(leer('cuandoequipaselrevolver.mp3')), fin=.4), .18), 80)
+cq = leer('casquillocae.mp3'); escribir('casquillo.mp3', parejo(fundido(recortar_inicio(cq[int(SR * 6.6):int(SR * 7.6)]), fin=.3), .12), 80)
