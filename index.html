@@ -137,10 +137,10 @@ const CFG = {
     // el monstruo del ascensor: vida del cuerpo, del tentáculo que tiene a Espe y de los que golpean; cada cuánto la lastima
     // en el aire (s), dónde la tiene [x del lobby, altura], cuánto amaga y queda clavado un golpe (s), a qué distancia pega,
     // cuánto tarda en volver a salir un tentáculo cortado (s) y cuánto tarda en caer la columna (s)
-    monstruo: { hp: 26, rehen: 7, tent: 5, dreno: 7, alto: [640, 76], amaga: .8, clavado: .7, radio: 20, dmg: 1, vuelve: 7, cae: 1.1, alcanceTiro: 380 },
+    monstruo: { hp: 26, rehen: 7, tent: 5, dreno: 7, alto: [640, 76], amaga: .8, clavado: .7, radio: 20, dmg: 1, vuelve: 7, cae: 1.1, alcanceTiro: 380, tiembla: 2.6 },
     o: 3240, h: { x0: 3240, x1: 4160, llega: 4130 }, a: { x0: 4220, x1: 4820, entra: 4234 }, jugo: 1, pilas: 1,
-    // el revólver .38 de don Rubén (en el cajón de su taller): más lento que la pistola y pega más fuerte. balas: las que trae la caja
-    revolver: { balas: 18, cd: .62, range: 250, pellets: 1, spread: 0, dmgNear: 6, dmgFar: 4 },
+    // el revólver .38 de don Rubén (en el cajón de su taller): pega parecido a la pistola (Cris), un poco más lento. balas: las que trae la caja
+    revolver: { balas: 18, cd: .5, range: 240, pellets: 1, spread: 0, dmgNear: 3, dmgFar: 2 },
     agua: { x0: 3714, x1: 4160, ruido: 2.2 },
     espe: { camina: 34, corre: 84, lejos: 64, cerca: 16, detras: 24, peligro: 115, calma: 1.4,
       // los poseídos también van por ella: vida (corazones), cada cuánto la muerden mientras la tienen agarrada (s),
@@ -3061,8 +3061,9 @@ function drawParts() {
     const a = Math.min(1, q.life * 2);
     if (!q.cs) q.cs = `rgb(${q.c[0] | 0},${q.c[1] | 0},${q.c[2] | 0})`;
     col.fillStyle = q.cs;
-    if (q.smoke) { const r = 1 + (1.3 - q.life) * 2.5 | 0; col.globalAlpha = a * .22; col.fillRect(x - r, y - r, r * 2 + 1, r * 2 + 1); continue; }
-    col.globalAlpha = a; col.fillRect(x, y, 1, 1);
+    if (q.smoke) { const r = 1 + (1.3 - q.life) * 2.5 | 0; col.globalAlpha = a * .22; col.fillRect(x - r, y - r, r * 2 + 1, r * 2 + 1); if (q.tenue) { emi.globalAlpha = a * q.tenue * .4; emi.fillStyle = q.cs; emi.fillRect(x - r, y - r, r * 2 + 1, r * 2 + 1); } continue; }
+    col.globalAlpha = a; col.fillRect(x, y, q.sz || 1, q.sz || 1);
+    if (q.tenue) { emi.globalAlpha = a * q.tenue; emi.fillStyle = q.cs; emi.fillRect(x, y, q.sz || 1, q.sz || 1); } // se ve aunque esté a oscuras (el polvo del temblor)
     if (q.glow) { emi.globalAlpha = q.ember ? a : a * .8; emi.fillStyle = q.ember ? '#ff8c32' : '#50ff96'; emi.fillRect(x, y, 1, 1); }
   }
   col.globalAlpha = emi.globalAlpha = 1;
@@ -3764,7 +3765,7 @@ const MON = { on: false, st: 'nada', t: 0, hp: 0, hit: 0, grita: 0, dolor: 0, ho
 const pbX = x => C3X() + CFG.cap4.pb.o + x; // x del lobby → x del mundo
 function monAncla() { return [pbX(580), 150]; }
 function monReset() { const B = CFG.cap4.monstruo, [ax, ay] = monAncla();
-  Object.assign(MON, { on: true, st: 'espera', t: 0, hp: B.hp, hit: 0, libre: false, ojos: 0, aviso: 0, col: 0, fin: false, dreno: 0 });
+  Object.assign(MON, { on: true, st: 'espera', t: 0, hp: B.hp, hit: 0, libre: false, ojos: 0, aviso: 0, col: 0, fin: false, dreno: 0, grieta: 0, rumor: 0 });
   MON.tents = [{ muerto: false, rol: 'rehen', x: ax, y: ay, hp: B.rehen, hit: 0, st: 'guardado', t: 0, w: 5, fase: 0 },
     { rol: 'golpe', x: ax - 30, y: ay + 10, hp: B.tent, hit: 0, st: 'quieto', t: 0, w: 5, fase: 1.7, cd: 1.6, lado: -1 },
     { rol: 'golpe', x: ax + 30, y: ay + 10, hp: B.tent, hit: 0, st: 'quieto', t: 0, w: 5, fase: 3.1, cd: 2.8, lado: 1 }]; }
@@ -3814,6 +3815,7 @@ function monStep(dt) {
       else if (T.st === 'clavado') { if (T.t > B.clavado) { T.st = 'quieto'; T.t = 0; T.cd = (M.libre ? .7 : 1.1) + Math.random() * 1.2; } } }
   }
   if (M.st === 'muere') { // se retuerce; un tentáculo se sacude contra la columna y la voltea
+    if (M.t < CFG.cap4.monstruo.tiembla) pbTiembla(M.t, dt); // el edificio entero tiembla: del techo cae polvo y mampostería (por eso se viene la columna)
     if (!(M.col >= 1)) for (const T of M.tents) if (T.st !== 'cortado') ir(T, ax + Math.sin(M.t * 9 + T.fase) * 50, ay + Math.cos(M.t * 7 + T.fase) * 30, 5);
     if (M.t > 1.1 && !(M.col >= 1)) { const T = M.tents[1]; T.st = 'agonia'; ir(T, pbX(178), 96, 7); if (!M.col && M.t > 1.6) { M.col = .001; sfx('slam'); shake = .5; } }
     if (M.col) { M.col = Math.min(1, M.col + dt / B.cae); if (M.col >= 1 && !M.fin) { M.fin = true; shake = 1; sfx('boom'); sfx('thud'); for (let i = 0; i < 60; i++) parts.push({ x: pbX(30 + Math.random() * 150), y: FEET - Math.random() * 20, vx: (Math.random() - .5) * 120, vy: -20 - Math.random() * 70, life: .8 + Math.random(), c: [150, 146, 136], glow: false, grav: 1 }); } }
@@ -3863,11 +3865,25 @@ function monHud() {
     else { const t = 'primero soltá a Espe'; pt(col, t, x + w - textW(t), y + 7, '#c0d0c4'); } }
 }
 // la columna que cae (gira sobre su base hacia la izquierda y tapa la puerta de calle)
+// el temblor cuando cae el monstruo: sacude la pantalla, retumba, y del techo del lobby se desprende polvo
+// (en todo el ancho) y pedazos de mampostería, sobre todo arriba de la columna de la entrada
+function pbTiembla(t, dt) {
+  const k = 1 - t / CFG.cap4.monstruo.tiembla, techo = CFG.cap3.techo + 2; shake = Math.max(shake, .18 + .3 * k);
+  if ((MON.rumor = (MON.rumor || 0) - dt) <= 0) { MON.rumor = .32 + Math.random() * .2; sfx('thud'); }
+  for (let i = 0; i < 5; i++) if (Math.random() < 40 * dt * k + .25) parts.push({ x: pbX(10 + Math.random() * 900), y: techo, vx: (Math.random() - .5) * 8, vy: 10 + Math.random() * 20, life: 1.6 + Math.random(), c: [176, 170, 156], glow: false, grav: Math.random() < .3, tenue: 1 });
+  if (Math.random() < 10 * dt * k + .05) parts.push({ x: pbX(10 + Math.random() * 900), y: techo, vx: 0, vy: 2, life: 1.3, c: [150, 146, 136], glow: false, smoke: true, tenue: 1.2 }); // nubecitas de polvo
+  if (Math.random() < 5 * dt * k + .02) { const x = Math.random() < .55 ? pbX(150 + Math.random() * 60) : pbX(10 + Math.random() * 900), g = 110 + Math.random() * 40 | 0;
+    parts.push({ x, y: techo, vx: (Math.random() - .5) * 30, vy: 10, life: 2.2, c: [g, g - 4, g - 14], glow: false, grav: 1, sz: 2 + (Math.random() * 3 | 0), tenue: .8 }); } // pedazos de revoque y ladrillo
+  MON.grieta = Math.min(1, (MON.grieta || 0) + dt * .9);
+}
 function pbColumna(ox) { const X = x => CFG.cap4.pb.o + x - ox, a = -Math.PI / 2 * Math.pow(MON.col || 0, 2), top = 38, h = FEET - top + 2;
   col.save(); col.translate(X(170), FEET + 2); col.rotate(a); col.fillStyle = rgb(170, 164, 150); col.fillRect(0, -h, 16, h); col.fillStyle = rgb(196, 190, 176); col.fillRect(0, -h, 3, h); col.fillStyle = rgb(130, 124, 112); col.fillRect(13, -h, 3, h);
   if (MON.col >= 1) { col.fillStyle = rgb(90, 86, 80); col.fillRect(2, -h + 10, 12, 4); col.fillRect(4, -60, 10, 3); } col.restore();
   if (MON.col >= 1) { col.fillStyle = rgb(120, 116, 106); for (let i = 0; i < 14; i++) col.fillRect(X(30 + i * 10 + (i * 7) % 5), FEET - 4 - (i * 5) % 7, 6 + i % 3, 4 + (i * 3) % 4); } // escombros
-  if (MON.col > 0 && MON.col < 1) { const ty = 38; col.fillStyle = rgb(60, 58, 56); col.fillRect(X(166), ty, 24, 3); } }
+  if (MON.col > 0 && MON.col < 1) { const ty = 38; col.fillStyle = rgb(60, 58, 56); col.fillRect(X(166), ty, 24, 3); }
+  if (MON.grieta > 0) { const g = MON.grieta, t0 = CFG.cap3.techo; col.fillStyle = rgb(48, 46, 44); // la grieta del techo que se abre sobre la columna
+    for (const [x, y, w] of [[178, 0, 2], [174, 1, 2], [182, 1, 3], [170, 2, 2], [186, 2, 2], [166, 3, 2], [191, 3, 2], [160, 4, 3], [196, 4, 2], [154, 5, 2], [201, 5, 3]]) if (y < g * 6) col.fillRect(X(x), t0 + y, w, 1);
+    if (MON.col >= 1) { col.fillStyle = rgb(36, 34, 32); col.fillRect(X(168), t0, 20, 3); } } }
 function c3DynamicPB(ox) { if (C3.zona !== 'PB') return; monDrawCuerpo(ox); pbColumna(ox); }
 // Josefa llega a planta baja por la escalera; Espe viene atrás. Un segundo después, el tentáculo.
 function c3LlegaPB() {
@@ -4673,7 +4689,7 @@ Object.assign(LINES, {
   c4Ventana5B: [{ who: 'JOSEFA', text: 'La San Martín, desde más abajo. Ni una luz.' }],
   c4CajonRuben: [{ who: 'JOSEFA', text: 'Primero él.' }],
   c4CajonVacio: [{ who: 'JOSEFA', text: 'El cajón quedó vacío.' }],
-  c4Revolver: [{ who: 'JOSEFA', text: 'Un revólver .38 y una caja de balas.' }, { who: 'JOSEFA', text: 'Pesa más que la pistola. Pega más fuerte, pero es más lento.' }],
+  c4Revolver: [{ who: 'JOSEFA', text: 'Un revólver .38 y una caja de balas.' }, { who: 'JOSEFA', text: 'Pesa más que la pistola.' }],
   c4Banco: [{ who: 'JOSEFA', text: 'Su banco de trabajo. En el tablero falta la llave inglesa: está la silueta dibujada.' }],
   c4Llavero: [{ who: 'JOSEFA', text: 'Las llaves de todos los departamentos.' }],
   c4Radio: [{ who: 'RADIO', text: '...kkhh... a todas las unidades... kkhh... no salgan de sus casas...' }],
