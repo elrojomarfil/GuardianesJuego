@@ -3604,8 +3604,8 @@ const C3SPOTS5 = [
   { z: '5', x: 3312, tag: 'CASCO', act: () => say(LINES.c4Casco) },
   { z: '5', x: 3386, tag: 'VENTANA', act: () => say(LINES.c4Ventana5B) },
   { z: '5', x: 3477, tag: 'BANCO', act: () => say(LINES.c4Banco) },
-  { z: '5', x: 3541, tag: () => INV.llavesEdificio ? 'LLAVERO' : 'MANOJO CON LLAVES DEL ENCARGADO', act: () => { if (INV.llavesEdificio) return say(LINES.c4Llavero); if (!C3.hecho.ruben) return say(LINES.c4CajonRuben);
-    spotMenu([{ label: 'Examinar', run: () => say(LINES.c4ManojoVer) }, { label: 'Agarrar', run: () => { INV.llavesEdificio = true; sfx('item'); msg = { t: 0, text: 'LLAVES DEL ENCARGADO' }; } }]); } }, // las llaves del edificio (se pueden dejar: hay que volver a subir)
+  { z: '5', x: 3541, tag: 'LLAVERO', act: () => { if (INV.llavesEdificio) return say(LINES.c4Llavero); if (!C3.hecho.ruben) return say(LINES.c4CajonRuben); // un solo lugar con llaves (Cris)
+    spotMenu([{ label: 'Examinar', run: () => say(LINES.c4ManojoVer, () => spotMenu([{ label: 'Agarrar', run: () => { INV.llavesEdificio = true; sfx('item'); msg = { t: 0, text: 'LLAVES DE SERVICIO' }; } }, { label: 'Dejar', run: () => { } }])) }]); } }, // las de servicio (se pueden dejar: hay que volver a subir)
   { z: '5', x: 3574, tag: 'RADIO', act: () => say(LINES.c4Radio) },
   { z: '5', x: 3604, tag: 'CAJÓN', act: c4Cajon }, // el revólver de don Rubén, con su caja de balas
   { z: '5', x: 3650, tag: 'ESTANTE', act: () => { if (C3.hecho.cinta) return say(LINES.c4EstanteVacio); C3.hecho.cinta = true; sfx('item'); say(LINES.c4Cinta); } },
@@ -3736,6 +3736,7 @@ function c3Dynamic5(ox) {
   if (X(0) > W || X(1580) < 0) return;
   if (!C3.door5B) { r(454, 122, 16, 61, [124, 86, 56]); r(454, 122, 16, 1, [150, 110, 72]); r(455, 126, 14, 24, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(458, 150, 3, 2, [200, 180, 110]); }
   else { r(474, 122, 18, 61, [110, 76, 48]); r(474, 122, 2, 61, [80, 56, 36]); r(488, 150, 2, 2, [200, 180, 110]); }
+  if (!INV.llavesEdificio && C3.on) { r(303, 115, 1, 2, [80, 80, 84]); r(301, 117, 5, 5, [190, 190, 196]); r(302, 118, 3, 3, [150, 120, 60]); r(306, 120, 3, 4, [200, 170, 70]); r(300, 121, 2, 4, [200, 170, 70]); r(304, 123, 4, 3, [180, 40, 36]); } // el manojo de servicio, con su etiqueta roja
   if (INV.revolver && C3.on) { r(353, 150, 22, 9, [40, 50, 44]); r(352, 157, 24, 3, [84, 108, 92]); r(358, 160, 12, 1, [30, 36, 32]); } // el cajón quedó abierto y vacío
   if (C3.hecho.cinta) { r(388, 146, 16, 10, [120, 124, 130]); r(424, 146, 8, 10, [120, 124, 130]); }
   if (C3.hecho.pilas5) r(1158, 164, 10, 4, [140, 100, 64]);
@@ -4694,7 +4695,7 @@ Object.assign(LINES, {
   c4AscensorMuerto: [{ who: 'JOSEFA', text: 'No quiero ni mirar ahí adentro.' }],
   c4NoSubir: [{ who: 'JOSEFA', text: 'No vuelvo a subir.' }],
   c4SinLlaves: [{ who: 'JOSEFA', text: 'No tengo la llave. Quizás la encuentre en el departamento del encargado.' }],
-  c4ManojoVer: [{ who: 'JOSEFA', text: 'Las llaves de don Rubén.' }],
+  c4ManojoVer: [{ who: 'JOSEFA', text: 'Llaves de servicio.' }],
   c4MutMuerto: [{ who: 'ESPE', text: '¿Ya está?' }, { who: 'JOSEFA', text: 'Ya está. Vení, vamos abajo.' }],
   c4Llaves: [{ who: 'JOSEFA', text: 'Acá están: la de la puerta de calle y la de servicio. Me las llevo.' }],
   c4PiezaRuben: [{ who: 'JOSEFA', text: 'La pieza de él. Cerrada. Mejor no.' }],
