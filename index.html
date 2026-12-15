@@ -111,7 +111,8 @@ const CFG = {
   volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
   cajaCartuchos: { x: 1840, n: 8 },
   // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
-  sonidos: { nocheMenu: .55, // volumen del fondo de noche del menú, debajo de la música
+  sonidos: { nocheMenu: .62, // volumen del fondo de noche del menú, debajo de la música
+    duck: { ref: .14, cuanto: .55, sube: .35, baja: 1.6 }, // el fondo baja hasta un 55 % cuando la música llega a ref (RMS); sigue a la música en .35 s al subir y 1.6 s al bajar
     pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, volCerrada: .85, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
     // voces de los poseídos: se oyen hasta `oye` px, gruñen cada `cada` s mientras te ven (nunca dos a la vez: `entre`), la mujer usa la voz del viñatero más aguda
     zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
@@ -877,10 +878,18 @@ function music(name) {
   const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'miedo' ? 3 : name === 'ramirez' ? .4 : 1.2)); // la del capítulo vuelve despacio; la pelea entra de golpe
   src.connect(g); g.connect(MUS.bus); src.start(t); MUS.voice = { src, g, buf };
 }
-/** Fondo de noche del menú (grabación de Cris, en lazo) debajo de la música; se va al elegir capítulo. Pasa por el bus de la música (el botón ♪ lo calla). */
-function nocheMenu() { const buf = MUS.buf.noche; if (!buf) return; const t = AC.currentTime;
-  if (!started && !MUS.amb) { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(CFG.sonidos.nocheMenu, t + 2.5); src.connect(g); g.connect(MUS.bus); src.start(t); MUS.amb = { src, g }; }
-  else if (started && MUS.amb) { const { src, g } = MUS.amb; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .6); src.stop(t + 4); MUS.amb = null; } }
+/** Fondo de noche del menú (grabación de Cris, en lazo) debajo de la música; se va al elegir capítulo. Pasa por el bus de la música (el botón ♪ lo calla).
+ *  Automatización (pedido de Cris): un analizador escucha la música del menú y, cuanto más fuerte suena, más baja el fondo;
+ *  cuando la música se calma, el fondo vuelve a subir. Sigue la intensidad con un seguidor de envolvente lento (CFG.sonidos.duck). */
+function nocheMenu() { const buf = MUS.buf.noche; if (!buf) return; const t = AC.currentTime, D = CFG.sonidos.duck;
+  if (!started && !MUS.amb) { const src = AC.createBufferSource(), g = AC.createGain(), an = AC.createAnalyser(); an.fftSize = 2048; src.buffer = buf; src.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(CFG.sonidos.nocheMenu, t + 2.5); src.connect(g); g.connect(MUS.bus); src.start(t); MUS.amb = { src, g, an, data: new Float32Array(an.fftSize), env: 0, t0: t, tap: null }; return; }
+  if (started && MUS.amb) { const { src, g } = MUS.amb; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .6); src.stop(t + 4); MUS.amb = null; return; }
+  const A = MUS.amb; if (!A || t - A.t0 < 2.6) return; // espera a que termine de entrar
+  if (MUS.voice && A.tap !== MUS.voice.g) { MUS.voice.g.connect(A.an); A.tap = MUS.voice.g; } // escucha la voz de la música que suena ahora
+  A.an.getFloatTimeDomainData(A.data); let s = 0; for (let i = 0; i < A.data.length; i += 4) s += A.data[i] * A.data[i]; const rms = Math.sqrt(s / (A.data.length / 4));
+  const dt = Math.min(.1, t - (A.tl || t)); A.tl = t; const k = 1 - Math.exp(-dt / (rms > A.env ? D.sube : D.baja)); A.env += (rms - A.env) * k; // sube rápido, baja despacio
+  const lvl = Math.min(1, A.env / D.ref), v = CFG.sonidos.nocheMenu * (1 - D.cuanto * lvl);
+  A.g.gain.setTargetAtTime(v, t, .25); }
 // ---------- pantalla completa y horizontal ----------
 const enPantallaCompleta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const instalado = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
