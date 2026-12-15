@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Mendoza Invadida · Valle de Uco</title>
+<title>Teorema</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   #gl{position:absolute;image-rendering:pixelated}
@@ -34,6 +34,7 @@
   @keyframes mash{from{transform:scale(1)}to{transform:scale(1.12)}}
   body.touch #bw.off,#bw.off{display:none}
   body.touch.ui #joy{display:none}
+  body.portada #joy,body.portada #ba,body.portada #bj,body.portada #bw,body.portada #bp{display:none!important} /* en la portada solo quedan pantalla completa y música */
   @font-face{font-family:'Anton';src:url(fuentes/anton-latin.woff2) format('woff2');font-display:block}
   /* título del capítulo: letras de bloque rojas sobre la escena (Anton, SIL OFL, ver fuentes/OFL.txt) */
   #cap{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;
@@ -48,6 +49,17 @@
   @keyframes capN{from{opacity:0;letter-spacing:1em}to{opacity:1}}
   @keyframes capT{0%{opacity:0;transform:scale(1.18);filter:blur(8px)}55%{opacity:1;filter:blur(0)}100%{transform:scale(1)}}
   @keyframes capFlick{0%,91%,100%{opacity:1}92%{opacity:.55}93%{opacity:1}95%{opacity:.7}96%{opacity:1}}
+  /* portada: TEOREMA arriba y los capítulos con la misma letra de bloque roja */
+  #portada{position:absolute;inset:0;display:none;pointer-events:none;font-family:'Anton',Impact,'Arial Narrow',sans-serif}
+  body.portada #portada{display:block}
+  #portada .tt{position:absolute;left:4vw;top:3vh;color:#e3161e;font-size:min(13vw,24vh);line-height:.9;letter-spacing:.06em;text-shadow:0 .05em 0 #3a0004,0 0 .12em rgba(0,0,0,.85),0 0 .5em rgba(255,0,0,.35);animation:capT 2.2s .2s cubic-bezier(.2,.7,.2,1) both,capFlick 5s 2.5s infinite}
+  #portada .lista{position:absolute;left:4vw;bottom:9vh;display:flex;flex-direction:column;gap:1.2vh}
+  #portada .pcap{pointer-events:auto;cursor:pointer;color:#b0121a;font-size:min(5.4vw,9vh);line-height:1;letter-spacing:.03em;padding:.12em .5em .1em .6em;border-left:.12em solid transparent;
+       text-shadow:0 .05em 0 #2a0003,0 0 .15em rgba(0,0,0,.9);background:linear-gradient(90deg,rgba(10,4,6,.55),rgba(10,4,6,0));transition:color .15s,transform .15s;animation:capN 1.2s ease-out both}
+  #portada .pcap span{display:block;color:#f0d8c8;font:min(1.8vw,3.2vh) monospace;letter-spacing:.25em;margin-bottom:.15em;text-shadow:0 1px 0 #000}
+  #portada .pcap.on{color:#ff2a2a;border-left-color:#ff2a2a;transform:translateX(.25em);text-shadow:0 .05em 0 #3a0004,0 0 .12em rgba(0,0,0,.85),0 0 .45em rgba(255,30,20,.55)}
+  #portada .pcap:nth-child(2){animation-delay:.15s} #portada .pcap:nth-child(3){animation-delay:.3s}
+  #portada .ay{position:absolute;left:4.6vw;bottom:3vh;color:#f6e2cc;font:min(1.7vw,3vh) monospace;letter-spacing:.12em;text-shadow:0 1px 0 #000,0 0 4px #000}
   #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#bde;font:16px monospace;pointer-events:none}
 </style>
 </head>
@@ -57,6 +69,7 @@
 <div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bf" title="Pantalla completa"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></div><div class="btn" id="bm">♪</div><div id="aviso"></div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
 <div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
+<div id="portada"><div class="tt">TEOREMA</div><div class="lista"><div class="pcap on" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div></div><div class="ay"></div></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -641,7 +654,8 @@ const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D uCol,uEmi,uS,uXS,uN;
 uniform vec4 uLp[6],uLc[6];
-uniform float uLn,uLgain,uVol;
+uniform float uLn,uLgain,uVol,uDay,uPort;
+uniform vec3 uAmb,uKeyC;
 uniform vec3 uKey;
 uniform vec2 uRes,uMoon,uPortal;
 uniform float uT,uRefl,uAcqT,uAcqB,uCam,uHurt,uFlash,uWet,uGrain;
@@ -673,6 +687,13 @@ void main(){
     c+=c*acc*uLgain+acc*acc*.03;
     if(dep<.6){ float o=0.; for(int k=0;k<6;k++){ vec2 of=k==0?vec2(0.,-2.):k==1?vec2(-3.,0.):k==2?vec2(3.,0.):k==3?vec2(0.,-5.):k==4?vec2(-6.,-2.):vec2(6.,-2.); float b=NN(pp+of).b; if(b>dep+.1)o+=.17; } c*=1.-min(o,.8)*.55; }
    } }
+  // portada: luz calculada como en pixelcore. Albedo × (ambiente + luna según la normal + luces puntuales reales con su caída)
+  if(uPort>.5){ vec4 nb=NN(pp); if(nb.b>.05){ vec2 nxy=nb.rg*2.-1.; vec3 nn=normalize(vec3(nxy,sqrt(max(0.,1.-dot(nxy,nxy))))); float kd=max(dot(nn,normalize(uKey)),0.);
+    float rim=pow(1.-nn.z,2.)*max(dot(normalize(nxy+1e-4),normalize(uKey.xy)),0.);
+    vec3 acc=vec3(0.);
+    for(int i=0;i<6;i++){ if(float(i)>=uLn)break; vec4 lp=uLp[i]; vec4 lc=uLc[i]; vec2 dl=lp.xy-pp; float dist=length(dl); if(dist>lp.w)continue;
+      float att=1.-dist/lp.w; att*=att; acc+=lc.rgb*att*(max(dot(nn,normalize(vec3(dl,lp.z))),0.)*.85+.15); }
+    c*=uAmb+uKeyC*(kd+rim*.6)+acc*1.6; } }
   // agua de la acequia: espejo con ondas que corren; charcos en el camino
   bool acq=pp.y>uAcqT&&pp.y<uAcqB&&wx<uWet;
   if(acq||d>0.){
@@ -698,6 +719,7 @@ void main(){
   vec3 gp=vec3(0.);q=p;dir=(uPortal-p)/26.;dec=1.;
   for(int k=0;k<26;k++){q+=dir;gp+=X(q)*dec;dec*=.93;}
   c+=gp*vec3(.3,1.,.6)*.05;
+  c+=gr*vec3(.6,.72,1.)*.08*uPort; // en la portada, los rayos de luna entre las nubes pesan más
   // niebla volumétrica: bancos bajos que se mueven y se iluminan
   float band=smoothstep(95.,uRefl-4.,p.y)*(1.-smoothstep(uRefl+6.,uRes.y,p.y)*.7);
   float fn=n(vec2(wx*.018+uT*.10,p.y*.04))*.55+n(vec2(wx*.05-uT*.16,p.y*.1+uT*.05))*.45;
@@ -705,9 +727,9 @@ void main(){
   c=mix(c,fogLit,clamp(band*fn*.6,0.,.55));
   c+=vec3(.9,.8,.6)*uFlash*.25;
   c=mix(c,vec3(.8,.05,.05),uHurt*.4*smoothstep(.3,.9,length(v-.5)*1.4));
-  c=1.-exp(-c*1.35);
+  c=mix(1.-exp(-c*1.35),min(c*1.04,1.),uDay); // la portada es de día: sin la compresión de la noche
   float l=dot(c,vec3(.299,.587,.114));
-  c=mix(c,c*vec3(.84,.98,1.12)+vec3(0.,.01,.025),1.-smoothstep(0.,.5,l));
+  c=mix(c,c*vec3(.84,.98,1.12)+vec3(0.,.01,.025),(1.-smoothstep(0.,.5,l))*(1.-uDay*.7));
   c=mix(c,c*c*(3.-2.*c),.4);
   c*=1.-smoothstep(.45,1.05,length((v-.5)*vec2(1.25,1.)));
   c+=(h(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*uGrain;
@@ -717,7 +739,7 @@ function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.comp
 const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol']) U[k] = gl.getUniformLocation(prog, k);
+const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol', 'uDay', 'uPort', 'uAmb', 'uKeyC']) U[k] = gl.getUniformLocation(prog, k);
 const TEX = [colC, emiC, eSC, eXSC, nrmC].map((cv, i) => {
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
   const f = i === 0 || i === 4 ? gl.NEAREST : gl.LINEAR;
@@ -2999,17 +3021,7 @@ function drawHUD() {
   const sp = started && !UI.mode && !GRAB.z ? c3Spot() : null;
   if (sp) { const s = '▲ ' + spotTag(sp), x = C3X() + sp.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 72, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 72, rgb(255, 170, 90, .35 * a)); }
   if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
-  if (!started) {
-    col.fillStyle = 'rgba(0,0,0,.4)'; col.fillRect(0, 64, W, 60);
-    const s1 = 'MENDOZA INVADIDA', s2 = 'Valle de Uco', s3 = 'tocá para empezar';
-    pt(col, s1, (W - textW(s1, 2)) / 2, 70, '#e6f2ff', 2); pt(emi, s1, (W - textW(s1, 2)) / 2, 70, 'rgba(120,180,255,.35)', 2);
-    pt(col, s2, (W - textW(s2)) / 2, 92, '#9fb4cc');
-    if (Math.sin(time * 4) > -.3) pt(col, s3, (W - textW(s3)) / 2, 106, '#cfe');
-    // ayuda de controles en dos renglones para que entre en el ancho (las flechas están en la letra de píxeles: ▲ ▼)
-    if (!('ontouchstart' in window)) for (const [i, k] of ['Z acción: piñas / apuntar y tirar · Q arma · Shift correr', '▲ ▼ apuntan · ▼ mantener: al piso'].entries()) pt(col, k, (W - textW(k)) / 2, 128 + i * 9, '#7f93a8');
-    if (C2_OK) { const [bx, by, bw, bh] = cap2Btn(), s = QUAL.touch ? 'CAP. 2 · EL VIAJE ▶' : 'CAP. 2 · EL VIAJE ▶ (tecla 2)'; win(bx, by, bw, bh, .9); pt(col, s, bx + (bw - textW(s)) / 2, by + 4, '#ff8a80'); }
-    { const [bx, by, bw, bh] = cap3Btn(), s = QUAL.touch ? 'CAP. 3 · MIEDO A LA OSCURIDAD ▶' : 'CAP. 3 · MIEDO A LA OSCURIDAD ▶ (tecla 3)'; win(bx, by, bw, bh, .9); pt(col, s, bx + (bw - textW(s)) / 2, by + 4, '#c8a8ff'); }
-  } else if (C3.on && C3.t2 > 0 && time - C3.t2 < 5) {
+  if (C3.on && C3.t2 > 0 && time - C3.t2 < 5) {
     const a = Math.min(1, (time - C3.t2) * 2, (5 - (time - C3.t2)) * 1.5), s = 'Ciudad de Mendoza · 7 B · 02:58'; if (a > 0 && C3.zona === 'piso') pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
   } else if (C2.on && C2.t0 > 0 && !C2.vuelo && time - C2.t0 < 5) {
     const a = Math.min(1, (time - C2.t0) * 2, (5 - (time - C2.t0)) * 1.5);
@@ -3025,7 +3037,7 @@ function frame() {
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
   const cam = camX + shx, inRoom = !!UI.room;
   nrm.clearRect(0, 0, W, H);
-  if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
+  if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
   // haz de luna: columnas de luz entre los álamos (van al emisivo: la niebla las hace visibles)
@@ -3053,13 +3065,14 @@ function frame() {
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
   // adentro de una casa: los rayos salen de la ventana, no hay acequia ni charcos, y el portal queda lejos
-  const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, C3V = C3.on && !inRoom, mp = RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : C3V ? (C3.lamp && INV.linterna ? C3.lamp : [-4000, -4000]) : moonPos, pp = (RM && !(RM.under && CK.fase === 'pista' && UI.room === 'cabina')) || C3V ? [-4000, -4000] : portalPos;
+  const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, PTD = !started, C3V = (C3.on || PTD) && !inRoom, mp = PTD ? PORT.moon : RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : C3V ? (C3.lamp && INV.linterna ? C3.lamp : [-4000, -4000]) : moonPos, pp = (RM && !(RM.under && CK.fase === 'pista' && UI.room === 'cabina')) || C3V ? [-4000, -4000] : portalPos;
   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
   gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM || FLY || C3V ? 900 : FEET); gl.uniform1f(U.uAcqT, RM || FLY || C3V ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM || FLY || C3V ? -10 : ACQ_BOT);
-  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
+  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']); gl.uniform1f(U.uDay, 0); gl.uniform1f(U.uPort, PTD ? 1 : 0); if (PTD) { gl.uniform3f(U.uKey, ...PORT.key); gl.uniform3f(U.uAmb, .13, .15, .24); gl.uniform3f(U.uKeyC, .34, .42, .62); }
   const LS = RM ? RM.vlights(W / 2 | 0).slice(0, 6) : [], lp = new Float32Array(24), lc = new Float32Array(24);
   LS.forEach((L, i) => { lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([...L.c, L.d], i * 4); });
   gl.uniform4fv(U.uLp, lp); gl.uniform4fv(U.uLc, lc); gl.uniform1f(U.uLn, UI.mode === 'pizarra' ? 0 : LS.length); gl.uniform1f(U.uVol, RM && UI.mode !== 'pizarra' ? 1 : 0); // la pizarra de cerca va sin las luces del cuarto
+  if (PTD && PORT.L) { const lp2 = new Float32Array(24), lc2 = new Float32Array(24); PORT.L.forEach((L, i) => { lp2.set([L.x, L.y, L.z, L.r], i * 4); lc2.set([...L.c, 0], i * 4); }); gl.uniform4fv(U.uLp, lp2); gl.uniform4fv(U.uLc, lc2); gl.uniform1f(U.uLn, PORT.L.length); gl.uniform1f(U.uVol, 0); } // las luces de la portada
   if (RM) { gl.uniform3f(U.uKey, ...RM.key); gl.uniform1f(U.uLgain, RM.gain); }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
@@ -4206,13 +4219,201 @@ function josefaKey(k) {
   return (INV.linterna ? 'josefal_' : 'josefa_') + b.replace(/^tierra_/, 'tierrasin_').replace(/^repta_/, 'reptasin_').replace(/^tierrapunta0_0$/, 'pecho_0');
 }
 
+// ---------- PORTADA: el edificio Gómez y la cordillera en una noche de invierno (réplica en píxeles de las fotos de Cris) ----------
+// Como en pixelcore, la luz se calcula: cada capa se hornea como albedo (color propio, sin sombrear) + normales, y el shader
+// (uPort) la ilumina con la luna (fría, desde arriba a la izquierda), un ambiente nocturno y luces puntuales reales (reflectores
+// de la torre, la linterna, faroles). Las nubes tapan la luna en el emisivo: los rayos salen por los huecos y su luz corre por los cerros.
+// La ciudad sigue la foto marcada por Cris: al pie de la cordillera es llanura y barrio bajo con árboles; los edificios, solo adelante.
+// Coordenadas de la foto (1100 × 736) → juego: X(px) = torre + (px − 820)·k, Y(py) = py·k.
+const PORT = { w: 0, sel: 0, solo: /[?&]portada=sola/.test(location.search), caps: [[1, 'UN GRITO EN LA NOCHE'], [2, 'EL VIAJE'], [3, 'MIEDO A LA OSCURIDAD']], key: [-.55, -.6, .58] };
+const pHash = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function pNoise(x, y, per = 0) { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  const w = v => per ? ((v % per) + per) % per : v, a = pHash(w(xi), yi), b = pHash(w(xi + 1), yi), c = pHash(w(xi), yi + 1), d = pHash(w(xi + 1), yi + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+function pFbm(x, y, o = 4, per = 0) { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * pNoise(x * f, y * f, per * f); a *= .5; f *= 2; } return s / (1 - Math.pow(.5, o)); }
+function pRidge(x, y, o = 3) { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * (1 - Math.abs(pNoise(x * f, y * f) * 2 - 1)); a *= .5; f *= 2.03; } return s / (1 - Math.pow(.5, o)); }
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+function ramp(P, v, x, y) { v = Math.max(0, Math.min(.999, v)) * (P.length - 1); const i = v | 0; return P[v - i > BAY[(y & 3) * 4 + (x & 3)] ? Math.min(P.length - 1, i + 1) : i]; } // pasos enteros de rampa con trama ordenada
+const sstep = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+const nCol = (nx, ny, nz = 1, d = .5) => { const l = Math.hypot(nx, ny, nz) || 1; return [(nx / l * .5 + .5) * 255 | 0, (ny / l * .5 + .5) * 255 | 0, d * 255 | 0]; }; // normal (y hacia abajo) → color del mapa de normales
+const PFAR = [[-760, 215], [-620, 192], [-470, 206], [-330, 184], [-180, 200], [0, 196], [60, 190], [120, 200], [180, 186], [250, 180], [300, 187], [350, 175], [400, 181], [460, 190], [500, 183], [560, 196], [620, 205], [700, 214], [760, 222], [840, 224], [900, 222], [960, 214], [1000, 232], [1050, 228], [1080, 244], [1110, 262], [1400, 300]];
+const PMID = [[-760, 300], [-620, 282], [-470, 312], [-330, 290], [-180, 268], [0, 252], [60, 266], [110, 292], [160, 318], [240, 328], [330, 316], [400, 308], [450, 302], [500, 312], [560, 321], [620, 332], [680, 345], [740, 355], [900, 360], [960, 356], [1020, 372], [1110, 382], [1400, 392]];
+function pPts(P, x) { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) { const [x0, y0] = P[i - 1], [x1, y1] = P[i]; let f = (x - x0) / (x1 - x0); f = f * f * (3 - 2 * f); return y0 + (y1 - y0) * f; } return P[P.length - 1][1]; }
+function portBake() {
+  const B = PORT, k = 216 / 736, Tx = W - 82, X = px => Tx + (px - 820) * k, Y = py => py * k, PX = gx => (gx - Tx) / k + 820, M = 48, yB = Math.round(Y(470));
+  Object.assign(B, { w: W, k, Tx, X, Y, yB, moon: [Math.round(Math.max(60, Tx - 64)), 38] });
+  const img = () => { const [cv, c] = mk(W, H); return { cv, c, im: c.createImageData(W, H) }; }, put = (L, i, cc, a = 255) => { L.im.data[i] = cc[0]; L.im.data[i + 1] = cc[1]; L.im.data[i + 2] = cc[2]; L.im.data[i + 3] = a; }, done = L => { L.c.putImageData(L.im, 0, 0); return L.cv; };
+  // cielo de noche nublado: casi negro arriba, gris azulado sobre la cordillera (la nieve devuelve algo de luz), y el halo de la luna
+  { const L = img(), st = [[0, [8, 10, 20]], [50, [18, 22, 38]], [yB - 20, [36, 42, 62]], [yB, [48, 54, 74]]], [mx, my] = B.moon;
+    for (let y = 0; y < H; y++) { let a = st[0], b = st[st.length - 1]; for (let i = 1; i < st.length; i++) if (y <= st[i][0]) { a = st[i - 1]; b = st[i]; break; } const base = mixc(a[1], b[1], Math.min(1, (y - a[0]) / (b[0] - a[0] || 1)));
+      for (let x = 0; x < W; x++) { const g = Math.exp(-Math.hypot(x - mx, y - my) / 46), cc = mixc(base, [120, 136, 170], g * .5), d = (BAY[(y & 3) * 4 + (x & 3)] - .5) * 5; put(L, (y * W + x) * 4, cc.map(v => Math.round((v + d) / 4) * 4)); } }
+    B.sky = done(L); }
+  // las dos cordilleras: albedo (nieve, roca, tierra) y normales del relieve (crestas, quebradas y la cara de cada cerro)
+  const ridge = (P, amp, s1) => { const r = new Float32Array(W + 2 * M); for (let i = 0; i < r.length; i++) { const px = PX(i - M); r[i] = Y(pPts(P, px) + (pFbm(px * .011, s1, 5) - .5) * amp + (pNoise(px * .09, s1 + 4) - .5) * amp * .16); } return r; };
+  const range = (r, o) => { const A = img(), N = img();
+    for (let gx = 0; gx < W; gx++) { const top = r[gx + M], tall = yB - top;
+      for (let gy = Math.max(0, Math.ceil(top)); gy < yB + 2; gy++) { const dep = gy - top, w = Math.min(M - 1, 2 + (dep * .7 | 0)), s = (r[gx + M + w] - r[gx + M - w]) / (2 * w);
+        const u = (gx + dep * s * 1.1) * o.fx, v = gy * o.fy, low = Math.min(1, dep / tall);
+        const hf = (a, b) => pRidge(a, b) * .7 + pFbm(a * .35 + 9, b * .5, 3) * .6, h0 = hf(u, v), dx = hf(u + .25, v) - h0, dy = hf(u, v + .25) - h0;
+        const nx = Math.tanh(s * 2.4) * .9 - dx * 3.2, ny = -.45 - dy * 1.6 + low * .25, lit = -(nx * PORT.key[0] + ny * PORT.key[1]) * .5 + .5; // lo iluminado guarda la nieve
+        const rk = pFbm(u * 1.4 + 5, v * 1.9, 3) + low * o.rockLow - lit * .18, isR = rk > o.rockTh;
+        let cc = isR ? ramp(low > .75 ? o.dirt : o.rock, .5 + (pNoise(gx * .3, gy * .3) - .5) * .6, gx, gy) : ramp(o.snow, .6 + (pNoise(gx * .2, gy * .2) - .5) * .5, gx, gy);
+        if (dep < 1) cc = mixc(cc, [255, 255, 255], .3);
+        const i = (gy * W + gx) * 4; put(A, i, cc); put(N, i, nCol(nx, ny, 1, .3)); } }
+    return [done(A), done(N)]; };
+  [B.far, B.farN] = range(ridge(PFAR, 44, 3.1), { fx: .1, fy: .045, rockLow: .25, rockTh: .74, snow: [[210, 212, 222], [226, 228, 236], [240, 241, 246]], rock: [[104, 98, 108], [124, 116, 122], [142, 132, 134]], dirt: [[120, 106, 100], [140, 124, 112]] });
+  [B.mid, B.midN] = range(ridge(PMID, 32, 9.4), { fx: .14, fy: .06, rockLow: .45, rockTh: .7, snow: [[198, 200, 212], [218, 220, 230], [236, 238, 244]], rock: [[120, 110, 116], [138, 126, 128], [156, 142, 140]], dirt: [[132, 114, 100], [150, 130, 112], [166, 146, 124]] });
+  { const [cv, c] = mk(W, H); c.drawImage(B.far, 0, 0); c.drawImage(B.mid, 0, 0); B.mask = cv; }
+  // nubes: cúmulos con base plana (albedo + normales de "bollo"), una capa alta de cirros y el banco bajo entre las cordilleras
+  const P2 = W * 2, tile = (h, f) => { const A = mk(P2, h), Nn = mk(P2, h), ia = A[1].createImageData(P2, h), inn = Nn[1].createImageData(P2, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < P2; x++) { const o = f(x, y); if (!o) continue; const i = (y * P2 + x) * 4; ia.data.set([...o[0], o[1]], i); if (o[2]) inn.data.set([...o[2], o[1]], i); }
+    A[1].putImageData(ia, 0, 0); Nn[1].putImageData(inn, 0, 0); return [A[0], Nn[0]]; };
+  const cum = (x, y, per, sd, base) => { const u = x / P2 * per; return pFbm(u, y * .16 + sd, 5, per) + sstep(base, base - 26, y) * .2 - sstep(base - 2, base + 2, y) * 2; };
+  // nubes de nieve, pesadas y oscuras: la luna les ilumina el lomo
+  [B.cum, B.cumN] = tile(72, (x, y) => { const d = cum(x, y, 10, 1.7, 62), a = sstep(.5, .6, d); if (a < .1) return null;
+    const gx = cum(x + 1, y, 10, 1.7, 62) - cum(x - 1, y, 10, 1.7, 62), gy = cum(x, y + 1, 10, 1.7, 62) - cum(x, y - 1, 10, 1.7, 62), cc = ramp([[96, 100, 118], [118, 122, 140], [138, 142, 160]], .4 + (d - .5) * 2, x, y);
+    return [cc, Math.round(Math.min(1, a * 1.3) * 255 / 32) * 32 | 0, nCol(-gx * 9, -gy * 9 - .2, 1, .3)]; });
+  [B.cir, B.cirN] = tile(30, (x, y) => { const u = x / P2 * 14, n = pFbm(u, y * .3, 4, 14), env = Math.exp(-Math.pow((y - 12) / 7, 2)), a = sstep(.55, .8, n) * env; if (a < .1) return null; return [[150, 156, 176], Math.round(Math.min(.6, a) * 255 / 32) * 32 | 0, nCol(-.2, -.6, 1, .3)]; });
+  [B.bank, B.bankN] = tile(44, (x, y) => { const u = x / P2 * 8.4, n = pFbm(u, y * .09 + 2, 5, 8.4), env = sstep(0, 14, y) * (1 - sstep(26, 44, y)), a = sstep(.36, .66, n + (1 - y / 44) * .08) * env; if (a < .06) return null;
+    const gy = pFbm(u, y * .09 + 2.09, 5, 8.4) - n; return [ramp([[150, 156, 172], [172, 178, 192]], n, x, y), Math.round(Math.min(.85, a * 1.2) * 255 / 24) * 24 | 0, nCol(-.3, -.5 - gy * 8, 1, .3)]; });
+  // luz de luna y sombra de las nubes sobre los cerros (mismo ruido: la luz cae donde la nube se abre)
+  B.shad = tile(90, (x, y) => { const n = pFbm(x / P2 * 6, y * .05, 4, 6), a = sstep(.55, .68, n); return a > .05 ? [[6, 8, 20], Math.round(a * .42 * 255)] : null; })[0];
+  B.luz = tile(90, (x, y) => { const n = pFbm(x / P2 * 6, y * .05, 4, 6), a = sstep(.42, .3, n); return a > .05 ? [[120, 150, 210], Math.round(a * .2 * 255)] : null; })[0];
+  // niebla baja que se arrastra por el valle
+  B.mist = tile(40, (x, y) => { const n = pFbm(x / P2 * 7, y * .12 + 5, 4, 7), env = Math.sin(Math.PI * y / 40), a = sstep(.4, .75, n) * env; return a > .04 ? [[110, 118, 140], Math.round(a * .55 * 255)] : null; })[0];
+  [B.tmp, B.tc] = mk(W, H);
+  { const [cv, c] = mk(W, H), g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(Math.max(.1, (Tx - 120) / W), 'rgba(0,0,0,1)'); g.addColorStop(Math.min(.99, (Tx - 20) / W), 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = g; c.fillRect(0, 0, W, H); B.bankMask = cv; }
+  // la ciudad como en la foto: llanura nevada al pie, alamedas y barrio bajo con muchos árboles pelados; casi sin edificios hasta adelante
+  { const [cv, c] = mk(W, H), [nv, nc] = mk(W, H); let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, NF = rgb(...nCol(0, -.2)), NT = rgb(...nCol(-.1, -1, .35)), NS = rgb(...nCol(1, 0, .4)),
+      P = (x, y, w, h, cc, nn = NF) => { c.fillStyle = rgb(...cc); c.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); nc.fillStyle = nn; nc.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); };
+    const yN = Math.round(Y(620)); B.lamps = []; B.wins = []; B.calles = [];
+    for (let y = yB - 4; y < H; y++) for (let x = 0; x < W; x++) { const n = pNoise(x * .25, y * .6), sn = sstep(.35, .65, pFbm(x * .08, y * .3, 3)); P(x, y, 1, 1, mixc(mixc([74, 70, 62], [92, 86, 74], n), [196, 202, 214], sn * .7), NT); } // tierra con nieve
+    const TRE = [[70, 58, 52], [86, 70, 60], [60, 54, 50], [100, 82, 70]], PIN = [[44, 60, 50], [54, 72, 58]], TEJ = [[150, 76, 58], [128, 70, 56], [170, 160, 150], [140, 138, 134]], PAR = [[206, 196, 182], [190, 178, 164], [216, 210, 200], [176, 166, 158]];
+    for (let y = yB; y < H + 8; y += y < yN ? 1.6 + (y - yB) * .07 : 3) { const d = Math.min(1.5, (y - yB) / (yN - yB)), far = Math.max(0, 1 - d);
+      if (R() < .2 + d * .08) B.calles.push(y | 0);
+      if (R() < .16) { const x0 = R() * W, len = 30 + R() * 90; for (let x = x0; x < x0 + len; x += 2 + far * 2) { const h = 2 + d * 5 + R() * 2; P(x, y - h, 1, h, mixc(TRE[R() * 4 | 0], [40, 40, 50], .2)); } } // alameda: hilera de álamos pelados
+      for (let x = -4 + R() * 6; x < W + 4;) { const q = R();
+        if (q < .42) { const r = .8 + d * 2.6 * (.6 + R()), ev = R() < .2, cc = ev ? PIN[R() * 2 | 0] : TRE[R() * 4 | 0]; // árbol pelado (o algún pino) hecho de ramitas, no de manchas
+          for (let ty = -r * 2; ty <= 0; ty++) for (let tx = -r; tx <= r; tx++) { const qq = (tx / r) ** 2 + ((ty + r) / r) ** 2; if (qq > 1 || (!ev && pHash(x + tx | 0, y + ty | 0) < .35)) continue; P(x + tx, y + ty, 1, 1, cc, rgb(...nCol(tx / r, (ty + r) / r - .4, .8))); }
+          x += r * 1.5 + R() * 2; continue; }
+        if (q < .42 + .2 * Math.min(1, .15 + d * d)) { const bw = 2 + d * 4 + R() * 2 * (.5 + d), bh = 1 + d * 2.4 + R() * d * 1.5, roof = TEJ[R() * 4 | 0]; // casa baja: paredes, techo con nieve
+          P(x, y - bh, bw, bh, PAR[R() * 4 | 0]); P(x + bw - 1, y - bh, 1, bh, PAR[3], NS); P(x - .5, y - bh - 1, bw + 1, 1, mixc(roof, [220, 226, 236], .6), NT); if (d > .5) P(x, y - bh, bw, 1, roof);
+          if (R() < .35 + d * .2) B.wins.push([x + 1 + R() * (bw - 2) | 0, y - 1 - R() * Math.max(0, bh - 2) | 0, R()]); x += bw + R() * 2; continue; }
+        if (q > .985 - d * .02) { const bw = 3 + d * 4, bh = 4 + d * 8 + R() * 4; P(x, y - bh, bw, bh, [178, 172, 166]); P(x, y - bh, bw, 1, [210, 214, 222], NT); P(x + bw - 1, y - bh, 1, bh, [150, 144, 140], NS); // algún edificio de pocos pisos
+          for (let wy = y - bh + 2; wy < y - 1; wy += 2) for (let wx = x + 1; wx < x + bw - 1; wx += 2) { P(wx, wy, 1, 1, [70, 72, 86]); if (R() < .25) B.wins.push([wx | 0, wy | 0, R()]); } x += bw + 1; continue; }
+        x += 1 + R() * (3 + far * 5); } }
+    for (const y of B.calles) for (let x = R() * 14; x < W; x += 12 + R() * 22) B.lamps.push([x | 0, y - 2 - (y > yN - 10 ? 2 : 0)]); // faroles de sodio a lo largo de las calles
+    B.city = cv; B.cityN = nv; }
+  // primer plano y la torre del edificio Gómez (según las dos fotos): albedo de hormigón claro, cobre del techo, mástil rojo; normales por cara
+  { const [cv, c] = mk(W, H), [nv, nc] = mk(W, H), NF = nCol(0, 0), NL = nCol(-1, 0, .35), NR = nCol(1, 0, .35), NU = nCol(0, -1, .35), ND = nCol(0, .8, .6);
+    const P = (x0, y0, x1, y1, cc, nn = NF) => { const a = Math.round(X(x0)), b = Math.round(Y(y0)), w = Math.max(1, Math.round(X(x1)) - a), h = Math.max(1, Math.round(Y(y1)) - b); c.fillStyle = rgb(...cc); c.fillRect(a, b, w, h); nc.fillStyle = rgb(...nn); nc.fillRect(a, b, w, h); },
+      Pg = (x, y, w, h, cc, nn = NF) => { c.fillStyle = rgb(...cc); c.fillRect(x | 0, y | 0, w, h); nc.fillStyle = rgb(...nn); nc.fillRect(x | 0, y | 0, w, h); },
+      CON = [226, 218, 206], CONd = [196, 186, 174], GL = [40, 50, 62], GLm = [96, 102, 108], RED = [190, 36, 30], WHT = [236, 232, 226], CU = [112, 138, 122], CUd = [86, 108, 96], BR = [196, 132, 70];
+    let sd = 3; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    // bloques de departamentos abajo a la izquierda y árboles
+    const blk = (x0, y0, x1, cc, band) => { P(x0, y0, x1, 740, cc); P(x0, y0, x1, y0 + 5, mixc(cc, [255, 255, 255], .2), NU); P(x1 - 8, y0, x1, 740, cc, NR); for (let y = y0 + 14; y < 736; y += band) { P(x0, y, x1, y + 4, mixc(cc, [70, 70, 84], .3), ND); for (let x = x0 + 8; x < x1 - 12; x += 22) { P(x, y - 8, x + 10, y, mixc(cc, [36, 40, 56], .6)); if (R() < .22) B.wins.push([Math.round(X(x + 2)), Math.round(Y(y - 6)), R(), Math.max(1, Math.round(6 * k)), 2]); } } };
+    for (let ex = -60; X(ex) > -40; ex -= 110 + R() * 80) blk(ex - 90 - R() * 60, 600 + R() * 60, ex, [[214, 204, 190], [200, 194, 188], [224, 218, 210], [190, 174, 160]][R() * 4 | 0], 18 + R() * 6 | 0);
+    blk(310, 566, 388, [176, 172, 168], 20); blk(360, 612, 420, [218, 214, 208], 16); blk(255, 624, 520, [222, 210, 192], 17); blk(520, 646, 640, [226, 222, 216], 15); blk(0, 600, 92, [218, 208, 190], 22);
+    for (let i = 0; i < 4; i++) P(14 + i * 18, 640 + (i % 2) * 30, 28 + i * 18, 652 + (i % 2) * 30, [236, 236, 232]);
+    P(16, 590, 20, 700, [228, 228, 230], NL); P(30, 600, 33, 700, [210, 210, 214], NL);
+    for (const [tx, ty, tr] of [[120, 640, 30], [160, 620, 26], [200, 650, 34], [235, 612, 24], [300, 640, 22], [470, 700, 30], [560, 690, 26], [610, 700, 22], [110, 700, 40], [500, 610, 18]]) { const cx = X(tx), cy = Y(ty), r = tr * k;
+      for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r * 1.1); x <= cx + r * 1.1; x++) { const dx = (x - cx) / (r * 1.1), dy = (y - cy) / r, n = pNoise(x * .6 + tx, y * .6), d = dx * dx + dy * dy; if (d > .75 + n * .45) continue;
+        Pg(x, y, 1, 1, ramp([[44, 58, 48], [56, 72, 58], [86, 74, 64]], n, x, y), nCol(dx * 1.2 + (n - .5), dy * 1.2 - .2 + (pNoise(x * .6, y * .6 + 3) - .5), .7)); } }
+    for (const ax of [606, 622]) P(ax, 380, ax + 3, 560, [150, 60, 50], NL);
+    for (const [ax, at, ab] of [[1040, 420, 640], [1088, 408, 660]]) for (let y = at; y < ab; y += 6) { P(ax, y, ax + 14, y + 2, (y / 6 | 0) % 3 ? [140, 130, 130] : [190, 70, 56]); P(ax + ((y / 6 | 0) % 2 ? 0 : 10), y, ax + ((y / 6 | 0) % 2 ? 4 : 14), y + 6, [120, 112, 112]); }
+    // azoteas de hormigón delante de la torre (segunda foto) y el edificio de la derecha
+    P(640, 664, 700, 740, [120, 112, 110]); P(880, 610, 1040, 740, [176, 150, 130]); P(880, 610, 1040, 616, [200, 180, 160], NU); for (let y = 630; y < 736; y += 24) for (let x = 896; x < 1030; x += 26) P(x, y, x + 14, y + 12, [54, 52, 58]);
+    P(1040, 610, 1060, 740, [150, 128, 116], NR);
+    // CUERPO: pilares escalonados con remate en arco ojival a cada lado del gran ventanal en arco de medio punto
+    P(696, 470, 952, 740, CONd);
+    const pier = (x0, x1, top, side) => { P(x0, top, x1, 740, CON); P(side < 0 ? x1 - 2 : x0, top, side < 0 ? x1 : x0 + 2, 740, [138, 124, 120]); // junta en sombra entre pilares
+      if (side < 0) P(x0, top, x0 + 6, 740, CONd, NL); else P(x1 - 6, top, x1, 740, CONd, NR);
+      const m = (x0 + x1) / 2, h = (x1 - x0) * .9; for (let y = 0; y < h; y += 2) { const f = y / h, hw = (x1 - x0) / 2 * f; P(m - hw, top - h + y, m + hw, top - h + y + 2, CON, side < 0 ? NL : NR); } // remate ojival
+      for (let y = top + 20; y < 730; y += 14) { P(side < 0 ? x0 + 1 : x1 - 5, y, side < 0 ? x0 + 5 : x1 - 1, y + 3, [120, 112, 108], ND); } }; // escalerita de ménsulas en el canto
+    pier(698, 722, 520, -1); pier(722, 746, 500, -1); pier(746, 764, 486, -1); pier(846, 864, 486, 1); pier(864, 890, 500, 1); pier(890, 914, 520, 1); pier(914, 950, 540, 1);
+    P(764, 470, 846, 740, CON); { const x0 = 772, x1 = 838, top = 520, r = (x1 - x0) / 2; P(x0, top, x1, 712, GL, nCol(0, 0, 1, .2));
+      for (let y = 0; y < r; y += 1.5) { const hw = Math.sqrt(Math.max(0, r * r - (r - y) ** 2)); P((x0 + x1) / 2 - hw, top - r + y, (x0 + x1) / 2 + hw, top - r + y + 1.6, GL, nCol(0, 0, 1, .2)); } // arco de medio punto
+      for (let x = x0 + 11; x < x1 - 4; x += 11) P(x, top - r * .9, x + 3, 712, GLm); for (let y = top - 10; y < 712; y += 22) P(x0, y, x1, y + 3, GLm); P(x0 - 4, top, x0, 712, CONd, NL); P(x1, top, x1 + 4, 712, CONd, NR); }
+    // cornisa y balcón con baranda
+    P(686, 452, 958, 472, CON); P(686, 452, 958, 456, [244, 238, 228], NU); P(686, 466, 958, 472, CONd, ND); for (let x = 690; x < 958; x += 9) P(x, 440, x + 2, 452, [170, 160, 152], NL); P(686, 438, 958, 441, [170, 160, 152], NU);
+    // PLANTA ALTA: cuatro pilares que suben en arcos ojivales, ventanales altos entre ellos
+    P(734, 336, 914, 452, CONd);
+    for (const [x0, x1] of [[756, 794], [806, 842], [854, 892]]) { P(x0, 360, x1, 446, GL, nCol(0, 0, 1, .2)); for (let y = 384; y < 446; y += 20) P(x0, y, x1, y + 2, GLm); P((x0 + x1) / 2 - 1, 360, (x0 + x1) / 2 + 2, 446, GLm);
+      const m = (x0 + x1) / 2, hw = (x1 - x0) / 2; for (let y = 0; y < 18; y += 2) { const w2 = hw * (1 - y / 18) ; P(x0, 342 + y, m - w2 * .2 - (hw - w2), 344 + y, CON, NL); P(m + w2 * .2 + (hw - w2), 342 + y, x1, 344 + y, CON, NR); } } // vanos que se cierran en punta
+    for (const [x0, x1, s] of [[734, 756, -1], [794, 806, -1], [842, 854, 1], [892, 914, 1]]) { P(x0, 336, x1, 452, CON); P(s < 0 ? x0 : x1 - 4, 336, s < 0 ? x0 + 4 : x1, 452, CONd, s < 0 ? NL : NR); P(x0 - (s < 0 ? 4 : 0), 330, x1 + (s > 0 ? 4 : 0), 338, CON, NU); }
+    // linterna vidriada bajo el techo
+    P(752, 328, 890, 340, CON, NU); P(760, 290, 882, 330, CON); P(764, 294, 878, 326, GL, nCol(0, 0, 1, .2)); for (let x = 764; x < 880; x += 13) P(x, 294, x + 3, 326, CONd); P(764, 308, 878, 311, CONd);
+    // techo piramidal de cobre verdoso con juntas, y el capitel de bronce
+    for (let y = 214; y < 292; y++) { const f = (y - 214) / 78, x0 = 798 - 36 * f, x1 = 842 + 40 * f, m = (x0 + x1) / 2 - 4; P(x0, y, m, y + 1, CU, nCol(-.8, -.5, .5)); P(m, y, x1, y + 1, CUd, nCol(.6, -.5, .6)); }
+    for (const fx of [.2, .45, .7, .9]) for (let y = 214; y < 292; y += 3) { const f = (y - 214) / 78, x0 = 798 - 36 * f, x1 = 842 + 40 * f; P(x0 + (x1 - x0) * fx, y, x0 + (x1 - x0) * fx + 2, y + 3, mixc(CU, [60, 80, 70], .4)); }
+    P(756, 288, 886, 294, CON, NU);
+    P(800, 196, 840, 216, BR, NU); P(804, 186, 836, 198, BR); P(830, 186, 840, 216, mixc(BR, [60, 40, 30], .4), NR);
+    // travesaño de las riendas y el mástil reticulado rojo con cruces y franjas blancas
+    P(700, 200, 940, 205, [58, 48, 50], ND); for (const ex of [700, 934]) P(ex, 194, ex + 6, 210, [58, 48, 50]);
+    for (let y = 0; y < 190; y += 2) { const f = y / 190, x0 = 810 - 7 * f, x1 = 828 + 5 * f, band = (y / 30 | 0) % 3 === 1; P(x0, y, x0 + 3, y + 2, band ? WHT : RED, NL); P(x1 - 3, y, x1, y + 2, band ? WHT : RED, NR);
+      const ph = (y % 24) / 24; P(x0 + (x1 - x0 - 3) * ph, y, x0 + (x1 - x0 - 3) * ph + 3, y + 2, RED); P(x1 - 3 - (x1 - x0 - 3) * ph, y, x1 - (x1 - x0 - 3) * ph, y + 2, RED); if (y % 24 === 0) P(x0, y, x1, y + 2, RED, NU); }
+    for (const [dx, dy] of [[796, 120], [796, 150]]) { Pg(Math.round(X(dx)) - 1, Math.round(Y(dy)) - 1, 2, 2, [240, 240, 240], nCol(-.6, -.3)); }
+    // pararrayos: varillas finas a lo largo de los pilares, que pasan por encima del balcón
+    for (const ax of [690, 702, 716, 730, 744, 902, 918, 932, 946, 956]) { P(ax, 384 + (ax % 4) * 6, ax + 2, 620, [70, 64, 66], NL); for (let y = 470; y < 620; y += 30) P(ax - 2, y, ax + 4, y + 2, [70, 64, 66]); }
+    // riendas: del mástil a las puntas del travesaño y de ahí al balcón (el rombo de la foto)
+    c.fillStyle = 'rgba(40,32,38,.8)'; const line = (ax, ay, bx, by) => { const x0 = X(ax), y0 = Y(ay), x1 = X(bx), y1 = Y(by), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (let i = 0; i <= n; i++) c.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); };
+    line(818, 6, 703, 203); line(818, 6, 937, 203); line(818, 70, 740, 202); line(818, 70, 900, 202); line(703, 206, 728, 440); line(937, 206, 920, 440); line(-400, 160, 130, 470); line(1100, 150, 950, 380);
+    B.near = cv; B.nearN = nv; B.lant = [X(766), Y(296), X(876) - X(766), Y(324) - Y(296)];
+    // luces puntuales reales (como las de las casas): reflectores al pie de la torre, la linterna, dos faroles abajo y la baliza
+    B.L = [{ x: X(722), y: Y(790), z: 30, r: 120, c: [.95, .82, .62] }, { x: X(930), y: Y(790), z: 30, r: 120, c: [.95, .82, .62] }, { x: X(820), y: Y(312), z: 14, r: 46, c: [1, .78, .45] }, { x: X(150), y: Y(596), z: 18, r: 52, c: [1, .6, .25] }, { x: X(580), y: Y(628), z: 18, r: 52, c: [1, .6, .25] }, { x: X(818), y: Y(4), z: 6, r: 24, c: [1, .15, .1] }]; B.beacons = [[X(818), Y(2)], [X(703), Y(196)], [X(937), Y(196)]];
+    B.glass = [[X(772), Y(487), X(838) - X(772), Y(712) - Y(487)], [X(756), Y(360), X(892) - X(756), Y(446) - Y(360)], [X(764), Y(294), X(878) - X(764), Y(326) - Y(294)]]; }
+  let s2 = 11; const R2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
+  B.flakes = []; for (let i = 0; i < 360; i++) B.flakes.push([R2() * W, R2() * H, R2() < .8 ? .3 + R2() * .5 : 1 + R2() * .8, R2() * 7]); // copos en dos planos: lejos finitos, cerca de 2 px
+  B.autos = []; for (let i = 0; i < 4; i++) B.autos.push([B.calles[(B.calles.length * (.45 + i * .14)) | 0] || B.yB + 20, R2() * W, (R2() < .5 ? -1 : 1) * (6 + R2() * 8)]);
+}
+function drawPortada() {
+  const B = PORT; if (B.w !== W) portBake();
+  const t = time, [mx, my] = B.moon, wrapO = sp => Math.round(((t * sp) % (W * 2) + W * 2) % (W * 2)),
+    L2 = (cv, nv, sp, y, a = 1) => { const o = wrapO(sp); for (const ox of [-o, W * 2 - o]) { col.globalAlpha = a; col.drawImage(cv, ox, y); col.globalAlpha = 1; if (nv) nrm.drawImage(nv, ox, y); } },
+    ocl = (cv, sp, y) => { const o = wrapO(sp); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(cv, -o, y); emi.drawImage(cv, W * 2 - o, y); emi.globalCompositeOperation = 'source-over'; },
+    gust = .6 + .4 * Math.sin(t * .23) * Math.sin(t * .071 + 2); // ráfagas: mueven la nieve y las nubes a la vez (una sola causa)
+  col.drawImage(B.sky, 0, 0);
+  // la luna: es la fuente del emisivo; las nubes la tapan y los rayos se cuelan por los huecos
+  col.fillStyle = '#dfe6f2'; col.beginPath(); col.arc(mx, my, 5, 0, 7); col.fill(); col.fillStyle = '#c4ccdc'; col.fillRect(mx - 2, my - 1, 2, 2); col.fillRect(mx + 1, my + 2, 1, 1);
+  emi.fillStyle = 'rgba(190,210,255,.85)'; emi.beginPath(); emi.arc(mx, my, 5, 0, 7); emi.fill(); emi.fillStyle = 'rgba(140,170,230,.18)'; emi.beginPath(); emi.arc(mx, my, 13, 0, 7); emi.fill();
+  L2(B.cir, B.cirN, 1.4, 8, .7); L2(B.cum, B.cumN, 3 + gust, -14); ocl(B.cum, 3 + gust, -14); ocl(B.cum, 3 + gust, -14);
+  col.drawImage(B.far, 0, 0); nrm.drawImage(B.farN, 0, 0);
+  // muy de vez en cuando, un resplandor verde detrás de la cordillera: algo se abre en el valle
+  { const g = (t % 29) - 22; if (g > 0 && g < 1.6) { const a = Math.max(0, Math.sin(g * 1.96)) * (Math.sin(t * 37) > -.4 ? 1 : .35), gx = W * .3, gy = B.yB - 30; const gr = emi.createRadialGradient(gx, gy, 0, gx, gy, 60); gr.addColorStop(0, rgb(90, 255, 140, .5 * a)); gr.addColorStop(1, 'rgba(90,255,140,0)'); emi.fillStyle = gr; emi.fillRect(gx - 60, gy - 60, 120, 80); } }
+  { const c = B.tc; c.clearRect(0, 0, W, H); const o = wrapO(2.4), yb = Math.round(B.Y(238)) - 6 + Math.round(Math.sin(t * .13) * 1.5); c.drawImage(B.bank, -o, yb); c.drawImage(B.bank, W * 2 - o, yb);
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(B.bankMask, 0, 0); c.globalCompositeOperation = 'source-over'; col.drawImage(B.tmp, 0, 0); nrm.drawImage(B.bankN, -o, yb); nrm.drawImage(B.bankN, W * 2 - o, yb); }
+  col.drawImage(B.mid, 0, 0); nrm.drawImage(B.midN, 0, 0);
+  // claros de luna que corren por los cerros cuando se abren las nubes, y la sombra de las nubes
+  { const c = B.tc, o = wrapO(5 + gust * 2);
+    for (const [cv, op] of [[B.shad, 'source-over'], [B.luz, 'lighter']]) { c.clearRect(0, 0, W, H); c.drawImage(cv, -o, 40); c.drawImage(cv, W * 2 - o, 40); c.globalCompositeOperation = 'destination-in'; c.drawImage(B.mask, 0, 0); c.globalCompositeOperation = 'source-over';
+      col.globalCompositeOperation = op; col.drawImage(B.tmp, 0, 0); col.globalCompositeOperation = 'source-over'; } }
+  col.drawImage(B.city, 0, 0); nrm.drawImage(B.cityN, 0, 0);
+  // faroles de sodio: un punto con su charco de luz en la nieve; algunos parpadean, alguno está quemado
+  for (let i = 0; i < B.lamps.length; i++) { const [x, y] = B.lamps[i], h = pHash(i, 3); if (h < .07) continue; const fl = h > .93 ? (Math.sin(t * 23 + i) > .3 ? 1 : .15) : 1, far = y < B.yB + 14;
+    col.fillStyle = rgb(255, 170, 80, .16 * fl); col.fillRect(x - (far ? 1 : 3), y + 1, far ? 3 : 7, far ? 1 : 2); col.fillStyle = rgb(255, 196, 120, fl); col.fillRect(x, y, 1, 1); emi.fillStyle = rgb(255, 140, 50, .55 * fl); emi.fillRect(x - 1, y, 3, 1); emi.fillRect(x, y - 1, 1, 3); }
+  // ventanas encendidas que se prenden y se apagan despacio (gente despierta en una noche rara)
+  for (const [x, y, r, w = 1, h = 1] of B.wins) { if (Math.sin(t * .09 + r * 60) < .1 - r * .5) continue; col.fillStyle = r > .8 ? '#bfd2ff' : '#ffcf7a'; col.fillRect(x, y, w, h); emi.fillStyle = r > .8 ? 'rgba(120,150,255,.5)' : 'rgba(255,160,70,.55)'; emi.fillRect(x, y, w, h); }
+  // autos por las calles: dos faros que avanzan, luces rojas atrás
+  for (const A of B.autos) { const [y, x0, v] = A, x = Math.round(((x0 + t * v) % (W + 40) + W + 40) % (W + 40) - 20), f = v > 0 ? 1 : -1; col.fillStyle = '#fff4d8'; col.fillRect(x, y - 1, 1, 1); col.fillRect(x + f, y - 1, 1, 1); emi.fillStyle = 'rgba(255,230,180,.8)'; emi.fillRect(x + f * 2, y - 1, f * 4, 1); col.fillStyle = '#ff3020'; col.fillRect(x - f * 3, y - 1, 1, 1); emi.fillStyle = 'rgba(255,40,20,.6)'; emi.fillRect(x - f * 3, y - 1, 1, 1); }
+  // niebla que se arrastra por el valle, entre los barrios
+  { const o = wrapO(3); col.drawImage(B.mist, -o, B.yB - 14); col.drawImage(B.mist, W * 2 - o, B.yB - 14); const o2 = wrapO(-1.6); col.globalAlpha = .6; col.drawImage(B.mist, -o2, B.yB + 6); col.drawImage(B.mist, W * 2 - o2, B.yB + 6); col.globalAlpha = 1; }
+  col.drawImage(B.near, 0, 0); nrm.drawImage(B.nearN, 0, 0);
+  emi.globalCompositeOperation = 'destination-out'; emi.drawImage(B.near, 0, 0); emi.globalCompositeOperation = 'source-over'; // la torre tapa los rayos que pasan detrás
+  // la linterna de la torre encendida, con un temblor apenas (luz de verdad: también es una de las luces puntuales)
+  { const [lx, ly, lw, lh] = B.lant, f = .85 + .15 * Math.sin(t * 2.3) * Math.sin(t * 5.1);
+    col.globalCompositeOperation = 'lighter'; col.fillStyle = rgb(160, 110, 40, .55 * f); col.fillRect(lx, ly, lw, lh); col.globalCompositeOperation = 'source-over'; emi.fillStyle = rgb(255, 170, 70, .5 * f); emi.fillRect(lx, ly, lw, lh); }
+  B.beacons.forEach(([bx, by], i) => { if (Math.sin(t * 2.4 - i * .9) < .3) return; col.fillStyle = '#ff5040'; col.fillRect(Math.round(bx) - 1, Math.round(by), 2, 2); emi.fillStyle = 'rgba(255,60,40,.95)'; emi.fillRect(Math.round(bx) - 2, Math.round(by) - 1, 4, 4); });
+  // nevada sin parar, ladeada por las ráfagas; los copos de cerca se encienden al pasar por la luz de los reflectores
+  const wind = 6 + gust * 14;
+  for (const f of B.flakes) { const [fx, fy, z, ph] = f, x = Math.round(((fx + t * wind * z + Math.sin(t * 1.1 + ph) * 3 * z) % W + W) % W), y = Math.round((fy + t * (10 + 16 * z)) % H), big = z > 1;
+    const lit = big && Math.abs(x - B.Tx) < 46 && y > 120 ? .5 : 0; col.fillStyle = rgb(220 + lit * 35, 228 + lit * 10, 244 - lit * 40, big ? .9 : .5 + z * .4); col.fillRect(x, y, big ? 2 : 1, big ? 2 : 1); if (lit) { emi.fillStyle = 'rgba(255,220,160,.4)'; emi.fillRect(x, y, 2, 2); } }
+}
+// el menú va en HTML encima del canvas, con la letra de bloque roja de los títulos (Anton)
+function portMenu() { const el = document.getElementById('portada'); if (!el) return; el.querySelectorAll('.pcap').forEach((c, i) => c.classList.toggle('on', i === PORT.sel)); }
+
 // ---------- entrada ----------
-function begin(cap = 1) { if (started) return; started = true; startT = time; startAudio(); if (cap === 3) startCap3(); else if (cap === 2) skipToCap2(); else showChapter(); }
-function cap2Btn() { const w = 150; return [(W - w) / 2 | 0, 146, w, 14]; } // botón del Cap. 2 en la pantalla de inicio
-function cap3Btn() { const w = 200; return [(W - w) / 2 | 0, 164, w, 14]; } // el Cap. 3 (Josefa) se puede jugar desde el principio
-function tapCap(e) { if (started) return 1; const r = document.getElementById('gl').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, [bx, by, bw, bh] = cap2Btn(), [cx3, cy3, cw3, ch3] = cap3Btn();
-  if (x > cx3 - 4 && x < cx3 + cw3 + 4 && y > cy3 - 4 && y < cy3 + ch3 + 6) return 3; if (!C2_OK) return 1;
-  return x > bx - 4 && x < bx + bw + 4 && y > by - 6 && y < by + bh + 6 ? 2 : 1; }
+function begin(cap) { if (started || !cap) return; started = true; document.body.classList.remove('portada'); startT = time; startAudio(); if (cap === 3) startCap3(); else if (cap === 2) skipToCap2(); else showChapter(); }
+function tapCap(e) { if (started) return 0; const el = e.target && e.target.closest ? e.target.closest('.pcap') : null; return el ? +el.dataset.n : 0; } // 0 = no tocó ningún capítulo
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
 function showChapter(n = 1) { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false, n }; const c = document.getElementById('cap');
   c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 3 ? 'MIEDO A LA<br>OSCURIDAD' : n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
@@ -4231,8 +4432,11 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
-  if (e.code === 'Digit2' && C2_OK && !started) { begin(2); return; }
-  if (e.code === 'Digit3' && !started) { begin(3); return; }
+  if (!started) { // la portada: elegir capítulo
+    const d = { Digit1: 1, Digit2: 2, Digit3: 3, Numpad1: 1, Numpad2: 2, Numpad3: 3 }[e.code], n = PORT.caps.length;
+    if (d) begin(d); else if (['ArrowUp', 'KeyW'].includes(e.code)) { PORT.sel = (PORT.sel + n - 1) % n; portMenu(); sfx('sel'); } else if (['ArrowDown', 'KeyS'].includes(e.code)) { PORT.sel = (PORT.sel + 1) % n; portMenu(); sfx('sel'); }
+    else if (['Enter', 'Space', 'KeyZ', 'KeyJ'].includes(e.code)) begin(PORT.sel + 1);
+    e.preventDefault(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { pause(); return; }
   if (e.code === 'KeyI' && started && INV.mochila && !GRAB.z && !P.dead) { openBag(); return; }
   if (e.code === 'KeyZ' || e.code === 'KeyJ') actionDown();
@@ -4257,7 +4461,11 @@ function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] 
 // tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
 document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   if (UI.mode) { UI.tap = [x, y]; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { for (const o of [-1, 1]) { const [bx, by, bw, bh] = rumboBox(o); if (x > bx && x < bx + bw && y > by && y < by + bh) { C2.vuelo.sel = C2.vuelo.pick = o; } } return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
-addEventListener('pointerdown', e => { pressed.any = true; begin(tapCap(e)); });
+addEventListener('pointerdown', e => { pressed.any = true; const c = tapCap(e); if (c) { PORT.sel = c - 1; begin(c); } });
+addEventListener('pointermove', e => { if (started || e.pointerType === 'touch') return; const c = tapCap(e); if (c && PORT.sel !== c - 1) { PORT.sel = c - 1; portMenu(); sfx('sel'); } });
+if (PORT.solo) document.getElementById('portada').style.visibility = 'hidden';
+document.querySelector('#portada .ay').textContent = 'ontouchstart' in window || navigator.maxTouchPoints > 0 ? 'tocá un capítulo para jugar' : '▲ ▼ elegir · Enter jugar · 1 2 3';
+document.body.classList.add('portada');
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 // botones de la derecha: ACCIÓN, SALTO y ARMA
 {
@@ -4269,7 +4477,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   // pantalla completa y acostado: en Android se traba en horizontal; en iPhone Safari no deja (solo videos), así que se avisa cómo
   const bf = document.getElementById('bf'); bf.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
   bf.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); pantallaCompleta(); });
-  const bm = document.getElementById('bm'); bm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); toggleMusic(); }); if (!MUS.on) bm.classList.add('off');
+  const bm = document.getElementById('bm'); bm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggleMusic(); }); if (!MUS.on) bm.classList.add('off');
   bw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; toggleGun(); });
 }
 // palanca de la izquierda: mover, agacharse, y apuntar en media luna mientras se mantiene ACCIÓN con la escopeta
