@@ -81,6 +81,14 @@ function pistolGeom(sh, ang, reach = 11.4, lift = 0.28) {
 }
 function drawPistol(c, G, flash) {
   const L = (s0, s1, o, col, w) => { const a = G.at(s0, o), b = G.at(s1, o); c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), col, w) }
+  if (REV) { // Cap. 4: el revólver .38 de don Rubén. Caño largo, tambor abultado, martillo atrás y cachas de madera
+    L(2.5, 8.5, -1.4, "e", 1); L(4, 8, -0.6, "E", 1); c.px(R(G.at(8.4, -2.2)[0]), R(G.at(8.4, -2.2)[1]), "e") // caño con la mira en la punta
+    L(0.2, 3, -1.2, "E", 3); L(0.6, 2.6, -2.6, "e", 1); L(0.6, 2.6, 0.4, "e", 1); { const q = G.at(1.6, -1.6); c.px(R(q[0]), R(q[1]), "w") } // tambor abultado, con un brillo
+    c.px(R(G.at(-0.8, -2.4)[0]), R(G.at(-0.8, -2.4)[1]), "e") // martillo
+    L(-0.6, 0.4, 0.6, "w", 2); L(-1, -0.2, 2.2, "w", 1) // cachas de madera
+    if (flash) { const m = G.at(10.5, -1.4); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(13.5, -1.4); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(11, -4); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(11, 1.2); c.px(R(m4[0]), R(m4[1]), "F"); const m5 = G.at(3, -3.4); c.px(R(m5[0]), R(m5[1]), "F") } // fogonazo más grande y la luz que escapa del tambor
+    return
+  }
   L(-1, 5, -1, "e", 1); L(-1, 4, -2, "E", 1); L(0, 1.5, 0.5, "e", 2); L(0, 0, 2, "e", 1) // corredera, cuerpo y culata
   if (flash) { const m = G.at(8, -1); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(10.5, -1); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(8.5, -3); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(8.5, 1); c.px(R(m4[0]), R(m4[1]), "F") }
 }
@@ -101,7 +109,7 @@ function drawAimedGun(c, G, flash) {
 // Cap. 2: con la campera de cuero del piloto puesta salen "tomerocuero_*" y "tomerocuerosin_*".
 // Josefa usa el mismo esqueleto y las mismas poses: cada animación sale también como "josefa_*".
 // Cap. 3: Josefa con la linterna en la mano (sin arma) sale como "josefal_*": la mano de adelante alumbra.
-let BAR = false, SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
+let REV = false, BAR = false, SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
 const SOLO_TOMERO = /volante|escopeta|carry|carga|apunta|_tierra$|_repta$/ // cosas que Josefa no hace (o hace con la pistola)
 const LAMPREG = [] // animaciones con linterna: se recorren al final para sacar dónde está la linterna en cada cuadro
 const animT = (name, o, fn) => {
@@ -526,7 +534,9 @@ animT("tomero_tierra", { ...TW, frames: 4, fps: 12, loop: false }, (c) => { // d
 // Animaciones solo de ella: guardia con la pistola baja, disparo con retroceso, apuntar parada (8 ángulos),
 // agachada (7) y cuerpo a tierra (2), y reptar con la pistola en la mano.
 const animJ = (name, o, fn) => { const run = (c) => { SINMOCHILA = true; JOSEFA = true; ANIM = { name, full: name, c }; try { return fn(c) } finally { SINMOCHILA = false; JOSEFA = false } }
-  anim(name, o, run); if (/josefa_l/.test(name)) LAMPREG.push([name, o.frames || 1, run]) }
+  anim(name, o, run); if (/josefa_l/.test(name)) LAMPREG.push([name, o.frames || 1, run])
+  // Cap. 4: lo que se hace con la pistola sale otra vez con el revólver .38 ("josefar_*"); la linterna queda en el mismo lugar
+  if (/^josefa_(linterna$|lcamina$|lapunta|lagapunta|ptierrapunta|lpcamina)/.test(name)) anim(name.replace("josefa_", "josefar_"), o, (c) => { REV = true; try { return run(c) } finally { REV = false } }) }
 animJ("josefa_pistola", { ...TW, frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2)
   tomero(c, { ox: OX, oy: OY, hy: b > 0.3 ? 0 : 1, lean: 0.05, legs: [[0.3, 0.15], [-0.3, 0.1]], pistol: -0.75, reach: 7.5, head: b > 0.3 ? 0 : 1 }) })
 animJ("josefa_pistola_tiro", { ...TW, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame
@@ -571,6 +581,12 @@ AIM_STAND.forEach((a, i) => animJ("josefa_lpcamina" + i, { ...TW, frames: 12, fp
   AIM_STAND.forEach((a, i) => out["josefa_papunta" + i] = out["josefa_lapunta" + i] = geoP(PSTAND(a)))
   AIM_CROUCH.forEach((a, i) => out["josefa_pagapunta" + i] = out["josefa_lagapunta" + i] = geoP(PCROUCH(a)))
   AIM_PRONE.forEach((a, i) => out["josefa_ptierrapunta" + i] = geoP(PPRONE(a)))
+  // revólver: el caño es más largo
+  const geoR = (ps) => { const hipX = 18 + (ps.hx || 0) + (ps.ox || 0), hipY = groundHip(ps) + (ps.oy || 0), lean = ps.lean || 0
+    const sh = P(hipX, hipY, Math.PI - lean, 11); const m = pistolGeom(sh, ps.pistol, ps.reach, ps.lift).at(9, -1.4); return [Math.round(m[0]) + 1, Math.round(m[1]) + 1] }
+  AIM_STAND.forEach((a, i) => out["josefar_lapunta" + i] = geoR(PSTAND(a)))
+  AIM_CROUCH.forEach((a, i) => out["josefar_lagapunta" + i] = geoR(PCROUCH(a)))
+  AIM_PRONE.forEach((a, i) => out["josefar_ptierrapunta" + i] = geoR(PPRONE(a)))
   console.log("MUZZLE " + JSON.stringify(out))
 }
 
@@ -585,6 +601,10 @@ const TYPES = {
   // floreada, medias color piel caídas y pantuflas rosas. Flaquita: brazos y piernas finitos.
   viejita: { wB: 3, wF: 3, legW: 3, armW: 2, shirt: ["#6e5a80", "#4a3a5a", "#8f7aa2"], pants: ["#b9a088", "#8c7562"], head: "rodete", skirt: true,
     skirtC: ["#7a8a9c", "#55606e"], flores: ["#d8c25a", "#d98aa0"], pantuflas: ["#d98aa0", "#a8607a"], encorvada: 0.3 },
+  // Cap. 4, piso 5: don Rubén, el encargado del edificio. Grandote (todo 1,2 veces más grande), mameluco azul con
+  // el parche del nombre, borceguíes, pelado con bigote y la llave inglesa en la mano. Es el jefe del piso.
+  encargado: { wB: 5, wF: 6, legW: 5, armW: 4, shirt: ["#4a5a72", "#323e52", "#6a7c96"], pants: ["#3e4c62", "#262f3f"], head: "pelado", belly: true, boots: true,
+    bigote: "#3a2e26", parche: "#e8e4d8", llave: ["#a4aab2", "#5c6068", "#2a2c30"], big: 1.2 },
 }
 function poseido(c, ps, K = TYPES.poseido) {
   const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps)], lean = (ps.lean ?? 0.35) + (K.encorvada && (ps.lean ?? .35) > 0 ? K.encorvada : 0)
@@ -606,6 +626,9 @@ function poseido(c, ps, K = TYPES.poseido) {
     tube(c, sh, el, K.armW, back ? K.shirt[1] : K.shirt[0], K.shirt[1], null); tube(c, el, wr, Math.max(2, K.armW - 1), back ? "Z" : "z", "Z", back ? null : "x")
     c.px(R(wr[0]) + 1, R(wr[1]) + 1, "Z"); c.px(R(wr[0]) + 2, R(wr[1]) + 2, "Z")       // dedos largos
     if (!back) { c.line(R(el[0]), R(el[1]), R(el[0]) - 2, R(el[1]) + 4, "v"); c.px(R(el[0]) - 2, R(el[1]) + 5, "u") } // zarcillo de parra
+    if (!back && K.llave) { const a = s + e + 0.9, t = P(wr[0], wr[1], a, 9), m = P(wr[0], wr[1], a, 5) // la llave inglesa: mango y la boca
+      c.line(R(wr[0]), R(wr[1]), R(t[0]), R(t[1]), K.llave[1], 2); c.line(R(wr[0]), R(wr[1]), R(m[0]), R(m[1]), K.llave[0], 1)
+      c.rect(R(t[0]) - 2, R(t[1]) - 2, 5, 4, K.llave[1]); c.rect(R(t[0]) - 1, R(t[1]) - 2, 3, 2, K.llave[0]); c.px(R(t[0]), R(t[1]) + 1, K.llave[2]) }
   }
   if (K.head === "pelo" && !ps.noHead) { const hx = R(neck[0]) + 2, hy = R(neck[1]) - 3 + (ps.head || 0); c.rect(hx - 5, hy - 4, 5, 11, "U"); c.px(hx - 6, hy + 5, "U"); c.px(hx - 5, hy + 7, "U") } // pelo largo atrás
   arm(ps.arms[1][0], ps.arms[1][1], true); leg(ps.legs[1][0], ps.legs[1][1], true, ps.noLegB)
@@ -614,6 +637,7 @@ function poseido(c, ps, K = TYPES.poseido) {
   c.poly([...q1, ...q2, ...q3, ...q4], K.shirt[0]); c.line(...q1, ...q2, K.shirt[1]); c.line(...Q(hip, 0, -K.wF + 1), ...Q(hip, 10, -K.wF + 1 + (K.belly ? 2 : 0)), K.shirt[2])
   if (K.belly) { const bc = Q(hip, 4, -K.wF + 1); c.ellipse(bc[0], bc[1], 3, 3, K.shirt[0]); c.px(bc[0] + R(-bk[0] * 2), bc[1] + R(-bk[1] * 2), "z"); const b2 = Q(hip, 2, -K.wF - 1); c.px(b2[0], b2[1], "z") } // panza que asoma
   if (K.badge) { const b = Q(hip, 8, -K.wF + 2); c.rect(b[0], b[1], 2, 2, "`"); const b2 = Q(hip, 0, 0); c.line(...Q(hip, 0, K.wB), ...Q(hip, 0, -K.wF), "'"); c.px(b2[0], b2[1], "`"); const r = Q(hip, 9, K.wB - 1); c.px(r[0], r[1], "'") } // escudo, cinturón y el handy en el hombro
+  if (K.parche) { const b = Q(hip, 8, -K.wF + 3); c.rect(b[0], b[1], 3, 2, K.parche); const z1 = Q(hip, 10, -K.wF + 1), z2 = Q(hip, 0, -K.wF + 1); c.line(...z1, ...z2, K.shirt[1]) } // el parche con el nombre y el cierre del mameluco
   if (K.hole) { const hp = Q(hip, 5, 0); c.rect(hp[0] - 1, hp[1] - 1, 3, 3, "z"); c.px(hp[0], hp[1], "Z") }
   if (K.skirt) { const SC = K.skirtC || ["K", "M"], s1 = Q(hip, 1, K.wB + 1), s2 = Q(hip, 1, -K.wF - 1), s3 = Q(hip, -8, -K.wF - 3), s4 = Q(hip, -8, K.wB + 2); c.poly([...s1, ...s2, ...s3, ...s4], SC[0]); c.line(...s4, ...s3, SC[1]); c.line(...s1, ...s4, SC[1])
     if (K.flores) for (const [a, b, i] of [[-2, 1, 0], [-5, -2, 1], [-3, -4, 0], [-6, 2, 1], [0, -1, 1]]) { const fp = Q(hip, a, b); c.px(fp[0], fp[1], K.flores[i]) } } // bata floreada
@@ -636,15 +660,17 @@ function poseido(c, ps, K = TYPES.poseido) {
     if (K.head === "rodete") { c.rect(hx - 3, hy - 6, 7, 3, "#d6d2c8"); c.hline(hx - 2, hy - 6, 5, "#eeeae0"); c.rect(hx - 6, hy - 7, 4, 4, "#d6d2c8"); c.px(hx - 5, hy - 6, "#eeeae0"); c.px(hx - 3, hy - 3, "#b4b0a6"); c.px(hx + 4, hy - 4, "#d6d2c8") // pelo blanco tirante con rodete atrás
       c.px(hx - 6, hy - 4, "#a8a49a"); c.px(hx + 1, hy + 3, "Z"); c.px(hx - 1, hy + 2, "Z") } // pelitos sueltos y arrugas
     if (K.head === "pelado") { c.hline(hx - 2, hy - 5, 6, "Z"); c.px(hx + 1, hy - 4, "V"); c.px(hx - 1, hy + 3, "Z"); c.px(hx, hy + 3, "Z") } // calva y papada
+    if (K.bigote) { c.hline(hx + 1, hy, 4, K.bigote); c.px(hx + 4, hy + 1, K.bigote) } // bigote de encargado
   }
   arm(ps.arms[0][0], ps.arms[0][1], false)
 }
-const Z = { w: 44, h: 50, outline: "k" }
-const ZW = { w: 56, h: 50, outline: "k" }, ZO = 6 // cuadros anchos para caídas y reptar (misma cadera relativa al centro)
+const Z0 = { w: 44, h: 50, outline: "k" }
+const ZW0 = { w: 56, h: 50, outline: "k" }, ZO = 6 // cuadros anchos para caídas y reptar (misma cadera relativa al centro)
 const lerp = (a, b, t) => a + (b - a) * t
 for (const [pre, K] of Object.entries(TYPES)) {
   const sp = K.belly ? 0.8 : K.skirt ? 1.15 : 1   // la mujer se mueve más rápido, el gordo más pesado
-  const draw = (c, ps) => poseido(c, ps, K)
+  const draw = K.big ? (c, ps) => poseido(scaled(c, K.big), ps, K) : (c, ps) => poseido(c, ps, K)
+  const Z = K.big ? { w: 54, h: 60, outline: "k" } : Z0, ZW = K.big ? { w: 68, h: 60, outline: "k" } : ZW0
   anim(pre + "_camina", { ...Z, frames: 8, fps: 8 }, (c) => {
     const ph = c.phase * Math.PI * 2, sn = Math.sin(ph)
     const leg = (p) => [0.05 + 0.33 * sp * Math.sin(p), 0.2 + 0.7 * Math.pow(Math.max(0, Math.cos(p + 0.45)), 1.6)]
@@ -717,6 +743,88 @@ for (const [pre, K] of Object.entries(TYPES)) {
     c.rect(R(p2[0]) - 1, R(p2[1]) - 1, 3, 3, "z"); c.rect(R(p0[0]) - 1, R(p0[1]) - 1, 3, 3, "V"); c.px(R(p0[0]), R(p0[1]), "G")
   })
 }
+
+// ---------------- ESPE ----------------
+// Cap. 4: la nena del 5 A (7-8 años). Vestidito verde musgo con cuellito, pelo castaño claro largo, vincha roja,
+// medias blancas y guillerminas. El mismo esqueleto que los grandes pero de chica: piernas de 6+6, torso de 8 y la
+// cabeza grande. Mira a la derecha y pisa en y = 32 (cuadro de 24x34); el pelo largo se mueve con cada animación.
+const LUP = { d: "#5f6b3a", D: "#3f4826", l: "#7f8c50", c: "#e8e0cc", s: "#e3b48c", S: "#b8865f", h: "#b07f4f", H: "#7d5632", y: "#d2a273",
+  v: "#cc302b", V: "#86201c", m: "#f0ebde", M: "#bdb5a6", z: "#7a2b26", Z: "#4c1a17", o: "#2a1a14", p: "#e58c80" }
+const LU = { w: 24, h: 34, outline: "k" }
+function nena(c, ps) {
+  const lean = ps.lean ?? 0.04, ank = ([th, kn]) => Math.cos(th) * 6 + Math.cos(th - kn) * 6
+  const hip = [11 + (ps.hx || 0), 31 - (ps.lift || 0) - Math.max(ank(ps.legs[0]), ank(ps.legs[1])) + (ps.hy || 0)]
+  const up = [Math.sin(lean), -Math.cos(lean)], bk = [-Math.cos(lean), -Math.sin(lean)] // hacia arriba del torso y hacia atrás
+  const Q = (a, b) => [R(hip[0] + up[0] * a + bk[0] * b), R(hip[1] + up[1] * a + bk[1] * b)]
+  const sh = [hip[0] + up[0] * 8, hip[1] + up[1] * 8], neck = [hip[0] + up[0] * 9, hip[1] + up[1] * 9]
+  const hx = R(neck[0] + up[0] * 4 + (ps.hdx || 0)) + 1, hy = R(neck[1] + up[1] * 4 + (ps.head || 0)) // centro de la cara
+  const leg = ([th, kn], back) => {
+    const knee = P(hip[0], hip[1], th, 6), a = P(knee[0], knee[1], th - kn, 6)
+    c.line(R(hip[0]), R(hip[1]), R(knee[0]), R(knee[1]), back ? LUP.S : LUP.s, 2)
+    const mid = [(knee[0] + a[0]) / 2, (knee[1] + a[1]) / 2]
+    c.line(R(knee[0]), R(knee[1]), R(mid[0]), R(mid[1]), back ? LUP.S : LUP.s, 2); c.line(R(mid[0]), R(mid[1]), R(a[0]), R(a[1]), back ? LUP.M : LUP.m, 2) // medias blancas
+    const ax = R(a[0]), ay = R(a[1]); c.rect(ax - 1, ay, 4, 2, back ? LUP.Z : LUP.z); c.px(ax + 2, ay - 1, back ? LUP.Z : LUP.z) // guillerminas
+  }
+  const arm = ([s, e], back) => {
+    const el = P(sh[0], sh[1], s, 4), wr = P(el[0], el[1], s + e, 4), sl = P(sh[0], sh[1], s, 2)
+    c.line(R(sh[0]), R(sh[1]), R(el[0]), R(el[1]), back ? LUP.S : LUP.s, 2); c.line(R(el[0]), R(el[1]), R(wr[0]), R(wr[1]), back ? LUP.S : LUP.s, 2)
+    c.line(R(sh[0]), R(sh[1]), R(sl[0]), R(sl[1]), back ? LUP.D : LUP.d, 2) // manguita
+    c.px(R(wr[0]), R(wr[1]), back ? LUP.S : LUP.s)
+  }
+  // el pelo largo cae por la espalda: un mechón ancho que se hamaca (pelo: ángulo hacia atrás; 0 = derecho abajo)
+  const hairBack = () => {
+    const a = ps.pelo ?? 0.15, b0 = [hx - 2, hy - 4], len = ps.peloLen ?? 14, w = ps.peloW ?? 0
+    for (let i = 0; i <= len; i++) { const k = i / len, ang = a * (0.4 + 0.9 * k) + Math.sin(k * 3 + (ps.onda || 0)) * 0.12 * k
+      const x = b0[0] - Math.sin(ang) * i * 0.95 - (i > 2 ? 0 : 0), y = b0[1] + Math.cos(ang) * i * 0.95, wd = R(6 - k * 2.8 + w)
+      c.hline(R(x) - wd + 2, R(y), wd, k > .75 ? LUP.H : LUP.h); c.px(R(x) - wd + 2, R(y), LUP.H); if (i % 3 === 1 && k < .8) c.px(R(x), R(y), LUP.y) }
+  }
+  hairBack()
+  arm(ps.arms[1], true); leg(ps.legs[1], true)
+  // el vestidito: torso y pollera acampanada (vuelo: cuánto se abre al correr o al agacharse)
+  const fl = ps.vuelo ?? 1, s1 = Q(8, 2.5), s2 = Q(8, -2.5), w1 = Q(1, -3), w2 = Q(1, 3)
+  c.poly([...s1, ...s2, ...w1, ...w2], LUP.d)
+  const k1 = Q(-5, -3 - fl), k2 = Q(-5, 3 + fl * 1.3)
+  c.poly([...w2, ...w1, ...k1, ...k2], LUP.d); c.line(...k2, ...k1, LUP.D); c.line(...w2, ...k2, LUP.D); c.line(...s1, ...w2, LUP.D)
+  c.line(...Q(7, -2), ...Q(-4, -2 - fl * .7), LUP.l) // la luz del frente
+  const cu = Q(8, 0); c.hline(cu[0] - 1, cu[1], 3, LUP.c) // el cuellito blanco
+  leg(ps.legs[0], false)
+  // la cabeza: grande, cara de nena
+  c.rect(hx - 3, hy - 4, 7, 7, LUP.s); c.rect(hx - 3, hy - 4, 2, 7, LUP.S); c.px(hx + 4, hy - 1, LUP.s) // nariz chiquita
+  if (ps.ojos === 0) c.hline(hx + 1, hy - 1, 2, LUP.o); else { c.px(hx + 2, hy - 1, LUP.o); c.px(hx + 2, hy - 2, LUP.o) } // ojos (cerrados con fuerza si tiene miedo)
+  c.px(hx + 3, hy + 1, LUP.p); if (ps.boca) c.rect(hx + 2, hy + 2, 2, 1, LUP.o) // cachete y boca
+  // pelo de arriba, flequillo y la vincha roja
+  c.rect(hx - 4, hy - 6, 8, 3, LUP.h); c.hline(hx - 3, hy - 7, 6, LUP.h); c.px(hx - 1, hy - 7, LUP.y); c.px(hx + 1, hy - 6, LUP.y)
+  c.rect(hx - 5, hy - 4, 3, 7, LUP.h); c.px(hx - 5, hy - 4, LUP.H); c.px(hx + 3, hy - 3, LUP.h); c.px(hx + 4, hy - 4, LUP.h) // costado y flequillo
+  c.hline(hx - 3, hy - 5, 6, LUP.v); c.px(hx - 4, hy - 4, LUP.V); c.px(hx + 3, hy - 4, LUP.v); c.hline(hx - 2, hy - 5, 2, LUP.V) // vincha
+  arm(ps.arms[0], false)
+}
+const kidWalk = (f, n, amp = 1) => { const p = f / n * Math.PI * 2, L = (q) => [0.04 + 0.42 * amp * Math.sin(q), 0.1 + 1.0 * amp * Math.pow(Math.max(0, Math.cos(q + 0.45)), 1.5)]
+  return { a: L(p), b: L(p + Math.PI), sn: Math.sin(p), s2: Math.sin(p * 2) } }
+// quieta: respira, se toma las manos adelante y el pelo apenas se mueve
+anim("espe_quieto", { ...LU, frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2)
+  nena(c, { legs: [[0.08, 0.04], [-0.08, 0.04]], arms: [[0.3, 0.75 + b * .05], [0.2, 0.85]], hy: b > 0.4 ? 1 : 0, head: b > 0.4 ? 1 : 0, pelo: 0.12 + b * .05, onda: c.phase * 6 }) })
+// camina: pasitos cortos
+anim("espe_camina", { ...LU, frames: 12, fps: 14 }, (c) => { const w = kidWalk(c.frame, 12, 1)
+  nena(c, { legs: [w.a, w.b], arms: [[0.05 - w.sn * 0.45, 0.35], [0.05 + w.sn * 0.45, 0.35]], lean: 0.08, pelo: 0.3 + w.s2 * .08, onda: c.phase * 12, vuelo: 1 + Math.abs(w.sn) * .5 }) })
+// corre: se inclina, los brazos van y vienen y el pelo vuela para atrás
+anim("espe_corre", { ...LU, frames: 12, fps: 18 }, (c) => { const p = c.phase * Math.PI * 2, L = (q) => [0.05 + 0.78 * Math.sin(q), 0.25 + 1.9 * Math.pow(Math.max(0, Math.cos(q + 0.55)), 1.3)]
+  const sn = Math.sin(p), lift = [0, 0, 1, 2, 1, 0, 0, 0, 1, 2, 1, 0][c.frame]
+  nena(c, { legs: [L(p), L(p + Math.PI)], arms: [[-sn * 1.1 + 0.2, 1.5], [sn * 1.1 + 0.2, 1.5]], lean: 0.26, lift, pelo: 0.95 + Math.sin(p * 2) * .15, peloLen: 13, peloW: 1, onda: c.phase * 18, vuelo: 2, head: 0 }) })
+// se agacha (de parada a cuclillas): 4 cuadros, queda en el último
+const KID_SQ = (k) => ({ legs: [[0.15 + 1.15 * k, 0.15 + 2.35 * k], [0.05 + 1.05 * k, 0.1 + 2.45 * k]], lean: 0.05 + 0.45 * k })
+anim("espe_agacha", { ...LU, frames: 4, fps: 14, loop: false }, (c) => { const k = c.frame / 3
+  nena(c, { ...KID_SQ(k), arms: [[0.3 + 0.9 * k, 1.0 + 0.6 * k], [0.2 + 0.8 * k, 1.1 + 0.5 * k]], pelo: 0.1, vuelo: 1 + 2 * k }) })
+// escondida: hecha un bollito, abrazada a las rodillas, la cara escondida y los ojos cerrados; tiembla
+anim("espe_esconde", { ...LU, frames: 6, fps: 12 }, (c) => { const f = c.frame, j = [0, 1, 0, -1, 0, 1][f]
+  nena(c, { ...KID_SQ(1), lean: 0.75, hx: j > 0 ? 1 : 0, hy: f % 3 === 0 ? 1 : 0, arms: [[1.05 + j * .05, 0.9], [0.95, 1.0]], ojos: 0, head: 2, hdx: 1, pelo: 0.05, peloLen: 10, vuelo: 3 }) })
+// asustada de pie: las manos a la boca, los hombros arriba
+anim("espe_asustada", { ...LU, frames: 4, fps: 10 }, (c) => { const j = [0, 1, 0, 1][c.frame]
+  nena(c, { legs: [[0.12, 0.2], [-0.04, 0.25]], arms: [[1.9, 2.4], [1.7, 2.5]], lean: -0.05, hx: j ? -1 : 0, pelo: 0.1, boca: 1 }) })
+// forcejea: un poseído la agarró de adelante. Tira el cuerpo para atrás, lo empuja con los dos brazos estirados,
+// los pies clavados (uno adelante, otro atrás), los ojos apretados, la boca abierta gritando y el pelo que latiguea
+anim("espe_forcejea", { ...LU, frames: 6, fps: 12 }, (c) => { const f = c.frame, j = [0, 1, 2, 1, 0, -1][f], p = c.phase * Math.PI * 2
+  nena(c, { legs: [[0.5, 0.35], [-0.45, 0.15]], arms: [[1.35 + j * .06, 0.12 - j * .04], [1.2 - j * .05, 0.25]], lean: -0.28 - j * .03, hx: -1 - (j > 0 ? 1 : 0), hdx: -1,
+    ojos: 0, boca: 1, pelo: 0.3 + Math.abs(Math.sin(p)) * .42, onda: c.phase * 20, peloLen: 13, vuelo: 1.3 }) })
 
 // ---------------- EL ENTE ----------------
 // Monstruo de un solo ojo: un saco de carne con púas en el lomo, un ojo enorme con párpados,
@@ -1168,7 +1276,7 @@ animB("tomero_patada", { ...T, frames: 7, fps: 16, loop: false }, (c) => { const
   tomero(c, { lean: [0.12, 0.05, -0.12, -0.32, -0.34, -0.15, 0.08][f], hx: [0, 0, -1, -2, -2, -1, 0][f], hy: [1, 0, 0, 0, 0, 0, 1][f],
     legs: [[[0.45, 0.35], [1.25, 2.3], [1.45, 1.7], [1.68, 0.1], [1.7, 0.0], [1.3, 2.0], [0.45, 0.4]][f], [-0.2, 0.08]],
     arms: [[0.6, 1.1], [[0.75, 1.75], [0.9, 1.5], [1.2, 1.2], [1.4, 0.9], [1.4, 0.9], [1.0, 1.4], [0.75, 1.75]][f]], barA: [2.4, 2.4, 2.5, 2.6, 2.6, 2.5, 2.4][f] }) })
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "josefar_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "encargado_*", "espe_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
 
 // Dónde está la linterna en cada cuadro (píxeles del cuadro con el borde, y hacia dónde alumbra: + = arriba).
 // pxl dibuja recién después de leer el archivo, así que acá se recorren las poses con un lienzo que no pinta.
