@@ -207,6 +207,39 @@ reg("rubia_arrastrada", { ...V, frames: 6, fps: 10, mano: true }, (c) => { const
 // si Josefa les tira a tiempo (Cap. 4): se suelta y escapa escaleras abajo, sin el celular (se le cayó), con el pelo suelto
 reg("rubia_huye", { ...V, frames: 16, fps: 20 }, (c) => { const p = corre(c.frame, K.rubia, { lean: 0.34, amp: 0.95 }); persona(c, { ...p, boca: c.frame % 8 < 4 ? 1 : 2 }, K.rubia) })
 reg("rubia_baja", { ...V, frames: 8, fps: 13 }, (c) => persona(c, { ...baja(c.frame), lean: 0.1, boca: 1 }, K.rubia))
+// Cap. 4, el forcejeo (pedido de Cris): dos poseídos la tienen del brazo de atrás y del pelo, y Josefa la agarra de la muñeca
+// de adelante. Ella se estira hacia Josefa con todo el cuerpo, los pies resbalan, grita; los tirones la sacuden para los dos
+// lados y el pelo latiguea. 12 cuadros en loop. Las muñecas: MANO (la de atrás) y FRENTE (la de adelante, la que agarra Josefa).
+const FORCEJEA = (f) => { const p = f / 12 * Math.PI * 2, j = Math.sin(p), k = Math.max(0, Math.sin(p * 2 + 0.4)), q = Math.sin(p * 3)
+  return { lean: 0.42 + 0.12 * j - 0.1 * k, hx: R(-1 - 1.5 * j + k), hy: 2 + R(0.6 * k), legs: [[0.75 + 0.12 * j, 0.2 + 0.15 * k], [-0.45 + 0.1 * q, 0.7 + 0.25 * j]],
+    arms: [[1.72 - 0.08 * j, 0.06 + 0.05 * k], [-1.55 - 0.1 * j, 0.12 + 0.08 * q]], boca: f % 6 < 4 ? 2 : 1, ojos: f % 4 === 3 ? 0 : 1, head: R(0.5 - 0.6 * j),
+    pelo: -0.55 - 0.25 * j + 0.2 * k, onda: p * 2.5, latigo: 1.8 } }
+reg("rubia_forcejea", { ...V, frames: 12, fps: 12, mano: true }, (c) => persona(c, FORCEJEA(c.frame), K.rubia))
+// la suelta: Josefa la arranca de un tirón; sale lanzada hacia adelante, trastabilla, cae de rodillas y se tapa la cabeza
+// mientras Josefa les tira. 12 cuadros, queda en el último (temblando: rubia_tapa).
+const KNEEL = [[0.42, 2.05], [0.12, 1.75]]
+const SUELTA = [
+  { lean: 0.62, hx: 2, hy: 1, legs: [[1.0, 0.3], [-0.8, 0.9]], arms: [[1.9, 0.15], [-1.1, 0.5]], boca: 2, head: 0, pelo: -0.9 },
+  { lean: 0.75, hx: 4, hy: 0, legs: [[0.35, 1.5], [-0.55, 0.3]], arms: [[1.6, 0.4], [-0.4, 0.9]], boca: 2, head: 0, pelo: -0.6 },
+  { lean: 0.82, hx: 5, hy: 1, legs: [[0.95, 0.45], [-0.7, 1.4]], arms: [[1.3, 0.6], [0.3, 0.9]], boca: 1, head: 1, pelo: -0.2 },
+  { lean: 0.95, hx: 6, hy: 3, legs: [[0.6, 1.3], [-0.2, 1.0]], arms: [[1.15, 0.5], [0.8, 0.6]], boca: 1, head: 1, pelo: 0.3 },
+  { lean: 0.85, hx: 6, hy: 6, legs: [[0.7, 1.9], [0.3, 1.6]], arms: [[0.75, 0.25], [0.55, 0.3]], boca: 2, head: 1, pelo: 0.7 },
+  { lean: 0.7, hx: 6, hy: 9, legs: KNEEL, arms: [[0.45, 0.2], [0.3, 0.25]], boca: 2, head: 1, pelo: 0.9 },
+  { lean: 0.6, hx: 6, hy: 9, legs: KNEEL, arms: [[1.2, 1.2], [1.0, 1.3]], boca: 1, ojos: 0, head: 1, pelo: 0.75 },
+  { lean: 0.62, hx: 6, hy: 9, legs: KNEEL, arms: [[2.2, 1.6], [2.0, 1.7]], boca: 1, ojos: 0, head: 2, pelo: 0.6 },
+  { lean: 0.68, hx: 6, hy: 9, legs: KNEEL, arms: [[2.6, 1.75], [2.4, 1.8]], boca: 0, ojos: 0, head: 2, pelo: 0.55 },
+  { lean: 0.7, hx: 6, hy: 9, legs: KNEEL, arms: [[2.7, 1.8], [2.5, 1.85]], boca: 0, ojos: 0, head: 2, pelo: 0.5 },
+  { lean: 0.72, hx: 6, hy: 10, legs: KNEEL, arms: [[2.75, 1.8], [2.55, 1.85]], boca: 0, ojos: 0, head: 3, pelo: 0.5 },
+  { lean: 0.72, hx: 6, hy: 10, legs: KNEEL, arms: [[2.75, 1.82], [2.55, 1.86]], boca: 0, ojos: 0, head: 3, pelo: 0.5 }]
+reg("rubia_suelta", { ...V, frames: 12, fps: 14, loop: false }, (c) => persona(c, { ...SUELTA[c.frame], onda: c.frame * 1.3, latigo: 1.4 }, K.rubia))
+// tapada, temblando con cada tiro (4 cuadros en loop)
+reg("rubia_tapa", { ...V, frames: 4, fps: 12 }, (c) => { const j = [0, 1, 0, -1][c.frame]
+  persona(c, { ...SUELTA[11], hx: 6 + (j > 0 ? 1 : 0), hy: 10 + (j < 0 ? 1 : 0), arms: [[2.75 + 0.05 * j, 1.82], [2.55 - 0.05 * j, 1.86]], onda: c.frame, latigo: 0.6 }, K.rubia) })
+// se levanta y arranca a correr (6 cuadros): de rodillas a la primera zancada de rubia_huye
+reg("rubia_levanta", { ...V, frames: 6, fps: 14, loop: false }, (c) => { const f = c.frame, t = f / 5, e = t * t * (3 - 2 * t), r0 = corre(0, K.rubia, { lean: 0.34, amp: 0.95 })
+  const mix = (a, b) => a + (b - a) * e
+  persona(c, { lean: mix(0.72, 0.5), hx: R(mix(6, 0)), hy: R(mix(10, 0)), legs: [[mix(KNEEL[0][0], r0.legs[0][0]), mix(KNEEL[0][1], r0.legs[0][1])], [mix(KNEEL[1][0], r0.legs[1][0]), mix(KNEEL[1][1], r0.legs[1][1])]],
+    arms: [[mix(2.75, r0.arms[0][0]), mix(1.82, r0.arms[0][1])], [mix(2.55, r0.arms[1][0]), mix(1.86, r0.arms[1][1])]], boca: f > 2 ? 1 : 0, ojos: f > 1 ? 1 : 0, head: R(mix(3, 0)), pelo: mix(0.5, 0.9), onda: f }, K.rubia) })
 sheet("vecinos", ["padre_*", "madre_*", "cuarenton_*", "rubia_*"], { pad: 1 })
 
 // pxl dibuja recién después de leer el archivo: acá se recorren las poses con un lienzo que no pinta, para sacar

@@ -379,6 +379,23 @@ const animL = (name, o, fn) => { const full = name.replace("tomero_", "josefal_"
   anim(full, o, run); LAMPREG.push([full, o.frames || 1, run]) }
 animL("tomero_baja", { ...T, frames: 8, fps: 8 }, (c) => tomero(c, stairPose(c.frame, true)))
 animL("tomero_sube", { ...T, frames: 8, fps: 8 }, (c) => tomero(c, stairPose(c.frame, false)))
+// Cap. 4, la bajada (pedido de Cris): en el 2º dos poseídos agarran a la rubia y Josefa la agarra de la muñeca y tira.
+// La mano de atrás (la lejana) agarra la muñeca, la de adelante alumbra con la linterna hacia el forcejeo. Se echa para atrás
+// con las rodillas flojas y los talones clavados; en cada tirón el cuerpo se va un poco más para atrás. 8 cuadros en loop.
+// TIRA_MANO: dónde queda la mano que agarra (píxeles del cuadro sin el borde): el juego pone ahí la muñeca de la rubia.
+const tiraPose = (lean, hx, hy, legs, mano, lamp, head) => {
+  const hip = [18 + hx, 30 + hy], sh = [hip[0] + Math.sin(lean) * 11, hip[1] - Math.cos(lean) * 11]
+  return { lean, hx, hy, legs, grip: [null, [sh[0] + mano[0], sh[1] + mano[1]]], lamp, head, arms: [[0, 0], [0, 0]] } }
+const TIRA = (f) => { const p = f / 8 * Math.PI * 2, j = Math.sin(p), k = Math.max(0, Math.sin(p * 2 + 0.6)) // el tirón: dos sacudones por vuelta
+  return tiraPose(-0.2 - 0.1 * j - 0.06 * k, R(-1 - 1.2 * j), 2 + R(0.6 + 0.6 * j), [[0.62 + 0.05 * j, 0.12], [-0.42 - 0.06 * j, 0.62 + 0.1 * j]], [11.2 - 0.8 * j - k, 2 + 0.5 * j], -0.32 - 0.05 * j, R(0.5 + 0.6 * j)) }
+animL("tomero_tira", { ...T, frames: 8, fps: 10 }, (c) => tomero(c, TIRA(c.frame)))
+// la arranca: un tirón fuerte, el brazo pasa la muñeca de la rubia por delante del cuerpo hacia atrás, la suelta y Josefa
+// se afirma para tirar. 7 cuadros, queda en el último.
+const ARRANCA = [
+  [-0.32, -2, 3, [[0.65, 0.1], [-0.45, 0.7]], [10.5, 2], -0.3, 1], [-0.5, -3, 4, [[0.7, 0.05], [-0.55, 0.9]], [8, 4], -0.2, 1],
+  [-0.55, -4, 4, [[0.55, 0.15], [-0.6, 1.0]], [3, 6], -0.1, 0], [-0.4, -4, 3, [[0.4, 0.25], [-0.5, 0.8]], [-3, 7], 0, 0],
+  [-0.15, -3, 3, [[0.35, 0.3], [-0.4, 0.6]], [-4, 9], -0.1, 1], [0.05, -2, 2, [[0.4, 0.35], [-0.35, 0.4]], [1, 10], -0.2, 1], [0.12, -2, 2, [[0.45, 0.4], [-0.35, 0.3]], [3, 10], -0.25, 1]]
+animL("tomero_arranca", { ...T, frames: 7, fps: 14, loop: false }, (c) => tomero(c, tiraPose(...ARRANCA[c.frame])))
 animT("tomero_corre", { ...T, frames: 16, fps: 20 }, (c) => tomero(c, runPose16(c.frame)))
 // salto: 0 impulso, 1 despegue, 2 subida recogido, 3 cima, 4 caída, 5 aterrizaje
 animT("tomero_salta", { ...T, frames: 6, fps: 10, loop: false }, (c) => {
@@ -763,6 +780,13 @@ for (const [pre, K] of Object.entries(TYPES)) {
     c.rect(R(p2[0]) - 1, R(p2[1]) - 1, 3, 3, "z"); c.rect(R(p0[0]) - 1, R(p0[1]) - 1, 3, 3, "V"); c.px(R(p0[0]), R(p0[1]), "G")
   })
 }
+
+// Cap. 4, la bajada: los dos poseídos que tienen a la rubia tiran para atrás (pedido de Cris: forcejean con Josefa).
+// Los brazos estirados adelante agarrándola, el cuerpo echado para atrás, los pies que patinan; de a ratos tira un tarascón.
+for (const pre of ["poseido", "mujer"]) { const K = TYPES[pre]
+  anim(pre + "_tira", { ...Z0, frames: 8, fps: 11 }, (c) => { const p = c.phase * Math.PI * 2, j = Math.sin(p), k = Math.max(0, Math.sin(p * 2 + 1.1)), m = c.frame === 2 || c.frame === 3 ? 2 : c.frame === 6 ? 1 : 0
+    poseido(c, { lean: -0.12 - 0.12 * j + (m ? 0.25 : 0), hx: R(-1 - 1.3 * j), hy: 1 + R(0.6 * k), legs: [[0.58 + 0.06 * j, 0.15 + 0.1 * k], [-0.48 - 0.06 * j, 0.55 + 0.1 * j]],
+      arms: [[1.6 + 0.12 * j - (m ? 0.2 : 0), 0.12 + 0.1 * k], [1.48 - 0.1 * j, 0.24]], head: m ? 2 : R(0.5 + 0.5 * j), bite: m, blood: m === 2 }, K) }) }
 
 // ---------------- LA PAREJA DEL 5 B ----------------
 // Pedido de Cris: al entrar, ella (ya convertida) está agachada comiéndose al marido, que está tirado boca arriba y todavía
