@@ -171,7 +171,7 @@ const CFG = {
     escondites: { PB: [5180],  '5': [3470, 3700, 4044], '5A': [4330, 4520], '6': [1838, 2170], '6A': [2860] } },
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
   fundido: { baja: .9, negro: .7 }, // entre capítulos: segundos que tarda en ponerse negro y que se queda en negro
-  cap3: { x0: 5000, techo: 38, piso: 6, // piso: alto del piso (parquet o baldosa) debajo de los pies; más abajo la luz no llega
+  cap3: { x0: 5000, techo: 38, piso: 6, babaBrillo: .5, // babaBrillo: cuánto brilla la baba del 7 A cuando la alumbra la linterna. piso: alto del piso (parquet o baldosa) debajo de los pies; más abajo la luz no llega
     apagonSolo: 30, cargador: 15,
     // los poseídos del piso 6 (aparecen la primera vez que Josefa llega): [x, tipo, zona, de, hasta, cuánto ven, hacia dónde miran]
     // (los del piso 5 aparecen al llegar al 5; don Rubén, el jefe, cuando se abre la puerta del 5 B)
@@ -4343,6 +4343,13 @@ function drawEscalera() {
   if (ESC.t > 1) { const s = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s, W - textW(s) - 8, H - 10, '#4a5868'); }
 }
 // cuánto alumbra la linterna (con poca pila titila y baja)
+/** Cuánta luz de la linterna llega a un punto de la pantalla (0 a 1): dentro del haz, según el ángulo y la distancia,
+ *  o muy cerca de Josefa (el rebote). Sirve para que algo brille solo cuando lo alumbran. */
+function c3LuzEn(sx, sy) { const L = C3.lamp; if (!INV.linterna || !L || L[0] < -1000 || UI.room) return 0;
+  const B = CFG.cap3.linterna, k = c3LampK(), len = B.largo * (.6 + .4 * k), dx = sx - L[0], dy = sy - L[1], d = Math.hypot(dx, dy);
+  let I = d < B.rebote ? .5 * (1 - d / B.rebote) : 0;
+  if (d > .5 && d < len) { const c = (dx * Math.cos(-L[2]) + dy * Math.sin(-L[2])) / d; if (c > Math.cos(B.medio)) I = Math.max(I, (1 - Math.acos(Math.min(1, c)) / B.medio) * (1 - d / len) * 1.6); }
+  return Math.min(1, I * k); }
 function c3LampK() { const B = CFG.cap3.linterna, f = C3.bat / B.bateria; if (f > B.baja) return 1;
   const fl = Math.sin(time * 23) * Math.sin(time * 7.3) > .55 ? .25 : 1; return Math.max(B.minimo, f / B.baja) * fl; }
 
@@ -4484,12 +4491,13 @@ function c3Dynamic(ox) {
   if (!C3.door7B) { r(454, 122, 16, 61, [124, 86, 56]); r(454, 122, 16, 1, [150, 110, 72]); r(455, 126, 14, 24, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(466, 150, 3, 2, [200, 180, 110]); }
   else { r(474, 122, 18, 61, [110, 76, 48]); r(474, 122, 2, 61, [80, 56, 36]); r(488, 150, 2, 2, [200, 180, 110]); }
   if (C3.bano) { r(1503, 117, 24, 66, [10, 10, 14]); col.fillStyle = rgb(176, 170, 150); poly(col, [X(1527), 117, X(1537), 112, X(1537), 188, X(1527), 183], rgb(176, 170, 150)); }
-  // la huella de baba verde: de la entrada del 7 A hasta la puerta del baño (pedido de Cris). Brilla apenas con la linterna.
+  // la huella de baba verde: de la entrada del 7 A hasta la puerta del baño (pedido de Cris). Brilla solo donde le da la linterna
+  // (en el haz o cerca de Josefa); a oscuras no se ve
   if (C3.door7A && X(980) < W && X(1520) > 0) for (let x = 1012, i = 0; x < 1500; x += 5 + (i * 7) % 5, i++) {
     const w = 3 + (i * 13) % 5, dy = (i * 5) % 3 - 1, k = .75 + .25 * Math.sin(i * 2.1);
     r(x, FEET - 1 + dy, w, 2, [60 * k | 0, 130 * k | 0, 58 * k | 0]); if (i % 3 === 0) r(x + 1, FEET - 2 + dy, w - 2, 1, [120, 200, 110]);
     if (i % 4 === 1) r(x + 2, FEET + 1 + dy, 2, 2, [44, 96, 42]); // gotas al costado
-    emi.fillStyle = 'rgba(80,200,110,.10)'; emi.fillRect(X(x) | 0, FEET - 2 + dy, w, 3); }
+    const lu = c3LuzEn(X(x + w / 2), FEET - 1 + dy); if (lu > .02) { emi.fillStyle = rgb(80, 220, 110, CFG.cap3.babaBrillo * lu); emi.fillRect(X(x) | 0, FEET - 2 + dy, w, 3); } }
   if (C3.door7A && !C3.bano) { r(1500, 176, 3, 7, [60, 130, 58]); r(1498, 150, 2, 9, [70, 140, 62]); } // baba en el marco del baño
   if (!C3.door7A) { r(740, 117, 30, 66, [120, 80, 52]); r(743, 121, 24, 26, [104, 70, 44]); r(743, 151, 24, 28, [104, 70, 44]); r(764, 148, 3, 2, [200, 180, 110]); r(754, 130, 2, 2, [20, 20, 24]); }
   else { r(740, 117, 30, 66, [8, 8, 12]); col.fillStyle = rgb(120, 80, 52); poly(col, [X(770), 117, X(781), 112, X(781), 188, X(770), 183], rgb(120, 80, 52)); r(744, 160, 3, 1, [60, 120, 70]); }
