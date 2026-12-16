@@ -111,7 +111,8 @@ const CFG = {
   zonas: { cabeza: 37, piernas: 19, cojoCabeza: 33, cojoPiernas: 16, reptaAlto: 12 },
   cojo: { speed: .6 }, repta: { speed: .45 },
   // el Ente: 24 de vida; el ojo es el punto débil; cada tentáculo se puede cortar
-  ente: { x: 2040, hp: 24, wake: 250, camina: { vel: 15, dist: 115, max: 85, para: .55 }, // entre ataques avanza despacio hacia Tomero (hasta max px de su lugar) y se planta antes de atacar
+  ente: { x: 2040, hp: 24, wake: 250, alcance: 300, // alcance: solo ataca si Tomero está a menos de esto (px, menos de una pantalla)
+    camina: { vel: 15, dist: 115, max: 85, para: .55 }, // entre ataques avanza despacio hacia Tomero (hasta max px de su lugar) y se planta antes de atacar
     cd: 1.7, eye: 6, eyeFar: .75, body: 1, tentHp: { pata: 2, brazo: 4 }, sever: 2, cortes: [18, 12, 6],
     acido: { dmg: 1, burn: 1.6, pool: 3.5, poolDmgEvery: .7, g: 300 }, ojoCarga: 9, rayo: { charge: 1.7, fire: .7, dmg: 2, sweep: 270 }, golpe: { reach: 70, dmg: 2 } },
   // agarre: el poseído te alcanza, te toma de los hombros y muerde el cuello; ACCIÓN repetido lo empuja
@@ -2046,7 +2047,7 @@ function enteStep(dt) {
     if (E.walk) { E.bx += Math.sign(d) * Math.min(Math.abs(d), W0.vel * dt); E.wt += dt * Math.sign(-d);
       E.stepT -= dt; if (E.stepT <= 0) { E.stepT = CFG.sonidos.entePasosCada; sfx('entePasos'); } }
     else E.stepT = 0;
-    if (E.cd <= 0 && !P.dead) {
+    if (E.cd <= 0 && !P.dead && face - px < C.alcance) { // de lejos no ataca: espera a que Tomero vuelva
       const dist = face - px, af = armFront();
       E.at = 0; E.beamHit = false;
       if (dist < C.golpe.reach && af.alive) { E.st = 'golpe'; E.hitDone = false; }
@@ -2071,7 +2072,7 @@ function enteStep(dt) {
       if (E.kind === 'bajo') { if (Math.random() < .9) { parts.push({ x: x1, y: FEET - 2, vx: (Math.random() - .5) * 60, vy: -30 - Math.random() * 50, life: .4, c: [180, 255, 200], glow: true, grav: 1 }); parts.push({ x: x1, y: FEET - 2, vx: (Math.random() - .5) * 6, vy: -12, life: 1.2, c: [90, 110, 100], smoke: true }); }
         if (!E.beamHit && P.y < 8 && Math.abs(px - x1) < 9) { E.beamHit = true; hurtPlayer(R0.dmg, x1); P.burn = 1; } }
       else { const yAt = eye[1] + (y1 - eye[1]) * (eye[0] - px) / (eye[0] - x1);
-        if (!E.beamHit && px < eye[0] && !(P.crouch || P.prone) && yAt > FEET - 44 - P.y && yAt < FEET - P.y) { E.beamHit = true; hurtPlayer(R0.dmg, eye[0]); P.burn = 1; } }
+        if (!E.beamHit && px < eye[0] && px > x1 && !(P.crouch || P.prone) && yAt > FEET - 44 - P.y && yAt < FEET - P.y) { E.beamHit = true; hurtPlayer(R0.dmg, eye[0]); P.burn = 1; } }
     } else if (E.at > R0.charge + R0.fire + .35) { E.st = 'quieto'; E.at = 0; E.fired = false; E.cd = C.cd * fury * 1.1; }
   } else if (E.st === 'golpe') {
     const af = armFront();
