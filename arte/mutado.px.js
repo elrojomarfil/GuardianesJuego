@@ -81,8 +81,10 @@ function torso(c, pel, che, w) {
 // gait: cuatro patas con fases corridas (como una araña o un perro flaco); sw: estira el cuerpo en el impulso
 function cuatro(c, f, frames, opts = {}) {
   const ph = (f / frames) * Math.PI * 2, bob = Math.sin(ph * 2) * 1.2, ox = opts.ox || 0, oy = opts.oy || 0
-  const G = 38 + oy, pel = [20 + ox, 21 + bob + oy], che = [40 + ox, 19 + bob + oy - (opts.alza || 0)], cue = [47 + ox, 21 + bob + oy - (opts.alza || 0)]
-  const st = (k) => { const p = ph + k; return { dx: Math.cos(p) * (opts.paso ?? 5), up: Math.max(0, Math.sin(p)) * 4 } }
+  const G = 38 + oy, cb = opts.cuerpo ? opts.cuerpo(ph) : null // trepando, la cadera y el pecho se mueven cada uno con sus patas
+  const pel = cb ? [20 + ox + cb.px, 21 + oy + cb.py] : [20 + ox, 21 + bob + oy], che = cb ? [40 + ox + cb.cx, 19 + oy + cb.cy] : [40 + ox, 19 + bob + oy - (opts.alza || 0)]
+  const cue = cb ? [che[0] + 7, che[1] + 2 + cb.hy] : [47 + ox, 21 + bob + oy - (opts.alza || 0)]
+  const st = opts.pata ? (k) => opts.pata(ph + k) : (k) => { const p = ph + k; return { dx: Math.cos(p) * (opts.paso ?? 5), up: Math.max(0, Math.sin(p)) * 4 } }
   const a1 = st(0), a2 = st(Math.PI), l1 = st(Math.PI * 0.5), l2 = st(Math.PI * 1.5)
   limb(c, [[che[0] - 2, che[1]], [che[0] + 2, che[1] - 10], [che[0] + 10 + a2.dx, G - a2.up]], 1, true); claws(c, [che[0] + 10 + a2.dx, G - a2.up], 0.3, true)
   limb(c, [[pel[0] + 1, pel[1]], [pel[0] - 6, pel[1] - 13], [pel[0] - 11 + l2.dx, G - l2.up]], 1, true)
@@ -96,7 +98,17 @@ function cuatro(c, f, frames, opts = {}) {
 }
 const MW = { w: 66, h: 42, outline: "k" }
 anim("mutado_corre", { ...MW, frames: 16, fps: 22 }, (c) => cuatro(c, c.frame, 16))
-anim("mutado_pared", { ...MW, frames: 16, fps: 18, rot: 270 }, (c) => cuatro(c, c.frame, 16))
+// trepando por la pared (2ª vuelta de Cris: muchos más cuadros). Marcha de araña: cada pata se queda clavada en la pared
+// el 70 % del ciclo (va para atrás mientras el cuerpo avanza) y en el resto se despega, se recoge y se estira para clavarse
+// más adelante. Orden: atrás izq., adelante izq., atrás der., adelante der. La cadera y el pecho suben y bajan cada uno con
+// sus patas, el lomo se arquea al estirarse, la masa se sacude y la cabeza busca. 32 cuadros.
+const TREPA = { paso: 13, duty: 0.7, alto: 6 }
+const pataTrepa = (p) => { const u = ((p / (Math.PI * 2)) % 1 + 1) % 1, D = TREPA.duty, S = TREPA.paso
+  if (u < D) return { dx: S / 2 - S * u / D, up: 0 }
+  const v = (u - D) / (1 - D), e = v * v * (3 - 2 * v); return { dx: -S / 2 + S * e, up: Math.sin(Math.PI * v) * TREPA.alto + (v < .3 ? 1 : 0) } }
+const cuerpoTrepa = (ph) => ({ px: Math.sin(ph * 2 + 1.2) * 1.3, py: Math.sin(ph * 2 + 0.4) * 1.4, cx: Math.sin(ph * 2 - 0.4) * 1.6, cy: Math.sin(ph * 2 - 1.2) * 1.5 - 0.5, hy: Math.sin(ph * 4) * 0.8 })
+const trepa = (c, f, n) => cuatro(c, f, n, { pata: pataTrepa, cuerpo: cuerpoTrepa, hincha: 1 + 0.06 * Math.sin(f / n * Math.PI * 4 + 1), ang: 0.35 + 0.12 * Math.sin(f / n * Math.PI * 2), open: 0.25 + 0.2 * Math.max(0, Math.sin(f / n * Math.PI * 6)) })
+anim("mutado_pared", { ...MW, frames: 32, fps: 26, rot: 270 }, (c) => trepa(c, c.frame, 32))
 anim("mutado_techo", { ...MW, frames: 16, fps: 18, flip: "y" }, (c) => cuatro(c, c.frame, 16))
 // quieto: agazapado, respira; la masa late y los ojitos se mueven
 anim("mutado_quieto", { ...MW, frames: 10, fps: 8 }, (c) => cuatro(c, 0, 16, { paso: 0, hincha: 1 + 0.05 * Math.sin(c.phase * Math.PI * 2), oy: R(Math.sin(c.phase * Math.PI * 2)), open: 0.2 + 0.15 * Math.max(0, Math.sin(c.phase * Math.PI * 4)), seed: 3 }))
