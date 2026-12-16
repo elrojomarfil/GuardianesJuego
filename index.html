@@ -154,7 +154,7 @@ const CFG = {
   cap4: { // la bajada del 5 a PB (cinemática): cuánto más rápido van Josefa y Espe, el trote en los palieres, cuánto atrás va Espe (s),
     // los vecinos (px/s y pisadas/s) y cuándo sale cada uno (s desde que arrancan a bajar), gritos y pasos
     claudio: 668, // x del lobby donde quedó tirado Claudio, el del 3º: pasó corriendo frente al ascensor y no llegó
-    bajada: { rapido: 1.3, corre: 1.25, espe: .5, vecino: { corre: 76, pasos: 4.6 }, vecinos: { familia: 3.6, claudio: 9.6, rubia: 15.4, lejanos: [1.2, 6.5, 12.8, 21, 25] }, volGritos: .55, volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
+    bajada: { rapido: 1.65, corre: 1.3, espe: .45, vecino: { corre: 96, pasos: 6 }, vecinos: { familia: 2.7, claudio: 6.6, rubia: 12.1, lejanos: [1, 5, 9.5, 16.5, 20] }, volGritos: .55, volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
     ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
     pb: { o: 4880, x0: 4880, x1: 5800, llega: 5770 }, // la planta baja: el lobby (en x del edificio)
     // el monstruo del ascensor: vida del cuerpo, del tentáculo que tiene a Espe y de los que golpean; cada cuánto la lastima
@@ -4300,15 +4300,13 @@ function escPisada(vol = 1) { const b = SND['pasos-casa']; if (!b || !snd('pasos
 // No se juega: es una cinemática más larga que el paso de un piso a otro. Josefa baja con Espe, apuradas, y en cada piso
 // se abre una puerta y salen vecinos corriendo escaleras abajo; ellas van últimas. Se oyen gritos en todo el edificio.
 //  4º: la familia (el padre con el celular alumbrando, la madre con el bebé). 3º: Claudio, el de unos 40.
-//  2º: una chica rubia sale con el celular; una mano la agarra de la muñeca desde el pasillo y se la lleva a la oscuridad.
+//  2º: una chica rubia sale con el celular; un poseído sale del pasillo, la agarra y se la lleva a la oscuridad.
 //  1º: no sale nadie. PB: llegan; la familia alcanzó a salir y Claudio está tirado en el lobby.
 // Los vecinos están en su hoja (arte/vecinos.px.js).
 const sheetV = new Image(); sheetV.src = 'arte/vecinos.png'; const FRV = {};
 fetch('arte/vecinos.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRV[k] = v.frame; }).catch(e => console.error('no se pudo leer vecinos.json', e));
-// dónde está la luz del celular y la muñeca de la rubia en cada cuadro (los imprime el build de arte/vecinos.px.js)
+// dónde está la luz del celular en cada cuadro (lo imprime el build de arte/vecinos.px.js)
 const VECINOS_CEL = {"padre_corre_0":[36,24],"padre_corre_1":[36,20],"padre_corre_2":[36,20],"padre_corre_3":[36,21],"padre_corre_4":[36,22],"padre_corre_5":[36,23],"padre_corre_6":[36,23],"padre_corre_7":[36,23],"padre_corre_8":[36,23],"padre_corre_9":[36,21],"padre_corre_10":[36,21],"padre_corre_11":[36,22],"padre_corre_12":[36,22],"padre_corre_13":[36,23],"padre_corre_14":[36,22],"padre_corre_15":[36,23],"padre_baja_0":[33,20],"padre_baja_1":[33,21],"padre_baja_2":[33,22],"padre_baja_3":[33,21],"padre_baja_4":[33,20],"padre_baja_5":[33,21],"padre_baja_6":[33,22],"padre_baja_7":[33,21],"rubia_corre_0":[35,24],"rubia_corre_1":[36,21],"rubia_corre_2":[36,20],"rubia_corre_3":[36,20],"rubia_corre_4":[36,21],"rubia_corre_5":[36,22],"rubia_corre_6":[36,22],"rubia_corre_7":[36,23],"rubia_corre_8":[35,24],"rubia_corre_9":[35,22],"rubia_corre_10":[35,23],"rubia_corre_11":[35,23],"rubia_corre_12":[35,24],"rubia_corre_13":[35,25],"rubia_corre_14":[35,25],"rubia_corre_15":[35,25]};
-const RUBIA_MANO = {"rubia_agarrada_0":[24,31],"rubia_agarrada_1":[10,26],"rubia_agarrada_2":[9,23],"rubia_agarrada_3":[9,22],"rubia_agarrada_4":[10,23],"rubia_agarrada_5":[10,23],"rubia_arrastrada_0":[9,24],"rubia_arrastrada_1":[8,25],"rubia_arrastrada_2":[8,25],"rubia_arrastrada_3":[9,24],"rubia_arrastrada_4":[9,22],"rubia_arrastrada_5":[9,22]};
-const MANO_MUNECA = [37, 9]; // la muñeca en el cuadro de "mano" (con el borde)
 // lo que pasa y cuándo (s desde que arranca la bajada): se abre una puerta y salen. B.vecinos tiene los tiempos.
 function bajadaEventos() { const B = CFG.cap4.bajada.vecinos, E = [];
   const puerta = (t, i) => E.push({ t, f: () => { ESC.puerta[i] = 1; sfx('door'); sfx('slam'); } });
@@ -4322,13 +4320,16 @@ function bajadaEventos() { const B = CFG.cap4.bajada.vecinos, E = [];
 function vecinoSale(k, i) { const cx = W / 2 | 0, TY = 72, B = CFG.cap4.bajada.vecino, S = [];
   escCamino(S, cx, TY, cx + 82, i, ESC.n, B.corre, B.pasos, t => `${k}_corre_${Math.floor(t * 20) % 16}`, s => `${k}_baja_${Math.floor(s * 4) % 8}`, cx + 84);
   ESC.vec.push({ k, i, t0: ESC.t, segs: S, dur: escDur(S), paso: -1 }); }
-// la rubia: sale corriendo con el celular, la mano la agarra de la muñeca y la arrastra de vuelta al pasillo
-const RUBIA = { sale: .7, vel: 68, agarra: .6, arrastra: 1.3 };
-function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA.vel * RUBIA.sale;
-  if (lt < RUBIA.sale) return { fx: dx - RUBIA.vel * lt, fy: y, key: `rubia_corre_${Math.floor(lt * 20) % 16}`, fase: 'sale' };
-  lt -= RUBIA.sale; if (lt < RUBIA.agarra) return { fx: x1 + lt * 6, fy: y, key: `rubia_agarrada_${Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', mano: lt < .09 ? 0 : lt < .17 ? 1 : 2 };
-  lt -= RUBIA.agarra; const k = Math.min(1, lt / RUBIA.arrastra), e = k * k;
-  return { fx: x1 + 3 + (dx + 14 - x1) * e, fy: y, key: `rubia_arrastrada_${Math.floor(lt * 10) % 6}`, fase: k >= 1 ? 'fin' : 'arrastra', mano: 2, k }; }
+// la rubia: sale corriendo con el celular, un poseído sale de la oscuridad, la agarra y la arrastra de vuelta al pasillo
+const RUBIA = { sale: .7, vel: 68, agarra: .6, arrastra: 1.3, zombie: { asoma: .3, salto: .2, detras: 15 } }; // tiempos (s), px/s; el poseído: cuánto antes asoma, cuánto tarda en tirársele encima y a cuántos px queda detrás de ella
+function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA.vel * RUBIA.sale, zp = dx + 14, Z = RUBIA.zombie;
+  // el poseído: asoma en la puerta oscura justo antes de que la agarre, se le tira encima y se la lleva para adentro
+  if (lt < RUBIA.sale) { const R = { fx: dx - RUBIA.vel * lt, fy: y, key: `rubia_corre_${Math.floor(lt * 20) % 16}`, fase: 'sale' };
+    if (lt > RUBIA.sale - Z.asoma) R.z = { fx: zp - 4 * (lt - RUBIA.sale + Z.asoma) / Z.asoma, key: frameKey('poseido_camina', lt) }; return R; }
+  lt -= RUBIA.sale; if (lt < RUBIA.agarra) { const k = Math.min(1, lt / Z.salto), fx = x1 + lt * 6;
+    return { fx, fy: y, key: `rubia_agarrada_${Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', z: { fx: zp - 4 + (fx + Z.detras - zp + 4) * k * k, key: k < 1 ? frameKey('poseido_ataca', lt, false) : frameKey('poseido_muerde', lt) } }; }
+  lt -= RUBIA.agarra; const k = Math.min(1, lt / RUBIA.arrastra), e = k * k, fx = x1 + 3 + (dx + 14 - x1) * e;
+  return { fx, fy: y, key: `rubia_arrastrada_${Math.floor(lt * 10) % 6}`, fase: k >= 1 ? 'fin' : 'arrastra', k, z: { fx: fx + Z.detras, key: frameKey('poseido_muerde', lt) } }; }
 /** Grito sintetizado (hasta que Cris mande los grabados: sonidos/grito-mujer, grito-hombre, llanto-bebe). tipo: mujer, hombre o bebe. */
 function gritoVecino(tipo, vol = 1, lejos = false) {
   const nombre = { mujer: 'grito-mujer', hombre: 'grito-hombre', bebe: 'llanto-bebe' }[tipo], G = CFG.cap4.bajada.volGritos * vol;
@@ -4351,7 +4352,7 @@ function bajadaStep(dt) {
   const B = CFG.cap4.bajada;
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
     if (V.rubia) { const R = rubiaAt(lt, W / 2 | 0, 72);
-      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1); sfx('hit'); } // suelta el celular
+      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1); sfx('hit'); if (!snd('zombi-normal', { vol: .8, rev: .35 })) sfx('growl'); } // la agarra: suelta el celular
       if (R.fase === 'fin' && !V.cerro) { V.cerro = true; ESC.puerta[3] = 0; sfx('doorClose'); sfx('slam'); shake = .25; } // y la puerta se cierra de un golpe
       continue; }
     if (lt > V.dur) continue; const A = escAt(lt, V.segs); // pasos de los que corren adelante
@@ -4447,18 +4448,18 @@ function drawEscalera() {
   C3.lamp = lamp || [-4000, -4000, 0]; // los rayos del shader salen de la linterna
   if (ESC.t > 1) { const s = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s, W - textW(s) - 8, H - 10, '#4a5868'); }
 }
-// los vecinos en la escalera: cada uno en su recorrido; la rubia con la mano; el celular que quedó tirado
+// los vecinos en la escalera: cada uno en su recorrido; la rubia y el poseído; el celular que quedó tirado
 function bajadaDibuja(cx, TY, cam, luces) {
   const vd = (k, x, y, flip) => { const f = FRV[k]; if (!f || !sheetV.complete) return null; drawLitSrc(col, sheetV, f.x, f.y, f.w, f.h, x | 0, y | 0, flip, .5); return f; };
   if (ESC.cel) { const c = ESC.cel, x = c.x | 0, y = (c.y - cam) | 0; col.fillStyle = rgb(20, 20, 26); col.fillRect(x - 2, y - 1, 4, 1); if (c.vy === null) luces.push([x, y - 2, .8]); } // el celular tirado, con la linterna prendida
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
     if (V.rubia) { const R = rubiaAt(lt, cx, TY); if (R.fase === 'fin') continue;
       const dx = cx + 70, y = R.fy - cam - 47, x = R.fx - 22, f = FRV[R.key]; if (!f) continue;
-      const adentro = Math.max(0, Math.min(1, (R.fx - dx - 2) / 12)); // se la traga la oscuridad del pasillo
-      col.save(); col.beginPath(); col.rect(0, 0, dx + 24, H); col.clip(); col.globalAlpha = 1 - adentro; vd(R.key, x, y, true); col.globalAlpha = 1;
-      if (R.mano !== undefined) { const M = RUBIA_MANO[R.key], fm = FRV['mano_' + R.mano]; // la mano, que sale de la puerta
-        if (M && fm) { const wx = x + (f.w - 1 - M[0]), wy = y + M[1]; col.beginPath(); col.rect(dx - 2, 0, 26, H); col.rect(wx - 14, wy - 12, dx - wx + 14, 24); col.clip(); vd('mano_' + R.mano, wx - (fm.w - 1 - MANO_MUNECA[0]), wy - MANO_MUNECA[1], true); } }
-      col.restore();
+      const osc = fx => Math.max(0, Math.min(1, (fx - dx - 2) / 12)); // se los traga la oscuridad del pasillo
+      col.save(); col.beginPath(); col.rect(0, 0, dx + 24, H); col.clip();
+      if (R.z && R.fase !== 'sale') { col.globalAlpha = 1 - osc(R.z.fx); drawLit(col, R.z.key, R.z.fx - 22, y, true, .4); } // el poseído detrás de ella, ya afuera
+      if (R.z && R.fase === 'sale') { col.globalAlpha = .55; drawLit(col, R.z.key, R.z.fx - 22, y, true, .2); } // asoma en la puerta, casi a oscuras
+      col.globalAlpha = 1 - osc(R.fx); vd(R.key, x, y, true); col.globalAlpha = 1; col.restore();
       if (R.fase === 'sale') { const L = VECINOS_CEL[R.key]; if (L) luces.push([x + (f.w - 1 - L[0]), y + L[1], 1]); }
       continue; }
     if (lt < 0 || lt > V.dur) continue; const q = escAt(lt, V.segs).p, f = FRV[q.key]; if (!f) continue;

@@ -2,10 +2,10 @@
 // Pedido de Cris: una cinemática en la escalera; en cada piso se abre la puerta y salen vecinos corriendo.
 //  - 4º piso: una familia con un bebé (el padre con el celular alumbrando y la madre con el bebé en brazos).
 //  - 3º piso: un hombre de unos 40 que sale corriendo (después aparece muerto en el lobby: "cuarenton_muerto").
-//  - 2º piso: una chica rubia que sale con el celular; una mano la agarra desde el pasillo oscuro y se la lleva.
+//  - 2º piso: una chica rubia que sale con el celular; un poseído (de la hoja de personajes) la agarra y se la lleva al pasillo.
 // Mismo esqueleto y tamaño que Josefa (44x50, pisa en y = 46). Miran a la derecha; el juego los espeja.
 // Tiene paleta propia y va en su hoja aparte: node pxl.js build arte/vecinos.px.js y copiar arte/out/vecinos.png/.json a arte/.
-// El build imprime VECINOS_CEL (dónde está la luz del celular en cada cuadro) y RUBIA_MANO (dónde la agarra la mano).
+// El build imprime VECINOS_CEL (dónde está la luz del celular en cada cuadro).
 pal({ k: "#0e0d12" })
 const R = Math.round
 const P = (x, y, a, len) => [x + Math.sin(a) * len, y + Math.cos(a) * len]
@@ -193,7 +193,7 @@ reg("cuarenton_muerto", { w: 64, h: 24, outline: "k" }, (c) => {
 })
 // la rubia: sale corriendo con el celular en la mano (y alumbra)
 reg("rubia_corre", { ...V, frames: 16, fps: 20 }, (c) => { const p = corre(c.frame, K.rubia, { lean: 0.3 }); persona(c, { ...p, arms: [[1.1 + 0.15 * Math.sin(c.frame / 16 * Math.PI * 2), 0.7], p.arms[1]], cel: true, boca: 1 }, K.rubia) })
-// la agarran: la mano la toma de la muñeca de atrás y tira. Cabeza para atrás, el brazo de atrás estirado, el de adelante
+// la agarran: el poseído la toma del brazo de atrás y tira. Cabeza para atrás, el brazo de atrás estirado, el de adelante
 // se va hacia adelante (suelta el celular en el cuadro 1), grita, los pies frenan. 6 cuadros, queda en el último.
 reg("rubia_agarrada", { ...V, frames: 6, fps: 12, loop: false, mano: true }, (c) => { const f = c.frame
   const lean = [0.3, -0.05, -0.25, -0.35, -0.4, -0.42][f], hx = [0, 2, 4, 5, 6, 6][f]
@@ -204,30 +204,7 @@ reg("rubia_agarrada", { ...V, frames: 6, fps: 12, loop: false, mano: true }, (c)
 reg("rubia_arrastrada", { ...V, frames: 6, fps: 10, mano: true }, (c) => { const f = c.frame, j = Math.sin(c.phase * Math.PI * 2)
   persona(c, { lean: -0.5 - 0.06 * j, hx: 6, hy: 3 + R(j), legs: [[0.9 + 0.15 * j, 0.5], [0.7 - 0.15 * j, 0.6]], arms: [[1.75 + 0.15 * j, 0.15 - 0.1 * j], [-1.75, 0.05]],
     boca: 2, ojos: f % 3 ? 1 : 0, head: -1, pelo: -0.55 + 0.25 * j, onda: c.phase * 12, latigo: 1.4 }, K.rubia) })
-// la mano que sale del pasillo: un brazo largo, flaco y grisáceo con venas, dedos larguísimos con uñas negras.
-// Viene desde la izquierda; la muñeca está en (36, 8): el juego la pone sobre la muñeca de la rubia (RUBIA_MANO).
-// 0 se estira con los dedos abiertos, 1 se cierra, 2 apretada (los nudillos se marcan).
-const MP = { m: "#8e9a8a", d: "#5e6a5c", l: "#b6c2b0", v: "#3e4a40", u: "#16141a" }
-reg("mano", { w: 48, h: 18, frames: 3, fps: 12, loop: false, outline: "k" }, (c) => { const f = c.frame
-  c.line(0, 9, 36, 8, MP.d, 3); c.line(0, 8, 36, 8, MP.m, 2); c.line(4, 7, 30, 7, MP.l, 1); c.rect(33, 7, 3, 3, MP.l); c.px(34, 9, MP.d) // flaco, la muñeca huesuda // el antebrazo, que se afina
-  for (const [x, y] of [[6, 9], [9, 10], [14, 9], [20, 10], [25, 9], [29, 10]]) c.px(x, y, MP.v) // venas
-  c.line(10, 8, 16, 9, MP.v); c.line(22, 9, 27, 8, MP.v); c.px(31, 7, MP.d); c.px(18, 7, MP.d) // tendones y piel pegada al hueso
-  c.rect(35, 6, 5, 5, MP.m); c.px(35, 6, MP.l); c.vline(35, 7, 3, MP.d) // la palma
-  if (f === 0) { // abierta: cuatro dedos largos que se abren en abanico y el pulgar
-    for (const [dx, dy] of [[9, -5], [11, -2], [11, 1], [9, 4]]) { c.line(40, 8, 40 + dx, 8 + dy, MP.m); c.px(40 + dx, 8 + dy, MP.u) }
-    c.line(37, 10, 41, 14, MP.m); c.px(41, 14, MP.u)
-  } else if (f === 1) { // se cierra: los dedos se doblan
-    for (const [dx, dy, ex, ey] of [[6, -4, 8, -1], [7, -2, 8, 1], [7, 1, 7, 3], [6, 3, 5, 5]]) { c.line(40, 8, 40 + dx, 8 + dy, MP.m); c.line(40 + dx, 8 + dy, 40 + ex, 8 + ey, MP.d); c.px(40 + ex, 8 + ey, MP.u) }
-    c.line(37, 10, 40, 13, MP.m); c.px(40, 13, MP.u)
-  } else { // apretada: cuatro dedos largos y huesudos se cierran alrededor de la muñeca (con aire entre uno y otro) y las uñas se clavan
-    for (const [i, x] of [[0, 41], [1, 43], [2, 45], [3, 47]]) { const top = 5 + (i === 3 ? 1 : 0), bot = 11 - (i === 0 ? 1 : 0)
-      c.line(39, 7, x, top, MP.m); c.vline(x, top, bot - top, i % 2 ? MP.d : MP.m); c.px(x - 1, bot, MP.u); c.px(x, top, MP.l) }
-    c.line(37, 10, 41, 12, MP.m); c.px(42, 12, MP.u) // el pulgar por abajo
-
-  }
-})
-
-sheet("vecinos", ["padre_*", "madre_*", "cuarenton_*", "rubia_*", "mano"], { pad: 1 })
+sheet("vecinos", ["padre_*", "madre_*", "cuarenton_*", "rubia_*"], { pad: 1 })
 
 // pxl dibuja recién después de leer el archivo: acá se recorren las poses con un lienzo que no pinta, para sacar
 // dónde está la luz del celular y la muñeca de la rubia en cada cuadro (con el borde de 1 px del contorno).
@@ -245,5 +222,4 @@ sheet("vecinos", ["padre_*", "madre_*", "cuarenton_*", "rubia_*", "mano"], { pad
     persona(nada, { lean: -0.5 - 0.06 * j, hx: 6, hy: 3 + R(j), legs: [[0.9 + 0.15 * j, 0.5], [0.7 - 0.15 * j, 0.6]], arms: [[1.75 + 0.15 * j, 0.15 - 0.1 * j], [-1.75, 0.05]] }, K.rubia); ANIM = null }
   const mas1 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [v[0] + 1, v[1] + 1]]))
   console.log("VECINOS_CEL " + JSON.stringify(mas1(CEL)))
-  console.log("RUBIA_MANO " + JSON.stringify(mas1(MANO)))
 }

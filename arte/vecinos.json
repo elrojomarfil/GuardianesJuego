@@ -2120,69 +2120,6 @@
     "h": 52
    },
    "duration": 100
-  },
-  "mano_0": {
-   "frame": {
-    "x": 94,
-    "y": 477,
-    "w": 50,
-    "h": 20
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 50,
-    "h": 20
-   },
-   "sourceSize": {
-    "w": 50,
-    "h": 20
-   },
-   "duration": 83
-  },
-  "mano_1": {
-   "frame": {
-    "x": 145,
-    "y": 477,
-    "w": 50,
-    "h": 20
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 50,
-    "h": 20
-   },
-   "sourceSize": {
-    "w": 50,
-    "h": 20
-   },
-   "duration": 83
-  },
-  "mano_2": {
-   "frame": {
-    "x": 196,
-    "y": 477,
-    "w": 50,
-    "h": 20
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 50,
-    "h": 20
-   },
-   "sourceSize": {
-    "w": 50,
-    "h": 20
-   },
-   "duration": 83
   }
  },
  "meta": {
@@ -2253,12 +2190,6 @@
     "name": "rubia_arrastrada",
     "from": 95,
     "to": 100,
-    "direction": "forward"
-   },
-   {
-    "name": "mano",
-    "from": 101,
-    "to": 103,
     "direction": "forward"
    }
   ]
