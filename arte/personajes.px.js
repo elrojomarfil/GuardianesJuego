@@ -605,6 +605,14 @@ const TYPES = {
   // el parche del nombre, borceguíes, pelado con bigote y la llave inglesa en la mano. Es el jefe del piso.
   encargado: { wB: 5, wF: 6, legW: 5, armW: 4, shirt: ["#4a5a72", "#323e52", "#6a7c96"], pants: ["#3e4c62", "#262f3f"], head: "pelado", belly: true, boots: true,
     bigote: "#3a2e26", parche: "#e8e4d8", llave: ["#a4aab2", "#5c6068", "#2a2c30"], big: 1.2 },
+  // Cap. 4, el nuevo 5 B (pedido de Cris): una pareja joven. Ella ya está convertida y se lo está comiendo a él en el piso.
+  // Ella: camisón largo rosa viejo manchado de sangre, pelo castaño largo y desordenado, descalza, la boca y el mentón con sangre.
+  esposa: { wB: 3, wF: 3, legW: 3, armW: 2, shirt: ["#b98a8a", "#8a5e62", "#d8aaa6"], pants: ["#b98a8a", "#8a5e62"], head: "melena", skirt: true,
+    skirtC: ["#a87a7c", "#7a5256"], peloC: ["#5a3a28", "#38241a", "#7a543a"], sangre: true, manchas: true },
+  // Él: todavía vivo cuando Josefa entra (mordido en el cuello y el hombro), piyama a rayas celeste, descalzo, pelo corto
+  // negro. La piel pálida (se está convirtiendo): sus cuadros salen con la piel cambiada (swap).
+  marido: { wB: 4, wF: 4, legW: 4, armW: 3, shirt: ["#7c9cb8", "#56718a", "#a2bed6"], pants: ["#6a88a2", "#4a6278"], head: "corto", rayas: "#e2e8ee",
+    peloC: ["#24201e", "#141210", "#3a3430"], herida: true, swap: { z: "#b8a898", Z: "#857565", x: "#a2bed6" } },
 }
 function poseido(c, ps, K = TYPES.poseido) {
   const hip = [18 + (ps.hx || 0) + (ps.ox || 0), groundHip(ps)], lean = (ps.lean ?? 0.35) + (K.encorvada && (ps.lean ?? .35) > 0 ? K.encorvada : 0)
@@ -630,6 +638,9 @@ function poseido(c, ps, K = TYPES.poseido) {
       c.line(R(wr[0]), R(wr[1]), R(t[0]), R(t[1]), K.llave[1], 2); c.line(R(wr[0]), R(wr[1]), R(m[0]), R(m[1]), K.llave[0], 1)
       c.rect(R(t[0]) - 2, R(t[1]) - 2, 5, 4, K.llave[1]); c.rect(R(t[0]) - 1, R(t[1]) - 2, 3, 2, K.llave[0]); c.px(R(t[0]), R(t[1]) + 1, K.llave[2]) }
   }
+  if (K.head === "melena" && !ps.noHead) { const hx = R(neck[0]) + 2, hy = R(neck[1]) - 3 + (ps.head || 0), H = K.peloC, cae = Math.max(0, lean - 0.5) // pelo largo revuelto: cae por la espalda; agachada, cae hacia adelante
+    c.rect(hx - 5, hy - 4, 5, 12 - R(cae * 4), H[0]); c.px(hx - 6, hy + 4, H[1]); c.px(hx - 5, hy + 8 - R(cae * 4), H[1]); c.px(hx - 3, hy + 9 - R(cae * 4), H[0]); c.px(hx - 4, hy - 1, H[2]); c.px(hx - 6, hy, H[0])
+    if (cae > 0) { c.line(hx + 1, hy + 1, hx + 2, hy + 4 + R(cae * 5), H[0]); c.line(hx + 3, hy, hx + 4, hy + 3 + R(cae * 4), H[1]) } } // mechones que le cuelgan sobre la cara
   if (K.head === "pelo" && !ps.noHead) { const hx = R(neck[0]) + 2, hy = R(neck[1]) - 3 + (ps.head || 0); c.rect(hx - 5, hy - 4, 5, 11, "U"); c.px(hx - 6, hy + 5, "U"); c.px(hx - 5, hy + 7, "U") } // pelo largo atrás
   arm(ps.arms[1][0], ps.arms[1][1], true); leg(ps.legs[1][0], ps.legs[1][1], true, ps.noLegB)
   // torso
@@ -638,8 +649,14 @@ function poseido(c, ps, K = TYPES.poseido) {
   if (K.belly) { const bc = Q(hip, 4, -K.wF + 1); c.ellipse(bc[0], bc[1], 3, 3, K.shirt[0]); c.px(bc[0] + R(-bk[0] * 2), bc[1] + R(-bk[1] * 2), "z"); const b2 = Q(hip, 2, -K.wF - 1); c.px(b2[0], b2[1], "z") } // panza que asoma
   if (K.badge) { const b = Q(hip, 8, -K.wF + 2); c.rect(b[0], b[1], 2, 2, "`"); const b2 = Q(hip, 0, 0); c.line(...Q(hip, 0, K.wB), ...Q(hip, 0, -K.wF), "'"); c.px(b2[0], b2[1], "`"); const r = Q(hip, 9, K.wB - 1); c.px(r[0], r[1], "'") } // escudo, cinturón y el handy en el hombro
   if (K.parche) { const b = Q(hip, 8, -K.wF + 3); c.rect(b[0], b[1], 3, 2, K.parche); const z1 = Q(hip, 10, -K.wF + 1), z2 = Q(hip, 0, -K.wF + 1); c.line(...z1, ...z2, K.shirt[1]) } // el parche con el nombre y el cierre del mameluco
+  if (K.rayas) for (let a = 1; a < 11; a += 3) c.line(...Q(hip, a, K.wB - 1), ...Q(hip, a, -K.wF + 1), K.rayas) // piyama a rayas
+  if (K.herida) { const h = Q(hip, 10, -1); c.rect(h[0] - 1, h[1] - 1, 4, 3, "Q"); c.px(h[0] + 1, h[1], "#5a1016"); const h2 = Q(hip, 7, -K.wF + 1); c.px(h2[0], h2[1], "Q"); c.px(h2[0], h2[1] + 1, "Q"); const h3 = Q(hip, 4, 1); c.px(h3[0], h3[1], "Q") } // el mordiscón en el cuello y la sangre que baja
+  if (K.manchas) for (const [a, b] of [[8, -2], [6, -1], [3, 1], [9, 1]]) { const m = Q(hip, a, b); c.px(m[0], m[1], "Q") } // el camisón salpicado
   if (K.hole) { const hp = Q(hip, 5, 0); c.rect(hp[0] - 1, hp[1] - 1, 3, 3, "z"); c.px(hp[0], hp[1], "Z") }
-  if (K.skirt) { const SC = K.skirtC || ["K", "M"], s1 = Q(hip, 1, K.wB + 1), s2 = Q(hip, 1, -K.wF - 1), s3 = Q(hip, -8, -K.wF - 3), s4 = Q(hip, -8, K.wB + 2); c.poly([...s1, ...s2, ...s3, ...s4], SC[0]); c.line(...s4, ...s3, SC[1]); c.line(...s1, ...s4, SC[1])
+  if (K.skirt && ps.kneel) { const SC = K.skirtC, L0 = ps.legs[0], kn = P(hip[0], hip[1], L0[0], 8), an = P(kn[0], kn[1], L0[0] - L0[1], 8) // de rodillas: el camisón cae sobre los muslos hasta el piso
+    c.poly([R(hip[0]) - 4, R(hip[1]) - 2, R(hip[0]) + 3, R(hip[1]) - 2, R(kn[0]) + 2, R(kn[1]) + 1, R(an[0]) - 3, R(an[1]) + 1], SC[0]); c.line(R(an[0]) - 3, R(an[1]) + 1, R(kn[0]) + 2, R(kn[1]) + 1, SC[1]); c.line(R(hip[0]) - 4, R(hip[1]) - 2, R(an[0]) - 3, R(an[1]) + 1, SC[1])
+    for (const [a, b] of [[0.3, 0.4], [0.6, 0.7]]) c.px(R(hip[0] + (kn[0] - hip[0]) * a), R(hip[1] + (an[1] - hip[1]) * b), "Q") }
+  else if (K.skirt) { const SC = K.skirtC || ["K", "M"], s1 = Q(hip, 1, K.wB + 1), s2 = Q(hip, 1, -K.wF - 1), s3 = Q(hip, -8, -K.wF - 3), s4 = Q(hip, -8, K.wB + 2); c.poly([...s1, ...s2, ...s3, ...s4], SC[0]); c.line(...s4, ...s3, SC[1]); c.line(...s1, ...s4, SC[1])
     if (K.flores) for (const [a, b, i] of [[-2, 1, 0], [-5, -2, 1], [-3, -4, 0], [-6, 2, 1], [0, -1, 1]]) { const fp = Q(hip, a, b); c.px(fp[0], fp[1], K.flores[i]) } } // bata floreada
   else c.line(...Q(hip, 0, K.wB), ...Q(hip, 0, -K.wF), "T")
   // parra creciendo de la espalda
@@ -660,6 +677,9 @@ function poseido(c, ps, K = TYPES.poseido) {
     if (K.head === "rodete") { c.rect(hx - 3, hy - 6, 7, 3, "#d6d2c8"); c.hline(hx - 2, hy - 6, 5, "#eeeae0"); c.rect(hx - 6, hy - 7, 4, 4, "#d6d2c8"); c.px(hx - 5, hy - 6, "#eeeae0"); c.px(hx - 3, hy - 3, "#b4b0a6"); c.px(hx + 4, hy - 4, "#d6d2c8") // pelo blanco tirante con rodete atrás
       c.px(hx - 6, hy - 4, "#a8a49a"); c.px(hx + 1, hy + 3, "Z"); c.px(hx - 1, hy + 2, "Z") } // pelitos sueltos y arrugas
     if (K.head === "pelado") { c.hline(hx - 2, hy - 5, 6, "Z"); c.px(hx + 1, hy - 4, "V"); c.px(hx - 1, hy + 3, "Z"); c.px(hx, hy + 3, "Z") } // calva y papada
+    if (K.head === "melena") { const H = K.peloC; c.rect(hx - 3, hy - 6, 8, 3, H[0]); c.hline(hx - 2, hy - 7, 5, H[0]); c.px(hx - 1, hy - 7, H[2]); c.px(hx + 2, hy - 6, H[2]); c.px(hx + 4, hy - 4, H[0]); c.px(hx + 5, hy - 5, H[1]); c.px(hx - 4, hy - 5, H[1]) }
+    if (K.head === "corto") { const H = K.peloC; c.rect(hx - 3, hy - 6, 7, 3, H[0]); c.hline(hx - 2, hy - 7, 5, H[0]); c.px(hx, hy - 6, H[2]); c.rect(hx - 3, hy - 3, 2, 3, H[0]); c.px(hx + 4, hy - 5, H[1]); c.hline(hx, hy + 2, 3, "Z") } // corto, barba de un día
+    if (K.sangre) { c.px(hx + 3, hy + 1, "Q"); c.px(hx + 2, hy + 2, "Q"); c.px(hx + 3, hy + 3, "Q"); c.px(hx + 1, hy + 3, "Q"); if (ps.chorrea) { c.vline(hx + 3, hy + 3, ps.chorrea, "Q"); c.px(hx + 2, hy + 3 + ps.chorrea, "Q") } } // la boca y el mentón con sangre
     if (K.bigote) { c.hline(hx + 1, hy, 4, K.bigote); c.px(hx + 4, hy + 1, K.bigote) } // bigote de encargado
   }
   arm(ps.arms[0][0], ps.arms[0][1], false)
@@ -670,7 +690,7 @@ const lerp = (a, b, t) => a + (b - a) * t
 for (const [pre, K] of Object.entries(TYPES)) {
   const sp = K.belly ? 0.8 : K.skirt ? 1.15 : 1   // la mujer se mueve más rápido, el gordo más pesado
   const draw = K.big ? (c, ps) => poseido(scaled(c, K.big), ps, K) : (c, ps) => poseido(c, ps, K)
-  const Z = K.big ? { w: 54, h: 60, outline: "k" } : Z0, ZW = K.big ? { w: 68, h: 60, outline: "k" } : ZW0
+  const SW = K.swap ? { swap: K.swap } : {}, Z = { ...(K.big ? { w: 54, h: 60, outline: "k" } : Z0), ...SW }, ZW = { ...(K.big ? { w: 68, h: 60, outline: "k" } : ZW0), ...SW }
   anim(pre + "_camina", { ...Z, frames: 8, fps: 8 }, (c) => {
     const ph = c.phase * Math.PI * 2, sn = Math.sin(ph)
     const leg = (p) => [0.05 + 0.33 * sp * Math.sin(p), 0.2 + 0.7 * Math.pow(Math.max(0, Math.cos(p + 0.45)), 1.6)]
@@ -742,6 +762,48 @@ for (const [pre, K] of Object.entries(TYPES)) {
     tube(c, p0, p1, K.legW, K.pants[0], K.pants[1], null); tube(c, p1, p2, Math.max(2, K.legW - 1), K.skirt ? "z" : K.pants[0], "Z", null)
     c.rect(R(p2[0]) - 1, R(p2[1]) - 1, 3, 3, "z"); c.rect(R(p0[0]) - 1, R(p0[1]) - 1, 3, 3, "V"); c.px(R(p0[0]), R(p0[1]), "G")
   })
+}
+
+// ---------------- LA PAREJA DEL 5 B ----------------
+// Pedido de Cris: al entrar, ella (ya convertida) está agachada comiéndose al marido, que está tirado boca arriba y todavía
+// vive. Se le puede disparar mientras come. Si Josefa se acerca, él se levanta (ya convertido) y ella también.
+// Mucho movimiento, que se vea real. Ella mira a la derecha, él tiene la cabeza a la izquierda (hacia ella).
+{
+  const KE = TYPES.esposa, KM = TYPES.marido, dE = (c, ps) => poseido(c, ps, KE), dM = (c, ps) => poseido(c, ps, KM)
+  const ARR = { ox: ZO } // cuadros anchos (56x50)
+  // ella come: de rodillas, encorvada sobre él. Muerde, tira para atrás con la cabeza (arranca), mastica, vuelve a bajar.
+  // Los hombros suben y bajan, las manos lo tienen agarrado contra el piso. 16 cuadros.
+  const COME = [ // [inclinación, cabeza, mordida, cadera x, brazo de adelante [hombro, codo], chorrea]
+    [1.15, 2, 2, 2, [0.25, 0.55], 0], [1.2, 3, 2, 3, [0.2, 0.6], 0], [1.22, 3, 1, 3, [0.18, 0.62], 0], [1.1, 2, 2, 2, [0.3, 0.5], 1],
+    [0.9, 0, 2, 1, [0.5, 0.4], 2], [0.72, -1, 1, 0, [0.7, 0.35], 3], [0.7, -1, 2, 0, [0.72, 0.3], 3], [0.76, 0, 1, 0, [0.65, 0.35], 2],
+    [0.78, 0, 2, 0, [0.6, 0.4], 2], [0.75, 0, 1, 0, [0.62, 0.38], 3], [0.82, 1, 2, 1, [0.5, 0.45], 2], [0.95, 1, 1, 1, [0.4, 0.5], 1],
+    [1.08, 2, 2, 2, [0.3, 0.55], 0], [1.18, 3, 2, 3, [0.22, 0.6], 0], [1.22, 3, 1, 3, [0.2, 0.6], 0], [1.18, 2, 2, 2, [0.24, 0.58], 0]]
+  const KNEEL = [[1.0, 2.6], [0.85, 2.45]] // de rodillas: los muslos bajan hacia adelante, las canillas quedan acostadas en el piso
+  anim("esposa_come", { ...ZW0, frames: 16, fps: 10 }, (c) => { const [ln, hd, bt, hx, af, ch] = COME[c.frame]
+    dE(c, { ...ARR, lean: ln + 0.18, hy: 11, hx: hx - 4, kneel: true, legs: KNEEL, arms: [af, [af[0] - 0.15, af[1] + 0.1]], head: hd, bite: bt, blood: true, chorrea: ch })
+    if (ch > 1) { const mx = 34 + hx, my = 34 + hd; c.line(mx, my, mx + 3, 46, "Q"); c.px(mx + 2, 44, "#5a1016") } }) // una tira de carne que se estira de la boca
+  // se da cuenta y se levanta: levanta la cabeza de golpe, se para y queda encorvada hacia Josefa (7 cuadros, queda en el último)
+  anim("esposa_levanta", { ...ZW0, frames: 7, fps: 12, loop: false }, (c) => { const f = c.frame, k = [0, 0.05, 0.2, 0.45, 0.7, 0.9, 1][f]
+    const L = (a, b) => a + (b - a) * k
+    dE(c, { ...ARR, kneel: f < 3, lean: [1.3, 0.6, 0.6, 0.7, 0.6, 0.5, 0.45][f], hy: R(L(11, 1)), hx: R(L(-4, 0)), legs: [[L(1.0, 0.3), L(2.6, 0.3)], [L(0.85, -0.45), L(2.45, 0.2)]],
+      arms: [[L(0.3, 1.5), L(0.5, 0.3)], [L(0.2, 1.3), L(0.6, 0.4)]], head: [2, -2, -1, 0, 0, 1, 0][f], bite: f >= 1 && f <= 3 ? 2 : 1, blood: true, chorrea: f < 4 ? 2 : 1 }) })
+  // él, tirado boca arriba y todavía vivo: el pecho sube y baja rápido, tiembla, levanta un brazo como pidiendo ayuda
+  // y lo deja caer, gira la cabeza, patalea. Los ojos todavía no brillan (swap). 20 cuadros.
+  const vivo = { ...ZW0, ...{ swap: { ...KM.swap, g: "#2a1a16", G: "#2a1a16" } } }
+  anim("marido_tirado", { ...vivo, frames: 20, fps: 9 }, (c) => { const f = c.frame, p = c.phase * Math.PI * 2, resp = Math.sin(p * 5) // respira agitado
+    const brazo = f < 10 ? [-0.2 - 0.9 * Math.sin(f / 10 * Math.PI), 0.4 + 0.5 * Math.sin(f / 10 * Math.PI)] : [-1.6 + 0.08 * Math.sin(f * 3), 0.25] // levanta el brazo y lo deja caer
+    const pat = Math.sin(p * 2), tiem = f % 2 ? 1 : 0
+    dM(c, { ...ARR, lean: -1.48 + 0.03 * resp, hx: -2 + tiem * (f > 12 ? 1 : 0), hy: 15 + (resp > 0.3 ? 0 : 1), legs: [[1.4 + 0.15 * pat, 0.5 + 0.3 * Math.max(0, pat)], [1.15 - 0.1 * pat, 0.4]],
+      arms: [brazo, [-1.9, 0.2]], head: f % 7 < 3 ? 2 : 1, bite: f % 5 === 0 ? 1 : 0 }) })
+  // se levanta (ya convertido): se sienta de golpe, se da vuelta, apoya una mano, se para torcido y queda encorvado. 12 cuadros.
+  const LEV = [[-1.48, 15, [-1.6, 0.25], [-1.9, 0.2], [1.4, 0.5], [1.15, 0.4], 2], [-1.2, 14, [-0.6, 0.4], [-1.9, 0.2], [1.5, 0.4], [1.2, 0.4], 2],
+    [-0.7, 13, [0.1, 0.5], [-0.8, 0.3], [1.6, 0.3], [1.3, 0.3], 1], [-0.2, 12, [0.6, 0.6], [0.3, 0.5], [1.65, 0.4], [1.4, 0.5], 1],
+    [0.3, 12, [1.0, 0.5], [0.8, 0.6], [1.6, 1.2], [1.2, 1.6], 1], [0.7, 11, [1.2, 0.3], [1.0, 0.5], [1.5, 2.2], [1.0, 2.6], 2],
+    [1.0, 9, [1.3, 0.2], [1.1, 0.3], [1.3, 2.4], [0.6, 2.2], 2], [1.05, 7, [1.3, 0.2], [0.9, 0.4], [1.0, 2.0], [0.3, 1.5], 1],
+    [0.95, 5, [1.2, 0.3], [0.8, 0.4], [0.7, 1.4], [0.0, 1.0], 1], [0.8, 3, [1.2, 0.3], [0.9, 0.4], [0.5, 0.9], [-0.2, 0.6], 0],
+    [0.6, 1, [1.2, 0.3], [1.0, 0.4], [0.4, 0.5], [-0.3, 0.3], 0], [0.45, 1, [1.1, 0.3], [0.9, 0.4], [0.3, 0.3], [-0.3, 0.2], 0]]
+  anim("marido_levanta", { ...ZW0, ...{ swap: KM.swap }, frames: 12, fps: 10, loop: false }, (c) => { const [ln, hy, a0, a1, l0, l1, hd] = LEV[c.frame]
+    dM(c, { ...ARR, lean: ln, hy, hx: c.frame < 3 ? -2 : 0, legs: [l0, l1], arms: [a0, a1], head: hd, bite: c.frame > 6 ? 2 : 0 }) })
 }
 
 // ---------------- ESPE ----------------
@@ -1276,7 +1338,7 @@ animB("tomero_patada", { ...T, frames: 7, fps: 16, loop: false }, (c) => { const
   tomero(c, { lean: [0.12, 0.05, -0.12, -0.32, -0.34, -0.15, 0.08][f], hx: [0, 0, -1, -2, -2, -1, 0][f], hy: [1, 0, 0, 0, 0, 0, 1][f],
     legs: [[[0.45, 0.35], [1.25, 2.3], [1.45, 1.7], [1.68, 0.1], [1.7, 0.0], [1.3, 2.0], [0.45, 0.4]][f], [-0.2, 0.08]],
     arms: [[0.6, 1.1], [[0.75, 1.75], [0.9, 1.5], [1.2, 1.2], [1.4, 0.9], [1.4, 0.9], [1.0, 1.4], [0.75, 1.75]][f]], barA: [2.4, 2.4, 2.5, 2.6, 2.6, 2.5, 2.4][f] }) })
-sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "josefar_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "encargado_*", "espe_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
+sheet("personajes", ["tomero_*", "tomerosin_*", "tomerocuero_*", "tomerocuerosin_*", "josefa_*", "josefal_*", "josefab_*", "josefar_*", "poseido_*", "mujer_*", "gordo_*", "vigilador_*", "viejita_*", "encargado_*", "esposa_*", "marido_*", "espe_*", "ente_*", "volante", "bidon", "avioneta", "avioneta_lejos", "avioneta_lejos_piloto", "avioneta_giro", "avioneta_atras", "avioneta_helice", "avioneta_piloto", "manga", "campera", "galpon", "nodriza", "medusa", "medusa_g", "torcaza", "torcaza_planea"], { pad: 1 })
 
 // Dónde está la linterna en cada cuadro (píxeles del cuadro con el borde, y hacia dónde alumbra: + = arriba).
 // pxl dibuja recién después de leer el archivo, así que acá se recorren las poses con un lienzo que no pinta.
