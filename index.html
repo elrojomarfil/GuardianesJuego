@@ -154,7 +154,11 @@ const CFG = {
   cap4: { // la bajada del 5 a PB (cinemática): cuánto más rápido van Josefa y Espe, el trote en los palieres, cuánto atrás va Espe (s),
     // los vecinos (px/s y pisadas/s) y cuándo sale cada uno (s desde que arrancan a bajar), gritos y pasos
     claudio: 668, // x del lobby donde quedó tirado Claudio, el del 3º: pasó corriendo frente al ascensor y no llegó
-    bajada: { rapido: 1.65, corre: 1.3, espe: .45, vecino: { corre: 96, pasos: 6 }, vecinos: { familia: 2.7, claudio: 8.4, rubia: 12.8, lejanos: [1, 5, 9.5, 16.5, 20] }, volGritos: .55, gritosMujer: [[0, 2.2], [4.4, 2.3]], respira: { vol: 1.6, cada: 1.7 }, // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
+    bajada: { rapido: 1.65, corre: 1.3, espe: .45, vecino: { corre: 96, pasos: 6 }, vecinos: { familia: 2.7, claudio: 8.4, rubia: 12.8, lejanos: [1, 5, 9.5, 16.5, 20] }, volGritos: .55, gritosMujer: [[0, 2.2], [4.4, 2.3]], respira: { vol: 1.6, cada: 1.7 },
+    // un zombie Ramírez los persigue por las paredes del hueco (pedido de Cris): aparece (s) bajando cabeza abajo; al aparecer suena
+    // miedo-fx y musica s después entra la música movida. lejos: cuántos px arriba de Josefa va (amaga: cuánto se acerca y se aleja);
+    // vel: lo más rápido que baja (px/s); pared: cuánto se queda en cada pared [de, hasta] (s); salto: cuánto tarda en cruzar (s)
+    ramirez: { aparece: 2.2, volFx: 1, musica: 5.5, lejos: 58, amaga: 18, vel: 170, pared: [.9, 1.6], salto: .42, arco: 26 }, // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
      volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
     ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
     pb: { o: 4880, x0: 4880, x1: 5800, llega: 5770 }, // la planta baja: el lobby (en x del edificio)
@@ -905,7 +909,7 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['grito-mujer', 'grito-hombre', 'llanto-bebe', 'josefa-respira', 'zombi-comiendo', 'marido-muere', 'escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela', 'pistola', 'mutado-grune', 'mutado-muere', 'ascensor', 'zombi-nelida', 'revolver', 'revolver-equipa', 'casquillo'].map(async n => {
+  await Promise.all(['miedo-fx', 'grito-mujer', 'grito-hombre', 'llanto-bebe', 'josefa-respira', 'zombi-comiendo', 'marido-muere', 'escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela', 'pistola', 'mutado-grune', 'mutado-muere', 'ascensor', 'zombi-nelida', 'revolver', 'revolver-equipa', 'casquillo'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
 /** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
@@ -1186,7 +1190,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { nocheMenu(); const E = ENTE; music(!started ? 'menu' : MUS.hold ? null : C3.on ? (C3.pelea || ESC.on && ESC.largo ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { nocheMenu(); const E = ENTE; music(!started ? 'menu' : MUS.hold ? null : C3.on ? (C3.pelea || ESC.on && ESC.largo && ESC.musica != null && ESC.t >= ESC.musica ? 'ramirez' : ESC.on && ESC.largo ? null : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode === 'titulo') { portalStep(dt); waterStep(dt); updateParts(dt); } // el título va sobre el juego, que sigue vivo detrás
@@ -4411,7 +4415,7 @@ function finCap3() {
 const ESC = { on: false, dir: 'baja', t: 0, done: null, segs: null, paso: 0, lm: null, n: 1, cam: 0 };
 function escalera(dir, done, pisos = ['7', '6']) {
   const n = pisos.length - 1, largo = dir === 'baja' && n > 1;
-  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0, resp: null });
+  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0, resp: null, rz: null, musica: null });
   Object.assign(P, { aiming: false, st: 'quieto', combo: -1 }); UI.mode = 'escalera'; UI.fade = 1; sfx('door');
 }
 // el recorrido por la escalera (en coordenadas del hueco: el palier del piso i está en TY + 100·i).
@@ -4499,6 +4503,7 @@ function gritoVecino(tipo, vol = 1, lejos = false, parte) {
 function bajadaStep(dt) {
   while (ESC.ev.length && ESC.ev[0].t <= ESC.t) ESC.ev.shift().f();
   const B = CFG.cap4.bajada;
+  ramirezEsc(dt);
   if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08 }); } // Josefa jadea mientras baja corriendo
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
     if (V.rubia) { const R = rubiaAt(lt, W / 2 | 0, 72);
@@ -4598,7 +4603,31 @@ function drawEscalera() {
   if (ESC.t > 1) { const s = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s, W - textW(s) - 8, H - 10, '#4a5868'); }
 }
 // los vecinos en la escalera: cada uno en su recorrido; la rubia y el poseído; el celular que quedó tirado
+// el zombie Ramírez de la bajada: baja cabeza abajo por una pared del hueco, salta a la otra y sigue a Josefa y a Espe
+// sin alcanzarlas nunca (va siempre unos px arriba). ESC.rz: y (en el hueco), lado (1 derecha, -1 izquierda), fase, ft
+function ramirezEsc(dt) {
+  const R = CFG.cap4.bajada.ramirez; if (ESC.t < R.aparece) return;
+  const jy = escAt(ESC.t).p.fy, meta = jy - R.lejos - R.amaga * Math.sin(ESC.t * 1.7);
+  if (!ESC.rz) { ESC.rz = { y: ESC.cam + 72 - 130, lado: 1, fase: 'pared', ft: 0, dur: R.pared[1] }; ESC.musica = ESC.t + R.musica;
+    if (!snd('miedo-fx', { vol: R.volFx })) sfx('golpeMusica'); mutVoz('chilla'); shake = .3; return; }
+  const z = ESC.rz; z.ft += dt;
+  z.y += Math.max(-25, Math.min(R.vel, (meta - z.y) * 2.2)) * dt; // baja rápido hasta quedar detrás; nunca las pasa
+  if (z.fase === 'pared' && z.ft > z.dur) { z.fase = 'salto'; z.ft = 0; if (Math.random() < .6) mutVoz('sisea'); }
+  else if (z.fase === 'salto' && z.ft > R.salto) { z.fase = 'pared'; z.ft = 0; z.lado *= -1; z.dur = R.pared[0] + Math.random() * (R.pared[1] - R.pared[0]); sfx('thud'); }
+}
+function ramirezEscDibuja(cx, cam) {
+  const z = ESC.rz; if (!z || !sheetM.complete) return; const R = CFG.cap4.bajada.ramirez, X0 = cx - 122, X1 = cx + 122;
+  const dib = (k, x, y, fx, fy) => { const f = FRM[k]; if (!f) return; col.save(); col.translate((x + (fx ? f.w : 0)) | 0, (y + (fy ? f.h : 0)) | 0); col.scale(fx ? -1 : 1, fy ? -1 : 1); col.drawImage(sheetM, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); col.restore();
+    emi.fillStyle = 'rgba(90,255,150,.8)'; for (const [a, b] of [[.35, .4], [.45, .55], [.3, .62]]) emi.fillRect(x + f.w * (fx ? 1 - a : a) | 0, y + f.h * (fy ? 1 - b : b) | 0, 1, 1); };
+  const y = z.y - cam;
+  if (z.fase === 'pared') { const f = FRM.mutado_pared_0; if (!f) return; const k = frameKey('mutado_pared', ESC.t); // cabeza abajo, las patas contra la pared
+    dib(k, z.lado > 0 ? X1 - f.w + 3 : X0 - 3, y - f.h / 2, z.lado < 0, true); return; }
+  const k = Math.min(1, z.ft / R.salto), f = FRM.mutado_salto_2; if (!f) return; // cruza el hueco de una pared a la otra
+  const xa = z.lado > 0 ? X1 - 30 : X0 + 30, xb = z.lado > 0 ? X0 + 30 : X1 - 30, x = xa + (xb - xa) * k, yy = y - Math.sin(Math.PI * k) * R.arco;
+  dib('mutado_salto_' + Math.min(4, 1 + Math.floor(k * 4)), x - f.w / 2, yy - f.h / 2, xb < xa, false);
+}
 function bajadaDibuja(cx, TY, cam, luces) {
+  ramirezEscDibuja(cx, cam);
   const vd = (k, x, y, flip) => { const f = FRV[k]; if (!f || !sheetV.complete) return null; drawLitSrc(col, sheetV, f.x, f.y, f.w, f.h, x | 0, y | 0, flip, .5); return f; };
   if (ESC.cel) { const c = ESC.cel, x = c.x | 0, y = (c.y - cam) | 0; col.fillStyle = rgb(20, 20, 26); col.fillRect(x - 2, y - 1, 4, 1); if (c.vy === null) luces.push([x, y - 2, .8]); } // el celular tirado, con la linterna prendida
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
