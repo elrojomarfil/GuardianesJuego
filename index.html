@@ -160,6 +160,7 @@ const CFG = {
       // los poseídos por ella; de más cerca que salto (px) se le tiran encima a embiste (px/s), más rápido de lo que ella corre
     escondites: { PB: [5180],  '5': [3470, 3700, 4044], '5A': [4330, 4520], '6': [1838, 2170], '6A': [2860] } },
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
+  fundido: { baja: .9, negro: .7 }, // entre capítulos: segundos que tarda en ponerse negro y que se queda en negro
   cap3: { x0: 5000, techo: 38, apagonSolo: 30, cargador: 15,
     // los poseídos del piso 6 (aparecen la primera vez que Josefa llega): [x, tipo, zona, de, hasta, cuánto ven, hacia dónde miran]
     // (los del piso 5 aparecen al llegar al 5; don Rubén, el jefe, cuando se abre la puerta del 5 B)
@@ -1144,6 +1145,7 @@ function step(dt) {
     if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode === 'titulo') { portalStep(dt); waterStep(dt); updateParts(dt); } // el título va sobre el juego, que sigue vivo detrás
+  if (UI.fade > 0) UI.fade = Math.max(0, UI.fade - dt * 2.5); // el fundido baja siempre (antes solo con un menú o un diálogo abierto, y al volver a un piso sin charla quedaba todo negro)
   if (UI.mode) { uiStep(dt); pressed.punch = pressed.shoot = pressed.jump = pressed.up = pressed.down = pressed.mash = pressed.any = pressed.turn = false; return; }
   if (tutoCheck()) return;
   if (hitStop > 0) { hitStop -= dt; return; }
@@ -1454,8 +1456,13 @@ function flyStep(dt) {
 }
 function finCap2() {
   const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = !!FL.done; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA AL ESTADIO<br>FELICIANO GAMBARTE' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA AL ESTADIO<br>FELICIANO GAMBARTE' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'tocá para seguir'; c.className = 'on';
 }
+// del fin del Cap. 2 se pasa al 3 con un fundido a negro: se va el cartel, la pantalla se apaga del todo, se apaga el
+// motor y, ya en negro, arranca el Cap. 3 (su título aparece sobre el negro y después se abre la pieza de Josefa)
+function seguirCap3() { document.getElementById('cap').className = 'off'; UI.mode = 'fundido'; UI.fd = { t: 0, fn: () => {
+  document.getElementById('cap').className = ''; motorOff(FL.M, .5); Object.assign(FL, { on: false, done: false, fin: 0 }); Object.assign(C2, { on: false, fin: false, vuelo: null });
+  startCap3(); } }; }
 // ---------- EL VUELO (Cap. 2): de costado, más alto y visto de más lejos, con el fondo y la luz del Cap. 1 ----------
 // La misma avioneta del arranque, vista de lejos. Palanca o flechas en las cuatro direcciones: adelante acelera
 // (calienta), atrás frena; arriba trepa (calienta), abajo pica (enfría con el viento).
@@ -2830,7 +2837,6 @@ function drawSpotMenu() { const M = UI.smenu; if (!M) return; const mw = 70, mh 
   UI.smenuBox = [mx, my, mw]; win(mx, my, mw, mh, .92); M.opts.forEach((m, i) => { pt(col, m.label, mx + 14, my + 5 + i * 12, i === M.sel ? '#ffe08a' : '#c8d4e4'); if (i === M.sel) pt(col, '▶', mx + 5, my + 5 + i * 12, '#ffe08a'); }); }
 function uiStep(dt) {
   if (C3.on) c3RoomStep();
-  if (UI.fade > 0) UI.fade = Math.max(0, UI.fade - dt * 2.5);
   const ok = UI.ok, back = UI.back, tap = UI.tap; let mv = UI.mv, mvy = UI.mvy; UI.ok = UI.back = false; UI.tap = null; UI.mv = UI.mvy = 0;
   // palanca: un empujón de costado o arriba/abajo mueve el cursor una vez
   const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0;
@@ -2842,7 +2848,8 @@ function uiStep(dt) {
   if (UI.mode === 'titulo') { chapterStep(dt, ok || back || tap); return; }
   if (UI.mode === 'escalera') { escStep(dt, ok || back || tap); return; }
   if (UI.mode === 'pizarra') { if ((ok || back || tap) && time - UI.piz.t0 > .5) { UI.mode = 'room'; UI.piz = null; sfx('sel'); } return; }
-  if (UI.mode === 'fin') { if ((ok || back || tap) && performance.now() - UI.fin.t0 > 3000) { if (C3.on && C3.fin && !C3.fin4) return seguirCap4(); location.reload(); } return; }
+  if (UI.mode === 'fin') { if ((ok || back || tap) && performance.now() - UI.fin.t0 > 3000) { if (C3.on && C3.fin && !C3.fin4) return seguirCap4(); if (C2.fin && !C3.on) return seguirCap3(); location.reload(); } return; }
+  if (UI.mode === 'fundido') { const D = UI.fd, T = CFG.fundido; D.t += dt; if (D.fn && D.t >= T.baja + T.negro) { const f = D.fn; D.fn = null; f(); } return; }
   if (UI.mode === 'tuto') { UI.tuto.t += dt; if ((ok || back || tap) && UI.tuto.t > .6) { UI.mode = null; UI.tuto = null; sfx('sel'); } return; }
   if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
   if (UI.mode === 'talk') { UI.mode = null; return; }
@@ -3166,6 +3173,7 @@ function frame() {
   if (UI.mode === 'pausa') { col.fillStyle = 'rgba(0,0,0,.55)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.85)'; emi.fillRect(0, 0, W, H); const s = 'PAUSA', s2 = QUAL.touch ? 'tocá para seguir' : 'P, Esc o Z para seguir';
     pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
   if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
+  if (UI.mode === 'fundido') { const a = Math.min(1, UI.fd.t / CFG.fundido.baja); col.fillStyle = rgb(0, 0, 0, a); col.fillRect(0, 0, W, H); emi.fillStyle = rgb(0, 0, 0, a); emi.fillRect(0, 0, W, H); }
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
@@ -3574,9 +3582,11 @@ function c3LlegaPiso5(callada) {
 function c3Puerta5B() { // la puerta del taller: adentro está él
   if (C3.door5B) return; C3.door5B = true; sfx('door'); shake = .3;
   const z = ruben(); Object.assign(z, { alive: true, x: z.home, face: 1, hp: CFG.tipos.encargado.hp, legs: 2, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1.2, grabCd: 0 });
-  say(LINES.c4Puerta5B, () => { z.seen = true; z.st = 'camina'; C3.pelea = true; shake = .45; sfx('golpeMusica'); msg = { t: 0, text: '¡DON RUBÉN!' }; if (!zvoz(z)) sfx('growl');
-    if (LU.on) c3Later(1.6, () => { msg = { t: 0, text: 'ESPE: ¡ES DON RUBÉN, EL ENCARGADO!' }; }); });
+  // pedido de Cris: al abrir no hay charla ni cartel (venís de pelear con el zombie Ramírez y cortaba el ritmo):
+  // él sale de una y quién era se cuenta después de matarlo (c3RubenMuerto)
+  z.seen = true; z.st = 'camina'; C3.pelea = true; shake = .45; sfx('golpeMusica'); if (!zvoz(z)) sfx('growl');
 }
+function c3RubenMuerto() { say(LU.on ? LINES.c4RubenMuertoEspe : LINES.c4RubenMuerto); }
 function c3Entrar5A() { sfx('door'); C3.zona = '5A'; Object.assign(P, { x: C3X() + CFG.cap4.a.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
   if (!C3.hecho.entro5A) { C3.hecho.entro5A = true; say(LINES.c4Entra5A); } }
 function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755, -1);
@@ -3740,7 +3750,9 @@ function buildPiso5(r, cut, c, e, Rn, F, top) {
   });
 }
 // lo que cambia en el piso 5: la puerta del 5 B, las cosas que se agarran, el agua del pasillo y el chorro del caño
-function c3Dynamic5(ox) {
+// lo quieto del piso 5 que cambia con el juego (la hoja de la puerta del 5 B, las llaves, el cajón): va DETRÁS de los
+// personajes; antes se dibujaba encima y la hoja abierta tapaba a Josefa al pasar por la puerta del taller
+function c3Fondo5(ox) {
   const o = CFG.cap4.o, X = x => x + o - ox, r = (x, y, w, h, k) => { col.fillStyle = Array.isArray(k) ? rgb(...k) : k; col.fillRect(X(x) | 0, y, w, h); };
   if (X(0) > W || X(1580) < 0) return;
   if (!C3.door5B) { r(454, 122, 16, 61, [124, 86, 56]); r(454, 122, 16, 1, [150, 110, 72]); r(455, 126, 14, 24, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(458, 150, 3, 2, [200, 180, 110]); }
@@ -3750,6 +3762,10 @@ function c3Dynamic5(ox) {
   if (C3.hecho.cinta) { r(388, 146, 16, 10, [120, 124, 130]); r(424, 146, 8, 10, [120, 124, 130]); }
   if (C3.hecho.pilas5) r(1158, 164, 10, 4, [140, 100, 64]);
   if (C3.hecho.jugo) r(1388, 86, 14, 28, [40, 30, 22]);
+}
+function c3Dynamic5(ox) {
+  const o = CFG.cap4.o, X = x => x + o - ox, r = (x, y, w, h, k) => { col.fillStyle = Array.isArray(k) ? rgb(...k) : k; col.fillRect(X(x) | 0, y, w, h); };
+  if (X(0) > W || X(1580) < 0) return;
   // el ascensor entreabierto: del hueco sale un resplandor verde y, después del ruido, asoma la punta de un tentáculo
   if (C3.zona === '5') { const sx = X(570), k = .5 + .5 * Math.sin(time * 1.3); emi.fillStyle = rgb(70, 255, 140, .04 + .05 * k); emi.fillRect(sx, 114, 20, 69);
     if (C3.tentaT > 0) { const a = Math.min(1, C3.tentaT, (2.4 - C3.tentaT) * 2); for (let i = 0; i < 12; i++) { const y = 183 - i * 4 * a, x = sx + 10 + Math.sin(time * 6 - i * .6) * (1 + i * .5), w = Math.max(1, 5 - i * .35);
@@ -4095,7 +4111,7 @@ function c3Step(dt) {
   mutStep(dt); monStep(dt); luStep(dt);
   if (C3.zona === '6' && !C3.hecho.entro6B && P.x + 22 < C3X() + 2050) { C3.hecho.entro6B = true; say(LINES.c3Hernan); }
   C3.ruido = c4Mojado(P.x + 22) && P.st === 'corre'; // chapotear: te oyen de más lejos
-  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, () => { C3.pelea = false; }); } }
+  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, () => { C3.pelea = false; c3RubenMuerto(); }); } }
   if (C3.hecho.tras5A && MUT.zona === '5' && MUT.on && !mutVivo() && !C3.hecho.mut5) { C3.hecho.mut5 = true; if (LU.on) c3Later(2.4, () => say(LINES.c4MutMuerto)); }
   if (C3.viejaVista && !C3.hecho.viejaMuerta && !ZS.some(z => z.type === 'viejita' && z.alive)) { C3.hecho.viejaMuerta = true; c3Later(1, () => say(LINES.c3ViejaMuerta)); }
   if (C3.guard === 'vivo') { if (!mutVivo()) { C3.guard = 'muerto'; c3Later(3.2, () => { C3.pelea = false; say(LINES.c3VigiMuerto); }); }
@@ -4415,7 +4431,7 @@ function drawCap3(cam) {
   if (!C3.bg) buildCap3(); const ox = Math.round(cam);
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
-  c3Dynamic(ox - C3X()); c3Dynamic6(ox - C3X()); c3Dynamic6B(ox - C3X()); c3DynamicPB(ox - C3X()); mutManchas(ox - C3X());
+  c3Dynamic(ox - C3X()); c3Dynamic6(ox - C3X()); c3Dynamic6B(ox - C3X()); c3DynamicPB(ox - C3X()); c3Fondo5(ox - C3X()); mutManchas(ox - C3X());
   mutDraw(); if (!LU.grab) luDraw(); drawChars(); if (LU.grab) luDraw(); /* agarrada, adelante del poseído para que se la vea */ c3Dynamic5(ox - C3X()); monDrawTents(); drawParts();
   c3Light(ox - C3X()); c3JefeBar();
   drawHUD();
@@ -4687,8 +4703,8 @@ Object.assign(LINES, {
   c4NoSinElla: [{ who: 'JOSEFA', text: 'Hay alguien llorando en la pieza del fondo del 5 A. No me voy sin encontrarlo.' }],
   c4Escalera: [{ who: 'ESPE', text: '¡Josefa! ¡Eso subió por la escalera!' }, { who: 'JOSEFA', text: 'Escondete, Espe. Y no salgas hasta que te llame.' }],
   c4Bajar: [{ who: 'JOSEFA', text: 'Vamos, Espe. Agarrate de mi campera y no te sueltes.' }, { who: 'ESPE', text: 'Bueno.' }],
-  c4Puerta5B: [{ who: 'JOSEFA', text: '¿Don Rubén? Necesito las llaves del edificio.' }, { who: 'JOSEFA', text: 'Está abierto...' }],
-  c4RubenMuerto: [{ who: 'JOSEFA', text: 'Las llaves tienen que estar en el taller.' }],
+  c4RubenMuerto: [{ who: 'JOSEFA', text: 'Era don Rubén, el encargado. Vivía acá, en el taller.' }, { who: 'JOSEFA', text: 'Sus llaves tienen que estar por acá.' }],
+  c4RubenMuertoEspe: [{ who: 'ESPE', text: 'Era don Rubén, el encargado.' }, { who: 'JOSEFA', text: 'Vivía acá, en el taller. Sus llaves tienen que estar por acá.' }],
   c4Lobby: [{ who: 'JOSEFA', text: 'Planta baja. La puerta de calle está ahí nomás.' }, { who: 'ESPE', text: 'Josefa... el ascensor está abierto.' }],
   c4Tentaculo: [{ who: 'ESPE', text: '¡JOSEFA! ¡AYUDAME!' }, { who: 'JOSEFA', text: '¡Soltala! ¡Soltala!' }],
   c4Libre: [{ who: 'JOSEFA', text: '¡Espe, escondete detrás del mostrador!' }],
