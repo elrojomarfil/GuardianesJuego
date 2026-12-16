@@ -69,6 +69,12 @@
   #portada .pcap.on{color:#ff2a2a;border-left-color:#ff2a2a;transform:translateX(.25em);text-shadow:0 .05em 0 #3a0004,0 0 .12em rgba(0,0,0,.85),0 0 .45em rgba(255,30,20,.55)}
   #portada .pcap:nth-child(2){animation-delay:.15s} #portada .pcap:nth-child(3){animation-delay:.3s} #portada .pcap:nth-child(4){animation-delay:.45s}
   #portada .ay{position:absolute;left:4.6vw;bottom:3vh;color:#f6e2cc;font:min(1.7vw,3vh) monospace;letter-spacing:.12em;text-shadow:0 1px 0 #000,0 0 4px #000}
+  /* pantalla de entrada: el navegador no deja sonar nada hasta el primer toque, así que se pide uno antes del menú */
+  #toca{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;cursor:pointer;font-family:'Anton',Impact,'Arial Narrow',sans-serif;transition:opacity .9s ease}
+  #toca .tt{color:#e3161e;font-size:min(13vw,24vh);line-height:.9;letter-spacing:.06em;text-shadow:0 .05em 0 #3a0004,0 0 .5em rgba(255,0,0,.35)}
+  #toca .ay{color:#f0d8c8;font:min(2.4vw,4vh) monospace;letter-spacing:.3em;animation:tocaP 2.4s ease-in-out infinite}
+  #toca.off{opacity:0;pointer-events:none}
+  @keyframes tocaP{0%,100%{opacity:.25}50%{opacity:1}}
   #rot{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#bde;font:16px monospace;pointer-events:none}
 </style>
 </head>
@@ -79,6 +85,7 @@
 <div id="arc"></div>
 <div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
 <div id="portada"><div class="tt">TEOREMA</div><div class="lista" id="pmain"><div class="pop on" data-a="nueva">NUEVA PARTIDA</div><div class="pop" data-a="caps">CAPÍTULOS</div></div><div class="lista" id="pcaps"><div class="pcap" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div><div class="pcap" data-n="4"><span>CAPÍTULO 4</span>UNA PEQUEÑA ESPERANZA</div><div class="pop volver" data-a="volver">‹ VOLVER</div></div><div class="ay"></div></div>
+<div id="toca"><div class="tt">TEOREMA</div><div class="ay">TOCÁ PARA EMPEZAR</div></div>
 <div id="rot">girá el celu ↻</div>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
@@ -124,16 +131,18 @@ const CFG = {
   // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
   sonidos: { nocheMenu: .62, // volumen del fondo de noche del menú, debajo de la música
     duck: { ref: .14, cuanto: .55, sube: .35, baja: 1.6 }, // el fondo baja hasta un 55 % cuando la música llega a ref (RMS); sigue a la música en .35 s al subir y 1.6 s al bajar
-    pasoCamina: .4, nCamina: 6, pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, volCerrada: .85, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
+    pasoCamina: .4, nCamina: 6, bidon: { rate: .8, vol: .38, dur: 1.15, lp: 1800, chapa: .16, nafta: .1 }, // pasos con el bidón a cuestas
+     pasoCorre: .3, nCorre: 8, volCamina: .32, volCorre: .4, volCasa: .75, volEntePasos: .8, entePasosCada: 1.55, musicaTrasGrito: .8, volCompuerta: .8, volPuerta: .85, volPapel: .8, volCerrada: .85, // la música entra cuando se apaga el grito del título (80 % del archivo; el resto es silencio)
     // voces de los poseídos: se oyen hasta `oye` px, gruñen cada `cada` s mientras te ven (nunca dos a la vez: `entre`), la mujer usa la voz del viñatero más aguda
-    zombi: { vol: .55, volMuerde: .8, volMuere: .6, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
+    zombi: { vol: .55, volMuerde: .8, volMuere: .6, colaMuere: .5, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
-  cap2: { inicio: 2290, avioneta: 2600, manga: 2846, galpon: 3440, espera: 3.5, campera: .08, bidones: 2, cartuchos: 6, bidonVel: .85, carga: 3.2,
+  cap2: { inicio: 2290, avioneta: 2600, nodriza: { x: 2470, baja: 5, dice: 4 }, // la nave aparece pasando esta x, baja en 'baja' s y Tomero la nombra a los 'dice' s
+    manga: 2846, galpon: 3440, espera: 3.5, campera: .08, bidones: 2, cartuchos: 6, bidonVel: .85, carga: 3.2,
     poseidos: [[2990, 'poseido'], [3190, 'mujer'], [3330, 'gordo'], [3480, 'poseido'], [3700, 'mujer']],
   refuerzos: [[3880, 'mujer'], [3060, 'poseido'], [2860, 'gordo']], vistaRefuerzo: 420, // salen cuando volvés con el bidón: te ven de lejos
-    vuelo: { arranque: 1.6, carreteo: 40, codo: 210, giro: 2.2, acel: .06, sube: .45,
+    vuelo: { arranque: 1.6, carreteo: 40, codo: 210, entraGiro: 30, giro: 2.2, acel: .06, sube: .45,
       // el nivel del vuelo: largo en px hasta cada destino, velocidad, casco (golpes), litros de agua y nafta, hielo en el carburador, altura de techo y suelo
       largoS: 7000, largoN: 8600, estadio: .97, velMin: 45, velMax: 115, velAterriza: 70, techo: 40, suelo: 178, bajo: 136, toque: 70, huella: 420, sh: 38,
       cae: 24, sust: 22, trepa: 72, pica: 50, caeAletas: 30, caeHumo: 14, bajada: 34, termica: 30,
@@ -898,11 +907,22 @@ function zvoz(z, kind = 'grune') {
   const S = CFG.sonidos.zombi, lejos = Math.max(.12, 1 - Math.abs(z.x - P.x) / S.oye);
   const r = (z.type === 'mujer' ? S.rateMujer : z.type === 'viejita' ? S.rateMujer * 1.12 : 1) * (.94 + Math.random() * .12);
   if (kind === 'muerde') { const b = SND['zombi-muerde']; if (!b) return false; return snd('zombi-muerde', { off: Math.random() * Math.max(0, b.duration - S.mordida), dur: S.mordida, vol: S.volMuerde, rate: r * (z.type === 'gordo' ? S.rateGordo : 1), rev: .1 }); }
-  if (kind === 'muere') return snd('zombi-moribundo', { vol: S.volMuere * lejos, rate: r * (z.type === 'gordo' ? S.rateGordo : 1), rev: .2 });
+  if (kind === 'muere') { // dura lo que la animación de la muerte más un poco del desintegrado (colaMuere), y se apaga con el cuerpo
+    const rate = r * (z.type === 'gordo' ? S.rateGordo : 1), a = ANIM[z.type + '_' + z.muerte] || { n: 5, fps: 9 }, b = SND['zombi-moribundo'];
+    const dur = b ? Math.min(b.duration, (a.n / a.fps + .35 + S.colaMuere) * rate) : 0;
+    return snd('zombi-moribundo', { vol: S.volMuere * lejos, rate, rev: .2, dur }); }
   if (time - ZVOZ.last < S.entre) return true; // ya está gruñendo otro: no se pisan
   const nb = z.type === 'viejita' && SND['zombi-nelida']; // doña Nélida tiene su voz propia (grabada por Cris): un pedazo al azar
   const v = nb ? snd('zombi-nelida', { off: Math.random() * Math.max(0, nb.duration - 2.4), dur: 2.2, vol: S.vol * 1.1 * lejos, rev: .3 })
     : snd(z.type === 'gordo' ? 'zombi-gordo' : 'zombi-normal', { vol: S.vol * lejos, rate: r, rev: .2 }); if (v) ZVOZ.last = time; return v;
+}
+/** El bidón de chapa que va en la espalda: un golpe sordo de lata y la nafta que se mueve adentro (sintetizado, cada dos pasos). */
+function bidonPaso(B) {
+  if (!AC) return; const t = AC.currentTime, out = AC.createGain(); out.gain.value = B.chapa; fxOut(out, 1, .12, 0);
+  const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(190 + Math.random() * 30, t); o.frequency.exponentialRampToValueAtTime(120, t + .12);
+  const g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(g); g.connect(out); o.start(t); o.stop(t + .2);
+  const n = AC.createBufferSource(); n.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(500, t + .05); f.frequency.linearRampToValueAtTime(900, t + .3);
+  const g2 = AC.createGain(); g2.gain.setValueAtTime(.0001, t + .04); g2.gain.linearRampToValueAtTime(B.nafta, t + .12); g2.gain.exponentialRampToValueAtTime(.0001, t + .42); n.connect(f); f.connect(g2); g2.connect(out); n.start(t + .04, Math.random()); n.stop(t + .5);
 }
 function callar(v) { if (v && AC) try { v.stop(AC.currentTime + .08); } catch (e) { } }
 // pisadas de Tomero: una pisada suelta de la tira en cada apoyo (cuadro 0 y mitad del ciclo de la animación)
@@ -910,10 +930,13 @@ const STEPS = { last: -1, n: 0 };
 function footsteps() {
   const S = CFG.sonidos, run = P.st === 'corre';
   if ((P.st !== 'camina' && !run) || P.y > 0) { STEPS.last = -1; return; }
-  const a = ANIM[run ? 'tomero_corre' : 'tomero_camina'], f = Math.floor(P.t * a.fps) % a.n, half = f >= a.n / 2 ? 1 : 0;
+  const carga = INV.bidon && !run, a = ANIM[run ? 'tomero_corre' : carga ? 'tomero_carry' : 'tomero_camina'], f = Math.floor(P.t * a.fps) % a.n, half = f >= a.n / 2 ? 1 : 0;
   if (half === STEPS.last) return; STEPS.last = half;
   const n = run ? S.nCorre : S.nCamina, sep = run ? S.pasoCorre : S.pasoCamina, i = (STEPS.n = (STEPS.n + 1 + (Math.random() * 2 | 0)) % n);
-  snd(run ? 'pasos-corre' : 'pasos-camina', { off: i * sep, dur: sep * .95, vol: (run ? S.volCorre : S.volCamina) * (.85 + Math.random() * .3), rate: .94 + Math.random() * .12, rev: .08 });
+  if (carga) { // con 20 litros a la espalda: pasos más lentos (siguen al dibujo doblado), más graves y arrastrados, y el bidón que golpea y chapotea
+    const B = S.bidon; snd('pasos-camina', { off: i * sep, dur: sep * B.dur, vol: B.vol * (.9 + Math.random() * .2), rate: B.rate + Math.random() * .05, lp: B.lp, rev: .08 });
+    if (half) bidonPaso(B); }
+  else snd(run ? 'pasos-corre' : 'pasos-camina', { off: i * sep, dur: sep * .95, vol: (run ? S.volCorre : S.volCamina) * (.85 + Math.random() * .3), rate: .94 + Math.random() * .12, rev: .08 });
   if (c4Mojado(P.x + 22)) { chapoteo(P.x + 22, run ? 7 : 3); sfx('chapoteo'); }
 }
 // ---------- música: music/camino suena en el recorrido, music/ente en la pelea y music/vuelo desde que arranca el motor de la avioneta (mp3, ogg o wav) ----------
@@ -921,10 +944,14 @@ function footsteps() {
 const MUS = { hold: true, buf: {}, voice: null, cur: null, want: null, // hold: callada hasta que termina el grito del título
   ready: false, bus: null, on: true, vol: .7 };
 try { MUS.on = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
+// la música del menú y la noche se bajan apenas abre la página (sin sonar), así suenan en cuanto se toca la pantalla negra
+const PRE = {}; for (const n of ['menu', 'noche']) PRE[n] = fetch(`music/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 async function loadMusic() {
   MUS.bus = AC.createGain(); MUS.bus.gain.value = MUS.on ? MUS.vol : 0; MUS.bus.connect(master);
-  await Promise.all(['menu', 'noche', 'camino', 'ente', 'vuelo', 'miedo', 'ramirez'].map(async n => { for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } }));
-  MUS.ready = true; const w = MUS.want; MUS.cur = undefined; music(w);
+  const carga = async n => { if (PRE[n]) { try { const ab = await PRE[n]; if (ab) { MUS.buf[n] = await AC.decodeAudioData(ab); return; } } catch (e) { } }
+    for (const ext of ['mp3', 'ogg', 'wav']) { try { const r = await fetch(`music/${n}.${ext}`); if (!r.ok) continue; MUS.buf[n] = await AC.decodeAudioData(await r.arrayBuffer()); return; } catch (e) { } } };
+  await Promise.all(['menu', 'noche'].map(carga)); MUS.ready = true; let w = MUS.want; MUS.cur = undefined; music(w); // el menú suena enseguida
+  await Promise.all(['camino', 'ente', 'vuelo', 'miedo', 'ramirez'].map(carga)); w = MUS.want; MUS.cur = undefined; music(w); // por si ya se pidió una que no había bajado
 }
 /** Pasa a otra canción con un fundido (null = silencio). */
 function music(name) {
@@ -1107,7 +1134,7 @@ function damageZ(z, dm, push, hx, hy, zona) {
   }
   z.st = z.legs === 2 && (!CFG.tipos[z.type].jefe || Math.random() < .3) ? 'golpeado' : 'camina';
 }
-function killZ(z, muerte) { callar(z.voz); if (muerte !== 'sincabeza') zvoz(z, 'muere'); z.st = 'muere'; z.muerte = muerte; z.t = 0; z.face = -P.face; z.vx = z.vx || 0; }
+function killZ(z, muerte) { callar(z.voz); z.muerte = muerte; if (muerte !== 'sincabeza') zvoz(z, 'muere'); z.st = 'muere'; z.t = 0; z.face = -P.face; z.vx = z.vx || 0; }
 // salpicadura de savia verde y pedazos
 function gore(x, y, n, head) {
   for (let i = 0; i < n; i++) { const g = Math.random() < .6; parts.push({ x, y: y + (Math.random() - .5) * 4, vx: P.face * (10 + Math.random() * 70) + (Math.random() - .5) * 60, vy: -40 - Math.random() * (head ? 110 : 60), life: .8 + Math.random() * .8, c: g ? [70, 200, 90] : [140, 150, 110], glow: g && Math.random() < .4, grav: 1 }); }
@@ -1156,6 +1183,8 @@ function step(dt) {
   if (P.dead) { if (pressed.any && P.t > 1.2) restart(); pressed.any = false; updateParts(dt); return; }
   if (C2.vuelo) { flyStep(dt); return; }
   if (!C2.on && !C3.on && ENTE.st === 'muerto' && C2.muerto >= 0 && time - C2.muerto > CFG.cap2.espera && !GRAB.z && P.y === 0) { startCap2(); return; }
+  if (C2.on && NOD.visto < 0 && P.x > CFG.cap2.nodriza.x) NOD.visto = time; // la nave nodriza aparece recién cuando Tomero se acerca a la pista
+  if (NOD.visto >= 0 && !NOD.dicho && time - NOD.visto > CFG.cap2.nodriza.dice && !GRAB.z && !P.dead) { NOD.dicho = true; say(LINES.nodriza); }
   // palanca del celu: poco = caminar, a fondo = correr, abajo = agacharse (y mantener = cuerpo a tierra), arriba = levantarse
   const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0, jDown = jy > .55 && Math.abs(jx) < .55;
   if (JOY.on && Math.abs(jx) > .82) P.run = true;
@@ -1329,7 +1358,7 @@ function resetLevel() {
 // Cuando cae el Ente, aparece el título y el camino sigue: la avioneta del fumigador (sin nafta), el galpón con el
 // bidón y la campera de cuero, y la vuelta con el bidón a la espalda. Con el tanque lleno y el mapa, despega a Tunuyán.
 function startCap2() {
-  C2.on = true; C2.t0 = 0; VIDAS = CFG.player.vidas; P.hp = CFG.player.hp; acid.length = pools.length = beams.length = 0; P.burn = 0;
+  C2.on = true; C2.t0 = 0; Object.assign(NOD, { visto: -1, dicho: false, jel: [] }); VIDAS = CFG.player.vidas; P.hp = CFG.player.hp; acid.length = pools.length = beams.length = 0; P.burn = 0;
   C2.inv0 = { ...INV, ammo: P.ammo };
   try { localStorage.setItem('guardianes-cap2', 'si'); } catch (e) { }
   showChapter(2);
@@ -1431,9 +1460,10 @@ function flyStep(dt) {
   const F = C2.vuelo, V = CFG.cap2.vuelo, a0 = CFG.cap2.avioneta; F.t += dt;
   const dust = (n) => { if (Math.random() < n) for (const wx of F.turn < .5 ? [86, 12] : [40, 86]) parts.push({ x: F.x + wx + Math.random() * 6, y: FEET - 1 - F.depth * 30, vx: (F.turn < .5 ? -20 - F.v * .3 * Math.random() : (Math.random() - .5) * 30), vy: -10 - Math.random() * 14, life: 1.2, c: [120, 104, 82], smoke: true }); };
   if (F.ph === 'arranque') { if (F.t > .4 && Math.random() < .3) parts.push({ x: F.x + 112, y: FEET - 30, vx: -30, vy: -6, life: .9, c: [90, 90, 96], smoke: true }); if (F.t > V.arranque) F.ph = 'carreteo'; }
-  else if (F.ph === 'carreteo') { F.v = Math.min(V.carreteo, F.v + 20 * dt); F.x += F.v * dt; dust(.4); if (F.x - a0 >= V.codo) { F.ph = 'giro'; F.tg = 0; } }
-  else if (F.ph === 'giro') {
-    F.tg += dt; const k = Math.min(1, F.tg / V.giro); F.turn = k * k * (3 - 2 * k); F.v = V.carreteo * (1 - F.turn * .8); F.x += F.v * dt * (1 - F.turn); F.depth = F.turn * .06; dust(.3);
+  else if (F.ph === 'carreteo') { F.v = Math.min(V.carreteo, F.v + 20 * dt); F.x += F.v * dt; dust(.4); if (F.x - a0 >= V.codo - V.entraGiro) { F.ph = 'giro'; F.tg = 0; F.gx = F.x; } }
+  else if (F.ph === 'giro') { // dobla justo en el codo: termina con la trompa en el centro de la huella que va a la cordillera
+    F.tg += dt; const k = Math.min(1, F.tg / V.giro); F.turn = k * k * (3 - 2 * k); F.v = V.carreteo * (1 - F.turn * .8);
+    const e = 1 - Math.pow(1 - k, 2); F.x = F.gx + (a0 + V.codo - F.gx) * e; F.depth = F.turn * .06; dust(.3);
     if (k >= 1) { F.ph = 'cabina'; enterCabina('pista'); }
   }
   else if (F.ph === 'elige') {
@@ -1898,7 +1928,7 @@ function drawStrip() { // la pista de tierra apisonada (de costado) y el codo: u
     if (y % 6 < 3) { col.fillStyle = rgb(110, 98, 78, .5 - t * .3); col.fillRect(Math.round(cx), Y, 1, 1); } }
 }
 function drawPlaneBack(F) { // de atrás: más chica y más arriba cuanto más lejos, con el disco de la hélice delante de la trompa
-  const sc = 1 - F.depth * .86, ex = F.turn < 1 ? (F.turn - .5) * 2 : 1, cx = F.x + 63 - camX + F.side * Math.pow(F.depth, 2) * 70, base = FEET + 2 - F.depth * 38 - F.y * sc;
+  const sc = 1 - F.depth * .86, ex = F.turn < 1 ? (F.turn - .5) * 2 : 1, aire = Math.max(0, (F.depth - CFG.cap2.vuelo.sube) / (1 - CFG.cap2.vuelo.sube)), cx = F.x + 63 - camX + F.side * aire * aire * 70, base = FEET + 2 - F.depth * 38 - F.y * sc; // aire: por la huella hasta que se levanta; recién en el aire se abre hacia el lado elegido
   planeRX.clearRect(0, 0, 130, 62); drawLit(planeRX, 'avioneta_atras', 2, 2, false, .5, { lx: F.x + 63, noEmi: true });
   const w = 126 * sc * Math.max(.15, ex), h = 60 * sc;
   col.fillStyle = `rgba(0,0,0,${.4 * Math.max(0, 1 - F.y / 40)})`; col.fillRect(Math.round(cx - 50 * sc), Math.round(FEET + 1 - F.depth * 38), Math.round(100 * sc), 2);
@@ -2249,6 +2279,7 @@ const LINES = {
   juguete: ['El caballito de madera del nene de los vecinos.', 'Espero que lo estén extrañando en Tunuyán.'],
   cerrada: ['Cerrada con llave. Adentro algo respira...', 'Mejor sigo.'],
   // ---- Cap. 2 · El Viaje ----
+  nodriza: ['¿Y eso? ¿Una nave? ...Lo que faltaba.'],
   cap2: ['Se terminó... por ahora. Pero el portal sigue abierto allá atrás.', 'Más adelante está la pista del fumigador. Si la avioneta sigue ahí, salgo de acá.'],
   cap2Reinicio: ['El viaje vuelve a empezar...', 'La avioneta sigue en la pista. La nafta está en el galpón.'],
   avionetaSeca: [{ who: 'AVIONETA', text: 'No podés usarla aún: no tiene combustible.' }, 'El tanque está seco.', 'Más adelante está el galpón del fumigador: ahí tiene que haber nafta.'],
@@ -3006,14 +3037,15 @@ function syncButtons() {
 
 // ---------- dibujo ----------
 // la nave nodriza (Cap. 2): flota lenta detrás de la cordillera y suelta medusas que bajan hacia el valle
-const NOD = { jel: [], t: 0 };
+const NOD = { jel: [], t: 0, visto: -1, dicho: false }; // visto: cuándo apareció (no está mientras se pelea con el Ente ni justo después)
+const nodK = () => NOD.visto < 0 ? 0 : Math.min(1, (time - NOD.visto) / CFG.cap2.nodriza.baja);
 function drawNodriza(x, y) {
   const f = FR.nodriza_0; if (!f) return; const t = time, bx = Math.round(x + Math.sin(t * .07) * 14), by = Math.round(y + Math.sin(t * .4) * 2);
   if (bx < -f.w - 20 || bx > W + 20) return;
-  col.globalAlpha = .82; drawLit(col, frameKey('nodriza', t), bx, by, false, .35); col.globalAlpha = 1;
+  const k = UI.room ? 1 : nodK(); col.globalAlpha = .82 * k; drawLit(col, frameKey('nodriza', t), bx, by, false, .35); col.globalAlpha = 1;
   emi.globalCompositeOperation = 'destination-out'; emi.globalAlpha = .7; emi.drawImage(sheet, f.x, f.y, f.w, f.h, bx, by, f.w, f.h); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; // tapa la niebla verde del portal
-  glowDot(emi, bx + 15, by + 29, 6, [60, 255, 130], .35 + .15 * Math.sin(t * 2)); for (const gx of [53, 87, 119]) glowDot(emi, bx + gx, by + 46, 4, [60, 255, 130], .2);
-  if (!FL.on && Math.random() < .012 && NOD.jel.length < 6) { const gx = [53, 87, 119][Math.random() * 3 | 0]; NOD.jel.push({ x: bx + gx, y: by + 60, ox: bx, vx: (Math.random() - .5) * 3, ph: Math.random() * 6 }); }
+  glowDot(emi, bx + 15, by + 29, 6, [60, 255, 130], (.35 + .15 * Math.sin(t * 2)) * k); for (const gx of [53, 87, 119]) glowDot(emi, bx + gx, by + 46, 4, [60, 255, 130], .2 * k);
+  if (!FL.on && k >= 1 && Math.random() < .012 && NOD.jel.length < 6) { const gx = [53, 87, 119][Math.random() * 3 | 0]; NOD.jel.push({ x: bx + gx, y: by + 60, ox: bx, vx: (Math.random() - .5) * 3, ph: Math.random() * 6 }); }
   for (const j of NOD.jel) { j.y += .06 + Math.sin(time * 2 + j.ph) * .05; j.x += j.vx * .016 + (bx - j.ox); j.ox = bx; const a = Math.max(0, 1 - (j.y - by - 60) / 90), puls = Math.sin(time * 3 + j.ph) > 0 ? 1 : 0;
     col.fillStyle = rgb(190, 170, 220, .8 * a); col.fillRect(j.x - 2 | 0, j.y | 0, 5, 2); col.fillRect(j.x - 1 - puls | 0, j.y - 1 | 0, 3 + puls * 2, 1);
     col.fillStyle = rgb(140, 120, 180, .7 * a); for (let k = -1; k <= 1; k++) col.fillRect(j.x + k * 2 | 0, j.y + 2 | 0, 1, 3 + ((k + 2 + puls) % 2));
@@ -3033,7 +3065,7 @@ function drawSky() {
   emi.fillStyle = 'rgba(190,210,255,.9)'; emi.beginPath(); emi.arc(mx, my, 9, 0, 7); emi.fill();
   moonPos = [mx, my];
   drawPortal();
-  if (C2.on && !UI.room) drawNodriza(W * .62 - (camX - CFG.cap2.avioneta) * .08, 30);
+  if (C2.on && !UI.room && NOD.visto >= 0) drawNodriza(W * .62 - (camX - CFG.cap2.avioneta) * .08, 30 - 90 * Math.pow(1 - nodK(), 2)); // baja desde arriba de las nubes
   // nubes finas cruzando la luna
   for (let i = 0; i < 8; i++) { const cx = ((i * 211 - camX * .03 + time * 1.5) % (W + 200)) - 100, cy = 20 + i * 7; col.fillStyle = rgb(30, 42, 64, .5); col.fillRect(cx | 0, cy, 90 + i * 9, 2); col.fillRect(cx + 20 | 0, cy - 1, 40, 1); }
 }
@@ -3249,10 +3281,7 @@ function frame() {
   if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
-  // haz de luna: columnas de luz entre los álamos (van al emisivo: la niebla las hace visibles)
-  emi.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 6; i++) { const bx = ((i * 173 - cam * .6) % (W + 200) + W + 200) % (W + 200) - 100; const gr = emi.createLinearGradient(0, 40, 0, FEET); gr.addColorStop(0, 'rgba(120,150,200,0)'); gr.addColorStop(.5, 'rgba(120,150,200,.07)'); gr.addColorStop(1, 'rgba(120,150,200,0)'); emi.fillStyle = gr; emi.beginPath(); emi.moveTo(bx, 40); emi.lineTo(bx + 14, 40); emi.lineTo(bx - 26, FEET); emi.lineTo(bx - 56, FEET); emi.fill(); }
-  emi.globalCompositeOperation = 'source-over';
+  // (acá iban seis "haces de luna" en diagonal que bajaban del cielo sin ninguna fuente: se veían como halos sueltos. Sacados, pedido de Cris)
   const fg = col.createLinearGradient(0, 100, 0, 175); fg.addColorStop(0, 'rgba(30,44,64,0)'); fg.addColorStop(1, 'rgba(34,48,70,.4)'); col.fillStyle = fg; col.fillRect(0, 100, W, 75);
   const cx = Math.round(cam);
   col.drawImage(MAIN.cc, cx, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(MAIN.ec, cx, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
@@ -5298,7 +5327,12 @@ function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0
   if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; if (C.n === 4) say(LINES.c4Llega); else if (C.n === 3) { UI.mode = 'room'; C3.t0 = time; say(LINES.c3Intro); } else if (C.n === 2) { C2.t0 = time; say(LINES.cap2); } else say(LINES.intro); } }
 function pause() { if (!started || UI.mode || P.dead) return; UI.prev = null; UI.mode = 'pausa'; if (AC) AC.suspend(); }
 function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
+/** Pantalla negra del principio: el primer toque (o tecla) prende el audio, arranca la música del menú y la deja ver. */
+const TOCA = { on: !PORT.solo };
+function tocaEntrar() { if (!TOCA.on) return false; TOCA.on = false; startAudio(); const el = document.getElementById('toca'); el.classList.add('off'); setTimeout(() => el.remove(), 1000); return true; }
+if (!TOCA.on) document.getElementById('toca').remove(); else document.querySelector('#toca .ay').textContent = 'ontouchstart' in window || navigator.maxTouchPoints > 0 ? 'TOCÁ PARA EMPEZAR' : 'TOCÁ UNA TECLA PARA EMPEZAR';
 addEventListener('keydown', e => {
+  if (TOCA.on && !['Escape', 'Tab', 'MetaLeft', 'MetaRight', 'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) { tocaEntrar(); e.preventDefault(); return; }
   if (e.repeat) return; keys[e.code] = true; pressed.any = true;
   if (UI.mode && started) { // en la interfaz: flechas mueven el cursor, Z/Enter/Espacio eligen, X/Esc vuelven
     if (['KeyZ', 'KeyJ', 'Enter', 'Space'].includes(e.code) || (e.code === 'KeyP' && UI.mode === 'pausa')) UI.ok = true; if (['KeyX', 'KeyK', 'Escape', 'Backspace'].includes(e.code) || (e.code === 'KeyI' && UI.mode === 'bag')) UI.back = true;
@@ -5344,7 +5378,7 @@ function tapDir(d) { const now = performance.now() / 1000; if (now - lastTap[d] 
 // tocar la pantalla: en la interfaz elige (objetos de la casa, opciones, mochila); en el mundo, la mochila de arriba a la izquierda la abre
 document.getElementById('gl').addEventListener('pointerdown', e => { if (!started) return; const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
   if (UI.mode) { UI.tap = [x, y]; return; } if (C2.vuelo && C2.vuelo.ph === 'elige') { for (const o of [-1, 1]) { const [bx, by, bw, bh] = rumboBox(o); if (x > bx && x < bx + bw && y > by && y < by + bh) { C2.vuelo.sel = C2.vuelo.pick = o; } } return; } if (INV.mochila && !GRAB.z && !P.dead && x < 64 && y > 24 && y < 42) openBag(); });
-addEventListener('pointerdown', e => { pressed.any = true; if (!started && !AC) startAudio(); const el = tapCap(e); if (el) portAct(el); });
+addEventListener('pointerdown', e => { if (tocaEntrar()) return; pressed.any = true; if (!started && !AC) startAudio(); const el = tapCap(e); if (el) portAct(el); });
 addEventListener('pointermove', e => { if (started || e.pointerType === 'touch') return; const el = tapCap(e), i = el ? portItemsEl().indexOf(el) : -1; if (i >= 0 && PORT.sel !== i) { PORT.sel = i; portMenu(); sfx('sel'); } });
 if (PORT.solo) document.getElementById('portada').style.visibility = 'hidden';
 document.querySelector('#portada .ay').textContent = 'ontouchstart' in window || navigator.maxTouchPoints > 0 ? 'tocá para elegir' : '▲ ▼ elegir · Enter aceptar · Esc volver · 1 2 3 4';
