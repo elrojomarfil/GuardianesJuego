@@ -884,7 +884,7 @@ function makeFxBuses() {
   FX.echo = ein;
 }
 /** Manda un sonido al aire seco, a la reverberación y al eco, cada uno con su volumen. */
-/** El ruido que sube por el hueco del ascensor (Cap. 4): si Cris manda sonidos/ascensor.mp3 suena ese; si no, uno sintetizado:
+/** El ruido que sube por el hueco del ascensor (Cap. 4): suena sonidos/ascensor.mp3 (grabación de Cris, "interacción ascensor"); si no carga, uno sintetizado:
  *  chapa que cruje, algo pesado que se arrastra y golpes sordos. vol baja cuanto más lejos (más arriba) está Josefa. */
 function ruidoAscensor(vol) {
   if (!AC) return; if (snd('ascensor', { vol: vol * 1.2, rev: .6, echo: .25 })) return;
