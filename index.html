@@ -4176,13 +4176,14 @@ const C3SPOTS = [
 const spotTag = s => typeof s.tag === 'function' ? s.tag() : s.tag;
 function c3Spot() { if (!C3.on || UI.room || P.y > 0 || P.prone || GRAB.z || P.dead) return null; const c = P.x + 22 - C3X(); let best = null, bd = 11;
   for (const s of C3SPOTS) { if ((s.z || 'piso') !== C3.zona) continue; if (s.when && !s.when()) continue; if (!spotTag(s)) continue; const d = Math.abs(c - s.x); if (d < bd) { bd = d; best = s; } } return best; }
-// el vecino: golpear, silencio, un golpe del otro lado... y la puerta se abre sola. Él está adentro, a oscuras.
+// el vecino: golpear, silencio... Josefa prueba el picaporte y está sin llave (pedido de Cris: que no se abra sola).
+// Él está adentro, encerrado en el baño.
 function c3Puerta7A() {
   if (C3.door7A) return c3Entrar7A();
   if (C3.guard !== 'nada') return;
   C3.guard = 'golpeado'; sfx('knock');
-  const abre = () => { C3.door7A = true; C3.guard = 'adentro'; sfx('door'); shake = .15; say(LINES.c3Abierta); };
-  say(LINES.c3Toca, () => c3Later(1.4, () => { sfx('thud'); shake = .2; c3Later(.9, () => say(LINES.c3Toca2, () => c3Later(1.1, abre))); }));
+  const abre = () => { C3.door7A = true; C3.guard = 'adentro'; sfx('door'); say(LINES.c3Abierta); };
+  say(LINES.c3Toca, () => c3Later(1.8, () => say(LINES.c3Toca2, () => c3Later(.6, abre))));
 }
 // adentro del 7 A (de costado): él está de espaldas en la cocina y se da vuelta cuando ella se acerca
 function c3Entrar7A() {
@@ -4453,6 +4454,13 @@ function c3Dynamic(ox) {
   if (!C3.door7B) { r(454, 122, 16, 61, [124, 86, 56]); r(454, 122, 16, 1, [150, 110, 72]); r(455, 126, 14, 24, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(466, 150, 3, 2, [200, 180, 110]); }
   else { r(474, 122, 18, 61, [110, 76, 48]); r(474, 122, 2, 61, [80, 56, 36]); r(488, 150, 2, 2, [200, 180, 110]); }
   if (C3.bano) { r(1503, 117, 24, 66, [10, 10, 14]); col.fillStyle = rgb(176, 170, 150); poly(col, [X(1527), 117, X(1537), 112, X(1537), 188, X(1527), 183], rgb(176, 170, 150)); }
+  // la huella de baba verde: de la entrada del 7 A hasta la puerta del baño (pedido de Cris). Brilla apenas con la linterna.
+  if (C3.door7A && X(980) < W && X(1520) > 0) for (let x = 1012, i = 0; x < 1500; x += 5 + (i * 7) % 5, i++) {
+    const w = 3 + (i * 13) % 5, dy = (i * 5) % 3 - 1, k = .75 + .25 * Math.sin(i * 2.1);
+    r(x, FEET - 1 + dy, w, 2, [60 * k | 0, 130 * k | 0, 58 * k | 0]); if (i % 3 === 0) r(x + 1, FEET - 2 + dy, w - 2, 1, [120, 200, 110]);
+    if (i % 4 === 1) r(x + 2, FEET + 1 + dy, 2, 2, [44, 96, 42]); // gotas al costado
+    emi.fillStyle = 'rgba(80,200,110,.10)'; emi.fillRect(X(x) | 0, FEET - 2 + dy, w, 3); }
+  if (C3.door7A && !C3.bano) { r(1500, 176, 3, 7, [60, 130, 58]); r(1498, 150, 2, 9, [70, 140, 62]); } // baba en el marco del baño
   if (!C3.door7A) { r(740, 117, 30, 66, [120, 80, 52]); r(743, 121, 24, 26, [104, 70, 44]); r(743, 151, 24, 28, [104, 70, 44]); r(764, 148, 3, 2, [200, 180, 110]); r(754, 130, 2, 2, [20, 20, 24]); }
   else { r(740, 117, 30, 66, [8, 8, 12]); col.fillStyle = rgb(120, 80, 52); poly(col, [X(770), 117, X(781), 112, X(781), 188, X(770), 183], rgb(120, 80, 52)); r(744, 160, 3, 1, [60, 120, 70]); }
 }
@@ -4878,7 +4886,7 @@ Object.assign(LINES, {
   c3NoSalir: [{ who: 'JOSEFA', text: 'Son casi las tres. No tengo adónde ir.' }],
   c3Espera: [{ who: 'JOSEFA', text: 'Esperá... ¿qué pasa con las luces?' }],
   c3SinLinterna: [{ who: 'JOSEFA', text: 'No veo ni mis manos. Necesito algo para alumbrar.' }],
-  c3Living: [{ who: 'JOSEFA', text: 'El departamento a oscuras parece otro.' }, { who: 'JOSEFA', text: 'El del 7 A, Ramírez, trabaja en seguridad. Capaz sabe qué pasa.' }],
+  c3Living: [{ who: 'JOSEFA', text: 'El departamento a oscuras parece otro.' }, { who: 'JOSEFA', text: 'El del 7 A, Ramírez, trabaja en seguridad. Capaz sabe qué pasa.' }, { who: 'JOSEFA', text: 'Ahora que lo pienso, hace días que no lo veo...' }],
   c3Pieza: [{ who: 'JOSEFA', text: 'Mi pieza. No vuelvo a quedarme ahí a oscuras.' }],
   c3Ventana2d: [{ who: 'JOSEFA', text: 'La Ciudad apagada. Abajo, en la vereda, algo se mueve entre los plátanos.' }],
   c3Tele2d: [{ who: 'JOSEFA', text: 'Sin luz. Obvio.' }],
@@ -4896,9 +4904,9 @@ Object.assign(LINES, {
   c3Matafuegos: [{ who: 'JOSEFA', text: 'Un matafuegos. Ojalá fuera un incendio lo que está pasando.' }],
   c3Cartelera: [{ who: 'NOTA', text: 'REUNIÓN DE CONSORCIO: jueves 20 h. Tema: el ruido de la terraza. Firmado: la administración.' }],
   c3Toca: [{ who: 'JOSEFA', text: '¿Ramírez? Soy la del 7 B.' }, { who: 'JOSEFA', text: '¿Usted también está sin luz?' }],
-  c3Toca2: [{ who: 'JOSEFA', text: '...¿Hola?' }],
-  c3Abierta: [{ who: 'JOSEFA', text: 'La puerta se abrió sola. No tenía llave.' }],
-  c3Entra7A: [{ who: 'JOSEFA', text: '¿Ramírez? Paso, ¿eh?' }, { who: 'JOSEFA', text: 'No hay nadie. Pero algo golpea, al fondo.' }],
+  c3Toca2: [{ who: 'JOSEFA', text: '...¿Hola?' }, { who: 'JOSEFA', text: 'Nada. A ver el picaporte...' }],
+  c3Abierta: [{ who: 'JOSEFA', text: 'Está sin llave.' }],
+  c3Entra7A: [{ who: 'JOSEFA', text: '¿Ramírez? Paso, ¿eh?' }, { who: 'JOSEFA', text: '¿Qué es esto en el piso? Baba... verde. Va hasta el fondo.' }],
   c3A7BanoCerrado: [{ who: 'JOSEFA', text: 'El baño, cerrado con llave. Del otro lado algo golpea la puerta. Despacio. Una y otra vez.' }, { who: 'JOSEFA', text: '¿Ramírez? ...No contesta.' }],
   c3BanoAbierto: [{ who: 'JOSEFA', text: 'La puerta del baño... está abierta.' }],
   c3VigiMuerto: [{ who: 'JOSEFA', text: 'Esa cosa que le creció en la espalda... reventó.' }, { who: 'JOSEFA', text: 'Eso ya no era Ramírez. Por eso estaba encerrado.' }],
