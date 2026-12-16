@@ -169,4 +169,68 @@ anim("mutado_muere", { w: 120, h: 72, frames: 20, fps: 12, loop: false, outline:
   // lo que quedó en el piso: pedazos y gotas
   if (t > 3) for (let i = 0; i < 14; i++) { const ch = chunks[i], x = cx + Math.cos(ch.a) * ch.v * 1.6; if (x < 2 || x > 117) continue; c.rect(R(x), G - 1, R(ch.r) + 1, 2, ch.col); c.px(R(x) + 1, G - 2, i % 4 ? "Y" : "G") }
 })
+
+// ---- se escapa por el ducto (pedido de Cris, Cap. 4): visto de espaldas, prendido de la pared del fondo debajo de la
+// rejilla de ventilación. Llega de un salto, mira, mete las garras en la rejilla, tira hasta arrancarla y se mete agazapado:
+// la cabeza primero, aprieta los hombros y la masa para pasar, patalea y por último se le ven las garras de atrás.
+// El agujero del ducto está en DUCTO (sin el borde negro; en la hoja queda 1 px más adentro). La rejilla la dibuja el juego.
+const DUCTO = { x: 20, y: 6, w: 24, h: 12 }
+// la masa vista desde atrás: un montón de bultos en óvalo, con los ojitos y las pústulas
+function masaEspalda(c, cx, cy, rx, ry, seed) {
+  const rng = c.rng(seed), L = []
+  for (let i = 0; i < 30; i++) { const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * 0.9; L.push([cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 1.4 + rng() * (i < 5 ? 2.4 : 1.5)]) }
+  L.sort((p, q) => p[1] - q[1])
+  for (const [x, y, r] of L) c.circ(R(x + 0.8), R(y + 0.8), R(r), "N")
+  for (const [x, y, r] of L) { c.circ(R(x), R(y), R(r), "M"); c.circ(R(x - 0.5), R(y - 0.6), R(Math.max(1, r - 1)), "m"); c.px(R(x - r * 0.45), R(y - r * 0.55), "n") }
+  for (let i = 0; i < 5; i++) { const [x, y, r] = L[(rng() * L.length) | 0]; c.line(R(x), R(y + r * 0.5), R(x + r), R(y), "N") }
+  for (const [x, y] of L.filter((_, i) => i % 6 === 2).slice(0, 4)) { c.rect(R(x) - 1, R(y), 3, 2, "N"); c.px(R(x), R(y), "g"); c.px(R(x) + 1, R(y), "G") } // ojitos
+  for (const [x, y] of L.filter((_, i) => i % 7 === 5)) { c.px(R(x) + 1, R(y) - 1, "G"); c.px(R(x) + 1, R(y) - 2, "g") }
+}
+// la nuca: el cráneo largo visto de atrás, las orejas, la mandíbula que asoma a los costados
+function nuca(c, x, y, open) {
+  c.ellipse(x, y, 3, 4, "S"); c.ellipse(x - 1, y - 1, 2, 3, "s"); c.px(x - 1, y - 3, "c")
+  c.hline(x - 2, y + 4, 5, "z"); c.px(x - 4, y, "z"); c.px(x + 4, y, "z") // la base del cráneo y las orejas
+  if (open > 0.4) { c.px(x - 4, y + 3, "t"); c.px(x + 4, y + 3, "t"); c.px(x - 3, y + 4, "r"); c.px(x + 3, y + 4, "r") } // los dientes asoman cuando abre la boca
+  c.px(x + 1, y - 2, "N")
+}
+// el cuerpo de espaldas. cy: los hombros; len: largo del lomo; sq: cuánto se aprieta (0 a 1);
+// manos y pies: dónde se agarra cada garra; cab: corrimiento de la cabeza; open: la boca
+function espalda(c, o) {
+  const { cx, cy } = o, len = o.len ?? 14, sq = o.sq ?? 0, hw = 6 - sq * 2.5, pw = 5 - sq * 2
+  const sh = [[cx - hw, cy], [cx + hw, cy]], hip = [[cx - pw, cy + len], [cx + pw, cy + len]]
+  for (let i = 0; i < 2; i++) { const s = i ? 1 : -1, F = o.pies[i], kn = [hip[i][0] + s * (9 - sq * 5), hip[i][1] - 5 + sq * 2] // las patas: rodillas arriba y afuera
+    limb(c, [hip[i], kn, F], 2, false); claws(c, F, Math.PI / 2 + s * 0.4, false) }
+  for (let i = 0; i < 2; i++) { const s = i ? 1 : -1, H = o.manos[i], el = [sh[i][0] + s * (8 - sq * 5), (sh[i][1] + H[1]) / 2 + 3] // los brazos: codos afuera
+    limb(c, [sh[i], el, H], 2, false); claws(c, H, -Math.PI / 2 + s * 0.3, false) }
+  c.line(cx, cy - 2, cx, cy + len, "U", R(hw * 1.6)); c.line(cx, cy - 2, cx, cy + len - 1, "u", R(hw * 1.2)) // lo que queda del uniforme
+  for (const s of [-1, 1]) { c.px(R(cx + s * hw), cy + 1, "U"); c.px(R(cx + s * (hw - 1)), cy + 3, "s"); c.px(R(cx + s * pw), cy + len - 2, "s") } // jirones
+  c.px(R(cx - hw + 2), cy + 2, "b") // la chapa, de costado
+  const k = o.hincha || 1; masaEspalda(c, cx, cy + len * 0.45, (9 - sq * 2.5) * k, (len * 0.45 + 2) * k, o.seed || 5)
+  c.line(cx, cy - 1, cx + (o.cab || 0), cy - 4, "S", 3) // el cogote
+  nuca(c, cx + (o.cab || 0), cy - 8, o.open ?? 0.2)
+}
+anim("mutado_ducto", { w: 64, h: 66, frames: 34, fps: 12, loop: false, outline: "k" }, (c) => {
+  const f = c.frame, D = DUCTO, bx = D.x + D.w / 2, lab = D.y + D.h // el borde de abajo del agujero
+  const ancho = { manos: [[13, 26], [51, 26]], pies: [[12, 56], [52, 56]] }
+  let o
+  if (f < 3) o = { cx: bx, cy: 31 + [4, 2, 0][f], len: 14 - [3, 1, 0][f], hincha: [1.15, 1.05, 1][f], ...ancho, manos: ancho.manos.map(([x, y]) => [x - [2, 1, 0][f] * Math.sign(bx - x), y + [3, 1, 0][f]]), open: 0.6 } // llega de golpe: se aplasta contra la pared
+  else if (f < 7) o = { cx: bx, cy: 31, len: 14, ...ancho, cab: [-2, -1, 2, 1][f - 3], hincha: 1 + 0.04 * (f % 2), open: 0.3 } // mira para los costados
+  else if (f < 10) { const k = (f - 6) / 3; o = { cx: bx, cy: 31 - k, len: 14, ...ancho, manos: [[R(13 + (D.x + 3 - 13) * k), R(26 + (lab - 3 - 26) * k)], [R(51 + (D.x + D.w - 3 - 51) * k), R(26 + (lab - 3 - 26) * k)]], open: 0.2 } } // sube las manos y engancha las garras en la rejilla
+  else if (f < 15) { const t = [1, 2, 4, 3, 7][f - 10]; o = { cx: bx, cy: 30 + t, len: 14 - (f === 13 ? 1 : 0), ...ancho, manos: [[D.x + 3, lab - 3 + t], [D.x + D.w - 3, lab - 3 + t]], hincha: f === 12 ? 1.08 : 1, open: f >= 12 ? 0.9 : 0.5, cab: f === 14 ? -1 : 0 } } // tira; en el 14 la arranca
+  else if (f < 18) o = { cx: bx, cy: 31, len: 14, ...ancho, manos: [[D.x + 2, lab + 1], [D.x + D.w - 2, lab + 1]], cab: [2, -2, 0][f - 15], open: [1, 0.8, 0.5][f - 15], hincha: 1.05 } // sisea y se agarra del borde
+  else if (f < 32) { const k = (f - 18) / 13, s = k * 46, sq = Math.min(1, (f - 18) / 5), pata = (f % 2) * 3 // se mete: sube, aprieta todo y patalea
+    o = { cx: bx, cy: R(31 - s), len: R(14 - sq * 3), sq, open: 0.3, seed: 5,
+      manos: [[D.x + 5, R(lab - 2 - s)], [D.x + D.w - 5, R(lab - 2 - s)]],
+      pies: [[R(12 + (bx - 6 - 12) * Math.min(1, k * 1.6)), R(56 - s * 0.9 - pata)], [R(52 + (bx + 6 - 52) * Math.min(1, k * 1.6)), R(56 - s * 0.9 - (3 - pata))]] } }
+  if (o) espalda(c, o)
+  if (f >= 30 && f < 33) for (const s of [-1, 1]) claws(c, [bx + s * 5, lab - [0, 1, 2][f - 30] + (f === 32 ? 2 : 0)], Math.PI / 2, false) // las garras de atrás, lo último que se ve
+  if (f >= 31) { c.px(bx - 1, lab, "G"); c.px(bx - 1, lab + 1, "g"); if (f === 33) c.px(bx - 1, lab + 3, "g") } // un hilo de baba
+  // adentro del ducto: lo que pasó el borde se oscurece y lo que está más al fondo ya no se ve; lo que queda arriba del borde
+  // pero fuera del agujero está detrás de la pared
+  if (f >= 18) for (let y = 0; y < lab; y++) for (let x = 0; x < c.w; x++) {
+    if (!c.key(x, y) || c.key(x, y) === ".") continue
+    const dentro = x >= D.x && x < D.x + D.w && y >= D.y, hondo = lab - y
+    if (!dentro || hondo > 7) c.px(x, y, "_"); else c.shade([x, y, 1, 1], hondo > 3 ? 3 : hondo > 1 ? 2 : 1)
+  }
+})
 sheet("mutado", ["mutado_*"], { pad: 1 })
