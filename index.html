@@ -1455,14 +1455,15 @@ function flyStep(dt) {
   portalStep(dt); updateParts(dt);
 }
 function finCap2() {
-  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = !!FL.done; C2.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() };
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 2'; c.querySelector('.t').innerHTML = dest === 'N' ? 'LLEGADA AL ESTADIO<br>FELICIANO GAMBARTE' : 'LLEGADA A<br>TUNUYÁN'; c.querySelector('.s').textContent = 'tocá para seguir'; c.className = 'on';
+  const dest = C2.vuelo && C2.vuelo.dest; motorOff(C2.vuelo && C2.vuelo.M, 1.5); C2.vuelo = null; FL.on = !!FL.done; C2.fin = true; C2.dest = dest;
+  seguirCap3(); // Cris: sin cartel de "fin del capítulo"; se funde a negro y sigue
 }
-// del fin del Cap. 2 se pasa al 3 con un fundido a negro: se va el cartel, la pantalla se apaga del todo, se apaga el
-// motor y, ya en negro, arranca el Cap. 3 (su título aparece sobre el negro y después se abre la pieza de Josefa)
-function seguirCap3() { document.getElementById('cap').className = 'off'; UI.mode = 'fundido'; UI.fd = { t: 0, fn: () => {
-  document.getElementById('cap').className = ''; motorOff(FL.M, .5); Object.assign(FL, { on: false, done: false, fin: 0 }); Object.assign(C2, { on: false, fin: false, vuelo: null, muerto: -1 }); P.hidden = false;
-  startCap3(); } }; }
+// fundido a negro entre capítulos: la pantalla se apaga (CFG.fundido), queda negra un momento y, ya en negro, corre fn
+function fundido(fn) { document.getElementById('cap').className = ''; UI.dlg = null; UI.mode = 'fundido'; UI.fd = { t: 0, fn }; }
+// del fin del Cap. 2 se pasa al 3 con un fundido a negro: se apaga el motor y, ya en negro, arranca el Cap. 3
+// (su título aparece sobre el negro y después se abre la pieza de Josefa)
+function seguirCap3() { fundido(() => { motorOff(FL.M, .5); Object.assign(FL, { on: false, done: false, fin: 0 }); Object.assign(C2, { on: false, fin: false, vuelo: null, muerto: -1 }); P.hidden = false;
+  startCap3(); }); }
 // ---------- EL VUELO (Cap. 2): de costado, más alto y visto de más lejos, con el fondo y la luz del Cap. 1 ----------
 // La misma avioneta del arranque, vista de lejos. Palanca o flechas en las cuatro direcciones: adelante acelera
 // (calienta), atrás frena; arriba trepa (calienta), abajo pica (enfría con el viento).
@@ -2944,7 +2945,6 @@ function uiStep(dt) {
   if (UI.mode === 'titulo') { chapterStep(dt, ok || back || tap); return; }
   if (UI.mode === 'escalera') { escStep(dt, ok || back || tap); return; }
   if (UI.mode === 'pizarra') { if ((ok || back || tap) && time - UI.piz.t0 > .5) { UI.mode = 'room'; UI.piz = null; sfx('sel'); } return; }
-  if (UI.mode === 'fin') { if ((ok || back || tap) && performance.now() - UI.fin.t0 > 3000) { if (C3.on && C3.fin && !C3.fin4) return seguirCap4(); if (C2.fin && !C3.on) return seguirCap3(); location.reload(); } return; }
   if (UI.mode === 'fundido') { const D = UI.fd, T = CFG.fundido; D.t += dt; if (D.fn && D.t >= T.baja + T.negro) { const f = D.fn; D.fn = null; f(); } return; }
   if (UI.mode === 'tuto') { UI.tuto.t += dt; if ((ok || back || tap) && UI.tuto.t > .6) { UI.mode = null; UI.tuto = null; sfx('sel'); } return; }
   if (UI.mode === 'pausa') { if (ok || back || tap) { UI.mode = null; if (AC) AC.resume(); } return; }
@@ -3695,8 +3695,8 @@ function mutSale5() { const o = CFG.cap4.o, M = CFG.cap3.mutado; // sale del hue
 function c3PiezaEspe() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaEspe', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen.piezaEspe) { UI.seen.piezaEspe = true; say(LINES.c4PiezaEspe); } }
 function finCap4() {
-  C3.fin4 = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() }; try { localStorage.setItem('guardianes-cap4', 'fin'); } catch (e) { }
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 4'; c.querySelector('.t').innerHTML = 'UNA PEQUEÑA<br>ESPERANZA'; c.querySelector('.s').textContent = 'continuará · tocá para volver al inicio'; c.className = 'on';
+  C3.fin4 = true; try { localStorage.setItem('guardianes-cap4', 'fin'); } catch (e) { }
+  fundido(() => location.reload()); // el último capítulo por ahora: sin cartel de fin, negro y vuelve al menú
 }
 // del fin del Cap. 3 se sigue derecho: Josefa llega al 5 y aparece el título del Cap. 4
 function seguirCap4() { C3.fin = false; UI.mode = null; c3LlegaPiso5(true); showChapter(4); }
@@ -4214,8 +4214,8 @@ function c3Step(dt) {
     else { C3.pelea = true; if (!C3.visto) { C3.visto = true; shake = .4; sfx('golpeMusica'); msg = { t: 0, text: '¡RAMÍREZ!' }; } } }
 }
 function finCap3() {
-  C3.fin = true; UI.mode = 'fin'; UI.fin = { t0: performance.now() }; try { localStorage.setItem('guardianes-cap3', 'fin'); } catch (e) { }
-  const c = document.getElementById('cap'); c.querySelector('.n').textContent = 'FIN DEL CAP. 3'; c.querySelector('.t').innerHTML = 'MIEDO A LA<br>OSCURIDAD'; c.querySelector('.s').textContent = 'tocá para seguir'; c.className = 'on';
+  C3.fin = true; try { localStorage.setItem('guardianes-cap3', 'fin'); } catch (e) { }
+  fundido(seguirCap4); // sin cartel de fin: negro y el título del Cap. 4
 }
 // ---------- Cap. 3: la escalera entre pisos (no se juega: es una animación) ----------
 // Todo negro y en el medio el hueco de la escalera del edificio en corte: losas, dos tramos en zigzag con descanso,
