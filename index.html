@@ -3689,8 +3689,8 @@ function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755,
   // la primera vez que salís con Espe, algo sube por la escalera
   // (pedido de Cris: un "zombie Ramírez", un mutante como el del 7 A, que trepa paredes y anda por el techo)
   if (LU.on && !C3.hecho.tras5A) { C3.hecho.tras5A = true; c3Later(.9, () => { mutSale5(); c3Later(.6, () => say(LINES.c4Escalera)); }); } }
-function mutSale5() { const o = CFG.cap4.o, M = CFG.cap3.mutado; // sale del hueco de la escalera
-  Object.assign(MUT, { zona: '5', w0: o + 474, w1: o + 920, on: true, modo: 'piso', x: o + 880, y: FEET, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.2, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0, gotas: [], manchas: [] });
+function mutSale5() { const o = CFG.cap4.o, M = CFG.cap3.mutado; // pedido de Cris: ya está prendido del techo del pasillo, arriba de la escalera
+  Object.assign(MUT, { zona: '5', w0: o + 474, w1: o + 920, on: true, modo: 'techo', x: o + 870, y: CFG.cap3.techo + 34, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.2, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0, gotas: [], manchas: [] });
   sfx('slam'); shake = .5; sfx('golpeMusica'); mutVoz('chilla'); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; }
 function c3PiezaEspe() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaEspe', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen.piezaEspe) { UI.seen.piezaEspe = true; say(LINES.c4PiezaEspe); } }
@@ -4793,7 +4793,7 @@ Object.assign(LINES, {
   c4Llega: [{ who: 'JOSEFA', text: 'El quinto. Hay agua por todo el pasillo: se rompió un caño.' }, { who: 'JOSEFA', text: 'Si corro, chapoteo. Mejor despacio.' }, { who: 'JOSEFA', text: 'En el 5 B vive don Rubén, el encargado. Sin sus llaves no salgo del edificio.' }, { who: 'JOSEFA', text: '...¿Eso es un llanto?' }],
   c4NoBajar: [{ who: 'JOSEFA', text: 'Ese llanto... viene del 5 A. No me puedo ir sin ver qué es.' }],
   c4NoSinElla: [{ who: 'JOSEFA', text: 'Hay alguien llorando en la pieza del fondo del 5 A. No me voy sin encontrarlo.' }],
-  c4Escalera: [{ who: 'ESPE', text: '¡Josefa! ¡Eso subió por la escalera!' }, { who: 'JOSEFA', text: 'Escondete, Espe. Y no salgas hasta que te llame.' }],
+  c4Escalera: [{ who: 'ESPE', text: '¡Josefa! ¡Arriba, en el techo!' }, { who: 'JOSEFA', text: 'Escondete, Espe. Y no salgas hasta que te llame.' }],
   c4Bajar: [{ who: 'JOSEFA', text: 'Vamos, Espe. Agarrate de mi campera y no te sueltes.' }, { who: 'ESPE', text: 'Bueno.' }],
   c4RubenMuerto: [{ who: 'JOSEFA', text: 'Era don Rubén, el encargado. Vivía acá, en el taller.' }, { who: 'JOSEFA', text: 'Sus llaves tienen que estar por acá.' }],
   c4RubenMuertoEspe: [{ who: 'ESPE', text: 'Era don Rubén, el encargado.' }, { who: 'JOSEFA', text: 'Vivía acá, en el taller. Sus llaves tienen que estar por acá.' }],
