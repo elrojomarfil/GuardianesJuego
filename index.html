@@ -3584,7 +3584,7 @@ function c3Puerta5B() { // la puerta del taller: adentro está él
   const z = ruben(); Object.assign(z, { alive: true, x: z.home, face: 1, hp: CFG.tipos.encargado.hp, legs: 2, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1.2, grabCd: 0 });
   // pedido de Cris: al abrir no hay charla ni cartel (venís de pelear con el zombie Ramírez y cortaba el ritmo):
   // él sale de una y quién era se cuenta después de matarlo (c3RubenMuerto)
-  z.seen = true; z.st = 'camina'; C3.pelea = true; shake = .45; sfx('golpeMusica'); if (!zvoz(z)) sfx('growl');
+  z.seen = true; z.st = 'camina'; shake = .3; if (!zvoz(z)) sfx('growl'); // Cris: no es un enemigo importante (sin barra ni música de pelea)
 }
 function c3RubenMuerto() { say(LU.on ? LINES.c4RubenMuertoEspe : LINES.c4RubenMuerto); }
 function c3Entrar5A() { sfx('door'); C3.zona = '5A'; Object.assign(P, { x: C3X() + CFG.cap4.a.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
@@ -4111,7 +4111,7 @@ function c3Step(dt) {
   mutStep(dt); monStep(dt); luStep(dt);
   if (C3.zona === '6' && !C3.hecho.entro6B && P.x + 22 < C3X() + 2050) { C3.hecho.entro6B = true; say(LINES.c3Hernan); }
   C3.ruido = c4Mojado(P.x + 22) && P.st === 'corre'; // chapotear: te oyen de más lejos
-  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, () => { C3.pelea = false; c3RubenMuerto(); }); } }
+  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, c3RubenMuerto); } }
   if (C3.hecho.tras5A && MUT.zona === '5' && MUT.on && !mutVivo() && !C3.hecho.mut5) { C3.hecho.mut5 = true; if (LU.on) c3Later(2.4, () => say(LINES.c4MutMuerto)); }
   if (C3.viejaVista && !C3.hecho.viejaMuerta && !ZS.some(z => z.type === 'viejita' && z.alive)) { C3.hecho.viejaMuerta = true; c3Later(1, () => say(LINES.c3ViejaMuerta)); }
   if (C3.guard === 'vivo') { if (!mutVivo()) { C3.guard = 'muerto'; c3Later(3.2, () => { C3.pelea = false; say(LINES.c3VigiMuerto); }); }
@@ -4433,7 +4433,7 @@ function drawCap3(cam) {
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
   c3Dynamic(ox - C3X()); c3Dynamic6(ox - C3X()); c3Dynamic6B(ox - C3X()); c3DynamicPB(ox - C3X()); c3Fondo5(ox - C3X()); mutManchas(ox - C3X());
   mutDraw(); if (!LU.grab) luDraw(); drawChars(); if (LU.grab) luDraw(); /* agarrada, adelante del poseído para que se la vea */ c3Dynamic5(ox - C3X()); monDrawTents(); drawParts();
-  c3Light(ox - C3X()); c3JefeBar();
+  c3Light(ox - C3X());
   drawHUD();
 }
 
@@ -4600,10 +4600,6 @@ Object.assign(ROOMDEF, {
   },
 });
 // la barra de don Rubén arriba a la derecha (como la del Ente)
-function c3JefeBar() { const z = ruben(); if (!z || !z.alive || !z.seen || z.st === 'muere') return;
-  const w = 84, x = W - w - 10, y = 10, f = Math.max(0, z.hp) / CFG.tipos.encargado.hp; pt(col, 'DON RUBÉN', x - textW('DON RUBÉN') - 5, y - 1, '#ffd8b0');
-  col.fillStyle = 'rgba(0,0,0,.6)'; col.fillRect(x - 1, y - 1, w + 2, 6); col.fillStyle = '#3a2a1d'; col.fillRect(x, y, w, 4); col.fillStyle = '#e8a050'; col.fillRect(x, y, w * f | 0, 4);
-  if (z.hit > 0) { col.fillStyle = '#fff'; col.fillRect(x + (w * f | 0) - 2, y, 2, 4); } }
 // ---------- Cap. 4: la pieza de los chicos del 5 A (primera persona) ----------
 // Una carpa hecha con sábanas y sillas, dibujos del "sol verde" por toda la pared, la camita, estrellitas que brillan
 // en el techo y, a la derecha, el placard. Adentro, escondida, está Espe.
