@@ -204,6 +204,9 @@ reg("rubia_agarrada", { ...V, frames: 6, fps: 12, loop: false, mano: true }, (c)
 reg("rubia_arrastrada", { ...V, frames: 6, fps: 10, mano: true }, (c) => { const f = c.frame, j = Math.sin(c.phase * Math.PI * 2)
   persona(c, { lean: -0.5 - 0.06 * j, hx: 6, hy: 3 + R(j), legs: [[0.9 + 0.15 * j, 0.5], [0.7 - 0.15 * j, 0.6]], arms: [[1.75 + 0.15 * j, 0.15 - 0.1 * j], [-1.75, 0.05]],
     boca: 2, ojos: f % 3 ? 1 : 0, head: -1, pelo: -0.55 + 0.25 * j, onda: c.phase * 12, latigo: 1.4 }, K.rubia) })
+// si Josefa les tira a tiempo (Cap. 4): se suelta y escapa escaleras abajo, sin el celular (se le cayó), con el pelo suelto
+reg("rubia_huye", { ...V, frames: 16, fps: 20 }, (c) => { const p = corre(c.frame, K.rubia, { lean: 0.34, amp: 0.95 }); persona(c, { ...p, boca: c.frame % 8 < 4 ? 1 : 2 }, K.rubia) })
+reg("rubia_baja", { ...V, frames: 8, fps: 13 }, (c) => persona(c, { ...baja(c.frame), lean: 0.1, boca: 1 }, K.rubia))
 sheet("vecinos", ["padre_*", "madre_*", "cuarenton_*", "rubia_*"], { pad: 1 })
 
 // pxl dibuja recién después de leer el archivo: acá se recorren las poses con un lienzo que no pinta, para sacar
