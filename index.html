@@ -161,7 +161,12 @@ const CFG = {
     ramirez: { aparece: 2.2, volFx: 1, musica: 5.5, lejos: 58, amaga: 18, vel: 170, salto: .42, arco: 26,
       // errático (Cris): se queda quieto un rato (quieto [de, hasta] s), después arranca a lo loco (corre [de, hasta] s, a vel × [de, hasta]).
       // saltos: cuántas veces cruza de pared en toda la bajada [de, hasta]. ataca: cuándo amaga un ataque (s) y cuánto se acerca (px)
-      quieto: [.25, .9], corre: [.4, 1.2], rapidez: [.6, 1.5], saltos: [1, 2], ataca: 17.5, amagaLejos: 26, volPasos: .7, volAtaca: 1 },
+      quieto: [.25, .9], corre: [.4, 1.2], rapidez: [.6, 1.5], saltos: [1, 2], ataques: [7, 18.5], amagaLejos: 26, volPasos: .7, volAtaca: 1, retrocede: 70, empujon: 34 },
+    // la bajada se juega (pedido de Cris): cuando agarran a la rubia y cuando Ramírez se les tira encima (ramirez.ataques, s) aparece
+    // la barra de puntería: la marca va y viene (vel: idas y vueltas por s); apretá cuando está en el verde (verde: qué parte de la barra).
+    // dur: lo que dura la barra de tiempo (s reales); lento: el resto va en cámara lenta; espera: tras un tiro errado (s); acerca: a cuántos px
+    // de Josefa llega Ramírez si se acaba el tiempo (y le saca daño corazones, sin matarla); balas: gasta las de la pistola
+    qte: { dur: 3, lento: .25, vel: .9, verde: .16, espera: .35, acerca: 8, dano: 1 },
     solloza: { vol: .7, desde: 1.2, dura: 9 }, // la madre de la familia llora (mujer-solloza.mp3) mientras baja con el bebé // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
      volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
     ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
@@ -4473,7 +4478,7 @@ function finCap3() {
 const ESC = { on: false, dir: 'baja', t: 0, done: null, segs: null, paso: 0, lm: null, n: 1, cam: 0 };
 function escalera(dir, done, pisos = ['7', '6']) {
   const n = pisos.length - 1, largo = dir === 'baja' && n > 1;
-  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0, resp: null, rz: null, musica: null });
+  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0, resp: null, rz: null, q: null, flash: 0, sangre: [], musica: null });
   Object.assign(P, { aiming: false, st: 'quieto', combo: -1 }); UI.mode = 'escalera'; UI.fade = 1; sfx('door');
 }
 // el recorrido por la escalera (en coordenadas del hueco: el palier del piso i está en TY + 100·i).
@@ -4535,14 +4540,18 @@ function vecinoSale(k, i) { const cx = W / 2 | 0, TY = 72, B = CFG.cap4.bajada.v
 // cuándo se le tira encima (s desde que sale) y cuánto tarda en llegar, a cuántos px queda detrás de ella y cuánto más alto/bajo]
 const RUBIA = { sale: .3, vel: 60, agarra: .7, arrastra: .95, grito: { off: .85, vol: 1.15 },
   zombies: [{ tipo: 'poseido', asoma: .25, salta: 0, salto: .14, detras: 9, dy: 0 }, { tipo: 'mujer', asoma: .05, salta: .12, salto: .16, detras: 19, dy: -1 }] };
-function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA.vel * RUBIA.sale, zp = dx + 14;
+function rubiaAt(lt, cx, TY, V) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA.vel * RUBIA.sale, zp = dx + 14;
+  if (V && V.salvada) { const st = ESC.t - V.salvada, fx = V.libre ?? x1; // le tiraron: el que la tenía cae de espaldas y el otro se mete en la oscuridad
+    if (st > 4) return { fase: 'fin', zs: [] };
+    return { fx, fy: y, fase: 'salvada', key: null, zs: [{ fx: fx + 9 + Math.min(10, st * 40), dy: 0, tipo: 'poseido', afuera: true, key: frameKey('poseido_cae', st, false) },
+      { fx: fx + 19 + st * 30, dy: -1, tipo: 'mujer', afuera: true, key: frameKey('mujer_camina', st) }] }; }
   // los poseídos: asoman en la puerta oscura justo antes de que la agarren, se le tiran encima y se la llevan para adentro
   const zs = (fx, la) => RUBIA.zombies.map(Z => { // la: tiempo desde que la agarran (negativo: todavía corre)
     if (la < -Z.asoma) return null; const k = la < Z.salta ? 0 : Math.min(1, (la - Z.salta) / Z.salto), x0 = zp - 4 * Math.min(1, (la + Z.asoma) / Math.max(.05, Z.asoma));
     return { fx: x0 + (fx + Z.detras - x0) * k * k, dy: Z.dy, tipo: Z.tipo, afuera: k > 0, key: k <= 0 ? frameKey(Z.tipo + '_camina', lt) : k < 1 ? frameKey(Z.tipo + '_ataca', la - Z.salta, false) : frameKey(Z.tipo + '_muerde', la + Z.salta) }; }).filter(Boolean);
   if (lt < RUBIA.sale) { const fx = dx - RUBIA.vel * lt; return { fx, fy: y, key: `rubia_corre_${Math.floor(lt * 20) % 16}`, fase: 'sale', zs: zs(fx, lt - RUBIA.sale) }; }
-  lt -= RUBIA.sale; if (lt < RUBIA.agarra) { const fx = x1 + Math.sin(Math.min(1, lt / .25) * Math.PI / 2) * 5 - Math.max(0, Math.sin(lt * 22)) * 1.5; // la frenan en seco y forcejea
-    return { fx, fy: y, key: `rubia_agarrada_${Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', zs: zs(fx, lt) }; }
+  lt -= RUBIA.sale; if (lt < RUBIA.agarra) { const tira = V && V.lucha ? time : lt, fx = x1 + Math.sin(Math.min(1, lt / .25) * Math.PI / 2) * 5 - Math.max(0, Math.sin(tira * 22)) * 1.5; // la frenan en seco y forcejea
+    return { fx, fy: y, key: `rubia_agarrada_${V && V.lucha && lt > .3 ? 3 + (Math.floor(time * 8) % 3) : Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', zs: zs(fx, lt) }; }
   const la = lt; lt -= RUBIA.agarra; const k = Math.min(1, lt / RUBIA.arrastra), e = k * k, fx = x1 + 5 + (dx + 14 - x1 - 5) * e;
   return { fx, fy: y, key: `rubia_arrastrada_${Math.floor(lt * 10) % 6}`, fase: k >= 1 ? 'fin' : 'arrastra', k, zs: zs(fx, la).map(z => ({ ...z, fx: fx + RUBIA.zombies.find(Z => Z.tipo === z.tipo).detras })) }; }
 /** Grito de un vecino: los grabados de Cris (sonidos/grito-mujer, grito-hombre, llanto-bebe); si no cargan, sintetizado. tipo: mujer, hombre o bebe.
@@ -4570,7 +4579,9 @@ function bajadaStep(dt) {
   ramirezEsc(dt);
   if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08 }); } // Josefa jadea mientras baja corriendo
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
-    if (V.rubia) { const R = rubiaAt(lt, W / 2 | 0, 72);
+    if (V.rubia) { if (V.lucha) V.t0 = Math.max(V.t0, ESC.t - (RUBIA.sale + RUBIA.agarra * .55)); // mientras corre la barra, forcejea en la puerta
+      const R = rubiaAt(ESC.t - V.t0, W / 2 | 0, 72, V);
+      if (R.fase !== 'sale' && !V.celCae && !ESC.q) { V.lucha = true; qteEmpieza('rubia', V); }
       if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; sfx('hit'); // la agarran: suelta el celular
         if (!snd('mujer-edificio-grita', { off: RUBIA.grito.off, vol: CFG.cap4.bajada.volGritos * RUBIA.grito.vol })) gritoVecino('mujer', 1.1, false, 'todo'); // el grito que grabó Cris para ella, seco
         if (!snd('zombi-normal', { vol: .8 })) sfx('growl'); V.gr2 = ESC.t + .18; }
@@ -4581,7 +4592,10 @@ function bajadaStep(dt) {
   if (ESC.cel) { const c = ESC.cel; c.t += dt; if (c.vy !== null) { c.vy += 400 * dt; c.y += c.vy * dt; if (c.y >= 72 + 300) { c.y = 72 + 300; c.vy = null; } } }
 }
 function escStep(dt, skip) {
-  if (!ESC.segs) return; ESC.t += dt; const T = escDur(), A = escAt(ESC.t);
+  if (!ESC.segs) return;
+  if (ESC.largo) { if (ESC.q) { qteStep(dt, skip); dt *= CFG.cap4.bajada.qte.lento; } skip = false; } // la bajada no se saltea: se juega
+  if (ESC.flash > 0) ESC.flash -= dt;
+  ESC.t += dt; const T = escDur(), A = escAt(ESC.t);
   if (ESC.largo) bajadaStep(dt);
   if (!ESC.cerro && ESC.t > .9) { ESC.cerro = true; sfx('doorClose'); }
   if (A.seg.tramo) { const k = Math.floor(A.p.s); if (k !== ESC.paso && A.p.s < 10) { ESC.paso = k; escPisada(); } } // una pisada por escalón
@@ -4638,7 +4652,9 @@ function drawEscalera() {
   // Josefa
   const f = FR[p.key]; let lamp = null;
   if (f) { const x = p.fx - (p.face > 0 ? 23 : 22), y = p.fy - cam - p.oy; drawLit(col, p.key, x, y, p.face < 0, .6);
-    const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]]; }
+    const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]];
+    if (lamp && ESC.q && ESC.q.obj) lamp[2] = -Math.atan2(ESC.q.obj[1] - lamp[1], ESC.q.obj[0] - lamp[0]); // apunta: la linterna va hacia lo que tiene en la mira
+    if (lamp && ESC.flash > 0) luces.push([lamp[0], lamp[1], 1.6]); } // el fogonazo
   // la luz: casi nada; el verde de los carteles, la luna, los celulares y la linterna
   if (!ESC.lm || ESC.lm[0].width !== W) ESC.lm = mk(W, H); const [lc, lx] = ESC.lm;
   lx.globalCompositeOperation = 'source-over'; lx.fillStyle = '#000'; lx.fillRect(0, 0, W, H);
@@ -4667,26 +4683,72 @@ function drawEscalera() {
     emi.fillStyle = rgb(255, 240, 210, .8); emi.fillRect(lamp[0] - 1 | 0, lamp[1] - 1 | 0, 2, 2);
     if (mancha) { const M = B.mancha; col.globalCompositeOperation = 'lighter'; c3ManchaPinta(col, mancha, M.superficie); col.globalCompositeOperation = 'source-over'; emi.globalCompositeOperation = 'lighter'; c3ManchaPinta(emi, mancha, M.brillo); emi.globalCompositeOperation = 'source-over'; } }
   C3.lamp = lamp || [-4000, -4000, 0]; // los rayos del shader salen de la linterna
-  if (ESC.t > 1) { const s = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s, W - textW(s) - 8, H - 10, '#4a5868'); }
+  if (ESC.largo) qteDibuja(lamp);
+  else if (ESC.t > 1) { const s = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s, W - textW(s) - 8, H - 10, '#4a5868'); }
 }
 // los vecinos en la escalera: cada uno en su recorrido; la rubia y el poseído; el celular que quedó tirado
 // el zombie Ramírez de la bajada: baja cabeza abajo por una pared del hueco, salta a la otra y sigue a Josefa y a Espe
 // sin alcanzarlas nunca (va siempre unos px arriba). ESC.rz: y (en el hueco), lado (1 derecha, -1 izquierda), fase, ft
+// ---- la barra de puntería de la bajada (pedido de Cris) ----
+// ESC.q: tipo ('rubia' o 'ramirez'), quién, t (s reales), cd (espera tras errar), fin ('bien'/'mal') y obj (dónde apunta, en pantalla)
+function qteEmpieza(tipo, quien) { ESC.q = { tipo, quien, t: 0, cd: .25, fin: null, ft: 0, obj: null, errado: 0 }; sfx('pump'); }
+const qteMarca = Q => Math.abs(((Q.t * CFG.cap4.bajada.qte.vel * 2) % 2) - 1); // va y viene de punta a punta (0 a 1), parejo
+function qteStep(dt, tira) { const Q = ESC.q, C = CFG.cap4.bajada.qte; Q.t += Q.fin ? 0 : dt; Q.cd -= dt; Q.errado -= dt;
+  if (Q.fin) { Q.ft += dt; if (Q.ft > .5) ESC.q = null; return; }
+  if (tira && Q.cd <= 0) { Q.cd = C.espera; ESC.flash = .07; shake = .15; P.ammo = Math.max(0, P.ammo - 1); if (!snd('pistola', { vol: .9 })) sfx('pistola');
+    if (Math.abs(qteMarca(Q) - .5) <= C.verde / 2) { Q.fin = 'bien'; qteAcierta(Q); } else { Q.errado = .3; sfx('click'); } return; } // en el verde le pega; si no, el tiro se pierde
+  if (Q.t >= C.dur) { Q.fin = 'mal'; qteFalla(Q); }
+}
+function qteSangre(x, y, n, verde) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 90; ESC.sangre.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0, c: verde && Math.random() < .3 ? [125, 255, 166] : [150 + Math.random() * 50 | 0, 20, 34] }); } }
+function qteAcierta(Q) { const o = Q.obj || [W / 2, H / 2];
+  if (Q.tipo === 'rubia') { const V = Q.quien, R = rubiaAt(ESC.t - V.t0, W / 2 | 0, 72, V); V.lucha = false; V.salvada = ESC.t; V.libre = R.fx; qteSangre(o[0], o[1], 26);
+    sfx('hit'); if (!snd('zombi-moribundo', { vol: .9 })) sfx('growl'); C3.hecho.rubiaSalvada = true; rubiaEscapa(V, R.fx); }
+  else { const z = Q.quien; z.ataca = false; z.retro = ESC.t; z.y -= CFG.cap4.bajada.ramirez.empujon; z.modo = 'corre'; z.mt = 0; z.md = 1; qteSangre(o[0], o[1], 30, true); mutVoz('chilla'); sfx('hit'); }
+}
+function qteFalla(Q) {
+  if (Q.tipo === 'rubia') { Q.quien.lucha = false; return; } // se la llevan (sigue como antes)
+  const z = Q.quien; z.ataca = false; c3LaterEsc(.05, () => { z.retro = ESC.t; z.modo = 'corre'; z.mt = 0; z.md = 1; }); // la alcanza: zarpazo y vuelve a quedar atrás
+  P.hp = Math.max(1, P.hp - CFG.cap4.bajada.qte.dano); shake = .5; sfx('hurt'); if (!snd('mutado-ataca', { vol: 1 })) mutVoz('chilla'); ESC.golpe = .35;
+}
+function c3LaterEsc(s, fn) { ESC.ev.push({ t: ESC.t + s, f: fn }); ESC.ev.sort((a, b) => a.t - b.t); }
+// la rubia, libre: baja corriendo por la escalera adelante de ellas, como los otros vecinos (la escalera la lleva hasta PB)
+function rubiaEscapa(V, fx) { const cx = W / 2 | 0, TY = 72, B = CFG.cap4.bajada.vecino, S = [];
+  S.push({ dur: .45, pos: t => ({ fx: fx + 3 * Math.sin(t * 30) * (1 - t / .45), fy: TY + 300, face: -1, key: 'rubia_agarrada_5', oy: 47 }) }); // se suelta de un tirón
+  escCamino(S, cx, TY, fx, 3, ESC.n, B.corre * 1.1, B.pasos, t => `rubia_huye_${Math.floor(t * 20) % 16}`, s => `rubia_baja_${Math.floor(s * 4) % 8}`, cx + 84);
+  ESC.vec.push({ k: 'rubia', i: 3, t0: ESC.t, segs: S, dur: escDur(S), paso: -1 }); }
+// la barra en pantalla: arriba "¡DISPARÁ!", la de puntería (el verde en el medio, la marca blanca) y abajo la de tiempo; la mira sobre el blanco
+function qteDibuja(lamp) { const Q = ESC.q; if (ESC.golpe > 0) { ESC.golpe -= 1 / 60; col.fillStyle = `rgba(160,0,10,${ESC.golpe})`; col.fillRect(0, 0, W, H); } if (!Q) return; const C = CFG.cap4.bajada.qte;
+  if (Q.obj && !Q.fin) { const [x, y] = Q.obj, r = 7 + 3 * Math.max(0, 1 - Q.t * 3), c = Math.abs(qteMarca(Q) - .5) <= C.verde / 2 ? '#60ff90' : '#ff5a5a'; col.fillStyle = c; // la mira
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { col.fillRect(x + a * r - (a < 0 ? 0 : 2) | 0, y + b * r | 0, 3, 1); col.fillRect(x + a * r | 0, y + b * r - (b < 0 ? 0 : 2) | 0, 1, 3); }
+    col.fillRect(x | 0, y | 0, 1, 1); }
+  const bw = 120, bx = (W - bw) / 2 | 0, by = H - 34, g = C.verde * bw, m = qteMarca(Q);
+  win(bx - 6, by - 14, bw + 12, 28, .82);
+  const txt = Q.fin === 'bien' ? '¡LE DISTE!' : Q.fin === 'mal' ? (Q.tipo === 'rubia' ? 'SE LA LLEVAN' : '¡TE ALCANZÓ!') : Q.errado > 0 ? 'ERRASTE' : '¡DISPARÁ!';
+  pt(col, txt, (W - textW(txt)) / 2 | 0, by - 11, Q.fin === 'bien' ? '#9dffb8' : Q.fin || Q.errado > 0 ? '#ff8a80' : '#ffe08a');
+  col.fillStyle = '#1a1e26'; col.fillRect(bx, by, bw, 6); col.fillStyle = '#6a2a2a'; col.fillRect(bx + 1, by + 1, bw - 2, 4);
+  col.fillStyle = '#c8a030'; col.fillRect(bx + bw / 2 - g, by + 1, g * 2, 4); col.fillStyle = '#38d070'; col.fillRect(bx + bw / 2 - g / 2 | 0, by + 1, g | 0, 4); // amarillo alrededor del verde
+  col.fillStyle = '#ffffff'; col.fillRect(bx + 1 + m * (bw - 3) | 0, by - 2, 2, 10); // la marca
+  const k = Math.max(0, 1 - Q.t / C.dur); col.fillStyle = '#1a1e26'; col.fillRect(bx, by + 9, bw, 3); col.fillStyle = k > .35 ? '#e8e8e8' : '#ff5050'; col.fillRect(bx + 1, by + 10, (bw - 2) * k | 0, 1); // el tiempo
+  const s = QUAL.touch ? 'tocá' : 'Z'; pt(col, s, bx + bw + 9, by, '#7f93a8');
+}
 function ramirezEsc(dt) {
   const R = CFG.cap4.bajada.ramirez, rnd = ([a, b]) => a + Math.random() * (b - a); if (ESC.t < R.aparece) return;
   if (!ESC.rz) { const n = Math.round(rnd(R.saltos)), fin = escDur() - 3, sal = []; // los saltos, a tiempos al azar repartidos en la bajada
     for (let i = 0; i < n; i++) sal.push(R.aparece + 2.5 + (fin - R.aparece - 2.5) * (i + .2 + Math.random() * .6) / n);
-    ESC.rz = { y: ESC.cam + 72 - 130, lado: 1, fase: 'pared', ft: 0, modo: 'corre', mt: 0, md: 1.2, k: 1.4, sal, ataco: false, pasoT: 0 }; ESC.musica = ESC.t + R.musica;
+    ESC.rz = { y: ESC.cam + 72 - 130, lado: 1, fase: 'pared', ft: 0, modo: 'corre', mt: 0, md: 1.2, k: 1.4, sal, nAt: 0, pasoT: 0 }; ESC.musica = ESC.t + R.musica;
     if (!snd('miedo-fx', { vol: R.volFx })) sfx('golpeMusica'); mutVoz('chilla'); shake = .3; return; }
   const z = ESC.rz, jy = escAt(ESC.t).p.fy; z.ft += dt; z.mt += dt;
-  const amago = !z.ataco ? 0 : Math.max(0, 1 - (ESC.t - z.ataco) / 1.4); // amaga un ataque: se tira hacia ellas y vuelve a quedar atrás
-  if (!z.ataco && ESC.t >= R.ataca) { z.ataco = ESC.t; z.modo = 'corre'; z.mt = 0; z.md = 1.4; z.k = 1.8; if (!snd('mutado-ataca', { vol: R.volAtaca })) mutVoz('chilla'); shake = .25; }
-  const meta = jy - (R.lejos - (R.lejos - R.amagaLejos) * Math.sin(Math.PI * Math.min(1, amago))) - R.amaga * Math.sin(ESC.t * 1.3);
-  if (z.mt > z.md) { z.mt = 0; z.modo = z.modo === 'corre' ? 'quieto' : 'corre'; z.md = rnd(z.modo === 'corre' ? R.corre : R.quieto); z.k = rnd(R.rapidez); } // a los tirones: quieto, arranca
-  const lejosDe = meta - z.y, v = z.modo === 'quieto' && lejosDe < 60 ? 0 : Math.max(-20, Math.min(R.vel * z.k, lejosDe * 2.6 * z.k));
+  // se les tira encima (ramirez.ataques): aparece la barra de puntería; mientras corre se acerca hasta casi tocarla.
+  // Si le pegás, chilla y retrocede; si se acaba el tiempo, la alcanza, le pega y después vuelve a quedar atrás. No se muere: hay que escapar.
+  if (z.fase === 'pared' && R.ataques[z.nAt ?? 0] != null && ESC.t >= R.ataques[z.nAt ?? 0] && !ESC.q) { z.nAt = (z.nAt ?? 0) + 1; z.ataca = true; z.modo = 'corre'; z.mt = 0; z.md = 9; z.k = 2.2;
+    if (!snd('mutado-ataca', { vol: R.volAtaca })) mutVoz('chilla'); shake = .25; qteEmpieza('ramirez', z); }
+  const Q = CFG.cap4.bajada.qte, k = z.ataca && ESC.q ? Math.min(1, ESC.q.t / Q.dur) : 0, atras = z.retro != null ? Math.max(0, 1 - (ESC.t - z.retro) / 2.2) * R.retrocede : 0;
+  const meta = jy - (R.lejos + (Q.acerca - R.lejos) * k + atras) - (z.ataca ? 0 : R.amaga * Math.sin(ESC.t * 1.3));
+  if (z.mt > z.md && !z.ataca) { z.mt = 0; z.modo = z.modo === 'corre' ? 'quieto' : 'corre'; z.md = rnd(z.modo === 'corre' ? R.corre : R.quieto); z.k = rnd(R.rapidez); } // a los tirones: quieto, arranca
+  const lejosDe = meta - z.y, v = z.modo === 'quieto' && lejosDe < 60 ? 0 : Math.max(z.retro != null && ESC.t - z.retro < .6 ? -160 : -20, Math.min(R.vel * z.k, lejosDe * 2.6 * z.k));
   z.y += v * dt; z.anda = Math.abs(v) > 8;
   if (z.anda && z.fase === 'pared' && (z.pasoT -= dt) <= 0) { const b = SND['mutado-pasos']; z.pasoT = .55; if (b) snd('mutado-pasos', { off: Math.random() * (b.duration - .7), dur: .6, vol: R.volPasos, rate: .9 + Math.random() * .2 }); } // las patas contra la pared
-  if (z.fase === 'pared' && z.sal.length && ESC.t >= z.sal[0]) { z.sal.shift(); z.fase = 'salto'; z.ft = 0; mutVoz('sisea'); }
+  if (z.fase === 'pared' && !z.ataca && z.sal.length && ESC.t >= z.sal[0]) { z.sal.shift(); z.fase = 'salto'; z.ft = 0; mutVoz('sisea'); }
   else if (z.fase === 'salto' && z.ft > R.salto) { z.fase = 'pared'; z.ft = 0; z.lado *= -1; sfx('thud'); shake = .15; }
 }
 function ramirezEscDibuja(cx, cam) {
@@ -4694,6 +4756,7 @@ function ramirezEscDibuja(cx, cam) {
   const dib = (k, x, y, fx, fy) => { const f = FRM[k]; if (!f) return; col.save(); col.translate((x + (fx ? f.w : 0)) | 0, (y + (fy ? f.h : 0)) | 0); col.scale(fx ? -1 : 1, fy ? -1 : 1); col.drawImage(sheetM, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); col.restore();
     emi.fillStyle = 'rgba(90,255,150,.8)'; for (const [a, b] of [[.35, .4], [.45, .55], [.3, .62]]) emi.fillRect(x + f.w * (fx ? 1 - a : a) | 0, y + f.h * (fy ? 1 - b : b) | 0, 1, 1); };
   const y = z.y - cam;
+  if (ESC.q && ESC.q.tipo === 'ramirez') ESC.q.obj = [z.lado > 0 ? X1 - 20 : X0 + 20, y]; // la mira: el lomo, contra la pared
   if (z.fase === 'pared') { const f = FRM.mutado_pared_0; if (!f) return; const k = z.anda ? frameKey('mutado_pared', ESC.t) : 'mutado_pared_0'; // cabeza abajo (quieto, no mueve las patas), las patas contra la pared
     dib(k, z.lado > 0 ? X1 - f.w + 3 : X0 - 3, y - f.h / 2, z.lado < 0, true); return; }
   const k = Math.min(1, z.ft / R.salto), f = FRM.mutado_salto_2; if (!f) return; // cruza el hueco de una pared a la otra
@@ -4702,16 +4765,19 @@ function ramirezEscDibuja(cx, cam) {
 }
 function bajadaDibuja(cx, TY, cam, luces) {
   ramirezEscDibuja(cx, cam);
+  for (let i = ESC.sangre.length - 1; i >= 0; i--) { const g = ESC.sangre[i], dt = 1 / 60; g.t += dt; g.vy += 300 * dt; g.x += g.vx * dt; g.y += g.vy * dt; if (g.t > .7) { ESC.sangre.splice(i, 1); continue; } // salpica donde pega el tiro
+    col.fillStyle = rgb(...g.c); col.fillRect(g.x | 0, g.y | 0, 1, 1); if (g.c[1] > 200) { emi.fillStyle = 'rgba(90,255,150,.6)'; emi.fillRect(g.x | 0, g.y | 0, 1, 1); } }
   const vd = (k, x, y, flip) => { const f = FRV[k]; if (!f || !sheetV.complete) return null; drawLitSrc(col, sheetV, f.x, f.y, f.w, f.h, x | 0, y | 0, flip, .5); return f; };
   if (ESC.cel) { const c = ESC.cel, x = c.x | 0, y = (c.y - cam) | 0; col.fillStyle = rgb(20, 20, 26); col.fillRect(x - 2, y - 1, 4, 1); if (c.vy === null) luces.push([x, y - 2, .8]); } // el celular tirado, con la linterna prendida
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
-    if (V.rubia) { const R = rubiaAt(lt, cx, TY); if (R.fase === 'fin') continue;
-      const dx = cx + 70, y = R.fy - cam - 47, x = R.fx - 22, f = FRV[R.key]; if (!f) continue;
+    if (V.rubia) { const R = rubiaAt(lt, cx, TY, V); if (R.fase === 'fin') continue;
+      const dx = cx + 70, y = R.fy - cam - 47, x = R.fx - 22, f = R.key ? FRV[R.key] : { w: 0 }; if (!f) continue;
+      if (ESC.q && ESC.q.tipo === 'rubia' && R.zs[0]) ESC.q.obj = [R.zs[0].fx - 4, y + 18]; // la mira: el que la tiene agarrada
       const osc = fx => Math.max(0, Math.min(1, (fx - dx - 2) / 12)); // se los traga la oscuridad del pasillo
       col.save(); col.beginPath(); col.rect(0, 0, dx + 24, H); col.clip();
       for (const z of [...R.zs].reverse()) { const a = z.afuera ? 1 - osc(z.fx - 8) : .6; col.globalAlpha = a; drawLit(col, z.key, z.fx - 22, y + z.dy, true, z.afuera ? .9 : .4); // los poseídos detrás de ella (los que asoman en la puerta, casi a oscuras)
         emi.fillStyle = `rgba(90,255,150,${.9 * a})`; emi.fillRect(z.fx - 6 | 0, y + z.dy + 10 | 0, 3, 2); } // los ojos verdes se ven en la oscuridad
-      col.globalAlpha = 1 - osc(R.fx); vd(R.key, x, y, true); col.globalAlpha = 1; col.restore();
+      if (R.key) { col.globalAlpha = 1 - osc(R.fx); vd(R.key, x, y, true); } col.globalAlpha = 1; col.restore();
       if (R.fase === 'sale') { const L = VECINOS_CEL[R.key]; if (L) luces.push([x + (f.w - 1 - L[0]), y + L[1], 1]); }
       continue; }
     if (lt < 0 || lt > V.dur) continue; const q = escAt(lt, V.segs).p, f = FRV[q.key]; if (!f) continue;
