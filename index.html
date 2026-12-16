@@ -174,7 +174,7 @@ const CFG = {
       // barra hasta que revienta. hp: los tiros que aguanta; salto: cuánto tarda en saltar a la escalera (s); empuja: cuánto lo hace
       // bajar cada tiro (de 0 a 1 del camino); dur: lo que tarda en llegar a Josefa (s); espera: entre barra y barra (s);
       // retoma: s desde que revienta hasta que siguen bajando
-      final: { hp: 4, salto: .7, empuja: .2, cae: .35, dur: 3.4, espera: .45, retoma: 2.2 } },
+      final: { hp: 4, salto: .7, empuja: .2, cae: .5, min: .46, muere: .74, funde: [1.25, 1.65], dur: 3.4, espera: .45, retoma: 2.2 } }, // min: hasta dónde lo empujan (siempre en el tramo); muere: dónde revienta (ahí queda el cuerpo); funde: cuándo el reventón pasa al cuerpo tirado
     // la bajada se juega (pedido de Cris): cuando agarran a la rubia y cuando Ramírez se les tira encima (ramirez.ataques, s) aparece
     // la barra de puntería: la marca va y viene (vel: idas y vueltas por s); apretá cuando está en el verde (verde: qué parte de la barra).
     // dur: lo que dura la barra de tiempo (s); mientras, Josefa y Espe se frenan y Josefa apunta; espera: tras un tiro errado (s); acerca: a cuántos px
@@ -3402,7 +3402,7 @@ const zAca = z => !z.zona || !C3.on || z.zona === C3.zona;
 const sheetM = new Image(); sheetM.src = 'arte/mutado.png'; const FRM = {};
 fetch('arte/mutado.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRM[k] = v.frame; }).catch(e => console.error('no se pudo leer mutado.json', e));
 Object.assign(ANIM, { mutado_corre: { n: 16, fps: 22 }, mutado_pared: { n: 32, fps: 26 }, mutado_techo: { n: 16, fps: 18 }, mutado_quieto: { n: 10, fps: 8 }, mutado_techoquieto: { n: 10, fps: 8 },
-  mutado_ataca: { n: 9, fps: 16 }, mutado_salto: { n: 6, fps: 12 }, mutado_golpeado: { n: 3, fps: 12 }, mutado_muere: { n: 20, fps: 12 } });
+  mutado_ataca: { n: 9, fps: 16 }, mutado_salto: { n: 6, fps: 12 }, mutado_golpeado: { n: 3, fps: 12 }, mutado_muere: { n: 20, fps: 12 }, mutado_escalera: { n: 14, fps: 10 } });
 const MUT = { zona: '7A', w0: 1000, w1: 1560, on: false, modo: 'nada', x: 0, y: 0, t: 0, face: -1, hp: 0, hit: 0, cd: 0, pisoT: 0, pared: 1, vy: 0, vx: 0, pego: false, voz: 0, paso: 0, gotas: [], manchas: [], visto: false };
 const mutVivo = () => MUT.on && !['muere', 'cadaver', 'caeMuerto', 'nada'].includes(MUT.modo);
 function mutSale() { // sale del baño
@@ -4664,6 +4664,7 @@ function drawEscalera() {
     col.strokeStyle = rgb(150, 100, 60); col.lineWidth = 2; col.beginPath(); col.moveTo(fx0, fy0 - 17); col.lineTo(fx0 + d * 80, fy0 + 33); col.stroke(); // pasamanos de madera
   };
   for (let i = 0; i < n; i++) { tramo(cx + 36, Ly(i), -1); tramo(cx - 36, Ly(i) + 50, 1); }
+  { const i = ESC.pisos.indexOf('1'); if (i >= 0 && ESC.pisos[i + 1] === 'PB') ramirezCuerpo(cx + 36, Ly(i)); } // el cuerpo de Ramírez, en el tramo del 1º
   // los vecinos que escapan (van adelante) y la rubia; la luz de sus celulares
   const luces = [];
   if (ESC.largo) bajadaDibuja(cx, TY0, cam, luces);
@@ -4936,10 +4937,10 @@ function finalQStep(dt, tira) { const Q = ESC.q, z = Q.quien, F = CFG.cap4.bajad
     if (Math.abs(qteMarca(Q) - .5) <= C.verde / 2) { Q.fin = 'bien'; Q.ft = 0; finalAcierta(Q, Q.obj || [W / 2, H / 2]); } else { Q.errado = .3; sfx('click'); } return; }
   if (Q.t >= F.dur) { Q.fin = 'mal'; Q.ft = 0; qteFalla(Q); }
 }
-function finalAcierta(Q, o) { const z = Q.quien, F = CFG.cap4.bajada.ramirez.final; z.hp--; z.golpe = ESC.t; z.u = Math.max(.12, z.u - F.empuja);
+function finalAcierta(Q, o) { const z = Q.quien, F = CFG.cap4.bajada.ramirez.final; z.hp--; z.golpe = ESC.t; z.u = Math.max(F.min, z.u - F.empuja);
   qteSangre(o[0], o[1], 30, true); sfx('hit');
   if (z.hp > 0) { mutVoz('chilla'); return; }
-  z.muere = ESC.t; ESC.musica = null; shake = .9; sfx('boom'); sfx('splash'); mutVoz('muere'); // revienta
+  z.muere = ESC.t; z.u = F.muere; C3.hecho.ramirezMuerto = true; ESC.musica = null; shake = .9; sfx('boom'); sfx('splash'); mutVoz('muere'); // revienta
   for (let i = 0; i < 3; i++) qteSangre(o[0] + Math.random() * 10 - 5, o[1] - 4 + Math.random() * 8, 70, true);
   for (let i = 0; i < 90; i++) { const a = -Math.PI * Math.random(), v = 60 + Math.random() * 190; ESC.sangre.push({ x: o[0], y: o[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: -Math.random() * .3, c: Math.random() < .45 ? [125, 255, 166] : [170 + Math.random() * 50 | 0, 20, 34] }); }
 }
@@ -4948,16 +4949,28 @@ function finalDibuja(z, cx, cam) { const F = CFG.cap4.bajada.ramirez.final;
   if (z.sub === 'salta') { const t = Math.min(1, z.ft / F.salto), a = finalCamino(F.cae); x = z.sx + (a.x - z.sx) * t; y = z.sy + (a.y - z.sy) * t * t - Math.sin(Math.PI * t) * 40; // de la pared a la escalera
     flip = a.x < z.sx; k = 'mutado_salto_' + Math.min(5, Math.floor(t * 6)); }
   else { const c = finalCamino(z.uv); x = c.x; y = c.y; ang = c.ang;
-    if (z.muere != null) k = 'mutado_muere_' + Math.min(19, Math.floor((ESC.t - z.muere) * 12));
+    if (z.muere != null) { const tm = ESC.t - z.muere; if (tm >= F.funde[1]) return; k = 'mutado_muere_' + Math.min(19, Math.floor(tm * 12)); }
     else if (ESC.t - z.ataca < 9 / 16) k = 'mutado_ataca_' + Math.min(8, Math.floor((ESC.t - z.ataca) * 16));
     else if (ESC.t - z.golpe < .3) k = 'mutado_golpeado_' + Math.min(2, Math.floor((ESC.t - z.golpe) * 12));
     else k = 'mutado_corre_' + (Math.floor(z.uv * 60) % 16); }
   const f = FRM[k]; if (!f) return; const sy = y - cam;
   col.save(); col.imageSmoothingEnabled = false; col.translate(x | 0, sy | 0); col.rotate(ang); if (flip) col.scale(-1, 1);
+  if (z.muere != null) col.globalAlpha = 1 - Math.max(0, Math.min(1, (ESC.t - z.muere - F.funde[0]) / (F.funde[1] - F.funde[0]))); // se funde con el cuerpo tirado
   col.drawImage(sheetM, f.x, f.y, f.w, f.h, -f.w / 2 | 0, -f.h + 4, f.w, f.h); col.restore();
   if (z.muere == null) { emi.fillStyle = 'rgba(90,255,150,.85)'; emi.fillRect(x + (flip ? -1 : 1) * 14 | 0, sy - 16 | 0, 2, 1); emi.fillRect(x - 2 | 0, sy - 26 | 0, 1, 1); emi.fillRect(x + 3 | 0, sy - 24 | 0, 1, 1); }
   else if (ESC.t - z.muere < .8) { const a = .85 * (1 - (ESC.t - z.muere) / .8), g = emi.createRadialGradient(x, sy - 18, 2, x, sy - 18, 42); g.addColorStop(0, `rgba(150,255,160,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); emi.fillStyle = g; emi.fillRect(x - 44 | 0, sy - 62 | 0, 88, 88); } // el fogonazo verde al reventar
   if (ESC.q && ESC.q.tipo === 'final') ESC.q.obj = [x + 4 | 0, sy - 14 | 0]; // la mira: la masa de la espalda
+}
+// el cuerpo de Ramírez tirado en el tramo del 1º (pedido de Cris): boca abajo y cabeza abajo, acomodado a los escalones, con un
+// brazo colgando por el costado del tramo que gotea. Queda ahí: se ve cada vez que se sube o se baja entre PB y el 1º.
+// fx0, fy0: el tramo (como en tramo() de drawEscalera); el cuadro está armado sobre sus escalones (arte/mutado.px.js, tendido)
+function ramirezCuerpo(fx0, fy0) { if (!C3.hecho.ramirezMuerto || !sheetM.complete) return;
+  const F = CFG.cap4.bajada.ramirez.final, z = ESC.largo && ESC.rz, tm = z && z.muere != null ? ESC.t - z.muere - F.funde[0] : 99; if (tm < 0) return;
+  const a = Math.min(1, tm / (F.funde[1] - F.funde[0])), i = Math.min(13, Math.floor(tm * 10)), f = FRM['mutado_escalera_' + i]; if (!f || fy0 > H + 40 || fy0 < -90) return;
+  col.globalAlpha = a; col.drawImage(sheetM, f.x, f.y, f.w, f.h, fx0 - 85, fy0 - 12, f.w, f.h); col.globalAlpha = 1;
+  if (i < 13) return; const ph = (time % 1.7) / 1.7, gx = fx0 - 50, piso = fy0 + 65; // la gota que cae de la garra al escalón de abajo, y el charquito
+  col.fillStyle = rgb(110, 16, 32); col.fillRect(gx - 2, piso - 1, 5, 1); col.fillStyle = rgb(176, 40, 58); col.fillRect(gx - 1, piso - 1, 2, 1);
+  if (ph < .55) { col.fillRect(gx, fy0 + 58, 1, 1 + (ph * 4 | 0)); } else { const y = fy0 + 59 + (ph - .55) / .45 * (piso - fy0 - 60); col.fillRect(gx, y | 0, 1, 2); }
 }
 function ramirezEscDibuja(cx, cam) {
   const z = ESC.rz; if (!z || !sheetM.complete) return; if (z.fase === 'final') return finalDibuja(z, cx, cam); const R = CFG.cap4.bajada.ramirez, X0 = cx - 122, X1 = cx + 122;
