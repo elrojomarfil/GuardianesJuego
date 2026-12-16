@@ -3388,9 +3388,11 @@ const MUT = { zona: '7A', w0: 1000, w1: 1560, on: false, modo: 'nada', x: 0, y: 
 const mutVivo = () => MUT.on && !['muere', 'cadaver', 'caeMuerto', 'nada'].includes(MUT.modo);
 function mutSale() { // sale del baño
   const M = CFG.cap3.mutado; Object.assign(MUT, { zona: '7A', w0: 1000, w1: 1560, on: true, modo: 'piso', x: 1515, y: FEET, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.4, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0 });
-  mutVoz('chilla');
+  mutAparece();
 }
 function mutReset() { if (!mutVivo()) return; Object.assign(MUT, { modo: 'piso', x: MUT.w1 - 60, y: FEET, t: 0, face: -1, cd: 1.5, pisoT: 0, vy: 0, vx: 0 }); }
+/** Pedido de Cris: cada vez que aparece Ramírez suena su audio "zombie Ramírez ataque" (sonidos/mutado-ataca), entero y sin eco. */
+function mutAparece(vol = 1) { if (!snd('mutado-ataca', { vol })) mutVoz('chilla'); }
 function mutVoz(kind) { // gruñido y muerte grabados por Cris (sonidos/mutado-*); si no cargan, los sintetizados
   const g = SND['mutado-grune'];
   if (kind === 'chilla') { if (!g || !snd('mutado-grune', { off: Math.random() * Math.max(0, g.duration - 1.3), dur: 1.2, vol: 1.1, rate: .95 + Math.random() * .15, rev: .35 })) sfx('growl'); }
@@ -3823,7 +3825,7 @@ function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755,
   if (LU.on && !C3.hecho.tras5A) { C3.hecho.tras5A = true; c3Later(.9, () => { mutSale5(); c3Later(.6, () => say(LINES.c4Escalera)); }); } }
 function mutSale5() { const o = CFG.cap4.o, M = CFG.cap3.mutado; // pedido de Cris: ya está prendido del techo del pasillo, arriba de la escalera
   Object.assign(MUT, { zona: '5', w0: o + 474, w1: o + 920, on: true, modo: 'techo', x: o + 870, y: CFG.cap3.techo + 34, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.2, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0, gotas: [], manchas: [] });
-  sfx('slam'); shake = .5; if (!snd('miedo-fx', { vol: CFG.cap4.bajada.ramirez.volFx })) sfx('golpeMusica'); mutVoz('chilla'); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; } // el mismo miedo-fx que en la escalera: es el mismo bicho
+  sfx('slam'); shake = .5; if (!snd('miedo-fx', { vol: CFG.cap4.bajada.ramirez.volFx })) sfx('golpeMusica'); mutAparece(); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; } // el mismo miedo-fx que en la escalera: es el mismo bicho
 function c3PiezaEspe() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaEspe', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen.piezaEspe) { UI.seen.piezaEspe = true; say(LINES.c4PiezaEspe); } }
 function finCap4() {
@@ -4712,12 +4714,12 @@ function qteSangre(x, y, n, verde) { for (let i = 0; i < n; i++) { const a = Mat
 function qteAcierta(Q) { const o = Q.obj || [W / 2, H / 2];
   if (Q.tipo === 'rubia') { const V = Q.quien, R = rubiaAt(ESC.t - V.t0, W / 2 | 0, 72, V); V.lucha = false; V.salvada = ESC.t; V.libre = R.fx; qteSangre(o[0], o[1], 26);
     sfx('hit'); if (!snd('zombi-moribundo', { vol: .9 })) sfx('growl'); C3.hecho.rubiaSalvada = true; rubiaEscapa(V, R.fx); }
-  else { const z = Q.quien; z.ataca = false; z.retro = ESC.t; z.y -= CFG.cap4.bajada.ramirez.empujon; z.modo = 'corre'; z.mt = 0; z.md = 1; qteSangre(o[0], o[1], 30, true); mutVoz('chilla'); sfx('hit'); }
+  else { const z = Q.quien; z.ataca = false; z.retro = ESC.t; z.y -= CFG.cap4.bajada.ramirez.empujon; z.modo = 'corre'; z.mt = 0; z.md = 1; qteSangre(o[0], o[1], 30, true); sfx('hit'); }
 }
 function qteFalla(Q) {
   if (Q.tipo === 'rubia') { Q.quien.lucha = false; return; } // se la llevan (sigue como antes)
   const z = Q.quien; z.ataca = false; c3LaterEsc(.05, () => { z.retro = ESC.t; z.modo = 'corre'; z.mt = 0; z.md = 1; }); // la alcanza: zarpazo y vuelve a quedar atrás
-  P.hp = Math.max(1, P.hp - CFG.cap4.bajada.qte.dano); shake = .5; sfx('hurt'); if (!snd('mutado-ataca', { vol: 1 })) mutVoz('chilla'); ESC.golpe = .35;
+  P.hp = Math.max(1, P.hp - CFG.cap4.bajada.qte.dano); shake = .5; sfx('hurt'); ESC.golpe = .35;
 }
 function c3LaterEsc(s, fn) { ESC.ev.push({ t: ESC.pt + s, f: fn }); ESC.ev.sort((a, b) => a.t - b.t); }
 // la rubia, libre: baja corriendo por la escalera adelante de ellas, como los otros vecinos (la escalera la lleva hasta PB)
@@ -4745,12 +4747,12 @@ function ramirezEsc(dt) {
   if (!ESC.rz) { const n = Math.round(rnd(R.saltos)), fin = escDur() - 3, sal = []; // los saltos, a tiempos al azar repartidos en la bajada
     for (let i = 0; i < n; i++) sal.push(R.aparece + 2.5 + (fin - R.aparece - 2.5) * (i + .2 + Math.random() * .6) / n);
     ESC.rz = { y: ESC.cam + 72 - 130, lado: 1, fase: 'pared', ft: 0, modo: 'corre', mt: 0, md: 1.2, k: 1.4, sal, nAt: 0, pasoT: 0 }; ESC.musica = ESC.t + R.musica;
-    if (!snd('miedo-fx', { vol: R.volFx })) sfx('golpeMusica'); mutVoz('chilla'); shake = .3; return; }
+    if (!snd('miedo-fx', { vol: R.volFx })) sfx('golpeMusica'); mutAparece(R.volAtaca); shake = .3; return; }
   const z = ESC.rz, jy = escAt(ESC.pt).p.fy; z.ft += dt; z.mt += dt;
   // se les tira encima (ramirez.ataques): aparece la barra de puntería; mientras corre se acerca hasta casi tocarla.
   // Si le pegás, chilla y retrocede; si se acaba el tiempo, la alcanza, le pega y después vuelve a quedar atrás. No se muere: hay que escapar.
   if (z.fase === 'pared' && R.ataques[z.nAt ?? 0] != null && ESC.pt >= R.ataques[z.nAt ?? 0] && !ESC.q) { z.nAt = (z.nAt ?? 0) + 1; z.ataca = true; z.modo = 'corre'; z.mt = 0; z.md = 9; z.k = 2.2;
-    if (!snd('mutado-ataca', { vol: R.volAtaca })) mutVoz('chilla'); shake = .25; qteEmpieza('ramirez', z); }
+    mutAparece(R.volAtaca); shake = .25; qteEmpieza('ramirez', z); }
   const Q = CFG.cap4.bajada.qte, k = z.ataca && ESC.q ? Math.min(1, ESC.q.t / Q.dur) : 0, atras = z.retro != null ? Math.max(0, 1 - (ESC.t - z.retro) / 2.2) * R.retrocede : 0;
   const meta = jy - (R.lejos + (Q.acerca - R.lejos) * k + atras) - (z.ataca ? 0 : R.amaga * Math.sin(ESC.t * 1.3));
   if (z.mt > z.md && !z.ataca) { z.mt = 0; z.modo = z.modo === 'corre' ? 'quieto' : 'corre'; z.md = rnd(z.modo === 'corre' ? R.corre : R.quieto); z.k = rnd(R.rapidez); } // a los tirones: quieto, arranca
