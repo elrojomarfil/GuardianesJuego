@@ -3582,9 +3582,11 @@ function c3LlegaPiso5(callada) {
 function c3Puerta5B() { // la puerta del taller: adentro está él
   if (C3.door5B) return; C3.door5B = true; sfx('door'); shake = .3;
   const z = ruben(); Object.assign(z, { alive: true, x: z.home, face: 1, hp: CFG.tipos.encargado.hp, legs: 2, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1.2, grabCd: 0 });
-  say(LINES.c4Puerta5B, () => { z.seen = true; z.st = 'camina'; C3.pelea = true; shake = .45; sfx('golpeMusica'); msg = { t: 0, text: '¡DON RUBÉN!' }; if (!zvoz(z)) sfx('growl');
-    if (LU.on) c3Later(1.6, () => { msg = { t: 0, text: 'ESPE: ¡ES DON RUBÉN, EL ENCARGADO!' }; }); });
+  // pedido de Cris: al abrir no hay charla ni cartel (venís de pelear con el zombie Ramírez y cortaba el ritmo):
+  // él sale de una y quién era se cuenta después de matarlo (c3RubenMuerto)
+  z.seen = true; z.st = 'camina'; C3.pelea = true; shake = .45; sfx('golpeMusica'); if (!zvoz(z)) sfx('growl');
 }
+function c3RubenMuerto() { say(LU.on ? LINES.c4RubenMuertoEspe : LINES.c4RubenMuerto); }
 function c3Entrar5A() { sfx('door'); C3.zona = '5A'; Object.assign(P, { x: C3X() + CFG.cap4.a.entra, face: 1, st: 'quieto', aiming: false }); camX = c3Cam()[0];
   if (!C3.hecho.entro5A) { C3.hecho.entro5A = true; say(LINES.c4Entra5A); } }
 function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755, -1);
@@ -4109,7 +4111,7 @@ function c3Step(dt) {
   mutStep(dt); monStep(dt); luStep(dt);
   if (C3.zona === '6' && !C3.hecho.entro6B && P.x + 22 < C3X() + 2050) { C3.hecho.entro6B = true; say(LINES.c3Hernan); }
   C3.ruido = c4Mojado(P.x + 22) && P.st === 'corre'; // chapotear: te oyen de más lejos
-  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, () => { C3.pelea = false; }); } }
+  { const z = ruben(); if (z && C3.door5B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, () => { C3.pelea = false; c3RubenMuerto(); }); } }
   if (C3.hecho.tras5A && MUT.zona === '5' && MUT.on && !mutVivo() && !C3.hecho.mut5) { C3.hecho.mut5 = true; if (LU.on) c3Later(2.4, () => say(LINES.c4MutMuerto)); }
   if (C3.viejaVista && !C3.hecho.viejaMuerta && !ZS.some(z => z.type === 'viejita' && z.alive)) { C3.hecho.viejaMuerta = true; c3Later(1, () => say(LINES.c3ViejaMuerta)); }
   if (C3.guard === 'vivo') { if (!mutVivo()) { C3.guard = 'muerto'; c3Later(3.2, () => { C3.pelea = false; say(LINES.c3VigiMuerto); }); }
@@ -4701,8 +4703,8 @@ Object.assign(LINES, {
   c4NoSinElla: [{ who: 'JOSEFA', text: 'Hay alguien llorando en la pieza del fondo del 5 A. No me voy sin encontrarlo.' }],
   c4Escalera: [{ who: 'ESPE', text: '¡Josefa! ¡Eso subió por la escalera!' }, { who: 'JOSEFA', text: 'Escondete, Espe. Y no salgas hasta que te llame.' }],
   c4Bajar: [{ who: 'JOSEFA', text: 'Vamos, Espe. Agarrate de mi campera y no te sueltes.' }, { who: 'ESPE', text: 'Bueno.' }],
-  c4Puerta5B: [{ who: 'JOSEFA', text: '¿Don Rubén? Necesito las llaves del edificio.' }, { who: 'JOSEFA', text: 'Está abierto...' }],
-  c4RubenMuerto: [{ who: 'JOSEFA', text: 'Las llaves tienen que estar en el taller.' }],
+  c4RubenMuerto: [{ who: 'JOSEFA', text: 'Era don Rubén, el encargado. Vivía acá, en el taller.' }, { who: 'JOSEFA', text: 'Sus llaves tienen que estar por acá.' }],
+  c4RubenMuertoEspe: [{ who: 'ESPE', text: 'Era don Rubén, el encargado.' }, { who: 'JOSEFA', text: 'Vivía acá, en el taller. Sus llaves tienen que estar por acá.' }],
   c4Lobby: [{ who: 'JOSEFA', text: 'Planta baja. La puerta de calle está ahí nomás.' }, { who: 'ESPE', text: 'Josefa... el ascensor está abierto.' }],
   c4Tentaculo: [{ who: 'ESPE', text: '¡JOSEFA! ¡AYUDAME!' }, { who: 'JOSEFA', text: '¡Soltala! ¡Soltala!' }],
   c4Libre: [{ who: 'JOSEFA', text: '¡Espe, escondete detrás del mostrador!' }],
