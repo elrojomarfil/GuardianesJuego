@@ -154,7 +154,7 @@ const CFG = {
   cap4: { // la bajada del 5 a PB (cinemática): cuánto más rápido van Josefa y Espe, el trote en los palieres, cuánto atrás va Espe (s),
     // los vecinos (px/s y pisadas/s) y cuándo sale cada uno (s desde que arrancan a bajar), gritos y pasos
     claudio: 668, // x del lobby donde quedó tirado Claudio, el del 3º: pasó corriendo frente al ascensor y no llegó
-    bajada: { rapido: 1.65, corre: 1.3, espe: .45, vecino: { corre: 96, pasos: 6 }, vecinos: { familia: 2.7, claudio: 6.6, rubia: 12.1, lejanos: [1, 5, 9.5, 16.5, 20] }, volGritos: .55, gritosMujer: [[0, 2.2], [4.4, 2.3]], respira: { vol: 1.6, cada: 1.7 }, // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
+    bajada: { rapido: 1.65, corre: 1.3, espe: .45, vecino: { corre: 96, pasos: 6 }, vecinos: { familia: 2.7, claudio: 8.4, rubia: 12.8, lejanos: [1, 5, 9.5, 16.5, 20] }, volGritos: .55, gritosMujer: [[0, 2.2], [4.4, 2.3]], respira: { vol: 1.6, cada: 1.7 }, // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
      volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
     ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
     pb: { o: 4880, x0: 4880, x1: 5800, llega: 5770 }, // la planta baja: el lobby (en x del edificio)
@@ -1186,7 +1186,7 @@ function startAttack(i) { const a = CFG.combo[i]; if (i > 0 && P.y === 0) P.x +=
 function step(dt) {
   time += dt;
   syncButtons();
-  if (AC && MUS.ready) { nocheMenu(); const E = ENTE; music(!started ? 'menu' : MUS.hold ? null : C3.on ? (C3.pelea ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
+  if (AC && MUS.ready) { nocheMenu(); const E = ENTE; music(!started ? 'menu' : MUS.hold ? null : C3.on ? (C3.pelea || ESC.on && ESC.largo ? 'ramirez' : C3.apagado ? 'miedo' : null) : FL.on || (C2.vuelo && C2.vuelo.M) || (UI.room === 'cabina' && CK.motor) ? 'vuelo' : C2.vuelo ? null : C2.on || C2.fin ? 'camino' : E.st === 'muerto' || E.st === 'muere' ? null : E.awake ? 'ente' : 'camino');
     if (MUS.on) { const v = UI.room && !(UI.room === 'cabina' && CK.motor) ? MUS.vol * .4 : MUS.vol; if (Math.abs(MUS.bus.gain.value - v) > .02) MUS.bus.gain.setTargetAtTime(v, AC.currentTime, .3); } }
   if (!started) { portalStep(dt); return; }
   if (UI.mode === 'titulo') { portalStep(dt); waterStep(dt); updateParts(dt); } // el título va sobre el juego, que sigue vivo detrás
@@ -3746,7 +3746,7 @@ function parejaSuena() {
   for (const [z, st, nom, v] of [[e, 'come', 'zombi-comiendo', A.come], [m, 'tirado', 'marido-muere', A.marido]]) {
     const on = oye && z && z.alive && z.st === st;
     if (!on) { if (S[nom]) { callar(S[nom].s); S[nom] = null; } continue; }
-    if (!S[nom] || time > S[nom].fin) { const b = SND[nom]; if (!b) continue; S[nom] = { s: snd(nom, { vol: v * k, rev: .25 }), fin: time + b.duration - .05 }; } }
+    if (!S[nom] || time > S[nom].fin) { const b = SND[nom]; if (!b) continue; S[nom] = { s: snd(nom, { vol: v * k }), fin: time + b.duration - .05 }; } }
 }
 const PAREJA_SND = {};
 function c3Puerta1B() { // la puerta del taller: adentro está él
@@ -4481,8 +4481,8 @@ function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA
  *  El de la mujer tiene dos gritos (CFG.cap4.bajada.gritosMujer): se usa uno de los dos, o el que se pida con parte. */
 function gritoVecino(tipo, vol = 1, lejos = false, parte) {
   const nombre = { mujer: 'grito-mujer', hombre: 'grito-hombre', bebe: 'llanto-bebe' }[tipo], G = CFG.cap4.bajada.volGritos * vol;
-  const GM = CFG.cap4.bajada.gritosMujer, seg = tipo === 'mujer' ? GM[parte ?? (Math.random() * GM.length | 0)] : null;
-  if (snd(nombre, { ...(seg ? { off: seg[0], dur: seg[1] } : {}), vol: G, rate: .95 + Math.random() * .1, lp: lejos ? 1400 : 0, dry: lejos ? .3 : .9, rev: lejos ? 1.1 : .5, echo: lejos ? .6 : .2 })) return;
+  const GM = CFG.cap4.bajada.gritosMujer, seg = tipo === 'mujer' && parte !== 'todo' ? GM[parte ?? (Math.random() * GM.length | 0)] : null; // 'todo': el grito entero
+  if (snd(nombre, { ...(seg ? { off: seg[0], dur: seg[1] } : {}), vol: G * (lejos ? .7 : 1), rate: .97 + Math.random() * .06, lp: lejos ? 1400 : 0 })) return; // seco, sin eco ni reverberación (Cris)
   if (!AC) return; const t = AC.currentTime, out = AC.createGain(); out.gain.value = G * .5; fxOut(out, lejos ? .3 : .8, lejos ? 1.1 : .5, lejos ? .5 : .15);
   const voz = (f0, f1, d, t0, F, q = 9) => { // una voz: diente de sierra con vibrato que pasa por dos formantes (una "a" abierta)
     const o = AC.createOscillator(), v = AC.createOscillator(), vg = AC.createGain(), g = AC.createGain(); o.type = 'sawtooth';
@@ -4499,12 +4499,11 @@ function gritoVecino(tipo, vol = 1, lejos = false, parte) {
 function bajadaStep(dt) {
   while (ESC.ev.length && ESC.ev[0].t <= ESC.t) ESC.ev.shift().f();
   const B = CFG.cap4.bajada;
-  if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08, rev: .25 }); } // Josefa jadea mientras baja corriendo
+  if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08 }); } // Josefa jadea mientras baja corriendo
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
     if (V.rubia) { const R = rubiaAt(lt, W / 2 | 0, 72);
-      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1, false, 0); sfx('hit'); if (!snd('zombi-normal', { vol: .8, rev: .35 })) sfx('growl'); } // la agarra: suelta el celular
-      if (R.fase === 'fin' && !V.cerro) { V.cerro = true; ESC.puerta[3] = 0; sfx('doorClose'); sfx('slam'); shake = .25; } // y la puerta se cierra de un golpe
-      continue; }
+      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1, false, 'todo'); sfx('hit'); if (!snd('zombi-normal', { vol: .8, rev: .35 })) sfx('growl'); } // la agarra: suelta el celular
+            continue; }
     if (lt > V.dur) continue; const A = escAt(lt, V.segs); // pasos de los que corren adelante
     if (A.seg.tramo) { const k = Math.floor(A.p.s); if (k !== V.paso && A.p.s < 10) { V.paso = k; if (k % 2 === 0) escPisada(B.volPasos); } } }
   if (ESC.cel) { const c = ESC.cel; c.t += dt; if (c.vy !== null) { c.vy += 400 * dt; c.y += c.vy * dt; if (c.y >= 72 + 300) { c.y = 72 + 300; c.vy = null; } } }
