@@ -172,12 +172,12 @@ const CFG = {
     // la barra de puntería: la marca va y viene (vel: idas y vueltas por s); apretá cuando está en el verde (verde: qué parte de la barra).
     // dur: lo que dura la barra de tiempo (s); mientras, Josefa y Espe se frenan y Josefa apunta; espera: tras un tiro errado (s); acerca: a cuántos px
     // de Josefa llega Ramírez si se acaba el tiempo (y le saca daño corazones, sin matarla); balas: gasta las de la pistola
-    qte: { dur: 3, vel: .75, verde: .18, espera: .35, acerca: 8, dano: 1 },
+    qte: { dur: 3, vel: .48, verde: .2, espera: .35, acerca: 8, dano: 1 },
     // la rubia del 2º (pedido de Cris): los poseídos la agarran justo cuando Josefa llega al palier; Josefa la agarra de la muñeca
     // y hay que apretar acción rápido para arrancársela. Cada apretada suma golpe; se pierde cae por s; dur: cuánto hay (s).
     // antes: cuántos s antes de que llegue Josefa se abre la puerta. Si la suelta: tiros (s desde que la arranca, uno a cada
     // poseído, a quemarropa), levanta (cuándo se para y escapa) y sigue (cuándo siguen bajando). Si no: pierde (s hasta seguir).
-    forcejeo: { dur: 3.5, golpe: .13, cae: .3, antes: .5, tiros: [.55, .95], levanta: 1.5, sigue: 2.05, pierde: 1.3, gruñe: .8 },
+    forcejeo: { sale: .38, asoma: [.08, .18], salta: .16, dur: 3.5, golpe: .13, cae: .3, antes: 1, tiros: [.55, .95], levanta: 1.5, sigue: 2.05, pierde: 1.3, gruñe: .8 },
     solloza: { vol: .7, desde: 1.2, dura: 9 }, // la madre de la familia llora (mujer-solloza.mp3) mientras baja con el bebé // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
      volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
     ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
@@ -4593,10 +4593,9 @@ function bajadaStep(dt) {
   ramirezEsc(dt); rubiaLlega(); acidoStep(dt);
   if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08 }); } // Josefa jadea mientras baja corriendo
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
-    if (V.rubia) { if (V.escapo) continue; if (!V.fq) V.t0 = Math.max(V.t0, ESC.t - (RUBIA.sale + RUBIA.agarra * .55)); // la tienen en la puerta hasta que llega Josefa
-      const R = rubiaAt(ESC.t - V.t0, W / 2 | 0, 72, V);
+    if (V.rubia) { if (V.escapo) continue; const R = { fase: lt < B.forcejeo.sale ? 'sale' : 'agarra', fx: V.rx ?? (W / 2 | 0) + 70, fy: 72 + 300 }; // todo pasa afuera, en el palier (Cris)
       if (V.fq && !V.fq.fin && ESC.t >= (V.grT ?? 0)) { V.grT = ESC.t + B.forcejeo.gruñe * (.7 + Math.random() * .6); snd(Math.random() < .5 ? 'zombi-normal' : 'zombi-gordo', { vol: .55, rate: .95 + Math.random() * .2 }); } // gruñen mientras tiran
-      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; sfx('hit'); // la agarran: suelta el celular
+      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx + 14, y: R.fy, vy: -40, t: 0 }; // cae a los pies de los poseídos y la pantalla los alumbra desde abajo sfx('hit'); // la agarran: suelta el celular
         if (!snd('mujer-edificio-grita', { off: RUBIA.grito.off, vol: CFG.cap4.bajada.volGritos * RUBIA.grito.vol })) gritoVecino('mujer', 1.1, false, 'todo'); // el grito que grabó Cris para ella, seco
         if (!snd('zombi-normal', { vol: .8 })) sfx('growl'); V.gr2 = ESC.t + .18; }
       if (V.gr2 && ESC.t >= V.gr2) { V.gr2 = 0; snd('zombi-gordo', { vol: .7, rate: 1.15 }); } // el segundo poseído
@@ -4683,7 +4682,9 @@ function drawEscalera() {
   // el hueco de la escalera tiene sus paredes: la luz (haz, rebote y círculo) queda entre las columnas, las losas y el piso de abajo
   const izq = lamp && Math.cos(-lamp[2]) < 0, pisos = [];
   for (let i = 0; i <= n; i++) { if (izq ? i < n : true) pisos.push(izq ? Ly(i) + 50 : Ly(i)); } pisos.push(Y1 - 4);
-  const piso = lamp ? pisos.find(y => y > lamp[1] + 4) ?? Y1 - 4 : Y1, techo = Math.max(Y0, -20);
+  const piso = lamp ? pisos.find(y => y > lamp[1] + 4) ?? Y1 - 4 : Y1;
+  // y el techo: la losa de arriba (el palier o el descanso del piso de arriba) corta la luz; solo cuando apunta a Ramírez, que está en la pared, sube hasta él
+  let techo = Math.max(Y0, -20); if (lamp && !(ESC.q && ESC.q.tipo === 'ramirez')) for (let i = 0; i <= n; i++) for (const b of lamp[0] > cx + 32 ? [Ly(i) + 8] : lamp[0] < cx - 32 ? [Ly(i) + 58] : [Ly(i) + 8, Ly(i) + 58]) if (b < lamp[1] - 3 && b > techo) techo = b; // del lado del palier, la losa del palier de arriba; del lado del descanso, la del descanso
   const B = CFG.cap3.linterna, haz = lamp && c3Haz(lamp[0], lamp[1], -lamp[2], B.largo, 1, X0, X1, techo, piso + 6);
   let mancha = null;
   if (haz) { lx.drawImage(haz.c, haz.x, haz.y); const R0 = B.rebote, g = lx.createRadialGradient(lamp[0], lamp[1], 0, lamp[0], lamp[1], R0);
@@ -4741,9 +4742,9 @@ function qteFalla(Q) {
 function rubiaLlega() { const F = CFG.cap4.bajada.forcejeo;
   if (ESC.rubT == null) { if (!ESC.segs) return; let a = 0; ESC.rubT = -1; for (const g of ESC.segs) { if (!g.tramo && Math.abs(g.pos(0).fy - (72 + 300)) < .5) { ESC.rubT = a; break; } a += g.dur; } }
   if (ESC.rubT < 0) return;
-  if (!ESC.rub && ESC.pt >= ESC.rubT - F.antes) { ESC.puerta[3] = 1; sfx('door'); sfx('slam'); ESC.rub = { k: 'rubia', i: 3, t0: ESC.t, rubia: true, celCae: false }; ESC.vec.push(ESC.rub); }
+  if (!ESC.rub && ESC.pt >= ESC.rubT - F.antes) { ESC.puerta[3] = 1; sfx('door'); sfx('slam'); ESC.rub = { k: 'rubia', i: 3, t0: ESC.t, rubia: true, celCae: false, forc: true, z: [{ tipo: 'poseido' }, { tipo: 'mujer' }] }; ESC.vec.push(ESC.rub); }
   if (ESC.rub && !ESC.rub.fq && !ESC.q && ESC.pt >= ESC.rubT) { const V = ESC.rub;
-    V.fx0 = rubiaAt(ESC.t - V.t0, W / 2 | 0, 72, V).fx; V.z = [{ tipo: 'poseido' }, { tipo: 'mujer' }];
+    V.fx0 = V.rx ?? (W / 2 | 0) + 59;
     V.fq = ESC.q = { tipo: 'forcejeo', quien: V, t: 0, p: 0, jerk: 0, fin: null, ft: 0, obj: null, errado: 0, tiro: 0 }; }
 }
 function forcejeoStep(dt, tira) { const Q = ESC.q, F = CFG.cap4.bajada.forcejeo, V = Q.quien;
@@ -4762,26 +4763,33 @@ function forcejeoStep(dt, tira) { const Q = ESC.q, F = CFG.cap4.bajada.forcejeo,
 function forcejeoTiro(i) { const V = ESC.q.quien, z = V.z[i]; ESC.flash = .08; shake = .35; P.ammo = Math.max(0, P.ammo - 1); if (!snd('pistola', { vol: .95 })) sfx('pistola');
   z.muere = ESC.t; if (z.cab) qteSangre(z.cab[0], z.cab[1], 40, true); snd('zombi-moribundo', { vol: .7, rate: i ? 1.15 : .95 }); }
 const fEase = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-function forcejeoDibuja(V, cx, TY, cam, luces) { const Q = V.fq, F = CFG.cap4.bajada.forcejeo, J = cx + 44, fy = TY + 300, y = fy - cam - 47, base = J + 15, ft = Q.ft;
-  const dx = cx + 70; let rx, rk; const zs = [];
-  if (!Q.fin) { const tira = Q.p * 4 + Q.jerk * 14; rx = V.fx0 + (base - tira - V.fx0) * fEase(Q.t / .2); rk = `rubia_forcejea_${Math.floor(ESC.t * 12) % 12}`;
+function forcejeoDibuja(V, cx, TY, cam, luces) { const Q = V.fq, F = CFG.cap4.bajada.forcejeo, J = cx + 44, fy = TY + 300, y = fy - cam - 47, base = J + 15, ft = Q ? Q.ft : 0;
+  const dx = cx + 70; let rx, rk, za = [1, 1]; const zs = [];
+  if (!Q) { // antes de que llegue Josefa: sale corriendo de la puerta al palier, y los dos poseídos salen atrás y la agarran ahí, a la vista
+    const lt = ESC.t - V.t0, k = Math.min(1, lt / F.sale), door = dx + 12;
+    if (lt < F.sale) { rx = door + (base + 3 - door) * k; rk = `rubia_corre_${Math.floor(lt * 20) % 16}`; const L = VECINOS_CEL[rk], f = FRV[rk]; if (L && f) luces.push([rx - 22 + (f.w - 1 - L[0]), y + L[1], 1]); }
+    else { const g = lt - F.sale; rx = base + 3 + Math.min(1, g / .25) * 2; rk = g < .5 ? `rubia_agarrada_${Math.min(5, Math.floor(g * 12))}` : `rubia_forcejea_${Math.floor(ESC.t * 12) % 12}`; }
+    V.rx = rx;
+    ['poseido', 'mujer'].forEach((tipo, i) => { const a0 = F.asoma[i], llega = F.sale + F.salta * i; if (lt < a0) return; const u = Math.min(1, (lt - a0) / (llega - a0)), x0 = door + 4 + 4 * i, x1 = rx + 19 + 6 * i;
+      za[i] = Math.min(1, (lt - a0) / .12); zs.push({ fx: x0 + (x1 - x0) * u * u, key: u < 1 ? frameKey(tipo + '_ataca', (lt - a0) * 1.3, false) : frameKey(tipo + '_tira', ESC.t + i * .35) }); }); }
+  else if (!Q.fin) { const tira = Q.p * 4 + Q.jerk * 14; rx = V.fx0 + (base - tira - V.fx0) * fEase(Q.t / .2); rk = `rubia_forcejea_${Math.floor(ESC.t * 12) % 12}`;
     zs.push({ fx: rx + 19 + (Q.jerk > .1 ? 1 : 0), key: frameKey('poseido_tira', ESC.t) }, { fx: rx + 25, key: frameKey('mujer_tira', ESC.t + .35) }); }
   else if (Q.fin === 'bien') { rx = base + ((cx + 31) - base) * fEase(ft / .6);
     rk = ft < .86 ? `rubia_suelta_${Math.min(11, Math.floor(ft * 14))}` : ft < F.levanta ? `rubia_tapa_${Math.floor(ESC.t * 12) % 4}` : `rubia_levanta_${Math.min(5, Math.floor((ft - F.levanta) * 14))}`;
-    V.z.forEach((z, i) => { const s0 = base + (i ? 25 : 19), s1 = J + (i ? 27 : 16), x = s0 + (s1 - s0) * fEase(ft / .45); // se les escapa y se les van encima a Josefa
+    V.z.forEach((z, i) => { const s0 = base + (i ? 25 : 19), s1 = J + (i ? 32 : 23), x = s0 + (s1 - s0) * fEase(ft / .45); // se les escapa y se les van encima a Josefa
       zs.push({ fx: z.muere ? z.fx : (z.fx = x), key: z.muere ? frameKey(z.tipo + '_sincabeza', ESC.t - z.muere, false) : frameKey(z.tipo + '_ataca', ft * .8, false) }); }); }
   else { const e = fEase(ft / .9); rx = base + (dx + 16 - base) * e; rk = `rubia_arrastrada_${Math.floor(ft * 10) % 6}`;
     zs.push({ fx: rx + 19, key: frameKey('poseido_tira', ESC.t) }, { fx: rx + 25, key: frameKey('mujer_tira', ESC.t + .35) }); }
-  col.save(); col.beginPath(); col.rect(0, 0, dx + 24, H); col.clip();
-  const osc = fx => Math.max(0, Math.min(1, (fx - dx - 10) / 12)); // la oscuridad del pasillo se los traga
-  for (let i = zs.length - 1; i >= 0; i--) { const z = zs[i], f = FR[z.key]; if (!f) continue; const a = 1 - osc(z.fx), x = z.fx - 22 - (f.w - 46);
+  const mal = Q && Q.fin === 'mal'; col.save(); if (mal) { col.beginPath(); col.rect(0, 0, dx + 24, H); col.clip(); } // solo si se la llevan desaparecen en la oscuridad del pasillo
+  const osc = fx => mal ? Math.max(0, Math.min(1, (fx - dx - 10) / 12)) : 0;
+  for (let i = zs.length - 1; i >= 0; i--) { const z = zs[i], f = FR[z.key]; if (!f) continue; const a = (1 - osc(z.fx)) * (za[i] ?? 1), x = z.fx - 22 - (f.w - 46);
     col.globalAlpha = a; drawLit(col, z.key, x, y + (i ? -1 : 0), true, .9);
     const muerto = V.z && V.z[i] && V.z[i].muere; V.z && V.z[i] && (V.z[i].cab = [z.fx - 5, y + (i ? 10 : 11)]);
     if (!muerto) { emi.fillStyle = `rgba(90,255,150,${.9 * a})`; emi.fillRect(z.fx - 6 | 0, y + (i ? 9 : 10) | 0, 3, 2); } } // los ojos verdes
   col.globalAlpha = 1 - osc(rx - 6); const fr = FRV[rk]; if (fr && sheetV.complete) drawLitSrc(col, sheetV, fr.x, fr.y, fr.w, fr.h, rx - 22 | 0, y | 0, true, .5);
   col.globalAlpha = 1; col.restore();
   // la linterna y la mira van al que la tiene; después, a quien le va a tirar
-  const t = Q.fin === 'bien' ? V.z[Math.min(1, Q.tiro)] : V.z[0]; Q.obj = t && t.cab ? (Q.fin ? [t.cab[0], t.cab[1] + 2] : [t.cab[0] + 24, t.cab[1] + 16]) : [rx + 40, y + 26]; // tirando alumbra el forcejeo; para tirar, a la cabeza
+  if (!Q) return; const t = Q.fin === 'bien' ? V.z[Math.min(1, Q.tiro)] : V.z[0]; Q.obj = t && t.cab ? (Q.fin ? [J + 70, t.cab[1] + 9] : [t.cab[0] + 6, y + 40]) : [rx + 40, y + 26]; // tirando alumbra el forcejeo; para tirar, a la cabeza
 }
 // Josefa en el forcejeo: tira de la muñeca; si la arranca, se afirma y apunta a quemarropa; si no, se le escapa la mano
 function forcejeoJosefa(p, cam) { const Q = ESC.q, F = CFG.cap4.bajada.forcejeo, J = (W / 2 | 0) + 44, y = 72 + 300 - cam - 47, ft = Q.ft;
@@ -4888,9 +4896,9 @@ function bajadaDibuja(cx, TY, cam, luces) {
   for (let i = ESC.sangre.length - 1; i >= 0; i--) { const g = ESC.sangre[i], dt = 1 / 60; g.t += dt; g.vy += 300 * dt; g.x += g.vx * dt; g.y += g.vy * dt; if (g.t > .7) { ESC.sangre.splice(i, 1); continue; } // salpica donde pega el tiro
     col.fillStyle = rgb(...g.c); col.fillRect(g.x | 0, g.y | 0, 1, 1); if (g.c[1] > 200) { emi.fillStyle = 'rgba(90,255,150,.6)'; emi.fillRect(g.x | 0, g.y | 0, 1, 1); } }
   const vd = (k, x, y, flip) => { const f = FRV[k]; if (!f || !sheetV.complete) return null; drawLitSrc(col, sheetV, f.x, f.y, f.w, f.h, x | 0, y | 0, flip, .5); return f; };
-  if (ESC.cel) { const c = ESC.cel, x = c.x | 0, y = (c.y - cam) | 0; col.fillStyle = rgb(20, 20, 26); col.fillRect(x - 2, y - 1, 4, 1); if (c.vy === null) luces.push([x, y - 2, .8]); } // el celular tirado, con la linterna prendida
+  if (ESC.cel) { const c = ESC.cel, x = c.x | 0, y = (c.y - cam) | 0; col.fillStyle = rgb(20, 20, 26); col.fillRect(x - 2, y - 1, 4, 1); if (c.vy === null) luces.push([x, y - 2, 1.25]); } // el celular tirado, con la linterna prendida
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
-    if (V.rubia) { if (V.escapo) continue; if (V.fq) { forcejeoDibuja(V, cx, TY, cam, luces); continue; }
+    if (V.rubia) { if (V.escapo) continue; if (V.forc) { forcejeoDibuja(V, cx, TY, cam, luces); continue; }
       const R = rubiaAt(lt, cx, TY, V); if (R.fase === 'fin') continue;
       const dx = cx + 70, y = R.fy - cam - 47, x = R.fx - 22, f = R.key ? FRV[R.key] : { w: 0 }; if (!f) continue;
       if (ESC.q && ESC.q.tipo === 'rubia' && R.zs[0]) ESC.q.obj = [R.zs[0].fx - 4, y + 18]; // la mira: el que la tiene agarrada
