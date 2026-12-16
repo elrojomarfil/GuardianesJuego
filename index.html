@@ -154,7 +154,8 @@ const CFG = {
   cap4: { // la bajada del 5 a PB (cinemática): cuánto más rápido van Josefa y Espe, el trote en los palieres, cuánto atrás va Espe (s),
     // los vecinos (px/s y pisadas/s) y cuándo sale cada uno (s desde que arrancan a bajar), gritos y pasos
     claudio: 668, // x del lobby donde quedó tirado Claudio, el del 3º: pasó corriendo frente al ascensor y no llegó
-    bajada: { rapido: 1.65, corre: 1.3, espe: .45, vecino: { corre: 96, pasos: 6 }, vecinos: { familia: 2.7, claudio: 6.6, rubia: 12.1, lejanos: [1, 5, 9.5, 16.5, 20] }, volGritos: .55, volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
+    bajada: { rapido: 1.65, corre: 1.3, espe: .45, vecino: { corre: 96, pasos: 6 }, vecinos: { familia: 2.7, claudio: 6.6, rubia: 12.1, lejanos: [1, 5, 9.5, 16.5, 20] }, volGritos: .55, gritosMujer: [[0, 2.2], [4.4, 2.3]], respira: { vol: 1.6, cada: 1.7 }, // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
+     volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
     ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
     pb: { o: 4880, x0: 4880, x1: 5800, llega: 5770 }, // la planta baja: el lobby (en x del edificio)
     // el monstruo del ascensor: vida del cuerpo, del tentáculo que tiene a Espe y de los que golpean; cada cuánto la lastima
@@ -169,7 +170,8 @@ const CFG = {
     uno: { o: 5840, h: { x0: 5840, x1: 6760, llega: 6730 } },
     // el 5 B nuevo: ella se lo está comiendo a él en el piso. come / tirado: a qué distancia de Josefa se levanta cada uno (px);
     // otro: cuánto tarda el otro en levantarse (s). balas: la caja de 9 mm del placard; alfajor: vida; botiquin: los del baño
-    pareja: { cel: [216, 150], come: 46, tirado: 64, otro: .7, // cel: dónde quedó el celular de él (x del 5 B) y hasta dónde alumbra
+    pareja: { audio: { come: .9, marido: .8, oye: 320 }, cel: [216, 150], // audio: volumen de cuando ella come y de él muriéndose, y hasta dónde se oye (px)
+      come: 46, tirado: 64, otro: .7, // cel: dónde quedó el celular de él (x del 5 B) y hasta dónde alumbra
       balas: 12, alfajor: 2, botiquin: 1 },
     espe: { camina: 34, corre: 84, lejos: 64, cerca: 16, detras: 24, peligro: 115, calma: 1.4,
       // los poseídos también van por ella: vida (corazones), cada cuánto la muerden mientras la tienen agarrada (s),
@@ -903,7 +905,7 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela', 'pistola', 'mutado-grune', 'mutado-muere', 'ascensor', 'zombi-nelida', 'revolver', 'revolver-equipa', 'casquillo'].map(async n => {
+  await Promise.all(['grito-mujer', 'grito-hombre', 'llanto-bebe', 'josefa-respira', 'zombi-comiendo', 'marido-muere', 'escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela', 'pistola', 'mutado-grune', 'mutado-muere', 'ascensor', 'zombi-nelida', 'revolver', 'revolver-equipa', 'casquillo'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
 /** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
@@ -3736,6 +3738,17 @@ function c3Puerta5B() {
 }
 // cuando uno de los dos se levanta, el otro se levanta enseguida
 function parejaDespierta(z) { if (z.tag !== 'pareja') return; for (const o of ZS) if (o !== z && o.tag === 'pareja' && o.alive && (o.st === 'come' || o.st === 'tirado') && o.despierta == null) o.despierta = CFG.cap4.pareja.otro; }
+// el 5 B: mientras ella come, se oye cómo mastica (zombi-comiendo) y a él, que se muere (marido-muere), superpuestos y
+// en lazo; más bajo cuanto más lejos está Josefa. Se cortan cuando se levantan o si Josefa se va del piso
+function parejaSuena() {
+  const S = PAREJA_SND, e = ZS.find(z => z.type === 'esposa'), m = ZS.find(z => z.type === 'marido'), A = CFG.cap4.pareja.audio;
+  const oye = C3.zona === '5' && C3.door5B && !UI.mode && !ESC.on, d = e ? Math.abs(P.x - e.x) : 999, k = Math.max(.15, 1 - d / A.oye);
+  for (const [z, st, nom, v] of [[e, 'come', 'zombi-comiendo', A.come], [m, 'tirado', 'marido-muere', A.marido]]) {
+    const on = oye && z && z.alive && z.st === st;
+    if (!on) { if (S[nom]) { callar(S[nom].s); S[nom] = null; } continue; }
+    if (!S[nom] || time > S[nom].fin) { const b = SND[nom]; if (!b) continue; S[nom] = { s: snd(nom, { vol: v * k, rev: .25 }), fin: time + b.duration - .05 }; } }
+}
+const PAREJA_SND = {};
 function c3Puerta1B() { // la puerta del taller: adentro está él
   if (C3.door1B) return; C3.door1B = true; sfx('door'); shake = .3;
   const z = ruben(); Object.assign(z, { alive: true, x: z.home, face: 1, hp: CFG.tipos.encargado.hp, legs: 2, st: 'quieto', seen: false, vx: 0, hit: 0, cd: 1.2, grabCd: 0 });
@@ -3823,6 +3836,27 @@ const C3SPOTS5 = [
   { z: '5A', x: 4676, tag: 'PIEZA', act: c3PiezaEspe },
   { z: '5A', x: 4735, tag: 'BAÑO', act: () => { sfx('cerrada'); say(LINES.c4Bano5A); } },
 ];
+// las Malvinas en pixeles, sacadas de la imagen de referencia de Cris (bandera Malvinas): '#' es tierra
+const MALVINAS_MAPA = [
+  '.............#..###.....##..........',
+  '.......#...##...#..#....######......',
+  '.......##....###...##..############.',
+  '.........##..########.#######.#####.',
+  '.........###########..###########.##',
+  '..........#######.....#############.',
+  '...........#####.......#############',
+  '.......###.####......##############.',
+  '...#.....#######....############....',
+  '#.###....#######...############.....',
+  '..###...#######....######...#.......',
+  '...###########....#########.........',
+  '...########......#####.####.#.......',
+  '....#######.....######..............',
+  '.....#####......#######.............',
+  '.......#........####..#.............',
+  '..................##................',
+  '...............#....................',
+];
 // el taller de don Rubén, el encargado (en el 1º, en el lugar del 1 B; medidas del 7)
 function dibujaTaller(r, c, Rn, F, top) {
     r(20, top, 430, F - top, [158, 162, 156]); r(20, top, 430, 4, [178, 182, 176]); r(20, 132, 430, F - 132, [118, 126, 128]); r(20, 131, 430, 2, [96, 104, 106]); // pintura de taller, mitad de abajo gris azulada
@@ -3864,14 +3898,13 @@ function dibujaTaller(r, c, Rn, F, top) {
     r(388, 146, 16, 10, [160, 120, 70]); r(390, 148, 12, 2, [80, 60, 40]); r(410, 148, 10, 8, [180, 160, 110]); r(424, 146, 8, 10, [60, 60, 64]);
     r(388, 172, 20, 8, [90, 90, 96]); r(412, 170, 18, 10, [120, 90, 60]);
     for (const x of [130, 380]) { r(x - 6, top, 12, 3, [190, 190, 186]); r(x - 4, top + 3, 8, 3, [210, 206, 190]); } // tubos apagados
-    // en la pared, arriba de la estantería: un mapa de las Malvinas dibujado a mano, con los colores de la bandera
-    r(378, 46, 64, 44, [226, 220, 200]); r(378, 46, 64, 1, [246, 242, 228]); r(380, 48, 60, 10, [116, 172, 220]); r(380, 78, 60, 10, [116, 172, 220]); r(380, 58, 60, 20, [244, 242, 236]);
-    pt(c, 'MALVINAS', 410 - textW('MALVINAS') / 2, 50, rgb(250, 250, 250)); pt(c, 'ARGENTINAS', 410 - textW('ARGENTINAS') / 2, 80, rgb(250, 250, 250));
-    c.fillStyle = rgb(92, 140, 196); poly(c, [393, 63, 398, 60, 403, 62, 405, 66, 403, 71, 399, 74, 395, 71, 392, 67], rgb(92, 140, 196)); // la Gran Malvina
-    poly(c, [408, 61, 414, 59, 420, 61, 425, 60, 428, 64, 425, 69, 420, 72, 414, 74, 410, 70, 409, 66], rgb(92, 140, 196)); // la Soledad
-    r(406, 63, 1, 8, [150, 186, 220]); for (const [x, y] of [[399, 76], [427, 73], [391, 60], [418, 58]]) r(x, y, 1, 1, [92, 140, 196]); // el estrecho y los islotes
-    c.fillStyle = rgb(236, 180, 50); c.beginPath(); c.arc(429, 75, 2, 0, 7); c.fill(); // el sol de mayo, chiquito
-    r(377, 45, 4, 3, [220, 214, 170]); r(439, 45, 4, 3, [220, 214, 170]); r(377, 88, 4, 3, [220, 214, 170]); r(439, 88, 4, 3, [220, 214, 170]); // cinta en las puntas
+    // en la pared, arriba de la estantería: la bandera con las Malvinas dibujadas a mano (referencia de Cris: las islas oscuras
+    // sobre la franja blanca y el sol de mayo en el medio) y la leyenda MALVINAS ARGENTINAS
+    r(377, 42, 66, 50, [226, 220, 200]); r(377, 42, 66, 1, [246, 242, 228]); r(379, 44, 62, 14, [116, 172, 220]); r(379, 76, 62, 14, [116, 172, 220]); r(379, 58, 62, 18, [244, 242, 236]);
+    MALVINAS_MAPA.forEach((fila, y) => { for (let x = 0; x < fila.length; x++) if (fila[x] === '#') r(392 + x, 58 + y, 1, 1, [34, 30, 36]); });
+    r(408, 65, 5, 5, [236, 186, 60]); r(409, 66, 3, 3, [250, 210, 90]); for (const [x, y] of [[410, 63], [410, 71], [406, 67], [414, 67], [407, 64], [413, 64], [407, 70], [413, 70]]) r(x, y, 1, 1, [236, 186, 60]); // el sol de mayo
+    pt(c, 'MALVINAS', 410 - textW('MALVINAS') / 2, 47, rgb(250, 250, 250)); pt(c, 'ARGENTINAS', 410 - textW('ARGENTINAS') / 2, 79, rgb(250, 250, 250));
+    r(376, 41, 4, 3, [220, 214, 170]); r(440, 41, 4, 3, [220, 214, 170]); r(376, 90, 4, 3, [220, 214, 170]); r(440, 90, 4, 3, [220, 214, 170]); // cinta en las puntas
 }
 // el 5 B: el departamento de una pareja joven. Ella, convertida, se lo está comiendo a él en el piso del living
 function dibuja5B(r, c, Rn, F, top) {
@@ -4360,6 +4393,7 @@ function c3Step(dt) {
   mutStep(dt); monStep(dt); luStep(dt);
   if (C3.zona === '6' && !C3.hecho.entro6B && P.x + 22 < C3X() + 2050) { C3.hecho.entro6B = true; say(LINES.c3Hernan); }
   C3.ruido = c4Mojado(P.x + 22) && P.st === 'corre'; // chapotear: te oyen de más lejos
+  parejaSuena();
   { const z = ruben(); if (z && C3.door1B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, c3RubenMuerto); } }
   if (C3.hecho.tras5A && MUT.zona === '5' && MUT.on && !mutVivo() && !C3.hecho.mut5) { C3.hecho.mut5 = true; if (LU.on) c3Later(2.4, () => say(LINES.c4MutMuerto)); }
   if (C3.viejaVista && !C3.hecho.viejaMuerta && !ZS.some(z => z.type === 'viejita' && z.alive)) { C3.hecho.viejaMuerta = true; c3Later(1, () => say(LINES.c3ViejaMuerta)); }
@@ -4377,7 +4411,7 @@ function finCap3() {
 const ESC = { on: false, dir: 'baja', t: 0, done: null, segs: null, paso: 0, lm: null, n: 1, cam: 0 };
 function escalera(dir, done, pisos = ['7', '6']) {
   const n = pisos.length - 1, largo = dir === 'baja' && n > 1;
-  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0 });
+  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0, resp: null });
   Object.assign(P, { aiming: false, st: 'quieto', combo: -1 }); UI.mode = 'escalera'; UI.fade = 1; sfx('door');
 }
 // el recorrido por la escalera (en coordenadas del hueco: el palier del piso i está en TY + 100·i).
@@ -4424,7 +4458,7 @@ const VECINOS_CEL = {"padre_corre_0":[36,24],"padre_corre_1":[36,20],"padre_corr
 function bajadaEventos() { const B = CFG.cap4.bajada.vecinos, E = [];
   const puerta = (t, i) => E.push({ t, f: () => { ESC.puerta[i] = 1; sfx('door'); sfx('slam'); } });
   const sale = (t, k, i, grito) => E.push({ t, f: () => { vecinoSale(k, i); if (grito) gritoVecino(grito); } });
-  puerta(B.familia, 1); sale(B.familia + .15, 'padre', 1); sale(B.familia + .5, 'madre', 1, 'bebe'); E.push({ t: B.familia + .9, f: () => gritoVecino('mujer', .7) });
+  puerta(B.familia, 1); sale(B.familia + .15, 'padre', 1); sale(B.familia + .5, 'madre', 1, 'bebe'); E.push({ t: B.familia + .9, f: () => gritoVecino('mujer', .7, false, 1) });
   puerta(B.claudio, 2); sale(B.claudio + .15, 'cuarenton', 2, 'hombre');
   puerta(B.rubia, 3); E.push({ t: B.rubia + .15, f: () => ESC.vec.push({ k: 'rubia', i: 3, t0: ESC.t, rubia: true, celCae: false }) });
   for (const t of B.lejanos) E.push({ t, f: () => gritoVecino(Math.random() < .5 ? 'mujer' : 'hombre', .25, true) }); // gritos de otros pisos, lejos
@@ -4443,10 +4477,12 @@ function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA
     return { fx, fy: y, key: `rubia_agarrada_${Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', z: { fx: zp - 4 + (fx + Z.detras - zp + 4) * k * k, key: k < 1 ? frameKey('poseido_ataca', lt, false) : frameKey('poseido_muerde', lt) } }; }
   lt -= RUBIA.agarra; const k = Math.min(1, lt / RUBIA.arrastra), e = k * k, fx = x1 + 3 + (dx + 14 - x1) * e;
   return { fx, fy: y, key: `rubia_arrastrada_${Math.floor(lt * 10) % 6}`, fase: k >= 1 ? 'fin' : 'arrastra', k, z: { fx: fx + Z.detras, key: frameKey('poseido_muerde', lt) } }; }
-/** Grito sintetizado (hasta que Cris mande los grabados: sonidos/grito-mujer, grito-hombre, llanto-bebe). tipo: mujer, hombre o bebe. */
-function gritoVecino(tipo, vol = 1, lejos = false) {
+/** Grito de un vecino: los grabados de Cris (sonidos/grito-mujer, grito-hombre, llanto-bebe); si no cargan, sintetizado. tipo: mujer, hombre o bebe.
+ *  El de la mujer tiene dos gritos (CFG.cap4.bajada.gritosMujer): se usa uno de los dos, o el que se pida con parte. */
+function gritoVecino(tipo, vol = 1, lejos = false, parte) {
   const nombre = { mujer: 'grito-mujer', hombre: 'grito-hombre', bebe: 'llanto-bebe' }[tipo], G = CFG.cap4.bajada.volGritos * vol;
-  if (snd(nombre, { vol: G, rate: .95 + Math.random() * .1, lp: lejos ? 1400 : 0, dry: lejos ? .3 : .9, rev: lejos ? 1.1 : .5, echo: lejos ? .6 : .2 })) return;
+  const GM = CFG.cap4.bajada.gritosMujer, seg = tipo === 'mujer' ? GM[parte ?? (Math.random() * GM.length | 0)] : null;
+  if (snd(nombre, { ...(seg ? { off: seg[0], dur: seg[1] } : {}), vol: G, rate: .95 + Math.random() * .1, lp: lejos ? 1400 : 0, dry: lejos ? .3 : .9, rev: lejos ? 1.1 : .5, echo: lejos ? .6 : .2 })) return;
   if (!AC) return; const t = AC.currentTime, out = AC.createGain(); out.gain.value = G * .5; fxOut(out, lejos ? .3 : .8, lejos ? 1.1 : .5, lejos ? .5 : .15);
   const voz = (f0, f1, d, t0, F, q = 9) => { // una voz: diente de sierra con vibrato que pasa por dos formantes (una "a" abierta)
     const o = AC.createOscillator(), v = AC.createOscillator(), vg = AC.createGain(), g = AC.createGain(); o.type = 'sawtooth';
@@ -4463,9 +4499,10 @@ function gritoVecino(tipo, vol = 1, lejos = false) {
 function bajadaStep(dt) {
   while (ESC.ev.length && ESC.ev[0].t <= ESC.t) ESC.ev.shift().f();
   const B = CFG.cap4.bajada;
+  if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08, rev: .25 }); } // Josefa jadea mientras baja corriendo
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
     if (V.rubia) { const R = rubiaAt(lt, W / 2 | 0, 72);
-      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1); sfx('hit'); if (!snd('zombi-normal', { vol: .8, rev: .35 })) sfx('growl'); } // la agarra: suelta el celular
+      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1, false, 0); sfx('hit'); if (!snd('zombi-normal', { vol: .8, rev: .35 })) sfx('growl'); } // la agarra: suelta el celular
       if (R.fase === 'fin' && !V.cerro) { V.cerro = true; ESC.puerta[3] = 0; sfx('doorClose'); sfx('slam'); shake = .25; } // y la puerta se cierra de un golpe
       continue; }
     if (lt > V.dur) continue; const A = escAt(lt, V.segs); // pasos de los que corren adelante
