@@ -194,7 +194,7 @@ const CFG = {
     pistola: { ammo: 15, cd: .35, range: 230, pellets: 1, spread: 0, dmgNear: 3, dmgFar: 2, aimSpeed: 2.6 },
     // linterna: largo del haz, medio ángulo, ancho del núcleo (rad), fuerza, escalones de la caída, cuánto junta donde pega, color,
     // cuánto se ve en el aire (volumen) y cuánto va a la niebla del shader; segundos de pila, con cuánto empieza a titilar y lo mínimo que alumbra sin pila
-    linterna: { largo: 200, medio: .36, nucleo: .17, fuerza: 1.25, pasos: 14, pega: 1.45, color: [255, 238, 210], volumen: .11, niebla: .07, rebote: 46, mancha: { fuerza: 1, superficie: .45, brillo: .35, abre: .9, rasante: 3.2, canto: 4, alcance: 1.6 }, bateria: 300, baja: .2, minimo: .3 },
+    linterna: { largo: 200, medio: .36, nucleo: .17, fuerza: 1.25, pasos: 14, pega: 1.45, color: [255, 238, 210], volumen: .11, niebla: .07, rebote: 46, mancha: { fuerza: 1, superficie: .45, brillo: .35, abre: .9, largo: 90, canto: 6, pared: .7, alcance: 1.6, suave: .12 }, bateria: 300, baja: .2, minimo: .3 },
     luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] } },
 };
 
@@ -4329,16 +4329,22 @@ function drawEscalera() {
   lx.globalCompositeOperation = 'lighter';
   for (const y of [TY - 52, TY + 48]) { const g = lx.createRadialGradient(cx + 82, y, 2, cx + 82, y, 60); g.addColorStop(0, rgb(30, 120, 64)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(cx + 22, y - 60, 120, 120); }
   { const g = lx.createRadialGradient(X0 + 25, TY + 21, 2, X0 + 25, TY + 21, 40); g.addColorStop(0, rgb(30, 36, 66)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(X0 - 15, TY - 19, 80, 80); } // la luna por la ventanita
-  const B = CFG.cap3.linterna, haz = lamp && c3Haz(lamp[0], lamp[1], -lamp[2], B.largo, 1, X0, X1, Y0);
+  // el hueco de la escalera tiene sus paredes: la luz (haz, rebote y círculo) queda entre las columnas, la losa de arriba y el piso de abajo
+  const izq = lamp && Math.cos(-lamp[2]) < 0, piso = lamp ? (izq ? [TY + 50, Y1 - 4] : [TY, TY + 100, Y1 - 4]).find(y => y > lamp[1] + 4) ?? Y1 - 4 : Y1; // el descanso (a la izquierda) o el palier (a la derecha) de abajo de Josefa
+  const B = CFG.cap3.linterna, haz = lamp && c3Haz(lamp[0], lamp[1], -lamp[2], B.largo, 1, X0, X1, Y0, piso + 6);
+  let mancha = null;
   if (haz) { lx.drawImage(haz.c, haz.x, haz.y); const R0 = B.rebote, g = lx.createRadialGradient(lamp[0], lamp[1], 0, lamp[0], lamp[1], R0);
-    g.addColorStop(0, rgb(...B.color.map(v => v * .32))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12))); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(lamp[0] - R0, lamp[1] - R0, R0 * 2, R0 * 2); }
+    g.addColorStop(0, rgb(...B.color.map(v => v * .32))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12))); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g;
+    { const x0 = Math.max(X0, lamp[0] - R0), y0 = Math.max(Y0, lamp[1] - R0); lx.fillRect(x0, y0, Math.min(X1, lamp[0] + R0) - x0, Math.min(Y1, piso + 6, lamp[1] + R0) - y0); }
+    mancha = c3Mancha(lamp[0], lamp[1], manchaAng(-lamp[2]), B.largo, 1, X0, X1, { techo: Y0, piso, hondo: 6 }); if (mancha) c3ManchaPinta(lx, mancha, 1); }
   col.globalCompositeOperation = 'multiply'; col.drawImage(lc, 0, 0); col.globalCompositeOperation = 'source-over';
   if (haz) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = B.volumen; col.drawImage(haz.c, haz.x, haz.y); col.globalAlpha = 1;
     for (let i = 0; i < 30; i++) { const d = ((i * 37 + time * 7) % haz.len), s = Math.sin(i * 12.9 + time * .5) * .22, px = lamp[0] + Math.cos(haz.ang + s) * d, py = lamp[1] + Math.sin(haz.ang + s) * d + Math.sin(time * .8 + i) * 2;
       col.fillStyle = rgb(255, 236, 205, .5 * (1 - d / haz.len) * (.5 + .5 * Math.sin(time * 2 + i * 3))); col.fillRect(px | 0, py | 0, 1, 1); }
     col.globalCompositeOperation = 'source-over';
     emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = B.niebla; emi.drawImage(haz.c, haz.x, haz.y); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over';
-    emi.fillStyle = rgb(255, 240, 210, .8); emi.fillRect(lamp[0] - 1 | 0, lamp[1] - 1 | 0, 2, 2); }
+    emi.fillStyle = rgb(255, 240, 210, .8); emi.fillRect(lamp[0] - 1 | 0, lamp[1] - 1 | 0, 2, 2);
+    if (mancha) { const M = B.mancha; col.globalCompositeOperation = 'lighter'; c3ManchaPinta(col, mancha, M.superficie); col.globalCompositeOperation = 'source-over'; emi.globalCompositeOperation = 'lighter'; c3ManchaPinta(emi, mancha, M.brillo); emi.globalCompositeOperation = 'source-over'; } }
   C3.lamp = lamp || [-4000, -4000, 0]; // los rayos del shader salen de la linterna
   if (ESC.t > 1) { const s = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s, W - textW(s) - 8, H - 10, '#4a5868'); }
 }
@@ -4523,7 +4529,7 @@ function c3Light(ox) {
     const wx = ox0 + ox, [lo, hi] = c3Paredes(wx); // en coordenadas del piso
     haz = c3Haz(ox0, oy0, -a, len, k, lo - ox, hi - ox);
     if (haz) { lx.drawImage(haz.c, haz.x, haz.y); }
-    mancha = c3Mancha(ox0, oy0, -a, len, k, lo - ox, hi - ox); if (mancha) c3ManchaPinta(lx, mancha, 1); // el círculo donde pega
+    mancha = c3Mancha(ox0, oy0, manchaAng(-a), len, k, lo - ox, hi - ox); if (mancha) c3ManchaPinta(lx, mancha, 1); // el círculo donde pega
     // lo que rebota cerca: la pared y el piso devuelven un poco de luz y se ve a Josefa (suave, sin borde)
     const R0 = B.rebote * (1 + .25 * Math.min(1, Math.abs(Math.sin(a)))), g = lx.createRadialGradient(ox0, oy0, 0, ox0, oy0, R0);
     g.addColorStop(0, rgb(...B.color.map(v => v * .32 * k))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12 * k))); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -4547,19 +4553,30 @@ function c3Light(ox) {
 // superficie). Se sigue el eje del haz hasta lo primero que toca: el piso, el techo o una pared. El tamaño sale de la
 // apertura del haz por la distancia; sobre el piso y el techo (que se ven de canto) queda un óvalo chato y largo, más
 // largo cuanto más rasante pega; sobre una pared, un óvalo parado. Más lejos, más grande y más tenue.
-function c3Mancha(ox0, oy0, ang, len, k, lo, hi) {
-  const B = CFG.cap3.linterna, M = B.mancha, T = CFG.cap3.techo, ca = Math.cos(ang), sa = Math.sin(ang), hits = [];
-  if (sa > .02) hits.push([(FEET - oy0) / sa, 'piso']); if (sa < -.02) hits.push([(T + 1 - oy0) / sa, 'techo']);
-  if (ca > .02) hits.push([(hi - 2 - ox0) / ca, 'pared']); if (ca < -.02) hits.push([(lo + 2 - ox0) / ca, 'pared']);
-  let h = null; for (const q of hits) if (q[0] > 4 && (!h || q[0] < h[0])) h = q; if (!h || h[0] > len * M.alcance) return null;
-  const [t, sup] = h, x = ox0 + ca * t, y = oy0 + sa * t, ab = Math.tan(B.medio) * t * M.abre, f = Math.max(0, 1 - t / (len * M.alcance));
-  const I = k * Math.pow(f, .6) * M.fuerza * Math.min(1, 1.4 - t / len * .4); if (I < .02) return null;
-  if (sup === 'pared') return { x, y, rx: M.canto, ry: Math.min(ab / Math.max(.25, Math.abs(ca)), ab * 2.5), I, lo, hi };
-  const rx = Math.min(ab / Math.max(.18, Math.abs(sa)), ab * M.rasante); // rasante: se estira
-  return { x, y: sup === 'piso' ? FEET + CFG.cap3.piso * .45 : T + 3, rx, ry: sup === 'piso' ? CFG.cap3.piso * .75 + 1 : 3, I, lo, hi };
+function c3Mancha(ox0, oy0, ang, len, k, lo, hi, cuarto) {
+  const B = CFG.cap3.linterna, M = B.mancha, Q = cuarto || { techo: CFG.cap3.techo, piso: FEET, hondo: CFG.cap3.piso }, reach = len * M.alcance;
+  // lo primero que toca un rayo: piso, techo o pared (t = distancia)
+  const toca = (a) => { const ca = Math.cos(a), sa = Math.sin(a); let h = null;
+    for (const [t, sup] of [[sa > .02 ? (Q.piso - oy0) / sa : -1, 'piso'], [sa < -.02 ? (Q.techo + 1 - oy0) / sa : -1, 'techo'], [ca > .02 ? (hi - 1 - ox0) / ca : -1, 'pared'], [ca < -.02 ? (lo + 1 - ox0) / ca : -1, 'pared']])
+      if (t > 4 && (!h || t < h.t)) h = { t, sup, x: ox0 + ca * t, y: oy0 + sa * t }; return h; };
+  const h = toca(ang); if (!h || h.t > reach) return null;
+  // la huella: los dos bordes del haz cortados contra la misma superficie (si un borde no llega, hasta donde alcanza)
+  const ed = M.abre * B.medio, pie = (a) => { const ca = Math.cos(a), sa = Math.sin(a);
+    let t = h.sup === 'pared' ? (Math.abs(ca) > .02 ? (h.x - ox0) / ca : reach) : (Math.abs(sa) > .02 ? (h.y - oy0) / sa : reach); if (!(t > 0) || t > len) t = len; // un borde que no llega a la superficie: hasta donde se ve el haz
+    return h.sup === 'pared' ? oy0 + sa * t : ox0 + ca * t; };
+  const p1 = pie(ang - ed), p2 = pie(ang + ed), mid = (p1 + p2) / 2, half = Math.max(3, Math.abs(p2 - p1) / 2);
+  const f = Math.max(0, 1 - h.t / reach), I = k * Math.pow(f, .6) * M.fuerza * Math.min(1, 1.4 - h.t / len * .4); if (I < .02) return null;
+  const caja = { lo, hi, top: Q.techo, bot: Q.piso + Q.hondo };
+  if (h.sup === 'pared') return { x: h.x + (h.x > ox0 ? -M.canto * .5 : M.canto * .5), y: Math.max(Q.techo + half * .3, Math.min(Q.piso - half * .3, mid)), rx: M.canto, ry: Math.min(half, 40), I: I * M.pared, ...caja };
+  return { x: mid, y: h.sup === 'piso' ? Q.piso + Q.hondo * .45 : Q.techo + 3, rx: Math.min(half, M.largo), ry: h.sup === 'piso' ? Q.hondo * .75 + 1 : 3, I, ...caja };
 }
+// el ángulo del haz baila un poco al caminar; cuando pega rasante, esa diferencia hacía saltar el círculo de un
+// lado al otro en cada paso (un destello). El círculo sigue al haz con un ángulo suavizado; si gira de golpe, salta.
+const MANG = { a: null };
+function manchaAng(a) { const d = MANG.a == null ? 9 : Math.atan2(Math.sin(a - MANG.a), Math.cos(a - MANG.a));
+  MANG.a = Math.abs(d) > .5 ? a : MANG.a + d * CFG.cap3.linterna.mancha.suave; return MANG.a; }
 function c3ManchaPinta(ctx, m, mult) {
-  const c = CFG.cap3.linterna.color, I = m.I * mult; ctx.save(); ctx.beginPath(); ctx.rect(m.lo, CFG.cap3.techo, m.hi - m.lo, FEET + CFG.cap3.piso - CFG.cap3.techo); ctx.clip();
+  const c = CFG.cap3.linterna.color, I = m.I * mult; ctx.save(); ctx.beginPath(); ctx.rect(m.lo, m.top, m.hi - m.lo, m.bot - m.top); ctx.clip();
   ctx.translate(m.x, m.y); ctx.scale(Math.max(1, m.rx), Math.max(1, m.ry)); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
   g.addColorStop(0, rgb(...c.map(v => v * I))); g.addColorStop(.45, rgb(...c.map(v => v * I * .6))); g.addColorStop(.8, rgb(...c.map(v => v * I * .18))); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }
@@ -4567,10 +4584,10 @@ function c3ManchaPinta(ctx, m, mult) {
 // junta luz donde pega (piso, techo, paredes), Ramírez le hace sombra y la caída sale tramada en escalones de píxel.
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const HAZ = { c: null, x: null, id: null };
-function c3Haz(ox0, oy0, ang, len, k, lo, hi, top) {
+function c3Haz(ox0, oy0, ang, len, k, lo, hi, top, bot) {
   const B = CFG.cap3.linterna, T = top ?? CFG.cap3.techo, ha = B.medio, ca = Math.cos(ang), sa = Math.sin(ang);
   let x0 = ox0, x1 = ox0, y0 = oy0, y1 = oy0; for (let t = -ha; t <= ha; t += ha / 4) { const px = ox0 + Math.cos(ang + t) * len, py = oy0 + Math.sin(ang + t) * len; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
-  x0 = Math.max(Math.floor(x0) - 1, Math.ceil(lo), 0); x1 = Math.min(Math.ceil(x1) + 1, Math.floor(hi), W); y0 = Math.max(Math.floor(y0) - 1, T); y1 = Math.min(Math.ceil(y1) + 1, FEET + CFG.cap3.piso); // el piso corta la luz: debajo está el canto de la losa, de frente (antes el haz seguía de largo y lo iluminaba)
+  x0 = Math.max(Math.floor(x0) - 1, Math.ceil(lo), 0); x1 = Math.min(Math.ceil(x1) + 1, Math.floor(hi), W); y0 = Math.max(Math.floor(y0) - 1, T); y1 = Math.min(Math.ceil(y1) + 1, bot ?? FEET + CFG.cap3.piso); // el piso corta la luz: debajo está el canto de la losa, de frente (antes el haz seguía de largo y lo iluminaba)
   const w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return null;
   if (!HAZ.c || HAZ.c.width < w || HAZ.c.height < h) { HAZ.c = document.createElement('canvas'); HAZ.c.width = Math.max(w, 240); HAZ.c.height = Math.max(h, H); HAZ.x = HAZ.c.getContext('2d'); }
   if (!HAZ.id || HAZ.id.width !== w || HAZ.id.height !== h) HAZ.id = HAZ.x.createImageData(w, h);
@@ -4583,7 +4600,7 @@ function c3Haz(ox0, oy0, ang, len, k, lo, hi, top) {
       if (d < len && d > .5) { const c = (dx * ca + dy * sa) / d; // coseno del ángulo con el eje del haz
         if (c > cosHa) { const th = Math.acos(Math.min(1, c)), f = 1 - d / len;
           I = (Math.exp(-th * th / sig2) * .8 + .2 * (1 - th / ha)) * f * f * (3 - 2 * f) * (1 + 1.6 / (1 + d * .08));
-          if (py > FEET - 3 || py < T + 3 || px < lo + 3 || px > hi - 3) I *= B.pega; // donde pega, junta luz
+          if (py > (bot ?? FEET + CFG.cap3.piso) - CFG.cap3.piso - 3 || py < T + 3 || px < lo + 3 || px > hi - 3) I *= B.pega; // donde pega, junta luz
           if (sb && d > 6) { // sombra: el rayo cruza la caja de Ramírez antes de llegar a este píxel
             let t0 = 0, t1 = 1; for (const [p0, dd, a0, a1] of [[ox0, dx, sb[0], sb[2]], [oy0, dy, sb[1], sb[3]]]) { if (Math.abs(dd) < 1e-6) { if (p0 < a0 || p0 > a1) { t0 = 2; break; } continue; } let ta = (a0 - p0) / dd, tb = (a1 - p0) / dd; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); }
             if (t0 < t1 && t1 < .995) I *= .12; }
