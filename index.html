@@ -209,6 +209,9 @@ const CFG = {
     barreta: { dmg: 1, alcance: 8, x: 2040 },
     escalera: { pasos: 2.6, camina: 34, volPasos: .9, ambiente: [58, 58, 74] },
     // Ramírez mutado: vida, velocidades (px/s) en el piso, trepando y en el techo, caída, segundos en el piso antes de trepar, alcance y daño del zarpazo, pausa entre zarpazos y cuánto acecha colgado antes de tirarse
+    // el ducto del pasillo del 5 (pedido de Cris): x e y del agujero (x local del piso), tamaño; con cuánta vida se escapa Ramírez,
+    // qué tan rápido corre hasta el ducto (px/s), cuánto dura el salto a la pared (s) y los cuadros de la animación (12 por s)
+    ducto: { x: 612, y: 46, w: 24, h: 12, huye: 5, corre: 150, salto: .42, fps: 12, cuadros: 34, tira: 10, arranca: 14, mete: 18 },
     mutado: { hp: 14, piso: 74, trepa: 64, techo: 58, gravedad: 640, pisoT: 2.6, alcance: 36, dmg: 1, pausa: .9, acecha: .55 },
     // el departamento 7 A, de costado: [pared izquierda, pared derecha] y dónde entra Josefa (todo en x del piso)
     d7a: { x0: 980, x1: 1580, entra: 1004 },
@@ -913,7 +916,7 @@ function shotgunPump() {
 // ---------- efectos grabados por Cris (sonidos/*.mp3). Si alguno falta, suena el sintetizado ----------
 const SND = {};
 async function loadSounds() {
-  await Promise.all(['miedo-fx', 'mutado-ataca', 'mutado-pasos', 'mujer-solloza', 'grito-mujer', 'grito-hombre', 'llanto-bebe', 'josefa-respira', 'zombi-comiendo', 'marido-muere', 'escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela', 'pistola', 'mutado-grune', 'mutado-muere', 'ascensor', 'zombi-nelida', 'revolver', 'revolver-equipa', 'casquillo'].map(async n => {
+  await Promise.all(['miedo-fx', 'mutado-ataca', 'mutado-pasos', 'mujer-solloza', 'grito-mujer', 'mujer-edificio-grita', 'grito-hombre', 'llanto-bebe', 'josefa-respira', 'zombi-comiendo', 'marido-muere', 'escopeta', 'ente-grito', 'ente-muere', 'ente-pasos', 'pasos-camina', 'pasos-corre', 'pasos-casa', 'zombi-normal', 'zombi-gordo', 'zombi-muerde', 'zombi-moribundo', 'compuerta', 'puerta-abre', 'puerta-cierra', 'papel', 'puerta-cerrada', 'avioneta-arranca', 'avioneta-vuela', 'pistola', 'mutado-grune', 'mutado-muere', 'ascensor', 'zombi-nelida', 'revolver', 'revolver-equipa', 'casquillo'].map(async n => {
     try { const r = await fetch(`sonidos/${n}.mp3`); if (r.ok) SND[n] = await AC.decodeAudioData(await r.arrayBuffer()); } catch (e) { } }));
 }
 /** Toca un efecto grabado. o: off/dur (recorte en s), vol, rate, lp (filtro), y cuánto va seco, a la reverberación y al eco. Devuelve la fuente que suena (para cortarla) o false si no está cargado. */
@@ -1044,6 +1047,8 @@ function sfx(kind) {
   if (kind === 'slam') { noise(.5, 160, 1, .9); tone(70, 30, .5, .6); }
   if (kind === 'splash') { noise(1.4, 900, .4, .6); noise(1.8, 300, .5, .5); }
   if (kind === 'crank' && !snd('compuerta', { vol: CFG.sonidos.volCompuerta, rate: .96 + Math.random() * .08, rev: .15 })) { tone(170, 120, .32, .06, 'sawtooth'); tone(520, 380, .18, .03, 'square'); noise(.35, 900, 4, .12, 'bandpass'); }
+  if (kind === 'rejilla') { tone(1250, 1180, .5, .07, 'square'); tone(1870, 1700, .35, .05, 'square'); tone(640, 600, .6, .08, 'triangle'); noise(.25, 3200, 3, .25, 'bandpass'); } // chapa de la rejilla del ducto
+  if (kind === 'rejillaTira') { tone(420, 300, .4, .05, 'sawtooth'); noise(.4, 1800, 6, .14, 'bandpass'); } // la rejilla que se dobla
   if (kind === 'gate') { tone(300, 180, .5, .12, 'square'); noise(.6, 1200, 1, .15, 'bandpass'); }
   if (kind === 'flow') noise(2.5, 700, .3, .25);
   if (kind === 'boom') { noise(1.6, 120, .7, 1); noise(1.2, 2500, .5, .4, 'highpass'); tone(60, 25, 1.4, .7); }
@@ -3392,9 +3397,10 @@ function mutPasos(dt, cada) { MUT.paso -= dt; if (MUT.paso > 0) return; MUT.paso
 function mutBox() { const M = MUT, o = C3X(), T = CFG.cap3.techo;
   if (M.modo === 'pared') return M.pared > 0 ? [o + M.w1 - 30, M.y - 32, o + M.w1, M.y + 32] : [o + M.w0, M.y - 32, o + M.w0 + 30, M.y + 32];
   if (M.modo === 'techo' || M.modo === 'acecha') return [o + M.x - 30, T, o + M.x + 30, T + 30];
+  if (M.modo === 'brinca' || M.modo === 'ducto') return [o + M.x - 20, M.y - 30, o + M.x + 20, M.y + 30];
   if (M.modo === 'cae' || M.modo === 'caeMuerto') return [o + M.x - 26, M.y - 34, o + M.x + 26, M.y];
   return [o + M.x - 30, FEET - 30, o + M.x + 30, FEET]; }
-function mutHitAt(x, y) { if (!mutVivo() || C3.zona !== MUT.zona) return false; const b = mutBox(); return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }
+function mutHitAt(x, y) { if (!mutVivo() || MUT.huye || C3.zona !== MUT.zona) return false; const b = mutBox(); return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }
 function mutSangre(x, y, n, fuerza = 1) { // salpica: gotas que vuelan y quedan pegadas donde caen
   for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (40 + Math.random() * 150) * fuerza;
     MUT.gotas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * fuerza, t: 0, pega: .12 + Math.random() * .9 * fuerza, s: Math.random() < .35 ? 2 + (Math.random() * 3 | 0) : 1, c: mutColor() }); } }
@@ -3408,12 +3414,37 @@ function mutMancha(x, y, s, c, donde) {
   else { m.push({ x: x - (s >> 1), y: y - (s >> 1), w: s, h: s, c: k, glow }); if (Math.random() < .6) m.push({ x: x | 0, y: y + (s >> 1), w: 1, h: 2 + (Math.random() * 9 | 0), c: k.map(v => v * .8), glow }); } // en la pared del fondo: chorrea
 }
 function mutDamage(dm, hx, hy) {
-  if (!mutVivo()) return; const M = MUT; M.hp -= dm; M.hit = .22; mutSangre(hx - C3X(), hy, 6, .5);
+  if (!mutVivo() || MUT.huye) return; const M = MUT; M.hp -= dm; M.hit = .22; mutSangre(hx - C3X(), hy, 6, .5);
+  if (M.zona === '5' && M.hp <= CFG.cap3.ducto.huye) return mutHuye(); // el del 5 no se muere: antes de morir se escapa por el ducto (Cris)
   if (M.hp <= 0) { mutVoz('muere'); if (['piso', 'ataca', 'golpeado'].includes(M.modo)) mutMuere(); else { if (M.modo === 'pared') M.x = M.pared > 0 ? M.w1 - 30 : M.w0 + 30; if (M.modo === 'techo' || M.modo === 'acecha') M.y = CFG.cap3.techo + 34; M.modo = 'caeMuerto'; M.t = 0; M.vy = 0; } return; }
   if (M.modo === 'piso' && Math.random() < .5) { M.modo = 'golpeado'; M.t = 0; M.x += P.face * 4; }
   if (Math.random() < .35) mutVoz('chilla');
 }
 function mutMuere() { Object.assign(MUT, { modo: 'muere', t: 0, y: FEET, pego: false }); }
+// Ramírez del 5 se escapa (pedido de Cris): baja al piso si está arriba, corre hasta debajo del ducto, salta a la pared,
+// arranca la rejilla y se mete agazapado (mutado_ducto). Mientras huye no le entran los tiros. Después aparece en la bajada.
+function mutHuye() { const M = MUT; M.huye = true; M.hp = Math.max(1, M.hp); mutVoz('chilla'); shake = .3;
+  if (M.modo === 'pared') M.x = M.pared > 0 ? M.w1 - 30 : M.w0 + 30;
+  if (['pared', 'techo', 'acecha'].includes(M.modo)) M.y = CFG.cap3.techo + 34;
+  if (['pared', 'techo', 'acecha', 'cae'].includes(M.modo)) Object.assign(M, { modo: 'huyeCae', t: 0, vy: 0 }); else Object.assign(M, { modo: 'huye', t: 0, y: FEET }); }
+function mutHuyeStep(dt) { const M = MUT, D = CFG.cap3.ducto, C = CFG.cap3.mutado, cx = CFG.cap4.o + D.x + D.w / 2; // M.x va en x del edificio
+  if (M.modo === 'huyeCae') { M.vy += C.gravedad * dt; M.y += M.vy * dt; if (M.y >= FEET) { M.y = FEET; shake = .3; sfx('thud'); M.modo = 'huye'; M.t = 0; } return; }
+  if (M.modo === 'huye') { const d = cx - M.x; M.face = Math.sign(d) || M.face; M.x += M.face * Math.min(Math.abs(d), D.corre * dt); mutPasos(dt, .08);
+    if (Math.abs(d) < 2) { M.x = cx; M.modo = 'brinca'; M.t = 0; mutVoz('sisea'); sfx('whoosh'); } return; }
+  const yPared = D.y - 7 + 34; // el centro del cuerpo cuando queda prendido de la pared
+  if (M.modo === 'brinca') { const k = Math.min(1, M.t / D.salto); M.y = FEET - 20 + (yPared - FEET + 20) * (1 - (1 - k) * (1 - k));
+    if (k >= 1) { M.modo = 'ducto'; M.t = 0; M.y = yPared; M.cuadro = -1; sfx('thud'); sfx('slam'); shake = .35; } return; }
+  if (M.modo === 'ducto') { const f = Math.floor(M.t * D.fps); if (f === M.cuadro) return; M.cuadro = f;
+    if (f === D.tira || f === D.tira + 2) sfx('rejillaTira');
+    if (f === D.arranca) { sfx('rejilla'); C3.rejilla = { x: D.x, y: D.y + 3, vy: -30, t: 0, piso: false }; mutVoz('chilla'); shake = .25; } // la rejilla sale volando y cae
+    if (f === D.arranca + 2) mutVoz('sisea');
+    if (f >= D.mete && f < D.cuadros - 2 && f % 3 === 0) { const b = SND['mutado-pasos']; if (b) snd('mutado-pasos', { off: Math.random() * (b.duration - .5), dur: .4, vol: .8, rate: 1.1 + Math.random() * .2 }); }
+    if (f >= D.cuadros) { Object.assign(M, { modo: 'nada', huye: false }); C3.hecho.mutHuyo = true; C3.pelea = false; mutDuctoSuena(); } }
+}
+// ya adentro: se lo oye arrastrarse por el ducto, cada vez más lejos y más apagado
+function mutDuctoSuena() { const b = SND['mutado-pasos']; if (!b) return;
+  for (let i = 0; i < 7; i++) c3Later(.3 + i * .45, () => snd('mutado-pasos', { off: Math.random() * (b.duration - .5), dur: .45, vol: .6 * (1 - i / 8), lp: 1400 - i * 150, rate: .9 + Math.random() * .2 }));
+  c3Later(3.4, () => { const g = SND['mutado-grune']; if (g) snd('mutado-grune', { off: Math.random() * (g.duration - 1.3), dur: 1.2, vol: .35, lp: 700 }); }); }
 function mutExplota() { // la masa de la espalda revienta
   const x = MUT.x, y = FEET - 26; shake = .9; hitStop = .08; sfx('boom'); sfx('splash'); sfx('hit');
   mutSangre(x, y, 260, 1.7); mutSangre(x, y - 10, 60, 2.4); // lo que sale disparado hasta el techo y las paredes
@@ -3422,6 +3453,7 @@ function mutExplota() { // la masa de la espalda revienta
 }
 function mutStep(dt) {
   const M = MUT, C = CFG.cap3.mutado, T = CFG.cap3.techo; if (!M.on) return;
+  const RJ = C3.rejilla; if (RJ && !RJ.piso) { RJ.t += dt; RJ.vy += C.gravedad * dt; RJ.y += RJ.vy * dt; RJ.x += 14 * dt; if (RJ.y >= FEET - 2) { RJ.piso = true; sfx('rejilla'); sfx('splash'); chapoteo(CFG.cap4.o + C3X() + RJ.x + 12, 10); } } // la rejilla cae al agua
   // gotas en vuelo: quedan pegadas en el piso, el techo, las paredes o la pared del fondo
   for (let i = M.gotas.length - 1; i >= 0; i--) { const g = M.gotas[i]; g.vy += 420 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.t += dt;
     let donde = g.y >= FEET ? 'piso' : g.y <= T + 1 ? 'techo' : g.x <= M.w0 + 1 ? 'lado' : g.x >= M.w1 - 1 ? 'lado' : g.t > g.pega ? 'fondo' : null;
@@ -3434,6 +3466,7 @@ function mutStep(dt) {
   const pc = tE ? ec : jc, dx = pc - M.x, quieto = UI.mode || P.dead || C3.zona !== M.zona, pega = () => tE ? espeHurt(1, { st: 'mut' }) : hurtPlayer(C.dmg, C3X() + M.x);
   if (M.modo === 'muere') { if (!M.pego && M.t >= 8 / 12) { M.pego = true; mutExplota(); } if (M.t > 20 / 12) { M.modo = 'cadaver'; C3.pelea = false; } return; }
   if (M.modo === 'caeMuerto') { M.vy += C.gravedad * dt; M.y += M.vy * dt; if (M.y >= FEET) { M.y = FEET; shake = .4; sfx('thud'); mutMuere(); } return; }
+  if (M.huye) return mutHuyeStep(dt);
   if (quieto) return;
   if (M.modo === 'piso' || M.modo === 'golpeado') {
     if (M.modo === 'golpeado') { if (M.t > .25) { M.modo = 'piso'; M.t = 0; } return; }
@@ -3484,18 +3517,24 @@ function mutDraw() {
     case 'golpeado': k = at('mutado_golpeado', false); break;
     case 'muere': k = at('mutado_muere', false); break;
     case 'cadaver': k = 'mutado_muere_19'; break;
+    case 'huyeCae': k = 'mutado_salto_' + Math.min(5, 2 + Math.floor(M.t * 10)); break;
+    case 'huye': k = frameKey('mutado_corre', M.t * 1.6); break;
+    case 'brinca': k = 'mutado_salto_' + Math.min(4, 1 + Math.floor(M.t / CFG.cap3.ducto.salto * 4)); break;
+    case 'ducto': k = 'mutado_ducto_' + Math.min(CFG.cap3.ducto.cuadros - 1, Math.floor(M.t * CFG.cap3.ducto.fps)); break;
     default: k = (M.cd > 0 && M.pisoT < CFG.cap3.mutado.pisoT && Math.abs(P.x + 22 - C3X() - M.x) < CFG.cap3.mutado.alcance) ? at('mutado_quieto') : at('mutado_corre');
   }
   const f = FRM[k]; if (!f || !sheetM.complete) return;
   if (M.modo === 'pared') { x = M.pared > 0 ? M.w1 - f.w + C3X() - camX : M.w0 + C3X() - camX; y = M.y - f.h / 2; }
   else if (M.modo === 'techo' || M.modo === 'acecha') { x = sx - f.w / 2; y = T - 1; }
-  else if (M.modo === 'cae' || M.modo === 'caeMuerto') { x = sx - f.w / 2; y = M.y - f.h + 4; }
+  else if (M.modo === 'cae' || M.modo === 'caeMuerto' || M.modo === 'huyeCae') { x = sx - f.w / 2; y = M.y - f.h + 4; }
+  else if (M.modo === 'ducto') { const D = CFG.cap3.ducto; x = D.x - 21 + CFG.cap4.o + C3X() - camX; y = D.y - 7; flip = false; } // el agujero queda 1 px adentro del borde
+  else if (M.modo === 'brinca') { x = sx - f.w / 2; y = M.y - f.h / 2; }
   else { x = sx - f.w / 2; y = FEET + 2 - f.h; }
-  if (M.modo !== 'muere' && M.modo !== 'cadaver' && M.modo !== 'pared') { col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx - 16 | 0, FEET - 1, 32, 2); }
+  if (!['muere', 'cadaver', 'pared', 'ducto'].includes(M.modo)) { col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx - 16 | 0, FEET - 1, 32, 2); }
   drawLitSrc(col, sheetM, f.x, f.y, f.w, f.h, x, y, flip, .35);
   if (M.hit > 0) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = M.hit * 3; drawLitSrc(col, sheetM, f.x, f.y, f.w, f.h, x, y, flip, 1); col.globalAlpha = 1; col.globalCompositeOperation = 'source-over'; }
   // los ojitos verdes de la espalda se ven en la oscuridad
-  if (mutVivo()) { const cx = x + f.w / 2, cy = y + f.h / 2, j = (M.modo === 'pared' ? [M.pared > 0 ? -8 : 8, 4] : M.modo === 'techo' || M.modo === 'acecha' ? [-4 * (flip ? -1 : 1), 6] : [-8 * (flip ? -1 : 1), -6]);
+  if (mutVivo() && !(M.modo === 'ducto' && M.t * CFG.cap3.ducto.fps > 22)) { const cx = x + f.w / 2, cy = y + f.h / 2, j = (M.modo === 'ducto' ? [0, 6 - Math.max(0, M.t * CFG.cap3.ducto.fps - 18) * 3] : M.modo === 'pared' ? [M.pared > 0 ? -8 : 8, 4] : M.modo === 'techo' || M.modo === 'acecha' ? [-4 * (flip ? -1 : 1), 6] : [-8 * (flip ? -1 : 1), -6]);
     for (let i = 0; i < 5; i++) { const ex = cx + j[0] + Math.sin(i * 2.3) * 7, ey = cy + j[1] + Math.cos(i * 1.7) * 4; emi.fillStyle = `rgba(110,255,160,${.55 + .35 * Math.sin(time * 5 + i)})`; emi.fillRect(ex | 0, ey | 0, 1, 1); }
     glowDot(emi, cx + j[0], cy + j[1], 10, [80, 255, 140], .12); }
 }
@@ -3779,7 +3818,7 @@ function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755,
   if (LU.on && !C3.hecho.tras5A) { C3.hecho.tras5A = true; c3Later(.9, () => { mutSale5(); c3Later(.6, () => say(LINES.c4Escalera)); }); } }
 function mutSale5() { const o = CFG.cap4.o, M = CFG.cap3.mutado; // pedido de Cris: ya está prendido del techo del pasillo, arriba de la escalera
   Object.assign(MUT, { zona: '5', w0: o + 474, w1: o + 920, on: true, modo: 'techo', x: o + 870, y: CFG.cap3.techo + 34, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.2, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0, gotas: [], manchas: [] });
-  sfx('slam'); shake = .5; sfx('golpeMusica'); mutVoz('chilla'); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; }
+  sfx('slam'); shake = .5; if (!snd('miedo-fx', { vol: CFG.cap4.bajada.ramirez.volFx })) sfx('golpeMusica'); mutVoz('chilla'); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; } // el mismo miedo-fx que en la escalera: es el mismo bicho
 function c3PiezaEspe() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaEspe', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen.piezaEspe) { UI.seen.piezaEspe = true; say(LINES.c4PiezaEspe); } }
 function finCap4() {
@@ -4036,7 +4075,22 @@ function c3Fondo5(ox) {
   if (C3.hecho.botiquin5) r(413, 117, 8, 66, [12, 12, 16]); // la puerta del baño abierta del todo
   if (C3.hecho.pilas5) r(1158, 164, 10, 4, [140, 100, 64]);
   if (C3.hecho.jugo) r(1388, 86, 14, 28, [40, 30, 22]);
+  c4Ducto(X);
 }
+// el ducto de ventilación del pasillo del 5, arriba, cerca del techo (la foto de Cris): marco y rejilla blancos; Ramírez la arranca
+// (se dobla hacia afuera mientras tira, cuadros tira..arranca) y queda el agujero negro; la rejilla cae al agua y queda ahí
+function c4Ducto(X) { const D = CFG.cap3.ducto, M = MUT, x = X(D.x) | 0, y = D.y;
+  if (x < -40 || x > W + 40) return;
+  const f = M.modo === 'ducto' && M.zona === '5' ? Math.floor(M.t * D.fps) : -1, abierto = C3.hecho.mutHuyo || C3.rejilla || f >= D.arranca;
+  col.fillStyle = rgb(150, 146, 136); col.fillRect(x - 2, y - 2, D.w + 4, D.h + 4); // el marco
+  col.fillStyle = rgb(8, 8, 11); col.fillRect(x, y, D.w, D.h); // el agujero
+  if (!abierto) { const dy = f >= D.tira ? [1, 2, 3, 3][Math.min(3, f - D.tira)] : 0; rejillaDibuja(x - 1, y - 1 + dy, D.w + 2, D.h + 2, dy > 0); }
+  const R = C3.rejilla; if (R) { const rx = X(R.x) | 0; if (R.piso) { col.fillStyle = rgb(170, 168, 160); col.fillRect(rx, FEET - 1, D.w + 2, 2); col.fillStyle = rgb(120, 118, 112); col.fillRect(rx, FEET, D.w + 2, 1); }
+    else if (Math.floor(R.t * 14) % 2) { col.fillStyle = rgb(190, 188, 180); col.fillRect(rx, R.y | 0, D.w + 2, 2); } else rejillaDibuja(rx, R.y | 0, D.w + 2, D.h + 2, true); } }
+function rejillaDibuja(x, y, w, h, doblada) { col.fillStyle = rgb(206, 204, 196); col.fillRect(x, y, w, h); col.fillStyle = rgb(70, 70, 76);
+  for (let yy = y + 2; yy < y + h - 1; yy += 2) { col.fillRect(x + 2, yy, (w >> 1) - 3, 1); col.fillRect(x + (w >> 1) + 1, yy, (w >> 1) - 3, 1); } // las aletas, en dos mitades
+  col.fillStyle = rgb(90, 90, 96); col.fillRect(x + 1, y + (h >> 1), 1, 1); col.fillRect(x + w - 2, y + (h >> 1), 1, 1); // los tornillos
+  if (doblada) { col.fillStyle = rgb(236, 234, 228); col.fillRect(x, y + h - 2, w, 2); } }
 // lo que cambia en el taller del 1º: la puerta del 1 B, las llaves, el cajón y la cinta
 function c3Fondo1(ox) {
   const o = CFG.cap4.uno.o, X = x => x + o - ox, r = (x, y, w, h, k) => { col.fillStyle = Array.isArray(k) ? rgb(...k) : k; col.fillRect(X(x) | 0, y, w, h); };
@@ -4403,7 +4457,7 @@ function c3Step(dt) {
   C3.ruido = c4Mojado(P.x + 22) && P.st === 'corre'; // chapotear: te oyen de más lejos
   parejaSuena();
   { const z = ruben(); if (z && C3.door1B && !C3.hecho.ruben && (!z.alive || z.st === 'muere')) { C3.hecho.ruben = true; c3Later(2.6, c3RubenMuerto); } }
-  if (C3.hecho.tras5A && MUT.zona === '5' && MUT.on && !mutVivo() && !C3.hecho.mut5) { C3.hecho.mut5 = true; if (LU.on) c3Later(2.4, () => say(LINES.c4MutMuerto)); }
+  if (C3.hecho.tras5A && MUT.zona === '5' && MUT.on && !mutVivo() && !C3.hecho.mut5) { C3.hecho.mut5 = true; if (LU.on) c3Later(2.4, () => say(C3.hecho.mutHuyo ? LINES.c4MutHuyo : LINES.c4MutMuerto)); }
   if (C3.viejaVista && !C3.hecho.viejaMuerta && !ZS.some(z => z.type === 'viejita' && z.alive)) { C3.hecho.viejaMuerta = true; c3Later(1, () => say(LINES.c3ViejaMuerta)); }
   if (C3.guard === 'vivo') { if (!mutVivo()) { C3.guard = 'muerto'; c3Later(3.2, () => { C3.pelea = false; say(LINES.c3VigiMuerto); }); }
     else { C3.pelea = true; if (!C3.visto) { C3.visto = true; shake = .4; sfx('golpeMusica'); msg = { t: 0, text: '¡RAMÍREZ!' }; } } }
@@ -4455,7 +4509,7 @@ function escPisada(vol = 1) { const b = SND['pasos-casa']; if (!b || !snd('pasos
 // No se juega: es una cinemática más larga que el paso de un piso a otro. Josefa baja con Espe, apuradas, y en cada piso
 // se abre una puerta y salen vecinos corriendo escaleras abajo; ellas van últimas. Se oyen gritos en todo el edificio.
 //  4º: la familia (el padre con el celular alumbrando, la madre con el bebé). 3º: Claudio, el de unos 40.
-//  2º: una chica rubia sale con el celular; un poseído sale del pasillo, la agarra y se la lleva a la oscuridad.
+//  2º: una chica rubia sale con el celular; apenas cruza la puerta, dos poseídos la agarran y se la llevan a la oscuridad.
 //  1º: no sale nadie. PB: llegan; la familia alcanzó a salir y Claudio está tirado en el lobby.
 // Los vecinos están en su hoja (arte/vecinos.px.js).
 const sheetV = new Image(); sheetV.src = 'arte/vecinos.png'; const FRV = {};
@@ -4475,16 +4529,22 @@ function bajadaEventos() { const B = CFG.cap4.bajada.vecinos, E = [];
 function vecinoSale(k, i) { const cx = W / 2 | 0, TY = 72, B = CFG.cap4.bajada.vecino, S = [];
   escCamino(S, cx, TY, cx + 82, i, ESC.n, B.corre, B.pasos, t => `${k}_corre_${Math.floor(t * 20) % 16}`, s => `${k}_baja_${Math.floor(s * 4) % 8}`, cx + 84);
   ESC.vec.push({ k, i, t0: ESC.t, segs: S, dur: escDur(S), paso: -1 }); }
-// la rubia: sale corriendo con el celular, un poseído sale de la oscuridad, la agarra y la arrastra de vuelta al pasillo
-const RUBIA = { sale: .7, vel: 68, agarra: .6, arrastra: 1.3, zombie: { asoma: .3, salto: .2, detras: 15 } }; // tiempos (s), px/s; el poseído: cuánto antes asoma, cuánto tarda en tirársele encima y a cuántos px queda detrás de ella
-function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA.vel * RUBIA.sale, zp = dx + 14, Z = RUBIA.zombie;
-  // el poseído: asoma en la puerta oscura justo antes de que la agarre, se le tira encima y se la lleva para adentro
-  if (lt < RUBIA.sale) { const R = { fx: dx - RUBIA.vel * lt, fy: y, key: `rubia_corre_${Math.floor(lt * 20) % 16}`, fase: 'sale' };
-    if (lt > RUBIA.sale - Z.asoma) R.z = { fx: zp - 4 * (lt - RUBIA.sale + Z.asoma) / Z.asoma, key: frameKey('poseido_camina', lt) }; return R; }
-  lt -= RUBIA.sale; if (lt < RUBIA.agarra) { const k = Math.min(1, lt / Z.salto), fx = x1 + lt * 6;
-    return { fx, fy: y, key: `rubia_agarrada_${Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', z: { fx: zp - 4 + (fx + Z.detras - zp + 4) * k * k, key: k < 1 ? frameKey('poseido_ataca', lt, false) : frameKey('poseido_muerde', lt) } }; }
-  lt -= RUBIA.agarra; const k = Math.min(1, lt / RUBIA.arrastra), e = k * k, fx = x1 + 3 + (dx + 14 - x1) * e;
-  return { fx, fy: y, key: `rubia_arrastrada_${Math.floor(lt * 10) % 6}`, fase: k >= 1 ? 'fin' : 'arrastra', k, z: { fx: fx + Z.detras, key: frameKey('poseido_muerde', lt) } }; }
+// la rubia: apenas cruza el umbral con el celular, dos poseídos salen de la oscuridad, la agarran y la arrastran de vuelta al pasillo
+// (pedido de Cris: más de uno, y que no alcance a salir casi nada). sale: cuánto corre afuera (s) y a qué velocidad (px/s);
+// agarra: cuánto forcejea antes de que se la lleven; arrastra: cuánto tardan en meterla. zombies: [tipo, cuánto antes asoma (s),
+// cuándo se le tira encima (s desde que sale) y cuánto tarda en llegar, a cuántos px queda detrás de ella y cuánto más alto/bajo]
+const RUBIA = { sale: .3, vel: 60, agarra: .7, arrastra: .95, grito: { off: .85, vol: 1.15 },
+  zombies: [{ tipo: 'poseido', asoma: .25, salta: 0, salto: .14, detras: 9, dy: 0 }, { tipo: 'mujer', asoma: .05, salta: .12, salto: .16, detras: 19, dy: -1 }] };
+function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA.vel * RUBIA.sale, zp = dx + 14;
+  // los poseídos: asoman en la puerta oscura justo antes de que la agarren, se le tiran encima y se la llevan para adentro
+  const zs = (fx, la) => RUBIA.zombies.map(Z => { // la: tiempo desde que la agarran (negativo: todavía corre)
+    if (la < -Z.asoma) return null; const k = la < Z.salta ? 0 : Math.min(1, (la - Z.salta) / Z.salto), x0 = zp - 4 * Math.min(1, (la + Z.asoma) / Math.max(.05, Z.asoma));
+    return { fx: x0 + (fx + Z.detras - x0) * k * k, dy: Z.dy, tipo: Z.tipo, afuera: k > 0, key: k <= 0 ? frameKey(Z.tipo + '_camina', lt) : k < 1 ? frameKey(Z.tipo + '_ataca', la - Z.salta, false) : frameKey(Z.tipo + '_muerde', la + Z.salta) }; }).filter(Boolean);
+  if (lt < RUBIA.sale) { const fx = dx - RUBIA.vel * lt; return { fx, fy: y, key: `rubia_corre_${Math.floor(lt * 20) % 16}`, fase: 'sale', zs: zs(fx, lt - RUBIA.sale) }; }
+  lt -= RUBIA.sale; if (lt < RUBIA.agarra) { const fx = x1 + Math.sin(Math.min(1, lt / .25) * Math.PI / 2) * 5 - Math.max(0, Math.sin(lt * 22)) * 1.5; // la frenan en seco y forcejea
+    return { fx, fy: y, key: `rubia_agarrada_${Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', zs: zs(fx, lt) }; }
+  const la = lt; lt -= RUBIA.agarra; const k = Math.min(1, lt / RUBIA.arrastra), e = k * k, fx = x1 + 5 + (dx + 14 - x1 - 5) * e;
+  return { fx, fy: y, key: `rubia_arrastrada_${Math.floor(lt * 10) % 6}`, fase: k >= 1 ? 'fin' : 'arrastra', k, zs: zs(fx, la).map(z => ({ ...z, fx: fx + RUBIA.zombies.find(Z => Z.tipo === z.tipo).detras })) }; }
 /** Grito de un vecino: los grabados de Cris (sonidos/grito-mujer, grito-hombre, llanto-bebe); si no cargan, sintetizado. tipo: mujer, hombre o bebe.
  *  El de la mujer tiene dos gritos (CFG.cap4.bajada.gritosMujer): se usa uno de los dos, o el que se pida con parte. */
 function gritoVecino(tipo, vol = 1, lejos = false, parte) {
@@ -4511,7 +4571,10 @@ function bajadaStep(dt) {
   if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08 }); } // Josefa jadea mientras baja corriendo
   for (const V of ESC.vec) { const lt = ESC.t - V.t0;
     if (V.rubia) { const R = rubiaAt(lt, W / 2 | 0, 72);
-      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1, false, 'todo'); sfx('hit'); if (!snd('zombi-normal', { vol: .8, rev: .35 })) sfx('growl'); } // la agarra: suelta el celular
+      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; sfx('hit'); // la agarran: suelta el celular
+        if (!snd('mujer-edificio-grita', { off: RUBIA.grito.off, vol: CFG.cap4.bajada.volGritos * RUBIA.grito.vol })) gritoVecino('mujer', 1.1, false, 'todo'); // el grito que grabó Cris para ella, seco
+        if (!snd('zombi-normal', { vol: .8 })) sfx('growl'); V.gr2 = ESC.t + .18; }
+      if (V.gr2 && ESC.t >= V.gr2) { V.gr2 = 0; snd('zombi-gordo', { vol: .7, rate: 1.15 }); } // el segundo poseído
             continue; }
     if (lt > V.dur) continue; const A = escAt(lt, V.segs); // pasos de los que corren adelante
     if (A.seg.tramo) { const k = Math.floor(A.p.s); if (k !== V.paso && A.p.s < 10) { V.paso = k; if (k % 2 === 0) escPisada(B.volPasos); } } }
@@ -4646,8 +4709,8 @@ function bajadaDibuja(cx, TY, cam, luces) {
       const dx = cx + 70, y = R.fy - cam - 47, x = R.fx - 22, f = FRV[R.key]; if (!f) continue;
       const osc = fx => Math.max(0, Math.min(1, (fx - dx - 2) / 12)); // se los traga la oscuridad del pasillo
       col.save(); col.beginPath(); col.rect(0, 0, dx + 24, H); col.clip();
-      if (R.z && R.fase !== 'sale') { col.globalAlpha = 1 - osc(R.z.fx); drawLit(col, R.z.key, R.z.fx - 22, y, true, .4); } // el poseído detrás de ella, ya afuera
-      if (R.z && R.fase === 'sale') { col.globalAlpha = .55; drawLit(col, R.z.key, R.z.fx - 22, y, true, .2); } // asoma en la puerta, casi a oscuras
+      for (const z of [...R.zs].reverse()) { const a = z.afuera ? 1 - osc(z.fx - 8) : .6; col.globalAlpha = a; drawLit(col, z.key, z.fx - 22, y + z.dy, true, z.afuera ? .9 : .4); // los poseídos detrás de ella (los que asoman en la puerta, casi a oscuras)
+        emi.fillStyle = `rgba(90,255,150,${.9 * a})`; emi.fillRect(z.fx - 6 | 0, y + z.dy + 10 | 0, 3, 2); } // los ojos verdes se ven en la oscuridad
       col.globalAlpha = 1 - osc(R.fx); vd(R.key, x, y, true); col.globalAlpha = 1; col.restore();
       if (R.fase === 'sale') { const L = VECINOS_CEL[R.key]; if (L) luces.push([x + (f.w - 1 - L[0]), y + L[1], 1]); }
       continue; }
@@ -4902,7 +4965,7 @@ function c3Haz(ox0, oy0, ang, len, k, lo, hi, top, bot) {
   if (!HAZ.id || HAZ.id.width !== w || HAZ.id.height !== h) HAZ.id = HAZ.x.createImageData(w, h);
   const d8 = HAZ.id.data, col = B.color, fz = B.fuerza * k, sig2 = B.nucleo * B.nucleo, cosHa = Math.cos(ha);
   // la sombra de Ramírez: su caja en pantalla (si está vivo y en el 7 A)
-  let sb = null; if (C3.zona === MUT.zona && mutVivo()) { const b = mutBox(); sb = [b[0] - camX + 4, b[1] + 3, b[2] - camX - 4, b[3] - 2]; }
+  let sb = null; if (C3.zona === MUT.zona && mutVivo() && !MUT.huye) { const b = mutBox(); sb = [b[0] - camX + 4, b[1] + 3, b[2] - camX - 4, b[3] - 2]; }
   for (let yy = 0; yy < h; yy++) { const py = y0 + yy + .5, dy = py - oy0;
     for (let xx = 0; xx < w; xx++) { const o = (yy * w + xx) * 4, px = x0 + xx + .5, dx = px - ox0, d = Math.hypot(dx, dy);
       let I = 0;
@@ -5224,6 +5287,7 @@ Object.assign(LINES, {
   c5Botiquin: [{ who: 'JOSEFA', text: 'En el botiquín del baño: gasas, vendas y agua oxigenada.' }],
   c5BanoVacio: [{ who: 'JOSEFA', text: 'Ya me llevé lo que servía.' }],
   c4ManojoVer: [{ who: 'JOSEFA', text: 'Llaves de servicio.' }],
+  c4MutHuyo: [{ who: 'ESPE', text: '¿Se fue?' }, { who: 'JOSEFA', text: 'Por ahora. Vení, no te separes.' }],
   c4MutMuerto: [{ who: 'ESPE', text: '¿Ya está?' }, { who: 'JOSEFA', text: 'Ya está. Vení, vamos abajo.' }],
   c4Llaves: [{ who: 'JOSEFA', text: 'Acá están: la de la puerta de calle y la de servicio. Me las llevo.' }],
   c4PiezaRuben: [{ who: 'JOSEFA', text: 'La pieza de él. Cerrada. Mejor no.' }],
