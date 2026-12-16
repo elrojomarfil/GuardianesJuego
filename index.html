@@ -164,9 +164,9 @@ const CFG = {
       quieto: [.25, .9], corre: [.4, 1.2], rapidez: [.6, 1.5], saltos: [1, 2], ataques: [7, 18.5], amagaLejos: 26, volPasos: .7, volAtaca: 1, retrocede: 70, empujon: 34 },
     // la bajada se juega (pedido de Cris): cuando agarran a la rubia y cuando Ramírez se les tira encima (ramirez.ataques, s) aparece
     // la barra de puntería: la marca va y viene (vel: idas y vueltas por s); apretá cuando está en el verde (verde: qué parte de la barra).
-    // dur: lo que dura la barra de tiempo (s reales); lento: el resto va en cámara lenta; espera: tras un tiro errado (s); acerca: a cuántos px
+    // dur: lo que dura la barra de tiempo (s); mientras, Josefa y Espe se frenan y Josefa apunta; espera: tras un tiro errado (s); acerca: a cuántos px
     // de Josefa llega Ramírez si se acaba el tiempo (y le saca daño corazones, sin matarla); balas: gasta las de la pistola
-    qte: { dur: 3, lento: .25, vel: .9, verde: .16, espera: .35, acerca: 8, dano: 1 },
+    qte: { dur: 3, vel: .75, verde: .18, espera: .35, acerca: 8, dano: 1 },
     solloza: { vol: .7, desde: 1.2, dura: 9 }, // la madre de la familia llora (mujer-solloza.mp3) mientras baja con el bebé // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
      volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
     ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
@@ -3388,9 +3388,11 @@ const MUT = { zona: '7A', w0: 1000, w1: 1560, on: false, modo: 'nada', x: 0, y: 
 const mutVivo = () => MUT.on && !['muere', 'cadaver', 'caeMuerto', 'nada'].includes(MUT.modo);
 function mutSale() { // sale del baño
   const M = CFG.cap3.mutado; Object.assign(MUT, { zona: '7A', w0: 1000, w1: 1560, on: true, modo: 'piso', x: 1515, y: FEET, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.4, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0 });
-  mutVoz('chilla');
+  mutAparece();
 }
 function mutReset() { if (!mutVivo()) return; Object.assign(MUT, { modo: 'piso', x: MUT.w1 - 60, y: FEET, t: 0, face: -1, cd: 1.5, pisoT: 0, vy: 0, vx: 0 }); }
+/** Pedido de Cris: cada vez que aparece Ramírez suena su audio "zombie Ramírez ataque" (sonidos/mutado-ataca), entero y sin eco. */
+function mutAparece(vol = 1) { if (!snd('mutado-ataca', { vol })) mutVoz('chilla'); }
 function mutVoz(kind) { // gruñido y muerte grabados por Cris (sonidos/mutado-*); si no cargan, los sintetizados
   const g = SND['mutado-grune'];
   if (kind === 'chilla') { if (!g || !snd('mutado-grune', { off: Math.random() * Math.max(0, g.duration - 1.3), dur: 1.2, vol: 1.1, rate: .95 + Math.random() * .15, rev: .35 })) sfx('growl'); }
@@ -3823,7 +3825,7 @@ function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755,
   if (LU.on && !C3.hecho.tras5A) { C3.hecho.tras5A = true; c3Later(.9, () => { mutSale5(); c3Later(.6, () => say(LINES.c4Escalera)); }); } }
 function mutSale5() { const o = CFG.cap4.o, M = CFG.cap3.mutado; // pedido de Cris: ya está prendido del techo del pasillo, arriba de la escalera
   Object.assign(MUT, { zona: '5', w0: o + 474, w1: o + 920, on: true, modo: 'techo', x: o + 870, y: CFG.cap3.techo + 34, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.2, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0, gotas: [], manchas: [] });
-  sfx('slam'); shake = .5; if (!snd('miedo-fx', { vol: CFG.cap4.bajada.ramirez.volFx })) sfx('golpeMusica'); mutVoz('chilla'); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; } // el mismo miedo-fx que en la escalera: es el mismo bicho
+  sfx('slam'); shake = .5; if (!snd('miedo-fx', { vol: CFG.cap4.bajada.ramirez.volFx })) sfx('golpeMusica'); mutAparece(); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; } // el mismo miedo-fx que en la escalera: es el mismo bicho
 function c3PiezaEspe() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaEspe', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen.piezaEspe) { UI.seen.piezaEspe = true; say(LINES.c4PiezaEspe); } }
 function finCap4() {
@@ -4478,7 +4480,7 @@ function finCap3() {
 const ESC = { on: false, dir: 'baja', t: 0, done: null, segs: null, paso: 0, lm: null, n: 1, cam: 0 };
 function escalera(dir, done, pisos = ['7', '6']) {
   const n = pisos.length - 1, largo = dir === 'baja' && n > 1;
-  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0, resp: null, rz: null, q: null, flash: 0, sangre: [], musica: null });
+  Object.assign(ESC, { on: true, dir, t: 0, pt: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0, resp: null, rz: null, q: null, flash: 0, sangre: [], musica: null });
   Object.assign(P, { aiming: false, st: 'quieto', combo: -1 }); UI.mode = 'escalera'; UI.fade = 1; sfx('door');
 }
 // el recorrido por la escalera (en coordenadas del hueco: el palier del piso i está en TY + 100·i).
@@ -4574,7 +4576,7 @@ function gritoVecino(tipo, vol = 1, lejos = false, parte) {
   if (tipo === 'bebe') for (let i = 0; i < 4; i++) voz(430 + Math.random() * 60, 560, .5, i * .62, [[1100, 3], [2600, 2]], 6); // "uaa, uaa"
 }
 function bajadaStep(dt) {
-  while (ESC.ev.length && ESC.ev[0].t <= ESC.t) ESC.ev.shift().f();
+  while (ESC.ev.length && ESC.ev[0].t <= ESC.pt) ESC.ev.shift().f(); // los vecinos salen según por dónde va Josefa
   const B = CFG.cap4.bajada;
   ramirezEsc(dt);
   if (ESC.t >= (ESC.resp ?? .4)) { ESC.resp = ESC.t + B.respira.cada * (.9 + Math.random() * .2); snd('josefa-respira', { vol: B.respira.vol, rate: .96 + Math.random() * .08 }); } // Josefa jadea mientras baja corriendo
@@ -4593,19 +4595,21 @@ function bajadaStep(dt) {
 }
 function escStep(dt, skip) {
   if (!ESC.segs) return;
-  if (ESC.largo) { if (ESC.q) { qteStep(dt, skip); dt *= CFG.cap4.bajada.qte.lento; } skip = false; } // la bajada no se saltea: se juega
+  // la bajada no se saltea: se juega. Mientras está la barra de puntería, Josefa y Espe se frenan (ESC.pt, el tiempo del camino,
+  // no corre) y Josefa apunta; lo demás (vecinos, la rubia, Ramírez) sigue a velocidad normal (Cris)
+  if (ESC.largo) { if (ESC.q) qteStep(dt, skip); skip = false; }
   if (ESC.flash > 0) ESC.flash -= dt;
-  ESC.t += dt; const T = escDur(), A = escAt(ESC.t);
+  ESC.t += dt; if (!(ESC.largo && ESC.q)) ESC.pt += dt; const T = escDur(), A = escAt(ESC.pt);
   if (ESC.largo) bajadaStep(dt);
   if (!ESC.cerro && ESC.t > .9) { ESC.cerro = true; sfx('doorClose'); }
   if (A.seg.tramo) { const k = Math.floor(A.p.s); if (k !== ESC.paso && A.p.s < 10) { ESC.paso = k; escPisada(); } } // una pisada por escalón
   else { ESC.paso = -1; const pa = ESC.largo ? .22 : .36; if (A.i < ESC.segs.length - 1 && Math.floor(A.lt / pa) !== Math.floor((A.lt - dt) / pa)) escPisada(); }
   if (!ESC.abrio && A.i === ESC.segs.length - 1) { ESC.abrio = true; sfx('door'); }
-  if (ESC.t >= T || (skip && ESC.t > 1)) { ESC.on = false; UI.mode = null; UI.fade = 1; sfx('doorClose'); const d = ESC.done; ESC.done = null; d && d(); }
+  if (ESC.pt >= T || (skip && ESC.t > 1)) { ESC.on = false; UI.mode = null; UI.fade = 1; sfx('doorClose'); const d = ESC.done; ESC.done = null; d && d(); }
 }
 function drawEscalera() {
   const cx = W / 2 | 0, TY0 = 72, E = CFG.cap3.escalera; if (!ESC.segs) ESC.segs = escSegs(cx, TY0);
-  const n = ESC.n, A = escAt(ESC.t), p = A.p;
+  const n = ESC.n, A = escAt(ESC.pt); let p = A.p;
   // la cámara sigue a Josefa hacia abajo (en el paso de un piso a otro no se mueve)
   const cam = ESC.cam = Math.max(0, Math.min(100 * (n - 1), p.fy - (TY0 + 50))), TY = TY0 - cam, Ly = i => TY + 100 * i;
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H);
@@ -4646,12 +4650,13 @@ function drawEscalera() {
   const luces = [];
   if (ESC.largo) bajadaDibuja(cx, TY0, cam, luces);
   // Espe, si viene: un poco atrás en el mismo camino
-  if (LU.on) { const atras = ESC.largo ? CFG.cap4.bajada.espe : .75, q = escAt(Math.max(0, ESC.t - atras)).p, quieta = q.key.includes('quieto'), corre = q.key.includes('corre');
+  if (LU.on) { const atras = ESC.largo ? CFG.cap4.bajada.espe : .75, q = escAt(Math.max(0, ESC.pt - atras)).p, quieta = ESC.q || q.key.includes('quieto'), corre = q.key.includes('corre');
     const k = quieta ? frameKey('espe_quieto', ESC.t) : corre ? frameKey('espe_corre', ESC.t) : frameKey('espe_camina', ESC.t * (ESC.largo ? 1.5 : 1.1)), F2 = FR[k];
     if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - cam - F2.h + 4, q.face < 0, .6); }
-  // Josefa
-  const f = FR[p.key]; let lamp = null;
-  if (f) { const x = p.fx - (p.face > 0 ? 23 : 22), y = p.fy - cam - p.oy; drawLit(col, p.key, x, y, p.face < 0, .6);
+  // Josefa (con la barra de puntería, frenada y apuntando con la pistola hacia el blanco)
+  const ap = ESC.largo && ESC.q && ESC.q.obj ? escApunta(p, cam) : null, key = ap ? ap.key : p.key, f = FR[key]; let lamp = null;
+  if (f) { const x = ap ? ap.x : p.fx - (p.face > 0 ? 23 : 22), y = ap ? ap.y : p.fy - cam - p.oy, cara = ap ? ap.face : p.face; drawLit(col, key, x, y, cara < 0, .6);
+    p = { ...p, key, face: cara };
     const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]];
     if (lamp && ESC.q && ESC.q.obj) lamp[2] = -Math.atan2(ESC.q.obj[1] - lamp[1], ESC.q.obj[0] - lamp[0]); // apunta: la linterna va hacia lo que tiene en la mira
     if (lamp && ESC.flash > 0) luces.push([lamp[0], lamp[1], 1.6]); } // el fogonazo
@@ -4691,7 +4696,13 @@ function drawEscalera() {
 // sin alcanzarlas nunca (va siempre unos px arriba). ESC.rz: y (en el hueco), lado (1 derecha, -1 izquierda), fase, ft
 // ---- la barra de puntería de la bajada (pedido de Cris) ----
 // ESC.q: tipo ('rubia' o 'ramirez'), quién, t (s reales), cd (espera tras errar), fin ('bien'/'mal') y obj (dónde apunta, en pantalla)
-function qteEmpieza(tipo, quien) { ESC.q = { tipo, quien, t: 0, cd: .25, fin: null, ft: 0, obj: null, errado: 0 }; sfx('pump'); }
+// la pose de apuntar parada en la escalera: el cuadro de josefa_lapunta (8 ángulos, el _1 es el tiro) más cerca del ángulo al blanco
+const APUNTA_ANG = [-.45, -.2, 0, .3, .6, .9, 1.2, 1.5];
+function escApunta(p, cam) { const [tx, ty] = ESC.q.obj, sy = p.fy - cam - 30, face = Math.sign(tx - p.fx) || p.face, a = Math.atan2(sy - ty, Math.abs(tx - p.fx));
+  let bi = 0; APUNTA_ANG.forEach((v, i) => { if (Math.abs(v - a) < Math.abs(APUNTA_ANG[bi] - a)) bi = i; });
+  const key = `josefa_lapunta${bi}_${ESC.flash > 0 ? 1 : 0}`, F = FR[key] || { w: 62, h: 58 };
+  return { key, face, x: face > 0 ? p.fx - 23 : p.fx - (F.w - 23), y: p.fy - cam - (F.h - 5) }; }
+function qteEmpieza(tipo, quien) { ESC.q = { tipo, quien, t: 0, cd: .25, fin: null, ft: 0, obj: null, errado: 0 }; } // sin ruido de cargar: suena solo el audio de Cris
 const qteMarca = Q => Math.abs(((Q.t * CFG.cap4.bajada.qte.vel * 2) % 2) - 1); // va y viene de punta a punta (0 a 1), parejo
 function qteStep(dt, tira) { const Q = ESC.q, C = CFG.cap4.bajada.qte; Q.t += Q.fin ? 0 : dt; Q.cd -= dt; Q.errado -= dt;
   if (Q.fin) { Q.ft += dt; if (Q.ft > .5) ESC.q = null; return; }
@@ -4703,14 +4714,14 @@ function qteSangre(x, y, n, verde) { for (let i = 0; i < n; i++) { const a = Mat
 function qteAcierta(Q) { const o = Q.obj || [W / 2, H / 2];
   if (Q.tipo === 'rubia') { const V = Q.quien, R = rubiaAt(ESC.t - V.t0, W / 2 | 0, 72, V); V.lucha = false; V.salvada = ESC.t; V.libre = R.fx; qteSangre(o[0], o[1], 26);
     sfx('hit'); if (!snd('zombi-moribundo', { vol: .9 })) sfx('growl'); C3.hecho.rubiaSalvada = true; rubiaEscapa(V, R.fx); }
-  else { const z = Q.quien; z.ataca = false; z.retro = ESC.t; z.y -= CFG.cap4.bajada.ramirez.empujon; z.modo = 'corre'; z.mt = 0; z.md = 1; qteSangre(o[0], o[1], 30, true); mutVoz('chilla'); sfx('hit'); }
+  else { const z = Q.quien; z.ataca = false; z.retro = ESC.t; z.y -= CFG.cap4.bajada.ramirez.empujon; z.modo = 'corre'; z.mt = 0; z.md = 1; qteSangre(o[0], o[1], 30, true); sfx('hit'); }
 }
 function qteFalla(Q) {
   if (Q.tipo === 'rubia') { Q.quien.lucha = false; return; } // se la llevan (sigue como antes)
   const z = Q.quien; z.ataca = false; c3LaterEsc(.05, () => { z.retro = ESC.t; z.modo = 'corre'; z.mt = 0; z.md = 1; }); // la alcanza: zarpazo y vuelve a quedar atrás
-  P.hp = Math.max(1, P.hp - CFG.cap4.bajada.qte.dano); shake = .5; sfx('hurt'); if (!snd('mutado-ataca', { vol: 1 })) mutVoz('chilla'); ESC.golpe = .35;
+  P.hp = Math.max(1, P.hp - CFG.cap4.bajada.qte.dano); shake = .5; sfx('hurt'); ESC.golpe = .35;
 }
-function c3LaterEsc(s, fn) { ESC.ev.push({ t: ESC.t + s, f: fn }); ESC.ev.sort((a, b) => a.t - b.t); }
+function c3LaterEsc(s, fn) { ESC.ev.push({ t: ESC.pt + s, f: fn }); ESC.ev.sort((a, b) => a.t - b.t); }
 // la rubia, libre: baja corriendo por la escalera adelante de ellas, como los otros vecinos (la escalera la lleva hasta PB)
 function rubiaEscapa(V, fx) { const cx = W / 2 | 0, TY = 72, B = CFG.cap4.bajada.vecino, S = [];
   S.push({ dur: .45, pos: t => ({ fx: fx + 3 * Math.sin(t * 30) * (1 - t / .45), fy: TY + 300, face: -1, key: 'rubia_agarrada_5', oy: 47 }) }); // se suelta de un tirón
@@ -4736,12 +4747,12 @@ function ramirezEsc(dt) {
   if (!ESC.rz) { const n = Math.round(rnd(R.saltos)), fin = escDur() - 3, sal = []; // los saltos, a tiempos al azar repartidos en la bajada
     for (let i = 0; i < n; i++) sal.push(R.aparece + 2.5 + (fin - R.aparece - 2.5) * (i + .2 + Math.random() * .6) / n);
     ESC.rz = { y: ESC.cam + 72 - 130, lado: 1, fase: 'pared', ft: 0, modo: 'corre', mt: 0, md: 1.2, k: 1.4, sal, nAt: 0, pasoT: 0 }; ESC.musica = ESC.t + R.musica;
-    if (!snd('miedo-fx', { vol: R.volFx })) sfx('golpeMusica'); mutVoz('chilla'); shake = .3; return; }
-  const z = ESC.rz, jy = escAt(ESC.t).p.fy; z.ft += dt; z.mt += dt;
+    if (!snd('miedo-fx', { vol: R.volFx })) sfx('golpeMusica'); mutAparece(R.volAtaca); shake = .3; return; }
+  const z = ESC.rz, jy = escAt(ESC.pt).p.fy; z.ft += dt; z.mt += dt;
   // se les tira encima (ramirez.ataques): aparece la barra de puntería; mientras corre se acerca hasta casi tocarla.
   // Si le pegás, chilla y retrocede; si se acaba el tiempo, la alcanza, le pega y después vuelve a quedar atrás. No se muere: hay que escapar.
-  if (z.fase === 'pared' && R.ataques[z.nAt ?? 0] != null && ESC.t >= R.ataques[z.nAt ?? 0] && !ESC.q) { z.nAt = (z.nAt ?? 0) + 1; z.ataca = true; z.modo = 'corre'; z.mt = 0; z.md = 9; z.k = 2.2;
-    if (!snd('mutado-ataca', { vol: R.volAtaca })) mutVoz('chilla'); shake = .25; qteEmpieza('ramirez', z); }
+  if (z.fase === 'pared' && R.ataques[z.nAt ?? 0] != null && ESC.pt >= R.ataques[z.nAt ?? 0] && !ESC.q) { z.nAt = (z.nAt ?? 0) + 1; z.ataca = true; z.modo = 'corre'; z.mt = 0; z.md = 9; z.k = 2.2;
+    mutAparece(R.volAtaca); shake = .25; qteEmpieza('ramirez', z); }
   const Q = CFG.cap4.bajada.qte, k = z.ataca && ESC.q ? Math.min(1, ESC.q.t / Q.dur) : 0, atras = z.retro != null ? Math.max(0, 1 - (ESC.t - z.retro) / 2.2) * R.retrocede : 0;
   const meta = jy - (R.lejos + (Q.acerca - R.lejos) * k + atras) - (z.ataca ? 0 : R.amaga * Math.sin(ESC.t * 1.3));
   if (z.mt > z.md && !z.ataca) { z.mt = 0; z.modo = z.modo === 'corre' ? 'quieto' : 'corre'; z.md = rnd(z.modo === 'corre' ? R.corre : R.quieto); z.k = rnd(R.rapidez); } // a los tirones: quieto, arranca
