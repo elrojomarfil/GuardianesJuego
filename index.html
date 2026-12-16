@@ -1154,7 +1154,7 @@ function step(dt) {
   if (msg) msg.t += dt;
   if (P.dead) { if (pressed.any && P.t > 1.2) restart(); pressed.any = false; updateParts(dt); return; }
   if (C2.vuelo) { flyStep(dt); return; }
-  if (!C2.on && ENTE.st === 'muerto' && C2.muerto >= 0 && time - C2.muerto > CFG.cap2.espera && !GRAB.z && P.y === 0) { startCap2(); return; }
+  if (!C2.on && !C3.on && ENTE.st === 'muerto' && C2.muerto >= 0 && time - C2.muerto > CFG.cap2.espera && !GRAB.z && P.y === 0) { startCap2(); return; }
   // palanca del celu: poco = caminar, a fondo = correr, abajo = agacharse (y mantener = cuerpo a tierra), arriba = levantarse
   const jx = JOY.on ? JOY.x : 0, jy = JOY.on ? JOY.y : 0, jDown = jy > .55 && Math.abs(jx) < .55;
   if (JOY.on && Math.abs(jx) > .82) P.run = true;
@@ -1461,7 +1461,7 @@ function finCap2() {
 // del fin del Cap. 2 se pasa al 3 con un fundido a negro: se va el cartel, la pantalla se apaga del todo, se apaga el
 // motor y, ya en negro, arranca el Cap. 3 (su título aparece sobre el negro y después se abre la pieza de Josefa)
 function seguirCap3() { document.getElementById('cap').className = 'off'; UI.mode = 'fundido'; UI.fd = { t: 0, fn: () => {
-  document.getElementById('cap').className = ''; motorOff(FL.M, .5); Object.assign(FL, { on: false, done: false, fin: 0 }); Object.assign(C2, { on: false, fin: false, vuelo: null });
+  document.getElementById('cap').className = ''; motorOff(FL.M, .5); Object.assign(FL, { on: false, done: false, fin: 0 }); Object.assign(C2, { on: false, fin: false, vuelo: null, muerto: -1 }); P.hidden = false;
   startCap3(); } }; }
 // ---------- EL VUELO (Cap. 2): de costado, más alto y visto de más lejos, con el fondo y la luz del Cap. 1 ----------
 // La misma avioneta del arranque, vista de lejos. Palanca o flechas en las cuatro direcciones: adelante acelera
@@ -3445,7 +3445,7 @@ function startCap3() {
   Object.assign(ESC, { on: false, done: null });
   enteReset(true); Object.assign(ENTE, { st: 'muerto', hp: 0, pieces: [] }); PICK.taken = true;
   Object.assign(INV, { mochila: true, escopeta: false, mapa: false, botiquin: 0, cartuchos: 0, bidon: false, campera: false, linterna: false, pistola: false, pilas: 0, barreta: false, revolver: false }); P.ammo38 = 0; P.rev = false;
-  P.ammo = 0; P.gun = false; P.hp = CFG.player.hp; VIDAS = CFG.player.vidas; P.x = C3X() + 18; P.face = 1; camX = C3X(); TUTO.seen.compuerta = TUTO.seen.escopeta = true;
+  P.ammo = 0; P.gun = false; P.hidden = false; P.hp = CFG.player.hp; VIDAS = CFG.player.vidas; P.x = C3X() + 18; P.face = 1; camX = C3X(); TUTO.seen.compuerta = TUTO.seen.escopeta = true;
   UI.taken = {}; UI.seen = {}; MUS.hold = false;
   Object.assign(UI, { room: 'piezaJosefa', sel: 0, menu: null, fade: 1, bake: null });
   showChapter(3);
