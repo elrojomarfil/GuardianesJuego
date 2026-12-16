@@ -171,7 +171,8 @@ const CFG = {
     escondites: { PB: [5180],  '5': [3470, 3700, 4044], '5A': [4330, 4520], '6': [1838, 2170], '6A': [2860] } },
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
   fundido: { baja: .9, negro: .7 }, // entre capítulos: segundos que tarda en ponerse negro y que se queda en negro
-  cap3: { x0: 5000, techo: 38, apagonSolo: 30, cargador: 15,
+  cap3: { x0: 5000, techo: 38, piso: 6, // piso: alto del piso (parquet o baldosa) debajo de los pies; más abajo la luz no llega
+    apagonSolo: 30, cargador: 15,
     // los poseídos del piso 6 (aparecen la primera vez que Josefa llega): [x, tipo, zona, de, hasta, cuánto ven, hacia dónde miran]
     // (los del piso 5 aparecen al llegar al 5; don Rubén, el jefe, cuando se abre la puerta del 5 B)
     poseidos: [[2300, 'poseido', '6', 1622, 2500, 150, -1], [2440, 'mujer', '6', 1622, 2500, 170, -1], [3120, 'viejita', '6A', 2594, 3126, 0, 1],
@@ -4517,7 +4518,7 @@ function c3Light(ox) {
     // lo que rebota cerca: la pared y el piso devuelven un poco de luz y se ve a Josefa (suave, sin borde)
     const R0 = B.rebote * (1 + .25 * Math.min(1, Math.abs(Math.sin(a)))), g = lx.createRadialGradient(ox0, oy0, 0, ox0, oy0, R0);
     g.addColorStop(0, rgb(...B.color.map(v => v * .32 * k))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12 * k))); g.addColorStop(1, 'rgba(0,0,0,0)');
-    lx.fillStyle = g; lx.fillRect(Math.max(lo - ox, ox0 - R0), Math.max(CFG.cap3.techo, oy0 - R0), Math.min(hi - ox, ox0 + R0) - Math.max(lo - ox, ox0 - R0), R0 * 2);
+    lx.fillStyle = g; { const yt = Math.max(CFG.cap3.techo, oy0 - R0); lx.fillRect(Math.max(lo - ox, ox0 - R0), yt, Math.min(hi - ox, ox0 + R0) - Math.max(lo - ox, ox0 - R0), Math.min(oy0 + R0, FEET + CFG.cap3.piso) - yt); } // tampoco pasa del piso
   }
   col.globalCompositeOperation = 'multiply'; col.drawImage(lc, 0, 0); col.globalCompositeOperation = 'source-over';
   if (haz) { // el volumen: el haz se ve en el aire (polvo en suspensión), como luz que se suma encima de todo
@@ -4537,7 +4538,7 @@ const HAZ = { c: null, x: null, id: null };
 function c3Haz(ox0, oy0, ang, len, k, lo, hi, top) {
   const B = CFG.cap3.linterna, T = top ?? CFG.cap3.techo, ha = B.medio, ca = Math.cos(ang), sa = Math.sin(ang);
   let x0 = ox0, x1 = ox0, y0 = oy0, y1 = oy0; for (let t = -ha; t <= ha; t += ha / 4) { const px = ox0 + Math.cos(ang + t) * len, py = oy0 + Math.sin(ang + t) * len; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
-  x0 = Math.max(Math.floor(x0) - 1, Math.ceil(lo), 0); x1 = Math.min(Math.ceil(x1) + 1, Math.floor(hi), W); y0 = Math.max(Math.floor(y0) - 1, T); y1 = Math.min(Math.ceil(y1) + 1, H);
+  x0 = Math.max(Math.floor(x0) - 1, Math.ceil(lo), 0); x1 = Math.min(Math.ceil(x1) + 1, Math.floor(hi), W); y0 = Math.max(Math.floor(y0) - 1, T); y1 = Math.min(Math.ceil(y1) + 1, FEET + CFG.cap3.piso); // el piso corta la luz: debajo está el canto de la losa, de frente (antes el haz seguía de largo y lo iluminaba)
   const w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return null;
   if (!HAZ.c || HAZ.c.width < w || HAZ.c.height < h) { HAZ.c = document.createElement('canvas'); HAZ.c.width = Math.max(w, 240); HAZ.c.height = Math.max(h, H); HAZ.x = HAZ.c.getContext('2d'); }
   if (!HAZ.id || HAZ.id.width !== w || HAZ.id.height !== h) HAZ.id = HAZ.x.createImageData(w, h);
