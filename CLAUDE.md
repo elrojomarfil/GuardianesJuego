@@ -15,7 +15,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 - **Language**: JavaScript (todo el juego vive en `index.html`, en la raíz; la versión clásica en `clasico.html`)
 - **Version Control**: Git with trunk-based development
 - **Build System**: ninguno. Se publica tal cual con GitHub Pages; para probar en local: `python3 -m http.server` y abrir http://localhost:8000
-- **Asset Pipeline**: personajes en `arte/personajes.px.js` (pxl: esqueleto con poses); el build genera `arte/out/personajes.png` + `.json`, que se copian a `arte/` (y el build imprime `MUZZLE`, que va en `index.html`). Ramírez mutado (Cap. 3) tiene paleta propia y va en su hoja aparte: `arte/mutado.px.js` → `arte/mutado.png` + `.json`. Música en `music/camino` y `music/ente`. `mendoza_pixel_pack/` es solo de `clasico.html`.
+- **Asset Pipeline**: personajes en `arte/personajes.px.js` (pxl: esqueleto con poses); el build genera `arte/out/personajes.png` + `.json`, que se copian a `arte/` (y el build imprime `MUZZLE`, que va en `index.html`). Ramírez mutado (Cap. 3) tiene paleta propia y va en su hoja aparte: `arte/mutado.px.js` → `arte/mutado.png` + `.json`. Los vecinos de la bajada del Cap. 4 (familia, Claudio, la rubia, la mano) van en `arte/vecinos.px.js` → `arte/vecinos.png` + `.json`; el build imprime `VECINOS_CEL` y `RUBIA_MANO`, que van en `index.html`. Música en `music/camino` y `music/ente`. `mendoza_pixel_pack/` es solo de `clasico.html`.
 - **Render**: Canvas 2D a 216 px de alto + un shader WebGL (niebla, bloom, rayos de luna, reflejos). Calidad adaptable en el celu, sin grano.
 
 > **Note**: Engine-specialist agents exist for Godot, Unity, and Unreal with

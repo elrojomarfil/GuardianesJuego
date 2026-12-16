@@ -151,7 +151,11 @@ const CFG = {
   // a: el 5 A de la familia de Espe. agua: dónde hay agua en el piso y cuánto más lejos te oyen si corrés por ahí.
   // espe: velocidades (px/s), a qué distancia de Josefa camina o corre para alcanzarla, a qué distancia de un poseído
   // se asusta y se esconde, y cuánto tarda en salir. escondites: dónde se mete en cada zona (x del edificio).
-  cap4: { ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
+  cap4: { // la bajada del 5 a PB (cinemática): cuánto más rápido van Josefa y Espe, el trote en los palieres, cuánto atrás va Espe (s),
+    // los vecinos (px/s y pisadas/s) y cuándo sale cada uno (s desde que arrancan a bajar), gritos y pasos
+    claudio: 668, // x del lobby donde quedó tirado Claudio, el del 3º: pasó corriendo frente al ascensor y no llegó
+    bajada: { rapido: 1.3, corre: 1.25, espe: .5, vecino: { corre: 76, pasos: 4.6 }, vecinos: { familia: 3.6, claudio: 9.6, rubia: 15.4, lejanos: [1.2, 6.5, 12.8, 21, 25] }, volGritos: .55, volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
+    ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
     pb: { o: 4880, x0: 4880, x1: 5800, llega: 5770 }, // la planta baja: el lobby (en x del edificio)
     // el monstruo del ascensor: vida del cuerpo, del tentáculo que tiene a Espe y de los que golpean; cada cuánto la lastima
     // en el aire (s), dónde la tiene [x del lobby, altura], cuánto amaga y queda clavado un golpe (s), a qué distancia pega,
@@ -3762,7 +3766,7 @@ const C3SPOTS5 = [
   { z: '5', x: 3995, tag: '5 A', act: c3Entrar5A },
   { z: '5', x: 4026, tag: 'CAÑO', act: () => say(LINES.c4Cano) },
   { z: '5', x: 4114, tag: 'SUBIR', act: () => escalera('sube', c3LlegaPiso6, ['6', '5']) },
-  { z: '5', x: 4138, tag: 'BAJAR', act: () => { if (!LU.on) return say(C3.hecho.entro5A ? LINES.c4NoSinElla : LINES.c4NoBajar); say(LINES.c4Bajar, () => escalera('baja', c3LlegaPB, ['5', 'PB'])); } },
+  { z: '5', x: 4138, tag: 'BAJAR', act: () => { if (!LU.on) return say(C3.hecho.entro5A ? LINES.c4NoSinElla : LINES.c4NoBajar); say(LINES.c4Bajar, () => escalera('baja', c3LlegaPB, ['5', '4', '3', '2', '1', 'PB'])); } },
   { z: '5A', x: 4256, tag: 'SALIR', act: c3Salir5A },
   { z: '5A', x: 4270, tag: 'PILOTÍN', act: () => say(LINES.c4Pilotin) },
   { z: '5A', x: 4320, tag: 'JUGUETES', act: () => say(LINES.c4Juguetes) },
@@ -4049,7 +4053,10 @@ function pbColumna(ox) { const X = x => CFG.cap4.pb.o + x - ox, a = -Math.PI / 2
   if (MON.grieta > 0) { const g = MON.grieta, t0 = CFG.cap3.techo; col.fillStyle = rgb(48, 46, 44); // la grieta del techo que se abre sobre la columna
     for (const [x, y, w] of [[178, 0, 2], [174, 1, 2], [182, 1, 3], [170, 2, 2], [186, 2, 2], [166, 3, 2], [191, 3, 2], [160, 4, 3], [196, 4, 2], [154, 5, 2], [201, 5, 3]]) if (y < g * 6) col.fillRect(X(x), t0 + y, w, 1);
     if (MON.col >= 1) { col.fillStyle = rgb(36, 34, 32); col.fillRect(X(168), t0, 20, 3); } } }
-function c3DynamicPB(ox) { if (C3.zona !== 'PB') return; monDrawCuerpo(ox); pbColumna(ox); }
+function c3DynamicPB(ox) { if (C3.zona !== 'PB') return; pbClaudio(ox); monDrawCuerpo(ox); pbColumna(ox); }
+// Claudio, el del 3º: bajó corriendo adelante de Josefa y no llegó a la puerta de calle. Boca abajo, el brazo estirado hacia la salida.
+function pbClaudio(ox) { const f = FRV.cuarenton_muerto_0; if (!f || !sheetV.complete) return; const x = CFG.cap4.pb.o + CFG.cap4.claudio - ox - f.w / 2;
+  if (x < -80 || x > W + 10) return; drawLitSrc(col, sheetV, f.x, f.y, f.w, f.h, x | 0, FEET - 21, true, .3); }
 // Josefa llega a planta baja por la escalera; Espe viene atrás. Un segundo después, el tentáculo.
 function c3LlegaPB() {
   C3.zona = 'PB'; c3Pone(CFG.cap4.pb.llega, -1); C3.pb = true; if (!MON.on) monReset();
@@ -4063,6 +4070,7 @@ function c3Servicio() {
 }
 const C3SPOTSPB = [
   { z: 'PB', x: CFG.cap4.pb.o + 84, tag: 'PUERTA DE CALLE', act: () => say(MON.col >= 1 ? LINES.c4Tapada : monVivo() ? LINES.c4CalleSinEspe : LINES.c4Calle) },
+  { z: 'PB', x: CFG.cap4.pb.o + CFG.cap4.claudio, tag: 'VECINO', act: () => say(LINES.c4Claudio) },
   { z: 'PB', x: CFG.cap4.pb.o + 235, tag: 'BUZONES', act: () => say(LINES.c4Buzones) },
   { z: 'PB', x: CFG.cap4.pb.o + 330, tag: 'MOSTRADOR', act: () => say(LINES.c4Mostrador) },
   { z: 'PB', x: CFG.cap4.pb.o + 580, tag: () => monVivo() ? null : 'ASCENSOR', act: () => say(LINES.c4AscensorMuerto) },
@@ -4253,10 +4261,22 @@ function finCap3() {
 // Todo negro y en el medio el hueco de la escalera del edificio en corte: losas, dos tramos en zigzag con descanso,
 // baranda, puertas cortafuego con el cartel de SALIDA y el número del piso pintado en la pared. Josefa baja (o sube)
 // con la linterna; los pasos son los de las casas del Cap. 1 y suenan las puertas. Tocar salta la animación.
-const ESC = { on: false, dir: 'baja', t: 0, done: null, segs: null, paso: 0, lm: null };
+const ESC = { on: false, dir: 'baja', t: 0, done: null, segs: null, paso: 0, lm: null, n: 1, cam: 0 };
 function escalera(dir, done, pisos = ['7', '6']) {
-  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, segs: null, paso: -1, cerro: false, abrio: false });
+  const n = pisos.length - 1, largo = dir === 'baja' && n > 1;
+  Object.assign(ESC, { on: true, dir, t: 0, done, pisos, n, largo, cam: 0, segs: null, paso: -1, cerro: false, abrio: false, vec: [], ev: largo ? bajadaEventos() : [], puerta: pisos.map(() => 0), cel: null, grito: 0 });
   Object.assign(P, { aiming: false, st: 'quieto', combo: -1 }); UI.mode = 'escalera'; UI.fade = 1; sfx('door');
+}
+// el recorrido por la escalera (en coordenadas del hueco: el palier del piso i está en TY + 100·i).
+// Cada tramo: 10 pisadas en diagonal (8 de pisada, 5 de alto); en el descanso se da la vuelta.
+// x0: de dónde sale en el primer palier; i0: piso de arranque; v / sp: px por s caminando y pisadas por s;
+// llano(t) y tramo(s) dan el cuadro; xFin: hasta dónde camina en el último palier.
+function escCamino(S, cx, TY, x0, i0, n, v, sp, llano, tramo, xFin, oy = [47, 46]) {
+  const Ly = i => TY + 100 * i;
+  const walk = (a, b, y) => { const f = Math.sign(b - a) || 1, d = Math.abs(b - a); if (d < .5) return; S.push({ dur: d / v, pos: t => ({ fx: a + f * v * t, fy: y, face: f, key: llano(t), oy: oy[0] }) }); };
+  const baja = (bx, by, d) => S.push({ dur: 10 / sp, tramo: true, pos: t => { const s = Math.min(10, t * sp); return { fx: bx + d * 8 * s, fy: by + 5 * s, face: d, key: tramo(s), oy: oy[1], s }; } });
+  for (let i = i0; i < n; i++) { walk(i === i0 ? x0 : cx + 44, cx + 36, Ly(i)); baja(cx + 36, Ly(i), -1); walk(cx - 44, cx - 36, Ly(i) + 50); baja(cx - 36, Ly(i) + 50, 1); }
+  walk(cx + 44, xFin, Ly(n)); return S;
 }
 // los tramos: cada pisada k (1..9) cae en el centro de su escalón; 0 y 10 son los descansos
 function escSegs(cx, TY) {
@@ -4264,80 +4284,159 @@ function escSegs(cx, TY) {
   const walk = (x0, x1, y) => { const f = Math.sign(x1 - x0) || 1; S.push({ dur: Math.abs(x1 - x0) / v, pos: t => ({ fx: x0 + f * v * t, fy: y, face: f, key: frameKey('tomero_camina', t).replace('tomero_', 'josefal_'), oy: 47 }) }); };
   const pausa = (d, x, y, f0, f1) => S.push({ dur: d, pos: t => ({ fx: x, fy: y, face: t < d / 2 ? f0 : f1, key: frameKey('tomero_quieto', t).replace('tomero_', 'josefal_'), oy: 47 }) });
   const tramo = (x0, y0, d, up) => S.push({ dur: 10 / sp, tramo: true, pos: t => { const s = Math.min(10, t * sp); return { fx: x0 + d * 8 * s, fy: y0 + (up ? -5 : 5) * s, face: d, key: (up ? 'josefal_sube_' : 'josefal_baja_') + (Math.floor(s * 4) % 8), oy: up ? 41 : 46, s }; } });
+  if (ESC.largo) { // Cap. 4, del 5 a planta baja de un tirón: Josefa (y Espe) van un poco más rápido, corriendo en los palieres
+    const B = CFG.cap4.bajada, k = B.rapido;
+    escCamino(S, cx, TY, cx + 84, 0, ESC.n, v * k * B.corre, sp * k, t => frameKey('tomero_corre', t).replace('tomero_', 'josefal_'), s => 'josefal_baja_' + (Math.floor(s * 4) % 8), cx + 84);
+    pausa(.6, cx + 84, TY + 100 * ESC.n, 1, 1); return S; }
   if (ESC.dir === 'baja') { walk(cx + 84, cx + 36, TY); tramo(cx + 36, TY, -1, false); walk(cx - 44, cx - 60, TY + 50); pausa(.35, cx - 60, TY + 50, -1, 1); walk(cx - 60, cx - 36, TY + 50); tramo(cx - 36, TY + 50, 1, false); walk(cx + 44, cx + 84, TY + 100); pausa(.8, cx + 84, TY + 100, 1, 1); }
   else { walk(cx + 84, cx + 44, TY + 100); tramo(cx + 44, TY + 100, -1, true); walk(cx - 36, cx - 60, TY + 50); pausa(.35, cx - 60, TY + 50, -1, 1); walk(cx - 60, cx - 44, TY + 50); tramo(cx - 44, TY + 50, 1, true); walk(cx + 36, cx + 84, TY); pausa(.8, cx + 84, TY, 1, 1); }
   return S;
 }
-const escDur = () => ESC.segs ? ESC.segs.reduce((a, s) => a + s.dur, 0) : 99;
-function escAt(t) { let a = 0; for (let i = 0; i < ESC.segs.length; i++) { const s = ESC.segs[i]; if (t < a + s.dur || i === ESC.segs.length - 1) return { i, seg: s, p: s.pos(Math.min(s.dur, t - a)), lt: t - a }; a += s.dur; } }
-function escPisada() { const b = SND['pasos-casa']; if (!b || !snd('pasos-casa', { off: Math.random() * Math.max(0, b.duration - .4), dur: .28, vol: CFG.cap3.escalera.volPasos, rate: .95 + Math.random() * .1, rev: .45 })) sfx('step'); }
+const escDur = (S = ESC.segs) => S ? S.reduce((a, s) => a + s.dur, 0) : 99;
+function escAt(t, S = ESC.segs) { let a = 0; for (let i = 0; i < S.length; i++) { const s = S[i]; if (t < a + s.dur || i === S.length - 1) return { i, seg: s, p: s.pos(Math.min(s.dur, t - a)), lt: t - a }; a += s.dur; } }
+function escPisada(vol = 1) { const b = SND['pasos-casa']; if (!b || !snd('pasos-casa', { off: Math.random() * Math.max(0, b.duration - .4), dur: .28, vol: CFG.cap3.escalera.volPasos * vol, rate: .95 + Math.random() * .1, rev: .45 })) sfx('step'); }
+
+// ---------- Cap. 4 · la bajada del 5 a planta baja (pedido de Cris) ----------
+// No se juega: es una cinemática más larga que el paso de un piso a otro. Josefa baja con Espe, apuradas, y en cada piso
+// se abre una puerta y salen vecinos corriendo escaleras abajo; ellas van últimas. Se oyen gritos en todo el edificio.
+//  4º: la familia (el padre con el celular alumbrando, la madre con el bebé). 3º: Claudio, el de unos 40.
+//  2º: una chica rubia sale con el celular; una mano la agarra de la muñeca desde el pasillo y se la lleva a la oscuridad.
+//  1º: no sale nadie. PB: llegan; la familia alcanzó a salir y Claudio está tirado en el lobby.
+// Los vecinos están en su hoja (arte/vecinos.px.js).
+const sheetV = new Image(); sheetV.src = 'arte/vecinos.png'; const FRV = {};
+fetch('arte/vecinos.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRV[k] = v.frame; }).catch(e => console.error('no se pudo leer vecinos.json', e));
+// dónde está la luz del celular y la muñeca de la rubia en cada cuadro (los imprime el build de arte/vecinos.px.js)
+const VECINOS_CEL = {"padre_corre_0":[36,24],"padre_corre_1":[36,20],"padre_corre_2":[36,20],"padre_corre_3":[36,21],"padre_corre_4":[36,22],"padre_corre_5":[36,23],"padre_corre_6":[36,23],"padre_corre_7":[36,23],"padre_corre_8":[36,23],"padre_corre_9":[36,21],"padre_corre_10":[36,21],"padre_corre_11":[36,22],"padre_corre_12":[36,22],"padre_corre_13":[36,23],"padre_corre_14":[36,22],"padre_corre_15":[36,23],"padre_baja_0":[33,20],"padre_baja_1":[33,21],"padre_baja_2":[33,22],"padre_baja_3":[33,21],"padre_baja_4":[33,20],"padre_baja_5":[33,21],"padre_baja_6":[33,22],"padre_baja_7":[33,21],"rubia_corre_0":[35,24],"rubia_corre_1":[36,21],"rubia_corre_2":[36,20],"rubia_corre_3":[36,20],"rubia_corre_4":[36,21],"rubia_corre_5":[36,22],"rubia_corre_6":[36,22],"rubia_corre_7":[36,23],"rubia_corre_8":[35,24],"rubia_corre_9":[35,22],"rubia_corre_10":[35,23],"rubia_corre_11":[35,23],"rubia_corre_12":[35,24],"rubia_corre_13":[35,25],"rubia_corre_14":[35,25],"rubia_corre_15":[35,25]};
+const RUBIA_MANO = {"rubia_agarrada_0":[24,31],"rubia_agarrada_1":[10,26],"rubia_agarrada_2":[9,23],"rubia_agarrada_3":[9,22],"rubia_agarrada_4":[10,23],"rubia_agarrada_5":[10,23],"rubia_arrastrada_0":[9,24],"rubia_arrastrada_1":[8,25],"rubia_arrastrada_2":[8,25],"rubia_arrastrada_3":[9,24],"rubia_arrastrada_4":[9,22],"rubia_arrastrada_5":[9,22]};
+const MANO_MUNECA = [37, 9]; // la muñeca en el cuadro de "mano" (con el borde)
+// lo que pasa y cuándo (s desde que arranca la bajada): se abre una puerta y salen. B.vecinos tiene los tiempos.
+function bajadaEventos() { const B = CFG.cap4.bajada.vecinos, E = [];
+  const puerta = (t, i) => E.push({ t, f: () => { ESC.puerta[i] = 1; sfx('door'); sfx('slam'); } });
+  const sale = (t, k, i, grito) => E.push({ t, f: () => { vecinoSale(k, i); if (grito) gritoVecino(grito); } });
+  puerta(B.familia, 1); sale(B.familia + .15, 'padre', 1); sale(B.familia + .5, 'madre', 1, 'bebe'); E.push({ t: B.familia + .9, f: () => gritoVecino('mujer', .7) });
+  puerta(B.claudio, 2); sale(B.claudio + .15, 'cuarenton', 2, 'hombre');
+  puerta(B.rubia, 3); E.push({ t: B.rubia + .15, f: () => ESC.vec.push({ k: 'rubia', i: 3, t0: ESC.t, rubia: true, celCae: false }) });
+  for (const t of B.lejanos) E.push({ t, f: () => gritoVecino(Math.random() < .5 ? 'mujer' : 'hombre', .25, true) }); // gritos de otros pisos, lejos
+  return E.sort((a, b) => a.t - b.t);
+}
+function vecinoSale(k, i) { const cx = W / 2 | 0, TY = 72, B = CFG.cap4.bajada.vecino, S = [];
+  escCamino(S, cx, TY, cx + 82, i, ESC.n, B.corre, B.pasos, t => `${k}_corre_${Math.floor(t * 20) % 16}`, s => `${k}_baja_${Math.floor(s * 4) % 8}`, cx + 84);
+  ESC.vec.push({ k, i, t0: ESC.t, segs: S, dur: escDur(S), paso: -1 }); }
+// la rubia: sale corriendo con el celular, la mano la agarra de la muñeca y la arrastra de vuelta al pasillo
+const RUBIA = { sale: .7, vel: 68, agarra: .6, arrastra: 1.3 };
+function rubiaAt(lt, cx, TY) { const y = TY + 300, dx = cx + 82, x1 = dx - RUBIA.vel * RUBIA.sale;
+  if (lt < RUBIA.sale) return { fx: dx - RUBIA.vel * lt, fy: y, key: `rubia_corre_${Math.floor(lt * 20) % 16}`, fase: 'sale' };
+  lt -= RUBIA.sale; if (lt < RUBIA.agarra) return { fx: x1 + lt * 6, fy: y, key: `rubia_agarrada_${Math.min(5, Math.floor(lt * 12))}`, fase: 'agarra', mano: lt < .09 ? 0 : lt < .17 ? 1 : 2 };
+  lt -= RUBIA.agarra; const k = Math.min(1, lt / RUBIA.arrastra), e = k * k;
+  return { fx: x1 + 3 + (dx + 14 - x1) * e, fy: y, key: `rubia_arrastrada_${Math.floor(lt * 10) % 6}`, fase: k >= 1 ? 'fin' : 'arrastra', mano: 2, k }; }
+/** Grito sintetizado (hasta que Cris mande los grabados: sonidos/grito-mujer, grito-hombre, llanto-bebe). tipo: mujer, hombre o bebe. */
+function gritoVecino(tipo, vol = 1, lejos = false) {
+  const nombre = { mujer: 'grito-mujer', hombre: 'grito-hombre', bebe: 'llanto-bebe' }[tipo], G = CFG.cap4.bajada.volGritos * vol;
+  if (snd(nombre, { vol: G, rate: .95 + Math.random() * .1, lp: lejos ? 1400 : 0, dry: lejos ? .3 : .9, rev: lejos ? 1.1 : .5, echo: lejos ? .6 : .2 })) return;
+  if (!AC) return; const t = AC.currentTime, out = AC.createGain(); out.gain.value = G * .5; fxOut(out, lejos ? .3 : .8, lejos ? 1.1 : .5, lejos ? .5 : .15);
+  const voz = (f0, f1, d, t0, F, q = 9) => { // una voz: diente de sierra con vibrato que pasa por dos formantes (una "a" abierta)
+    const o = AC.createOscillator(), v = AC.createOscillator(), vg = AC.createGain(), g = AC.createGain(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t + t0); o.frequency.linearRampToValueAtTime(f1, t + t0 + d * .35); o.frequency.linearRampToValueAtTime(f1 * .82, t + t0 + d);
+    v.frequency.value = 6 + Math.random() * 2; vg.gain.value = f0 * .025; v.connect(vg); vg.connect(o.frequency);
+    g.gain.setValueAtTime(.0001, t + t0); g.gain.exponentialRampToValueAtTime(1, t + t0 + .06); g.gain.setValueAtTime(1, t + t0 + d * .7); g.gain.exponentialRampToValueAtTime(.0001, t + t0 + d);
+    for (const [f, k] of F) { const b = AC.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const bg = AC.createGain(); bg.gain.value = k; o.connect(b); b.connect(bg); bg.connect(g); }
+    if (lejos) { const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300; g.connect(lp); lp.connect(out); } else g.connect(out);
+    o.start(t + t0); v.start(t + t0); o.stop(t + t0 + d + .05); v.stop(t + t0 + d + .05); };
+  if (tipo === 'mujer') voz(520, 900, 1.3, 0, [[950, 3], [1500, 2], [2900, 1]]);
+  if (tipo === 'hombre') { voz(210, 330, .9, 0, [[750, 3], [1150, 2], [2500, .8]]); voz(240, 300, .6, 1.0, [[700, 3], [1100, 2]]); }
+  if (tipo === 'bebe') for (let i = 0; i < 4; i++) voz(430 + Math.random() * 60, 560, .5, i * .62, [[1100, 3], [2600, 2]], 6); // "uaa, uaa"
+}
+function bajadaStep(dt) {
+  while (ESC.ev.length && ESC.ev[0].t <= ESC.t) ESC.ev.shift().f();
+  const B = CFG.cap4.bajada;
+  for (const V of ESC.vec) { const lt = ESC.t - V.t0;
+    if (V.rubia) { const R = rubiaAt(lt, W / 2 | 0, 72);
+      if (R.fase !== 'sale' && !V.celCae) { V.celCae = true; ESC.cel = { x: R.fx - 10, y: R.fy, vy: -40, t: 0 }; gritoVecino('mujer', 1.1); sfx('hit'); } // suelta el celular
+      if (R.fase === 'fin' && !V.cerro) { V.cerro = true; ESC.puerta[3] = 0; sfx('doorClose'); sfx('slam'); shake = .25; } // y la puerta se cierra de un golpe
+      continue; }
+    if (lt > V.dur) continue; const A = escAt(lt, V.segs); // pasos de los que corren adelante
+    if (A.seg.tramo) { const k = Math.floor(A.p.s); if (k !== V.paso && A.p.s < 10) { V.paso = k; if (k % 2 === 0) escPisada(B.volPasos); } } }
+  if (ESC.cel) { const c = ESC.cel; c.t += dt; if (c.vy !== null) { c.vy += 400 * dt; c.y += c.vy * dt; if (c.y >= 72 + 300) { c.y = 72 + 300; c.vy = null; } } }
+}
 function escStep(dt, skip) {
   if (!ESC.segs) return; ESC.t += dt; const T = escDur(), A = escAt(ESC.t);
+  if (ESC.largo) bajadaStep(dt);
   if (!ESC.cerro && ESC.t > .9) { ESC.cerro = true; sfx('doorClose'); }
   if (A.seg.tramo) { const k = Math.floor(A.p.s); if (k !== ESC.paso && A.p.s < 10) { ESC.paso = k; escPisada(); } } // una pisada por escalón
-  else { ESC.paso = -1; if (A.i < ESC.segs.length - 1 && Math.floor(A.lt / .36) !== Math.floor((A.lt - dt) / .36)) escPisada(); }
+  else { ESC.paso = -1; const pa = ESC.largo ? .22 : .36; if (A.i < ESC.segs.length - 1 && Math.floor(A.lt / pa) !== Math.floor((A.lt - dt) / pa)) escPisada(); }
   if (!ESC.abrio && A.i === ESC.segs.length - 1) { ESC.abrio = true; sfx('door'); }
   if (ESC.t >= T || (skip && ESC.t > 1)) { ESC.on = false; UI.mode = null; UI.fade = 1; sfx('doorClose'); const d = ESC.done; ESC.done = null; d && d(); }
 }
 function drawEscalera() {
-  const cx = W / 2 | 0, TY = 72, E = CFG.cap3.escalera; if (!ESC.segs) ESC.segs = escSegs(cx, TY);
+  const cx = W / 2 | 0, TY0 = 72, E = CFG.cap3.escalera; if (!ESC.segs) ESC.segs = escSegs(cx, TY0);
+  const n = ESC.n, A = escAt(ESC.t), p = A.p;
+  // la cámara sigue a Josefa hacia abajo (en el paso de un piso a otro no se mueve)
+  const cam = ESC.cam = Math.max(0, Math.min(100 * (n - 1), p.fy - (TY0 + 50))), TY = TY0 - cam, Ly = i => TY + 100 * i;
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H);
   const r = (x, y, w, h, k) => { col.fillStyle = rgb(...k); col.fillRect(x | 0, y | 0, w, h); };
-  const X0 = cx - 122, X1 = cx + 122, Y0 = TY - 58, Y1 = TY + 112;
+  const X0 = cx - 122, X1 = cx + 122, Y0 = TY - 58, Y1 = TY + 100 * n + 12;
   // el hueco: pared del fondo con el revoque gastado, guardas de pintura y la losa de arriba
   r(X0, Y0, X1 - X0, Y1 - Y0, [112, 116, 108]); r(X0, TY + 8, X1 - X0, Y1 - TY - 8, [96, 100, 94]);
-  for (let i = 0; i < 70; i++) { const a = Math.sin(i * 91.7) * .5 + .5, b = Math.sin(i * 37.3) * .5 + .5; r(X0 + a * (X1 - X0), Y0 + 8 + b * (Y1 - Y0 - 16), 1 + (i % 3), 1, [100, 104, 98]); }
-  for (const y of [TY - 12, TY + 38, TY + 88]) r(X0, y, X1 - X0, 2, [70, 92, 80]); // guarda verde a la altura de la baranda
+  for (let i = 0; i < 70 * n; i++) { const a = Math.sin(i * 91.7) * .5 + .5, b = Math.sin(i * 37.3) * .5 + .5; r(X0 + a * (X1 - X0), Y0 + 8 + b * (Y1 - Y0 - 16), 1 + (i % 3), 1, [100, 104, 98]); }
+  for (let i = 0; i <= n; i++) for (const y of [Ly(i) - 12, Ly(i) + 38]) if (i < n || y < Ly(n)) r(X0, y, X1 - X0, 2, [70, 92, 80]); // guarda verde a la altura de la baranda
   r(X0 - 12, Y0 - 10, X1 - X0 + 24, 10, [74, 72, 70]); r(X0 - 12, Y0 - 2, X1 - X0 + 24, 2, [56, 54, 52]);
   // columnas de hormigón cortadas (con rayado) a los costados
-  for (const x of [X0 - 12, X1]) { r(x, Y0 - 10, 12, Y1 - Y0 + 22, [96, 94, 90]); col.fillStyle = rgb(70, 68, 66); for (let y = Y0 - 10; y < Y1 + 12; y += 4) col.fillRect(x + (y % 12) / 2 | 0, y, 3, 1); }
-  // una ventanita en el descanso: la Ciudad apagada y la luna
-  { const wx = X0 + 14, wy = TY + 6, ww = 22, wh = 30; r(wx - 2, wy - 2, ww + 4, wh + 4, [70, 72, 76]); const g = col.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, rgb(10, 12, 30)); g.addColorStop(1, rgb(30, 30, 54)); col.fillStyle = g; col.fillRect(wx, wy, ww, wh);
-    for (let i = 0; i < 6; i++) r(wx + (i * 7) % ww, wy + 3 + (i * 5) % 10, 1, 1, [200, 210, 240]); let bx = wx; while (bx < wx + ww) { const bw = 3 + (bx * 7) % 5, bh = 6 + (bx * 11) % 12; r(bx, wy + wh - bh, bw, bh, [16, 16, 26]); bx += bw + 1; } r(wx + ww / 2 - 1, wy, 2, wh, [70, 72, 76]); }
+  for (const x of [X0 - 12, X1]) { r(x, Y0 - 10, 12, Y1 - Y0 + 22, [96, 94, 90]); col.fillStyle = rgb(70, 68, 66); for (let y = Y0 - 10; y < Y1 + 12; y += 4) if (y > -4 && y < H + 4) col.fillRect(x + (((y + cam) % 12 + 12) % 12) / 2 | 0, y, 3, 1); }
+  // una ventanita en cada descanso: la Ciudad apagada y la luna
+  for (let i = 0; i < n; i++) { const wx = X0 + 14, wy = Ly(i) + 6, ww = 22, wh = 30; if (wy > H || wy + wh < 0) continue; r(wx - 2, wy - 2, ww + 4, wh + 4, [70, 72, 76]); const g = col.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, rgb(10, 12, 30)); g.addColorStop(1, rgb(30, 30, 54)); col.fillStyle = g; col.fillRect(wx, wy, ww, wh);
+    for (let j = 0; j < 6; j++) r(wx + (j * 7 + i * 3) % ww, wy + 3 + (j * 5) % 10, 1, 1, [200, 210, 240]); let bx = wx; while (bx < wx + ww) { const bw = 3 + (bx * 7) % 5, bh = 6 + (bx * 11 + i * 5) % 12; r(bx, wy + wh - bh, Math.min(bw, wx + ww - bx), bh, [16, 16, 26]); bx += bw + 1; } r(wx + ww / 2 - 1, wy, 2, wh, [70, 72, 76]); }
   // puertas cortafuego, el cartel de SALIDA y el número del piso pintado
-  const [arriba, abajo] = ESC.pisos, fin = ESC.segs && escAt(ESC.t).i === ESC.segs.length - 1;
-  for (const [y, n, abierta] of [[TY, arriba, ESC.dir === 'baja' ? ESC.t < .9 : fin], [TY + 100, abajo, ESC.dir === 'baja' ? fin : ESC.t < .9]]) {
+  const fin = A.i === ESC.segs.length - 1;
+  for (let i = 0; i <= n; i++) { const y = Ly(i); if (y < -60 || y > H + 60) continue;
+    const abierta = ESC.largo ? (i === 0 ? ESC.t < .9 : i === n ? fin : ESC.puerta[i]) : (i === 0 ? (ESC.dir === 'baja' ? ESC.t < .9 : fin) : (ESC.dir === 'baja' ? fin : ESC.t < .9));
     const dx = cx + 70; r(dx - 2, y - 46, 28, 46, [70, 72, 76]);
-    if (abierta) { r(dx, y - 44, 24, 44, [6, 6, 8]); col.fillStyle = rgb(128, 132, 136); poly(col, [dx + 24, y - 44, dx + 32, y - 48, dx + 32, y + 2, dx + 24, y], rgb(128, 132, 136)); }
+    if (abierta) { r(dx, y - 44, 24, 44, [6, 6, 8]); poly(col, [dx + 24, y - 44, dx + 32, y - 48, dx + 32, y + 2, dx + 24, y], rgb(128, 132, 136)); }
     else { r(dx, y - 44, 24, 44, [128, 132, 136]); r(dx + 4, y - 38, 8, 12, [60, 70, 80]); r(dx + 2, y - 22, 20, 2, [170, 172, 176]); }
     r(dx - 2, y - 56, 28, 8, [230, 236, 230]); r(dx - 1, y - 55, 26, 6, [30, 150, 80]); pt(col, 'SALIDA', dx, y - 54, '#e8ffe8'); emi.fillStyle = rgb(60, 255, 130, .9); emi.fillRect(dx - 1, y - 55, 26, 6);
-    pt(col, n, cx + 44, y - 40, rgb(150, 156, 146), 3); pt(col, 'PISO', cx + 40, y - 46, rgb(140, 146, 136)); }
-  // losas: el palier de arriba, el descanso y el palier de abajo (sigue el pasillo del 6)
-  r(cx + 32, TY, X1 - cx - 32, 8, [130, 128, 122]); r(cx + 32, TY, X1 - cx - 32, 1, [170, 168, 160]);
-  r(X0, TY + 50, cx - 32 - X0, 8, [130, 128, 122]); r(X0, TY + 50, cx - 32 - X0, 1, [170, 168, 160]);
-  r(cx + 40, TY + 100, X1 - cx - 40, 8, [130, 128, 122]); r(cx + 40, TY + 100, X1 - cx - 40, 1, [170, 168, 160]); r(X0, TY + 108, X1 - X0, 4, [64, 62, 60]);
-  // los dos tramos: escalones de 8 de pisada y 5 de alto, la losa inclinada abajo y la baranda
-  const tramo = (fx0, fy0, d) => {
+    const num = ESC.pisos[i]; pt(col, num, cx + 44 - (num.length > 1 ? 4 : 0), y - 40, rgb(150, 156, 146), 3); pt(col, 'PISO', cx + 40, y - 46, rgb(140, 146, 136)); }
+  // losas: los palieres, los descansos y el piso de abajo
+  for (let i = 0; i < n; i++) { r(cx + 32, Ly(i), X1 - cx - 32, 8, [130, 128, 122]); r(cx + 32, Ly(i), X1 - cx - 32, 1, [170, 168, 160]); r(X0, Ly(i) + 50, cx - 32 - X0, 8, [130, 128, 122]); r(X0, Ly(i) + 50, cx - 32 - X0, 1, [170, 168, 160]); }
+  r(cx + 40, Ly(n), X1 - cx - 40, 8, [130, 128, 122]); r(cx + 40, Ly(n), X1 - cx - 40, 1, [170, 168, 160]); r(X0, Ly(n) + 8, X1 - X0, 4, [64, 62, 60]);
+  // los tramos: escalones de 8 de pisada y 5 de alto, la losa inclinada abajo y la baranda
+  const tramo = (fx0, fy0, d) => { if (fy0 > H + 20 || fy0 + 60 < -20) return;
     for (let k = 1; k <= 9; k++) { const x = fx0 + d * 8 * k - 4, y = fy0 + 5 * k; r(x, y, 8, 5, [138, 136, 128]); r(x, y, 8, 1, [176, 174, 166]); }
-    col.fillStyle = rgb(112, 110, 104); poly(col, [fx0 + d * 4, fy0 + 8, fx0 + d * 76, fy0 + 53, fx0 + d * 76, fy0 + 62, fx0 + d * 4, fy0 + 14], rgb(112, 110, 104)); // losa del tramo
-    for (let k = 1; k <= 9; k++) { const x = fx0 + d * 8 * k - 4; r(x, fy0 + 5 * k + 5, 8, 4 + (d > 0 ? 0 : 0), [120, 118, 112]); }
+    poly(col, [fx0 + d * 4, fy0 + 8, fx0 + d * 76, fy0 + 53, fx0 + d * 76, fy0 + 62, fx0 + d * 4, fy0 + 14], rgb(112, 110, 104)); // losa del tramo
+    for (let k = 1; k <= 9; k++) { const x = fx0 + d * 8 * k - 4; r(x, fy0 + 5 * k + 5, 8, 4, [120, 118, 112]); }
     for (let k = 1; k <= 9; k += 2) r(fx0 + d * 8 * k, fy0 + 5 * k - 16, 1, 16, [60, 62, 66]); // barrotes
     col.strokeStyle = rgb(150, 100, 60); col.lineWidth = 2; col.beginPath(); col.moveTo(fx0, fy0 - 17); col.lineTo(fx0 + d * 80, fy0 + 33); col.stroke(); // pasamanos de madera
   };
-  tramo(cx + 36, TY, -1); tramo(cx - 36, TY + 50, 1);
+  for (let i = 0; i < n; i++) { tramo(cx + 36, Ly(i), -1); tramo(cx - 36, Ly(i) + 50, 1); }
+  // los vecinos que escapan (van adelante) y la rubia; la luz de sus celulares
+  const luces = [];
+  if (ESC.largo) bajadaDibuja(cx, TY0, cam, luces);
   // Espe, si viene: un poco atrás en el mismo camino
-  if (LU.on) { const q = escAt(Math.max(0, ESC.t - .75)).p, quieta = q.key.includes('quieto'), k = quieta ? frameKey('espe_quieto', ESC.t) : frameKey('espe_camina', ESC.t * 1.1), F2 = FR[k];
-    if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - F2.h + 4, q.face < 0, .6); }
+  if (LU.on) { const atras = ESC.largo ? CFG.cap4.bajada.espe : .75, q = escAt(Math.max(0, ESC.t - atras)).p, quieta = q.key.includes('quieto'), corre = q.key.includes('corre');
+    const k = quieta ? frameKey('espe_quieto', ESC.t) : corre ? frameKey('espe_corre', ESC.t) : frameKey('espe_camina', ESC.t * (ESC.largo ? 1.5 : 1.1)), F2 = FR[k];
+    if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - cam - F2.h + 4, q.face < 0, .6); }
   // Josefa
-  const A = escAt(ESC.t), p = A.p, f = FR[p.key]; let lamp = null;
-  if (f) { const x = p.fx - (p.face > 0 ? 23 : 22), y = p.fy - p.oy; drawLit(col, p.key, x, y, p.face < 0, .6);
+  const f = FR[p.key]; let lamp = null;
+  if (f) { const x = p.fx - (p.face > 0 ? 23 : 22), y = p.fy - cam - p.oy; drawLit(col, p.key, x, y, p.face < 0, .6);
     const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]]; }
-  // la luz: casi nada; el verde de los carteles y la linterna
+  // la luz: casi nada; el verde de los carteles, la luna, los celulares y la linterna
   if (!ESC.lm || ESC.lm[0].width !== W) ESC.lm = mk(W, H); const [lc, lx] = ESC.lm;
   lx.globalCompositeOperation = 'source-over'; lx.fillStyle = '#000'; lx.fillRect(0, 0, W, H);
-  { const g = lx.createRadialGradient(cx, TY + 40, 20, cx, TY + 40, 150); g.addColorStop(0, rgb(...E.ambiente)); g.addColorStop(1, rgb(...E.ambiente.map(v => v * .45))); lx.fillStyle = g; lx.fillRect(X0 - 12, Y0 - 10, X1 - X0 + 24, Y1 - Y0 + 14); } // el hueco se adivina; afuera, nada
+  { const yc = ESC.largo ? H / 2 : TY + 40, amb = ESC.largo ? E.ambiente.map(v => v * CFG.cap4.bajada.ambiente) : E.ambiente, g = lx.createRadialGradient(cx, yc, 20, cx, yc, 150); g.addColorStop(0, rgb(...amb)); g.addColorStop(1, rgb(...amb.map(v => v * .45))); lx.fillStyle = g; lx.fillRect(X0 - 12, Math.max(-10, Y0 - 10), X1 - X0 + 24, Math.min(H + 10, Y1 + 4) - Math.max(-10, Y0 - 10)); } // el hueco se adivina; afuera, nada
   lx.globalCompositeOperation = 'lighter';
-  for (const y of [TY - 52, TY + 48]) { const g = lx.createRadialGradient(cx + 82, y, 2, cx + 82, y, 60); g.addColorStop(0, rgb(30, 120, 64)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(cx + 22, y - 60, 120, 120); }
-  { const g = lx.createRadialGradient(X0 + 25, TY + 21, 2, X0 + 25, TY + 21, 40); g.addColorStop(0, rgb(30, 36, 66)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(X0 - 15, TY - 19, 80, 80); } // la luna por la ventanita
-  // el hueco de la escalera tiene sus paredes: la luz (haz, rebote y círculo) queda entre las columnas, la losa de arriba y el piso de abajo
-  const izq = lamp && Math.cos(-lamp[2]) < 0, piso = lamp ? (izq ? [TY + 50, Y1 - 4] : [TY, TY + 100, Y1 - 4]).find(y => y > lamp[1] + 4) ?? Y1 - 4 : Y1; // el descanso (a la izquierda) o el palier (a la derecha) de abajo de Josefa
-  const B = CFG.cap3.linterna, haz = lamp && c3Haz(lamp[0], lamp[1], -lamp[2], B.largo, 1, X0, X1, Y0, piso + 6);
+  for (let i = 0; i <= n; i++) { const y = Ly(i) - 52; if (y < -70 || y > H + 70) continue; const g = lx.createRadialGradient(cx + 82, y, 2, cx + 82, y, 60); g.addColorStop(0, rgb(30, 120, 64)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(cx + 22, y - 60, 120, 120); }
+  for (let i = 0; i < n; i++) { const y = Ly(i) + 21; if (y < -50 || y > H + 50) continue; const g = lx.createRadialGradient(X0 + 25, y, 2, X0 + 25, y, 40); g.addColorStop(0, rgb(30, 36, 66)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(X0 - 15, y - 40, 80, 80); } // la luna por la ventanita
+  for (const [x, y, k] of luces) { const R0 = 56 * k, g = lx.createRadialGradient(x, y, 1, x, y, R0); g.addColorStop(0, rgb(170 * k, 180 * k, 190 * k)); g.addColorStop(.4, rgb(64 * k, 70 * k, 80 * k)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(x - R0, y - R0, R0 * 2, R0 * 2); } // pantallas de celular
+  // el hueco de la escalera tiene sus paredes: la luz (haz, rebote y círculo) queda entre las columnas, las losas y el piso de abajo
+  const izq = lamp && Math.cos(-lamp[2]) < 0, pisos = [];
+  for (let i = 0; i <= n; i++) { if (izq ? i < n : true) pisos.push(izq ? Ly(i) + 50 : Ly(i)); } pisos.push(Y1 - 4);
+  const piso = lamp ? pisos.find(y => y > lamp[1] + 4) ?? Y1 - 4 : Y1, techo = Math.max(Y0, -20);
+  const B = CFG.cap3.linterna, haz = lamp && c3Haz(lamp[0], lamp[1], -lamp[2], B.largo, 1, X0, X1, techo, piso + 6);
   let mancha = null;
   if (haz) { lx.drawImage(haz.c, haz.x, haz.y); const R0 = B.rebote, g = lx.createRadialGradient(lamp[0], lamp[1], 0, lamp[0], lamp[1], R0);
     g.addColorStop(0, rgb(...B.color.map(v => v * .32))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12))); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g;
-    { const x0 = Math.max(X0, lamp[0] - R0), y0 = Math.max(Y0, lamp[1] - R0); lx.fillRect(x0, y0, Math.min(X1, lamp[0] + R0) - x0, Math.min(Y1, piso + 6, lamp[1] + R0) - y0); }
-    mancha = c3Mancha(lamp[0], lamp[1], manchaAng(-lamp[2]), B.largo, 1, X0, X1, { techo: Y0, piso, hondo: 6 }); if (mancha) c3ManchaPinta(lx, mancha, 1); }
+    { const x0 = Math.max(X0, lamp[0] - R0), y0 = Math.max(techo, lamp[1] - R0); lx.fillRect(x0, y0, Math.min(X1, lamp[0] + R0) - x0, Math.min(Y1, piso + 6, lamp[1] + R0) - y0); }
+    mancha = c3Mancha(lamp[0], lamp[1], manchaAng(-lamp[2]), B.largo, 1, X0, X1, { techo, piso, hondo: 6 }); if (mancha) c3ManchaPinta(lx, mancha, 1); }
   col.globalCompositeOperation = 'multiply'; col.drawImage(lc, 0, 0); col.globalCompositeOperation = 'source-over';
+  for (const [x, y] of luces) { emi.fillStyle = rgb(255, 250, 230, .9); emi.fillRect(x - 1 | 0, y - 1 | 0, 2, 2); col.fillStyle = rgb(255, 252, 236); col.fillRect(x | 0, y | 0, 1, 1); }
   if (haz) { col.globalCompositeOperation = 'lighter'; col.globalAlpha = B.volumen; col.drawImage(haz.c, haz.x, haz.y); col.globalAlpha = 1;
     for (let i = 0; i < 30; i++) { const d = ((i * 37 + time * 7) % haz.len), s = Math.sin(i * 12.9 + time * .5) * .22, px = lamp[0] + Math.cos(haz.ang + s) * d, py = lamp[1] + Math.sin(haz.ang + s) * d + Math.sin(time * .8 + i) * 2;
       col.fillStyle = rgb(255, 236, 205, .5 * (1 - d / haz.len) * (.5 + .5 * Math.sin(time * 2 + i * 3))); col.fillRect(px | 0, py | 0, 1, 1); }
@@ -4347,6 +4446,24 @@ function drawEscalera() {
     if (mancha) { const M = B.mancha; col.globalCompositeOperation = 'lighter'; c3ManchaPinta(col, mancha, M.superficie); col.globalCompositeOperation = 'source-over'; emi.globalCompositeOperation = 'lighter'; c3ManchaPinta(emi, mancha, M.brillo); emi.globalCompositeOperation = 'source-over'; } }
   C3.lamp = lamp || [-4000, -4000, 0]; // los rayos del shader salen de la linterna
   if (ESC.t > 1) { const s = QUAL.touch ? 'tocá para seguir' : 'Z para seguir'; pt(col, s, W - textW(s) - 8, H - 10, '#4a5868'); }
+}
+// los vecinos en la escalera: cada uno en su recorrido; la rubia con la mano; el celular que quedó tirado
+function bajadaDibuja(cx, TY, cam, luces) {
+  const vd = (k, x, y, flip) => { const f = FRV[k]; if (!f || !sheetV.complete) return null; drawLitSrc(col, sheetV, f.x, f.y, f.w, f.h, x | 0, y | 0, flip, .5); return f; };
+  if (ESC.cel) { const c = ESC.cel, x = c.x | 0, y = (c.y - cam) | 0; col.fillStyle = rgb(20, 20, 26); col.fillRect(x - 2, y - 1, 4, 1); if (c.vy === null) luces.push([x, y - 2, .8]); } // el celular tirado, con la linterna prendida
+  for (const V of ESC.vec) { const lt = ESC.t - V.t0;
+    if (V.rubia) { const R = rubiaAt(lt, cx, TY); if (R.fase === 'fin') continue;
+      const dx = cx + 70, y = R.fy - cam - 47, x = R.fx - 22, f = FRV[R.key]; if (!f) continue;
+      const adentro = Math.max(0, Math.min(1, (R.fx - dx - 2) / 12)); // se la traga la oscuridad del pasillo
+      col.save(); col.beginPath(); col.rect(0, 0, dx + 24, H); col.clip(); col.globalAlpha = 1 - adentro; vd(R.key, x, y, true); col.globalAlpha = 1;
+      if (R.mano !== undefined) { const M = RUBIA_MANO[R.key], fm = FRV['mano_' + R.mano]; // la mano, que sale de la puerta
+        if (M && fm) { const wx = x + (f.w - 1 - M[0]), wy = y + M[1]; col.beginPath(); col.rect(dx - 2, 0, 26, H); col.rect(wx - 14, wy - 12, dx - wx + 14, 24); col.clip(); vd('mano_' + R.mano, wx - (fm.w - 1 - MANO_MUNECA[0]), wy - MANO_MUNECA[1], true); } }
+      col.restore();
+      if (R.fase === 'sale') { const L = VECINOS_CEL[R.key]; if (L) luces.push([x + (f.w - 1 - L[0]), y + L[1], 1]); }
+      continue; }
+    if (lt < 0 || lt > V.dur) continue; const q = escAt(lt, V.segs).p, f = FRV[q.key]; if (!f) continue;
+    const x = q.fx - (q.face > 0 ? 23 : 22), y = q.fy - cam - q.oy; if (y > H + 10 || y < -60) continue;
+    vd(q.key, x, y, q.face < 0); const L = VECINOS_CEL[q.key]; if (L) luces.push([x + (q.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], 1]); }
 }
 // cuánto alumbra la linterna (con poca pila titila y baja)
 /** Cuánta luz de la linterna llega a un punto de la pantalla (0 a 1): dentro del haz, según el ángulo y la distancia,
@@ -4895,6 +5012,7 @@ Object.assign(LINES, {
   c4Tapada: [{ who: 'JOSEFA', text: 'Ya no puedo salir por acá. Una columna tapa la salida.' }],
   c4CalleSinEspe: [{ who: 'JOSEFA', text: 'No me voy sin Espe.' }],
   c4Calle: [{ who: 'JOSEFA', text: 'La puerta de calle.' }],
+  c4Claudio: [{ who: 'JOSEFA', text: 'El del tercero. No llegó a la puerta.' }],
   c4Buzones: [{ who: 'JOSEFA', text: 'Los buzones. Facturas que nadie va a pagar.' }],
   c4Mostrador: [{ who: 'JOSEFA', text: 'El mostrador del portero. El cuaderno de visitas, abierto en el día de hoy.' }],
   c4AscensorMuerto: [{ who: 'JOSEFA', text: 'No quiero ni mirar ahí adentro.' }],
