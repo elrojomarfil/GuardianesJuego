@@ -194,7 +194,7 @@ const CFG = {
     pistola: { ammo: 15, cd: .35, range: 230, pellets: 1, spread: 0, dmgNear: 3, dmgFar: 2, aimSpeed: 2.6 },
     // linterna: largo del haz, medio ángulo, ancho del núcleo (rad), fuerza, escalones de la caída, cuánto junta donde pega, color,
     // cuánto se ve en el aire (volumen) y cuánto va a la niebla del shader; segundos de pila, con cuánto empieza a titilar y lo mínimo que alumbra sin pila
-    linterna: { largo: 200, medio: .36, nucleo: .17, fuerza: 1.25, pasos: 14, pega: 1.45, color: [255, 238, 210], volumen: .11, niebla: .07, rebote: 46, bateria: 300, baja: .2, minimo: .3 },
+    linterna: { largo: 200, medio: .36, nucleo: .17, fuerza: 1.25, pasos: 14, pega: 1.45, color: [255, 238, 210], volumen: .11, niebla: .07, rebote: 46, mancha: { fuerza: 1, superficie: .45, brillo: .35, abre: .9, rasante: 3.2, canto: 4, alcance: 1.6 }, bateria: 300, baja: .2, minimo: .3 },
     luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] } },
 };
 
@@ -4516,13 +4516,14 @@ function c3Light(ox) {
   if (C3.zona === 'PB' && MON.on) { const sx = X(CFG.cap4.pb.o + 580), k = MON.st === 'muerto' ? .35 : .8 + .2 * Math.sin(time * 1.3), g = lx.createRadialGradient(sx, 150, 4, sx, 150, 170); // la cabina larga un verde enfermo
     g.addColorStop(0, rgb(70 * k, 150 * k, 95 * k)); g.addColorStop(.45, rgb(26 * k, 60 * k, 40 * k)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 170, 20, 340, 190); }
   if (C3.door7A) { const sx = X(755), g = lx.createRadialGradient(sx, 150, 2, sx, 150, 40); g.addColorStop(0, 'rgba(30,70,40,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 40, 110, 80, 80); }
-  const L = C3.lamp; let haz = null;
+  const L = C3.lamp; let haz = null, mancha = null;
   if (INV.linterna && L && !UI.room) {
     const k = c3LampK(), [ox0, oy0, a] = L, B = CFG.cap3.linterna, len = B.largo * (.6 + .4 * k);
     // la luz no atraviesa paredes: si la puerta del 7 B está cerrada, queda de un lado
     const wx = ox0 + ox, [lo, hi] = c3Paredes(wx); // en coordenadas del piso
     haz = c3Haz(ox0, oy0, -a, len, k, lo - ox, hi - ox);
     if (haz) { lx.drawImage(haz.c, haz.x, haz.y); }
+    mancha = c3Mancha(ox0, oy0, -a, len, k, lo - ox, hi - ox); if (mancha) c3ManchaPinta(lx, mancha, 1); // el círculo donde pega
     // lo que rebota cerca: la pared y el piso devuelven un poco de luz y se ve a Josefa (suave, sin borde)
     const R0 = B.rebote * (1 + .25 * Math.min(1, Math.abs(Math.sin(a)))), g = lx.createRadialGradient(ox0, oy0, 0, ox0, oy0, R0);
     g.addColorStop(0, rgb(...B.color.map(v => v * .32 * k))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12 * k))); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -4538,7 +4539,30 @@ function c3Light(ox) {
     emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = B.niebla; emi.drawImage(haz.c, haz.x, haz.y); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; // la niebla del shader lo dispersa
     emi.fillStyle = rgb(255, 240, 210, .8 * k); emi.fillRect(ox0 - 1 | 0, oy0 - 1 | 0, 2, 2); // el vidrio prendido
   }
+  if (mancha) { const M = CFG.cap3.linterna.mancha; // se suma encima como el volumen del haz (si no, sobre el piso oscuro casi no se ve) y brilla un poco (el bloom la abre)
+    col.globalCompositeOperation = 'lighter'; c3ManchaPinta(col, mancha, M.superficie); col.globalCompositeOperation = 'source-over';
+    emi.globalCompositeOperation = 'lighter'; c3ManchaPinta(emi, mancha, M.brillo); emi.globalCompositeOperation = 'source-over'; }
 }
+// El círculo de luz donde pega el haz (referencia de Cris: la linterna termina en una mancha ovalada y suave sobre la
+// superficie). Se sigue el eje del haz hasta lo primero que toca: el piso, el techo o una pared. El tamaño sale de la
+// apertura del haz por la distancia; sobre el piso y el techo (que se ven de canto) queda un óvalo chato y largo, más
+// largo cuanto más rasante pega; sobre una pared, un óvalo parado. Más lejos, más grande y más tenue.
+function c3Mancha(ox0, oy0, ang, len, k, lo, hi) {
+  const B = CFG.cap3.linterna, M = B.mancha, T = CFG.cap3.techo, ca = Math.cos(ang), sa = Math.sin(ang), hits = [];
+  if (sa > .02) hits.push([(FEET - oy0) / sa, 'piso']); if (sa < -.02) hits.push([(T + 1 - oy0) / sa, 'techo']);
+  if (ca > .02) hits.push([(hi - 2 - ox0) / ca, 'pared']); if (ca < -.02) hits.push([(lo + 2 - ox0) / ca, 'pared']);
+  let h = null; for (const q of hits) if (q[0] > 4 && (!h || q[0] < h[0])) h = q; if (!h || h[0] > len * M.alcance) return null;
+  const [t, sup] = h, x = ox0 + ca * t, y = oy0 + sa * t, ab = Math.tan(B.medio) * t * M.abre, f = Math.max(0, 1 - t / (len * M.alcance));
+  const I = k * Math.pow(f, .6) * M.fuerza * Math.min(1, 1.4 - t / len * .4); if (I < .02) return null;
+  if (sup === 'pared') return { x, y, rx: M.canto, ry: Math.min(ab / Math.max(.25, Math.abs(ca)), ab * 2.5), I, lo, hi };
+  const rx = Math.min(ab / Math.max(.18, Math.abs(sa)), ab * M.rasante); // rasante: se estira
+  return { x, y: sup === 'piso' ? FEET + CFG.cap3.piso * .45 : T + 3, rx, ry: sup === 'piso' ? CFG.cap3.piso * .75 + 1 : 3, I, lo, hi };
+}
+function c3ManchaPinta(ctx, m, mult) {
+  const c = CFG.cap3.linterna.color, I = m.I * mult; ctx.save(); ctx.beginPath(); ctx.rect(m.lo, CFG.cap3.techo, m.hi - m.lo, FEET + CFG.cap3.piso - CFG.cap3.techo); ctx.clip();
+  ctx.translate(m.x, m.y); ctx.scale(Math.max(1, m.rx), Math.max(1, m.ry)); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, rgb(...c.map(v => v * I))); g.addColorStop(.45, rgb(...c.map(v => v * I * .6))); g.addColorStop(.8, rgb(...c.map(v => v * I * .18))); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }
 // Un solo haz, calculado píxel por píxel (como la luz de pixelcore): núcleo y borde suaves, se apaga con la distancia,
 // junta luz donde pega (piso, techo, paredes), Ramírez le hace sombra y la caída sale tramada en escalones de píxel.
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
