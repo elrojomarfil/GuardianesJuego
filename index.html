@@ -187,7 +187,7 @@ const CFG = {
     forcejeo: { sale: .38, asoma: [.08, .18], salta: .16, dur: 3.5, golpe: .13, cae: .3, antes: 1, tiros: [.55, .95], levanta: 1.5, sigue: 2.05, pierde: 1.3, gruñe: .8 },
     solloza: { vol: .7, desde: 1.2, dura: 9 }, // la madre de la familia llora (mujer-solloza.mp3) mientras baja con el bebé // gritosMujer: [desde, cuánto] de cada grito en grito-mujer.mp3. respira: la respiración de Josefa (grabada por Cris) mientras baja
      volPasos: .45, ambiente: 1.45 }, // ambiente: cuánto más se ve el hueco (para seguir a los vecinos)
-    ascensor: { cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
+    ascensor: { volToca: 1, cada: [9, 16], vol: [.3, .5, .85], adentro: .55 }, // el ruido del hueco del ascensor: cada cuánto (s) y qué tan fuerte en el 7, el 6 y el 5 (en los departamentos, menos)
     pb: { o: 4880, x0: 4880, x1: 5800, llega: 5770 }, // la planta baja: el lobby (en x del edificio)
     // el monstruo del ascensor: vida del cuerpo, del tentáculo que tiene a Espe y de los que golpean; cada cuánto la lastima
     // en el aire (s), dónde la tiene [x del lobby, altura], cuánto amaga y queda clavado un golpe (s), a qué distancia pega,
@@ -884,10 +884,12 @@ function makeFxBuses() {
   FX.echo = ein;
 }
 /** Manda un sonido al aire seco, a la reverberación y al eco, cada uno con su volumen. */
-/** El ruido que sube por el hueco del ascensor (Cap. 4): si Cris manda sonidos/ascensor.mp3 suena ese; si no, uno sintetizado:
+/** Al examinar el ascensor (ACCIÓN frente a la puerta) suena la grabación de Cris, sonidos/ascensor.mp3 ("interacción ascensor"). */
+function ascensorToca() { if (AC) snd('ascensor', { vol: CFG.cap4.ascensor.volToca, rev: .4, echo: .15 }); }
+/** El ruido que sube solo por el hueco del ascensor (Caps. 3 y 4), sintetizado:
  *  chapa que cruje, algo pesado que se arrastra y golpes sordos. vol baja cuanto más lejos (más arriba) está Josefa. */
 function ruidoAscensor(vol) {
-  if (!AC) return; if (snd('ascensor', { vol: vol * 1.2, rev: .6, echo: .25 })) return;
+  if (!AC) return;
   const t = AC.currentTime, out = AC.createGain(); out.gain.value = vol; fxOut(out, .8, .9, .35);
   const env = (node, a, d, v, t0 = 0) => { const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t + t0); g.gain.exponentialRampToValueAtTime(v, t + t0 + a); g.gain.exponentialRampToValueAtTime(.0001, t + t0 + a + d); node.connect(g); g.connect(out); return g; };
   // la chapa que cruje: ruido muy filtrado con la frecuencia que se dobla
@@ -3630,7 +3632,7 @@ const C3SPOTS6 = [
   { z: '6', x: 1960, tag: 'HELADERA', act: () => say(LINES.c3HeladeraHn) },
   { z: '6', x: 2006, tag: 'ALACENA', act: () => { if (C3.hecho.aguaHn) return say(LINES.c3AlacenaVacia); C3.hecho.aguaHn = true; P.hp = Math.min(CFG.player.hp, P.hp + CFG.cap3.piso6.agua); sfx('item'); say(LINES.c3AguaHn); } },
   { z: '6', x: CFG.cap3.barreta.x, tag: 'BARRETA', when: () => !INV.barreta, act: () => { INV.barreta = true; sfx('item'); say(LINES.c3Barreta); } },
-  { z: '6', x: 2180, tag: 'ASCENSOR', act: () => say(LINES.c3Ascensor6) },
+  { z: '6', x: 2180, tag: 'ASCENSOR', act: () => { ascensorToca(); say(LINES.c3Ascensor6) } },
   { z: '6', x: 2262, tag: 'CARRITO', act: () => say(LINES.c3Carrito) },
   { z: '6', x: 2355, tag: () => C3.door6A ? 'ENTRAR' : '6 A', act: c3Puerta6A },
   { z: '6', x: 2420, tag: 'MANCHA', act: () => say(LINES.c3Mancha) },
@@ -3879,7 +3881,7 @@ const C3SPOTS1 = [ // el taller de don Rubén, en el 1º (las mismas cosas que a
   { z: '1', x: 6266, tag: 'ESTANTE', act: () => { if (C3.hecho.cinta) return say(LINES.c4EstanteVacio); C3.hecho.cinta = true; sfx('item'); say(LINES.c4Cinta); } },
   { z: '1', x: 6234, tag: 'MALVINAS', act: () => say(LINES.c4Malvinas) },
   { z: '1', x: 6330, tag: '1 B', when: () => !C3.door1B, act: c3Puerta1B },
-  { z: '1', x: 6420, tag: 'ASCENSOR', act: () => say(LINES.c4Ascensor1) },
+  { z: '1', x: 6420, tag: 'ASCENSOR', act: () => { ascensorToca(); say(LINES.c4Ascensor1) } },
   { z: '1', x: 6595, tag: '1 A', act: () => { sfx('cerrada'); say(LINES.c4Uno1A); } },
   { z: '1', x: 6714, tag: 'SUBIR', act: () => say(LINES.c4NoSubir1) },
   { z: '1', x: 6738, tag: 'BAJAR', act: () => escalera('baja', c3LlegaPB, ['1', 'PB']) },
@@ -3891,7 +3893,7 @@ const C3SPOTS5 = [
   { z: '5', x: 3616, tag: 'PLACARD', act: () => { if (C3.hecho.balas5) return say(LINES.c5PlacardVacio); C3.hecho.balas5 = true; P.ammo += CFG.cap4.pareja.balas; sfx('item'); msg = { t: 0, text: '+' + CFG.cap4.pareja.balas + ' BALAS 9 MM' }; say(LINES.c5Balas); } },
   { z: '5', x: 3666, tag: 'BAÑO', act: () => { if (C3.hecho.botiquin5) return say(LINES.c5BanoVacio); C3.hecho.botiquin5 = true; INV.botiquin += CFG.cap4.pareja.botiquin; sfx('item'); say(LINES.c5Botiquin); } },
   { z: '5', x: 3730, tag: '5 B', when: () => !C3.door5B, act: c3Puerta5B },
-  { z: '5', x: 3820, tag: 'ASCENSOR', act: () => say(LINES.c4Ascensor) },
+  { z: '5', x: 3820, tag: 'ASCENSOR', act: () => { ascensorToca(); say(LINES.c4Ascensor) } },
   { z: '5', x: 3884, tag: 'MATAFUEGOS', act: () => say(LINES.c4Matafuegos) },
   { z: '5', x: 3934, tag: 'CARTELERA', act: () => { sfx('papel'); say(LINES.c4Cartelera); } },
   { z: '5', x: 3995, tag: '5 A', act: c3Entrar5A },
@@ -4427,7 +4429,7 @@ const C3SPOTS = [
   { x: 398, tag: 'CAJÓN', act: () => { if (C3.hecho.pilas) return say(LINES.c3CajonVacio); C3.hecho.pilas = true; INV.pilas++; sfx('item'); say(LINES.c3Pilas); } },
   { x: 434, tag: 'LLAVES', when: () => !C3.hecho.llaves, act: () => { C3.hecho.llaves = true; INV.llaves = true; sfx('item'); say(LINES.c3Llaves); } },
   { x: 447, tag: 'PUERTA', when: () => !C3.door7B, act: () => { if (!INV.llaves) { sfx('cerrada'); return say(LINES.c3PuertaLlave); } C3.door7B = true; sfx('door'); say(LINES.c3Pasillo); } },
-  { x: 580, tag: 'ASCENSOR', act: () => say(LINES.c3Ascensor) },
+  { x: 580, tag: 'ASCENSOR', act: () => { ascensorToca(); say(LINES.c3Ascensor) } },
   { x: 644, tag: 'MATAFUEGOS', act: () => say(LINES.c3Matafuegos) },
   { x: 694, tag: 'CARTELERA', act: () => { sfx('papel'); say(LINES.c3Cartelera); } },
   { x: 755, tag: () => C3.guard === 'nada' ? 'TOCAR' : C3.door7A ? 'ENTRAR' : null, act: c3Puerta7A },
