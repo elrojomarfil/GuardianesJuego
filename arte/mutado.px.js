@@ -245,4 +245,46 @@ anim("mutado_ducto", { w: 64, h: 66, frames: 34, fps: 12, loop: false, outline: 
     if (!dentro || hondo > 7) c.px(x, y, "_"); else c.shade([x, y, 1, 1], hondo > 3 ? 3 : hondo > 1 ? 2 : 1)
   }
 })
+// ---- muerto en la escalera (pedido de Cris, Cap. 4): revienta en el tramo del 1º y queda tirado boca abajo, cabeza abajo,
+// acomodado a los escalones, con el cráter de la espalda abierto. El brazo de adelante se resbala por el costado del tramo y
+// queda colgando en el aire (se hamaca y se frena); la sangre y la baba chorrean escalón por escalón.
+// Coordenadas del cuadro: la nariz del escalón j (0 arriba a la derecha, 8 abajo a la izquierda) está en (72 - 8j, ESC_Y + 5j),
+// la pisada va de x = 72 - 8j a 80 - 8j. El juego lo pone sobre los escalones del tramo (ESCALERA_CUERPO en index.html).
+const ESC_Y = 16, nariz = (x) => ESC_Y + 5 * (72 - x) / 8
+const pisada = (x) => ESC_Y + 5 * Math.max(0, Math.floor((80 - x) / 8))
+function tendido(c, f, n) {
+  const k = f / (n - 1), am = Math.cos(k * Math.PI * 2.6) * Math.max(0, 1 - k) // el brazo: se resbala, se hamaca y se frena
+  const pel = [60, nariz(60) - 4], che = [35, nariz(35) - 4], cue = [22, nariz(22) - 3]
+  // lo que chorrea: un charco que baja escalón por escalón y cae por las contrahuellas
+  const largo = Math.min(1, 0.35 + k)
+  for (let j = 5; j <= 8; j++) { if ((j - 5) / 4 > largo) break; const x0 = 72 - 8 * j, y = pisada(x0 + 1), w = j === 5 ? 8 : 6 - (j - 6)
+    c.hline(x0 + 8 - w, y - 1, w, "Y"); c.hline(x0 + 9 - w, y - 1, Math.max(1, w - 2), "y"); if (j % 2) c.px(x0 + 8 - w + 1, y - 1, "G")
+    const caida = R(Math.min(5, 5 * largo + j % 2)); c.vline(x0 - 1 + 1, y - 1, caida, "Y"); if (caida > 2) c.px(x0, y - 2 + caida, "y") } // por la contrahuella
+  // la pierna de atrás: doblada, la rodilla para arriba como cuando andaba
+  limb(c, [[pel[0] - 1, pel[1]], [pel[0] + 5, pel[1] - 11], [pel[0] + 13, pisada(pel[0] + 13) - 1]], 1, true); claws(c, [pel[0] + 13, pisada(pel[0] + 13) - 1], 0.2, true)
+  // el brazo de atrás: estirado hacia abajo, las garras sobre un escalón por debajo de la cabeza
+  limb(c, [[che[0] + 1, che[1]], [che[0] - 10, che[1] - 3], [14, pisada(14) - 1]], 1, true); claws(c, [14, pisada(14) - 1], Math.PI - 0.3, true)
+  torso(c, pel, che, 5)
+  // el cráter de la espalda: lo que quedó de la masa, abierto para arriba; bultos de carne rota alrededor, costillas que
+  // asoman, ojitos que quedaron sueltos y la baba verde que todavía brilla
+  const A = [56, nariz(56) - 7], B = [39, nariz(39) - 7], rng = c.rng(41), bul = []
+  for (let i = 0; i < 18; i++) { const t = rng(), p = lerp(A, B, t), lado = rng() < 0.6 ? -1 : 1; bul.push([p[0] + (rng() - 0.5) * 3, p[1] + lado * (2 + rng() * 2) - 1, 1 + rng() * 1.6]) }
+  bul.sort((p, q) => p[1] - q[1])
+  for (const [x, y, r] of bul) c.circ(R(x + 0.6), R(y + 0.6), R(r), "N")
+  for (const [x, y, r] of bul) { c.circ(R(x), R(y), R(r), "M"); c.px(R(x - r * 0.4), R(y - r * 0.5), r > 1.6 ? "n" : "m") }
+  for (let i = 0; i <= 8; i++) { const p = lerp(A, B, i / 8), r = 2 + (i % 3 === 1 ? 1 : 0) - (i === 0 || i === 8 ? 1 : 0); c.circ(R(p[0]), R(p[1]), r, "Y"); c.px(R(p[0]) + (i % 2), R(p[1]) + 1, "r") } // el hueco
+  for (const t of [0.3, 0.5, 0.7]) { const p = lerp(A, B, t); c.line(R(p[0]) - 1, R(p[1]) - 1, R(p[0]) + 1, R(p[1]) + 1, "c"); c.px(R(p[0]) + 1, R(p[1]) + 1, "t") } // costillas
+  for (const t of [0.15, 0.62, 0.9]) { const p = lerp(A, B, t); c.px(R(p[0]), R(p[1]), "G"); c.px(R(p[0]) - 1, R(p[1]), "g") } // baba verde
+  for (const [x, y] of bul.filter((_, i) => i % 6 === 3).slice(0, 2)) { c.px(R(x), R(y), "g"); c.px(R(x) + 1, R(y), "k") } // un ojito suelto
+  // la pierna de adelante: estirada escalones arriba, el pie enganchado en la nariz de un escalón
+  limb(c, [[pel[0], pel[1] + 1], [pel[0] + 8, pel[1] - 2], [76, pisada(76) - 1]], 2, false); c.line(76, pisada(76) - 1, 79, pisada(76) - 1, "S")
+  // el cogote y la cabeza: cuelgan por el borde de un escalón, la cara para abajo y la mandíbula abierta, colgando
+  c.line(R(che[0]), R(che[1]), R(cue[0]), R(cue[1]), "S", 3)
+  cabeza(c, cue[0], cue[1] + 1, 1.85, 1)
+  // el brazo de adelante: se resbaló por el costado del tramo y cuelga en el aire; las garras para abajo, goteando
+  const sh = [che[0] + 3, che[1] + 1], el = [sh[0] - 3 + am * 4, sh[1] + 14], ma = [el[0] - 1 + am * 7, el[1] + 15 - Math.abs(am) * 2]
+  limb(c, [sh, el, ma], 2, false); claws(c, ma, Math.PI / 2 + am * 0.5, false)
+  c.px(R(ma[0]), R(ma[1]) + 4, "Y"); if (f % 3 === 0) c.px(R(ma[0]), R(ma[1]) + 6, "y") // la gota que cuelga de la garra
+}
+anim("mutado_escalera", { w: 84, h: 80, frames: 14, fps: 10, loop: false, outline: "k" }, (c) => tendido(c, c.frame, 14))
 sheet("mutado", ["mutado_*"], { pad: 1 })
