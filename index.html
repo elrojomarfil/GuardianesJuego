@@ -142,8 +142,12 @@ const CFG = {
   lente: { on: /[?&]lente=1/.test(location.search), lejos: [.45, .4, .3, 0], cerca: 1.2 },
   // nubes de noche del valle: tonos (panza, cuerpo, luz, borde de luna) y bancos (arriba/abajo en px, tamaño de los copos,
   // cobertura: más alto = menos nubes, paralaje, velocidad en px/s, opacidad); tapaLuna: cuánto apagan el brillo de la luna
-  nubes: { tonos: [[16, 22, 38], [26, 36, 58], [44, 56, 84], [96, 112, 146]], tapaLuna: .75,
-    bancos: [{ top: 10, bot: 42, cw: 34, ch: 15, cov: .5, seed: 4, f: .025, vel: 1.6, alfa: .92 }, { top: 38, bot: 72, cw: 46, ch: 20, cov: .49, seed: 11, f: .05, vel: 2.6, alfa: .95 }] },
+  // nubes de noche del valle: cúmulos de pixel art hechos de bollos redondos (referencias de Cris), aplastados, con la luz de
+  // la luna de arriba a la izquierda. tonos: de la panza al borde iluminado; grieta: el tono de la línea entre bollos.
+  // bancos: arriba (y de la base más alta) y abajo (más baja), cuántas, ancho mín/máx, alto/ancho, paralaje, velocidad px/s, opacidad.
+  nubes: { tonos: [[26, 34, 58], [42, 54, 86], [66, 82, 118], [100, 118, 156], [146, 164, 200], [204, 216, 238]], grieta: [36, 46, 76], tapaLuna: .75,
+    luz: [-.45, -.75, .55], hilo: .5,
+    bancos: [{ y0: 26, y1: 44, n: 9, w0: 40, w1: 90, alto: .2, f: .025, vel: 1.4, alfa: .85 }, { y0: 52, y1: 74, n: 7, w0: 70, w1: 150, alto: .22, f: .05, vel: 2.4, alfa: .95 }] },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, nodriza: { x: 2470, baja: 5, dice: 4 }, // la nave aparece pasando esta x, baja en 'baja' s y Tomero la nombra a los 'dice' s
@@ -3175,19 +3179,40 @@ function drawSky() {
 // luna desde arriba: borde plateado arriba, cuerpo, panza oscura. Pasan delante de la luna (le tapan el brillo) y detrás de la
 // cordillera. Mismo ruido que las nubes del alba del Cap. 2; se arman una sola vez.
 const NUBES = [];
+/** Un cúmulo de pixel art en un lienzo: bollos redondos sobre una base plana (los de adelante tapan a los de atrás),
+ *  cada píxel sombreado según la normal de su bollo y la luz de la luna, en escalones; línea oscura entre bollos y un hilo
+ *  finito que se estira a los costados de la base. w: ancho, h: alto máximo, R: azar con semilla. */
+function cumulo(w, h, R) {
+  const C = CFG.nubes, T = C.tonos, H2 = Math.ceil(h * 1.25) + 4, [cv, x] = mk(w, H2), im = x.createImageData(w, H2), d = im.data, base = H2 - 2;
+  const own = new Int16Array(w * H2).fill(-1), B = [];
+  // bollos: primero los grandes del medio (atrás), después los chicos de arriba y de la base (adelante)
+  const cuerpo = w * .78, x0 = (w - cuerpo) / 2;
+  for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, k = Math.pow(Math.sin(t * Math.PI), .7), r = Math.min(cuerpo / 5, h * (.35 + .45 * k)) * (.85 + R() * .3), topY = base - h * (.35 + .65 * k); B.push({ x: x0 + t * cuerpo + (R() - .5) * 4, y: topY + r, r }); }
+  for (let i = 0; i < 7; i++) { const t = .1 + R() * .8, k = Math.pow(Math.sin(t * Math.PI), .7), r = h * (.18 + .14 * R()), topY = base - h * (.3 + .72 * k); B.push({ x: x0 + t * cuerpo, y: topY + r, r }); }
+  for (let i = 0; i < 6; i++) { const t = R(), r = h * (.16 + .14 * R()); B.push({ x: x0 + t * cuerpo, y: base - r * .7, r }); }
+  for (let i = 0; i < 9; i++) { const t = .06 + .88 * (i + R() * .8) / 9, k = Math.pow(Math.sin(t * Math.PI), .7), r = h * (.1 + .12 * R()), topY = base - h * (.35 + .65 * k) - r * .5; B.push({ x: x0 + t * cuerpo, y: topY + r, r }); } // bollitos del borde de arriba
+  B.forEach((b, i) => { for (let y = Math.max(0, b.y - b.r | 0); y <= Math.min(base, b.y + b.r); y++) for (let xx = Math.max(0, b.x - b.r | 0); xx <= Math.min(w - 1, b.x + b.r); xx++)
+    if ((xx - b.x) ** 2 + (y - b.y) ** 2 <= b.r * b.r) own[y * w + xx] = i; });
+  // el hilo de la base: una o dos filas que se afinan hacia los costados
+  const hilo = w * C.hilo * .5; for (let xx = 0; xx < w; xx++) { const dd = Math.abs(xx - w / 2), lim = cuerpo / 2 + hilo * (.6 + .4 * R()); if (dd < lim && own[base * w + xx] < 0) own[base * w + xx] = -2; if (dd < cuerpo / 2 + hilo * .35 && own[(base - 1) * w + xx] < 0) own[(base - 1) * w + xx] = -2; }
+  const L = C.luz, ll = Math.hypot(...L), lx = L[0] / ll, ly = L[1] / ll, lz = L[2] / ll, top = base - h * 1.1;
+  for (let y = 0; y < H2; y++) for (let xx = 0; xx < w; xx++) { const o = own[y * w + xx]; if (o === -1) continue; let q;
+    if (o === -2) q = T[2];
+    else { const b = B[o], nx = (xx + .5 - b.x) / b.r, ny = (y + .5 - b.y) / b.r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const v = Math.max(0, Math.min(1, (y - top) / (base - top))); let I = (1 - v) * .75 + .12 + (nx * lx + ny * ly + nz * lz) * .22; // más luz arriba; el bollo apenas suma su forma // la panza, más oscura
+      let k = Math.max(0, Math.min(T.length - 2, Math.floor(I * (T.length - 1)))); if (ny < -.62 && nx < .35) k = Math.min(T.length - 2, k + 1); q = T[k]; // el casquete de cada bollo, una luz más
+      const up = y > 0 ? own[(y - 1) * w + xx] : -1, lf = xx > 0 ? own[y * w + xx - 1] : -1;
+      if (up === -1 || (lf === -1 && I > .5)) q = T[Math.min(T.length - 1, k + 2)]; // el borde que mira a la luna
+      else if (up >= 0 && up !== o && B[up].r > b.r * 1.15 && ny < -.55 && I < .75) q = C.grieta; } // línea entre un bollo y el de atrás
+    const p = (y * w + xx) * 4; d[p] = q[0]; d[p + 1] = q[1]; d[p + 2] = q[2]; d[p + 3] = 255; }
+  x.putImageData(im, 0, 0); return cv;
+}
 function nubesNocheInit() {
-  const C = CFG.nubes;
-  for (const B of C.bancos) { const { top, bot, cw, ch, cov, seed } = B, w = 1280, P = Math.round(w / cw), T = new Uint8Array(w * 120), ins = (x, y) => y >= 0 && y < 120 && T[y * w + ((x % w) + w) % w] > 0;
-    for (let y = Math.max(0, top - 10); y < bot; y++) for (let x = 0; x < w; x++) {
-      const n = vnoise(x / cw, y / ch + seed, P) * .6 + vnoise(x / cw * 2.3, y / ch * 2.3 + seed, Math.round(P * 2.3)) * .3 + vnoise(x / cw * 5, y / ch * 5, P * 5) * .1;
-      const v = (y - (top - 10)) / (bot - top + 10), prof = Math.sin(Math.min(1, v) * Math.PI);
-      if (n * prof > cov) T[y * w + x] = 1; }
-    const [cv, cx] = mk(w, 120), im = cx.createImageData(w, 120), d = im.data;
-    for (let y = 0; y < 120; y++) for (let x = 0; x < w; x++) { if (!T[y * w + x]) continue;
-      let k = 1; // 0 panza, 1 cuerpo, 2 luz, 3 borde de luna
-      if (!ins(x, y - 1) || !ins(x - 1, y - 1)) k = 3; else if (!ins(x, y - 2) || !ins(x - 1, y - 3)) k = 2; else if (!ins(x, y + 2) || !ins(x + 1, y + 3)) k = 0;
-      const q = C.tonos[k], o = (y * w + x) * 4; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; }
-    cx.putImageData(im, 0, 0); NUBES.push({ cv, w, f: B.f, vel: B.vel, alfa: B.alfa }); }
+  const C = CFG.nubes; let sd = 4711; const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  for (const B of C.bancos) { const w = 1280, [cv, cx] = mk(w, 120);
+    for (let i = 0; i < B.n; i++) { const cw = Math.round(B.w0 + (B.w1 - B.w0) * R()), ch = Math.max(8, Math.round(cw * B.alto)), c = cumulo(cw, ch, R), x = Math.round((i + R() * .6) * w / B.n), y = Math.round(B.y0 + (B.y1 - B.y0) * R()) - c.height;
+      for (const ox of [0, -w]) cx.drawImage(c, x + ox, y); }
+    NUBES.push({ cv, w, f: B.f, vel: B.vel, alfa: B.alfa }); }
 }
 /** Dibuja los bancos de nubes de noche en col y les saca brillo a la luna y al cielo en el emisivo donde tapan. */
 function drawNubesNoche() {
