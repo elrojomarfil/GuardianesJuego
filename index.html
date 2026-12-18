@@ -148,9 +148,9 @@ const CFG = {
   // bancos: arriba (y de la base más alta) y abajo (más baja), cuántas, ancho mín/máx, alto/ancho, paralaje, velocidad px/s, opacidad.
   nubes: { tonos: [[26, 34, 58], [42, 54, 86], [66, 82, 118], [100, 118, 156], [146, 164, 200], [204, 216, 238]], grieta: [36, 46, 76], tapaLuna: .75,
     luz: [-.45, -.75, .55], hilo: .5,
-    // verde: el tinte del portal sobre las nubes cercanas (color, radio en px, fuerza). Opacas: las montañas no se ven a través.
+    // verde: el tinte del portal sobre las nubes cercanas (color, radio en px, fuerza). Opacas: van delante de la cordillera (las tapan), no detrás.
     verde: { color: [70, 200, 120], radio: 120, fuerza: .42 },
-    bancos: [{ y0: 28, y1: 42, n: 8, w0: 40, w1: 80, alto: .28, f: .025, vel: 1.4, alfa: 1 }, { y0: 42, y1: 54, n: 6, w0: 70, w1: 140, alto: .26, f: .05, vel: 2.4, alfa: 1 }] },
+    bancos: [{ y0: 26, y1: 44, n: 8, w0: 40, w1: 96, alto: .3, f: .025, vel: 1.4, alfa: 1 }, { y0: 52, y1: 74, n: 6, w0: 70, w1: 160, alto: .3, f: .05, vel: 2.4, alfa: 1 }] },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, nodriza: { x: 2470, baja: 5, dice: 4 }, // la nave aparece pasando esta x, baja en 'baja' s y Tomero la nombra a los 'dice' s
@@ -2885,7 +2885,7 @@ ROOMDEF.cabina = {
   under(cx) {
     if (CK.fase === 'pista') { // después del giro: de frente a la cordillera y el portal, como el fondo del Cap. 1
       const keep = camX; camX = (W * .74 - (cx - 72)) / CFG.portal.parallax; drawSky();
-      for (const Ly of LAYERS) { const ox = Math.round(camX * Ly.f); col.drawImage(Ly.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(Ly.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
+      for (const Ly of LAYERS) { const ox = Math.round(camX * Ly.f); col.drawImage(Ly.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(Ly.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; if (Ly === LAYERS[0]) drawNubesNoche(); }
       camX = keep; drawNodriza(cx + 30, 22);
     } else { // recién subido: mira a lo largo del valle; la cordillera y el portal quedan a la izquierda, fuera de la vista
       const g = col.createLinearGradient(0, 0, 0, 110); g.addColorStop(0, '#04070e'); g.addColorStop(.75, '#0d1828'); g.addColorStop(1, '#1b2a3c'); col.fillStyle = g; col.fillRect(0, 0, W, 112);
@@ -3173,7 +3173,6 @@ function drawSky() {
   col.fillStyle = '#c3cde4'; col.fillRect(mx - 3 | 0, my - 2, 3, 2); col.fillRect(mx + 2 | 0, my + 3, 2, 2); col.fillRect(mx - 5 | 0, my + 4, 2, 1);
   emi.fillStyle = 'rgba(190,210,255,.9)'; emi.beginPath(); emi.arc(mx, my, 9, 0, 7); emi.fill();
   moonPos = [mx, my];
-  if (!FL.on) drawNubesNoche(); // en el vuelo van las nubes del alba; el portal queda delante
   drawPortal();
   if (C2.on && !UI.room && NOD.visto >= 0) drawNodriza(W * .62 - (camX - CFG.cap2.avioneta) * .08, 30 - 90 * Math.pow(1 - nodK(), 2)); // baja desde arriba de las nubes
 
@@ -3461,7 +3460,7 @@ function frame() {
   nrm.clearRect(0, 0, W, H);
   if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
   drawSky();
-  for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.lc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.le, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
+  for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.lc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.le, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; if (L === LAYERS[0]) drawNubesNoche(); } // las nubes, delante de la cordillera y detrás de la precordillera
   // (acá iban seis "haces de luna" en diagonal que bajaban del cielo sin ninguna fuente: se veían como halos sueltos. Sacados, pedido de Cris)
   const fg = col.createLinearGradient(0, 100, 0, 175); fg.addColorStop(0, 'rgba(30,44,64,0)'); fg.addColorStop(1, 'rgba(34,48,70,.4)'); col.fillStyle = fg; col.fillRect(0, 100, W, 75);
   const cx = Math.round(cam);
