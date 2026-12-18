@@ -136,6 +136,10 @@ const CFG = {
     // voces de los poseídos: se oyen hasta `oye` px, gruñen cada `cada` s mientras te ven (nunca dos a la vez: `entre`), la mujer usa la voz del viñatero más aguda
     zombi: { vol: .55, volMuerde: .8, volMuere: .6, colaMuere: .5, oye: 230, cada: [4.5, 9], entre: 1.4, rateMujer: 1.3, rateGordo: .9, mordida: 1 } },
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
+  // lente (como una cámara): lo lejano y lo de muy cerca salen desenfocados y Tomero queda en foco. Desenfoque gaussiano
+  // (sigma en píxeles del lienzo de 216) por capa lejana, de la más lejana (cordillera) a la más cercana (plano medio), y del
+  // primer plano de pastos. Se hornea una sola vez al cargar: no cuesta nada por cuadro. ?lente=0 lo apaga para comparar.
+  lente: { on: !/[?&]lente=0/.test(location.search), lejos: [.8, .7, .6, 0], cerca: 2.2 },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, nodriza: { x: 2470, baja: 5, dice: 4 }, // la nave aparece pasando esta x, baja en 'baja' s y Tomero la nombra a los 'dice' s
@@ -688,6 +692,31 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
   rim.clearRect(0, 0, w + 2, h + 2); rim.globalCompositeOperation = 'source-over'; rim.drawImage(sprC, 0, 0);
   rim.globalCompositeOperation = 'source-in'; rim.fillStyle = '#000'; rim.fillRect(0, 0, w, h); rim.globalCompositeOperation = 'source-over';
   emi.drawImage(rimC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+}
+/** Desenfoque gaussiano separable de un lienzo (sigma en px), con el alfa premultiplicado para que los bordes no se oscurezcan. Devuelve un lienzo nuevo. */
+function desenfocar(cv, sigma) {
+  const w = cv.width, h = cv.height, [oc, ox] = mk(w, h); if (!(sigma > 0)) { ox.drawImage(cv, 0, 0); return oc; }
+  const src = cv.getContext('2d').getImageData(0, 0, w, h), d = src.data, n = w * h, r = Math.ceil(sigma * 3), k = [];
+  let ks = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sigma * sigma)); k.push(v); ks += v; } for (let i = 0; i < k.length; i++) k[i] /= ks;
+  const A = new Float32Array(n * 4), B = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const a = d[i * 4 + 3] / 255; A[i * 4] = d[i * 4] * a; A[i * 4 + 1] = d[i * 4 + 1] * a; A[i * 4 + 2] = d[i * 4 + 2] * a; A[i * 4 + 3] = a; }
+  let ya = 0, yb = h; const pasada = (I, O, dx, dy) => { for (let y = ya; y < yb; y++) for (let x = 0; x < w; x++) { let r0 = 0, g0 = 0, b0 = 0, a0 = 0;
+    for (let j = -r; j <= r; j++) { const xx = Math.min(w - 1, Math.max(0, x + j * dx)), yy = Math.min(yb - 1, Math.max(ya, y + j * dy)), q = (yy * w + xx) * 4, kk = k[j + r];
+      r0 += I[q] * kk; g0 += I[q + 1] * kk; b0 += I[q + 2] * kk; a0 += I[q + 3] * kk; }
+    const o = (y * w + x) * 4; O[o] = r0; O[o + 1] = g0; O[o + 2] = b0; O[o + 3] = a0; } };
+  // solo las filas con algo pintado (más el radio): el primer plano de pastos ocupa unas 20 de las 216
+  let y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (y < y0) y0 = y; y1 = y; break; }
+  if (y1 < 0) { ox.drawImage(cv, 0, 0); return oc; }
+  ya = Math.max(0, y0 - r); yb = Math.min(h, y1 + r + 1);
+  pasada(A, B, 1, 0); pasada(B, A, 0, 1);
+  const out = ox.createImageData(w, h), od = out.data;
+  for (let i = 0; i < n; i++) { const a = A[i * 4 + 3]; if (a > .002) { od[i * 4] = A[i * 4] / a; od[i * 4 + 1] = A[i * 4 + 1] / a; od[i * 4 + 2] = A[i * 4 + 2] / a; od[i * 4 + 3] = Math.min(255, a * 255 + .5); } }
+  ox.putImageData(out, 0, 0); return oc;
+}
+/** Hornea las versiones desenfocadas de las capas lejanas (cc/ec → lc/le) y del primer plano, según CFG.lente. */
+function hornearLente() {
+  const L = CFG.lente; LAYERS.forEach((Ly, i) => { const sg = L.on ? L.lejos[i] || 0 : 0; Ly.lc = sg ? desenfocar(Ly.cc, sg) : Ly.cc; Ly.le = sg ? desenfocar(Ly.ec, sg) : Ly.ec; });
+  if (L.on && L.cerca) FG.cc = desenfocar(FG.cc, L.cerca);
 }
 const blackOf = cv => { const [c, x] = mk(cv.width, cv.height); x.drawImage(cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); return c; };
 Object.assign(ANIM, { josefa_linterna: { n: 6, fps: 5 }, josefa_lcamina: { n: 12, fps: 12 } });
@@ -3343,7 +3372,7 @@ function frame() {
   nrm.clearRect(0, 0, W, H);
   if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
   drawSky();
-  for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.cc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.ec, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
+  for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.lc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.le, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; }
   // (acá iban seis "haces de luna" en diagonal que bajaban del cielo sin ninguna fuente: se veían como halos sueltos. Sacados, pedido de Cris)
   const fg = col.createLinearGradient(0, 100, 0, 175); fg.addColorStop(0, 'rgba(30,44,64,0)'); fg.addColorStop(1, 'rgba(34,48,70,.4)'); col.fillStyle = fg; col.fillRect(0, 100, W, 75);
   const cx = Math.round(cam);
@@ -6138,7 +6167,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
 // ---------- arranque ----------
 async function boot() {
   try { const j = await (await fetch('arte/personajes.json')).json(); for (const [k, v] of Object.entries(j.frames)) FR[k] = v.frame; } catch (e) { console.error('no se pudo leer personajes.json', e); }
-  buildLights(); buildFar(); buildMain(); buildFront(); buildFG(); FRONT.bk = blackOf(FRONT.cc); FG.bk = blackOf(FG.cc);
+  buildLights(); buildFar(); buildMain(); buildFront(); buildFG(); hornearLente(); FRONT.bk = blackOf(FRONT.cc); FG.bk = blackOf(FG.cc);
   resize(); addEventListener('resize', resize);
   let last = performance.now();
   (function loop(now) { const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (started && !document.hidden && raw < .5) qualityTick(raw); step(dt); frame(); requestAnimationFrame(loop); })(last);
