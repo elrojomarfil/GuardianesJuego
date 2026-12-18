@@ -138,8 +138,8 @@ const CFG = {
   portal: { parallax: .3, disk: 850, clouds: 130 }, // partículas del remolino y nubes (antes 1500 y 220: era lo que más pesaba en el celu)
   // lente (como una cámara): lo lejano y lo de muy cerca salen desenfocados y Tomero queda en foco. Desenfoque gaussiano
   // (sigma en píxeles del lienzo de 216) por capa lejana, de la más lejana (cordillera) a la más cercana (plano medio), y del
-  // primer plano de pastos. Se hornea una sola vez al cargar: no cuesta nada por cuadro. ?lente=0 lo apaga para comparar.
-  lente: { on: !/[?&]lente=0/.test(location.search), lejos: [.45, .4, .3, 0], cerca: 1.2 },
+  // primer plano de pastos. Se hornea una sola vez al cargar: no cuesta nada por cuadro. Apagado (Cris prefirió el valle nítido); ?lente=1 lo prende para probar.
+  lente: { on: /[?&]lente=1/.test(location.search), lejos: [.45, .4, .3, 0], cerca: 1.2 },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, nodriza: { x: 2470, baja: 5, dice: 4 }, // la nave aparece pasando esta x, baja en 'baja' s y Tomero la nombra a los 'dice' s
