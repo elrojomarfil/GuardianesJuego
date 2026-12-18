@@ -140,6 +140,10 @@ const CFG = {
   // (sigma en píxeles del lienzo de 216) por capa lejana, de la más lejana (cordillera) a la más cercana (plano medio), y del
   // primer plano de pastos. Se hornea una sola vez al cargar: no cuesta nada por cuadro. Apagado (Cris prefirió el valle nítido); ?lente=1 lo prende para probar.
   lente: { on: /[?&]lente=1/.test(location.search), lejos: [.45, .4, .3, 0], cerca: 1.2 },
+  // nubes de noche del valle: tonos (panza, cuerpo, luz, borde de luna) y bancos (arriba/abajo en px, tamaño de los copos,
+  // cobertura: más alto = menos nubes, paralaje, velocidad en px/s, opacidad); tapaLuna: cuánto apagan el brillo de la luna
+  nubes: { tonos: [[16, 22, 38], [26, 36, 58], [44, 56, 84], [96, 112, 146]], tapaLuna: .75,
+    bancos: [{ top: 10, bot: 42, cw: 34, ch: 15, cov: .5, seed: 4, f: .025, vel: 1.6, alfa: .92 }, { top: 38, bot: 72, cw: 46, ch: 20, cov: .49, seed: 11, f: .05, vel: 2.6, alfa: .95 }] },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, nodriza: { x: 2470, baja: 5, dice: 4 }, // la nave aparece pasando esta x, baja en 'baja' s y Tomero la nombra a los 'dice' s
@@ -3162,10 +3166,37 @@ function drawSky() {
   col.fillStyle = '#c3cde4'; col.fillRect(mx - 3 | 0, my - 2, 3, 2); col.fillRect(mx + 2 | 0, my + 3, 2, 2); col.fillRect(mx - 5 | 0, my + 4, 2, 1);
   emi.fillStyle = 'rgba(190,210,255,.9)'; emi.beginPath(); emi.arc(mx, my, 9, 0, 7); emi.fill();
   moonPos = [mx, my];
+  if (!FL.on) drawNubesNoche(); // en el vuelo van las nubes del alba; el portal queda delante
   drawPortal();
   if (C2.on && !UI.room && NOD.visto >= 0) drawNodriza(W * .62 - (camX - CFG.cap2.avioneta) * .08, 30 - 90 * Math.pow(1 - nodK(), 2)); // baja desde arriba de las nubes
-  // nubes finas cruzando la luna
-  for (let i = 0; i < 8; i++) { const cx = ((i * 211 - camX * .03 + time * 1.5) % (W + 200)) - 100, cy = 20 + i * 7; col.fillStyle = rgb(30, 42, 64, .5); col.fillRect(cx | 0, cy, 90 + i * 9, 2); col.fillRect(cx + 20 | 0, cy - 1, 40, 1); }
+
+}
+// nubes de noche (pedido de Cris: las rayas finitas no parecían nubes). Dos bancos con volumen, en 4 tonos, con la luz de la
+// luna desde arriba: borde plateado arriba, cuerpo, panza oscura. Pasan delante de la luna (le tapan el brillo) y detrás de la
+// cordillera. Mismo ruido que las nubes del alba del Cap. 2; se arman una sola vez.
+const NUBES = [];
+function nubesNocheInit() {
+  const C = CFG.nubes;
+  for (const B of C.bancos) { const { top, bot, cw, ch, cov, seed } = B, w = 1280, P = Math.round(w / cw), T = new Uint8Array(w * 120), ins = (x, y) => y >= 0 && y < 120 && T[y * w + ((x % w) + w) % w] > 0;
+    for (let y = Math.max(0, top - 10); y < bot; y++) for (let x = 0; x < w; x++) {
+      const n = vnoise(x / cw, y / ch + seed, P) * .6 + vnoise(x / cw * 2.3, y / ch * 2.3 + seed, Math.round(P * 2.3)) * .3 + vnoise(x / cw * 5, y / ch * 5, P * 5) * .1;
+      const v = (y - (top - 10)) / (bot - top + 10), prof = Math.sin(Math.min(1, v) * Math.PI);
+      if (n * prof > cov) T[y * w + x] = 1; }
+    const [cv, cx] = mk(w, 120), im = cx.createImageData(w, 120), d = im.data;
+    for (let y = 0; y < 120; y++) for (let x = 0; x < w; x++) { if (!T[y * w + x]) continue;
+      let k = 1; // 0 panza, 1 cuerpo, 2 luz, 3 borde de luna
+      if (!ins(x, y - 1) || !ins(x - 1, y - 1)) k = 3; else if (!ins(x, y - 2) || !ins(x - 1, y - 3)) k = 2; else if (!ins(x, y + 2) || !ins(x + 1, y + 3)) k = 0;
+      const q = C.tonos[k], o = (y * w + x) * 4; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; }
+    cx.putImageData(im, 0, 0); NUBES.push({ cv, w, f: B.f, vel: B.vel, alfa: B.alfa }); }
+}
+/** Dibuja los bancos de nubes de noche en col y les saca brillo a la luna y al cielo en el emisivo donde tapan. */
+function drawNubesNoche() {
+  if (!NUBES.length) nubesNocheInit();
+  for (const N of NUBES) { const ox = ((Math.round(camX * N.f + time * N.vel) % N.w) + N.w) % N.w;
+    for (const [sx, dx] of [[ox, 0], [0, N.w - ox]]) { const ww = Math.min(W - dx, N.w - sx); if (ww <= 0 || dx >= W) continue;
+      col.globalAlpha = N.alfa; col.drawImage(N.cv, sx, 0, ww, 120, dx, 0, ww, 120);
+      emi.globalCompositeOperation = 'destination-out'; emi.globalAlpha = N.alfa * CFG.nubes.tapaLuna; emi.drawImage(N.cv, sx, 0, ww, 120, dx, 0, ww, 120); }
+    col.globalAlpha = 1; emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
 }
 let moonPos = [0, 0], portalPos = [0, 0];
 // ---------- el portal: remolino de partículas con física ----------
