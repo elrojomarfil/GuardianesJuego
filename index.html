@@ -87,6 +87,7 @@
 <div id="portada"><div class="tt">TEOREMA</div><div class="lista" id="pmain"><div class="pop on" data-a="nueva">NUEVA PARTIDA</div><div class="pop" data-a="caps">CAPÍTULOS</div></div><div class="lista" id="pcaps"><div class="pcap" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div><div class="pcap" data-n="4"><span>CAPÍTULO 4</span>UNA PEQUEÑA ESPERANZA</div><div class="pop volver" data-a="volver">‹ VOLVER</div></div><div class="ay"></div></div>
 <div id="toca"><div class="tt">TEOREMA</div><div class="ay">TOCÁ PARA EMPEZAR</div></div>
 <div id="rot">girá el celu ↻</div>
+<script src="lib/FastNoiseLite.js"></script>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
 // Todo se dibuja en un lienzo de píxeles de 216 de alto; un shader WebGL agrega la luz:
@@ -147,7 +148,7 @@ const CFG = {
   // bancos: arriba (y de la base más alta) y abajo (más baja), cuántas, ancho mín/máx, alto/ancho, paralaje, velocidad px/s, opacidad.
   nubes: { tonos: [[26, 34, 58], [42, 54, 86], [66, 82, 118], [100, 118, 156], [146, 164, 200], [204, 216, 238]], grieta: [36, 46, 76], tapaLuna: .75,
     luz: [-.45, -.75, .55], hilo: .5,
-    bancos: [{ y0: 26, y1: 44, n: 9, w0: 40, w1: 90, alto: .2, f: .025, vel: 1.4, alfa: .85 }, { y0: 52, y1: 74, n: 7, w0: 70, w1: 150, alto: .22, f: .05, vel: 2.4, alfa: .95 }] },
+    bancos: [{ y0: 26, y1: 44, n: 8, w0: 40, w1: 96, alto: .3, f: .025, vel: 1.4, alfa: .85 }, { y0: 52, y1: 74, n: 6, w0: 70, w1: 160, alto: .3, f: .05, vel: 2.4, alfa: .95 }] },
   grano: { compu: .065, celu: 0 }, // grano de película (en el celu se apaga: con la calidad automática se agrandaba)
   // Cap. 2 · El Viaje: la avioneta del fumigador, el galpón con el combustible y la campera de cuero del piloto
   cap2: { inicio: 2290, avioneta: 2600, nodriza: { x: 2470, baja: 5, dice: 4 }, // la nave aparece pasando esta x, baja en 'baja' s y Tomero la nombra a los 'dice' s
@@ -3179,38 +3180,53 @@ function drawSky() {
 // luna desde arriba: borde plateado arriba, cuerpo, panza oscura. Pasan delante de la luna (le tapan el brillo) y detrás de la
 // cordillera. Mismo ruido que las nubes del alba del Cap. 2; se arman una sola vez.
 const NUBES = [];
-/** Un cúmulo de pixel art en un lienzo: bollos redondos sobre una base plana (los de adelante tapan a los de atrás),
- *  cada píxel sombreado según la normal de su bollo y la luz de la luna, en escalones; línea oscura entre bollos y un hilo
- *  finito que se estira a los costados de la base. w: ancho, h: alto máximo, R: azar con semilla. */
+/** Un cúmulo de pixel art en un lienzo, distinto cada vez: FastNoiseLite (OpenSimplex2 fractal, semilla propia) arma el perfil
+ *  de arriba (dónde está la cima, cuántas jorobas, qué tan alto), los bollos que lo forman y los hilos de la base.
+ *  Los bollos de adelante tapan a los de atrás; cada píxel se sombrea con la luz de la luna en escalones, con casquete claro
+ *  arriba de cada bollo y línea oscura entre bollos. w: ancho, h: alto máximo, R: azar con semilla. */
 function cumulo(w, h, R) {
-  const C = CFG.nubes, T = C.tonos, H2 = Math.ceil(h * 1.25) + 4, [cv, x] = mk(w, H2), im = x.createImageData(w, H2), d = im.data, base = H2 - 2;
+  const C = CFG.nubes, T = C.tonos, H2 = Math.ceil(h * 1.35) + 4, [cv, x] = mk(w, H2), im = x.createImageData(w, H2), d = im.data, base = H2 - 2;
+  const N = new FastNoiseLite(R() * 1e9 | 0); N.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2); N.SetFractalType(FastNoiseLite.FractalType.FBm); N.SetFractalOctaves(3);
+  const nz = (a, b, f) => { N.SetFrequency(f); return N.GetNoise(a, b) * .5 + .5; }; // 0..1
   const own = new Int16Array(w * H2).fill(-1), B = [];
-  // bollos: primero los grandes del medio (atrás), después los chicos de arriba y de la base (adelante)
-  const cuerpo = w * .78, x0 = (w - cuerpo) / 2;
-  for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, k = Math.pow(Math.sin(t * Math.PI), .7), r = Math.min(cuerpo / 5, h * (.35 + .45 * k)) * (.85 + R() * .3), topY = base - h * (.35 + .65 * k); B.push({ x: x0 + t * cuerpo + (R() - .5) * 4, y: topY + r, r }); }
-  for (let i = 0; i < 7; i++) { const t = .1 + R() * .8, k = Math.pow(Math.sin(t * Math.PI), .7), r = h * (.18 + .14 * R()), topY = base - h * (.3 + .72 * k); B.push({ x: x0 + t * cuerpo, y: topY + r, r }); }
-  for (let i = 0; i < 6; i++) { const t = R(), r = h * (.16 + .14 * R()); B.push({ x: x0 + t * cuerpo, y: base - r * .7, r }); }
-  for (let i = 0; i < 9; i++) { const t = .06 + .88 * (i + R() * .8) / 9, k = Math.pow(Math.sin(t * Math.PI), .7), r = h * (.1 + .12 * R()), topY = base - h * (.35 + .65 * k) - r * .5; B.push({ x: x0 + t * cuerpo, y: topY + r, r }); } // bollitos del borde de arriba
+  // el perfil: cima corrida a un lado al azar, una o dos jorobas (el ruido), bordes que bajan hasta la base
+  const pico = .3 + R() * .4, ancho = .75 + R() * .2, x0 = w * (1 - ancho) / 2, x1 = w - x0, perfil = new Float32Array(w);
+  for (let xx = 0; xx < w; xx++) { const t = (xx - x0) / (x1 - x0); if (t <= 0 || t >= 1) continue;
+    const dome = t < pico ? Math.sin(t / pico * Math.PI / 2) : Math.cos((t - pico) / (1 - pico) * Math.PI / 2);
+    perfil[xx] = h * Math.pow(dome, .55) * (.45 + .7 * nz(xx, 0, .035)); }
+  // el cuerpo: todo lo que queda debajo del perfil (se sombrea solo por altura)
+  for (let xx = 0; xx < w; xx++) for (let y = Math.ceil(base - perfil[xx] * .8); y <= base; y++) if (perfil[xx] > 1) own[y * w + xx] = -3;
+  // los bollos, a lo largo del perfil: tamaño y separación según el ruido
+  for (let pas = 0; pas < 2; pas++) for (let xx = x0 + R() * 4; xx < x1; ) { const i = Math.max(0, Math.min(w - 1, xx | 0)), r = Math.max(2.5, h * (pas ? .14 + .16 * nz(xx, 50, .08) : .24 + .26 * nz(xx, 90, .05)));
+    if (perfil[i] > r * .6) B.push({ x: xx, y: base - perfil[i] + r * (pas ? .75 : .95), r });
+    xx += r * (pas ? 1.1 : 1.3) * (.7 + .6 * R()); }
+  // bollitos bajos sobre la base, adelante
+  for (let k = 0, nb = 3 + (R() * 4 | 0); k < nb; k++) { const xx = x0 + R() * (x1 - x0), r = h * (.14 + .14 * R()); B.push({ x: xx, y: base - r * .7, r }); }
   B.forEach((b, i) => { for (let y = Math.max(0, b.y - b.r | 0); y <= Math.min(base, b.y + b.r); y++) for (let xx = Math.max(0, b.x - b.r | 0); xx <= Math.min(w - 1, b.x + b.r); xx++)
     if ((xx - b.x) ** 2 + (y - b.y) ** 2 <= b.r * b.r) own[y * w + xx] = i; });
-  // el hilo de la base: una o dos filas que se afinan hacia los costados
-  const hilo = w * C.hilo * .5; for (let xx = 0; xx < w; xx++) { const dd = Math.abs(xx - w / 2), lim = cuerpo / 2 + hilo * (.6 + .4 * R()); if (dd < lim && own[base * w + xx] < 0) own[base * w + xx] = -2; if (dd < cuerpo / 2 + hilo * .35 && own[(base - 1) * w + xx] < 0) own[(base - 1) * w + xx] = -2; }
-  const L = C.luz, ll = Math.hypot(...L), lx = L[0] / ll, ly = L[1] / ll, lz = L[2] / ll, top = base - h * 1.1;
+  // los hilos de la base: una o dos filas que se estiran a los costados, cortadas por el ruido
+  const hl = x0 * (.4 + R() * .6), hr = x0 * (.4 + R() * .6);
+  for (let xx = 0; xx < w; xx++) { if (xx < x0 - hl || xx > x1 + hr) continue; const n = nz(xx, 200, .09);
+    if (own[base * w + xx] === -1 && n > .32) own[base * w + xx] = -2; if (own[(base - 1) * w + xx] === -1 && n > .55 && xx > x0 - hl * .5 && xx < x1 + hr * .5) own[(base - 1) * w + xx] = -2; }
+  const L = C.luz, ll = Math.hypot(...L), lx = L[0] / ll, ly = L[1] / ll, lz = L[2] / ll, top = base - h * 1.15;
   for (let y = 0; y < H2; y++) for (let xx = 0; xx < w; xx++) { const o = own[y * w + xx]; if (o === -1) continue; let q;
+    const v = Math.max(0, Math.min(1, (y - top) / (base - top)));
     if (o === -2) q = T[2];
-    else { const b = B[o], nx = (xx + .5 - b.x) / b.r, ny = (y + .5 - b.y) / b.r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-      const v = Math.max(0, Math.min(1, (y - top) / (base - top))); let I = (1 - v) * .75 + .12 + (nx * lx + ny * ly + nz * lz) * .22; // más luz arriba; el bollo apenas suma su forma // la panza, más oscura
+    else if (o === -3) { const k = Math.max(0, Math.min(T.length - 2, Math.floor(((1 - v) * .75 + .1 + (nz(xx, y, .2) - .5) * .12) * (T.length - 1)))); q = T[k]; }
+    else { const b = B[o], nx = (xx + .5 - b.x) / b.r, ny = (y + .5 - b.y) / b.r, nzz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const I = (1 - v) * .75 + .12 + (nx * lx + ny * ly + nzz * lz) * .22; // más luz arriba; el bollo apenas suma su forma
       let k = Math.max(0, Math.min(T.length - 2, Math.floor(I * (T.length - 1)))); if (ny < -.62 && nx < .35) k = Math.min(T.length - 2, k + 1); q = T[k]; // el casquete de cada bollo, una luz más
       const up = y > 0 ? own[(y - 1) * w + xx] : -1, lf = xx > 0 ? own[y * w + xx - 1] : -1;
       if (up === -1 || (lf === -1 && I > .5)) q = T[Math.min(T.length - 1, k + 2)]; // el borde que mira a la luna
       else if (up >= 0 && up !== o && B[up].r > b.r * 1.15 && ny < -.55 && I < .75) q = C.grieta; } // línea entre un bollo y el de atrás
+    if (o < 0 && o !== -2 && y > 0 && own[(y - 1) * w + xx] === -1) q = T[Math.min(T.length - 1, 4)]; // el cuerpo, si asoma, también con borde
     const p = (y * w + xx) * 4; d[p] = q[0]; d[p + 1] = q[1]; d[p + 2] = q[2]; d[p + 3] = 255; }
   x.putImageData(im, 0, 0); return cv;
 }
 function nubesNocheInit() {
-  const C = CFG.nubes; let sd = 4711; const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const C = CFG.nubes; let sd = 1 + (Math.random() * 2147483645 | 0); /* otras nubes cada vez que se abre el juego */ const R = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
   for (const B of C.bancos) { const w = 1280, [cv, cx] = mk(w, 120);
-    for (let i = 0; i < B.n; i++) { const cw = Math.round(B.w0 + (B.w1 - B.w0) * R()), ch = Math.max(8, Math.round(cw * B.alto)), c = cumulo(cw, ch, R), x = Math.round((i + R() * .6) * w / B.n), y = Math.round(B.y0 + (B.y1 - B.y0) * R()) - c.height;
+    for (let i = 0; i < B.n; i++) { const cw = Math.round(B.w0 + (B.w1 - B.w0) * R()), ch = Math.max(8, Math.round(cw * B.alto * (.7 + R() * .6))), c = cumulo(cw, ch, R), x = Math.round((i + R() * .6) * w / B.n), y = Math.round(B.y0 + (B.y1 - B.y0) * R()) - c.height;
       for (const ox of [0, -w]) cx.drawImage(c, x + ox, y); }
     NUBES.push({ cv, w, f: B.f, vel: B.vel, alfa: B.alfa }); }
 }
