@@ -5588,14 +5588,21 @@ Object.assign(ROOMDEF, {
 // ---------- Cap. 4: la pieza de los chicos del 5 A (primera persona) ----------
 // Una carpa hecha con sábanas y sillas, dibujos del "sol verde" por toda la pared, la camita, estrellitas que brillan
 // en el techo y, a la derecha, el placard. Adentro, escondida, está Espe.
+// Al abrir el placard la vista se acerca (plano de cerca) y se la ve hecha un bollito entre la ropa colgada,
+// abrazada a las rodillas, mirando por encima de los brazos: arte/espe-placard.png, dibujada con tools/arte/espe_placard.py
+// en el estilo del juego (la pose, calcada de la foto de Cris "espeenclapard1"). Se va cuando Espe sale y sigue a Josefa.
+const imgEspeP = new Image(); imgEspeP.src = 'arte/espe-placard.png'; imgEspeP.onload = () => { if (UI.room === 'piezaEspe') UI.bake = null; };
+/** ¿Se ve a Espe de cerca, adentro del placard? (desde que Josefa lo abre hasta que Espe la sigue) */
+const espeCerca = () => !!C3.hecho.placard && !LU.on;
 Object.assign(ROOMDEF, {
   piezaEspe: {
     title: 'PIEZA DE ESPE', k: { cane: [196, 186, 200], beam: [150, 140, 150], side: [150, 128, 150], floor: [146, 104, 70], wall: [186, 160, 186], adobe: [150, 128, 150], zoc: [120, 90, 70] },
     amb: [30, 30, 52], key: [-.4, -.5, .76], gain: 3.4, moon: { x: -150, y: 70 },
     objs: [
-      { id: 'lcPlacard', name: 'Placard', dx: 76, y: 40, w: 86, h: 124 }, { id: 'lcCarpa', name: 'Carpa de sábanas', dx: -70, y: 112, w: 120, h: 70 },
+      { id: 'lcPlacard', name: 'Placard', dx: 76, y: 40, w: 86, h: 124, when: () => !espeCerca() }, { id: 'lcPlacard', name: 'Espe', dx: -46, y: 36, w: 70, h: 118, when: espeCerca },
+      ...[{ id: 'lcCarpa', name: 'Carpa de sábanas', dx: -70, y: 112, w: 120, h: 70 },
       { id: 'lcDibujos', name: 'Dibujos', dx: -40, y: 50, w: 96, h: 40 }, { id: 'lcVentana', name: 'Ventana', dx: -176, y: 50, w: 50, h: 56 },
-      { id: 'lcCama', name: 'Camita', dx: -236, y: 150, w: 130, h: 50 }, { id: 'lcEstrellas', name: 'Estrellitas', dx: -60, y: 20, w: 140, h: 14 },
+      { id: 'lcCama', name: 'Camita', dx: -236, y: 150, w: 130, h: 50 }, { id: 'lcEstrellas', name: 'Estrellitas', dx: -60, y: 20, w: 140, h: 14 }].map(o => ({ ...o, when: () => !espeCerca() })),
     ],
     vlights(cx) { return [{ x: cx - 150, y: 80, z: 30, r: 170, c: [.16, .2, .4], d: .56 }, ...fpSpot(cx)]; },
     under(cx) { const x0 = cx - 176, y0 = 50, w = 50, h = 56; col.save(); col.beginPath(); col.rect(x0, y0, w, h); col.clip();
@@ -5604,6 +5611,8 @@ Object.assign(ROOMDEF, {
       col.fillStyle = rgb(16, 16, 28); let bx = x0; while (bx < x0 + w) { const bw = 5 + (bx * 7) % 9, bh = 10 + (bx * 13) % 22; col.fillRect(bx, y0 + h - bh, bw, bh); bx += bw + 1; }
       col.restore(); },
     draw(L, e, cx) {
+      if (espeCerca()) { // el plano de cerca: el placard abierto y Espe adentro, en la oscuridad
+        const S = aptShell(L(VOLDEPTH.pared), cx, this.k, 53); L(VOLDEPTH.pared).fillStyle = '#000'; L(VOLDEPTH.pared).fillRect(0, 0, W, H); return S; } // (la foto va en lit: no la oscurece la luz del cuarto)
       const Rr = srnd(51), S = aptShell(L(VOLDEPTH.pared), cx, this.k, 53), w = L(VOLDEPTH.pared); w.clearRect(cx - 176, 50, 50, 56);
       const h = L(VOLDEPTH.colgado);
       h.fillStyle = rgb(150, 150, 158); h.fillRect(cx - 179, 47, 56, 3); h.fillRect(cx - 179, 106, 56, 4); h.fillRect(cx - 179, 50, 3, 56); h.fillRect(cx - 126, 50, 3, 56); h.fillRect(cx - 152, 50, 2, 56);
@@ -5613,15 +5622,28 @@ Object.assign(ROOMDEF, {
         h.fillStyle = rgb(60, 140, 70); h.fillRect(x + 2, y + hh - 4, ww - 4, 2); for (let i = 0; i < 3; i++) { h.fillStyle = rgb(...[[200, 60, 60], [60, 90, 200], [200, 120, 180]][i]); h.fillRect(x + 4 + i * 6, y + hh - 12, 3, 7); h.fillStyle = rgb(230, 190, 150); h.fillRect(x + 4 + i * 6, y + hh - 15, 3, 3); } };
       dib(cx - 40, 52, 30, 26, false); dib(cx - 6, 50, 28, 24, true); dib(cx + 26, 56, 28, 26, true); dib(cx - 24, 80, 24, 20, true); dib(cx + 6, 78, 26, 22, true);
       const f = L(VOLDEPTH.fondo);
-      // el placard: dos hojas de madera blanca (abierto, se ve la ropa colgada)
-      const pX = cx + 76, pY = 40, pW = 86, pH = 124;
-      f.fillStyle = rgb(226, 220, 206); f.fillRect(pX, pY, pW, pH); f.fillStyle = rgb(196, 190, 176); f.fillRect(pX, pY, pW, 3); f.fillRect(pX + pW / 2 - 1, pY + 3, 2, pH - 3);
-      if (C3.hecho.placard) { f.fillStyle = rgb(30, 26, 32); f.fillRect(pX + 3, pY + 4, pW - 6, pH - 6); f.fillStyle = rgb(120, 120, 126); f.fillRect(pX + 4, pY + 14, pW - 8, 2);
-        for (let i = 0; i < 7; i++) { const k = [[90, 140, 90], [200, 110, 150], [220, 200, 120], [110, 130, 190], [150, 80, 80], [230, 230, 230], [100, 160, 160]][i]; f.fillStyle = rgb(...k); f.fillRect(pX + 8 + i * 11, pY + 16, 9, 34 + (i % 3) * 8); }
-        f.fillStyle = rgb(70, 60, 50); f.fillRect(pX + 6, pY + pH - 22, pW - 12, 16); // cajas abajo
-        if (!LU.on) { const fr = FR.espe_esconde_0; if (fr && sheet.complete) { f.imageSmoothingEnabled = false; f.save(); f.translate(pX + pW / 2 + 39, pY + pH - 4 - fr.h * 3); f.scale(-1, 1); f.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w * 3, fr.h * 3); f.restore(); } } }
-      else { f.fillStyle = rgb(210, 204, 190); f.fillRect(pX + 6, pY + 10, pW / 2 - 10, pH - 16); f.fillRect(pX + pW / 2 + 4, pY + 10, pW / 2 - 10, pH - 16); f.fillStyle = rgb(170, 150, 110); f.fillRect(pX + pW / 2 - 6, pY + 62, 3, 8); f.fillRect(pX + pW / 2 + 3, pY + 62, 3, 8);
-        f.fillStyle = rgb(240, 236, 226); f.fillRect(pX + 12, pY + 30, 22, 18); f.fillStyle = rgb(90, 210, 120); f.beginPath(); f.arc(pX + 24, pY + 38, 4, 0, 7); f.fill(); } // otro sol verde pegado en la puerta
+      // el placard: un ropero de madera de dos hojas, con pomo redondo (como en las fotos de Cris). Abierto: el estante
+      // con una caja arriba, el barral con la ropa colgada y la hoja derecha entornada
+      const pX = cx + 76, pY = 40, pW = 86, pH = 124, mad = (x, y, ww, hh, k) => { f.fillStyle = rgb(...k); f.fillRect(x, y, ww, hh);
+        for (let i = 0; i < ww; i += 3) { f.fillStyle = rgb(k[0] - 14, k[1] - 10, k[2] - 6); f.fillRect(x + i + (Rr() * 2 | 0), y + 2, 1, hh - 4 - (Rr() * 10 | 0)); } }; // la veta
+      f.fillStyle = rgb(70, 44, 26); f.fillRect(pX - 2, pY - 3, pW + 4, pH + 5); // el marco
+      if (C3.hecho.placard) {
+        f.fillStyle = rgb(16, 12, 10); f.fillRect(pX + 2, pY, pW - 4, pH); // el fondo oscuro
+        const ix = pX + 22, iw = 38; // el hueco que se ve entre la hoja abierta y la entornada
+        f.fillStyle = rgb(92, 62, 38); f.fillRect(ix, pY + 22, iw + 22, 3); // el estante
+        f.fillStyle = rgb(118, 104, 88); f.fillRect(ix + 6, pY + 9, 20, 13); f.fillStyle = rgb(92, 80, 66); f.fillRect(ix + 6, pY + 9, 20, 2); f.fillRect(ix + 15, pY + 11, 2, 11); // la caja de cartón
+        f.fillStyle = rgb(150, 140, 120); f.fillRect(ix, pY + 33, iw + 22, 1); // el barral
+        for (const [dx, ww, hh, k, dib] of [[2, 10, 40, [196, 176, 150], 1], [13, 9, 46, [80, 92, 52], 0], [23, 11, 36, [120, 34, 40], 0], [35, 9, 42, [150, 130, 160], 1]]) {
+          f.fillStyle = rgb(150, 140, 120); f.fillRect(ix + dx + ww / 2 | 0, pY + 31, 1, 3); f.fillStyle = rgb(...k); f.fillRect(ix + dx, pY + 34, ww, hh); f.fillRect(ix + dx - 1, pY + 35, ww + 2, 6);
+          f.fillStyle = rgb(k[0] * .7, k[1] * .7, k[2] * .7); f.fillRect(ix + dx + ww - 2, pY + 36, 2, hh - 2); if (dib) for (let i = 0; i < 6; i++) { f.fillStyle = rgb(170, 80, 90); f.fillRect(ix + dx + 2 + (i * 5) % (ww - 3), pY + 38 + i * 6, 1, 1); } } // la ropa (la floreada, el vestido verde, el pulóver rojo)
+        f.fillStyle = rgb(60, 40, 26); f.fillRect(ix, pY + pH - 6, iw + 22, 4); f.fillStyle = rgb(36, 26, 20); f.fillRect(ix + 4, pY + pH - 14, 12, 8); f.fillRect(ix + 20, pY + pH - 12, 10, 6); // zapatitos y una caja en el piso
+        mad(pX + pW - 26, pY, 26, pH, [166, 114, 72]); f.fillStyle = rgb(60, 38, 22); f.fillRect(pX + pW - 26, pY, 1, pH); f.fillStyle = rgb(92, 58, 34); f.beginPath(); f.arc(pX + pW - 20, pY + 62, 3, 0, 7); f.fill(); f.fillStyle = rgb(150, 104, 70); f.fillRect(pX + pW - 21, pY + 60, 1, 1); // la hoja derecha, entornada
+        poly(f, [pX - 2, pY - 3, pX + 22, pY + 3, pX + 22, pY + pH - 3, pX - 2, pY + pH + 6], rgb(176, 122, 78)); poly(f, [pX + 18, pY + 2, pX + 22, pY + 3, pX + 22, pY + pH - 3, pX + 18, pY + pH - 2], rgb(96, 62, 38)); // la hoja izquierda, abierta hacia vos
+        f.fillStyle = rgb(170, 170, 160); f.fillRect(pX + 21, pY + 18, 2, 6); f.fillRect(pX + 21, pY + pH - 24, 2, 6); // las bisagras
+      } else {
+        mad(pX, pY, pW / 2 - 1, pH, [166, 114, 72]); mad(pX + pW / 2 + 1, pY, pW / 2 - 1, pH, [160, 108, 68]); f.fillStyle = rgb(50, 32, 20); f.fillRect(pX + pW / 2 - 1, pY, 2, pH);
+        f.fillStyle = rgb(92, 58, 34); f.beginPath(); f.arc(pX + pW / 2 + 6, pY + 62, 3, 0, 7); f.fill(); f.fillStyle = rgb(150, 104, 70); f.fillRect(pX + pW / 2 + 5, pY + 60, 1, 1); // el pomo
+        f.fillStyle = rgb(240, 236, 226); f.fillRect(pX + 10, pY + 30, 22, 18); f.fillStyle = rgb(220, 214, 180); f.fillRect(pX + 18, pY + 29, 6, 2); f.fillStyle = rgb(90, 210, 120); f.beginPath(); f.arc(pX + 21, pY + 38, 4, 0, 7); f.fill(); } // otro sol verde pegado en la puerta
       // la carpa: dos sillas y sábanas floreadas, con almohadones adentro
       const n = L(VOLDEPTH.cerca);
       n.fillStyle = rgb(110, 80, 56); n.fillRect(cx - 74, 128, 4, 58); n.fillRect(cx + 46, 128, 4, 58); n.fillRect(cx - 78, 126, 12, 3); n.fillRect(cx + 42, 126, 12, 3);
@@ -5634,9 +5656,14 @@ Object.assign(ROOMDEF, {
       return S;
     },
     lit(c, e, cx) { // las estrellitas del techo que brillan en la oscuridad
-      const out = []; for (let i = 0; i < 16; i++) { const x = cx - 60 + (i * 47) % 140, y = 22 + (i * 13) % 12; c.fillStyle = rgb(200, 255, 170); c.fillRect(x, y, 2, 1); c.fillRect(x, y - 1, 1, 3); e.fillStyle = rgb(160, 255, 140, .18); e.fillRect(x, y, 2, 1); }
+      const out = []; if (espeCerca()) { const iw = 2 * (imgEspeP.width || 126), x0 = cx - (iw >> 1); // dibujada a 126x108, se ve al doble
+        c.fillStyle = rgb(10, 7, 5); c.fillRect(0, 0, W, H);
+        if (imgEspeP.complete && imgEspeP.width) { c.imageSmoothingEnabled = false; c.drawImage(imgEspeP, x0, 0, iw, 2 * imgEspeP.height); }
+        for (let i = 0; i < 28; i++) { c.fillStyle = rgb(10, 7, 5, 1 - i / 28); c.fillRect(x0 + i, 0, 1, H); c.fillRect(x0 + iw - 1 - i, 0, 1, H); } // los bordes se pierden en lo oscuro
+        const g = c.createRadialGradient(cx - 14, 92, 30, cx - 14, 92, 170); g.addColorStop(0, 'rgba(10,7,5,0)'); g.addColorStop(1, 'rgba(10,7,5,.72)'); c.fillStyle = g; c.fillRect(0, 0, W, H); // la linterna en ella
+        return [[0, 0, W, H]]; } for (let i = 0; i < 16; i++) { const x = cx - 60 + (i * 47) % 140, y = 22 + (i * 13) % 12; c.fillStyle = rgb(200, 255, 170); c.fillRect(x, y, 2, 1); c.fillRect(x, y - 1, 1, 3); e.fillStyle = rgb(160, 255, 140, .18); e.fillRect(x, y, 2, 1); }
       out.push([cx - 62, 18, 144, 18]); return out; },
-    live(cx) { fpBeam(cx); const p = .5 + .5 * Math.sin(time * 1.3); for (let i = 0; i < 16; i += 3) glowDot(emi, cx - 59 + (i * 47) % 140, 22 + (i * 13) % 12, 3, [160, 255, 140], .06 * p); },
+    live(cx) { fpBeam(cx); if (espeCerca()) return; const p = .5 + .5 * Math.sin(time * 1.3); for (let i = 0; i < 16; i += 3) glowDot(emi, cx - 59 + (i * 47) % 140, 22 + (i * 13) % 12, 3, [160, 255, 140], .06 * p); },
   },
 });
 function c4Actions(id) {
