@@ -112,12 +112,40 @@ function drawAimedGun(c, G, flash) {
 let REV = false, BAR = false, SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
 const SOLO_TOMERO = /volante|escopeta|carry|carga|apunta|_tierra$|_repta$/ // cosas que Josefa no hace (o hace con la pistola)
 const LAMPREG = [] // animaciones con linterna: se recorren al final para sacar dónde está la linterna en cada cuadro
+// Sel-out (prueba en el Tomero, pedido de Cris 2026-12-19): el contorno deja de ser negro parejo.
+// Del lado de la luz (arriba y adelante) el borde toma casi el tono oscuro del material que toca;
+// del lado de la sombra (atrás y abajo) y en el metal sigue negro. Se dibuja el cuerpo corrido 1 px
+// (en lugar del outline de pxl, que suma 1 px por lado) para que el cuadro mida lo mismo que antes.
+const SELOUT = {
+  h: "#7a5a2c", H: "#7a5a2c", y: "#7a5a2c",          // sombrero de paja
+  s: "#8a5038", S: "#8a5038",                        // piel
+  j: "#3e3d27", J: "#3e3d27", q: "#3e3d27",          // campera de lona
+  n: "#243250", N: "#243250", m: "#243250",          // jean
+  p: "#4a3019", P: "#4a3019", o: "#4a3019",          // mochila
+  r: "#5e1c22", R: "#5e1c22",                        // pañuelo
+  "5": "#140d0b", "7": "#140d0b", "8": "#140d0b",    // campera de cuero
+}
+function selOut(c) {
+  const paint = []
+  for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) {
+    if (!c.is(x, y, ".")) continue
+    const at = (dx, dy) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < c.w && Y < c.h && !c.is(X, Y, ".") ? c.key(X, Y) : null }
+    const lit = at(-1, 0) ?? at(0, 1)                  // toca el cuerpo por la izquierda o por abajo: es borde de adelante o de arriba
+    const any = lit ?? at(1, 0) ?? at(0, -1)
+    if (!any) continue
+    paint.push([x, y, (lit && SELOUT[lit]) || "k"])
+  }
+  for (const [x, y, col] of paint) c.px(x, y, col)
+}
+const animSel = (full, o, run) => /^tomero/.test(full) && o.outline === "k"
+  ? anim(full, { ...o, outline: undefined, w: o.w + 2, h: o.h + 2 }, layer("cuerpo", { x: 1, y: 1 }, run), selOut)
+  : anim(full, o, run)
 const animT = (name, o, fn) => {
   for (const [pre, sin, cuero, jo, li] of [["tomero_", false, false, false, false], ["tomerosin_", true, false, false, false], ["tomerocuero_", false, true, false, false], ["tomerocuerosin_", true, true, false, false], ["josefa_", true, false, true, false], ["josefal_", true, false, true, true]]) {
     if (jo && SOLO_TOMERO.test(name)) continue
     const full = name.replace("tomero_", pre)
     const run = (c) => { SINMOCHILA = sin; CUERO = cuero; JOSEFA = jo; LINT = li; ANIM = { name, full, c }; try { return fn(c) } finally { SINMOCHILA = false; CUERO = false; JOSEFA = false; LINT = false } }
-    anim(full, o, run); if (li) LAMPREG.push([full, o.frames || 1, run])
+    animSel(full, o, run); if (li) LAMPREG.push([full, o.frames || 1, run])
   }
 }
 // Pelo de Josefa: largo y ondulado, atado en una coleta alta que se mueve con el cuerpo.
@@ -282,6 +310,9 @@ function tomero(c, ps) {
   c.poly([t1[0] - 4, t1[1] - 1, t1[0] + 4, t1[1] - 1, t0[0] + 4, t0[1] + 1, t0[0] - 4, t0[1] + 1], JK.j)
   c.line(t1[0] - 4, t1[1], t0[0] - 4, t0[1], JK.J)
   c.line(t1[0] + 3, t1[1], t0[0] + 3, t0[1], JK.q)
+  // sombreado por bloques (prueba): sombra de atrás de 2 px y el hombro de adelante con un 4º tono, sin trama
+  c.line(t1[0] - 3, t1[1] + 1, t0[0] - 3, t0[1] - 1, JK.J)
+  c.rect(t1[0] + 2, t1[1] - 1, 2, 3, CUERO ? "#87665a" : "#aaa56f"); c.px(t1[0] + 1, t1[1] - 1, JK.q)
   c.line(t1[0] + 1, t1[1] + 1, t0[0] + 1, t0[1] - 1, CUERO ? "8" : JK.J)  // cierre (de metal en la de cuero)
   if (CUERO) { c.px(t1[0] + 2, t1[1] - 1, "7"); c.px(t1[0] + 3, t1[1], "7"); c.px(t1[0] - 2, t1[1] - 1, "6"); c.px(t1[0] + 2, t1[1] + 6, "8") } // solapa y botón
   c.hline(t0[0] - 4, t0[1] - 1, 9, "B"); c.px(t0[0] + 1, t0[1] - 1, "h")   // cinturón
