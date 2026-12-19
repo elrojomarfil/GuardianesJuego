@@ -17,7 +17,6 @@
   #ba{right:16px;bottom:16px;width:76px;height:76px;border-radius:50%} #bj{right:104px;bottom:20px;border-radius:50%}
   #bp{left:calc(50% + 24px);top:6px;width:38px;height:30px;border-radius:9px;font-size:14px}
   #bf{left:calc(50% - 62px);top:6px;width:38px;height:30px;border-radius:9px} #bf svg{width:18px;height:18px}
-  #bx{left:calc(50% + 67px);top:6px;width:38px;height:30px;border-radius:9px;font-size:12px} #bx.off{opacity:.35;text-decoration:line-through}
   #aviso{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:86vw;padding:8px 12px;border-radius:10px;background:rgba(10,14,30,.92);border:1px solid rgba(255,255,255,.25);color:#e6f2ff;font:13px/1.35 monospace;text-align:center;display:none;z-index:9;pointer-events:none}
   #aviso.on{display:block}
   #bm{left:calc(50% - 19px);top:6px;width:38px;height:30px;border-radius:9px;font-size:16px} #bm.off{opacity:.35;text-decoration:line-through}
@@ -82,7 +81,7 @@
 <body>
 <canvas id="gl"></canvas>
 <div id="joy"><div id="knob"></div></div>
-<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bf" title="Pantalla completa"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></div><div class="btn" id="bx" title="Píxeles exactos">1:1</div><div class="btn" id="bm">♪</div><div id="aviso"></div><div class="btn" id="bp">II</div>
+<div class="btn" id="ba"><small>ACCIÓN</small></div><div class="btn" id="bj">▲</div><div class="btn" id="bw"><small>ARMA</small></div><div class="btn" id="bf" title="Pantalla completa"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></div><div class="btn" id="bm">♪</div><div id="aviso"></div><div class="btn" id="bp">II</div>
 <div id="arc"></div>
 <div id="cap"><div class="n">CAP. 1</div><div class="t">UN GRITO<br>EN LA NOCHE</div><div class="l"></div><div class="s"></div></div>
 <div id="portada"><div class="tt">TEOREMA</div><div class="lista" id="pmain"><div class="pop on" data-a="nueva">NUEVA PARTIDA</div><div class="pop" data-a="caps">CAPÍTULOS</div></div><div class="lista" id="pcaps"><div class="pcap" data-n="1"><span>CAPÍTULO 1</span>UN GRITO EN LA NOCHE</div><div class="pcap" data-n="2"><span>CAPÍTULO 2</span>EL VIAJE</div><div class="pcap" data-n="3"><span>CAPÍTULO 3</span>MIEDO A LA OSCURIDAD</div><div class="pcap" data-n="4"><span>CAPÍTULO 4</span>UNA PEQUEÑA ESPERANZA</div><div class="pop volver" data-a="volver">‹ VOLVER</div></div><div class="ay"></div></div>
@@ -229,10 +228,6 @@ const CFG = {
       // los poseídos por ella; de más cerca que salto (px) se le tiran encima a embiste (px/s), más rápido de lo que ella corre
     escondites: { PB: [5180], '1': [6070, 6300], '5': [3470, 3700, 4044], '5A': [4330, 4520], '6': [1838, 2170], '6A': [2860] } },
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
-  // píxeles exactos (integer scaling): cada píxel del lienzo ocupa N×N píxeles reales de la pantalla, con N entero, y quedan franjas
-  // negras finitas arriba y abajo. luzMax: cuánto más grande que la calidad adaptable (QUAL.k) puede ser la resolución del shader
-  // para caer en un divisor exacto de N (con 1.7 un 1080p usa ×5 en vez de ×3; si el equipo no da, la calidad adaptable lo baja)
-  pantalla: { exacto: true, luzMax: 1.7 },
   fundido: { baja: .9, negro: .7 }, // entre capítulos: segundos que tarda en ponerse negro y que se queda en negro
   cap3: { x0: 5000, techo: 38, piso: 6, babaBrillo: .5, // babaBrillo: cuánto brilla la baba del 7 A cuando la alumbra la linterna. piso: alto del piso (parquet o baldosa) debajo de los pies; más abajo la luz no llega
     apagonSolo: 30, cargador: 15,
@@ -789,37 +784,16 @@ function qualityTick(dt) {
   const avg = QUAL.acc / QUAL.n; QUAL.acc = QUAL.n = 0;
   if (avg > 1 / 40) { const i = QUAL.steps.indexOf(QUAL.k); if (i < QUAL.steps.length - 1) { QUAL.k = QUAL.steps[i + 1]; resize(); } }
 }
-// píxeles exactos: N = el mayor entero tal que 216·N entra de alto y 300·N de ancho, contando píxeles reales de la pantalla.
-// El ancho del lienzo (W) se estira para llenar los costados. El shader dibuja a W·k × H·k con k divisor de N, así el
-// navegador agranda ×(N/k) entero con image-rendering:pixelated y ningún píxel sale más gordo que otro.
-// Devuelve null si está apagado o la pantalla es tan chica que no entra ni ×1 (ahí se usa el estirado de siempre).
-const PANT = { exacto: (() => { try { const v = localStorage.getItem('guardianes-exacto'); return v ? v === 'si' : CFG.pantalla.exacto; } catch (e) { return CFG.pantalla.exacto; } })() };
-function pixelesExactos(a) {
-  if (!PANT.exacto) return null;
-  const dpr = devicePixelRatio || 1, dw = Math.round(innerWidth * dpr), dh = Math.round(innerHeight * dpr);
-  const n = Math.min(Math.floor(dh / H), Math.floor(dw / 300)); if (n < 1) return null;
-  const w = Math.min(540, Math.floor(dw / n));
-  let k = 1; for (let d = n; d >= 1; d--) if (n % d === 0 && d <= QUAL.k * CFG.pantalla.luzMax) { k = d; break; }
-  return { W: w, n, k, dpr, x: Math.floor((dw - w * n) / 2), y: Math.floor((dh - H * n) / 2) };
-}
-function togglePixeles() { PANT.exacto = !PANT.exacto; try { localStorage.setItem('guardianes-exacto', PANT.exacto ? 'si' : 'no'); } catch (e) { } resize(); const b = document.getElementById('bx'); if (b) b.classList.toggle('off', !PANT.exacto); msg = { t: 0, text: PANT.exacto ? 'PÍXELES EXACTOS' : 'PANTALLA LLENA' }; }
 function resize() {
   const a = innerWidth / innerHeight;
   W = Math.round(Math.min(540, Math.max(300, H * a)));
   for (const c of [colC, emiC, nrmC]) c.width = W, c.height = H;
   eSC.width = Math.ceil(W / 4); eSC.height = H / 4; eXSC.width = Math.ceil(W / 8); eXSC.height = Math.ceil(H / 8);
   col.imageSmoothingEnabled = emi.imageSmoothingEnabled = false; eS.imageSmoothingEnabled = eXS.imageSmoothingEnabled = true;
-  const ex = pixelesExactos(a); PANT.on = !!ex;
-  if (ex) {
-    W = ex.W; for (const c of [colC, emiC, nrmC]) c.width = W; eSC.width = Math.ceil(W / 4); eXSC.width = Math.ceil(W / 8);
-    Object.assign(gl.canvas.style, { width: W * ex.n / ex.dpr + 'px', height: H * ex.n / ex.dpr + 'px', left: ex.x / ex.dpr + 'px', top: ex.y / ex.dpr + 'px' });
-    gl.canvas.width = W * ex.k; gl.canvas.height = H * ex.k;
-  } else {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    let cw = innerWidth, ch = innerWidth * H / W; if (ch > innerHeight) { ch = innerHeight; cw = ch * W / H; }
-    Object.assign(gl.canvas.style, { width: cw + 'px', height: ch + 'px', left: (innerWidth - cw) / 2 + 'px', top: (innerHeight - ch) / 2 + 'px' });
-    gl.canvas.width = Math.round(Math.min(cw * dpr, W * QUAL.k)); gl.canvas.height = Math.round(Math.min(ch * dpr, H * QUAL.k));
-  }
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  let cw = innerWidth, ch = innerWidth * H / W; if (ch > innerHeight) { ch = innerHeight; cw = ch * W / H; }
+  Object.assign(gl.canvas.style, { width: cw + 'px', height: ch + 'px', left: (innerWidth - cw) / 2 + 'px', top: (innerHeight - ch) / 2 + 'px' });
+  gl.canvas.width = Math.round(Math.min(cw * dpr, W * QUAL.k)); gl.canvas.height = Math.round(Math.min(ch * dpr, H * QUAL.k));
   gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
   document.getElementById('rot').style.display = a < 1 ? 'flex' : 'none';
 }
@@ -835,7 +809,7 @@ uniform float uLn,uLgain,uVol,uDay,uPort;
 uniform vec3 uAmb,uKeyC;
 uniform vec3 uKey;
 uniform vec2 uRes,uMoon,uPortal;
-uniform float uT,uRefl,uAcqT,uAcqB,uCam,uHurt,uFlash,uWet,uGrain,uGx;
+uniform float uT,uRefl,uAcqT,uAcqB,uCam,uHurt,uFlash,uWet,uGrain;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 vec3 C(vec2 p){return texture2D(uCol,p/uRes).rgb;}
@@ -909,14 +883,14 @@ void main(){
   c=mix(c,c*vec3(.84,.98,1.12)+vec3(0.,.01,.025),(1.-smoothstep(0.,.5,l))*(1.-uDay*.7));
   c=mix(c,c*c*(3.-2.*c),.4);
   c*=1.-smoothstep(.45,1.05,length((v-.5)*vec2(1.25,1.)));
-  c+=(h((uGx>0.?floor(p):gl_FragCoord.xy)+fract(uT*7.)*91.)-.5)*uGrain; // con píxeles exactos el grano va por píxel del lienzo
+  c+=(h(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*uGrain;
   gl_FragColor=vec4(c,1.);
 }`;
 function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; }
 const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uGx', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol', 'uDay', 'uPort', 'uAmb', 'uKeyC']) U[k] = gl.getUniformLocation(prog, k);
+const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol', 'uDay', 'uPort', 'uAmb', 'uKeyC']) U[k] = gl.getUniformLocation(prog, k);
 const TEX = [colC, emiC, eSC, eXSC, nrmC].map((cv, i) => {
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
   const f = i === 0 || i === 4 ? gl.NEAREST : gl.LINEAR;
@@ -3502,8 +3476,8 @@ function frame() {
   if (UI.mode === 'pizarra') drawPizarra();
   if (UI.mode === 'smenu') drawSpotMenu(); if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
   if (UI.mode === 'tuto') drawTuto();
-  if (UI.mode === 'pausa') { col.fillStyle = 'rgba(0,0,0,.55)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.85)'; emi.fillRect(0, 0, W, H); const s = 'PAUSA', s2 = QUAL.touch ? 'tocá para seguir' : 'P, Esc o Z para seguir', s3 = PANT.exacto ? 'E: pantalla llena' : 'E: píxeles exactos';
-    pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); if (!QUAL.touch) pt(col, s3, (W - textW(s3)) / 2, 124, '#9ab'); }
+  if (UI.mode === 'pausa') { col.fillStyle = 'rgba(0,0,0,.55)'; col.fillRect(0, 0, W, H); emi.fillStyle = 'rgba(0,0,0,.85)'; emi.fillRect(0, 0, W, H); const s = 'PAUSA', s2 = QUAL.touch ? 'tocá para seguir' : 'P, Esc o Z para seguir';
+    pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
   if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
   if (UI.mode === 'fundido') { const a = Math.min(1, UI.fd.t / CFG.fundido.baja); col.fillStyle = rgb(0, 0, 0, a); col.fillRect(0, 0, W, H); emi.fillStyle = rgb(0, 0, 0, a); emi.fillRect(0, 0, W, H); }
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
@@ -3513,7 +3487,7 @@ function frame() {
   const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, PTD = !started, C3V = (C3.on || PTD) && !inRoom, mp = PTD ? PORT.moon : RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : C3V ? (C3.lamp && INV.linterna ? C3.lamp : [-4000, -4000]) : moonPos, pp = (RM && !(RM.under && CK.fase === 'pista' && UI.room === 'cabina')) || C3V ? [-4000, -4000] : portalPos;
   gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
   gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM || FLY || C3V ? 900 : FEET); gl.uniform1f(U.uAcqT, RM || FLY || C3V ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM || FLY || C3V ? -10 : ACQ_BOT);
-  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']); gl.uniform1f(U.uGx, PANT.on && gl.canvas.width > W ? 1 : 0); gl.uniform1f(U.uDay, 0); gl.uniform1f(U.uPort, PTD ? 1 : 0); if (PTD) { gl.uniform3f(U.uKey, ...PORT.key); gl.uniform3f(U.uAmb, .13, .15, .24); gl.uniform3f(U.uKeyC, .34, .42, .62); }
+  gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']); gl.uniform1f(U.uDay, 0); gl.uniform1f(U.uPort, PTD ? 1 : 0); if (PTD) { gl.uniform3f(U.uKey, ...PORT.key); gl.uniform3f(U.uAmb, .13, .15, .24); gl.uniform3f(U.uKeyC, .34, .42, .62); }
   const LS = RM ? RM.vlights(W / 2 | 0).slice(0, 6) : [], lp = new Float32Array(24), lc = new Float32Array(24);
   LS.forEach((L, i) => { lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([...L.c, L.d], i * 4); });
   gl.uniform4fv(U.uLp, lp); gl.uniform4fv(U.uLc, lc); gl.uniform1f(U.uLn, UI.mode === 'pizarra' ? 0 : LS.length); gl.uniform1f(U.uVol, RM && UI.mode !== 'pizarra' ? 1 : 0); // la pizarra de cerca va sin las luces del cuarto
@@ -6231,7 +6205,6 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') UI.mv = -1; if (e.code === 'ArrowRight' || e.code === 'KeyD') UI.mv = 1;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') UI.mvy = -1; if (e.code === 'ArrowDown' || e.code === 'KeyS') UI.mvy = 1; e.preventDefault(); return; }
   if (e.code === 'KeyM') { toggleMusic(); return; }
-  if (e.code === 'KeyE') { togglePixeles(); return; }
   if (!started) { // la portada: elegir capítulo (el primer toque de tecla también prende la música del menú)
     if (!AC) startAudio();
     const d = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4 }[e.code], it = portItemsEl(), n = it.length;
@@ -6288,7 +6261,6 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   const bf = document.getElementById('bf'); bf.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
   bf.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); pantallaCompleta(); });
   const bm = document.getElementById('bm'); bm.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggleMusic(); }); if (!MUS.on) bm.classList.add('off');
-  const bx = document.getElementById('bx'); bx.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); togglePixeles(); }); if (!PANT.exacto) bx.classList.add('off');
   bw.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); pressed.any = true; toggleGun(); });
 }
 // palanca de la izquierda: mover, agacharse, y apuntar en media luna mientras se mantiene ACCIÓN con la escopeta
