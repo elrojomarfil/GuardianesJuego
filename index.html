@@ -229,6 +229,7 @@ const CFG = {
     escondites: { PB: [5180], '1': [6070, 6300], '5': [3470, 3700, 4044], '5A': [4330, 4520], '6': [1838, 2170], '6A': [2860] } },
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
   fundido: { baja: .9, negro: .7 }, // entre capítulos: segundos que tarda en ponerse negro y que se queda en negro
+  zoomEdificio: { arriba: 36, abajo: 192 }, // en el edificio se ve de la fila 36 a la 192 (cielorraso a piso) agrandado a toda la pantalla; null = sin acercar
   cap3: { x0: 5000, techo: 38, piso: 6, babaBrillo: .5, // babaBrillo: cuánto brilla la baba del 7 A cuando la alumbra la linterna. piso: alto del piso (parquet o baldosa) debajo de los pies; más abajo la luz no llega
     apagonSolo: 30, cargador: 15,
     // los poseídos del piso 6 (aparecen la primera vez que Josefa llega): [x, tipo, zona, de, hasta, cuánto ven, hacia dónde miran]
@@ -773,7 +774,19 @@ const parts = [], motes = [];
 for (let i = 0; i < 70; i++) motes.push({ x: Math.random() * 600, y: 60 + Math.random() * 130, v: Math.random() * 6 + 2, ph: Math.random() * 6, fly: Math.random() < .25 });
 
 // ---------- lienzos ----------
-const [colC, col] = mk(W, H), [emiC, emi] = mk(W, H), [nrmC, nrm] = mk(W, H);
+let [colC, col] = mk(W, H), [emiC, emi] = mk(W, H), [nrmC, nrm] = mk(W, H);
+// Acercamiento en el edificio (Caps. 3 y 4, pedido de Cris): el corte del edificio deja losa arriba y abajo y no llena
+// la pantalla como el Cap. 1. Se muestra solo de cielorraso a piso (CFG.zoomEdificio) agrandado, y el HUD va en su propia
+// capa (hudC) sin agrandar. zx/zy pasan una posición del mundo dibujado a la pantalla (para carteles pegados a algo).
+const ZM = { on: false, z: 1, ox: 0, oy: 0 };
+const [hudC, hudX] = mk(W, H), [hudEC, hudE] = mk(W, H); let hudSave = null;
+const zx = x => ZM.on ? Math.round((x - ZM.ox) * ZM.z) : x, zy = y => ZM.on ? Math.round((y - ZM.oy) * ZM.z) : y;
+function hudBegin() { if (hudC.width !== W) hudC.width = hudEC.width = W; hudX.clearRect(0, 0, W, H); hudE.clearRect(0, 0, W, H); hudX.imageSmoothingEnabled = false; hudSave = [col, emi]; col = hudX; emi = hudE; }
+function hudEnd() { if (hudSave) [col, emi] = hudSave; hudSave = null; }
+function zoomUpdate(inRoom) {
+  const Zc = CFG.zoomEdificio, was = ZM.on; ZM.on = !!(Zc && started && C3.on && !inRoom && !ESC.on && !FL.on);
+  if (!ZM.on) return; ZM.oy = Zc.arriba; ZM.z = H / (Zc.abajo - Zc.arriba); const wv = W / ZM.z, px = P.x + 22 - camX;
+  const t = Math.max(0, Math.min(W - wv, px - wv * .5)); ZM.ox = !was || Math.abs(t - ZM.ox) > 60 ? t : ZM.ox + (t - ZM.ox) * .2; ZM.ox = Math.round(ZM.ox); }
 const [eSC, eS] = mk(W >> 2, H >> 2), [eXSC, eXS] = mk(W >> 3, H >> 3);
 // calidad adaptable: el shader corre por cada píxel de pantalla; si el celu no llega a ~40 cuadros por segundo,
 // se baja la resolución del efecto (el arte es pixel art, casi no se nota)
@@ -809,6 +822,9 @@ uniform float uLn,uLgain,uVol,uDay,uPort;
 uniform vec3 uAmb,uKeyC;
 uniform vec3 uKey;
 uniform vec2 uRes,uMoon,uPortal;
+uniform vec3 uZm;
+uniform sampler2D uHud;
+uniform float uHudOn;
 uniform float uT,uRefl,uAcqT,uAcqB,uCam,uHurt,uFlash,uWet,uGrain;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -818,7 +834,7 @@ vec3 S(vec2 p){return texture2D(uS,p/uRes).rgb;}
 vec3 X(vec2 p){return texture2D(uXS,p/uRes).rgb;}
 vec4 NN(vec2 p){return texture2D(uN,p/uRes);}
 void main(){
-  vec2 p=vec2(v.x,1.-v.y)*uRes, pp=floor(p)+.5;
+  vec2 p=vec2(v.x,1.-v.y)*uRes/uZm.x+uZm.yz, pp=floor(p)+.5; // uZm: acercamiento (en el edificio)
   { vec2 dv=(p-uPortal)*vec2(1.,3.5); float L=length(dv); if(L<70.&&L>1.){ pp=floor(p-normalize(dv)*vec2(1.,.28)*(26./(L+6.))*smoothstep(70.,20.,L))+.5; } }
   float ca=(v.x-.5)*1.1;
   vec3 c=vec3(C(pp+vec2(ca,0.)).r,C(pp).g,C(pp-vec2(ca,0.)).b);
@@ -877,6 +893,7 @@ void main(){
   vec3 fogLit=vec3(.07,.10,.15)+X(p)*1.1+S(p)*.25;
   c=mix(c,fogLit,clamp(band*fn*.6,0.,.55));
   c+=vec3(.9,.8,.6)*uFlash*.25;
+  if(uHudOn>.5){ vec4 hd=texture2D(uHud,vec2(v.x,1.-v.y)); c=mix(c,hd.rgb,hd.a); } // el HUD, sin agrandar
   c=mix(c,vec3(.8,.05,.05),uHurt*.4*smoothstep(.3,.9,length(v-.5)*1.4));
   c=mix(1.-exp(-c*1.35),min(c*1.04,1.),uDay); // la portada es de día: sin la compresión de la noche
   float l=dot(c,vec3(.299,.587,.114));
@@ -890,13 +907,13 @@ function sh(t, s) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.comp
 const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol', 'uDay', 'uPort', 'uAmb', 'uKeyC']) U[k] = gl.getUniformLocation(prog, k);
-const TEX = [colC, emiC, eSC, eXSC, nrmC].map((cv, i) => {
+const U = {}; for (const k of ['uCol', 'uEmi', 'uS', 'uXS', 'uRes', 'uMoon', 'uPortal', 'uT', 'uRefl', 'uAcqT', 'uAcqB', 'uCam', 'uHurt', 'uFlash', 'uWet', 'uGrain', 'uN', 'uLp', 'uLc', 'uLn', 'uKey', 'uLgain', 'uVol', 'uDay', 'uPort', 'uAmb', 'uKeyC', 'uZm', 'uHud', 'uHudOn']) U[k] = gl.getUniformLocation(prog, k);
+const TEX = [colC, emiC, eSC, eXSC, nrmC, hudC].map((cv, i) => {
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
-  const f = i === 0 || i === 4 ? gl.NEAREST : gl.LINEAR;
+  const f = i === 0 || i === 4 || i === 5 ? gl.NEAREST : gl.LINEAR;
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.uniform1i(U[['uCol', 'uEmi', 'uS', 'uXS', 'uN'][i]], i); return { t, cv, i };
+  gl.uniform1i(U[['uCol', 'uEmi', 'uS', 'uXS', 'uN', 'uHud'][i]], i); return { t, cv, i };
 });
 
 // ---------- sonido ----------
@@ -3071,7 +3088,7 @@ function drawTuto() {
 }
 /** Un menú chico sobre Josefa para las cosas del mundo de costado (como el de las casas): [{ label, run }]. */
 function spotMenu(opts) { UI.smenu = { opts, sel: 0 }; UI.mode = 'smenu'; sfx('sel'); }
-function drawSpotMenu() { const M = UI.smenu; if (!M) return; const mw = 70, mh = M.opts.length * 12 + 6, mx = Math.max(6, Math.min(W - mw - 6, P.x + 22 - camX - mw / 2 | 0)), my = Math.max(20, FEET - 92 - mh);
+function drawSpotMenu() { const M = UI.smenu; if (!M) return; const mw = 70, mh = M.opts.length * 12 + 6, mx = Math.max(6, Math.min(W - mw - 6, zx(P.x + 22 - camX) - mw / 2 | 0)), my = Math.max(20, zy(FEET - 92) - mh);
   UI.smenuBox = [mx, my, mw]; win(mx, my, mw, mh, .92); M.opts.forEach((m, i) => { pt(col, m.label, mx + 14, my + 5 + i * 12, i === M.sel ? '#ffe08a' : '#c8d4e4'); if (i === M.sel) pt(col, '▶', mx + 5, my + 5 + i * 12, '#ffe08a'); }); }
 function uiStep(dt) {
   if (C3.on) c3RoomStep();
@@ -3440,8 +3457,8 @@ function drawHUD() {
   if (started && !UI.mode && nearPlane()) { const s = '▲ ' + (C2.lleno ? 'SUBIR' : INV.bidon ? 'CARGAR NAFTA' : C2.cargados ? 'AVIONETA · ' + C2.cargados * 20 + ' L' : 'AVIONETA'), x = CFG.cap2.avioneta + 70 - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 74, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 74, rgb(255, 170, 90, .35 * a)); }
   const d = started && !UI.mode && !GRAB.z ? nearDoor() : null;
   const sp = started && !UI.mode && !GRAB.z ? c3Spot() : null;
-  if (sp) { const s = '▲ ' + spotTag(sp), x = C3X() + sp.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 72, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 72, rgb(255, 170, 90, .35 * a)); }
-  if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = d.x - camX - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, FEET - 66, rgb(255, 225, 180, a)); pt(emi, s, x, FEET - 66, rgb(255, 170, 90, .35 * a)); }
+  if (sp) { const s = '▲ ' + spotTag(sp), x = zx(C3X() + sp.x - camX) - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, zy(FEET - 72), rgb(255, 225, 180, a)); pt(emi, s, x, zy(FEET - 72), rgb(255, 170, 90, .35 * a)); }
+  if (d) { const s = d.room ? '▲ ENTRAR' : '▲ PUERTA', x = zx(d.x - camX) - textW(s) / 2, a = .7 + .3 * Math.sin(time * 5); pt(col, s, x, zy(FEET - 66), rgb(255, 225, 180, a)); pt(emi, s, x, zy(FEET - 66), rgb(255, 170, 90, .35 * a)); }
   if (C3.on && C3.t2 > 0 && time - C3.t2 < 5) {
     const a = Math.min(1, (time - C3.t2) * 2, (5 - (time - C3.t2)) * 1.5), s = 'Ciudad de Mendoza · 7 B · 02:58'; if (a > 0 && C3.zona === 'piso') pt(col, s, W - textW(s) - 8, 8, rgb(220, 230, 240, a));
   } else if (C2.on && C2.t0 > 0 && !C2.vuelo && time - C2.t0 < 5) {
@@ -3456,7 +3473,7 @@ function drawHUD() {
 function frame() {
   emi.globalCompositeOperation = 'source-over'; emi.fillStyle = '#000'; emi.fillRect(0, 0, W, H);
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
-  const cam = camX + shx, inRoom = !!UI.room;
+  const cam = camX + shx, inRoom = !!UI.room; zoomUpdate(inRoom);
   nrm.clearRect(0, 0, W, H);
   if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
   drawSky();
@@ -3473,6 +3490,7 @@ function frame() {
   drawMotes();
   col.drawImage(FG.cc, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H); emi.drawImage(FG.bk, Math.round(cam * FG.f), 0, W, H, 0, 0, W, H);
   drawHUD(); }
+  if (ZM.on) { hudBegin(); drawHUD(); }
   if (UI.mode === 'pizarra') drawPizarra();
   if (UI.mode === 'smenu') drawSpotMenu(); if (UI.mode === 'bag') drawBag(); if (UI.mode === 'map') drawMap(); drawDialog();
   if (UI.mode === 'tuto') drawTuto();
@@ -3480,12 +3498,13 @@ function frame() {
     pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
   if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
   if (UI.mode === 'fundido') { const a = Math.min(1, UI.fd.t / CFG.fundido.baja); col.fillStyle = rgb(0, 0, 0, a); col.fillRect(0, 0, W, H); emi.fillStyle = rgb(0, 0, 0, a); emi.fillRect(0, 0, W, H); }
+  hudEnd();
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
-  for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
+  for (const T of TEX) { if (T.cv === hudC && !ZM.on) continue; gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
   // adentro de una casa: los rayos salen de la ventana, no hay acequia ni charcos, y el portal queda lejos
   const FLY = FL.on && !inRoom, RM = inRoom ? ROOMDEF[UI.room] : null, PTD = !started, C3V = (C3.on || PTD) && !inRoom, mp = PTD ? PORT.moon : RM ? [(W / 2 | 0) + RM.moon.x, RM.moon.y] : C3V ? (C3.lamp && INV.linterna ? C3.lamp : [-4000, -4000]) : moonPos, pp = (RM && !(RM.under && CK.fase === 'pista' && UI.room === 'cabina')) || C3V ? [-4000, -4000] : portalPos;
-  gl.uniform2f(U.uRes, W, H); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
+  gl.uniform2f(U.uRes, W, H); gl.uniform3f(U.uZm, ZM.on ? ZM.z : 1, ZM.on ? ZM.ox : 0, ZM.on ? ZM.oy : 0); gl.uniform1f(U.uHudOn, ZM.on ? 1 : 0); gl.uniform2f(U.uMoon, mp[0], mp[1]); gl.uniform2f(U.uPortal, pp[0], pp[1]);
   gl.uniform1f(U.uT, time); gl.uniform1f(U.uRefl, RM || FLY || C3V ? 900 : FEET); gl.uniform1f(U.uAcqT, RM || FLY || C3V ? -10 : ACQ_TOP + 1); gl.uniform1f(U.uAcqB, RM || FLY || C3V ? -10 : ACQ_BOT);
   gl.uniform1f(U.uCam, RM ? 0 : FLY ? CFG.cap2.avioneta + 200 + FL.dist : cam); gl.uniform1f(U.uHurt, !RM && P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, RM ? 0 : muzzle); gl.uniform1f(U.uWet, RM || FLY || C3V ? -1e6 : WATER.wet); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']); gl.uniform1f(U.uDay, 0); gl.uniform1f(U.uPort, PTD ? 1 : 0); if (PTD) { gl.uniform3f(U.uKey, ...PORT.key); gl.uniform3f(U.uAmb, .13, .15, .24); gl.uniform3f(U.uKeyC, .34, .42, .62); }
   const LS = RM ? RM.vlights(W / 2 | 0).slice(0, 6) : [], lp = new Float32Array(24), lc = new Float32Array(24);
@@ -5419,7 +5438,7 @@ function drawCap3(cam) {
   if (occC.width !== W) [occC, occ] = mk(W, H); occ.clearRect(0, 0, W, H); OCC.on = true; OCC.t = time; // las siluetas que cortan el haz
   mutDraw(); if (!LU.grab) luDraw(); drawChars(); if (LU.grab) luDraw(); /* agarrada, adelante del poseído para que se la vea */ OCC.on = false; c3Dynamic5(ox - C3X()); monDrawTents(); drawParts();
   c3Light(ox - C3X());
-  drawHUD();
+  if (!ZM.on) drawHUD();
 }
 
 // ---------- la pieza de Josefa y el departamento del vecino: primera persona ----------
