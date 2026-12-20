@@ -229,8 +229,8 @@ const CFG = {
     escondites: { PB: [5180], '1': [6070, 6300], '5': [3470, 3700, 4044], '5A': [4330, 4520], '6': [1838, 2170], '6A': [2860] } },
   // Cap. 3 · Miedo a la oscuridad: Josefa en el piso 7 (el piso vive lejos del valle, desde x0)
   fundido: { baja: .9, negro: .7 }, // entre capítulos: segundos que tarda en ponerse negro y que se queda en negro
-  cap3: { llenar: { cielorraso: [214, 208, 196], mezcla: .3, oscurece: .25, oscurecePiso: .3, tabla: 16 }, // el cielorraso y el piso que llenan la pantalla en el edificio (c3Llenar)
-    x0: 5000, techo: 38, piso: 6, babaBrillo: .5, // babaBrillo: cuánto brilla la baba del 7 A cuando la alumbra la linterna. piso: alto del piso (parquet o baldosa) debajo de los pies; más abajo la luz no llega
+  cap3: { techoViejo: 38, techo7: 110, // escala real (pedido de Cris): el techo del 7 a 2,6 m del piso (28 px por metro, Josefa = 45 px)
+    x0: 5000, piso: 6, babaBrillo: .5, // babaBrillo: cuánto brilla la baba del 7 A cuando la alumbra la linterna. piso: alto del piso (parquet o baldosa) debajo de los pies; más abajo la luz no llega
     apagonSolo: 30, cargador: 15,
     // los poseídos del piso 6 (aparecen la primera vez que Josefa llega): [x, tipo, zona, de, hasta, cuánto ven, hacia dónde miran]
     // (los del piso 5 aparecen al llegar al 5; don Rubén, el jefe, cuando se abre la puerta del 5 B)
@@ -3540,7 +3540,7 @@ function mutVoz(kind) { // gruñido y muerte grabados por Cris (sonidos/mutado-*
 }
 function mutPasos(dt, cada) { MUT.paso -= dt; if (MUT.paso > 0) return; MUT.paso = cada; const b = SND['pasos-corre']; if (b) snd('pasos-corre', { off: Math.random() * Math.max(0, b.duration - .2), dur: .16, vol: .35, rate: 1.9 }); }
 // caja que recibe los tiros, en x del mundo
-function mutBox() { const M = MUT, o = C3X(), T = CFG.cap3.techo;
+function mutBox() { const M = MUT, o = C3X(), T = c3Techo();
   if (M.modo === 'pared') return M.pared > 0 ? [o + M.w1 - 30, M.y - 32, o + M.w1, M.y + 32] : [o + M.w0, M.y - 32, o + M.w0 + 30, M.y + 32];
   if (M.modo === 'techo' || M.modo === 'acecha') return [o + M.x - 30, T, o + M.x + 30, T + 30];
   if (M.modo === 'brinca' || M.modo === 'ducto') return [o + M.x - 20, M.y - 30, o + M.x + 20, M.y + 30];
@@ -3555,14 +3555,14 @@ function mutMancha(x, y, s, c, donde) {
   const m = MUT.manchas; if (m.length > 900) m.splice(0, 60);
   const k = c.map(v => v * (.8 + Math.random() * .3)), glow = c[1] > 200;
   if (donde === 'piso') { m.push({ x: x - s, y: FEET + 1, w: s * 2 + 1, h: 1, c: k, glow }); if (s > 1) m.push({ x: x - s + 1, y: FEET + 2, w: s * 2 - 1, h: 1, c: k, glow }); }
-  else if (donde === 'techo') { const T = CFG.cap3.techo; m.push({ x: x - s, y: T, w: s * 2 + 1, h: 1, c: k, glow }); if (Math.random() < .5) m.push({ x, y: T + 1, w: 1, h: 1 + (Math.random() * 4 | 0), c: k, glow }); }
+  else if (donde === 'techo') { const T = c3Techo(); m.push({ x: x - s, y: T, w: s * 2 + 1, h: 1, c: k, glow }); if (Math.random() < .5) m.push({ x, y: T + 1, w: 1, h: 1 + (Math.random() * 4 | 0), c: k, glow }); }
   else if (donde === 'lado') { m.push({ x: x | 0, y: y - s, w: 1, h: s * 2 + 2 + (Math.random() * 6 | 0), c: k, glow }); }
   else { m.push({ x: x - (s >> 1), y: y - (s >> 1), w: s, h: s, c: k, glow }); if (Math.random() < .6) m.push({ x: x | 0, y: y + (s >> 1), w: 1, h: 2 + (Math.random() * 9 | 0), c: k.map(v => v * .8), glow }); } // en la pared del fondo: chorrea
 }
 function mutDamage(dm, hx, hy) {
   if (!mutVivo() || MUT.huye) return; const M = MUT; M.hp -= dm; M.hit = .22; mutSangre(hx - C3X(), hy, 6, .5);
   if (M.zona === '5' && M.hp <= CFG.cap3.ducto.huye) return mutHuye(); // el del 5 no se muere: antes de morir se escapa por el ducto (Cris)
-  if (M.hp <= 0) { mutVoz('muere'); if (['piso', 'ataca', 'golpeado'].includes(M.modo)) mutMuere(); else { if (M.modo === 'pared') M.x = M.pared > 0 ? M.w1 - 30 : M.w0 + 30; if (M.modo === 'techo' || M.modo === 'acecha') M.y = CFG.cap3.techo + 34; M.modo = 'caeMuerto'; M.t = 0; M.vy = 0; } return; }
+  if (M.hp <= 0) { mutVoz('muere'); if (['piso', 'ataca', 'golpeado'].includes(M.modo)) mutMuere(); else { if (M.modo === 'pared') M.x = M.pared > 0 ? M.w1 - 30 : M.w0 + 30; if (M.modo === 'techo' || M.modo === 'acecha') M.y = c3Techo() + 34; M.modo = 'caeMuerto'; M.t = 0; M.vy = 0; } return; }
   if (M.modo === 'piso' && Math.random() < .5) { M.modo = 'golpeado'; M.t = 0; M.x += P.face * 4; }
   if (Math.random() < .35) mutVoz('chilla');
 }
@@ -3571,7 +3571,7 @@ function mutMuere() { Object.assign(MUT, { modo: 'muere', t: 0, y: FEET, pego: f
 // arranca la rejilla y se mete agazapado (mutado_ducto). Mientras huye no le entran los tiros. Después aparece en la bajada.
 function mutHuye() { const M = MUT; M.huye = true; M.hp = Math.max(1, M.hp); mutVoz('chilla'); shake = .3;
   if (M.modo === 'pared') M.x = M.pared > 0 ? M.w1 - 30 : M.w0 + 30;
-  if (['pared', 'techo', 'acecha'].includes(M.modo)) M.y = CFG.cap3.techo + 34;
+  if (['pared', 'techo', 'acecha'].includes(M.modo)) M.y = c3Techo() + 34;
   if (['pared', 'techo', 'acecha', 'cae'].includes(M.modo)) Object.assign(M, { modo: 'huyeCae', t: 0, vy: 0 }); else Object.assign(M, { modo: 'huye', t: 0, y: FEET }); }
 function mutHuyeStep(dt) { const M = MUT, D = CFG.cap3.ducto, C = CFG.cap3.mutado, cx = CFG.cap4.o + D.x + D.w / 2; // M.x va en x del edificio
   if (M.modo === 'huyeCae') { M.vy += C.gravedad * dt; M.y += M.vy * dt; if (M.y >= FEET) { M.y = FEET; shake = .3; sfx('thud'); M.modo = 'huye'; M.t = 0; } return; }
@@ -3598,7 +3598,7 @@ function mutExplota() { // la masa de la espalda revienta
   for (let i = 0; i < 40; i++) mutMancha(x + (Math.random() - .5) * 120, 0, 1 + (Math.random() * 5 | 0), mutColor(), 'piso'); // el charco grande
 }
 function mutStep(dt) {
-  const M = MUT, C = CFG.cap3.mutado, T = CFG.cap3.techo; if (!M.on) return;
+  const M = MUT, C = CFG.cap3.mutado, T = c3Techo(); if (!M.on) return;
   const RJ = C3.rejilla; if (RJ && !RJ.piso) { RJ.t += dt; RJ.vy += C.gravedad * dt; RJ.y += RJ.vy * dt; RJ.x += 14 * dt; if (RJ.y >= FEET - 2) { RJ.piso = true; sfx('rejilla'); sfx('splash'); chapoteo(CFG.cap4.o + C3X() + RJ.x + 12, 10); } } // la rejilla cae al agua
   // gotas en vuelo: quedan pegadas en el piso, el techo, las paredes o la pared del fondo
   for (let i = M.gotas.length - 1; i >= 0; i--) { const g = M.gotas[i]; g.vy += 420 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.t += dt;
@@ -3650,7 +3650,7 @@ function mutManchas(ox) { if (C3.zona !== MUT.zona) return;
   for (const g of MUT.gotas) { const x = g.x - ox; col.fillStyle = rgb(...g.c); col.fillRect(x | 0, g.y | 0, g.s, g.s); }
 }
 function mutDraw() {
-  const M = MUT; if (!M.on || M.modo === 'nada' || C3.zona !== M.zona) return; const T = CFG.cap3.techo, sx = M.x + C3X() - camX;
+  const M = MUT; if (!M.on || M.modo === 'nada' || C3.zona !== M.zona) return; const T = c3Techo(), sx = M.x + C3X() - camX;
   let k, x, y, flip = M.face < 0;
   const at = (n, loop = true) => frameKey(n, M.t, loop);
   switch (M.modo) {
@@ -3710,6 +3710,8 @@ function c3Z() { const P6 = CFG.cap3.piso6, P5 = CFG.cap4; return C3.zona === '7
 const c3BCerrado = () => C3.zona === '5' && !C3.door5B ? CFG.cap4.o : C3.zona === '1' && !C3.door1B ? CFG.cap4.uno.o : null;
 function c3Bounds() { const x0 = C3X(), A = c3Z(), bo = c3BCerrado(); if (A) return [bo != null ? x0 + bo + 478 : x0 + A.x0 + 14, x0 + A.x1 - 46]; return [x0 + 6, (C3.door7B ? x0 + 912 : x0 + 448) - 22]; }
 // hasta dónde va la cámara: el piso o el 7 A (son dos lugares separados)
+// el techo del piso donde está Josefa: el 7 ya está a escala real; los demás, todavía como antes
+function c3Techo() { return C3.on && (C3.zona === 'piso' || C3.zona === '7A') ? CFG.cap3.techo7 : CFG.cap3.techoViejo; }
 function c3Cam() { const x0 = C3X(), A = c3Z(); return A ? [x0 + A.x0, Math.max(x0 + A.x0, x0 + A.x1 - W)] : [x0, x0 + 940 - W]; }
 // las paredes que frenan la luz de la linterna (en x del edificio)
 function c3Paredes(wx) { const Z = c3Z(), bo = c3BCerrado(); if (bo != null) return wx < bo + 452 ? [Z.x0 + 20, bo + 452] : [bo + 474, Z.x1 - 20];
@@ -3963,7 +3965,7 @@ function c3Salir5A() { sfx('doorClose'); C3.zona = '5'; c3Pone(CFG.cap4.o + 755,
   // (pedido de Cris: un "zombie Ramírez", un mutante como el del 7 A, que trepa paredes y anda por el techo)
   if (LU.on && !C3.hecho.tras5A) { C3.hecho.tras5A = true; c3Later(.9, () => { mutSale5(); c3Later(.6, () => say(LINES.c4Escalera)); }); } }
 function mutSale5() { const o = CFG.cap4.o, M = CFG.cap3.mutado; // pedido de Cris: ya está prendido del techo del pasillo, arriba de la escalera
-  Object.assign(MUT, { zona: '5', w0: o + 474, w1: o + 920, on: true, modo: 'techo', x: o + 870, y: CFG.cap3.techo + 34, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.2, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0, gotas: [], manchas: [] });
+  Object.assign(MUT, { zona: '5', w0: o + 474, w1: o + 920, on: true, modo: 'techo', x: o + 870, y: c3Techo() + 34, t: 0, face: -1, hp: M.hp, hit: 0, cd: 1.2, pisoT: 0, vy: 0, vx: 0, pego: false, voz: 0, gotas: [], manchas: [] });
   sfx('slam'); shake = .5; if (!snd('miedo-fx', { vol: CFG.cap4.bajada.ramirez.volFx })) sfx('golpeMusica'); mutAparece(); C3.pelea = true; msg = { t: 0, text: '¡OTRO COMO RAMÍREZ!' }; } // el mismo miedo-fx que en la escalera: es el mismo bicho
 function c3PiezaEspe() { sfx('door'); Object.assign(UI, { mode: 'room', room: 'piezaEspe', sel: 0, menu: null, fade: 1, bake: null }); P.st = 'quieto'; P.aiming = false;
   if (!UI.seen.piezaEspe) { UI.seen.piezaEspe = true; say(LINES.c4PiezaEspe); } }
@@ -4257,7 +4259,7 @@ function c3Dynamic5(ox) {
   // el chorro que cae del caño, y el agua que cubre el piso del pasillo con su brillo
   if (C3.zona === '5') {
     const cx = X(786), t = time;
-    for (let i = 0; i < 26; i++) { const k = (i / 26 + t * 1.7) % 1, y = CFG.cap3.techo + 10 + k * (FEET - CFG.cap3.techo - 10), x = cx + Math.sin(i * 7.1 + t * 9) * (1 + k * 2); col.fillStyle = rgb(170, 200, 220, .55); col.fillRect(x | 0, y | 0, 1, 3); }
+    for (let i = 0; i < 26; i++) { const k = (i / 26 + t * 1.7) % 1, y = c3Techo() + 10 + k * (FEET - c3Techo() - 10), x = cx + Math.sin(i * 7.1 + t * 9) * (1 + k * 2); col.fillStyle = rgb(170, 200, 220, .55); col.fillRect(x | 0, y | 0, 1, 3); }
     const a0 = Math.max(0, X(474)), a1 = Math.min(W, X(920));
     if (a1 > a0) { col.fillStyle = 'rgba(70,96,120,.55)'; col.fillRect(a0, FEET - 2, a1 - a0, 6); col.fillStyle = 'rgba(150,180,200,.35)'; col.fillRect(a0, FEET - 2, a1 - a0, 1);
       for (let i = 0; i < 40; i++) { const x = ((i * 53.3 + t * (i % 2 ? 9 : -6)) % 446 + 446) % 446 + 474; const sx = X(x); if (sx < a0 || sx > a1) continue; const k = .35 + .3 * Math.sin(t * 3 + i); col.fillStyle = rgb(190, 215, 230, k); col.fillRect(sx | 0, FEET - 1 + (i % 3), 2 + (i % 3), 1); emi.fillStyle = rgb(120, 160, 190, .12 * k); emi.fillRect(sx | 0, FEET - 1 + (i % 3), 2 + (i % 3), 1); }
@@ -4390,7 +4392,7 @@ function monHud() {
 // el temblor cuando cae el monstruo: sacude la pantalla, retumba, y del techo del lobby se desprende polvo
 // (en todo el ancho) y pedazos de mampostería, sobre todo arriba de la columna de la entrada
 function pbTiembla(t, dt) {
-  const k = 1 - t / CFG.cap4.monstruo.tiembla, techo = CFG.cap3.techo + 2; shake = Math.max(shake, .18 + .3 * k);
+  const k = 1 - t / CFG.cap4.monstruo.tiembla, techo = c3Techo() + 2; shake = Math.max(shake, .18 + .3 * k);
   if ((MON.rumor = (MON.rumor || 0) - dt) <= 0) { MON.rumor = .32 + Math.random() * .2; sfx('thud'); }
   for (let i = 0; i < 5; i++) if (Math.random() < 40 * dt * k + .25) parts.push({ x: pbX(10 + Math.random() * 900), y: techo, vx: (Math.random() - .5) * 8, vy: 10 + Math.random() * 20, life: 1.6 + Math.random(), c: [176, 170, 156], glow: false, grav: Math.random() < .3, tenue: 1 });
   if (Math.random() < 10 * dt * k + .05) parts.push({ x: pbX(10 + Math.random() * 900), y: techo, vx: 0, vy: 2, life: 1.3, c: [150, 146, 136], glow: false, smoke: true, tenue: 1.2 }); // nubecitas de polvo
@@ -4403,7 +4405,7 @@ function pbColumna(ox) { const X = x => CFG.cap4.pb.o + x - ox, a = -Math.PI / 2
   if (MON.col >= 1) { col.fillStyle = rgb(90, 86, 80); col.fillRect(2, -h + 10, 12, 4); col.fillRect(4, -60, 10, 3); } col.restore();
   if (MON.col >= 1) { col.fillStyle = rgb(120, 116, 106); for (let i = 0; i < 14; i++) col.fillRect(X(30 + i * 10 + (i * 7) % 5), FEET - 4 - (i * 5) % 7, 6 + i % 3, 4 + (i * 3) % 4); } // escombros
   if (MON.col > 0 && MON.col < 1) { const ty = 38; col.fillStyle = rgb(60, 58, 56); col.fillRect(X(166), ty, 24, 3); }
-  if (MON.grieta > 0) { const g = MON.grieta, t0 = CFG.cap3.techo; col.fillStyle = rgb(48, 46, 44); // la grieta del techo que se abre sobre la columna
+  if (MON.grieta > 0) { const g = MON.grieta, t0 = c3Techo(); col.fillStyle = rgb(48, 46, 44); // la grieta del techo que se abre sobre la columna
     for (const [x, y, w] of [[178, 0, 2], [174, 1, 2], [182, 1, 3], [170, 2, 2], [186, 2, 2], [166, 3, 2], [191, 3, 2], [160, 4, 3], [196, 4, 2], [154, 5, 2], [201, 5, 3]]) if (y < g * 6) col.fillRect(X(x), t0 + y, w, 1);
     if (MON.col >= 1) { col.fillStyle = rgb(36, 34, 32); col.fillRect(X(168), t0, 20, 3); } } }
 function c3DynamicPB(ox) { if (C3.zona !== 'PB') return; pbClaudio(ox); monDrawCuerpo(ox); pbColumna(ox); }
@@ -5148,57 +5150,32 @@ function c3LampK() { const B = CFG.cap3.linterna, f = C3.bat / B.bateria; if (f 
 // Corte del edificio: losa arriba y abajo, el departamento 7 B (pieza, living, baño, cocina), la pared con la puerta
 // y el pasillo (ascensor, matafuegos, la puerta del 7 A y la escalera con el cartel de SALIDA).
 // Se pinta en sus colores de verdad; la oscuridad y la linterna se ponen después, encima.
-// Pedido de Cris: el edificio llena toda la pantalla como el Cap. 1, con el mismo tamaño de píxel (sin acercar).
-// En vez de la losa de hormigón arriba y abajo, cada columna sigue la pieza hacia el que mira: arriba el cielorraso
-// en perspectiva (del color de la pared, más claro, con juntas que se abren hacia arriba) y abajo el piso que se acerca
-// (del color del piso, con juntas). Las paredes cortadas (rayado de hormigón) siguen de arriba a abajo.
-function c3Llenar(c, F, top) {
-  const Wd = c.canvas.width, img = c.getImageData(0, 0, Wd, H), d = img.data, Lc = CFG.cap3.llenar;
-  const px = (x, y) => { const i = (y * Wd + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }, put = (x, y, k) => { const i = (y * Wd + x) * 4; d[i] = k[0]; d[i + 1] = k[1]; d[i + 2] = k[2]; d[i + 3] = 255; };
-  const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 10, esCut = k => near(k, [96, 94, 90]) || near(k, [70, 68, 66]), negro = k => k[0] + k[1] + k[2] < 45;
-  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), mul = (a, k) => a.map(v => Math.max(0, Math.min(255, Math.round(v * k))));
-  const bandas = (n, lo, hi) => { const out = []; let y = 0, s = 3; while (y < n) { out.push(y); y += s; s = Math.round(s * 1.45) + 1; } return out; }; // juntas cada vez más separadas (más cerca, más grandes)
-  const bT = bandas(top), bB = bandas(H - F - 6);
-  // color de cada columna, promediado a lo ancho (si no, las motas del granito y las juntas del parquet quedan como rayas)
-  // color de cada columna: la mediana (por brillo) de los vecinos, así no se cuelan las motas del granito, las juntas del parquet
-  // ni lo que toca el techo (un estante, un póster); null = columna negra (un hueco)
-  const lum = k => k[0] * .3 + k[1] * .59 + k[2] * .11;
-  // color de cada columna: lo que la rodea (mediana por brillo en el cielorraso, promedio en el piso), así no se cuelan las
-  // motas del granito, las juntas del parquet ni lo que toca el techo; null = un hueco de verdad (no una baldosa negra suelta)
-  const prom = (y0, y1, R, mediana) => { const col = []; for (let x = 0; x < Wd; x++) { let s = [0, 0, 0], n = 0; for (let y = y0; y <= y1; y++) { const k = px(x, y); if (!negro(k)) { s[0] += k[0]; s[1] += k[1]; s[2] += k[2]; n++; } } col.push(n ? s.map(v => Math.round(v / n)) : null); }
-    return col.map((c0, x) => { const v = []; let nul = 0; for (let i = Math.max(0, x - R); i <= Math.min(Wd - 1, x + R); i++) { if (!col[i]) nul++; else if (!esCut(col[i])) v.push(col[i]); }
-      if (!c0 && nul * 2 > v.length) return null; if (!v.length) return c0;
-      if (mediana) { v.sort((a, b) => lum(a) - lum(b)); return v[v.length >> 1]; } return [0, 1, 2].map(i => Math.round(v.reduce((a, k) => a + k[i], 0) / v.length)); }); };
-  // el cielorraso sale del color que más se repite en la pared alrededor (así un póster o un estante que toca el techo no lo tiñen)
-  const moda = (y0, y1, R) => { const q = k => (k[0] >> 4) << 8 | (k[1] >> 4) << 4 | (k[2] >> 4), cols = [], sum = new Map(); // de a 16 tonos: el revoque con manchas cuenta como un solo color
-    for (let x = 0; x < Wd; x++) { const v = []; for (let y = y0; y <= y1; y += 2) { const k = px(x, y); if (!negro(k) && !esCut(k)) { const c = q(k), S = sum.get(c) || [0, 0, 0, 0]; S[0] += k[0]; S[1] += k[1]; S[2] += k[2]; S[3]++; sum.set(c, S); v.push(c); } } cols.push(v); }
-    const cnt = new Map(), add = (x, d) => { if (x < 0 || x >= Wd) return; for (const c of cols[x]) cnt.set(c, (cnt.get(c) || 0) + d); };
-    for (let x = 0; x < R; x++) add(x, 1);
-    return cols.map((v, x) => { add(x + R, 1); add(x - R - 1, -1); if (!v.length) return null; let best = -1, bc = 0; for (const [c, n] of cnt) if (n > bc) { bc = n; best = c; }
-      const S = sum.get(best); return [S[0] / S[3], S[1] / S[3], S[2] / S[3]].map(Math.round); }); }; // el promedio de ese color en todo el edificio
-  const paredP = moda(top + 6, top + 40, 90), pisoP = prom(F + 1, F + 5, 24, false);
-  for (let x = 0; x < Wd; x++) {
-    const pared = paredP[x] || [0, 0, 0], cutT = esCut(px(x, top + 6)) || esCut(px(x, top + 12));
-    for (let y = 0; y < top; y++) {
-      if (cutT) { put(x, y, px(x, y + 40)); continue; } // el rayado tiene período 5: 40 filas más abajo sigue igual
-      if (negro(pared)) { put(x, y, [0, 0, 0]); continue; }
-      const dy = top - 1 - y, b = bT.filter(v => v <= dy).length - 1, junta = bT.includes(dy) && dy > 0; // dy: cuánto se acerca desde la línea del fondo
-      let k = mix(pared, Lc.cielorraso, Lc.mezcla); k = mul(k, 1 - Lc.oscurece * dy / top);
-      if (dy === 0) k = mul(k, .78); else if (junta) k = mul(k, .9);
-      put(x, y, k);
-    }
-    const piso = pisoP[x] || [0, 0, 0];
-    for (let y = F + 6; y < H; y++) {
-      const dy = y - F - 6;
-      if (esCut(px(x, y - 40)) && esCut(px(x, F - 10))) { put(x, y, px(x, y - 40)); continue; }
-      if (negro(piso)) { put(x, y, [0, 0, 0]); continue; }
-      const b = bB.filter(v => v <= dy).length - 1, jw = Math.round(Lc.tabla * (1 + b * .35)), off = b % 2 ? jw >> 1 : 0;
-      let k = mul(piso, 1 - Lc.oscurecePiso * dy / (H - F - 6));
-      if (dy === 0) k = mul(k, 1.12); else if (bB.includes(dy) || (x + off) % jw === 0) k = mul(k, .84);
-      put(x, y, k);
-    }
-  }
-  c.putImageData(img, 0, 0);
+// Lo que se ve arriba y abajo del 7 a escala real: arriba la azotea de noche (el 7 es el último piso: losa, parapeto,
+// tanque de agua, sala de máquinas del ascensor, antena y un tender) y abajo asoma el 6 a oscuras.
+function piso7Vecinos(r, cut, c, e, Rn, F, T) {
+  const X1 = 1580, L = T - 8; // L: arriba de la losa del techo del 7
+  const g = c.createLinearGradient(0, 0, 0, L); g.addColorStop(0, rgb(8, 10, 24)); g.addColorStop(1, rgb(24, 24, 44)); c.fillStyle = g; c.fillRect(0, 0, X1, L);
+  for (let i = 0; i < 160; i++) r(Rn() * X1 | 0, Rn() * (L - 30) | 0, 1, 1, Rn() < .2 ? [210, 214, 240] : [120, 126, 160]); // estrellas
+  { let bx = 0; while (bx < X1) { const bw = 8 + Rn() * 22 | 0, bh = 6 + Rn() * 26 | 0; r(bx, L - 14 - bh, bw, bh + 14, [16, 16, 26]); if (Rn() < .25) r(bx + 3, L - 10 - bh, 1, 1, [230, 150, 70]); bx += bw; } } // la Ciudad apagada, más baja; alguna vela
+  r(0, L - 12, X1, 12, [70, 68, 64]); r(0, L - 12, X1, 1, [104, 102, 96]); for (let x = 0; x < X1; x += 24) r(x, L - 11, 1, 11, [58, 56, 52]); // el parapeto del fondo
+  r(0, L, X1, 8, [74, 72, 70]); r(0, L, X1, 1, [96, 94, 90]); r(0, T - 2, X1, 2, [56, 54, 52]); // la losa
+  // sala de máquinas del ascensor (arriba del hueco) con su puerta de chapa y el tanque de agua encima
+  r(548, L - 34, 64, 34, [96, 94, 88]); r(548, L - 34, 64, 2, [120, 118, 110]); r(590, L - 24, 12, 24, [70, 74, 80]); r(592, L - 22, 8, 22, [100, 104, 110]); r(598, L - 12, 1, 2, [170, 170, 176]);
+  r(556, L - 33, 4, 6, [60, 62, 66]); for (let i = 0; i < 3; i++) r(557, L - 32 + i * 2, 2, 1, [90, 92, 96]); // rejilla
+  r(552, L - 62, 54, 26, [120, 124, 128]); r(552, L - 62, 54, 2, [150, 154, 160]); for (let x = 556; x < 606; x += 8) r(x, L - 60, 1, 24, [104, 108, 112]); r(552, L - 36, 54, 2, [90, 94, 98]); // tanque
+  r(600, L - 70, 1, 8, [90, 94, 98]); r(596, L - 70, 5, 1, [90, 94, 98]);
+  // antena de TV vieja
+  r(300, L - 70, 1, 70, [70, 72, 78]); for (const [y, w] of [[L - 68, 18], [L - 60, 14], [L - 52, 10]]) r(300 - w / 2, y, w, 1, [70, 72, 78]);
+  // un tender con una sábana y una remera, en el fondo
+  r(1100, L - 30, 1, 30, [80, 80, 84]); r(1250, L - 30, 1, 30, [80, 80, 84]); r(1100, L - 30, 150, 1, [110, 110, 116]);
+  r(1130, L - 29, 34, 20, [180, 176, 166]); r(1130, L - 10, 34, 1, [150, 146, 136]); r(1190, L - 29, 14, 12, [120, 60, 60]); r(1188, L - 29, 4, 4, [120, 60, 60]); r(1202, L - 29, 4, 4, [120, 60, 60]);
+  // caños de ventilación
+  for (const x of [120, 400, 860, 1400]) { r(x, L - 14, 5, 14, [90, 88, 84]); r(x - 1, L - 16, 7, 2, [110, 108, 104]); }
+  // abajo: la losa y el 6 a oscuras (solo se ve el techo y el arranque de las paredes)
+  r(0, F + 6, X1, 8, [64, 62, 60]); r(0, F + 6, X1, 1, [84, 82, 80]);
+  const T6 = F + 14;
+  for (const [a, b, k] of [[20, 450, [70, 84, 78]], [474, 920, [84, 88, 78]], [1000, 1560, [86, 80, 84]]]) { r(a, T6, b - a, H - T6, k); r(a, T6, b - a, 2, k.map(v => v + 12)); for (let x = a + 60; x < b; x += 150) { r(x - 5, T6, 10, 2, [110, 110, 106]); r(x - 3, T6 + 2, 6, 1, [96, 96, 92]); } }
+  cut(0, T6, 20, H - T6); cut(450, T6, 24, H - T6); cut(920, T6, 80, H - T6); cut(1560, T6, 20, H - T6);
 }
 function buildCap3() {
   const [cc, c] = mk(C3LEN, H), [ec, e] = mk(C3LEN, H), Rn = srnd(33), F = FEET, top = 38;
@@ -5208,133 +5185,134 @@ function buildCap3() {
   r(0, F + 6, C3LEN, H - F - 6, [64, 62, 60]); r(0, F + 6, C3LEN, 2, [84, 82, 80]); r(0, F + 20, C3LEN, H, [10, 10, 12]);
   // cortes de hormigón con rayado (paredes de afuera y la medianera del departamento)
   const cut = (x, y, w, h) => { r(x, y, w, h, [96, 94, 90]); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.strokeStyle = rgb(70, 68, 66); c.lineWidth = 1; for (let k = -h; k < w; k += 5) { c.beginPath(); c.moveTo(x + k, y + h); c.lineTo(x + k + h, y); c.stroke(); } c.restore(); };
+  // ---- PISO 7 A ESCALA REAL (pedido de Cris): Josefa mide 45 px = 1,60 m, o sea 28 px por metro. El techo va a 2,6 m
+  // (T7 = 110), las puertas a 2,05 m, las ventanas con antepecho y todo lo demás a la escala de ella. Arriba se ve la
+  // azotea (el 7 es el último piso) y abajo asoma el 6. Las x de cada cosa son las de antes (los lugares de ACCIÓN no cambian).
+  const T = CFG.cap3.techo7;
   // ---- departamento 7 B ----
-  r(20, top, 430, F - top, [176, 166, 152]);                                  // pared pintada
-  r(20, top, 430, 4, [196, 188, 176]);                                        // moldura del techo
-  r(20, F - 8, 430, 8, [116, 84, 58]); r(20, F - 8, 430, 1, [140, 104, 72]);  // zócalo de madera
+  r(20, T, 430, F - T, [176, 166, 152]);                                      // pared pintada
+  r(20, T, 430, 2, [196, 188, 176]);                                          // moldura del techo
+  r(20, F - 5, 430, 5, [116, 84, 58]); r(20, F - 5, 430, 1, [140, 104, 72]);  // zócalo de madera
   r(20, F, 430, 6, [150, 104, 64]); for (let x = 20; x < 450; x += 14) r(x, F, 1, 6, [112, 76, 46]); r(20, F, 430, 1, [176, 128, 82]); // parquet
+  for (const x of [146, 300, 400]) { r(x - 5, T, 10, 2, [190, 186, 176]); r(x - 3, T + 2, 6, 1, [210, 206, 196]); } // plafones apagados
   // pieza (puerta entornada: adentro, lo oscuro)
-  r(28, 118, 30, 65, [214, 206, 192]); r(31, 121, 24, 62, [14, 12, 18]); r(46, 121, 9, 62, [196, 188, 172]); r(47, 150, 2, 3, [150, 130, 70]);
+  r(30, 124, 26, 59, [214, 206, 192]); r(32, 126, 22, 57, [14, 12, 18]); r(44, 126, 10, 57, [196, 188, 172]); r(45, 154, 2, 2, [150, 130, 70]);
   // lámpara de pie (apagada)
-  r(70, 112, 1, 71, [60, 58, 56]); c.fillStyle = rgb(206, 190, 160); poly(c, [64, 112, 78, 112, 75, 100, 67, 100], rgb(206, 190, 160)); r(66, 181, 9, 2, [60, 58, 56]);
-  // ventanal del living: la Ciudad apagada, la luna y, al sur, una luz verde
-  { const x = 100, y = 62, w = 92, h = 78;
+  r(70, 140, 1, 43, [60, 58, 56]); poly(c, [65, 140, 77, 140, 74, 132, 68, 132], rgb(206, 190, 160)); r(67, 181, 8, 2, [60, 58, 56]);
+  // ventana del living: la Ciudad apagada, la luna y, al sur, una luz verde
+  { const x = 123, y = 120, w = 46, h = 36;
     const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, rgb(14, 16, 34)); g.addColorStop(1, rgb(34, 32, 56)); c.fillStyle = g; c.fillRect(x, y, w, h);
-    for (let i = 0; i < 26; i++) r(x + Rn() * w | 0, y + Rn() * h * .5 | 0, 1, 1, [150 + Rn() * 80, 160 + Rn() * 70, 200]);
-    c.fillStyle = rgb(226, 226, 210); c.beginPath(); c.arc(x + 70, y + 14, 4, 0, 7); c.fill(); c.fillStyle = rgb(190, 190, 178); c.fillRect(x + 68, y + 12, 2, 2);
-    e.fillStyle = rgb(120, 130, 170, .5); e.beginPath(); e.arc(x + 70, y + 14, 5, 0, 7); e.fill();
-    let bx = x; while (bx < x + w) { const bw = 8 + Rn() * 14 | 0, bh = 14 + Rn() * 34 | 0; r(bx, y + h - bh, bw, bh, [30, 30, 46]); if (Rn() < .4) r(bx + 2, y + h - bh + 4, 1, 1, [230, 150, 70]); bx += bw + 1; } // edificios sin luz; alguna vela
-    bx = x - 4; while (bx < x + w) { const bw = 12 + Rn() * 18 | 0, bh = 6 + Rn() * 18 | 0; r(bx, y + h - bh, bw, bh, [18, 18, 28]); bx += bw; }
-    e.fillStyle = rgb(40, 150, 80, .12); e.fillRect(x + w - 26, y + h - 22, 20, 6); r(x + w - 18, y + h - 19, 2, 1, [110, 230, 150]); // el resplandor verde, lejos al sur
-    c.fillStyle = rgb(18, 28, 22); for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(x + 4 + Rn() * 26, y + h - 4 - Rn() * 26, 3 + Rn() * 4, 0, 7); c.fill(); } // la copa de un plátano
-    r(x - 3, y - 3, w + 6, 3, [150, 150, 156]); r(x - 3, y + h, w + 6, 4, [150, 150, 156]); r(x - 3, y, 3, h, [150, 150, 156]); r(x + w, y, 3, h, [150, 150, 156]); r(x + w / 2 - 1, y, 3, h, [150, 150, 156]);
-    for (const [cxx, s] of [[x - 12, 1], [x + w + 3, -1]]) for (let yy = y - 6; yy < y + h + 12; yy++) { const ww = 10 + Math.round(Math.sin(yy * .35) * 1.5); r(cxx + (s < 0 ? 0 : 12 - ww), yy, ww, 1, [120, 62, 74]); if (yy % 5 < 1) r(cxx + 4, yy, 1, 1, [92, 44, 56]); } }
+    for (let i = 0; i < 14; i++) r(x + Rn() * w | 0, y + Rn() * h * .45 | 0, 1, 1, [150 + Rn() * 80, 160 + Rn() * 70, 200]);
+    r(x + 34, y + 6, 3, 3, [226, 226, 210]); r(x + 34, y + 6, 1, 1, [190, 190, 178]); e.fillStyle = rgb(120, 130, 170, .5); e.fillRect(x + 33, y + 5, 5, 5);
+    let bx = x; while (bx < x + w) { const bw = 4 + Rn() * 7 | 0, bh = 7 + Rn() * 16 | 0; r(bx, y + h - bh, bw, bh, [30, 30, 46]); if (Rn() < .3) r(bx + 1, y + h - bh + 2, 1, 1, [230, 150, 70]); bx += bw + 1; }
+    e.fillStyle = rgb(40, 150, 80, .12); e.fillRect(x + w - 13, y + h - 10, 10, 3); r(x + w - 9, y + h - 9, 1, 1, [110, 230, 150]); // el resplandor verde, lejos al sur
+    c.fillStyle = rgb(18, 28, 22); for (let i = 0; i < 18; i++) { c.beginPath(); c.arc(x + 3 + Rn() * 13, y + h - 2 - Rn() * 12, 2 + Rn() * 2, 0, 7); c.fill(); } // la copa de un plátano
+    r(x - 2, y - 2, w + 4, 2, [150, 150, 156]); r(x - 3, y + h, w + 6, 3, [150, 150, 156]); r(x - 2, y, 2, h, [150, 150, 156]); r(x + w, y, 2, h, [150, 150, 156]); r(x + w / 2 - 1, y, 2, h, [150, 150, 156]);
+    for (const [cxx, s] of [[x - 9, 1], [x + w + 2, -1]]) for (let yy = T + 4; yy < y + h + 6; yy++) { const ww = 6 + Math.round(Math.sin(yy * .45) * 1); r(cxx + (s < 0 ? 0 : 7 - ww), yy, ww, 1, [120, 62, 74]); if (yy % 4 < 1) r(cxx + 3, yy, 1, 1, [92, 46, 56]); }
+    r(x - 12, T + 3, w + 24, 1, [90, 70, 60]); } // el barral de las cortinas
   // sillón con almohadones y mesa ratona con el mate
-  r(76, 150, 78, 22, [60, 92, 100]); r(72, 142, 86, 10, [52, 80, 88]); r(70, 150, 8, 26, [48, 74, 82]); r(152, 150, 8, 26, [48, 74, 82]); r(76, 170, 78, 6, [42, 64, 72]);
-  r(84, 144, 20, 10, [176, 140, 60]); r(126, 144, 20, 10, [150, 70, 80]); r(76, 176, 3, 7, [40, 30, 24]); r(151, 176, 3, 7, [40, 30, 24]);
-  r(164, 168, 34, 3, [120, 86, 56]); r(166, 171, 2, 12, [96, 68, 44]); r(194, 171, 2, 12, [96, 68, 44]); r(176, 163, 5, 5, [110, 76, 44]); r(178, 159, 1, 5, [196, 196, 200]); r(186, 165, 8, 3, [180, 60, 50]);
+  r(90, 158, 52, 8, [52, 80, 88]); r(92, 166, 48, 9, [60, 92, 100]); r(88, 163, 6, 15, [48, 74, 82]); r(138, 163, 6, 15, [48, 74, 82]); r(92, 175, 48, 3, [42, 64, 72]);
+  r(96, 160, 12, 7, [176, 140, 60]); r(124, 160, 12, 7, [150, 70, 80]); r(93, 178, 2, 5, [40, 30, 24]); r(137, 178, 2, 5, [40, 30, 24]);
+  r(162, 170, 26, 2, [120, 86, 56]); r(164, 172, 2, 11, [96, 68, 44]); r(184, 172, 2, 11, [96, 68, 44]); r(170, 166, 4, 4, [110, 76, 44]); r(172, 163, 1, 3, [196, 196, 200]); r(178, 168, 6, 2, [180, 60, 50]);
   // mueble de la tele, tele plana apagada, cuadro
-  r(204, 160, 48, 23, [116, 84, 58]); r(204, 160, 48, 2, [140, 104, 72]); r(227, 163, 1, 18, [90, 64, 44]); r(212, 170, 8, 2, [70, 50, 34]); r(236, 170, 8, 2, [70, 50, 34]);
-  r(208, 126, 40, 26, [16, 16, 20]); r(210, 128, 36, 22, [26, 28, 34]); r(212, 129, 10, 1, [60, 64, 74]); r(226, 152, 4, 8, [30, 30, 34]);
-  r(212, 76, 30, 22, [92, 66, 44]); r(214, 78, 26, 18, [200, 184, 150]); c.fillStyle = rgb(120, 110, 140); poly(c, [214, 96, 222, 84, 228, 90, 234, 82, 240, 96], rgb(120, 110, 140)); r(230, 82, 2, 2, [230, 230, 220]); // cuadro: la cordillera
+  r(210, 169, 36, 14, [116, 84, 58]); r(210, 169, 36, 1, [140, 104, 72]); r(227, 171, 1, 11, [90, 64, 44]); r(216, 175, 6, 1, [70, 50, 34]); r(233, 175, 6, 1, [70, 50, 34]);
+  r(212, 148, 32, 19, [16, 16, 20]); r(213, 149, 30, 17, [26, 28, 34]); r(215, 150, 8, 1, [60, 64, 74]); r(226, 167, 4, 2, [30, 30, 34]);
+  r(216, 124, 22, 15, [92, 66, 44]); r(217, 125, 20, 13, [200, 184, 150]); poly(c, [217, 138, 222, 130, 226, 134, 231, 128, 237, 138], rgb(120, 110, 140)); r(229, 128, 1, 1, [230, 230, 220]); // cuadro: la cordillera
   // planta y biblioteca con libros
-  r(254, 170, 8, 13, [150, 82, 56]); c.fillStyle = rgb(54, 100, 60); for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(258 + Math.sin(i * 2.1) * 5, 160 - i * 2, 4, 2, Math.sin(i) * .8, 0, 7); c.fill(); }
-  r(264, 92, 36, 91, [120, 86, 56]); r(266, 94, 32, 87, [64, 46, 32]);
-  for (const sy of [94, 116, 138, 160]) { r(266, sy + 20, 32, 2, [120, 86, 56]); let bx = 267; while (bx < 296) { const bw = 2 + Rn() * 3 | 0, bh = 12 + Rn() * 7 | 0; r(bx, sy + 20 - bh, bw, bh, [[150, 50, 50], [60, 90, 140], [200, 170, 90], [70, 120, 80], [190, 180, 170], [110, 70, 120]][Rn() * 6 | 0]); bx += bw + (Rn() < .2 ? 2 : 0); } }
+  r(254, 175, 8, 8, [150, 82, 56]); c.fillStyle = rgb(54, 100, 60); for (let i = 0; i < 7; i++) { c.beginPath(); c.ellipse(258 + Math.sin(i * 2.1) * 4, 170 - i * 2, 3, 1.5, Math.sin(i) * .8, 0, 7); c.fill(); }
+  r(268, 133, 26, 50, [120, 86, 56]); r(270, 135, 22, 46, [64, 46, 32]);
+  for (const sy of [135, 146, 157, 168]) { r(270, sy + 10, 22, 1, [120, 86, 56]); let bx = 271; while (bx < 290) { const bw = 2 + Rn() * 2 | 0, bh = 6 + Rn() * 4 | 0; r(bx, sy + 10 - bh, bw, bh, [[150, 50, 50], [60, 90, 140], [200, 170, 90], [70, 120, 80], [190, 180, 160]][Rn() * 5 | 0]); bx += bw; } }
   // puerta del baño
-  r(304, 118, 30, 65, [214, 206, 192]); r(307, 121, 24, 62, [196, 190, 178]); r(309, 124, 20, 24, [186, 180, 168]); r(309, 152, 20, 26, [186, 180, 168]); r(326, 150, 3, 2, [160, 150, 120]);
-  r(340, 128, 4, 6, [230, 226, 216]); r(341, 129, 2, 2, [200, 196, 186]); // llave de luz
+  r(306, 124, 26, 59, [214, 206, 192]); r(308, 126, 22, 57, [196, 190, 178]); r(310, 129, 18, 21, [186, 180, 168]); r(310, 154, 18, 25, [186, 180, 168]); r(326, 154, 2, 2, [160, 150, 120]);
+  r(338, 150, 3, 5, [230, 226, 216]); r(339, 151, 1, 2, [200, 196, 186]); // llave de luz
   // cocina: heladera, azulejos, bajomesada, pileta, anafe y alacena
-  r(338, 104, 30, 79, [206, 206, 200]); r(338, 136, 30, 1, [160, 160, 156]); r(363, 110, 2, 20, [150, 150, 150]); r(363, 140, 2, 24, [150, 150, 150]); r(344, 114, 3, 3, [200, 60, 50]); r(352, 120, 4, 3, [60, 120, 190]); r(346, 124, 6, 6, [240, 236, 220]);
-  r(368, 116, 66, 32, [200, 200, 194]); for (let x = 368; x < 434; x += 8) r(x, 116, 1, 32, [170, 170, 166]); for (let y = 116; y < 148; y += 8) r(368, y, 66, 1, [170, 170, 166]);
-  r(368, 84, 66, 28, [150, 116, 80]); r(368, 97, 66, 1, [116, 86, 58]); for (const x of [383, 400, 417]) r(x, 84, 1, 28, [116, 86, 58]); r(380, 102, 2, 4, [80, 70, 60]); r(396, 102, 2, 4, [80, 70, 60]); r(414, 102, 2, 4, [80, 70, 60]);
-  r(366, 148, 70, 4, [58, 58, 62]); r(366, 148, 70, 1, [96, 96, 104]);
-  r(368, 152, 66, 31, [150, 116, 80]); r(368, 160, 66, 1, [116, 86, 58]); for (const x of [390, 412]) r(x, 152, 1, 31, [116, 86, 58]); r(395, 155, 8, 2, [190, 190, 196]); r(376, 166, 2, 6, [190, 190, 196]); r(420, 166, 2, 6, [190, 190, 196]);
-  r(374, 146, 16, 2, [150, 154, 160]); r(381, 138, 2, 8, [170, 174, 180]); r(381, 138, 6, 2, [170, 174, 180]); // pileta y canilla
-  r(410, 146, 20, 2, [30, 30, 34]); r(412, 145, 6, 1, [60, 60, 66]); r(421, 145, 6, 1, [60, 60, 66]); // anafe
-  r(436, 112, 8, 6, [120, 86, 56]); // el gancho de las llaves (las llaves se pintan aparte)
+  r(345, 135, 18, 48, [206, 206, 200]); r(345, 152, 18, 1, [160, 160, 156]); r(360, 139, 1, 10, [150, 150, 150]); r(360, 156, 1, 14, [150, 150, 150]); r(348, 140, 2, 2, [200, 60, 50]); r(352, 143, 3, 2, [60, 120, 190]); r(349, 146, 4, 4, [240, 236, 220]);
+  r(366, 141, 68, 17, [200, 200, 194]); for (let x = 366; x < 434; x += 6) r(x, 141, 1, 17, [170, 170, 166]); for (let y = 141; y < 158; y += 6) r(366, y, 68, 1, [170, 170, 166]);
+  r(366, 121, 68, 19, [150, 116, 80]); r(366, 139, 68, 1, [116, 86, 58]); for (const x of [383, 400, 417]) r(x, 121, 1, 18, [116, 86, 58]); r(380, 134, 2, 3, [80, 70, 60]); r(396, 134, 2, 3, [80, 70, 60]); r(414, 134, 2, 3, [80, 70, 60]);
+  r(364, 158, 72, 3, [58, 58, 62]); r(364, 158, 72, 1, [96, 96, 104]);
+  r(366, 161, 68, 22, [150, 116, 80]); r(366, 167, 68, 1, [116, 86, 58]); for (const x of [389, 411]) r(x, 161, 1, 22, [116, 86, 58]); r(396, 163, 6, 1, [190, 190, 196]); r(376, 172, 1, 4, [190, 190, 196]); r(420, 172, 1, 4, [190, 190, 196]);
+  r(372, 157, 14, 1, [150, 154, 160]); r(378, 151, 1, 6, [170, 174, 180]); r(378, 151, 4, 1, [170, 174, 180]); // pileta y canilla
+  r(410, 157, 18, 1, [30, 30, 34]); r(412, 156, 5, 1, [60, 60, 66]); r(420, 156, 5, 1, [60, 60, 66]); // anafe
+  r(436, 138, 8, 4, [120, 86, 56]); // el gancho de las llaves (las llaves se pintan aparte)
   // ---- la medianera con la puerta del departamento ----
-  cut(450, top, 24, 122 - top); r(450, F + 6, 24, H, [64, 62, 60]); r(452, 120, 20, 2, [110, 80, 52]);
+  cut(450, T, 24, 124 - T); r(452, 122, 20, 2, [110, 80, 52]);
   // ---- pasillo ----
-  r(474, top, 446, F - top, [150, 156, 140]); r(474, 140, 446, F - 140, [104, 116, 100]); r(474, 139, 446, 2, [80, 90, 78]); r(474, top, 446, 4, [170, 176, 160]);
+  r(474, T, 446, F - T, [150, 156, 140]); r(474, 149, 446, F - 149, [104, 116, 100]); r(474, 148, 446, 2, [80, 90, 78]); r(474, T, 446, 2, [170, 176, 160]);
   r(474, F, 446, 6, [122, 122, 118]); for (let x = 474; x < 920; x += 20) r(x, F, 1, 6, [96, 96, 92]); for (let i = 0; i < 70; i++) r(474 + Rn() * 446 | 0, F + 1 + Rn() * 5 | 0, 1, 1, Rn() < .5 ? [150, 150, 146] : [90, 90, 88]); // granito
-  for (const x of [540, 700, 860]) { r(x - 7, top, 14, 3, [190, 190, 186]); r(x - 5, top + 3, 10, 2, [170, 170, 166]); } // plafones apagados
+  for (const x of [540, 700, 860]) { r(x - 5, T, 10, 2, [190, 190, 186]); r(x - 3, T + 2, 6, 1, [170, 170, 166]); } // plafones apagados
   // ascensor
-  r(554, 110, 52, 73, [96, 98, 104]); r(558, 114, 44, 69, [150, 154, 160]); r(579, 114, 2, 69, [110, 114, 120]); for (const x of [562, 584]) r(x, 120, 14, 1, [176, 180, 186]);
-  r(572, 100, 16, 8, [30, 30, 34]); r(577, 101, 6, 6, [60, 30, 28]); r(610, 136, 6, 12, [120, 120, 124]); r(612, 139, 2, 2, [60, 60, 64]); r(612, 143, 2, 2, [60, 60, 64]);
+  r(564, 122, 32, 61, [96, 98, 104]); r(566, 124, 28, 59, [150, 154, 160]); r(579, 124, 2, 59, [110, 114, 120]); for (const x of [568, 583]) r(x, 128, 10, 1, [176, 180, 186]);
+  r(574, 115, 12, 5, [30, 30, 34]); r(577, 116, 6, 3, [60, 30, 28]); r(601, 148, 4, 8, [120, 120, 124]); r(602, 150, 2, 1, [60, 60, 64]); r(602, 153, 2, 1, [60, 60, 64]);
   // matafuegos en su gabinete
-  r(636, 116, 16, 34, [150, 40, 36]); r(638, 118, 12, 30, [70, 70, 76]); r(640, 124, 8, 22, [190, 40, 34]); r(642, 120, 4, 4, [40, 40, 44]); r(639, 132, 3, 1, [230, 220, 200]);
+  r(636, 134, 16, 24, [150, 40, 36]); r(638, 136, 12, 20, [70, 70, 76]); r(641, 141, 6, 14, [190, 40, 34]); r(642, 138, 4, 3, [40, 40, 44]); r(641, 147, 3, 1, [230, 220, 200]);
   // cartelera del consorcio con papeles
-  r(680, 96, 30, 24, [130, 96, 62]); r(682, 98, 26, 20, [170, 140, 100]); r(684, 100, 9, 11, [230, 226, 210]); r(695, 101, 10, 8, [240, 230, 160]); r(686, 104, 5, 1, [120, 120, 120]); r(697, 104, 6, 1, [120, 110, 80]); r(690, 112, 14, 4, [210, 220, 230]);
+  r(682, 132, 24, 18, [130, 96, 62]); r(684, 134, 20, 14, [170, 140, 100]); r(686, 135, 7, 8, [230, 226, 210]); r(695, 136, 7, 6, [240, 230, 160]); r(688, 138, 4, 1, [120, 120, 120]); r(697, 138, 4, 1, [120, 110, 80]); r(690, 144, 10, 3, [210, 220, 230]);
   // puerta del 7 A (marco: la hoja se pinta aparte) y la placa
-  r(737, 114, 36, 69, [96, 70, 48]); r(745, 106, 20, 6, [180, 150, 80]); c.fillStyle = rgb(70, 50, 30); c.font = '6px monospace';
-  pt(c, '7 A', 749, 107, rgb(70, 50, 30));
-  r(742, 180, 26, 3, [90, 60, 50]);
+  r(741, 124, 28, 59, [96, 70, 48]); r(745, 115, 20, 7, [180, 150, 80]); pt(c, '7 A', 749, 116, rgb(70, 50, 30));
+  r(744, 180, 22, 3, [90, 60, 50]);
   // un ficus de plástico
-  r(800, 168, 12, 15, [90, 90, 96]); c.fillStyle = rgb(60, 96, 56); for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse(806 + Math.sin(i * 1.7) * 7, 158 - i * 3, 4, 2, Math.sin(i * 2) * .7, 0, 7); c.fill(); } r(805, 130, 2, 38, [90, 70, 50]);
+  r(801, 173, 10, 10, [90, 90, 96]); r(805, 146, 2, 27, [90, 70, 50]); c.fillStyle = rgb(60, 96, 56); for (let i = 0; i < 10; i++) { c.beginPath(); c.ellipse(806 + Math.sin(i * 1.7) * 5, 168 - i * 2.4, 3, 1.5, Math.sin(i * 2) * .7, 0, 7); c.fill(); }
   // escalera: puerta cortafuego gris con barral y vidrio armado, el cartel de SALIDA arriba
-  r(872, 112, 36, 71, [70, 72, 76]); r(876, 116, 28, 67, [128, 132, 136]); r(880, 124, 10, 14, [60, 70, 80]); for (let i = 0; i < 4; i++) { r(880, 126 + i * 3, 10, 1, [90, 100, 110]); r(882 + i * 2, 124, 1, 14, [90, 100, 110]); } r(878, 150, 24, 3, [170, 172, 176]);
-  r(870, 98, 40, 11, [230, 236, 230]); r(871, 99, 38, 9, [30, 150, 80]); pt(c, 'SALIDA', 873, 101, '#e8ffe8'); e.fillStyle = rgb(60, 255, 130, .9); e.fillRect(871, 99, 38, 9);
-  cut(920, top, 20, F - top + 6);
-  cut(0, top, 20, F - top + 6);
+  r(876, 124, 28, 59, [70, 72, 76]); r(878, 126, 24, 57, [128, 132, 136]); r(882, 131, 8, 11, [60, 70, 80]); for (let i = 0; i < 3; i++) { r(882, 133 + i * 3, 8, 1, [90, 100, 110]); r(884 + i * 2, 131, 1, 11, [90, 100, 110]); } r(880, 155, 20, 2, [170, 172, 176]);
+  r(871, 113, 38, 10, [230, 236, 230]); r(872, 114, 36, 8, [30, 150, 80]); pt(c, 'SALIDA', 874, 115, '#e8ffe8'); e.fillStyle = rgb(60, 255, 130, .9); e.fillRect(872, 114, 36, 8);
+  cut(920, T, 20, F - T + 6);
+  cut(0, T, 20, F - T + 6);
   // ---- entre los dos lugares: hormigón ----
-  cut(940, top, 40, F - top + 6);
-  // ---- departamento 7 A (Ramírez): de costado, igual de chico que el 7 B ----
-  // puerta de entrada, perchero con el uniforme, sillón, ventana a la Cordillera, diploma, cocina y el pasillito
-  // con la pieza (primera persona) y el baño
-  r(1000, top, 560, F - top, [150, 146, 122]); r(1000, top, 560, 4, [170, 166, 142]);              // pared vieja, verde agua gastado
-  for (let i = 0; i < 60; i++) r(1000 + Rn() * 560 | 0, top + 6 + Rn() * 120 | 0, 1 + Rn() * 3 | 0, 1, [136, 132, 110]); // manchas de humedad
-  r(1000, F - 7, 560, 7, [96, 78, 58]); r(1000, F - 7, 560, 1, [120, 98, 72]);                     // zócalo
+  cut(940, T, 40, F - T + 6);
+  // ---- departamento 7 A (Ramírez) ----
+  r(1000, T, 560, F - T, [150, 146, 122]); r(1000, T, 560, 2, [170, 166, 142]);              // pared vieja, verde agua gastado
+  for (let i = 0; i < 50; i++) r(1000 + Rn() * 560 | 0, T + 4 + Rn() * 64 | 0, 1 + Rn() * 3 | 0, 1, [136, 132, 110]); // manchas de humedad
+  r(1000, F - 5, 560, 5, [96, 78, 58]); r(1000, F - 5, 560, 1, [120, 98, 72]);                     // zócalo
   for (let x = 1000; x < 1560; x += 10) { r(x, F, 10, 6, (x / 10) % 2 ? [150, 120, 96] : [176, 160, 140]); } r(1000, F, 560, 1, [190, 176, 156]); // baldosas
   // la puerta de entrada (por dentro), entornada: del otro lado el pasillo
-  r(1002, 114, 30, 69, [96, 70, 48]); r(1005, 117, 24, 66, [24, 26, 24]); r(1006, 118, 6, 65, [60, 66, 56]);
-  r(1018, 117, 11, 66, [120, 80, 52]); r(1019, 121, 9, 26, [104, 70, 44]); r(1019, 151, 9, 28, [104, 70, 44]); r(1020, 148, 2, 2, [200, 180, 110]);
+  r(1003, 124, 28, 59, [96, 70, 48]); r(1005, 126, 24, 57, [24, 26, 24]); r(1006, 127, 5, 56, [60, 66, 56]);
+  r(1018, 126, 11, 57, [120, 80, 52]); r(1019, 129, 9, 21, [104, 70, 44]); r(1019, 154, 9, 25, [104, 70, 44]); r(1020, 154, 2, 2, [200, 180, 110]);
   // perchero con el uniforme: campera azul con la franja y la gorra arriba
-  r(1047, 104, 2, 79, [70, 54, 40]); r(1041, 181, 14, 2, [70, 54, 40]); r(1043, 104, 10, 2, [70, 54, 40]);
-  c.fillStyle = rgb(34, 44, 74); poly(c, [1036, 108, 1060, 108, 1062, 154, 1034, 154], rgb(34, 44, 74)); r(1047, 108, 2, 46, [24, 30, 52]); r(1038, 128, 22, 3, [220, 220, 220]); r(1052, 114, 4, 4, [200, 170, 70]);
-  r(1040, 98, 16, 6, [26, 30, 48]); r(1036, 103, 12, 2, [18, 20, 32]);
+  r(1047, 134, 2, 49, [70, 54, 40]); r(1042, 181, 12, 2, [70, 54, 40]); r(1043, 134, 10, 2, [70, 54, 40]);
+  poly(c, [1039, 137, 1057, 137, 1059, 165, 1037, 165], rgb(34, 44, 74)); r(1047, 137, 2, 28, [24, 30, 52]); r(1040, 150, 18, 2, [220, 220, 220]); r(1051, 141, 3, 3, [200, 170, 70]);
+  r(1041, 130, 13, 4, [26, 30, 48]); r(1038, 133, 10, 2, [18, 20, 32]);
   // sillón gastado con una manta y la mesa ratona con el termo
-  r(1072, 152, 70, 20, [110, 80, 60]); r(1068, 144, 78, 10, [96, 68, 50]); r(1066, 152, 8, 24, [86, 60, 44]); r(1140, 152, 8, 24, [86, 60, 44]); r(1072, 170, 70, 6, [74, 52, 38]);
-  r(1094, 146, 30, 14, [140, 50, 46]); for (let x = 1094; x < 1124; x += 4) r(x, 146, 1, 14, [110, 36, 34]); r(1072, 176, 3, 7, [40, 30, 24]); r(1139, 176, 3, 7, [40, 30, 24]);
-  r(1150, 170, 26, 3, [110, 80, 54]); r(1152, 173, 2, 10, [86, 62, 42]); r(1172, 173, 2, 10, [86, 62, 42]); r(1156, 160, 5, 10, [190, 60, 50]); r(1164, 164, 6, 6, [110, 80, 50]); r(1166, 160, 1, 4, [190, 190, 196]);
+  r(1080, 158, 54, 8, [96, 68, 50]); r(1082, 166, 50, 9, [110, 80, 60]); r(1078, 163, 6, 15, [86, 60, 44]); r(1130, 163, 6, 15, [86, 60, 44]); r(1082, 175, 50, 3, [74, 52, 38]);
+  r(1095, 160, 22, 11, [140, 50, 46]); for (let x = 1095; x < 1117; x += 3) r(x, 160, 1, 11, [110, 36, 34]); r(1083, 178, 2, 5, [40, 30, 24]); r(1129, 178, 2, 5, [40, 30, 24]);
+  r(1150, 170, 24, 2, [110, 80, 54]); r(1152, 172, 2, 11, [86, 62, 42]); r(1170, 172, 2, 11, [86, 62, 42]); r(1155, 162, 4, 8, [190, 60, 50]); r(1162, 166, 5, 4, [110, 80, 50]); r(1164, 163, 1, 3, [190, 190, 196]);
   // ventana con la Cordillera negra contra el cielo y la persiana a medio bajar
-  { const x = 1180, y = 66, w = 70, h = 64; const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, rgb(12, 14, 32)); g.addColorStop(1, rgb(34, 34, 58)); c.fillStyle = g; c.fillRect(x, y, w, h);
-    for (let i = 0; i < 16; i++) r(x + Rn() * w | 0, y + 20 + Rn() * 16 | 0, 1, 1, [170, 180, 220]);
-    c.fillStyle = rgb(20, 22, 36); c.beginPath(); c.moveTo(x, y + h); for (let i = 0; i <= w; i += 3) c.lineTo(x + i, y + 40 + Math.abs(Math.sin(i * .09)) * 10 + Math.sin(i * .31) * 3); c.lineTo(x + w, y + h); c.fill();
-    for (let i = 0; i < w; i += 3) { const yy = y + 40 + Math.abs(Math.sin(i * .09)) * 10 + Math.sin(i * .31) * 3; if (yy < y + 46) r(x + i, yy | 0, 2, 1, [190, 200, 222]); }
-    let bx = x; while (bx < x + w) { const bw = 6 + Rn() * 10 | 0, bh = 4 + Rn() * 10 | 0; r(bx, y + h - bh, bw, bh, [14, 14, 22]); bx += bw + 1; }
-    for (let yy = y; yy < y + 22; yy += 3) r(x, yy, w, 2, [92, 94, 100]);
-    r(x - 3, y - 3, w + 6, 3, [140, 140, 146]); r(x - 3, y + h, w + 6, 4, [140, 140, 146]); r(x - 3, y, 3, h, [140, 140, 146]); r(x + w, y, 3, h, [140, 140, 146]); r(x + w / 2 - 1, y, 2, h, [140, 140, 146]); }
+  { const x = 1192, y = 120, w = 46, h = 36; const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, rgb(12, 14, 32)); g.addColorStop(1, rgb(34, 34, 58)); c.fillStyle = g; c.fillRect(x, y, w, h);
+    for (let i = 0; i < 10; i++) r(x + Rn() * w | 0, y + 12 + Rn() * 9 | 0, 1, 1, [170, 180, 220]);
+    c.fillStyle = rgb(20, 22, 36); c.beginPath(); c.moveTo(x, y + h); for (let i = 0; i <= w; i += 2) c.lineTo(x + i, y + 23 + Math.abs(Math.sin(i * .13)) * 6 + Math.sin(i * .45) * 2); c.lineTo(x + w, y + h); c.fill();
+    for (let i = 0; i < w; i += 2) { const yy = y + 23 + Math.abs(Math.sin(i * .13)) * 6 + Math.sin(i * .45) * 2; if (yy < y + 26) r(x + i, yy | 0, 2, 1, [190, 200, 222]); }
+    let bx = x; while (bx < x + w) { const bw = 4 + Rn() * 6 | 0, bh = 3 + Rn() * 6 | 0; r(bx, y + h - bh, bw, bh, [14, 14, 22]); bx += bw + 1; }
+    for (let yy = y; yy < y + 12; yy += 2) r(x, yy, w, 1, [92, 94, 100]);
+    r(x - 2, y - 2, w + 4, 2, [140, 140, 146]); r(x - 3, y + h, w + 6, 3, [140, 140, 146]); r(x - 2, y, 2, h, [140, 140, 146]); r(x + w, y, 2, h, [140, 140, 146]); r(x + w / 2 - 1, y, 2, h, [140, 140, 146]); }
   // estufa de tiro balanceado abajo de la ventana
-  r(1196, 152, 40, 31, [200, 196, 186]); r(1196, 152, 40, 2, [226, 222, 212]); for (let x = 1200; x < 1234; x += 4) r(x, 158, 2, 14, [150, 146, 136]); r(1212, 175, 8, 4, [60, 60, 64]);
+  r(1198, 162, 34, 21, [200, 196, 186]); r(1198, 162, 34, 1, [226, 222, 212]); for (let x = 1201; x < 1230; x += 4) r(x, 166, 2, 10, [150, 146, 136]); r(1211, 177, 8, 3, [60, 60, 64]);
   // el diploma del curso de vigilador
-  r(1256, 86, 22, 28, [70, 50, 34]); r(1258, 88, 18, 24, [232, 226, 206]); r(1261, 92, 12, 1, [100, 90, 70]); for (let i = 0; i < 4; i++) r(1260, 97 + i * 3, 14, 1, [150, 140, 120]); r(1265, 108, 5, 3, [190, 150, 60]);
+  r(1258, 128, 16, 20, [70, 50, 34]); r(1260, 130, 12, 16, [232, 226, 206]); r(1262, 132, 8, 1, [100, 90, 70]); for (let i = 0; i < 3; i++) r(1261, 135 + i * 2, 10, 1, [150, 140, 120]); r(1265, 142, 3, 2, [190, 150, 60]);
   // cocina: heladera vieja con imanes, azulejos, mesada, reloj de pared, una silla volcada
-  r(1288, 108, 30, 75, [214, 210, 196]); r(1288, 138, 30, 1, [170, 166, 156]); r(1313, 114, 2, 18, [160, 160, 156]); r(1313, 144, 2, 22, [160, 160, 156]); r(1293, 116, 8, 10, [240, 238, 226]); r(1302, 120, 3, 3, [60, 120, 190]); r(1294, 146, 6, 4, [200, 60, 50]);
-  r(1322, 120, 90, 30, [196, 200, 190]); for (let x = 1322; x < 1412; x += 7) r(x, 120, 1, 30, [168, 172, 164]); for (let y = 120; y < 150; y += 7) r(1322, y, 90, 1, [168, 172, 164]);
-  r(1320, 150, 94, 4, [70, 70, 74]); r(1320, 150, 94, 1, [110, 110, 116]); r(1322, 154, 90, 29, [140, 108, 76]); for (const x of [1352, 1382]) r(x, 154, 1, 29, [110, 84, 58]);
-  r(1336, 146, 14, 4, [140, 144, 150]); r(1342, 138, 2, 8, [160, 164, 170]); r(1390, 144, 8, 6, [190, 190, 196]); r(1392, 141, 4, 3, [190, 190, 196]); // pileta y pava
-  c.fillStyle = rgb(236, 232, 218); c.beginPath(); c.arc(1366, 98, 7, 0, 7); c.fill(); r(1366, 92, 1, 6, [40, 40, 40]); r(1361, 99, 5, 1, [40, 40, 40]); // el reloj, parado a las 2:47
-  r(1330, 176, 18, 3, [120, 86, 56]); r(1332, 166, 2, 10, [100, 72, 48]); r(1346, 172, 10, 2, [100, 72, 48]); // silla volcada
+  r(1295, 135, 18, 48, [214, 210, 196]); r(1295, 152, 18, 1, [170, 166, 156]); r(1310, 139, 1, 10, [160, 160, 156]); r(1310, 156, 1, 14, [160, 160, 156]); r(1298, 140, 5, 6, [240, 238, 226]); r(1304, 142, 2, 2, [60, 120, 190]); r(1298, 156, 4, 3, [200, 60, 50]);
+  r(1322, 141, 90, 17, [196, 200, 190]); for (let x = 1322; x < 1412; x += 6) r(x, 141, 1, 17, [168, 172, 164]); for (let y = 141; y < 158; y += 6) r(1322, y, 90, 1, [168, 172, 164]);
+  r(1320, 158, 94, 3, [70, 70, 74]); r(1320, 158, 94, 1, [110, 110, 116]); r(1322, 161, 90, 22, [140, 108, 76]); for (const x of [1352, 1382]) r(x, 161, 1, 22, [110, 84, 58]);
+  r(1336, 156, 12, 2, [140, 144, 150]); r(1341, 151, 1, 5, [160, 164, 170]); r(1390, 153, 7, 5, [190, 190, 196]); r(1392, 151, 3, 2, [190, 190, 196]); // pileta y pava
+  c.fillStyle = rgb(236, 232, 218); c.beginPath(); c.arc(1366, 128, 4.5, 0, 7); c.fill(); r(1366, 124, 1, 4, [40, 40, 40]); r(1363, 128, 3, 1, [40, 40, 40]); // el reloj, parado a las 2:47
+  r(1330, 179, 14, 2, [120, 86, 56]); r(1332, 171, 2, 8, [100, 72, 48]); r(1342, 176, 8, 2, [100, 72, 48]); // silla volcada
   // pasillito: la puerta de la pieza (entornada, adentro lo oscuro) y la del baño
-  r(1420, 38, 2, F - 38, [128, 124, 104]);
-  r(1440, 114, 32, 69, [190, 182, 160]); r(1443, 117, 26, 66, [12, 12, 16]); r(1460, 117, 9, 66, [170, 160, 140]); r(1461, 148, 2, 3, [150, 130, 70]);
-  r(1500, 114, 30, 69, [190, 182, 160]); r(1503, 117, 24, 66, [176, 170, 150]); r(1505, 120, 20, 26, [166, 160, 140]); r(1505, 150, 20, 28, [166, 160, 140]); r(1522, 148, 3, 2, [160, 150, 120]);
+  r(1420, T, 2, F - T, [128, 124, 104]);
+  r(1442, 124, 28, 59, [190, 182, 160]); r(1444, 126, 24, 57, [12, 12, 16]); r(1459, 126, 9, 57, [170, 160, 140]); r(1460, 154, 2, 2, [150, 130, 70]);
+  r(1502, 124, 28, 59, [190, 182, 160]); r(1504, 126, 24, 57, [176, 170, 150]); r(1506, 129, 20, 21, [166, 160, 140]); r(1506, 154, 20, 25, [166, 160, 140]); r(1523, 155, 3, 2, [160, 150, 120]);
   // ramitas verdes en el piso, de la cocina a la pieza (lo que le creció adentro)
   for (let i = 0; i < 26; i++) { const x = 1360 + i * 4 + (Rn() * 3 | 0), y = F + 1 + (Rn() * 4 | 0); r(x, y, 3, 1, [50, 96, 56]); if (i % 3 === 0) { r(x + 1, y, 1, 1, [110, 230, 140]); e.fillStyle = rgb(60, 255, 130, .35); e.fillRect(x + 1, y, 1, 1); } }
-  for (const x of [1120, 1360, 1490]) { r(x - 6, top, 12, 3, [180, 176, 160]); r(x - 4, top + 3, 8, 3, [210, 206, 190]); } // plafones apagados
-  cut(980, top, 20, F - top + 6); cut(1560, top, 20, F - top + 6);
+  for (const x of [1120, 1360, 1490]) { r(x - 5, T, 10, 2, [180, 176, 160]); r(x - 3, T + 2, 6, 1, [210, 206, 190]); } // plafones apagados
+  cut(980, T, 20, F - T + 6); cut(1560, T, 20, F - T + 6);
+  piso7Vecinos(r, cut, c, e, Rn, F, T);
   buildPiso6(r, cut, c, e, Rn, F, top); build6B(r, cut, c, e, Rn, F, top); buildPiso5(r, cut, c, e, Rn, F, top); buildPB(r, cut, c, e, Rn, F, top); buildPiso1(r, cut, c, e, Rn, F, top);
-  c3Llenar(c, F, top);
   C3.bg = cc; C3.em = ec;
 }
 // lo que cambia: la puerta del 7 B, la del 7 A, las llaves en su gancho
 function c3Dynamic(ox) {
   const X = x => x - ox, r = (x, y, w, h, k) => { col.fillStyle = rgb(...k); col.fillRect(X(x) | 0, y, w, h); };
-  if (!C3.hecho.llaves) { r(437, 118, 1, 3, [200, 170, 70]); r(436, 121, 3, 4, [220, 190, 80]); r(441, 118, 1, 4, [180, 180, 186]); r(440, 122, 3, 3, [200, 200, 206]); }
-  if (!C3.door7B) { r(454, 122, 16, 61, [124, 86, 56]); r(454, 122, 16, 1, [150, 110, 72]); r(455, 126, 14, 24, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(466, 150, 3, 2, [200, 180, 110]); }
-  else { r(474, 122, 18, 61, [110, 76, 48]); r(474, 122, 2, 61, [80, 56, 36]); r(488, 150, 2, 2, [200, 180, 110]); }
-  if (C3.bano) { r(1503, 117, 24, 66, [10, 10, 14]); col.fillStyle = rgb(176, 170, 150); poly(col, [X(1527), 117, X(1537), 112, X(1537), 188, X(1527), 183], rgb(176, 170, 150)); }
+  if (!C3.hecho.llaves) { r(437, 142, 1, 3, [200, 170, 70]); r(436, 145, 3, 4, [220, 190, 80]); r(441, 142, 1, 4, [180, 180, 186]); r(440, 146, 3, 3, [200, 200, 206]); }
+  if (!C3.door7B) { r(454, 124, 16, 59, [124, 86, 56]); r(454, 124, 16, 1, [150, 110, 72]); r(455, 128, 14, 22, [110, 76, 48]); r(455, 154, 14, 26, [110, 76, 48]); r(466, 154, 3, 2, [200, 180, 110]); }
+  else { r(474, 124, 18, 59, [110, 76, 48]); r(474, 124, 2, 59, [80, 56, 36]); r(488, 154, 2, 2, [200, 180, 110]); }
+  if (C3.bano) { r(1504, 126, 24, 57, [10, 10, 14]); poly(col, [X(1528), 126, X(1537), 122, X(1537), 188, X(1528), 183], rgb(176, 170, 150)); }
   // la huella de baba verde: de la entrada del 7 A hasta la puerta del baño (pedido de Cris). Brilla solo donde le da la linterna
   // (en el haz o cerca de Josefa); a oscuras no se ve
   if (C3.door7A && X(980) < W && X(1520) > 0) for (let x = 1012, i = 0; x < 1500; x += 5 + (i * 7) % 5, i++) {
@@ -5342,12 +5320,12 @@ function c3Dynamic(ox) {
     r(x, FEET - 1 + dy, w, 2, [60 * k | 0, 130 * k | 0, 58 * k | 0]); if (i % 3 === 0) r(x + 1, FEET - 2 + dy, w - 2, 1, [120, 200, 110]);
     if (i % 4 === 1) r(x + 2, FEET + 1 + dy, 2, 2, [44, 96, 42]); // gotas al costado
     const lu = c3LuzEn(X(x + w / 2), FEET - 1 + dy); if (lu > .02) { emi.fillStyle = rgb(80, 220, 110, CFG.cap3.babaBrillo * lu); emi.fillRect(X(x) | 0, FEET - 2 + dy, w, 3); } }
-  if (C3.door7A && !C3.bano) { r(1500, 176, 3, 7, [60, 130, 58]); r(1498, 150, 2, 9, [70, 140, 62]); } // baba en el marco del baño
-  if (!C3.door7A) { r(740, 117, 30, 66, [120, 80, 52]); r(743, 121, 24, 26, [104, 70, 44]); r(743, 151, 24, 28, [104, 70, 44]); r(764, 148, 3, 2, [200, 180, 110]); r(754, 130, 2, 2, [20, 20, 24]); }
-  else { r(740, 117, 30, 66, [8, 8, 12]); col.fillStyle = rgb(120, 80, 52); poly(col, [X(770), 117, X(781), 112, X(781), 188, X(770), 183], rgb(120, 80, 52)); r(744, 160, 3, 1, [60, 120, 70]); }
+  if (C3.door7A && !C3.bano) { r(1501, 176, 3, 7, [60, 130, 58]); r(1501, 152, 2, 9, [70, 140, 62]); } // baba en el marco del baño
+  if (!C3.door7A) { r(743, 126, 24, 57, [120, 80, 52]); r(745, 129, 20, 21, [104, 70, 44]); r(745, 154, 20, 25, [104, 70, 44]); r(762, 154, 3, 2, [200, 180, 110]); r(754, 138, 2, 2, [20, 20, 24]); }
+  else { r(743, 126, 24, 57, [8, 8, 12]); poly(col, [X(767), 126, X(777), 122, X(777), 188, X(767), 183], rgb(120, 80, 52)); r(746, 165, 3, 1, [60, 120, 70]); }
 }
 // ---------- la luz del piso 7 ----------
-const C3WIN = [{ x: 100, y: 62, w: 92, h: 78 }, { x: 1180, y: 66, w: 70, h: 64 }, { x: 1700, y: 62, w: 92, h: 78 }, { x: 2720, y: 70, w: 56, h: 60 }, { x: 3340, y: 62, w: 92, h: 78 }, { x: 4420, y: 66, w: 70, h: 64 }, { x: 4908, y: 90, w: 116, h: 80 }, { x: 5940, y: 62, w: 92, h: 78 }]; // la vidriera del lobby y la ventana del taller (1º)
+const C3WIN = [{ x: 123, y: 120, w: 46, h: 36 }, { x: 1192, y: 120, w: 46, h: 36 }, { x: 1700, y: 62, w: 92, h: 78 }, { x: 2720, y: 70, w: 56, h: 60 }, { x: 3340, y: 62, w: 92, h: 78 }, { x: 4420, y: 66, w: 70, h: 64 }, { x: 4908, y: 90, w: 116, h: 80 }, { x: 5940, y: 62, w: 92, h: 78 }]; // la vidriera del lobby y la ventana del taller (1º)
 let c3LM = null;
 function c3Light(ox) {
   if (!c3LM || c3LM[0].width !== W) c3LM = mk(W, H); const [lc, lx] = c3LM, X = x => x - ox, Lk = CFG.cap3.luz;
@@ -5373,7 +5351,7 @@ function c3Light(ox) {
     // lo que rebota cerca: la pared y el piso devuelven un poco de luz y se ve a Josefa (suave, sin borde)
     const R0 = B.rebote * (1 + .25 * Math.min(1, Math.abs(Math.sin(a)))), g = lx.createRadialGradient(ox0, oy0, 0, ox0, oy0, R0);
     g.addColorStop(0, rgb(...B.color.map(v => v * .32 * k))); g.addColorStop(.5, rgb(...B.color.map(v => v * .12 * k))); g.addColorStop(1, 'rgba(0,0,0,0)');
-    lx.fillStyle = g; { const yt = Math.max(CFG.cap3.techo, oy0 - R0); lx.fillRect(Math.max(lo - ox, ox0 - R0), yt, Math.min(hi - ox, ox0 + R0) - Math.max(lo - ox, ox0 - R0), Math.min(oy0 + R0, H) - yt); } // también alumbra un poco el piso que se acerca (c3Llenar)
+    lx.fillStyle = g; { const yt = Math.max(c3Techo(), oy0 - R0); lx.fillRect(Math.max(lo - ox, ox0 - R0), yt, Math.min(hi - ox, ox0 + R0) - Math.max(lo - ox, ox0 - R0), Math.min(oy0 + R0, FEET + CFG.cap3.piso) - yt); } // tampoco pasa del piso
   }
   col.globalCompositeOperation = 'multiply'; col.drawImage(lc, 0, 0); col.globalCompositeOperation = 'source-over';
   if (haz) { // el volumen: el haz se ve en el aire (polvo en suspensión), como luz que se suma encima de todo
@@ -5394,7 +5372,7 @@ function c3Light(ox) {
 // apertura del haz por la distancia; sobre el piso y el techo (que se ven de canto) queda un óvalo chato y largo, más
 // largo cuanto más rasante pega; sobre una pared, un óvalo parado. Más lejos, más grande y más tenue.
 function c3Mancha(ox0, oy0, ang, len, k, lo, hi, cuarto) {
-  const B = CFG.cap3.linterna, M = B.mancha, Q = cuarto || { techo: CFG.cap3.techo, piso: FEET, hondo: CFG.cap3.piso }, reach = len * M.alcance;
+  const B = CFG.cap3.linterna, M = B.mancha, Q = cuarto || { techo: c3Techo(), piso: FEET, hondo: CFG.cap3.piso }, reach = len * M.alcance;
   // lo primero que toca un rayo: piso, techo o pared (t = distancia)
   const toca = (a) => { const ca = Math.cos(a), sa = Math.sin(a); let h = null;
     for (const [t, sup] of [[sa > .02 ? (Q.piso - oy0) / sa : -1, 'piso'], [sa < -.02 ? (Q.techo + 1 - oy0) / sa : -1, 'techo'], [ca > .02 ? (hi - 1 - ox0) / ca : -1, 'pared'], [ca < -.02 ? (lo + 1 - ox0) / ca : -1, 'pared']])
@@ -5443,7 +5421,7 @@ function c3SombraHaz(ox0, oy0, ang, ha, len, NR, cerca) {
 }
 function c3Haz(ox0, oy0, ang, len, k, lo, hi, top, bot) {
   SOMB.on = false;
-  const B = CFG.cap3.linterna, T = top ?? CFG.cap3.techo, ha = B.medio, ca = Math.cos(ang), sa = Math.sin(ang);
+  const B = CFG.cap3.linterna, T = top ?? c3Techo(), ha = B.medio, ca = Math.cos(ang), sa = Math.sin(ang);
   let x0 = ox0, x1 = ox0, y0 = oy0, y1 = oy0; for (let t = -ha; t <= ha; t += ha / 4) { const px = ox0 + Math.cos(ang + t) * len, py = oy0 + Math.sin(ang + t) * len; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
   x0 = Math.max(Math.floor(x0) - 1, Math.ceil(lo), 0); x1 = Math.min(Math.ceil(x1) + 1, Math.floor(hi), W); y0 = Math.max(Math.floor(y0) - 1, T); y1 = Math.min(Math.ceil(y1) + 1, bot ?? FEET + CFG.cap3.piso); // el piso corta la luz: debajo está el canto de la losa, de frente (antes el haz seguía de largo y lo iluminaba)
   const w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return null;
