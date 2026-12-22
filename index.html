@@ -2996,11 +2996,16 @@ function drawMap() { // mapa del Valle de Uco dibujado a mano (ubicaciones reale
 function drawRoom() {
   if (!UI.bake || UI.bake.w !== W) bakeRoom();
   const R = ROOMDEF[UI.room], cx = W / 2 | 0;
+  if (typeof d25Pieza !== 'undefined' && D25.on && d25Pieza()) return drawRoomHud(); // en 2.5D: dos5d/piezas.js
   if (R.under) { R.under(cx); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(UI.bake.cc, 0, 0); }
   col.drawImage(UI.bake.cc, 0, 0); emi.globalCompositeOperation = 'lighter'; emi.drawImage(UI.bake.ec, 0, 0); emi.globalCompositeOperation = 'source-over';
   R.live(cx);
   // polvo que flota en la luz de la ventana
   for (const m of motes) { const x = ((m.x * .7 + Math.sin(m.ph) * 8) % W + W) % W, y = 50 + (m.y - 60) * .9 + Math.sin(m.ph * .7) * 5; m.ph += .006; col.fillStyle = 'rgba(220,226,240,.28)'; col.fillRect(x | 0, y | 0, 1, 1); }
+  drawRoomHud();
+}
+/** Los nombres, el cursor y los menús de una pieza en primera persona. */
+function drawRoomHud() { const R = ROOMDEF[UI.room];
   pt(col, R.title, 8, 8, '#c8d4e4');
   if (UI.mode === 'room' && !UI.dlg && !(UI.room === 'cabina' && CK.alin)) {
     const objs = roomObjs(), o = objs[Math.min(UI.sel, objs.length - 1)], [x, y, w, h] = objRect(o), a = .6 + .4 * Math.sin(time * 6);
@@ -6414,5 +6419,6 @@ sheet.onload = boot; sheet.onerror = boot;
 <script src="dos5d/piso1.js"></script>
 <script src="dos5d/pb.js"></script>
 <script src="dos5d/escalera.js"></script>
+<script src="dos5d/piezas.js"></script>
 </body>
 </html>

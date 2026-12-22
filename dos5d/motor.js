@@ -142,7 +142,7 @@ void main(){ vec3 p=aP,n=aN; if(uG.w!=0.){float c=cos(uG.z),s=sin(uG.z);vec2 d=p
 };
 D25S.mundoF = `#version 300 es
 precision highp float; in vec3 vP; in vec2 vU; flat in vec3 vN; flat in vec4 vM; out vec4 o;
-uniform sampler2D uAt; uniform vec3 uAmb,uCie; uniform vec4 uLp[8]; uniform vec4 uLc[8]; uniform float uPasos,uRel,uAtl,uCamX,uFeet;
+uniform sampler2D uAt,uNm; uniform float uHN,uTch; uniform vec3 uAmb,uCie; uniform vec4 uLp[8]; uniform vec4 uLc[8]; uniform float uPasos,uRel,uAtl,uCamX,uFeet;
 ${D25S.luz}
 // filtro de píxel gordo: cada píxel del arte se ve cuadrado y firme aunque la cámara lo corra medio píxel
 vec4 pix(sampler2D s,vec2 u){vec2 f=floor(u+.5),w=max(fwidth(u),1e-4);vec2 q=mix(f+clamp((u-f)/w,-.5,.5),u,step(1.,w));return texture(s,q/uAtl);}
@@ -156,9 +156,10 @@ void main(){
   if(abs(det)>1e-6){vec2 k=vec2(du.x*b.y-du.y*b.x,a.x*du.y-a.y*du.x)/det;if(max(abs(k.x),abs(k.y))<8.)P+=dFdx(vP)*k.x+dFdy(vP)*k.y;}
   vec3 N=normalize(vN);
   if(vM.w>0.){float l=lum(c),gx=lum(c+vec2(1,0))-l,gy=lum(c+vec2(0,1))-l;vec3 tu=abs(N.y)>.5?vec3(1,0,0):vec3(-N.z,0,N.x)*(N.z>.5?1.:1.);vec3 tv=abs(N.y)>.5?vec3(0,0,-1):vec3(0,1,0);N=normalize(N-(tu*gx+tv*gy)*uRel*vM.w);}
+  if(uHN>.5){vec4 q=texelFetch(uNm,ivec2(c),0);if(q.a>.5){vec2 m=q.xy*2.-1.;N=normalize(vec3(m,-sqrt(max(.04,1.-dot(m,m)))));}} // piezas en primera persona: el volumen viene pintado aparte
   float by=bay(c); vec3 L=uAmb+uCie*max(0.,-N.y)*1.; if(uExt<.5)L*=1.-.35*smoothstep(0.,uZF*1.6,P.z+40.);
   // esquinas: menos luz de base contra el piso, el techo y la pared del fondo
-  float ao=1.; if(uExt<.5&&uNS<.5){if(abs(N.z)>.5&&P.z>uZF-2.)ao*=mix(.62,1.,smoothstep(0.,26.,uFeet-P.y))*mix(.6,1.,smoothstep(0.,30.,P.y-38.)); if(N.y<-.5&&P.y>uFeet-1.)ao*=mix(.55,1.,smoothstep(0.,34.,uZF-P.z)); }L*=ao;
+  float ao=1.; if(uExt<.5&&uNS<.5){if(abs(N.z)>.5&&P.z>uZF-2.)ao*=mix(.62,1.,smoothstep(0.,26.,uFeet-P.y))*mix(.6,1.,smoothstep(0.,30.,P.y-uTch)); if(N.y<-.5&&P.y>uFeet-1.)ao*=mix(.55,1.,smoothstep(0.,34.,uZF-P.z)); }L*=ao;
   // los pies: la sombra de contacto de los personajes en el piso
   if(N.y<-.5&&P.y>uFeet-1.&&abs(P.z)<13.){float s=0.;for(int i=-2;i<=2;i++)s+=silu(uOccA,vec2(P.x+float(i)*2.,uFeet-3.));float k=1.-abs(P.z+1.)/13.;L*=1.-.8*min(1.,s*.3)*k;}
   float lu=luna(P,1.); if(lu>0.){float nl=max(dot(N,normalize(-uLunaD)),0.)*.9+.1*step(0.,-N.z);if(P.z>uZF-1.5&&uExt<.5)nl=0.; if(uExt>.5)nl=nl*.85+.1; lu*=nl*lunaSombra(P,.08); L+=uLunaC*esc2(lu,uPasos,by);}
@@ -214,9 +215,11 @@ D25S.copiaF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uA; uniform vec4 uK;
 void main(){ vec3 c=vec3(0.); if(uK.w>.5){ for(int y=-1;y<=1;y+=2)for(int x=-1;x<=1;x+=2)c+=max(vec3(0.),min(texture(uA,v+vec2(x,y)*uK.xy).rgb,vec3(3.))-uK.z); c*=.25; }
   else { float w[5]=float[5](.227,.194,.121,.054,.016); c=texture(uA,v).rgb*w[0]; for(int i=1;i<5;i++)c+=(texture(uA,v+uK.xy*float(i)).rgb+texture(uA,v-uK.xy*float(i)).rgb)*w[i]; } o=vec4(c,1.); }`;
+D25S.fondoF = `#version 300 es
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D uA; uniform vec2 uD; uniform float uExp,uK; void main(){ vec3 c=texture(uA,vec2(v.x-uD.x,1.-v.y-uD.y)).rgb; o=vec4(-log(1.-min(c,vec3(.96)))/uExp*uK,0.); }`; // se deshace el revelado, así el fondo queda con sus colores
 // el armado final: escena + reflejos en el piso + aire + brillo + HUD
 D25S.finF = `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D uE,uA,uB1,uB2,uH,uG,uAc; uniform vec2 uR; uniform vec3 uEye; uniform vec4 uCam; uniform vec3 uTinte; uniform float uFeet,uZF,uRefl,uBl,uExp,uHurt,uFlash,uT,uGrain;
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D uE,uA,uB1,uB2,uH,uG,uAc; uniform vec2 uR; uniform vec3 uEye; uniform vec4 uCam; uniform vec3 uTinte; uniform float uFeet,uZF,uRefl,uBl,uExp,uHurt,uFlash,uT,uGrain,uGl;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec4 pixA(sampler2D s,vec2 u){vec2 f=floor(u+.5),w=max(fwidth(u),1e-4);return texture(s,(f+clamp((u-f)/w,-.5,.5))/uR);}
 vec4 esc(vec2 s){return texture(uE,vec2(s.x/uR.x,1.-s.y/uR.y));}
@@ -228,7 +231,7 @@ void main(){ vec2 s=vec2(v.x,1.-v.y)*uR; vec4 e=texture(uE,v); vec3 c=e.rgb;
     float fr=mix(.45,1.,smoothstep(-160.,uZF,zp)); c+=min(r,vec3(1.6))*min(e.a,1.)*uRefl*fr*(1.+ag*.7); }
   // el aire va en grano fino y se promedia de a 4x4: el tramado desaparece y queda bruma
   vec3 a=vec3(0.); vec2 ba=floor(v*uR); for(int y=0;y<2;y++)for(int x=0;x<2;x++)a+=texture(uA,(ba+vec2(x,y)*2.)/uR).rgb; c+=a*.25;
-  vec3 gl=texture(uG,vec2(v.x,1.-v.y)).rgb; c+=gl*gl*.5+gl*.35;
+  vec3 gl=texture(uG,vec2(v.x,1.-v.y)).rgb; c+=(gl*gl*.5+gl*.35)*uGl;
   c+=(texture(uB1,v).rgb*.6+texture(uB2,v).rgb*.8)*uBl; c+=vec3(.9,.7,.45)*uFlash*.05; c*=uTinte;
   c=mix(c,vec3(.8,.05,.05),uHurt*.26*smoothstep(.35,1.,length(v-.5)*1.4));
   c=1.-exp(-c*uExp); float l=dot(c,vec3(.299,.587,.114)); c=mix(c,c*vec3(.86,.97,1.12)+vec3(0.,.006,.018),1.-smoothstep(0.,.5,l)); c=mix(c,c*c*(3.-2.*c),.35);
@@ -257,7 +260,7 @@ const D25ATR = () => { const W0 = 48; gl.enableVertexAttribArray(0); gl.vertexAt
 /** Prepara una vez lo que es de todos: shaders, lienzos y el polvo. */
 function d25Init() {
   const R = D25R; R.hf = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_half_float_linear');
-  R.mundo = d25Prog(D25S.mundoV, D25S.mundoF); R.actor = d25Prog(D25S.actorV, D25S.actorF); R.aire = d25Prog(D25S.aireV, D25S.aireF); R.copia = d25Prog(D25S.aireV, D25S.copiaF); R.fin = d25Prog(D25S.aireV, D25S.finF); R.polvo = d25Prog(D25S.polvoV, D25S.polvoF);
+  R.mundo = d25Prog(D25S.mundoV, D25S.mundoF); R.actor = d25Prog(D25S.actorV, D25S.actorF); R.aire = d25Prog(D25S.aireV, D25S.aireF); R.copia = d25Prog(D25S.aireV, D25S.copiaF); R.fondo = d25Prog(D25S.aireV, D25S.fondoF); R.fin = d25Prog(D25S.aireV, D25S.finF); R.polvo = d25Prog(D25S.polvoV, D25S.polvoF);
   R.dvao = gl.createVertexArray(); R.dbuf = gl.createBuffer(); gl.bindVertexArray(R.dvao); gl.bindBuffer(gl.ARRAY_BUFFER, R.dbuf); D25ATR();
   R.qvao = gl.createVertexArray(); gl.bindVertexArray(R.qvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   const pv = new Float32Array(CFG.d25.polvo * 4).map(() => Math.random()); R.pvao = gl.createVertexArray(); gl.bindVertexArray(R.pvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pv, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
@@ -269,10 +272,12 @@ function d25Init() {
 function d25Mundo(n) {
   const Q = D25.mundos[n]; Q.uso = performance.now(); if (Q.M) { D25M = Q.M; return Q; }
   const M = D25M = Q.M = d25Modelador(Q.atlas || 2048); M.cuarto({}); Q.modela(M); M.cuarto(null); M.cierra();
-  Q.at = d25Tex(0, 0, true); d25Sube(Q.at, M.atC); Q.vao = gl.createVertexArray(); Q.buf = gl.createBuffer(); gl.bindVertexArray(Q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, Q.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.V), gl.STATIC_DRAW); D25ATR(); gl.bindVertexArray(null); Q.tris = M.V.length / 36; M.V.length = 0;
-  const vivos = Object.values(D25.mundos).filter(q => q.M).sort((a, b) => b.uso - a.uso); for (const v of vivos.slice(3)) { gl.deleteTexture(v.at); gl.deleteBuffer(v.buf); gl.deleteVertexArray(v.vao); v.M.atC.width = 1; v.M = null; }
+  Q.at = d25Tex(0, 0, true); d25Sube(Q.at, M.atC); if (Q.nmT) { gl.deleteTexture(Q.nmT); Q.nmT = null; } if (M.nmC) { Q.nmT = d25Tex(0, 0, false); d25Sube(Q.nmT, M.nmC); M.nmC.width = 1; M.nmC = null; } Q.vao = gl.createVertexArray(); Q.buf = gl.createBuffer(); gl.bindVertexArray(Q.vao); gl.bindBuffer(gl.ARRAY_BUFFER, Q.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.V), gl.STATIC_DRAW); D25ATR(); gl.bindVertexArray(null); Q.tris = M.V.length / 36; M.V.length = 0;
+  const vivos = Object.values(D25.mundos).filter(q => q.M).sort((a, b) => b.uso - a.uso); for (const v of vivos.slice(3)) d25Suelta(v);
   return Q;
 }
+/** Tira un mundo armado (se vuelve a modelar cuando haga falta). */
+function d25Suelta(v) { if (!v || !v.M) return; { gl.deleteTexture(v.at); if (v.nmT) { gl.deleteTexture(v.nmT); v.nmT = null; } v.manT = 0; gl.deleteBuffer(v.buf); gl.deleteVertexArray(v.vao); v.M.atC.width = 1; v.M = null; } }
 function d25Sube(t, cv) { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); }
 function d25Pone(i, t, U, k) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[k], i); }
 /** ¿Esta zona ya está hecha en 2.5D? */
@@ -280,7 +285,7 @@ const d25Hay = () => D25.on && C3.on && !!D25.zonas[ESC.on ? 'escalera' : C3.zon
 /** Arranca un cuadro en 2.5D: Z es la zona, cam el mundo x del borde izquierdo de la pantalla. Devuelve false si algo falló (sigue el 2D). */
 function d25Abre(Z, cam) {
   try { if (!D25.ok) d25Init(); D25.Q = d25Mundo(Z.mundo); } catch (e) { console.error('2.5D', e); D25.on = false; d25Restaura(); return false; }
-  D25.vivo = true; D25.cam = Math.round(cam); D25.Z = Z; D25.ox = D25.cam - Z.base(); D25.oy = 0; D25.lamp = null; D25.lampK = 0; D25.capas = []; D25.mutAtras = false; D25.hayOcc = false; D25.cielo = false;
+  D25.vivo = true; D25.cam = Math.round(cam); D25.Z = Z; D25.ox = D25.cam - Z.base(); D25.oy = 0; D25.lamp = null; D25.lampK = 0; D25.capas = []; D25.mutAtras = false; D25.hayOcc = false; D25.fondoC = null;
   if (occC.width !== W) { [occC, occ] = mk(W, H); [occAC, occA] = mk(W, H); [lunSC, lunS] = mk(W, H); [lunVC, lunV] = mk(W, H); }
   occ.clearRect(0, 0, W, H); occA.clearRect(0, 0, W, H); col.clearRect(0, 0, W, H); return true;
 }
@@ -333,7 +338,7 @@ function d25Compone() {
     R.w = cw; R.h = ch; R.W = W; R.esc = d25Fbo(cw, ch, true); R.air = d25Fbo(W, H); const a = Math.ceil(W / 2), b = H / 2, c = Math.ceil(W / 6), d = H / 6; R.b1 = d25Fbo(a, b); R.b1b = d25Fbo(a, b); R.b2 = d25Fbo(c, d); R.b2b = d25Fbo(c, d); }
   // el punto de fuga se corre un poco: acompaña a Josefa y respira. El plano de los personajes no se mueve, el resto sí
   D25.eye = null; const psx = Z.foco ? Z.foco() : P.x + 22 - D25.cam - W / 2, tx = psx * C.cam.sigue + (Z.foco ? 0 : P.face * C.cam.mira) + Math.sin(time * .35) * C.cam.deriva; D25.x0 += (tx - D25.x0) * Math.min(1, dt * C.cam.suave); if (Math.abs(tx - D25.x0) > 200) D25.x0 = tx;
-  D25.ey += (((Z.foco ? 0 : -P.y) * .12) - D25.ey) * Math.min(1, dt * 5); const eye = [W / 2 + D25.x0, C.cam.y + D25.ey + Math.sin(time * .27) * 1.2, -C.cam.dist];
+  D25.ey += (((Z.foco ? 0 : -P.y) * .12) - D25.ey) * Math.min(1, dt * 5); const eye = [W / 2 + D25.x0, (Z.ojo ?? C.cam.y) + D25.ey + Math.sin(time * .27) * 1.2, -C.cam.dist];
   D25.eye = eye; const l = D25.lamp, prende = !!l, k = D25.lampK, B = CFG.cap3.linterna, LP = new Float32Array(32), LC = new Float32Array(32);
   d25Luces(ox).forEach((q, i) => { LP.set(q.slice(0, 4), i * 4); LC.set(q.slice(4, 8), i * 4); });
   const ven = (typeof Z.ventanas === 'function' ? Z.ventanas(oy) : Z.ventanas || []).filter(v => v[0] - ox > -260 && v[0] - ox < W + 320).slice(0, 3), mur = (Z.muros ? Z.muros() : []).slice(0, 2);
@@ -346,7 +351,9 @@ function d25Compone() {
     d25Pone(1, R.tOcc, U, 'uOcc'); d25Pone(2, R.tOccA, U, 'uOccA'); };
   // 1 · el mundo
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.esc.f); gl.viewport(0, 0, cw, ch); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clearColor(.004, .004, .008, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  let { p, U } = R.mundo; gl.useProgram(p); comun(U); d25Pone(0, Q.at, U, 'uAt'); gl.uniform1f(U.uAtl, D25M.atC.width); gl.uniform1f(U.uRel, C.relieve);
+  let p, U; // el fondo lejano (cielo, la Ciudad por la ventana): un lienzo 2D detrás de todo
+  if (D25.fondoC) { ({ p, U } = R.fondo); gl.useProgram(p); d25Sube(R.tCie, D25.fondoC); d25Pone(0, R.tCie, U, 'uA'); const f = Z.fondoCorre ?? 0; gl.uniform2f(U.uD, D25.x0 * f / W, D25.ey * f / H); gl.uniform1f(U.uExp, A.exposicion); gl.uniform1f(U.uK, A.fondoLuz ?? 1); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(R.qvao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }
+  ({ p, U } = R.mundo); gl.useProgram(p); comun(U); d25Pone(0, Q.at, U, 'uAt'); gl.uniform1f(U.uAtl, D25M.atC.width); gl.uniform1f(U.uTch, Z.techo ?? 38); gl.uniform1f(U.uHN, Q.nmT ? 1 : 0); d25Pone(4, Q.nmT || Q.at, U, 'uNm'); gl.uniform1f(U.uRel, C.relieve);
   gl.bindVertexArray(Q.vao);
   for (const g of D25M.grupos) { if (g.ver && !g.ver()) continue; if (g.ang) { const t = g.ang(); g.a = g.a === null ? t : g.a + (t - g.a) * Math.min(1, dt * (g.vel || 5)); } gl.uniform4f(U.uG, g.hx, g.hz, g.a || 0, g.ang ? 1 : 0); gl.uniform1f(U.uGy, g.dy ? g.dy() : 0); gl.uniform3f(U.uGz, g.hx, g.hy || 0, g.az ? g.az() : 0); if (g.dx) { gl.uniform4f(U.uCam, ox - (g.dx ? g.dx() : 0), C.cam.dist, oy, 0); } gl.drawArrays(gl.TRIANGLES, g.i, g.n); if (g.dx) gl.uniform4f(U.uCam, ox, C.cam.dist, oy, 0); }
   const n0 = D25M.alto(), dv = d25Manchas(ox); if (dv.length) { if (D25M.alto() !== n0 || !Q.manT) { Q.manT = 1; d25Sube(Q.at, D25M.atC); d25Pone(0, Q.at, U, 'uAt'); } gl.uniform4f(U.uG, 0, 0, 0, 0); gl.uniform1f(U.uGy, 0); gl.uniform3f(U.uGz, 0, 0, 0); gl.bindVertexArray(R.dvao); gl.bindBuffer(gl.ARRAY_BUFFER, R.dbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dv), gl.DYNAMIC_DRAW); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.drawArrays(gl.TRIANGLES, 0, dv.length / D25M.ANCHO); gl.disable(gl.POLYGON_OFFSET_FILL); }
@@ -357,13 +364,13 @@ function d25Compone() {
   // 3 · el polvo
   ({ p, U } = R.polvo); gl.useProgram(p); comun(U, 1); gl.uniform1f(U.uK, cw / W); gl.depthMask(false); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.bindVertexArray(R.pvao); gl.drawArrays(gl.POINTS, 0, C.polvo); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
   // 4 · el aire
-  gl.bindVertexArray(R.qvao); gl.bindFramebuffer(gl.FRAMEBUFFER, R.air.f); gl.viewport(0, 0, W, H); ({ p, U } = R.aire); gl.useProgram(p); comun(U, 1); d25Pone(0, R.esc.zt, U, 'uZ'); gl.uniform4f(U.uVol, C.luna.volumen, C.linterna.pasos, C.luna.pasos, C.luna.sombra); gl.uniform1f(U.uFlo, C.linterna.volumen); gl.uniform1f(U.uTecho, Z.techo ?? CFG.cap3.techo); gl.uniform1f(U.uCamX, ox); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.bindVertexArray(R.qvao); gl.bindFramebuffer(gl.FRAMEBUFFER, R.air.f); gl.viewport(0, 0, W, H); ({ p, U } = R.aire); gl.useProgram(p); comun(U, 1); d25Pone(0, R.esc.zt, U, 'uZ'); gl.uniform4f(U.uVol, A.lunaVol ?? C.luna.volumen, C.linterna.pasos, C.luna.pasos, C.luna.sombra); gl.uniform1f(U.uFlo, C.linterna.volumen); gl.uniform1f(U.uTecho, Z.techo ?? CFG.cap3.techo); gl.uniform1f(U.uCamX, ox); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   // 5 · el brillo
   ({ p, U } = R.copia); gl.useProgram(p); const pasa = (de, a, x, y, z, w) => { gl.bindFramebuffer(gl.FRAMEBUFFER, a.f); gl.viewport(0, 0, a.w, a.h); d25Pone(0, de.t, U, 'uA'); gl.uniform4f(U.uK, x, y, z, w); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
   pasa(R.esc, R.b1, .5 / W, .5 / H, .55, 1); pasa(R.b1, R.b2, 1 / W, 1 / H, 0, 1); pasa(R.b1, R.b1b, 1 / R.b1.w, 0, 0, 0); pasa(R.b1b, R.b1, 0, 1 / R.b1.h, 0, 0); for (let i = 0; i < 2; i++) { pasa(R.b2, R.b2b, 1 / R.b2.w, 0, 0, 0); pasa(R.b2b, R.b2, 0, 1 / R.b2.h, 0, 0); }
   // 6 · a la pantalla
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch); ({ p, U } = R.fin); gl.useProgram(p); gl.uniform2f(U.uR, W, H); gl.uniform3f(U.uEye, ...eye); gl.uniform4f(U.uCam, ox, C.cam.dist, 0, 0); gl.uniform1f(U.uFeet, Z.feet ?? FEET); gl.uniform1f(U.uZF, Math.min(A.fondo, 400)); gl.uniform3f(U.uTinte, ...(A.tinte || [1, 1, 1])); gl.uniform1f(U.uT, time);
-  gl.uniform1f(U.uRefl, C.reflejo); gl.uniform1f(U.uBl, C.bloom); gl.uniform1f(U.uExp, A.exposicion); gl.uniform1f(U.uHurt, P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, muzzle); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
+  gl.uniform1f(U.uRefl, C.reflejo); gl.uniform1f(U.uBl, C.bloom); gl.uniform1f(U.uExp, A.exposicion); gl.uniform1f(U.uGl, A.brillos ?? 1); gl.uniform1f(U.uHurt, P.inv > CFG.player.hurtTime ? (P.inv - CFG.player.hurtTime) / .6 : 0); gl.uniform1f(U.uFlash, muzzle); gl.uniform1f(U.uGrain, CFG.grano[QUAL.touch ? 'celu' : 'compu']);
   [[R.esc.t, 'uE'], [R.air.t, 'uA'], [R.b1.t, 'uB1'], [R.b2.t, 'uB2'], [R.tHud, 'uH'], [R.tEmi, 'uG'], [R.tAc, 'uAc']].forEach(([t, k], i) => d25Pone(i, t, U, k)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   d25Restaura();
 }
