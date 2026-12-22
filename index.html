@@ -2051,7 +2051,7 @@ function drawPlaneBack(F) { // de atrás: más chica y más arriba cuanto más l
   if (Math.sin(time * 9) > .6) glowDot(emi, cx, base - 57 * sc, 8 * sc + 2, [255, 60, 50], .9);
 }
 function drawPlane() {
-  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; drawStrip(); if (sx < -150 || sx > W + 30) return;
+  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; if (!(typeof D25 !== 'undefined' && D25.vivo)) drawStrip(); if (sx < -150 || sx > W + 30) return;
   if (F && F.turn >= 1) { drawPlaneBack(F); return; }
   if (F && F.turn > 0) { // el giro hacia la cordillera: 12 dibujos, de costado a de atrás
     const i = Math.min(11, Math.round(F.turn * 11)), k = 'avioneta_giro_' + i, g = FR[k]; if (!g) return;
@@ -2316,7 +2316,7 @@ function waterStep(dt) {
 // volante y vástago de cada compuerta (en la acequia, delante de Tomero)
 function drawGateWheels() { const Wt = WATER;
   gates.forEach((g, i) => { const x = g - camX; if (x < -20 || x > W + 20) return; const up = Wt.open[i] ? Math.min(1, (time - Wt.openT[i]) / .45) : 0, top = ACQ_TOP - 6 - up * 12 - 26 | 0;
-    col.fillStyle = 'rgb(70,74,80)'; col.fillRect(x + 7 | 0, top, 2, ACQ_TOP - 6 - up * 12 - top | 0); col.fillStyle = 'rgb(120,126,134)'; for (let y = top + 1; y < ACQ_TOP - 8 - up * 12; y += 2) col.fillRect(x + 7 | 0, y, 1, 1); // vástago con rosca
+    if (!(typeof D25 !== 'undefined' && D25.vivo)) { col.fillStyle = 'rgb(70,74,80)'; col.fillRect(x + 7 | 0, top, 2, ACQ_TOP - 6 - up * 12 - top | 0); col.fillStyle = 'rgb(120,126,134)'; for (let y = top + 1; y < ACQ_TOP - 8 - up * 12; y += 2) col.fillRect(x + 7 | 0, y, 1, 1); } // vástago con rosca
     const k = ((Math.round(Wt.ang[i] / (Math.PI * 2) * 16) % 16) + 16) % 16; drawLit(col, 'volante_' + k, x | 0, FEET - 22, false, .45); }); }
 function drawWater() {
   const Wt = WATER, x0 = Math.max(0, camX), x1 = Math.min(Wt.wet, camX + W), top = ACQ_TOP + 1, h = ACQ_BOT - ACQ_TOP - 1;
@@ -2338,6 +2338,10 @@ function drawWater() {
       col.fillStyle = rgb(48 + k * 1.6, 84 + k * 1.6, 124 + k * 1.2, .9); col.fillRect(x - k | 0, yb - hh | 0, 1, hh | 0);
       col.fillStyle = 'rgba(230,242,255,.95)'; col.fillRect(x - k | 0, yb - hh - 1 | 0, 1, 2); if (k % 3 === 0) { emi.fillStyle = 'rgba(140,180,240,.5)'; emi.fillRect(x - k | 0, yb - hh - 1 | 0, 1, 2); } }
     glowDot(emi, x - 20, ACQ_BOT - 26, 40, [120, 160, 230], .35); }
+  drawCaja();
+}
+/** La caja de cartuchos tirada en el camino. */
+function drawCaja() {
   if (!PICK.taken) { const x = CFG.cajaCartuchos.x - camX; col.fillStyle = '#5a3a20'; col.fillRect(x - 5 | 0, FEET - 6, 10, 6); col.fillStyle = '#8a5a30'; col.fillRect(x - 5 | 0, FEET - 6, 10, 1); col.fillStyle = '#c33'; col.fillRect(x - 1 | 0, FEET - 4, 3, 2); glowDot(emi, x, FEET - 3, 8, [255, 200, 120], .15); }
 }
 
@@ -3466,7 +3470,7 @@ function frame() {
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
   const cam = camX + shx, inRoom = !!UI.room;
   nrm.clearRect(0, 0, W, H);
-  if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
+  if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else if (typeof d25Valle !== 'undefined' && d25Valle(cam)) { /* en 2.5D: dos5d/valle.js */ } else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.lc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.le, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; if (L === LAYERS[0]) drawNubesNoche(); } // las nubes, delante de la cordillera y detrás de la precordillera
   // (acá iban seis "haces de luna" en diagonal que bajaban del cielo sin ninguna fuente: se veían como halos sueltos. Sacados, pedido de Cris)
@@ -6420,5 +6424,6 @@ sheet.onload = boot; sheet.onerror = boot;
 <script src="dos5d/pb.js"></script>
 <script src="dos5d/escalera.js"></script>
 <script src="dos5d/piezas.js"></script>
+<script src="dos5d/valle.js"></script>
 </body>
 </html>

@@ -209,7 +209,7 @@ void main(){ vec2 s=vec2(v.x,1.-v.y)*uR; float D=uCam.y,zn=-D+60.,zf=2600.; floa
       if(uHayOcc>.5){float tap=0.;for(int k=1;k<=8;k++){float t=(float(k)-.5+by*.6)/8.;vec3 m=mix(vec3(uLamp.xy,0.),p,t);if(d*t>6.)tap=max(tap,silu(uOcc,m.xy)*smoothstep(30.,8.,abs(m.z)));}I*=1.-tap*.92;}
       a+=I;} c+=uLampC*a*st*uFlo*uLamp.w*30./(r+9.);}}}
   // el resplandor de los carteles y del fogonazo en el aire
-  for(int i=0;i<8;i++){vec4 q=uLp[i];if(q.w<=0.||uLc[i].w<.25)continue;float t=clamp(q.z,-120.,zs);vec3 p=vec3(s+dir*t,t);float d=length(p-q.xyz);if(d<q.w){float f=1.-d/q.w;c+=uLc[i].rgb*f*f*f*(uExt>.5?.09:.05)*muro(q.xyz,vec3(p.x,p.y,p.z));}}
+  for(int i=0;i<8;i++){vec4 q=uLp[i];if(q.w<=0.||uLc[i].w<.25)continue;float t=clamp(q.z,-120.,zs);vec3 p=vec3(s+dir*t,t);float d=length(p-q.xyz);if(d<q.w){float f=1.-d/q.w;c+=uLc[i].rgb*f*f*f*(uExt>.5?.13:.05)*muro(q.xyz,vec3(p.x,p.y,p.z));}}
   o=vec4(c,1.); }`;
 D25S.copiaF = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D uA; uniform vec4 uK;
@@ -242,7 +242,7 @@ D25S.polvoV = `#version 300 es
 precision highp float; layout(location=0) in vec4 aQ; uniform vec4 uCam; uniform float uK,uFeet; out vec3 vC;
 ${'§'}
 void main(){ float t=uT; float an=uR.x*1.5; vec3 p; p.z=aQ.z*230.-150.; p.x=mod(aQ.x*an+sin(t*.31+aQ.w*40.)*9.+t*(aQ.w-.5)*5.-uCam.x,an)-an*.17; p.y=mix(44.,uFeet-2.,fract(aQ.y+t*.006*(aQ.w+.4)))+sin(t*.5+aQ.w*30.)*4.;
-  float th,d; float I=uLamp.w>0.?haz(p,th,d)*muro(vec3(uLamp.xy,0.),p)*uLamp.w:0.; vC=uLampC*I*.9+uLunaC*luna(p,1.6)*lunaSombra(p,.1)*.42; if(uExt>.5)vC*=.5; vC*=.55+.45*sin(t*1.7+aQ.w*60.);
+  float th,d; float I=uLamp.w>0.?haz(p,th,d)*muro(vec3(uLamp.xy,0.),p)*uLamp.w:0.; vC=uLampC*I*.9+uLunaC*luna(p,1.6)*lunaSombra(p,.1)*.42; if(uExt>.5)vC*=step(.62,aQ.w)*.4; vC*=.55+.45*sin(t*1.7+aQ.w*60.);
   float w=uCam.y+p.z; vec2 q=(p.xy-uEye.xy)*uCam.y/w+uEye.xy; q=floor(q)+.5; float zn=-uCam.y+60.,zf=2600.; float ndc=(w-(uCam.y+zn))/(zf-zn)*(uCam.y+zf);
   gl_Position=dot(vC,vec3(1.))<.02?vec4(9.,9.,9.,1.):vec4(q.x/uR.x*2.-1.,1.-q.y/uR.y*2.,(ndc*2.-w)/w,1.); gl_PointSize=uK*(p.z<-70.?2.:1.); }`.replace('§', D25S.luz);
 D25S.polvoF = `#version 300 es
