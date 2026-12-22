@@ -5356,9 +5356,9 @@ function c3LunaVol(ox) {
     c.globalCompositeOperation = 'lighter';
     for (const e of [0, 2, 4]) { // tres capas, cada una más ancha y más tenue: el borde del haz queda suave
       const a = V.alfa / 3, g = c.createLinearGradient(0, w.y, 0, FEET); g.addColorStop(0, `rgba(${V.color},${a})`); g.addColorStop(.4, `rgba(${V.color},${a * .7})`); g.addColorStop(1, `rgba(${V.color},0)`);
-      poly(c, [x0 - e / 2, w.y, x1 + e / 2, w.y, x1 - dx + e, FEET, x0 - dx - e, FEET], g); }
+      poly(c, [x0 - e / 2, w.y, x1 + e / 2, w.y, x1 + e / 2, yb, x1 - (dx - at(yb)) + e, FEET, x0 - dx - e, FEET], g); } // sale de todo el vidrio: de la esquina de abajo baja en diagonal
     const xm = (x0 + x1) / 2; c.globalCompositeOperation = 'source-over'; // la sombra del parante del medio
-    poly(c, [xm - 1 - at(yb), yb, xm + 1 - at(yb), yb, xm + 1 - dx, FEET, xm - 1 - dx, FEET], `rgba(0,0,0,${V.alfa * .8})`);
+    poly(c, [xm - 1, yb, xm + 1, yb, xm + 1 - dx + at(yb), FEET, xm - 1 - dx + at(yb), FEET], `rgba(0,0,0,${V.alfa * .8})`);
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < V.motas; i++) { // el polvo que flota en la luz
       const k = (i * .618 + time * V.vel * (.4 + (i % 5) * .15)) % 1, y = yb + k * (FEET - yb - 4), t = (y - w.y) / (FEET - w.y);
@@ -5376,7 +5376,7 @@ function c3Light(ox) {
   for (const w of C3WIN) { // la luna entra por el ventanal y cae en diagonal al piso (lo que se cruza le hace sombra)
     lunV.fillStyle = rgb(...Lk.luna); lunV.fillRect(X(w.x), w.y, w.w, w.h);
     const yb = w.y + w.h, d0 = pend * (yb - w.y), d1 = pend * (FEET + 6 - w.y), g = lunV.createLinearGradient(0, yb, 0, FEET + 6); g.addColorStop(0, rgb(...Lk.luna)); g.addColorStop(1, rgb(...Lk.luna.map(v => v * .5)));
-    poly(lunV, [X(w.x) - d0, yb, X(w.x + w.w) - d0, yb, X(w.x + w.w) - d1, FEET + 6, X(w.x) - d1, FEET + 6], g); }
+    poly(lunV, [X(w.x) - d0, yb, X(w.x + w.w), yb, X(w.x + w.w) - (d1 - d0), FEET + 6, X(w.x) - d1, FEET + 6], g); } // el borde de abajo entero también deja pasar la luz
   c3LunaRecorta(); lx.drawImage(lunVC, 0, 0); }
   for (const sx0 of [890, 2490, 4130, 5770, 6730]) { const sx = X(sx0); const g = lx.createRadialGradient(sx, 104, 2, sx, 104, 80); g.addColorStop(0, rgb(...Lk.salida)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 80, 24, 160, 170); } // el cartel de SALIDA tiene batería
   if (C3.zona === 'PB' && MON.on) { const sx = X(CFG.cap4.pb.o + 580), k = MON.st === 'muerto' ? .35 : .8 + .2 * Math.sin(time * 1.3), g = lx.createRadialGradient(sx, 150, 4, sx, 150, 170); // la cabina larga un verde enfermo
