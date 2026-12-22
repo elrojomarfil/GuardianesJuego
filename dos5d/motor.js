@@ -6,7 +6,7 @@
 //    un píxel del juego (216 de alto), así que toda la lógica (golpes, tiros, puntería, HUD) queda igual.
 //  · La luz se calcula en 3D, texel por texel y en escalones tramados para que siga siendo pixel art: la linterna,
 //    la luna que entra por las ventanas (con volumen) y los carteles.
-// Se prende con ?25d en la dirección. Si la zona todavía no está modelada, se dibuja como siempre.
+// Con ?2d en la dirección, o si no hay WebGL2, el juego se dibuja plano. El juego de antes del 2.5D está entero en original/.
 // Medidas: x como en el juego (del piso), y hacia abajo (FEET es el piso), z hacia el fondo (z < 0 es más cerca de la cámara).
 'use strict';
 
@@ -23,7 +23,7 @@ CFG.d25 = {
   reflejo: .5, bloom: .75, exposicion: 1.75, polvo: 170,
 };
 
-const D25 = { on: /[?&]25d\b/.test(location.search), ok: false, vivo: false, zonas: {}, mundos: {}, x0: 0, ey: 0, ps: 0 };
+const D25 = { on: V25, ok: false, vivo: false, zonas: {}, mundos: {}, x0: 0, ey: 0, ps: 0 };
 if (D25.on && !(gl instanceof WebGL2RenderingContext)) D25.on = false;
 
 // ---------- modelado: atlas de texturas y mallas ----------
@@ -173,17 +173,19 @@ D25S.actorV = `#version 300 es
 precision highp float; layout(location=0) in vec3 aP; uniform vec4 uCam,uCapa; uniform vec2 uR; uniform vec3 uEye; out vec2 vS; // uCapa: margen, _, z, escala: un lienzo de sprites puesto a cualquier distancia
 void main(){ vS=(aP.xy*.5+.5)*(uR+vec2(uCapa.x*2.,0.)); vec2 p=vS-vec2(uCapa.x,0.); float zn=-uCam.y+60.,zf=2600.,w=uCam.y+uCapa.z; vec2 q=(p-uEye.xy)*uCam.y/w+uEye.xy; float ndc=(w-(uCam.y+zn))/(zf-zn)*(uCam.y+zf); gl_Position=vec4(q.x/uR.x*2.-1.,1.-q.y/uR.y*2.,(ndc*2.-w)/w,1.); }`;
 D25S.actorF = `#version 300 es
-precision highp float; in vec2 vS; out vec4 o; uniform vec4 uCapa; uniform float uEmi; uniform sampler2D uAc,uAe; uniform vec3 uAmb,uCie; uniform vec4 uLp[8]; uniform vec4 uLc[8]; uniform float uPasos;
+precision highp float; in vec2 vS; out vec4 o; uniform vec4 uCapa; uniform float uEmi; uniform sampler2D uAc,uAe,uNa; uniform vec3 uAmb,uCie; uniform vec4 uLp[8]; uniform vec4 uLc[8]; uniform float uPasos;
 ${D25S.luz}
 void main(){ vec2 c=floor(vS)+.5; vec2 uC=uR+vec2(uCapa.x*2.,0.); vec4 t=texture(uAc,c/uC); if(t.a<.02)discard; vec3 al=t.rgb/t.a; al*=al*.35+.65;
   vec2 g=vec2(0.); for(int i=1;i<=3;i++){float r=float(i)*1.5;g.x+=texture(uAc,(c+vec2(r,0))/uC).a-texture(uAc,(c-vec2(r,0))/uC).a;g.y+=texture(uAc,(c+vec2(0,r))/uC).a-texture(uAc,(c-vec2(0,r))/uC).a;}
-  vec3 N=normalize(vec3(-g*.6,-1.)),P=vec3(c-vec2(uCapa.x,0.),uCapa.z); vec3 L=uAmb*2.1+uCie*max(0.,-N.y); float by=bay(c);
+  vec3 N=normalize(vec3(-g*.6,-1.)); vec4 nm=texture(uNa,c/uC); float bri=0.; if(nm.a>.6){vec2 m=nm.rg/nm.a*2.-1.;N=normalize(vec3(m*1.25,-sqrt(max(.05,1.-dot(m,m)))));bri=nm.b/nm.a;} vec3 P=vec3(c-vec2(uCapa.x,0.),uCapa.z); vec3 L=uAmb*(nm.a>.6?1.75+.85*(-N.y)+.35*N.x*-1.:2.1)+uCie*max(0.,-N.y); float by=bay(c);
   float lu=luna(P,1.); L+=uLunaC*lu*(.42+.5*max(dot(N,normalize(-uLunaD*vec3(1,1,-.6))),0.)); // la luna viene del fondo: borde claro del lado de la ventana
+  if(nm.a>.6)L+=uLunaC*lu*1.1*pow(max(0.,dot(N,normalize(-uLunaD*vec3(1,1,-.1)))),3.)*(.5+bri);
   L+=uLunaC*lu*.9*smoothstep(.35,.9,length(g)*.35)*step(0.,g.x-g.y);
   if(uLamp.w>0.){float th,d;float I=haz(P,th,d)+derrame(th,d)*.8;vec3 l=normalize(vec3(uLamp.xy,-26.)-P);float occ=1.;
     if(uHayOcc>.5&&d>30.){vec2 a=uLamp.xy,b=c;float s=0.;for(int i=1;i<9;i++){vec2 q=mix(a,b,float(i)/9.*(1.-26./d));s+=silu(uOcc,q);}occ=s>0.?.25:1.;}
-    I*=(max(dot(N,l),0.)*.85+.15)*muro(vec3(uLamp.xy,0.),P)*uLamp.w*occ;L+=uLampC*esc2(I,uPasos,by);}
-  for(int i=0;i<8;i++){vec4 q=uLp[i];if(q.w<=0.)continue;vec3 v=q.xyz-P;float d=length(v);if(d>q.w)continue;float f=1.-d/q.w;f*=f;L+=uLc[i].rgb*f*(max(dot(N,v/d),0.)*.7+.3)*(uLc[i].w>.5?muro(q.xyz,P):1.);}
+    I*=(max(dot(N,l),0.)*.85+.15)*muro(vec3(uLamp.xy,0.),P)*uLamp.w*occ;L+=uLampC*esc2(I,uPasos,by)*(1.+bri*pow(max(dot(N,normalize(l+vec3(0,0,-1))),0.),14.)*1.6);}
+  for(int i=0;i<8;i++){vec4 q=uLp[i];if(q.w<=0.)continue;vec3 v=q.xyz-P;v.z=min(v.z,-16.);float d=length(v);if(d>q.w)continue;float f=1.-d/q.w;f*=f;L+=uLc[i].rgb*f*(max(dot(N,v/d),0.)*.85+.2)*(uLc[i].w>.5?muro(q.xyz,P):1.);}
+  { float l=dot(L,vec3(.3,.55,.15)); L*=1./(1.+max(0.,l-.75)*.62); } // al lado de un farol no se queman
   if(uEmi>.5)L+=texture(uAe,c/uC).rgb*1.6; o=vec4(al*L*t.a,t.a); }`;
 // manchas (sangre, baba): paneles de un color que se arman cada cuadro
 D25S.manV = D25S.mundoV;
@@ -265,7 +267,7 @@ function d25Init() {
   R.qvao = gl.createVertexArray(); gl.bindVertexArray(R.qvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   const pv = new Float32Array(CFG.d25.polvo * 4).map(() => Math.random()); R.pvao = gl.createVertexArray(); gl.bindVertexArray(R.pvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pv, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
-  R.tAc = d25Tex(0, 0, false); R.tHud = d25Tex(0, 0, true); R.tEmi = d25Tex(0, 0, true); R.tOcc = d25Tex(0, 0, false); R.tOccA = d25Tex(0, 0, false); R.tAtr = d25Tex(0, 0, false); R.tCie = d25Tex(0, 0, false);
+  R.tAc = d25Tex(0, 0, false); R.tNa = d25Tex(0, 0, false); R.tHud = d25Tex(0, 0, true); R.tEmi = d25Tex(0, 0, true); R.tOcc = d25Tex(0, 0, false); R.tOccA = d25Tex(0, 0, false); R.tAtr = d25Tex(0, 0, false); R.tCie = d25Tex(0, 0, false);
   D25.ok = true;
 }
 /** Deja listo un mundo (modela, sube el atlas y la malla) y lo pone como el actual. Quedan armados los últimos tres. */
@@ -287,13 +289,13 @@ function d25Abre(Z, cam) {
   try { if (!D25.ok) d25Init(); D25.Q = d25Mundo(Z.mundo); } catch (e) { console.error('2.5D', e); D25.on = false; d25Restaura(); return false; }
   D25.vivo = true; D25.cam = Math.round(cam); D25.Z = Z; D25.ox = D25.cam - Z.base(); D25.oy = 0; D25.lamp = null; D25.lampK = 0; D25.capas = []; D25.mutAtras = false; D25.hayOcc = false; D25.fondoC = null;
   if (occC.width !== W) { [occC, occ] = mk(W, H); [occAC, occA] = mk(W, H); [lunSC, lunS] = mk(W, H); [lunVC, lunV] = mk(W, H); }
-  occ.clearRect(0, 0, W, H); occA.clearRect(0, 0, W, H); col.clearRect(0, 0, W, H); return true;
+  occ.clearRect(0, 0, W, H); occA.clearRect(0, 0, W, H); col.clearRect(0, 0, W, H); if (!D25.nC || D25.nC.width !== W) [D25.nC, D25.nP] = mk(W, H); D25.nx = D25.nP; D25.nx.clearRect(0, 0, W, H); return true;
 }
 /** Dibuja sprites en un lienzo aparte, puesto a otra distancia (z). fn(margen) usa col como siempre, corrido por el margen. */
 function d25Atras(z, fn) { const m = Math.ceil(W * Math.max(.05, z / CFG.d25.cam.dist * .75)) + 24, i = D25.capas.length, w = W, A = (D25.lienzos ||= [])[i] ||= {};
-  if (A.w !== W + m * 2) { A.w = W + m * 2; [A.c, A.x] = mk(A.w, H); [A.ec, A.e] = mk(A.w, H); } A.x.clearRect(0, 0, A.w, H); A.e.fillStyle = '#000'; A.e.fillRect(0, 0, A.w, H);
-  const c = col, e = emi, cx = camX, o = OCC.on; col = A.x; emi = A.e; OCC.on = false; W = A.w; camX = D25.cam - m; try { fn(m); } finally { col = c; emi = e; OCC.on = o; W = w; camX = cx; }
-  const T = (D25R.tAtrs ||= [])[i] ||= d25Tex(0, 0, false), Te = (D25R.tAtrE ||= [])[i] ||= d25Tex(0, 0, false); d25Sube(T, A.c); d25Sube(Te, A.ec); D25.capas.push([z, m, T, Te]); }
+  if (A.w !== W + m * 2) { A.w = W + m * 2; [A.c, A.x] = mk(A.w, H); [A.ec, A.e] = mk(A.w, H); [A.nc, A.n] = mk(A.w, H); } A.x.clearRect(0, 0, A.w, H); A.n.clearRect(0, 0, A.w, H); const nx = D25.nx; D25.nx = A.n; A.e.fillStyle = '#000'; A.e.fillRect(0, 0, A.w, H);
+  const c = col, e = emi, cx = camX, o = OCC.on; col = A.x; emi = A.e; OCC.on = false; W = A.w; camX = D25.cam - m; try { fn(m); } finally { col = c; emi = e; OCC.on = o; W = w; camX = cx; D25.nx = nx; }
+  const T = (D25R.tAtrs ||= [])[i] ||= d25Tex(0, 0, false), Te = (D25R.tAtrE ||= [])[i] ||= d25Tex(0, 0, false); const Tn = (D25R.tAtrN ||= [])[i] ||= d25Tex(0, 0, false); d25Sube(T, A.c); d25Sube(Te, A.ec); d25Sube(Tn, A.nc); D25.capas.push([z, m, T, Te, Tn]); }
 
 /** Reemplaza a drawCap3: dibuja los personajes en su lienzo, sin fondo y sin la luz plana, y deja el HUD aparte. */
 function d25Cap3(cam) {
@@ -305,8 +307,17 @@ function d25Cap3(cam) {
   d25Cierra(mutVivo() || ZS.some(z => z.alive && zAca(z)));
   drawHUD();
 }
+const [d25NC, d25NX] = mk(210, 160);
+/** Copia el relieve de un sprite (su mapa de normales) en otro lienzo, espejado si hace falta: al darlo vuelta también se invierte la x. */
+function d25NormalEn(ctx, n, fx, fy, w, h, x, y, flip) {
+  if (!flip) return ctx.drawImage(n, fx, fy, w, h, x, y, w, h);
+  const X = d25NX; X.globalCompositeOperation = 'copy'; X.save(); X.translate(w, 0); X.scale(-1, 1); X.drawImage(n, fx, fy, w, h, 0, 0, w, h); X.restore();
+  X.globalCompositeOperation = 'difference'; X.fillStyle = '#f00'; X.fillRect(0, 0, w, h); X.globalCompositeOperation = 'destination-in'; X.save(); X.translate(w, 0); X.scale(-1, 1); X.drawImage(n, fx, fy, w, h, 0, 0, w, h); X.restore(); X.globalCompositeOperation = 'source-over';
+  ctx.drawImage(d25NC, 0, 0, w, h, x, y, w, h); }
+/** Lo llama drawLitSrc: anota el relieve de lo que acaba de dibujar en el lienzo de personajes (o en el de más al fondo). */
+function d25Normal(src, fx, fy, w, h, x, y, flip) { const n = NORMALES.get(src); if (n && D25.nx) d25NormalEn(D25.nx, n, fx, fy, w, h, x, y, flip); }
 /** Sube los lienzos de personajes y deja col limpio para el HUD. */
-function d25Cierra(occ1) { d25Sube(D25R.tAc, colC); d25Sube(D25R.tOccA, occAC); D25.hayOcc = !!occ1; if (occ1) d25Sube(D25R.tOcc, occC); col.clearRect(0, 0, W, H); }
+function d25Cierra(occ1) { d25Sube(D25R.tAc, colC); d25Sube(D25R.tNa, D25.nC); d25Sube(D25R.tOccA, occAC); D25.hayOcc = !!occ1; if (occ1) d25Sube(D25R.tOcc, occC); col.clearRect(0, 0, W, H); }
 /** Las luces puntuales de este cuadro: [x, y, z, radio, r, g, b, corta en las paredes], en x de pantalla. */
 function d25Luces(ox) {
   const Z = D25.Z, L = (Z.luces ? Z.luces(ox) : []).map(l => [l[0] - ox, l[1] - D25.oy, ...l.slice(2)]), F = CFG.d25.linterna;
@@ -360,8 +371,8 @@ function d25Compone() {
   const n0 = D25M.alto(), dv = d25Manchas(ox); if (dv.length) { if (D25M.alto() !== n0 || !Q.manT) { Q.manT = 1; d25Sube(Q.at, D25M.atC); d25Pone(0, Q.at, U, 'uAt'); } gl.uniform4f(U.uG, 0, 0, 0, 0); gl.uniform1f(U.uGy, 0); gl.uniform3f(U.uGz, 0, 0, 0); gl.bindVertexArray(R.dvao); gl.bindBuffer(gl.ARRAY_BUFFER, R.dbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dv), gl.DYNAMIC_DRAW); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.drawArrays(gl.TRIANGLES, 0, dv.length / D25M.ANCHO); gl.disable(gl.POLYGON_OFFSET_FILL); }
   // 2 · los personajes y las partículas
   ({ p, U } = R.actor); gl.useProgram(p); comun(U); if (A.actor) gl.uniform3f(U.uAmb, ...A.ambiente.map(v => v * A.actor)); gl.bindVertexArray(R.qvao); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
-  for (const [z, m, T, Te] of D25.capas) { d25Pone(0, T, U, 'uAc'); d25Pone(3, Te, U, 'uAe'); gl.uniform1f(U.uEmi, 1); gl.uniform4f(U.uCapa, m, 0, z, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } // los que están más al fondo
-  d25Pone(0, R.tAc, U, 'uAc'); gl.uniform1f(U.uEmi, 0); gl.uniform4f(U.uCapa, 0, 0, 0, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  for (const [z, m, T, Te, Tn] of D25.capas) { d25Pone(4, Tn, U, 'uNa'); d25Pone(0, T, U, 'uAc'); d25Pone(3, Te, U, 'uAe'); gl.uniform1f(U.uEmi, 1); gl.uniform4f(U.uCapa, m, 0, z, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } // los que están más al fondo
+  d25Pone(0, R.tAc, U, 'uAc'); d25Pone(4, R.tNa, U, 'uNa'); gl.uniform1f(U.uEmi, 0); gl.uniform4f(U.uCapa, 0, 0, 0, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   // 3 · el polvo
   ({ p, U } = R.polvo); gl.useProgram(p); comun(U, 1); gl.uniform1f(U.uK, cw / W); gl.depthMask(false); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.bindVertexArray(R.pvao); gl.drawArrays(gl.POINTS, 0, C.polvo); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
   // 4 · el aire

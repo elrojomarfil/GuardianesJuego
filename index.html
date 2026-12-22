@@ -653,7 +653,11 @@ function buildFG() {
 }
 
 // ---------- personajes (spritesheet nuevo) ----------
-const sheet = new Image(); sheet.src = 'arte/personajes.png';
+// en 2.5D los personajes usan las hojas rehechas de arte/25 (tools/arte/sprites25.py), cada una con su mapa de normales
+const V25 = !/[?&]2d\b/.test(location.search), NORMALES = new Map(), ARTE = V25 ? 'arte/25/' : 'arte/';
+/** Carga el mapa de normales que acompaña a una hoja de sprites. */
+function normalDe(hoja, n) { if (!V25) return; const i = new Image(); i.src = ARTE + n + '-n.png'; i.onload = () => NORMALES.set(hoja, i); }
+const sheet = new Image(); sheet.src = ARTE + 'personajes.png'; normalDe(sheet, 'personajes');
 let FR = {};
 const ANIM = {
   tomero_corre: { n: 16, fps: 20 }, tomero_salta: { n: 6, fps: 10 }, tomero_cae: { n: 5, fps: 8 },
@@ -707,6 +711,7 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
     spr.globalCompositeOperation = 'source-over'; spr.drawImage(rimC, 0, 0);
   }
   ctx.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+  if (d25 && ctx === col) d25Normal(src, f.x, f.y, w, h, Math.round(x), Math.round(y), flip);
   if (OCC.on && ctx === col) { if (!OCC.skip) occ.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h); occA.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h); }
   if (o.noEmi) return;
   // el personaje tapa las luces que tiene detrás (en el emisivo)
@@ -802,7 +807,7 @@ function resize() {
 }
 
 // ---------- WebGL ----------
-const gl = (/[?&]25d\b/.test(location.search) && document.getElementById('gl').getContext('webgl2', { antialias: false })) || document.getElementById('gl').getContext('webgl', { antialias: false }); // ?25d: el juego en 2.5D (dos5d/)
+const gl = (V25 && document.getElementById('gl').getContext('webgl2', { antialias: false })) || document.getElementById('gl').getContext('webgl', { antialias: false }); // el juego va en 2.5D (dos5d/); con ?2d, o si el teléfono no tiene WebGL2, se dibuja plano
 const VS = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`;
 const FS = `precision highp float;
 varying vec2 v;
@@ -2239,8 +2244,8 @@ function enteDraw() {
   else if (E.st === 'rayo') body = 'ente_rayo_' + (E.at < R0.charge ? Math.min(4, Math.floor(E.at / R0.charge * 5)) : 5 + Math.floor(E.t * 14) % 3);
   const fr = Math.floor(E.t * 7);
   // todas las piezas se arman primero en un lienzo propio y se iluminan juntas en una sola pasada (rinde mucho mejor en el celu)
-  const ox0 = E.bx - 70, oy0 = E.by - 12; EC.x.clearRect(0, 0, 200, 150);
-  const blit = (key, wx, wy) => { const f = FR[key]; if (!f) return; const dx = Math.round(wx - ox0), dy = Math.round(wy - oy0); EC.x.save(); EC.x.translate(dx + f.w, dy); EC.x.scale(-1, 1); EC.x.drawImage(sheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); EC.x.restore(); };
+  const ox0 = E.bx - 70, oy0 = E.by - 12; EC.x.clearRect(0, 0, 200, 150); const nS = V25 && NORMALES.get(sheet); if (nS) { if (!EC.nc) { [EC.nc, EC.nx] = mk(200, 150); NORMALES.set(EC.c, EC.nc); } EC.nx.clearRect(0, 0, 200, 150); }
+  const blit = (key, wx, wy) => { const f = FR[key]; if (!f) return; const dx = Math.round(wx - ox0), dy = Math.round(wy - oy0); EC.x.save(); EC.x.translate(dx + f.w, dy); EC.x.scale(-1, 1); EC.x.drawImage(sheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); EC.x.restore(); if (nS) d25NormalEn(EC.nx, nS, f.x, f.y, f.w, f.h, dx, dy, true); };
   const put = (key, x, y, ax, ay) => { const f = FR[key]; if (!f) return; blit(key, efx(x) - (f.w - 1 - ax), efy(y) - ay); };
   const stump = (t) => put('ente_munon_' + (Math.floor(E.t * 4) % 2), t.x, t.y, 7, 3);
   col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 4 | 0, FEET - 1, 78, 3);
@@ -3534,7 +3539,7 @@ const zAca = z => !z.zona || !C3.on || z.zona === C3.zona;
 // y se le tira encima. Se le puede disparar en el piso, en la pared, en el techo y en el aire. Al morir le revienta
 // la masa de la espalda y salpica todo el 7 A (piso, paredes y techo). Todo en x del piso (local, como C3SPOTS).
 // Sprites en su propia hoja: arte/mutado.png (arte/mutado.px.js).
-const sheetM = new Image(); sheetM.src = 'arte/mutado.png'; const FRM = {};
+const sheetM = new Image(); sheetM.src = ARTE + 'mutado.png'; normalDe(sheetM, 'mutado'); const FRM = {};
 fetch('arte/mutado.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRM[k] = v.frame; }).catch(e => console.error('no se pudo leer mutado.json', e));
 Object.assign(ANIM, { mutado_corre: { n: 16, fps: 22 }, mutado_pared: { n: 32, fps: 26 }, mutado_techo: { n: 16, fps: 18 }, mutado_quieto: { n: 10, fps: 8 }, mutado_techoquieto: { n: 10, fps: 8 },
   mutado_ataca: { n: 9, fps: 16 }, mutado_salto: { n: 6, fps: 12 }, mutado_golpeado: { n: 3, fps: 12 }, mutado_muere: { n: 20, fps: 12 }, mutado_escalera: { n: 14, fps: 10 } });
@@ -4309,7 +4314,7 @@ function chapoteo(x, n = 6) { for (let i = 0; i < n; i++) parts.push({ x: x + (M
 // Al morir, un tentáculo voltea una columna que tapa la puerta de calle: se sale por la de servicio, con la llave
 // de don Rubén. La planta es la del 7: el ascensor en 554, la puerta de servicio donde están las de los A (737)
 // y la escalera en 872. Medidas en x del lobby (0-920); el lobby empieza en x 4880 del edificio.
-const sheetA = new Image(); sheetA.src = 'arte/ascensor.png'; const FRA = {}; // la hoja del monstruo del ascensor (arte/ascensor.px.js)
+const sheetA = new Image(); sheetA.src = ARTE + 'ascensor.png'; normalDe(sheetA, 'ascensor'); const FRA = {}; // la hoja del monstruo del ascensor (arte/ascensor.px.js)
 fetch('arte/ascensor.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRA[k] = v.frame; }).catch(e => console.error('no se pudo leer ascensor.json', e));
 const ASC_ANIM = { asc_cuerpo: [24, 10], asc_grita: [12, 14], asc_herido: [6, 16], asc_muere: [28, 12], espe_atrapada: [16, 12], espe_atrapa: [8, 14] };
 const ANCLA_ESPE = [1, 23]; // dónde sale la cola del tentáculo en el cuadro de espe_atrapada (lo imprime el build de arte/ascensor.px.js)
@@ -4697,7 +4702,7 @@ function escPisada(vol = 1) { const b = SND['pasos-casa']; if (!b || !snd('pasos
 //  2º: una chica rubia sale con el celular; apenas cruza la puerta, dos poseídos la agarran y se la llevan a la oscuridad.
 //  1º: no sale nadie. PB: llegan; la familia alcanzó a salir y Claudio está tirado en el lobby.
 // Los vecinos están en su hoja (arte/vecinos.px.js).
-const sheetV = new Image(); sheetV.src = 'arte/vecinos.png'; const FRV = {};
+const sheetV = new Image(); sheetV.src = ARTE + 'vecinos.png'; normalDe(sheetV, 'vecinos'); const FRV = {};
 fetch('arte/vecinos.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRV[k] = v.frame; }).catch(e => console.error('no se pudo leer vecinos.json', e));
 // dónde está la luz del celular en cada cuadro (lo imprime el build de arte/vecinos.px.js)
 const VECINOS_CEL = {"padre_corre_0":[36,24],"padre_corre_1":[36,20],"padre_corre_2":[36,20],"padre_corre_3":[36,21],"padre_corre_4":[36,22],"padre_corre_5":[36,23],"padre_corre_6":[36,23],"padre_corre_7":[36,23],"padre_corre_8":[36,23],"padre_corre_9":[36,21],"padre_corre_10":[36,21],"padre_corre_11":[36,22],"padre_corre_12":[36,22],"padre_corre_13":[36,23],"padre_corre_14":[36,22],"padre_corre_15":[36,23],"padre_baja_0":[33,20],"padre_baja_1":[33,21],"padre_baja_2":[33,22],"padre_baja_3":[33,21],"padre_baja_4":[33,20],"padre_baja_5":[33,21],"padre_baja_6":[33,22],"padre_baja_7":[33,21],"rubia_corre_0":[35,24],"rubia_corre_1":[36,21],"rubia_corre_2":[36,20],"rubia_corre_3":[36,20],"rubia_corre_4":[36,21],"rubia_corre_5":[36,22],"rubia_corre_6":[36,22],"rubia_corre_7":[36,23],"rubia_corre_8":[35,24],"rubia_corre_9":[35,22],"rubia_corre_10":[35,23],"rubia_corre_11":[35,23],"rubia_corre_12":[35,24],"rubia_corre_13":[35,25],"rubia_corre_14":[35,25],"rubia_corre_15":[35,25]};
