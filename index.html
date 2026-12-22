@@ -263,8 +263,8 @@ const CFG = {
       mancha: { fuerza: 1, superficie: .45, brillo: .35, abre: .9, largo: 90, canto: 6, pared: .7, alcance: 1.6, suave: .12 }, bateria: 300, baja: .2, minimo: .3,
       // sombras proyectadas en la pared de atrás: todo lo que alumbra la linterna tira su silueta, más grande cuanto más cerca del vidrio.
       // tamaño = 1 + sale / (distancia + arranca), hasta max. fuerza: cuánto oscurece (0 a 1); pared: la luz que llega a la pared detrás
-      // del enemigo, para que la sombra se recorte (0 a 1), y paredMueble cuánto de eso con un mueble; sale: px que se despega de la pared (los muebles están más pegados que los enemigos)
-      proyecta: { on: !/[?&]sombras=0/.test(location.search), fuerza: .85, pared: .3, paredMueble: .55, arranca: 22, max: 2.7, enemigo: 70, mueble: 30, borde: .16, alto: 18 } },
+      // del enemigo, para que la sombra se recorte (0 a 1), y paredMueble cuánto de eso con un mueble; sale: px que se despega de la pared (los muebles están más pegados que los enemigos); planta: el ficus del pasillo, más chica y suave (a Cris le pareció exagerada)
+      proyecta: { on: !/[?&]sombras=0/.test(location.search), fuerza: .85, pared: .3, paredMueble: .55, arranca: 22, max: 2.7, enemigo: 70, mueble: 30, planta: { sale: 9, fuerza: .45 }, borde: .16, alto: 18 } },
     luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] },
     lunaVol: { color: '130,150,210', alfa: .22, cae: 34, motas: 22, vel: .05, mota: '210,220,255', sombra: .12 } }, // la luna en el aire: color, cuánto se ve, cuánto se corre cada 80 px de bajada, polvo
 };
@@ -5270,7 +5270,7 @@ function buildCap3() {
   mb.antes(790, 110, 34, 73);
   // un ficus de plástico
   r(800, 168, 12, 15, [90, 90, 96]); c.fillStyle = rgb(60, 96, 56); for (let i = 0; i < 14; i++) { c.beginPath(); c.ellipse(806 + Math.sin(i * 1.7) * 7, 158 - i * 3, 4, 2, Math.sin(i * 2) * .7, 0, 7); c.fill(); } r(805, 130, 2, 38, [90, 70, 50]);
-  mb.despues();
+  mb.despues(CFG.cap3.linterna.proyecta.planta);
   // escalera: puerta cortafuego gris con barral y vidrio armado, el cartel de SALIDA arriba
   r(872, 112, 36, 71, [70, 72, 76]); r(876, 116, 28, 67, [128, 132, 136]); r(880, 124, 10, 14, [60, 70, 80]); for (let i = 0; i < 4; i++) { r(880, 126 + i * 3, 10, 1, [90, 100, 110]); r(882 + i * 2, 124, 1, 14, [90, 100, 110]); } r(878, 150, 24, 3, [170, 172, 176]);
   r(870, 98, 40, 11, [230, 236, 230]); r(871, 99, 38, 9, [30, 150, 80]); pt(c, 'SALIDA', 873, 101, '#e8ffe8'); e.fillStyle = rgb(60, 255, 130, .9); e.fillRect(871, 99, 38, 9);
@@ -5377,9 +5377,9 @@ function c3LunaVol(ox) {
     c.globalCompositeOperation = 'lighter';
     for (const e of [0, 2, 4]) { // tres capas, cada una más ancha y más tenue: el borde del haz queda suave
       const a = V.alfa / 3, g = c.createLinearGradient(0, w.y, 0, FEET); g.addColorStop(0, `rgba(${V.color},${a})`); g.addColorStop(.4, `rgba(${V.color},${a * .7})`); g.addColorStop(1, `rgba(${V.color},0)`);
-      poly(c, [x0 - e / 2, w.y, x1 + e / 2, w.y, x1 - dx + e, FEET, x0 - dx - e, FEET], g); }
+      poly(c, [x0 - e / 2, w.y, x1 + e / 2, w.y, x1 + e / 2, yb, x1 - (dx - at(yb)) + e, FEET, x0 - dx - e, FEET], g); } // sale de todo el vidrio: de la esquina de abajo baja en diagonal
     const xm = (x0 + x1) / 2; c.globalCompositeOperation = 'source-over'; // la sombra del parante del medio
-    poly(c, [xm - 1 - at(yb), yb, xm + 1 - at(yb), yb, xm + 1 - dx, FEET, xm - 1 - dx, FEET], `rgba(0,0,0,${V.alfa * .8})`);
+    poly(c, [xm - 1, yb, xm + 1, yb, xm + 1 - dx + at(yb), FEET, xm - 1 - dx + at(yb), FEET], `rgba(0,0,0,${V.alfa * .8})`);
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < V.motas; i++) { // el polvo que flota en la luz
       const k = (i * .618 + time * V.vel * (.4 + (i % 5) * .15)) % 1, y = yb + k * (FEET - yb - 4), t = (y - w.y) / (FEET - w.y);
@@ -5397,7 +5397,7 @@ function c3Light(ox) {
   for (const w of C3WIN) { // la luna entra por el ventanal y cae en diagonal al piso (lo que se cruza le hace sombra)
     lunV.fillStyle = rgb(...Lk.luna); lunV.fillRect(X(w.x), w.y, w.w, w.h);
     const yb = w.y + w.h, d0 = pend * (yb - w.y), d1 = pend * (FEET + 6 - w.y), g = lunV.createLinearGradient(0, yb, 0, FEET + 6); g.addColorStop(0, rgb(...Lk.luna)); g.addColorStop(1, rgb(...Lk.luna.map(v => v * .5)));
-    poly(lunV, [X(w.x) - d0, yb, X(w.x + w.w) - d0, yb, X(w.x + w.w) - d1, FEET + 6, X(w.x) - d1, FEET + 6], g); }
+    poly(lunV, [X(w.x) - d0, yb, X(w.x + w.w), yb, X(w.x + w.w) - (d1 - d0), FEET + 6, X(w.x) - d1, FEET + 6], g); } // el borde de abajo entero también deja pasar la luz
   c3LunaRecorta(); lx.drawImage(lunVC, 0, 0); }
   for (const sx0 of [890, 2490, 4130, 5770, 6730]) { const sx = X(sx0); const g = lx.createRadialGradient(sx, 104, 2, sx, 104, 80); g.addColorStop(0, rgb(...Lk.salida)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 80, 24, 160, 170); } // el cartel de SALIDA tiene batería
   if (C3.zona === 'PB' && MON.on) { const sx = X(CFG.cap4.pb.o + 580), k = MON.st === 'muerto' ? .35 : .8 + .2 * Math.sin(time * 1.3), g = lx.createRadialGradient(sx, 150, 4, sx, 150, 170); // la cabina larga un verde enfermo
@@ -5531,11 +5531,12 @@ function proyMascara(src, fx, fy, w, h) {
 function proyFilas(m) { m.y0 = m.h; m.y1 = 0; for (let i = 0; i < m.a.length; i++) if (m.a[i]) { const y = i / m.w | 0; if (y < m.y0) m.y0 = y; m.y1 = y + 1; } return m; }
 /** Anota un personaje recién dibujado (x, y en pantalla) para que tire sombra en el próximo cuadro. */
 function proyAnota(src, fx, fy, w, h, x, y, flip) { if (PROY.skip || !CFG.cap3.linterna.proyecta.on || !INV.linterna || w > 210 || h > 160) return; PROY.sig.push({ src, fx, fy, w, h, x: Math.round(x) + Math.round(camX), y: Math.round(y), flip }); }
-/** Los muebles que tiran sombra: antes() guarda cómo estaba la pared y despues() se queda con lo que cambió, que es la silueta. */
+/** Los muebles que tiran sombra: antes() guarda cómo estaba la pared y despues() se queda con lo que cambió, que es la silueta.
+ *  ajuste { sale, fuerza }: para que la sombra de ese mueble sea más chica o más suave (fuerza: 0 a 1). */
 function proyMuebles(cc) { PROY.muebles = []; let b, d0; const lee = () => { proyLee.clearRect(0, 0, 210, 160); proyLee.drawImage(cc, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); return proyLee.getImageData(0, 0, b[2], b[3]).data; };
   return { antes(...caja) { b = caja; d0 = lee(); },
-    despues() { const d = lee(), a = new Uint8Array(b[2] * b[3]); for (let i = 0; i < a.length; i++) a[i] = d[i * 4] !== d0[i * 4] || d[i * 4 + 1] !== d0[i * 4 + 1] || d[i * 4 + 2] !== d0[i * 4 + 2] ? 1 : 0;
-      PROY.muebles.push({ m: proyFilas({ a, w: b[2], h: b[3] }), x: b[0], y: b[1] }); } }; }
+    despues(ajuste = {}) { const d = lee(), a = new Uint8Array(b[2] * b[3]); for (let i = 0; i < a.length; i++) a[i] = d[i * 4] !== d0[i * 4] || d[i * 4 + 1] !== d0[i * 4 + 1] || d[i * 4 + 2] !== d0[i * 4 + 2] ? 1 : 0;
+      PROY.muebles.push({ m: proyFilas({ a, w: b[2], h: b[3] }), x: b[0], y: b[1], sale: ajuste.sale ?? CFG.cap3.linterna.proyecta.mueble, fuerza: ajuste.fuerza ?? 1 }); } }; }
 /** Cuánto alumbra el haz a una caja de la pantalla (0 a 1), con borde suave: según el ángulo y la distancia. */
 function proyPeso(L, x, y, w, h) {
   const B = CFG.cap3.linterna, k = c3LampK(), len = B.largo * (.6 + .4 * k), dx = x + w / 2 - L[0], d = Math.abs(dx); if (d >= len) return 0;
@@ -5562,7 +5563,7 @@ function proySombras(ox) {
   if (proyC.width !== W || !PROY.id) { [proyC, proyX] = mk(W, H); PROY.id = proyX.createImageData(W, H); PROY.caja = null; }
   if (PROY.caja) { const [x0, y0, x1, y1] = PROY.caja; for (let y = y0; y < y1; y++) PROY.id.data.fill(0, (y * W + x0) * 4, (y * W + x1) * 4); proyX.clearRect(0, 0, W, H); PROY.caja = null; }
   const L = [PROY.lamp[0] - ox, PROY.lamp[1], PROY.lamp[2]], o = ox - C3X(), [lo, hi] = c3Paredes(PROY.lamp[0] - C3X()).map(v => v - o);
-  for (const M of PROY.muebles) { const x = M.x - o; if (x > W || x + M.m.w < 0 || x + M.m.w < lo || x > hi) continue; const p = proyPeso(L, x, M.y + M.m.y0, M.m.w, M.m.y1 - M.m.y0); if (p > .03) { proyEcha(M.m, x, M.y, false, V.mueble, p, L, lo, hi, true); PROY.meta = Math.max(PROY.meta, p * V.paredMueble); } }
+  for (const M of PROY.muebles) { const x = M.x - o; if (x > W || x + M.m.w < 0 || x + M.m.w < lo || x > hi) continue; const p = proyPeso(L, x, M.y + M.m.y0, M.m.w, M.m.y1 - M.m.y0); if (p > .03) { proyEcha(M.m, x, M.y, false, M.sale, p * M.fuerza, L, lo, hi, true); PROY.meta = Math.max(PROY.meta, p * M.fuerza * V.paredMueble); } }
   for (const s of PROY.lista) { const x = s.x - ox; if (x > W + 60 || x + s.w < -60 || x + s.w < lo || x > hi) continue; const m = proyMascara(s.src, s.fx, s.fy, s.w, s.h); if (m.y1 - m.y0 < V.alto) continue; // los restos y los que quedan tirados no
     const p = proyPeso(L, x, s.y + m.y0, s.w, m.y1 - m.y0); if (p > .03) { proyEcha(m, x, s.y, s.flip, V.enemigo, p, L, lo, hi, false); PROY.meta = Math.max(PROY.meta, p); } }
   if (PROY.caja) { const [x0, y0, x1, y1] = PROY.caja; proyX.putImageData(PROY.id, 0, 0, x0, y0, x1 - x0, y1 - y0); col.drawImage(proyC, 0, 0); } }
