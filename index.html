@@ -776,7 +776,7 @@ const parts = [], motes = [];
 for (let i = 0; i < 70; i++) motes.push({ x: Math.random() * 600, y: 60 + Math.random() * 130, v: Math.random() * 6 + 2, ph: Math.random() * 6, fly: Math.random() < .25 });
 
 // ---------- lienzos ----------
-const [colC, col] = mk(W, H), [emiC, emi] = mk(W, H), [nrmC, nrm] = mk(W, H);
+let [colC, col] = mk(W, H), [emiC, emi] = mk(W, H), [nrmC, nrm] = mk(W, H);
 const [eSC, eS] = mk(W >> 2, H >> 2), [eXSC, eXS] = mk(W >> 3, H >> 3);
 // calidad adaptable: el shader corre por cada píxel de pantalla; si el celu no llega a ~40 cuadros por segundo,
 // se baja la resolución del efecto (el arte es pixel art, casi no se nota)
@@ -6398,6 +6398,7 @@ async function boot() {
 sheet.onload = boot; sheet.onerror = boot;
 </script>
 <script src="dos5d/motor.js"></script>
+<script src="dos5d/kit.js"></script>
 <script src="dos5d/piso7.js"></script>
 </body>
 </html>
