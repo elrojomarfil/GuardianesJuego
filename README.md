@@ -10,6 +10,7 @@ Survival de acción en pixel art con luz cinematográfica (niebla, luna, bloom, 
 ## Archivos
 - `index.html`: el juego (Canvas 2D + un shader WebGL para la luz).
 - `music/camino.mp3` y `music/ente.mp3`: música del recorrido y de la pelea (también sirven .ogg o .wav). Para cambiarla, reemplazá esos archivos por otros con el mismo nombre. Tecla M o botón ♪ para apagarla.
+- `dos5d/`: versión en 2.5D, en prueba. Se abre agregando `?25d` a la dirección; por ahora está el piso 7 del Cap. 3.
 - `clasico.html`: la primera versión del juego (el viñatero con la soda), con su `mendoza_pixel_pack/`.
 - `arte/personajes.px.js`: los personajes hechos con un esqueleto y poses por cuadro
   (pxl). `arte/personajes.png` + `.json` son el spritesheet que usa el juego.
