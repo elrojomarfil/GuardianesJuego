@@ -695,12 +695,12 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
   let r = 0, g = 0, b = 0, dir = 0; const cx = o.lx ?? x + camX + w / 2;
   for (const L of LIGHTS) { const d = Math.abs(L.x - cx); if (d < L.r) { const k = (1 - d / L.r) ** 1.4 * L.k * (L.curK ?? 1); r += L.col[0] * k; g += L.col[1] * k; b += L.col[2] * k; dir += Math.sign(L.x - cx) * k; } }
   if (muzzle > 0) { r += 255 * muzzle; g += 200 * muzzle; b += 120 * muzzle; }
-  const amb = [92, 106, 140];
+  const d25 = typeof D25 !== 'undefined' && D25.vivo, amb = d25 ? [236, 240, 255] : [92, 106, 140]; // en 2.5D la luz se calcula después, en 3D
   spr.globalCompositeOperation = 'multiply'; spr.fillStyle = rgb(Math.min(255, amb[0] + r * .85), Math.min(255, amb[1] + g * .85), Math.min(255, amb[2] + b * .85)); spr.fillRect(0, 0, w, h);
   spr.globalCompositeOperation = 'destination-in'; spr.save(); if (flip) { spr.translate(w, 0); spr.scale(-1, 1); } spr.drawImage(src, f.x, f.y, w, h, 0, 0, w, h); spr.restore();
   // borde de luna (arriba a la izquierda) y borde de luz cálida del lado de la fuente
   for (const [dx, dy, col, a] of [[-1, -1, MOON, moonRim * .35], [dir >= 0 ? 1 : -1, 0, [Math.min(255, 80 + r), Math.min(255, 80 + g), Math.min(255, 90 + b)], Math.min(.8, Math.abs(dir) * .7)]]) {
-    if (a <= .02) continue;
+    if (a <= .02 || d25) continue;
     rim.clearRect(0, 0, w + 2, h + 2); rim.globalCompositeOperation = 'source-over'; rim.drawImage(sprC, 0, 0);
     rim.globalCompositeOperation = 'source-in'; rim.fillStyle = rgb(...col, a); rim.fillRect(0, 0, w, h);
     rim.globalCompositeOperation = 'destination-out'; rim.drawImage(sprC, -dx, -dy);
@@ -802,7 +802,7 @@ function resize() {
 }
 
 // ---------- WebGL ----------
-const gl = document.getElementById('gl').getContext('webgl', { antialias: false });
+const gl = (/[?&]25d\b/.test(location.search) && document.getElementById('gl').getContext('webgl2', { antialias: false })) || document.getElementById('gl').getContext('webgl', { antialias: false }); // ?25d: el juego en 2.5D (dos5d/)
 const VS = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`;
 const FS = `precision highp float;
 varying vec2 v;
@@ -3325,7 +3325,7 @@ function drawChars() {
   // poseídos
   for (const z of ZS) {
     if (!z.alive || z === GRAB.z) continue; const sx = z.x - camX; if (sx < -50 || sx > W + 50) continue;
-    col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
+    if (!(typeof D25 !== 'undefined' && D25.vivo)) { col.fillStyle = 'rgba(0,0,0,.45)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2); }
     const pre = z.type + (z.legs === 1 ? '_cojo' : z.legs === 0 ? '_repta' : '');
     const k = z.st === 'muere' ? frameKey(z.type + '_' + z.muerte, z.t, false)
       : z.st === 'come' ? frameKey('esposa_come', z.t) : z.st === 'tirado' ? frameKey('marido_tirado', z.t) : z.st === 'levanta' ? frameKey(z.type + '_levanta', z.t, false)
@@ -3345,7 +3345,7 @@ function drawChars() {
   drawAcid(); enteDraw(); drawManga(); drawPlane();
   if (P.hidden) { drawBeams(); return; } // ya está en la avioneta
   // Tomero
-  const sx = P.x - camX; col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2);
+  const sx = P.x - camX; if (!(typeof D25 !== 'undefined' && D25.vivo)) { col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 12 | 0, FEET - 1, 18, 2); }
   let k;
   const atk = P.combo >= 0 ? CFG.combo[P.combo] : null;
   if (atk) k = frameKey(atk.anim, P.t, false);
@@ -3483,6 +3483,7 @@ function frame() {
     pt(col, s, (W - textW(s, 2)) / 2, 84, '#e6f2ff', 2); if (Math.sin(time * 4) > -.3) pt(col, s2, (W - textW(s2)) / 2, 108, '#cfe'); }
   if (UI.fade > 0) { col.fillStyle = rgb(0, 0, 0, UI.fade); col.fillRect(0, 0, W, H); }
   if (UI.mode === 'fundido') { const a = Math.min(1, UI.fd.t / CFG.fundido.baja); col.fillStyle = rgb(0, 0, 0, a); col.fillRect(0, 0, W, H); emi.fillStyle = rgb(0, 0, 0, a); emi.fillRect(0, 0, W, H); }
+  if (typeof D25 !== 'undefined' && D25.vivo) return d25Compone();
   eS.clearRect(0, 0, eSC.width, eSC.height); eS.drawImage(emiC, 0, 0, eSC.width, eSC.height);
   eXS.clearRect(0, 0, eXSC.width, eXSC.height); eXS.drawImage(eSC, 0, 0, eXSC.width, eXSC.height);
   for (const T of TEX) { gl.activeTexture(gl.TEXTURE0 + T.i); gl.bindTexture(gl.TEXTURE_2D, T.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.cv); }
@@ -5496,6 +5497,7 @@ function c3Haz(ox0, oy0, ang, len, k, lo, hi, top, bot) {
 }
 function drawCap3(cam) {
   if (ESC.on) return drawEscalera();
+  if (typeof D25 !== 'undefined' && d25Hay()) return d25Cap3(cam); // en 2.5D: dos5d/motor.js
   if (!C3.bg) buildCap3(); const ox = Math.round(cam);
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
@@ -6395,5 +6397,7 @@ async function boot() {
 }
 sheet.onload = boot; sheet.onerror = boot;
 </script>
+<script src="dos5d/motor.js"></script>
+<script src="dos5d/piso7.js"></script>
 </body>
 </html>

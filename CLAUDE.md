@@ -17,6 +17,7 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 - **Build System**: ninguno. Se publica tal cual con GitHub Pages; para probar en local: `python3 -m http.server` y abrir http://localhost:8000
 - **Asset Pipeline**: personajes en `arte/personajes.px.js` (pxl: esqueleto con poses); el build genera `arte/out/personajes.png` + `.json`, que se copian a `arte/` (y el build imprime `MUZZLE`, que va en `index.html`). Ramírez mutado (Cap. 3) tiene paleta propia y va en su hoja aparte: `arte/mutado.px.js` → `arte/mutado.png` + `.json`. Los vecinos de la bajada del Cap. 4 (familia, Claudio, la rubia) van en `arte/vecinos.px.js` → `arte/vecinos.png` + `.json`; el build imprime `VECINOS_CEL`, que va en `index.html`. Música en `music/camino` y `music/ente`. `mendoza_pixel_pack/` es solo de `clasico.html`.
 - **Render**: Canvas 2D a 216 px de alto + un shader WebGL (niebla, bloom, rayos de luna, reflejos). Calidad adaptable en el celu, sin grano.
+- **2.5D (en prueba, con `?25d` en la dirección)**: `dos5d/motor.js` (WebGL2: ambientes modelados en 3D con texturas pixel art, luces y aire volumétrico) y un archivo por piso modelado (`dos5d/piso7.js`). La lógica del juego no cambia: el plano z=0 cae 1:1 sobre los píxeles del canvas, así que choques, mira y HUD son los de siempre. Una zona sin modelar se dibuja con el 2D. Sin `?25d` el juego es el publicado. Los valores de ajuste están en `CFG.d25`.
 
 > **Note**: Engine-specialist agents exist for Godot, Unity, and Unreal with
 > dedicated sub-specialists. Use the set matching your engine.
