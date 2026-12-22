@@ -261,7 +261,8 @@ const CFG = {
       // fuerza: cuánta luz queda en la sombra; rayos: cuántas direcciones se miran dentro del haz; cerca: px desde el vidrio que no cuentan
       sombra: { fuerza: .1, rayos: 120, cerca: 5 },
       mancha: { fuerza: 1, superficie: .45, brillo: .35, abre: .9, largo: 90, canto: 6, pared: .7, alcance: 1.6, suave: .12 }, bateria: 300, baja: .2, minimo: .3 },
-    luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] } },
+    luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] },
+    lunaVol: { color: '130,150,210', alfa: .22, cae: 34, motas: 22, vel: .05, mota: '210,220,255' } }, // la luna en el aire: color, cuánto se ve, cuánto se corre cada 80 px de bajada, polvo
 };
 
 // ---------- azar con semilla ----------
@@ -5332,8 +5333,29 @@ function c3Dynamic(ox) {
   else { r(740, 117, 30, 66, [8, 8, 12]); col.fillStyle = rgb(120, 80, 52); poly(col, [X(770), 117, X(781), 112, X(781), 188, X(770), 183], rgb(120, 80, 52)); r(744, 160, 3, 1, [60, 120, 70]); }
 }
 // ---------- la luz del piso 7 ----------
-const C3WIN = [{ x: 118, y: 100, w: 56, h: 46 }, { x: 1190, y: 100, w: 50, h: 44 }, { x: 1700, y: 62, w: 92, h: 78 }, { x: 2720, y: 70, w: 56, h: 60 }, { x: 3340, y: 62, w: 92, h: 78 }, { x: 4420, y: 66, w: 70, h: 64 }, { x: 4908, y: 90, w: 116, h: 80 }, { x: 5940, y: 62, w: 92, h: 78 }]; // la vidriera del lobby y la ventana del taller (1º)
+const C3WIN = [{ x: 118, y: 100, w: 56, h: 46 }, { x: 1190, y: 100, w: 50, h: 44 }, { x: 1718, y: 100, w: 56, h: 46 }, { x: 2728, y: 100, w: 42, h: 44 }, { x: 3358, y: 100, w: 56, h: 46 }, { x: 4430, y: 100, w: 50, h: 44 }, { x: 4908, y: 90, w: 116, h: 80 }, { x: 5958, y: 100, w: 56, h: 46 }]; // la vidriera del lobby y la ventana del taller (1º)
 let c3LM = null;
+// la luna en el aire: el haz que entra por cada ventana se ve como volumen (polvo en suspensión), igual que el de la linterna.
+// Cae en diagonal hasta el piso; el parante del medio deja una franja más oscura; motas de polvo que flotan adentro.
+function c3LunaVol(ox) {
+  const V = CFG.cap3.lunaVol, X = x => x - ox;
+  for (const w of C3WIN) {
+    const x0 = X(w.x), x1 = X(w.x + w.w); if (x1 < -60 || x0 > W + 60) continue;
+    const yb = w.y + w.h, dx = V.cae * (FEET - w.y) / 80, at = y => dx * (y - w.y) / (FEET - w.y); // cuánto se corre el haz al bajar
+    col.globalCompositeOperation = 'lighter';
+    for (const e of [0, 2, 4]) { // tres capas, cada una más ancha y más tenue: el borde del haz queda suave
+      const a = V.alfa / 3, g = col.createLinearGradient(0, w.y, 0, FEET); g.addColorStop(0, `rgba(${V.color},${a})`); g.addColorStop(.4, `rgba(${V.color},${a * .7})`); g.addColorStop(1, `rgba(${V.color},0)`);
+      poly(col, [x0 - e / 2, w.y, x1 + e / 2, w.y, x1 - dx + e, FEET, x0 - dx - e, FEET], g); }
+    const xm = (x0 + x1) / 2; col.globalCompositeOperation = 'source-over'; // la sombra del parante del medio
+    poly(col, [xm - 1 - at(yb), yb, xm + 1 - at(yb), yb, xm + 1 - dx, FEET, xm - 1 - dx, FEET], `rgba(0,0,0,${V.alfa * .8})`);
+    col.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < V.motas; i++) { // el polvo que flota en la luz
+      const k = (i * .618 + time * V.vel * (.4 + (i % 5) * .15)) % 1, y = yb + k * (FEET - yb - 4), t = (y - w.y) / (FEET - w.y);
+      const sx = x0 + ((i * 37) % 100) / 100 * (x1 - x0) - at(y) + Math.sin(time * .7 + i * 2.3) * 2;
+      col.fillStyle = `rgba(${V.mota},${(.55 * (1 - t) * (.5 + .5 * Math.sin(time * 1.7 + i * 3))).toFixed(3)})`; col.fillRect(sx | 0, y | 0, 1, 1); }
+  }
+  col.globalCompositeOperation = 'source-over';
+}
 function c3Light(ox) {
   if (!c3LM || c3LM[0].width !== W) c3LM = mk(W, H); const [lc, lx] = c3LM, X = x => x - ox, Lk = CFG.cap3.luz;
   lx.globalCompositeOperation = 'source-over'; lx.fillStyle = rgb(...Lk.ambiente); lx.fillRect(0, 0, W, H); lx.globalCompositeOperation = 'lighter';
@@ -5361,6 +5383,7 @@ function c3Light(ox) {
     lx.fillStyle = g; { const yt = Math.max(CFG.cap3.techo, oy0 - R0); lx.fillRect(Math.max(lo - ox, ox0 - R0), yt, Math.min(hi - ox, ox0 + R0) - Math.max(lo - ox, ox0 - R0), Math.min(oy0 + R0, FEET + CFG.cap3.piso) - yt); } // tampoco pasa del piso
   }
   col.globalCompositeOperation = 'multiply'; col.drawImage(lc, 0, 0); col.globalCompositeOperation = 'source-over';
+  c3LunaVol(ox);
   if (haz) { // el volumen: el haz se ve en el aire (polvo en suspensión), como luz que se suma encima de todo
     const B = CFG.cap3.linterna, k = c3LampK(), [ox0, oy0] = L;
     col.globalCompositeOperation = 'lighter'; col.globalAlpha = B.volumen; col.drawImage(haz.c, haz.x, haz.y); col.globalAlpha = 1;
