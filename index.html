@@ -4775,6 +4775,28 @@ function escStep(dt, skip) {
   if (!ESC.abrio && A.i === ESC.segs.length - 1) { ESC.abrio = true; sfx('door'); }
   if (ESC.pt >= T || (skip && ESC.t > 1)) { ESC.on = false; UI.mode = null; UI.fade = 1; sfx('doorClose'); const d = ESC.done; ESC.done = null; d && d(); }
 }
+/** Los que están en la escalera (vecinos, Ramírez, Espe y Josefa), en el lienzo col. Devuelve las luces de los celulares y la linterna. */
+function escGente(cx, TY0, cam) {
+  const n = ESC.n, Ly = i => TY0 - cam + 100 * i; let p = escAt(ESC.pt).p;
+  { const i = ESC.pisos.indexOf('1'); if (i >= 0 && ESC.pisos[i + 1] === 'PB') ramirezCuerpo(cx + 36, Ly(i)); } // el cuerpo de Ramírez, en el tramo del 1º
+  // los vecinos que escapan (van adelante) y la rubia; la luz de sus celulares
+  const luces = [];
+  if (ESC.largo) bajadaDibuja(cx, TY0, cam, luces);
+  // Espe, si viene: un poco atrás en el mismo camino
+  if (LU.on) { const atras = ESC.largo ? CFG.cap4.bajada.espe : .75, q = escAt(Math.max(0, ESC.pt - atras)).p, quieta = ESC.q || q.key.includes('quieto'), corre = q.key.includes('corre');
+    const k = quieta ? frameKey('espe_quieto', ESC.t) : corre ? frameKey('espe_corre', ESC.t) : frameKey('espe_camina', ESC.t * (ESC.largo ? 1.5 : 1.1)), F2 = FR[k];
+    if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - cam - F2.h + 4, q.face < 0, .6); }
+  // Josefa (con la barra de puntería, frenada y apuntando con la pistola hacia el blanco)
+  const ap = ESC.largo && ESC.q && ESC.q.tipo === 'forcejeo' ? forcejeoJosefa(p, cam) : ESC.largo && ESC.q && ESC.q.obj ? escApunta(p, cam) : null, key = ap ? ap.key : p.key, f = FR[key]; let lamp = null;
+  if (f) { const x = ap ? ap.x : p.fx - (p.face > 0 ? 23 : 22), y = ap ? ap.y : p.fy - cam - p.oy, cara = ap ? ap.face : p.face; drawLit(col, key, x, y, cara < 0, .6);
+    p = { ...p, key, face: cara };
+    const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]];
+    if (lamp && ESC.q && ESC.q.obj) lamp[2] = -Math.atan2(ESC.q.obj[1] - lamp[1], ESC.q.obj[0] - lamp[0]); // apunta: la linterna va hacia lo que tiene en la mira
+    if (lamp && ESC.flash > 0) luces.push([lamp[0], lamp[1], 1.6]); } // el fogonazo
+  return { luces, lamp };
+}
+/** ¿Está abierta la puerta del palier i? */
+function escAbierta(i) { const n = ESC.n, fin = escAt(ESC.pt).i === ESC.segs.length - 1; return ESC.largo ? (i === 0 ? ESC.t < .9 : i === n ? fin : !!ESC.puerta[i]) : (i === 0 ? (ESC.dir === 'baja' ? ESC.t < .9 : fin) : (ESC.dir === 'baja' ? fin : ESC.t < .9)); }
 function drawEscalera() {
   const cx = W / 2 | 0, TY0 = 72, E = CFG.cap3.escalera; if (!ESC.segs) ESC.segs = escSegs(cx, TY0);
   const n = ESC.n, A = escAt(ESC.pt); let p = A.p;
@@ -4794,9 +4816,8 @@ function drawEscalera() {
   for (let i = 0; i < n; i++) { const wx = X0 + 14, wy = Ly(i) + 6, ww = 22, wh = 30; if (wy > H || wy + wh < 0) continue; r(wx - 2, wy - 2, ww + 4, wh + 4, [70, 72, 76]); const g = col.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, rgb(10, 12, 30)); g.addColorStop(1, rgb(30, 30, 54)); col.fillStyle = g; col.fillRect(wx, wy, ww, wh);
     for (let j = 0; j < 6; j++) r(wx + (j * 7 + i * 3) % ww, wy + 3 + (j * 5) % 10, 1, 1, [200, 210, 240]); let bx = wx; while (bx < wx + ww) { const bw = 3 + (bx * 7) % 5, bh = 6 + (bx * 11 + i * 5) % 12; r(bx, wy + wh - bh, Math.min(bw, wx + ww - bx), bh, [16, 16, 26]); bx += bw + 1; } r(wx + ww / 2 - 1, wy, 2, wh, [70, 72, 76]); }
   // puertas cortafuego, el cartel de SALIDA y el número del piso pintado
-  const fin = A.i === ESC.segs.length - 1;
   for (let i = 0; i <= n; i++) { const y = Ly(i); if (y < -60 || y > H + 60) continue;
-    const abierta = ESC.largo ? (i === 0 ? ESC.t < .9 : i === n ? fin : ESC.puerta[i]) : (i === 0 ? (ESC.dir === 'baja' ? ESC.t < .9 : fin) : (ESC.dir === 'baja' ? fin : ESC.t < .9));
+    const abierta = escAbierta(i);
     const dx = cx + 70; r(dx - 2, y - 46, 28, 46, [70, 72, 76]);
     if (abierta) { r(dx, y - 44, 24, 44, [6, 6, 8]); poly(col, [dx + 24, y - 44, dx + 32, y - 48, dx + 32, y + 2, dx + 24, y], rgb(128, 132, 136)); }
     else { r(dx, y - 44, 24, 44, [128, 132, 136]); r(dx + 4, y - 38, 8, 12, [60, 70, 80]); r(dx + 2, y - 22, 20, 2, [170, 172, 176]); }
@@ -4814,21 +4835,7 @@ function drawEscalera() {
     col.strokeStyle = rgb(150, 100, 60); col.lineWidth = 2; col.beginPath(); col.moveTo(fx0, fy0 - 17); col.lineTo(fx0 + d * 80, fy0 + 33); col.stroke(); // pasamanos de madera
   };
   for (let i = 0; i < n; i++) { tramo(cx + 36, Ly(i), -1); tramo(cx - 36, Ly(i) + 50, 1); }
-  { const i = ESC.pisos.indexOf('1'); if (i >= 0 && ESC.pisos[i + 1] === 'PB') ramirezCuerpo(cx + 36, Ly(i)); } // el cuerpo de Ramírez, en el tramo del 1º
-  // los vecinos que escapan (van adelante) y la rubia; la luz de sus celulares
-  const luces = [];
-  if (ESC.largo) bajadaDibuja(cx, TY0, cam, luces);
-  // Espe, si viene: un poco atrás en el mismo camino
-  if (LU.on) { const atras = ESC.largo ? CFG.cap4.bajada.espe : .75, q = escAt(Math.max(0, ESC.pt - atras)).p, quieta = ESC.q || q.key.includes('quieto'), corre = q.key.includes('corre');
-    const k = quieta ? frameKey('espe_quieto', ESC.t) : corre ? frameKey('espe_corre', ESC.t) : frameKey('espe_camina', ESC.t * (ESC.largo ? 1.5 : 1.1)), F2 = FR[k];
-    if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - cam - F2.h + 4, q.face < 0, .6); }
-  // Josefa (con la barra de puntería, frenada y apuntando con la pistola hacia el blanco)
-  const ap = ESC.largo && ESC.q && ESC.q.tipo === 'forcejeo' ? forcejeoJosefa(p, cam) : ESC.largo && ESC.q && ESC.q.obj ? escApunta(p, cam) : null, key = ap ? ap.key : p.key, f = FR[key]; let lamp = null;
-  if (f) { const x = ap ? ap.x : p.fx - (p.face > 0 ? 23 : 22), y = ap ? ap.y : p.fy - cam - p.oy, cara = ap ? ap.face : p.face; drawLit(col, key, x, y, cara < 0, .6);
-    p = { ...p, key, face: cara };
-    const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]];
-    if (lamp && ESC.q && ESC.q.obj) lamp[2] = -Math.atan2(ESC.q.obj[1] - lamp[1], ESC.q.obj[0] - lamp[0]); // apunta: la linterna va hacia lo que tiene en la mira
-    if (lamp && ESC.flash > 0) luces.push([lamp[0], lamp[1], 1.6]); } // el fogonazo
+  const { luces, lamp } = escGente(cx, TY0, cam);
   // la luz: casi nada; el verde de los carteles, la luna, los celulares y la linterna
   if (!ESC.lm || ESC.lm[0].width !== W) ESC.lm = mk(W, H); const [lc, lx] = ESC.lm;
   lx.globalCompositeOperation = 'source-over'; lx.fillStyle = '#000'; lx.fillRect(0, 0, W, H);
@@ -5498,8 +5505,8 @@ function c3Haz(ox0, oy0, ang, len, k, lo, hi, top, bot) {
   return { c: HAZ.c, x: x0, y: y0, len, ang, w, h };
 }
 function drawCap3(cam) {
-  if (ESC.on) return drawEscalera();
   if (typeof D25 !== 'undefined' && d25Hay()) return d25Cap3(cam); // en 2.5D: dos5d/motor.js
+  if (ESC.on) return drawEscalera();
   if (!C3.bg) buildCap3(); const ox = Math.round(cam);
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
@@ -6406,5 +6413,6 @@ sheet.onload = boot; sheet.onerror = boot;
 <script src="dos5d/piso5.js"></script>
 <script src="dos5d/piso1.js"></script>
 <script src="dos5d/pb.js"></script>
+<script src="dos5d/escalera.js"></script>
 </body>
 </html>

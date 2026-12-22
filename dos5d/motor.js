@@ -122,7 +122,7 @@ float muro(vec3 a,vec3 b){float k=uNS>.5?losas(a.xy,b.xy):1.;
 // cuánta luna llega a un punto: se vuelve hacia la ventana y se mira por dónde entra (con el parante del medio)
 float luna(vec3 p,float s){if(uExt>.5)return 1.;float r=0.;float k=(uZF-p.z)/-uLunaD.z;if(k<0.)return 0.;vec2 q=p.xy-uLunaD.xy*k;float e=1.+k*.9*s;
   for(int i=0;i<3;i++){if(float(i)>=uNV)break;vec4 v=uVen[i];vec2 d=min(q-v.xy,v.xy+v.zw-q);if(min(d.x,d.y)<-e)continue;
-    float m=smoothstep(0.,e,d.x)*smoothstep(0.,e,d.y);m*=smoothstep(.6,.6+e,abs(q.x-v.x-v.z*.5));r+=m;}
+    float m=smoothstep(0.,e,d.x)*smoothstep(0.,e,d.y);m*=smoothstep(.6,.6+e,abs(q.x-v.x-v.z*.5));if(uNS>.5&&m>0.)m*=muro(vec3(q,uZF),p);r+=m;}
   return r;}
 // los que se cruzan delante de la ventana cortan la luna: la silueta está en z = 0
 float lunaSombra(vec3 p,float f){if(p.z>=-1.)return 1.;float k=-p.z/-uLunaD.z;vec2 q=p.xy-uLunaD.xy*k;return 1.-silu(uOccA,q)*(1.-f);}
@@ -332,11 +332,11 @@ function d25Compone() {
   if (R.w !== cw || R.h !== ch || R.W !== W) { for (const f of [R.esc, R.air, R.b1, R.b1b, R.b2, R.b2b]) if (f) { gl.deleteTexture(f.t); if (f.zt) gl.deleteTexture(f.zt); gl.deleteFramebuffer(f.f); }
     R.w = cw; R.h = ch; R.W = W; R.esc = d25Fbo(cw, ch, true); R.air = d25Fbo(W, H); const a = Math.ceil(W / 2), b = H / 2, c = Math.ceil(W / 6), d = H / 6; R.b1 = d25Fbo(a, b); R.b1b = d25Fbo(a, b); R.b2 = d25Fbo(c, d); R.b2b = d25Fbo(c, d); }
   // el punto de fuga se corre un poco: acompaña a Josefa y respira. El plano de los personajes no se mueve, el resto sí
-  D25.eye = null; const psx = P.x + 22 - D25.cam - W / 2, tx = psx * C.cam.sigue + P.face * C.cam.mira + Math.sin(time * .35) * C.cam.deriva; D25.x0 += (tx - D25.x0) * Math.min(1, dt * C.cam.suave); if (Math.abs(tx - D25.x0) > 200) D25.x0 = tx;
-  D25.ey += ((-P.y * .12) - D25.ey) * Math.min(1, dt * 5); const eye = [W / 2 + D25.x0, C.cam.y + D25.ey + Math.sin(time * .27) * 1.2, -C.cam.dist];
+  D25.eye = null; const psx = Z.foco ? Z.foco() : P.x + 22 - D25.cam - W / 2, tx = psx * C.cam.sigue + (Z.foco ? 0 : P.face * C.cam.mira) + Math.sin(time * .35) * C.cam.deriva; D25.x0 += (tx - D25.x0) * Math.min(1, dt * C.cam.suave); if (Math.abs(tx - D25.x0) > 200) D25.x0 = tx;
+  D25.ey += (((Z.foco ? 0 : -P.y) * .12) - D25.ey) * Math.min(1, dt * 5); const eye = [W / 2 + D25.x0, C.cam.y + D25.ey + Math.sin(time * .27) * 1.2, -C.cam.dist];
   D25.eye = eye; const l = D25.lamp, prende = !!l, k = D25.lampK, B = CFG.cap3.linterna, LP = new Float32Array(32), LC = new Float32Array(32);
   d25Luces(ox).forEach((q, i) => { LP.set(q.slice(0, 4), i * 4); LC.set(q.slice(4, 8), i * 4); });
-  const ven = (Z.ventanas || []).filter(v => v[0] - ox > -260 && v[0] - ox < W + 320).slice(0, 3), mur = (Z.muros ? Z.muros() : []).slice(0, 2);
+  const ven = (typeof Z.ventanas === 'function' ? Z.ventanas(oy) : Z.ventanas || []).filter(v => v[0] - ox > -260 && v[0] - ox < W + 320).slice(0, 3), mur = (Z.muros ? Z.muros() : []).slice(0, 2);
   const comun = (U, s) => { gl.uniform3f(U.uEye, ...eye); gl.uniform2f(U.uR, W, H); gl.uniform1f(U.uT, time); gl.uniform4f(U.uCam, ox, C.cam.dist, oy, 0); const sg = Z.losas ? Z.losas(ox, oy).slice(0, 10) : []; if (sg.length) gl.uniform4fv(U.uSeg, new Float32Array(sg.flat())); gl.uniform1f(U.uNS, sg.length); gl.uniform1f(U.uExt, Z.exterior ? 1 : 0); gl.uniform4f(U.uNiebla, ...(A.niebla || [0, 0, 60, 0])); gl.uniform3f(U.uNieC, ...(A.nieblaColor || [0, 0, 0]));
     gl.uniform4f(U.uLamp, prende ? l[0] : 0, prende ? l[1] : 0, prende ? -l[2] : 0, prende ? k * C.linterna.fuerza : 0); gl.uniform3f(U.uLampC, ...B.color.map(v => v / 255)); gl.uniform2f(U.uLampK, (s ? B.largo * 1.15 : C.linterna.largo) * (.6 + .4 * k), C.linterna.haciaFondo);
     const mv = new Float32Array(8), mp = new Float32Array(8); mur.forEach((m, i) => { mv.set([m[0] - ox, m[1] - ox, m[2] ? 1 : 0, m[3]], i * 4); mp.set([m[4], m[5], 0, 0], i * 4); }); gl.uniform4fv(U.uMuro, mv); gl.uniform4fv(U.uMuroP, mp); gl.uniform2f(U.uLim, Math.max(-1e4, Z.x0 - ox), Z.x1 - ox);
