@@ -1920,6 +1920,7 @@ function drawEste(cam) {
 function drawFlight() {
   const V = CFG.cap2.vuelo, keep = camX, cam = FL.cam0 + FL.dist, sh = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0, SHL = V.sh;
   const ssx = FL.dest === 'N' ? stadX() - FL.dist : 1e9; // el estadio se acerca
+  const v25 = typeof D25 !== 'undefined' && D25.on && !!D25.zonas.vuelo && D25.zonas.vuelo.abre(cam); // en 2.5D: el suelo, el estadio y el pueblo están modelados (dos5d/vuelo.js)
   // el mismo cielo del Cap. 1 (luna, estrellas, portal, nave), sobre las franjas del alba
   const E = FL.dest !== 'N'; // al sur (Tunuyán) se mira al este, del lado del sol
   if (E) drawSkyEste(cam); else { camX = cam; drawSky(); camX = keep; }
@@ -1930,7 +1931,7 @@ function drawFlight() {
   for (let li = 0; li < LAYERS.length; li++) { const Ly = LAYERS[li], w = Ly.cc.width, ox = ((Math.round(cam * Ly.f) % w) + w) % w, fade = 1;
     col.globalAlpha = fade;
     for (const [sx, dx] of [[ox, 0], [0, w - ox]]) { const ww = Math.min(W - dx, w - sx); if (ww <= 0 || dx >= W) continue;
-      col.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = fade; emi.drawImage(Ly.ec, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
+      col.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); if (v25) continue; emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = fade; emi.drawImage(Ly.ec, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
     col.globalAlpha = 1;
     if (li === 0 && DAWN > .15) alpenglow(Ly, ox, SHL); }
   drawClouds(cam, 1, cd); drawRays(cam); drawBirds(false);
@@ -1939,7 +1940,7 @@ function drawFlight() {
     g.addColorStop(0, rgb(70, 90, 160, .25 * a)); g.addColorStop(.6, rgb(230, 140, 120, .3 * a)); g.addColorStop(1, rgb(255, 200, 140, .25 * a));
     col.globalCompositeOperation = 'soft-light'; col.fillStyle = g; col.fillRect(0, 0, W, H); col.globalCompositeOperation = 'source-over'; }
   // el valle de cerca, chiquito allá abajo: viña en hileras, alguna acequia y cortinas de álamos (de fondo, no se chocan)
-  const fy = 188, ex = W;
+  const fy = 188, ex = W; if (v25) D25.zonas.vuelo.cielo(); else {
   col.fillStyle = rgb(...mixc([16, 24, 26], E ? [58, 56, 40] : [74, 92, 58], DAWN)); col.fillRect(0, fy, ex, H - fy);
   for (let y = fy + 2; y < H; y += 3) { col.fillStyle = rgb(...mixc([24, 36, 34], E ? [92, 96, 52] : [96, 122, 70], DAWN)); const sp = 2 + (y - fy) * .12; for (let x = -((cam * (1 + (y - fy) * .006)) % (sp * 2)); x < ex; x += sp * 2) col.fillRect(x | 0, y, Math.max(1, sp | 0), 1); }
   if (E) { const pc = rgb(...mixc([10, 14, 18], [44, 30, 24], DAWN)), rim = rgb(...mixc([30, 40, 54], [255, 176, 104], DAWN)); // los postes de la viña, a contraluz
@@ -1958,8 +1959,9 @@ function drawFlight() {
     if (x1 > -10 && x0 < W + 10) { if (FL.dest === 'N') { for (const x of [x0, x1]) { col.fillStyle = '#ff7a2a'; col.fillRect(Math.round(x) - 1, FLG - 2, 3, 5); col.fillStyle = '#fff'; col.fillRect(Math.round(x) - 1, FLG, 3, 1); glowDot(emi, x, FLG, 6, [255, 120, 40], .5); } }
       else { col.fillStyle = rgb(...mixc([70, 56, 40], [156, 126, 88], DAWN)); col.fillRect(Math.round(x0), FLG - 1, Math.round(x1 - x0), 5); col.fillStyle = rgb(...mixc([50, 40, 30], [112, 88, 60], DAWN)); col.fillRect(Math.round(x0), FLG, Math.round(x1 - x0), 1); col.fillRect(Math.round(x0), FLG + 2, Math.round(x1 - x0), 1);
         col.fillStyle = '#d23a2a'; col.fillRect(Math.round(x0) + 2, FLG - 16, 4, 3); col.fillStyle = '#6a5040'; col.fillRect(Math.round(x0) + 1, FLG - 16, 1, 16); glowDot(emi, x0 + 4, FLG - 15, 5, [255, 90, 60], .5); } } }
+  }
   // el pueblo (Tunuyán) en el horizonte del final
-  if (FL.dest !== 'N') { const town = FL.L * .94 + W + V.huella + 100 - FL.dist; if (town < W + 200) drawDestino(town); }
+  if (FL.dest !== 'N' && !v25) { const town = FL.L * .94 + W + V.huella + 100 - FL.dist; if (town < W + 200) drawDestino(town); }
   // el aire: líneas de viento que bajan (frío) o suben (térmica)
   for (const a of FL.aire) { col.fillStyle = a.z < 0 ? 'rgba(170,200,240,.35)' : 'rgba(255,200,150,.3)'; col.fillRect(a.x | 0, a.y | 0, 7, 1); col.fillRect((a.x | 0) + 2, (a.y | 0) + (a.z < 0 ? -1 : 1), 3, 1); }
   // la avioneta, vista de lejos: el mismo dibujo, con su luz y su hélice; titila en rojo cuando va muy baja
@@ -1984,6 +1986,7 @@ function drawFlight() {
     col.fillStyle = '#1a1614'; col.fillRect(bx - 18, FLG - 4, 36, 5); col.fillStyle = '#3a3026'; col.fillRect(bx - 12, FLG - 7, 10, 3); col.fillRect(bx + 4, FLG - 6, 8, 2); }
   for (const f of FL.fx) { if (f.fire) { const k = Math.min(1, f.life * 1.6), c = k > .6 ? [255, 230, 140] : k > .3 ? [255, 130, 40] : [170, 50, 20]; col.fillStyle = rgb(...c, Math.min(1, f.life * 2)); col.fillRect(f.x | 0, f.y | 0, 2, 2); emi.fillStyle = rgb(...c, Math.min(.8, f.life)); emi.fillRect(f.x | 0, f.y | 0, 2, 2); }
     else { const s = f.big ? 2 + Math.round((1.6 - f.life) * 3) : 2; col.fillStyle = rgb(...f.c, Math.min(.75, f.life)); col.fillRect(f.x | 0, f.y | 0, s, s); } }
+  if (v25) d25Cierra(false);
   drawFlightHUD();
 }
 function alpenglow(Ly, ox, SHL) { // la luz rosada del alba sobre la nieve de la cordillera
@@ -6425,5 +6428,6 @@ sheet.onload = boot; sheet.onerror = boot;
 <script src="dos5d/escalera.js"></script>
 <script src="dos5d/piezas.js"></script>
 <script src="dos5d/valle.js"></script>
+<script src="dos5d/vuelo.js"></script>
 </body>
 </html>

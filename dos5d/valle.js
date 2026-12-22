@@ -125,6 +125,7 @@
     M.prisma(GAL + 105, z - 6, F - 62, F - 58, 1, 5, [70, 72, 78], null, 8); M.prisma(GAL + 105, z - 6, F - 58, F - 56, 2.4, 2.4, [255, 224, 160], { emi: 1.6 }, 8); M.caja(GAL + 104, F - 63, 2, 2, z - 6, z, { k: [70, 72, 78], sinSombra: 1 });
     const R = srnd(5); for (const [a, b, k] of [[GAL - 24, 40, [60, 104, 150]], [GAL - 14, 26, [170, 64, 48]], [GAL + 214, 30, [60, 104, 150]], [GAL + 226, 42, [190, 170, 70]]]) { M.prisma(a, b, F - 24, F, 8, 8, k, null, 12); for (const y of [F - 24, F - 16, F - 8]) M.prisma(a, b, y, y + 1, 8.5, 8.5, O(k, 1.25), null, 12, true); } M.caja(GAL + 196, F - 10, 16, 10, 20, 34, { k: [150, 112, 70], tapa: 1 }); M.caja(GAL + 199, F - 18, 12, 8, 22, 33, { k: [160, 122, 78], tapa: 1 }); rueda(M, GAL - 38, F - 10, 34, 10, 6); apoyo(M, GAL + 100, 34, 240, 60); }
 
+  window.K25V = { casa, molino, tanque, cilindro, linea, tira };
   D25.mundos.valle = { atlas: 2560, modela(M) { texturas(M); const X0 = -420, X1 = WORLD + 420, R = srnd(11);
     // el suelo, de atrás para adelante
     suelo(M, X0, FIN_VINA, 34, 204, T.surco); suelo(M, X0, FIN_VINA, 204, 2300, T.surco, { relieve: 0 }); suelo(M, FIN_VINA, X1, 34, 204, T.rastrojo); suelo(M, FIN_VINA, X1, 204, 2300, T.rastrojo, { relieve: 0 });
@@ -135,15 +136,15 @@
     // la viña
     for (let x = X0 + 10, n = 0; x < FIN_VINA; x += 27, n++) { const c = CLAROS.find(q => x > q[0] - 8 && x < q[1] + 8), z0 = c ? c[2] : 42; hilera(M, x, z0, z0 + 580 - (n % 3) * 20, n); }
     // las cortinas de álamos: cerca hay pocos, al fondo se cierran
-    for (let x = X0; x < X1; x += 13) { const z = 660 + (x * 7 % 23); if (Math.sin(x * .011) > -.55) alamo(M, x + R() * 4, z, 104 + R() * 34, x & 3); } for (const [a, b, z] of [[-60, 70, 230], [600, 690, 210], [980, 1040, 240], [1420, 1540, 215], [1980, 2020, 230], [2180, 2300, 220], [2500, 2590, 330], [3080, 3220, 300], [3680, 3790, 330], [3900, 4100, 250]]) for (let x = a; x < b; x += 15) alamo(M, x, z + R() * 10, 108 + R() * 30, x & 3);
+    for (let x = X0; x < X1; x += 13) { const z = 660 + (x * 7 % 23); if (Math.sin(x * .011) > -.55 && Math.abs(x - CODO) > 70) alamo(M, x + R() * 4, z, 104 + R() * 34, x & 3); } for (const [a, b, z] of [[-60, 70, 230], [600, 690, 210], [980, 1040, 240], [1420, 1540, 215], [1980, 2020, 230], [2180, 2300, 220], [2500, 2590, 330], [3080, 3220, 300], [3680, 3790, 330], [3900, 4100, 250]]) for (let x = a; x < b; x += 15) alamo(M, x, z + R() * 10, 108 + R() * 30, x & 3);
     for (let z = 240; z < 640; z += 26) { alamo(M, 1400 + z * .1, z, 112 + R() * 20, z & 3); alamo(M, 2470 + R() * 4, z, 112 + R() * 20, z & 3); alamo(M, 3340, z, 112 + R() * 20, z & 3); }
     linea(M, -300, WORLD + 300, 196, 112);
     // la bodega, allá al fondo, con sus tanques
     for (const [x, z] of [[560, 640], [1500, 620], [3300, 640]]) { M.caja(x, F - 62, 120, 62, z, z + 60, { k: [120, 112, 108], tapa: 1, f: r => { r(x, F - 62, 120, 62, [124, 114, 106]); r(x, F - 62, 120, 4, [160, 80, 60]); for (let a = 10; a < 110; a += 22) r(x + a, F - 40, 10, 14, [40, 40, 50]); } }); M.plano([x + 32, F - 40, z - .5], [10, 0, 0], [0, 14, 0], [0, 0, -1], [255, 196, 120], { emi: 1.1 }); for (const a of [140, 176]) { cilindro(M, x + a, z + 20, F - 84, F, 15, T.chapa, 10); M.prisma(x + a, z + 20, F - 92, F - 84, 1, 15, [150, 156, 164], null, 10); } }
     // el alambrado y los yuyos de la banquina
     for (let x = X0; x < X1; x += 34) { if (CLAROS.some(q => q[2] > 170 && x > q[0] + 20 && x < q[1] - 20) || (x > CODO - 50 && x < CODO + 50) || (x > GAL - 50 && x < GAL + 240)) continue; M.caja(x, F - 21, 2.4, 21, 28, 30.4, { k: MAD, tapa: 1 }); for (const y of [19, 13, 7]) M.plano([x, F - y, 29], [34, 0, 0], [0, .8, 0], [0, 0, -1], [120, 126, 132]); }
-    parada(M, X0, X1, 32, 8, T.yuyo[0]); parada(M, X0, X1, 25, 5, T.yuyo[1]); parada(M, X0, X1, -122, 4, T.yuyo[1], null, F + 7); parada(M, X0, X1, -134, 6, T.yuyo[0], null, F + 7); parada(M, X0, X1, -146, 9, T.yuyo[1], null, F + 7);
-    for (let z = 44, i = 0; z < 420; z += 13 + z * .03, i++) { parada(M, FIN_VINA + 30, GAL + (z < 180 ? -20 : 400), z, 6, T.paja[i % 2]); if (z < 180) parada(M, GAL + 220, X1, z, 6, T.paja[i % 2]); }
+    parada(M, X0, CODO - 46, 32, 8, T.yuyo[0]); parada(M, CODO + 46, X1, 32, 8, T.yuyo[0]); parada(M, X0, X1, 25, 5, T.yuyo[1]); parada(M, X0, X1, -122, 4, T.yuyo[1], null, F + 7); parada(M, X0, X1, -134, 6, T.yuyo[0], null, F + 7); parada(M, X0, X1, -146, 9, T.yuyo[1], null, F + 7);
+    for (let z = 44, i = 0; z < 420; z += 13 + z * .03, i++) { parada(M, FIN_VINA + 30, CODO - 46, z, 6, T.paja[i % 2]); parada(M, CODO + 46, GAL + (z < 180 ? -20 : 400), z, 6, T.paja[i % 2]); if (z < 180) parada(M, GAL + 220, X1, z, 6, T.paja[i % 2]); }
     // las casas y lo que hay en cada patio
     casa(M, houses[0].x, houses[0].w, 1, [1, 1]); casa(M, houses[1].x, houses[1].w, 2, [1, 1]); casa(M, houses[2].x, houses[2].w, 3, [1, 1]);
     { const x = 168, z = 66; for (let i = 0; i < 6; i++) { const a = i / 6 * 1.57, b = (i + 1) / 6 * 1.57; M.prisma(x, z, F - 8 - Math.sin(b) * 20, F - 8 - Math.sin(a) * 20, Math.cos(b) * 19, Math.cos(a) * 19, O([190, 150, 112], .9 + i * .03), null, 14); } M.prisma(x, z, F - 8, F, 21, 21, O(PIE, .9), null, 14); M.recorte(x - 7, F - 20, 14, 12, z - 19.5, (r, c) => { c.fillStyle = '#241612'; c.beginPath(); c.arc(7, 8, 7, 3.14, 6.29); c.fill(); r(0, 8, 14, 4, [36, 22, 18]); r(3, 9, 8, 2, [120, 50, 24]); }); apoyo(M, x, z - 6, 58, 48); } // el horno de barro
@@ -164,7 +165,7 @@
     { const t = M.tex(256, 70, r => { r(0, 0, 256, 70, [158, 128, 92]); const q = srnd(8); for (let i = 0; i < 700; i++) r(q() * 256, q() * 70, 3 + q() * 14, 1, O([158, 128, 92], .88 + q() * .2)); for (const y of [16, 48]) { r(0, y, 256, 5, [122, 96, 68]); r(0, y, 256, 1, [100, 78, 54]); } }); tira(M, PISTA[0], PISTA[1], t, null, (x, w, s) => M.panel([x, F - .35, 24], [w, 0, 0], [0, 0, -70], [0, -1, 0], t, null, s));
       M.panel([CODO - 44, F - .4, 1500], [88, 0, 0], [0, 0, -1480], [0, -1, 0], M.tex(88, 512, r => { r(0, 0, 88, 512, [150, 122, 88]); const q = srnd(9); for (let i = 0; i < 1500; i++) r(q() * 88, q() * 512, 1, 3 + q() * 12, O([150, 122, 88], .86 + q() * .22)); for (const x of [18, 64]) r(x, 0, 6, 512, [118, 94, 66]); }));
       for (let x = PISTA[0] + 20; x < PISTA[1] - 60; x += 70) if (Math.abs(x - CODO) > 60) { M.prisma(x, 30, F - 5, F, 3, 3.6, [220, 214, 200], null, 8); M.prisma(x, 30, F - 8, F - 5, 2, 3, [206, 80, 50], null, 8); } for (let z = 90; z < 700; z += 80) for (const s of [-50, 50]) M.prisma(CODO + s, z, F - 8, F, 2, 3.4, [220, 130, 80], null, 6); }
-    for (const [x, z] of [[2914, 60], [2948, 74], [3124, 56], [3280, 96], [3764, 60], [3210, 190], [2990, 230], [3030, 236], [3690, 210], [3860, 240], [2700, 260], [2560, 200]]) rollo(M, x, z, 14);
+    for (const [x, z] of [[2944, 60], [2978, 74], [3124, 56], [3280, 96], [3764, 60], [3210, 190], [2990, 230], [3030, 236], [3690, 210], [3860, 240], [2700, 260], [2560, 200]]) rollo(M, x, z, 14);
     tanque(M, 3830, 78, 27, 22); molino(M, 3884, 96, 108); galpon(M);
     for (const [x, z] of [[2530, 52], [2520, 38]]) M.prisma(x, z, F - 24, F, 8, 8, [170, 64, 48], null, 12);
   } };
