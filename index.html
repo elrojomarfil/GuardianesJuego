@@ -262,7 +262,7 @@ const CFG = {
       sombra: { fuerza: .1, rayos: 120, cerca: 5 },
       mancha: { fuerza: 1, superficie: .45, brillo: .35, abre: .9, largo: 90, canto: 6, pared: .7, alcance: 1.6, suave: .12 }, bateria: 300, baja: .2, minimo: .3 },
     luz: { ambiente: [22, 24, 40], luna: [34, 42, 72], salida: [30, 120, 64] },
-    lunaVol: { color: '130,150,210', alfa: .22, cae: 34, motas: 22, vel: .05, mota: '210,220,255' } }, // la luna en el aire: color, cuánto se ve, cuánto se corre cada 80 px de bajada, polvo
+    lunaVol: { color: '130,150,210', alfa: .22, cae: 34, motas: 22, vel: .05, mota: '210,220,255', sombra: .12 } }, // la luna en el aire: color, cuánto se ve, cuánto se corre cada 80 px de bajada, polvo
 };
 
 // ---------- azar con semilla ----------
@@ -679,6 +679,8 @@ for (const t of ['poseido', 'mujer', 'gordo', 'vigilador', 'viejita', 'encargado
 const [sprC, spr] = mk(210, 160), [rimC, rim] = mk(210, 160);
 // lo que tapa la linterna en el Cap. 3: cada personaje dibujado se copia acá en silueta (menos Josefa, que la lleva)
 const OCC = { on: false, skip: false, t: -1 }; let [occC, occ] = mk(384, H);
+// y las que tapan la luna de las ventanas: acá entra también Josefa
+let [occAC, occA] = mk(384, H), [lunSC, lunS] = mk(384, H), [lunVC, lunV] = mk(384, H);
 // boca del caño en cada cuadro de apuntar (lo calcula arte/personajes.px.js al armar el spritesheet)
 const MUZZLE = {"tomero_apunta0":[47,36],"tomero_apunta1":[48,32],"tomero_apunta2":[48,28],"tomero_apunta3":[47,22],"tomero_apunta4":[46,17],"tomero_apunta5":[43,13],"tomero_apunta6":[38,10],"tomero_apunta7":[33,9],"tomero_agapunta0":[48,37],"tomero_agapunta1":[49,33],"tomero_agapunta2":[48,27],"tomero_agapunta3":[46,22],"tomero_agapunta4":[43,18],"tomero_agapunta5":[39,15],"tomero_agapunta6":[33,14],"tomero_tierrapunta0":[55,50],"tomero_tierrapunta1":[55,47],"josefa_lapunta0":[47,32],"josefa_papunta0":[47,32],"josefa_lapunta1":[47,28],"josefa_papunta1":[47,28],"josefa_lapunta2":[46,24],"josefa_papunta2":[46,24],"josefa_lapunta3":[44,20],"josefa_papunta3":[44,20],"josefa_lapunta4":[40,16],"josefa_papunta4":[40,16],"josefa_lapunta5":[36,13],"josefa_papunta5":[36,13],"josefa_lapunta6":[32,12],"josefa_papunta6":[32,12],"josefa_lapunta7":[30,11],"josefa_papunta7":[30,11],"josefa_lagapunta0":[47,32],"josefa_pagapunta0":[47,32],"josefa_lagapunta1":[46,28],"josefa_pagapunta1":[46,28],"josefa_lagapunta2":[44,24],"josefa_pagapunta2":[44,24],"josefa_lagapunta3":[40,20],"josefa_pagapunta3":[40,20],"josefa_lagapunta4":[35,17],"josefa_pagapunta4":[35,17],"josefa_lagapunta5":[32,16],"josefa_pagapunta5":[32,16],"josefa_lagapunta6":[30,15],"josefa_pagapunta6":[30,15],"josefa_ptierrapunta0":[51,49],"josefa_ptierrapunta1":[51,46],"josefar_lapunta0":[50,33],"josefar_lapunta1":[50,28],"josefar_lapunta2":[49,24],"josefar_lapunta3":[47,18],"josefar_lapunta4":[42,14],"josefar_lapunta5":[37,10],"josefar_lapunta6":[33,9],"josefar_lapunta7":[30,8],"josefar_lagapunta0":[50,32],"josefar_lagapunta1":[49,28],"josefar_lagapunta2":[47,22],"josefar_lagapunta3":[42,18],"josefar_lagapunta4":[37,14],"josefar_lagapunta5":[33,13],"josefar_lagapunta6":[30,12],"josefar_ptierrapunta0":[54,48],"josefar_ptierrapunta1":[54,45]};
 // dónde está la linterna de Josefa en cada cuadro [x, y, ángulo (+ arriba)] (lo imprime el build de arte/personajes.px.js)
@@ -705,7 +707,7 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
     spr.globalCompositeOperation = 'source-over'; spr.drawImage(rimC, 0, 0);
   }
   ctx.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
-  if (OCC.on && !OCC.skip && ctx === col) occ.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+  if (OCC.on && ctx === col) { if (!OCC.skip) occ.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h); occA.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h); }
   if (o.noEmi) return;
   // el personaje tapa las luces que tiene detrás (en el emisivo)
   rim.clearRect(0, 0, w + 2, h + 2); rim.globalCompositeOperation = 'source-over'; rim.drawImage(sprC, 0, 0);
@@ -5337,32 +5339,45 @@ const C3WIN = [{ x: 118, y: 100, w: 56, h: 46 }, { x: 1190, y: 100, w: 50, h: 44
 let c3LM = null;
 // la luna en el aire: el haz que entra por cada ventana se ve como volumen (polvo en suspensión), igual que el de la linterna.
 // Cae en diagonal hasta el piso; el parante del medio deja una franja más oscura; motas de polvo que flotan adentro.
+// la sombra de la luna: las siluetas de todos (Josefa también) estiradas en la dirección en que cae la luz, hasta el piso
+function c3LunaSombra() {
+  const k = CFG.cap3.lunaVol.cae / 80; lunS.globalCompositeOperation = 'source-over'; lunS.clearRect(0, 0, W, H); lunS.drawImage(occAC, 0, 0);
+  for (let n = 1; n < 160; n *= 2) lunS.drawImage(lunSC, -k * n, n); // se duplica corrida 1, 2, 4… px: en 8 pasos llega al piso
+  lunS.globalCompositeOperation = 'destination-out'; lunS.drawImage(occAC, 0, 0); lunS.globalCompositeOperation = 'source-over'; // el que tapa sigue iluminado: la sombra empieza detrás suyo
+}
+function c3LunaRecorta() { lunV.globalCompositeOperation = 'destination-out'; lunV.globalAlpha = 1 - CFG.cap3.lunaVol.sombra; lunV.drawImage(lunSC, 0, 0); lunV.globalAlpha = 1; lunV.globalCompositeOperation = 'source-over'; }
 function c3LunaVol(ox) {
   const V = CFG.cap3.lunaVol, X = x => x - ox;
+  if (!C3WIN.some(w => X(w.x + w.w) > -60 && X(w.x) < W + 60)) return;
+  const c = lunV; c.clearRect(0, 0, W, H);
   for (const w of C3WIN) {
     const x0 = X(w.x), x1 = X(w.x + w.w); if (x1 < -60 || x0 > W + 60) continue;
     const yb = w.y + w.h, dx = V.cae * (FEET - w.y) / 80, at = y => dx * (y - w.y) / (FEET - w.y); // cuánto se corre el haz al bajar
-    col.globalCompositeOperation = 'lighter';
+    c.globalCompositeOperation = 'lighter';
     for (const e of [0, 2, 4]) { // tres capas, cada una más ancha y más tenue: el borde del haz queda suave
-      const a = V.alfa / 3, g = col.createLinearGradient(0, w.y, 0, FEET); g.addColorStop(0, `rgba(${V.color},${a})`); g.addColorStop(.4, `rgba(${V.color},${a * .7})`); g.addColorStop(1, `rgba(${V.color},0)`);
-      poly(col, [x0 - e / 2, w.y, x1 + e / 2, w.y, x1 - dx + e, FEET, x0 - dx - e, FEET], g); }
-    const xm = (x0 + x1) / 2; col.globalCompositeOperation = 'source-over'; // la sombra del parante del medio
-    poly(col, [xm - 1 - at(yb), yb, xm + 1 - at(yb), yb, xm + 1 - dx, FEET, xm - 1 - dx, FEET], `rgba(0,0,0,${V.alfa * .8})`);
-    col.globalCompositeOperation = 'lighter';
+      const a = V.alfa / 3, g = c.createLinearGradient(0, w.y, 0, FEET); g.addColorStop(0, `rgba(${V.color},${a})`); g.addColorStop(.4, `rgba(${V.color},${a * .7})`); g.addColorStop(1, `rgba(${V.color},0)`);
+      poly(c, [x0 - e / 2, w.y, x1 + e / 2, w.y, x1 - dx + e, FEET, x0 - dx - e, FEET], g); }
+    const xm = (x0 + x1) / 2; c.globalCompositeOperation = 'source-over'; // la sombra del parante del medio
+    poly(c, [xm - 1 - at(yb), yb, xm + 1 - at(yb), yb, xm + 1 - dx, FEET, xm - 1 - dx, FEET], `rgba(0,0,0,${V.alfa * .8})`);
+    c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < V.motas; i++) { // el polvo que flota en la luz
       const k = (i * .618 + time * V.vel * (.4 + (i % 5) * .15)) % 1, y = yb + k * (FEET - yb - 4), t = (y - w.y) / (FEET - w.y);
       const sx = x0 + ((i * 37) % 100) / 100 * (x1 - x0) - at(y) + Math.sin(time * .7 + i * 2.3) * 2;
-      col.fillStyle = `rgba(${V.mota},${(.55 * (1 - t) * (.5 + .5 * Math.sin(time * 1.7 + i * 3))).toFixed(3)})`; col.fillRect(sx | 0, y | 0, 1, 1); }
+      c.fillStyle = `rgba(${V.mota},${(.55 * (1 - t) * (.5 + .5 * Math.sin(time * 1.7 + i * 3))).toFixed(3)})`; c.fillRect(sx | 0, y | 0, 1, 1); }
   }
-  col.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'source-over';
+  c3LunaRecorta(); col.globalCompositeOperation = 'lighter'; col.drawImage(lunVC, 0, 0); col.globalCompositeOperation = 'source-over';
 }
 function c3Light(ox) {
   if (!c3LM || c3LM[0].width !== W) c3LM = mk(W, H); const [lc, lx] = c3LM, X = x => x - ox, Lk = CFG.cap3.luz;
   lx.globalCompositeOperation = 'source-over'; lx.fillStyle = rgb(...Lk.ambiente); lx.fillRect(0, 0, W, H); lx.globalCompositeOperation = 'lighter';
-  for (const w of C3WIN) { // la luna entra por el ventanal y cae en diagonal al piso
-    lx.fillStyle = rgb(...Lk.luna); lx.fillRect(X(w.x), w.y, w.w, w.h);
-    const g = lx.createLinearGradient(0, w.y + w.h, 0, FEET + 6); g.addColorStop(0, rgb(...Lk.luna)); g.addColorStop(1, rgb(...Lk.luna.map(v => v * .5)));
-    lx.fillStyle = g; poly(lx, [X(w.x), w.y + w.h, X(w.x + w.w), w.y + w.h, X(w.x + w.w - 36), FEET + 6, X(w.x - 40), FEET + 6], g); }
+  const lunaVis = C3WIN.some(w => X(w.x + w.w) > -60 && X(w.x) < W + 60); if (lunaVis) c3LunaSombra();
+  if (lunaVis) { lunV.clearRect(0, 0, W, H); const pend = CFG.cap3.lunaVol.cae / 80;
+  for (const w of C3WIN) { // la luna entra por el ventanal y cae en diagonal al piso (lo que se cruza le hace sombra)
+    lunV.fillStyle = rgb(...Lk.luna); lunV.fillRect(X(w.x), w.y, w.w, w.h);
+    const yb = w.y + w.h, d0 = pend * (yb - w.y), d1 = pend * (FEET + 6 - w.y), g = lunV.createLinearGradient(0, yb, 0, FEET + 6); g.addColorStop(0, rgb(...Lk.luna)); g.addColorStop(1, rgb(...Lk.luna.map(v => v * .5)));
+    poly(lunV, [X(w.x) - d0, yb, X(w.x + w.w) - d0, yb, X(w.x + w.w) - d1, FEET + 6, X(w.x) - d1, FEET + 6], g); }
+  c3LunaRecorta(); lx.drawImage(lunVC, 0, 0); }
   for (const sx0 of [890, 2490, 4130, 5770, 6730]) { const sx = X(sx0); const g = lx.createRadialGradient(sx, 104, 2, sx, 104, 80); g.addColorStop(0, rgb(...Lk.salida)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 80, 24, 160, 170); } // el cartel de SALIDA tiene batería
   if (C3.zona === 'PB' && MON.on) { const sx = X(CFG.cap4.pb.o + 580), k = MON.st === 'muerto' ? .35 : .8 + .2 * Math.sin(time * 1.3), g = lx.createRadialGradient(sx, 150, 4, sx, 150, 170); // la cabina larga un verde enfermo
     g.addColorStop(0, rgb(70 * k, 150 * k, 95 * k)); g.addColorStop(.45, rgb(26 * k, 60 * k, 40 * k)); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx - 170, 20, 340, 190); }
@@ -5485,7 +5500,7 @@ function drawCap3(cam) {
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
   c3Dynamic(ox - C3X()); c3Dynamic6(ox - C3X()); c3Dynamic6B(ox - C3X()); c3DynamicPB(ox - C3X()); c3Fondo5(ox - C3X()); c3Fondo1(ox - C3X()); mutManchas(ox - C3X());
-  if (occC.width !== W) [occC, occ] = mk(W, H); occ.clearRect(0, 0, W, H); OCC.on = true; OCC.t = time; // las siluetas que cortan el haz
+  if (occC.width !== W) { [occC, occ] = mk(W, H); [occAC, occA] = mk(W, H); [lunSC, lunS] = mk(W, H); [lunVC, lunV] = mk(W, H); } occ.clearRect(0, 0, W, H); occA.clearRect(0, 0, W, H); OCC.on = true; OCC.t = time; // las siluetas que cortan el haz
   mutDraw(); if (!LU.grab) luDraw(); drawChars(); if (LU.grab) luDraw(); /* agarrada, adelante del poseído para que se la vea */ OCC.on = false; c3Dynamic5(ox - C3X()); monDrawTents(); drawParts();
   c3Light(ox - C3X());
   drawHUD();
