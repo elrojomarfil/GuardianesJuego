@@ -1,7 +1,8 @@
 class_name Puente
 extends Node
-## Une el piso 7 con el resto del juego. En el juego publicado, index.html abre esta versión en un marco encima suyo y le habla
+## Une el piso 7 con la versión en JavaScript, que es la de reserva: js.html abre esta versión en un marco encima suyo y le habla
 ## con window.piso7Entra(json); cuando Josefa baja al 6, de acá sale window.parent.piso7Sale(json). El otro lado es piso7-godot.js.
+## El juego entero lo abre index.html en la misma página (window.teorema): ahí solo están la pantalla completa, la música y la pausa.
 ## Si se abre sola, no hace nada.
 
 signal entra(estado: Dictionary)
@@ -12,10 +13,17 @@ const GUARDA_CADA := 2.0 ## segundos entre avisos de cómo va, por si el navegad
 
 var unido := false ## adentro del juego publicado
 var _js: JavaScriptObject
+var _pagina: JavaScriptObject ## window.teorema, si está
 var _llamadas: Array[JavaScriptObject] = [] # si no quedan guardadas, Godot las borra
 
 func _ready() -> void:
 	if not OS.has_feature("web"):
+		return
+	if bool(JavaScriptBridge.eval("!!window.teorema")): # el juego entero: index.html solo pone los botones de arriba
+		_js = JavaScriptBridge.get_interface("window")
+		_pagina = _js.teorema
+		_js.piso7Musica = _llamada(func(a: Array) -> void: musica.emit(bool(a[0])))
+		_js.piso7Pausa = _llamada(func(_a: Array) -> void: pausa.emit())
 		return
 	unido = bool(JavaScriptBridge.eval("(() => { try { return window.parent !== window && typeof window.parent.piso7Sale === 'function'; } catch (e) { return false; } })()"))
 	if not unido:
@@ -35,6 +43,16 @@ func _ready() -> void:
 func listo() -> void:
 	if unido:
 		_js.parent.piso7Listo()
+	elif _pagina:
+		_pagina.listo()
+
+## La página se encarga de la pantalla completa.
+func en_la_pagina() -> bool:
+	return _pagina != null
+
+func jugando(si: bool) -> void:
+	if _pagina:
+		_pagina.jugando(si)
 
 func _llamada(f: Callable) -> JavaScriptObject:
 	_llamadas.append(JavaScriptBridge.create_callback(f))

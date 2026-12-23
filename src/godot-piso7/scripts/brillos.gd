@@ -1,6 +1,6 @@
 class_name Brillos
 extends Node2D
-## Lo que brilla solo y va sumado encima: la mira, el tiro que viaja, el fogonazo y los ojos verdes de Ramírez.
+## Lo que brilla solo y va sumado encima: la mira, el tiro que viaja, el fogonazo y los ojos verdes de los enemigos.
 
 var juego: Juego
 var tiros: Array[Dictionary] = []
@@ -38,8 +38,9 @@ func _draw() -> void:
 	var j := juego.josefa
 	var t := juego.tiempo
 	var l := Vector2(j.lampara.x, j.lampara.y) + o
-	punto(l - Vector2(1, 1), Color(1, 0.94, 0.82, 0.8), 2)
-	halo(l, 7, Color(0.5, 0.45, 0.36))
+	if j.alumbra_al_andar() and not juego.volando():
+		punto(l - Vector2(1, 1), Color(1, 0.94, 0.82, 0.8), 2)
+		halo(l, 7, Color(0.5, 0.45, 0.36))
 	if j.apunta:
 		var b := j.boca() + o
 		var d := Vector2(cos(j.angulo) * j.mirando, -sin(j.angulo))
@@ -52,11 +53,26 @@ func _draw() -> void:
 		punto(p - q.d * 2.0, Color(0.5, 0.4, 0.28))
 	if juego.fogonazo > 0.0:
 		halo(j.boca() + o, 26, Color(1, 0.78, 0.47) * juego.fogonazo)
-	var r := juego.ramirez
-	if r.visible and (r.vivo() or r.modo == "rendido"):
-		var c := r.ojos() + o
-		var luz := juego.alumbra(r.ojos()) # como los de un animal: devuelven la luz de la linterna
-		for i in 5:
-			var k := 0.55 + 0.35 * sin(t * 5.0 + i) + luz * 0.5
-			punto(c + Vector2(sin(i * 2.3) * 7.0, cos(i * 1.7) * 4.0), Color(0.43 * k, k, 0.63 * k))
-		halo(c, 12.0 + luz * 4.0, Color(0.05, 0.16, 0.09) * (1.0 + luz * 0.7))
+	var suyos: Array = juego.lo_que_brilla()
+	for q: Array in suyos:
+		if q.size() == 4: # un rayo: de dónde, hasta dónde, color y ancho
+			draw_line(q[0] + o, q[1] + o, (q[2] as Color) * 0.5, q[3] * 3.0)
+			draw_line(q[0] + o, q[1] + o, q[2], q[3])
+			draw_line(q[0] + o, q[1] + o, Color(0.9, 1, 0.94) * (q[2] as Color).g, q[3] * 0.4)
+			continue
+		halo(q[0] + o, q[1], q[2])
+		punto(q[0] + o, (q[2] as Color) * 2.0)
+	if juego.en_escalera() or juego.volando() or juego.en_portada() and not juego.planta.visible:
+		return
+	for q: Enemigo in juego.rivales():
+		if q.ojos() == Vector2.INF:
+			continue
+		var c := q.ojos() + o
+		var luz := juego.alumbra(q.ojos()) # como los de un animal: devuelven la luz de la linterna
+		if q is Ramirez:
+			for i in 5:
+				var k := 0.55 + 0.35 * sin(t * 5.0 + i) + luz * 0.5
+				punto(c + Vector2(sin(i * 2.3) * 7.0, cos(i * 1.7) * 4.0), Color(0.43 * k, k, 0.63 * k))
+			halo(c, 12.0 + luz * 4.0, Color(0.05, 0.16, 0.09) * (1.0 + luz * 0.7))
+		else:
+			halo(c, 5.0 + luz * 3.0, Color(0.04, 0.2, 0.09) * (0.8 + 0.2 * sin(t * 4.0 + q.x) + luz * 0.8))

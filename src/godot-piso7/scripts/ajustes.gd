@@ -46,8 +46,14 @@ extends Resource
 
 ## Cómo agarra cada enemigo (ver agarre.gd). Para sumar otro alcanza con su ficha, sus dibujos y que avise que la agarró.
 @export var agarres: Dictionary = {
-	"ramirez_frente": {"pide": "toques", "cuanto": 4.0, "afloja": 0.9, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 40.0, "ella": "ptiene", "el": "ptiene", "cae": "", "suelta": "pempuja", "pega": 0.19, "dura": 0.54, "fuerza": 62.0, "levanta": false},
-	"ramirez_techo": {"pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true}}
+	"ramirez_frente": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "cuanto": 4.0, "afloja": 0.9, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 40.0, "ella": "ptiene", "el": "ptiene", "cae": "", "suelta": "pempuja", "pega": 0.19, "dura": 0.54, "fuerza": 62.0, "levanta": false},
+	"ramirez_techo": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true},
+	"cuello": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "cuanto": 3.0, "afloja": 0.8, "primera": 0.9, "cada": 1.05, "danio": 1, "lejos": 14.0, "ella": "agarrado", "el": "muerde", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 40.0, "levanta": false, "viene": true},
+	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "cuanto": 4.0, "afloja": 0.7, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 10.0, "ella": "colgado", "el": "cuelga", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 34.0, "levanta": false, "viene": true, "espalda": true},
+	"abrazo": {"grito": "¡TE ESTÁ APRETANDO!", "pide": "toques", "cuanto": 6.0, "afloja": 1.2, "primera": 1.5, "cada": 1.5, "quita": 0.4, "danio": 1, "lejos": 9.0, "ella": "abrazado", "el": "abraza", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 22.0, "levanta": false, "viene": true, "atras": 8.0, "duele": "golpe"},
+	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0},
+	"tentaculo_piso": {"grito": "¡TE ARRASTRA! ¡SACÁTELO DEL PIE!", "pide": "toques", "cuanto": 6.0, "afloja": 1.0, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "parrastra", "el": "", "niveles": false, "cae": "", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 0.0, "levanta": true, "viene": true, "espalda": true},
+	"tentaculo_alza": {"grito": "¡TE LEVANTA! ¡SACUDITE!", "pide": "lados", "cuanto": 5.0, "afloja": 0.8, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "palza", "el": "", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 0.0, "levanta": false, "viene": true}}
 
 @export_group("Cosas")
 @export var bateria := 300.0 ## segundos que dura la linterna con pilas nuevas
@@ -80,6 +86,192 @@ extends Resource
 @export var r_barra := false ## la barra con su vida: sin ella, se nota en cómo anda
 @export var r_rendido := 4.0 ## cuánto espera el remate antes de morirse solo
 
+@export_group("Poseídos")
+@export var p_alcance := 20.0
+@export var p_pega := 0.36 ## lo que tarda en llegar el manotazo
+@export var p_pausa := 1.4
+@export var p_grune_cada := Vector2(4.5, 9)
+@export var nelida_ve := 64.0 ## a esta distancia se da vuelta doña Nélida
+@export var agua_hernan := 2
+@export var botiquin_nelida := 4
+
+@export_group("Capítulo 4")
+@export var e_vida := 3 ## Espe: corazones
+@export var e_camina := 34.0
+@export var e_corre := 84.0
+@export var e_lejos := 64.0 ## desde qué distancia corre para alcanzarla
+@export var e_cerca := 16.0
+@export var e_detras := 24.0
+@export var e_peligro := 115.0 ## a qué distancia de algo se asusta
+@export var e_calma := 1.4
+@export var e_mordida := 1.25 ## cada cuánto la muerden mientras la tienen
+@export var e_suelta := 1.9 ## cuánto tarda en soltarse sola
+@export var e_respiro := 1.3 ## cuánto la dejan en paz después
+@export var e_huye := 90.0
+@export var e_paraliza := 0.6
+@export var e_ganas := 1.6 ## cuánto más rápido van los poseídos por ella
+@export var e_salto := 110.0 ## de más cerca que esto se le tiran encima, a e_embiste
+@export var e_embiste := 130.0
+@export var agua_ruido := 2.2 ## corriendo por el agua la oyen desde más lejos
+@export var pareja_come := 46.0 ## a qué distancia se levanta cada uno de los del 5 B
+@export var pareja_tirado := 64.0
+@export var pareja_otro := 0.7
+@export var pareja_oye := 320.0
+@export var pareja_balas := 20
+@export var alfajor := 2
+@export var ducto_vida := 6 ## con cuánta vida se escapa Ramírez por el ducto
+@export var r_vida5 := 16 ## el Ramírez del pasillo del 5
+@export var ducto_corre := 150.0
+@export var ducto_salto := 0.42
+@export var revolver_balas := 18
+@export var revolver_espera := 0.5
+
+@export var m_vida := 26 ## lo del ascensor
+@export var m_rehen := 7 ## el tentáculo que tiene a Espe
+@export var m_tentaculo := 5
+@export var m_dreno := 7.0 ## cada cuánto la lastima mientras la tiene
+@export var m_alto := Vector2(640, 107)
+@export var m_amaga := 0.8
+@export var m_clavado := 0.7
+@export var m_radio := 20.0
+@export var m_vuelve := 7.0
+@export var m_cae := 1.1
+@export var m_tiembla := 2.6
+@export var alcance_hall := 380.0
+
+@export_subgroup("La bajada del 5 a la planta baja")
+@export var b_rapido := 1.65
+@export var b_corre := 1.3
+@export var b_espe := 0.45 ## cuántos segundos atrás viene Espe
+@export var b_aparece := 2.2 ## cuándo aparece Ramírez
+@export var b_ataques: Array[float] = [7.0, 18.5]
+@export var b_dura := 3.0 ## la barra de puntería
+@export var b_vel := 0.48
+@export var b_verde := 0.2
+@export var b_espera := 0.35
+@export var b_final_vida := 4
+@export var b_final_dura := 3.4
+@export var b_final_sigue := 2.2
+@export var f_antes := 1.0 ## el forcejeo por la rubia
+@export var f_sale := 0.38
+@export var f_dura := 3.5
+@export var f_golpe := 0.13
+@export var f_cae := 0.3
+@export var f_tiros: Array[float] = [0.55, 0.95]
+@export var f_levanta := 1.5
+@export var f_sigue := 2.05
+@export var f_pierde := 1.3
+@export var f_llevan := 1.7
+
+@export_group("Capítulos 1 y 2")
+@export var escopeta_cartuchos := 15
+@export var escopeta_espera := 0.75
+@export var escopeta_alcance := 150.0
+@export var escopeta_perdigones := 5
+@export var escopeta_abre := 0.09 ## radianes entre un perdigón y el siguiente
+@export var escopeta_cerca := 3
+@export var escopeta_lejos := 1
+@export var caja_cartuchos := 8 ## la caja que hay antes del Ente
+@export var cartuchos_del_galpon := 6
+@export var cartuchos_minimos := 5 ## con los que vuelve si lo alcanzan
+@export var poseido_ve := 170.0
+@export var agua_corre := 80.0
+@export var ola_corre := 170.0
+@export var ola_saca := 17
+@export var volante_vueltas := 3
+@export var volante_vuelta := 0.5 ## segundos cada media vuelta
+@export var volante_paso := 2.513
+@export var volante_z := -50.0 ## hasta dónde se arrima, desde el camino
+@export var volante_va := 190.0
+@export var campera := 0.08 ## cuánto daño ataja
+@export var bidon_vel := 0.85
+
+@export_subgroup("La avioneta")
+@export var cap2_x := 2290.0 ## donde empieza el Cap. 2
+@export var cap2_cartuchos := 10 ## los que tiene si se empieza directo ahí
+@export var refuerzos_ven := 420.0 ## los que vienen con el segundo bidón ven de lejos
+@export var bidones := 2 ## los que entran en el tanque
+@export var carga := 3.2 ## segundos en volcar uno
+@export var carga_z := 85.0 ## hasta dónde se arrima
+@export var nodriza_x := 2470.0 ## al pasar de acá baja la nave
+@export var nodriza_baja := 5.0
+@export var nodriza_dice := 4.0
+@export var calienta := 1.6 ## lo que espera el motor antes de carretear
+@export var carreteo := 40.0
+@export var despegue := 58.0 ## cuánto acelera
+@export var despega_z := 560.0 ## a qué altura de la pista deja el suelo
+@export var trepada := 26.0
+
+@export_subgroup("El vuelo")
+@export var vuelo_largo_n := 8600.0
+@export var vuelo_largo_s := 7000.0
+@export var vuelo_vel := Vector2(45, 115) ## la más lenta y la más rápida
+@export var vuelo_vel_aterriza := 70.0
+@export var vuelo_toque := 70.0 ## bajando más rápido que esto, rebota
+@export var vuelo_huella := 420.0
+@export var vuelo_techo := 40.0
+@export var vuelo_suelo := 178.0
+@export var vuelo_bajo := 136.0 ## de acá para abajo el motor se calienta mucho más
+@export var vuelo_cae := 24.0
+@export var vuelo_sustenta := 22.0
+@export var vuelo_trepa := 72.0
+@export var vuelo_pica := 50.0
+@export var vuelo_cae_aletas := 30.0
+@export var vuelo_cae_humo := 14.0
+@export var vuelo_bajada := 34.0
+@export var vuelo_termica := 30.0
+@export var vuelo_calor_vel := 7.0
+@export var vuelo_calor_trepa := 8.0
+@export var vuelo_calor_termica := 6.0
+@export var vuelo_calor_bajo := 18.0
+@export var vuelo_frio := 5.0
+@export var vuelo_frio_pica := 6.0
+@export var vuelo_frio_aletas := 16.0
+@export var vuelo_humo_hasta := 85.0
+
+@export_subgroup("El Ente")
+@export var ente_vida := 40.0
+@export var ente_x := 2040.0
+@export var ente_despierta := 250.0 ## a qué distancia
+@export var ente_alcance := 300.0 ## de más lejos no ataca
+@export var ente_vel := 15.0
+@export var ente_dist := 115.0 ## a cuánto del Tomero se planta
+@export var ente_max := 85.0 ## cuánto se aleja de su lugar
+@export var ente_cd := 1.7 ## entre un ataque y otro; con menos vida, menos
+@export var ente_ojo := 6.0
+@export var ente_ojo_lejos := 0.75
+@export var ente_ojo_carga := 9.0 ## en el ojo mientras junta el rayo: además se lo corta
+@export var ente_ojo_cierra := 1.7 ## cuánto lo tiene cerrado después de un tiro
+@export var ente_cuerpo := 1.0
+@export var ente_corte := 2.0 ## lo que pierde con cada tentáculo que le cortan
+@export var ente_brazo := 4 ## disparos que aguanta un tentáculo
+@export var ente_pata := 2
+@export var ente_brazo_vuelve := 11.0 ## lo que tarda en salirle otro
+@export var ente_cortes: Array[float] = [30.0, 20.0, 10.0] ## al bajar de cada una se le cae una pata
+@export var ente_agarra := 175.0 ## desde qué distancia tira a agarrar
+@export var ente_amaga := 0.85 ## lo que avisa antes de tirarse
+@export var ente_arrastra := 30.0 ## a qué velocidad lo lleva a la boca
+@export var ente_alza := 2.6 ## cuánto lo tiene arriba antes de estrellarlo
+@export var ente_muerde := 2
+@export var rayo_carga := 1.7
+@export var rayo_dura := 0.7
+@export var rayo_saca := 2
+@export var rayo_barre := 270.0
+@export var acido_g := 300.0
+@export var acido_charco := 3.5
+@export var acido_cada := 0.7
+@export var acido_quema := 1.6
+
+@export_group("Portada")
+@export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
+@export var portada_mouse := 46.0 ## y cuánto sigue al mouse
+@export var portada_viaje := 1.7 ## segundos de un viaje entre escenas
+@export var portada_entrada := 2.9 ## y del de NUEVA PARTIDA
+@export var portada_lluvia := 460 ## gotas
+@export var portada_viento := 0.16
+@export var noche_vol := 0.62 ## el fondo de noche, debajo de la música
+@export var noche_baja := Vector2(0.14, 0.55) ## con la música a este nivel, el fondo baja esta parte
+
 @export_group("Luz")
 @export var ambiente := Vector3(0.06, 0.066, 0.108)
 @export var cielo := Vector3(0.018, 0.021, 0.038)
@@ -97,6 +289,11 @@ extends Resource
 @export var linterna_aire := 300.0 ## hasta dónde se ve el haz en el aire
 @export var linterna_sombra := 0.9 ## cuánto oscurece lo que se cruza en el haz
 @export var cartel_salida := 0.6 ## la luz verde de SALIDA
+
+@export_group("Escalera")
+@export var escalera_camina := 34.0 ## píxeles por segundo en los palieres
+@export var escalera_pasos := 2.6 ## pisadas por segundo en los tramos
+@export var escalera_ambiente := Vector3(0.075, 0.08, 0.125)
 
 @export_group("Cámara")
 @export var ojo_y := 84.0

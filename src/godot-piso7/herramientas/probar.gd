@@ -57,6 +57,108 @@ func _corre(cual: String) -> void:
 			j.pieza.elegida = i
 			await cuadros(40)
 			await foto("ramirez%d" % i)
+	if cual == "espe":
+		j.pieza.entrar("espe")
+		await cuadros(40)
+		for i in 6:
+			j.pieza.elegida = i
+			await cuadros(30)
+			await foto("espe%d" % i)
+		j.partida.hecho.placard = true
+		j.pieza.elegida = 0
+		await cuadros(30)
+		await foto("espe-abierto")
+		j.pieza._con_espe()
+		await cuadros(30)
+		await foto("espe-cerca")
+		j.hud._dialogo = []
+		j.hud.de_cerca = false
+	if cual == "hernan":
+		j.pieza.entrar("hernan")
+		await cuadros(40)
+		for i in 9:
+			j.pieza.elegida = i
+			await cuadros(30)
+			await foto("hernan%d" % i)
+		j.hud.pizarra = true
+		await cuadros(20)
+		await foto("pizarra")
+		j.hud.pizarra = false
+	if cual == "casas":
+		j.con(j.tomero)
+		j.partida.linterna = false
+		for p: Array in [["tomero", [0, 6, 11]], ["vecino", [0, 5, 7]], ["galpon", [1, 6, 9]]]:
+			j.pieza.entrar(p[0])
+			for i: int in p[1]:
+				j.pieza.elegida = i
+				await cuadros(30)
+				await foto("%s-%d" % [p[0], i])
+		j.hud.mapa = true
+		await cuadros(5)
+		await foto("mapa")
+		quit()
+		return
+	if cual in ["valle", "ente"]:
+		j.pieza.cual = ""
+		j._por_pasar.clear()
+		j.poner_piso(Valle.NUMERO)
+		j.partida.mochila = true
+		j.partida.escopeta = true
+		j.partida.con_escopeta = true
+		j.partida.cartuchos = 15
+		j.empezar_en_el_valle(1)
+		await cuadros(30)
+		await foto("valle-titulo")
+		j.hud.capitulo_t = 5.3
+		await cuadros(30)
+		j.hud._dialogo = []
+		j.partida.mochila = true
+		j.partida.escopeta = true
+		j.partida.con_escopeta = true
+		j.partida.cartuchos = 15
+		j.partida.visto.tutorialCompuerta = true
+		j.partida.vida = 60.0
+		j.planta._meta = 1000.0
+		j.planta.agua = 1000.0
+		j.planta.abiertas[0] = 1.0
+		if cual == "ente":
+			var en_te: Ente = j.planta.ente
+			en("piso", 1700)
+			await cuadros(30)
+			en_te.despertar()
+			for z in j.planta.enemigos:
+				(z as Poseido).modo = "nada"
+				z.visible = false
+			for f: Array in [["dormido", 1880, 2], ["quieto", 1880, 60], ["escupe", 1850, 16], ["bajo", 1880, 40], ["alto", 1880, 57], ["golpe", 1960, 20], ["pie", 1900, 16], ["pie2", 1900, 26], ["pie3", 1900, 24], ["cintura", 1940, 48], ["cintura2", 1940, 20], ["zafa", 1940, 12], ["muere", 1850, 30], ["muere2", 1850, 26]]:
+				var n: String = f[0]
+				if n not in ["muere2", "pie2", "pie3", "cintura2", "zafa"]:
+					en("piso", f[1])
+					j.partida.vida = 60.0
+				en_te._cd = 9.0
+				if n not in ["muere2", "pie2", "pie3", "cintura2", "zafa"] and j._tiene:
+					j.josefa.reiniciar(f[1])
+					j.se_solto()
+				if n in ["escupe", "bajo", "alto", "golpe", "pie", "cintura"]:
+					en_te._limpia()
+					en_te.ataca_con(n)
+				elif n == "dormido":
+					en_te.reiniciar()
+				elif n == "zafa":
+					j.josefa.zafo.emit(1, 0.0)
+				elif n == "muere":
+					en_te._muere()
+				await cuadros(f[2])
+				await foto("ente-" + n)
+				if n == "dormido":
+					en_te.despertar()
+			quit()
+			return
+		for x: float in [300, 900, 1250, 1960, 3000, 3560]:
+			en("valle", x)
+			await cuadros(25)
+			await foto("valle-%d" % x)
+		quit()
+		return
 	j.pieza.cual = ""
 	j.partida.pistola = true
 	j.partida.armada = true
@@ -102,7 +204,7 @@ func _corre(cual: String) -> void:
 		await foto("pasillo")
 	j.partida.puerta_a = true
 	j.partida.etapa = "encerrado"
-	j._prox_golpe = 1e9
+	j.planta.prox_golpe = 1e9
 	if cual in ["", "7a"]:
 		en("7A", 1180)
 		await cuadros(40)
@@ -115,7 +217,7 @@ func _corre(cual: String) -> void:
 	if cual in ["", "pelea"]:
 		en("7A", 1330)
 		j.partida.banio = true
-		j._sale_ramirez()
+		j.planta.sale_ramirez()
 		await cuadros(45)
 		await foto("pelea")
 		for d: Array in [[70.0, "cerca"], [130.0, "lejos"]]: # cómo le pega la linterna
@@ -130,6 +232,79 @@ func _corre(cual: String) -> void:
 		j.ramirez._revienta_prueba() if j.ramirez.has_method("_revienta_prueba") else j.ramirez._muere()
 		await cuadros(40)
 		await foto("revienta")
+	if cual == "escalera":
+		j.poner_piso(6)
+		j.hud._dialogo = []
+		for sube: bool in [false, true]:
+			j.por_la_escalera(["7", "6"], sube, func() -> void: j._llega_por_la_escalera(6, 7))
+			await cuadros(25)
+			for i in 7:
+				await cuadros(38)
+				await foto("escalera-%s%d" % ["s" if sube else "b", i])
+			j.escalera.va = 100.0
+			await cuadros(20)
+	if cual.begins_with("cap4"): # cap4-5, cap4-1, cap4-0 y cap4-bajada
+		var que := cual.trim_prefix("cap4-")
+		j.pieza.cual = ""
+		j._entra({"entra": "escalera", "piso": 5 if que == "bajada" else int(que), "de": 6, "vidas": 3, "vida": 6, "balas": 60, "armada": true, "pistola": true, "linterna": true, "apagado": true, "bateria": 300.0, "etapa": "muerto", "llaves": true, "piso6": true,
+			"piso5": true, "cap4": true, "espe": true, "ramirez5": "huyo", "puerta_5b": true, "puerta_1b": true, "piso1": true, "hall": true, "hecho": {"entro5A": true, "tras5A": true, "placard": true}})
+		await cuadros(60)
+		j.hud._dialogo = []
+		match que:
+			"bajada":
+				j.bajar_todo()
+				await cuadros(40)
+				var b: Bajada = j.bajada
+				for i in 40:
+					for k in 30:
+						if not b.barra.is_empty() and b.barra.fin == "" and k % 3 == 0 and (b.barra.tipo == "forcejeo" and i > 0 or b.barra.t > 1.2 and absf(b._marca() - 0.5) < 0.09):
+							j.hud._accion_toco = true
+						await cuadros(1)
+						if b.barra.get("tipo", "") == "forcejeo" and b.barra.t < 0.1:
+							break
+					await foto("bajada%02d" % i)
+			"5":
+				for q: Array in [["piso", 130.0], ["piso", 210.0], ["piso", 330.0], ["piso", 560.0], ["piso", 700.0], ["piso", 860.0], ["5A", 1120.0], ["5A", 1330.0], ["5A", 1480.0]]:
+					en(q[0], q[1])
+					await cuadros(26)
+					j.hud._dialogo = []
+					await foto("p5-%d" % q[1])
+			"1":
+				for x: float in [90.0, 230.0, 360.0, 560.0, 860.0]:
+					en("piso", x)
+					await cuadros(26)
+					await foto("p1-%d" % x)
+			"0":
+				j.partida.ascensor = "nada"
+				for x: float in [110.0, 300.0, 440.0, 700.0, 860.0]:
+					en("piso", x)
+					await cuadros(26)
+					j.hud._dialogo = []
+					await foto("p0-%d" % x)
+				en("piso", 700)
+				j.planta._se_la_lleva()
+				for i in 5:
+					await cuadros(26)
+					j.hud._dialogo = []
+					await foto("p0-monstruo%d" % i)
+				j.planta.monstruo.libre = true
+				j.planta.monstruo.vida = 1
+				j.planta.monstruo.tiro(Vector2(580, 145), 5)
+				for i in 5:
+					await cuadros(28)
+					await foto("p0-muere%d" % i)
+	if cual.begins_with("6"): # el piso 6, por partes
+		j.poner_piso(6)
+		j.hud._dialogo = []
+		j.partida.piso6 = true
+		j.partida.hecho.entro6B = true
+		for q: Array in [["6a", "piso", 60], ["6b", "piso", 250], ["6c", "piso", 420], ["6d", "piso", 640], ["6e", "piso", 850], ["6f", "6A", 1040], ["6g", "6A", 1220], ["6h", "6A", 1400]]:
+			if cual not in ["6", q[0]]:
+				continue
+			en(q[1], q[2])
+			await cuadros(40)
+			j.hud._dialogo = []
+			await foto(q[0])
 	if cual in ["empuja", "frente", "techo", "remate"]: # la pelea cuadro por cuadro, con punos o con la pistola
 		j.partida.banio = true
 		j.partida.armada = "punos" not in OS.get_cmdline_user_args()

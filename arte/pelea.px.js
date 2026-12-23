@@ -13,10 +13,15 @@ const pose = (o) => ({ ...GU, ...o })
 // sale con la linterna en la mano ("josefal_*") y con la barreta de Hernán ("josefab_*")
 // la coleta sale para el lado contrario del que se mueve el cuerpo, un cuadro más tarde
 const conColeta = (fn, f, ...r) => { const p = fn(f, ...r), q = fn(Math.max(0, f - 2), ...r), v = (p.hx - q.hx) * 0.22 + (p.lean - q.lean) * 0.9; return { ...p, coleta: { a: Math.max(-0.7, Math.min(2, 0.2 + v + p.lean * 0.45)), m: 0.3, k: 1 } } }
-const golpeJ = (n, frames, fps, fn) => { for (const [pre, bar] of [["josefal_", false], ["josefab_", true]]) {
+const golpeJ = (n, frames, fps, fn) => { if (typeof PARA_TOMERO !== "undefined") return golpeT(n, frames, fps, fn); for (const [pre, bar] of [["josefal_", false], ["josefab_", true]]) {
   const full = pre + n, run = (c) => { SINMOCHILA = JOSEFA = LINT = true; BAR = bar; ANIM = { name: "tomero_" + n, full, c }; try { return tomero(c, conColeta(fn, c.frame, bar)) } finally { SINMOCHILA = JOSEFA = LINT = BAR = false } }
   anim(full, { ...TW, frames, fps, loop: false }, run); LAMPREG.push([full, frames, run]) } }
-const conPistola = (n, frames, fps, fn) => animJ("josefa_l" + n, { ...TW, frames, fps, loop: false }, (c) => tomero(c, { linterna: true, ...conColeta(fn, c.frame) }))
+// el Tomero pelea con los mismos movimientos: con o sin la mochila, con la campera de lona o la de cuero (hoja aparte, pelea-tomero)
+const DEL_TOMERO = []
+const golpeT = (n, frames, fps, fn) => { for (const [pre, sin, cuero] of [["tomero_", false, false], ["tomerosin_", true, false], ["tomerocuero_", false, true], ["tomerocuerosin_", true, true]]) {
+  const run = (c) => { SINMOCHILA = sin; CUERO = cuero; ANIM = { name: "tomero_" + n, full: pre + n, c }; try { return tomero(c, fn(c.frame, false)) } finally { SINMOCHILA = CUERO = false } }
+  anim(pre + n, { ...TW, frames, fps, loop: false }, run); DEL_TOMERO.push(pre + n) } }
+const conPistola = (n, frames, fps, fn) => typeof PARA_TOMERO !== "undefined" ? 0 : animJ("josefa_l" + n, { ...TW, frames, fps, loop: false }, (c) => tomero(c, { linterna: true, ...conColeta(fn, c.frame) }))
 
 golpeJ("pguardia", 10, 10, (f) => { const p = f / 10 * Math.PI * 2, b = Math.sin(p)
   return pose({ lean: 0.14 + 0.025 * b, hx: 0.6 * Math.sin(p), legs: [[0.46 + 0.03 * b, 0.46 + 0.1 * b], [-0.46, 0.2 + 0.1 * b]], arms: [[0.45 + 0.04 * b, 1.25], [0.75 + 0.05 * b, 1.75 - 0.05 * b]] }) })
@@ -73,11 +78,21 @@ const PG = { ground: true, ox: OX, oy: OY, lift: 0, hx: 0, lean: 0.14, head: 1, 
 conPistola("remate", 22, 20, (f) => { const q = CLAVES([[0, pp({ hx: -4 })], [4, pp({ hx: 1, lean: 0.24, legs: [[0.8, 0.6], [-0.6, 0.3]], pistol: -0.35, reach: 10 })], [7, pp({ hx: 2, lean: 0.3, legs: [[0.85, 0.7], [-0.6, 0.3]], pistol: -0.42 }), "s"],
   [12, pp({ hx: 3, lean: 0.32, legs: [[0.85, 0.72], [-0.62, 0.3]], pistol: -0.42 })], [13, pp({ hx: 2, lean: 0.24, legs: [[0.8, 0.6], [-0.62, 0.3]], pistol: -0.4 })], [15, pp({ hx: -1, lean: 0.02, legs: [[0.7, 0.4], [-0.6, 0.4]], pistol: 0.45, reach: 9.5 }), "s"],
   [18, pp({ hx: -4, lean: -0.2, legs: [[0.75, 0.45], [-0.5, 0.75]], pistol: 0.3, reach: 7 })], [21, pp({ hx: -5, lean: -0.22, legs: [[0.75, 0.5], [-0.5, 0.8]], pistol: 0.2, reach: 7 })]], f); return { ...q, flash: f === 13 || f === 14 ? 1 : 0 } })
+// ---- los tentáculos del Ente (solo el Tomero) ----
+if (typeof PARA_TOMERO !== "undefined") {
+  // lo arrastra de una pierna: boca abajo, clavando las uñas en la tierra; patalea con la otra
+  golpeJ("parrastra", 8, 10, (f) => { const p = f / 8 * Math.PI * 2, s = Math.sin(p), u = Math.sin(p + 2)
+    return { ox: OX, oy: OY, hx: -2 + s, hy: 14, lean: 1.42 + 0.05 * u, head: -2, prone: true, legs: [[-1.72 + 0.04 * s, 0.05], [-1.3 + 0.25 * u, 0.5 + 0.5 * s]], arms: [[1.5 + 0.3 * s, 0.2 - 0.35 * s], [1.5 - 0.3 * s, 0.2 + 0.35 * s]] } })
+  // lo levanta de la cintura: hace fuerza con las dos manos contra el tentáculo y patalea en el aire
+  golpeJ("palza", 8, 11, (f) => { const p = f / 8 * Math.PI * 2, s = Math.sin(p), u = Math.sin(p + 1.6)
+    return { ox: OX, oy: OY, hx: 0, hy: 0, lean: 0.32 + 0.12 * s, head: 1, legs: [[0.35 + 0.55 * u, 0.7 + 0.45 * s], [0.05 - 0.5 * u, 0.8 - 0.4 * s]], arms: [[0.35 + 0.1 * s, 0.75], [0.15 - 0.1 * s, 0.9]] } })
+}
 const NUEVAS = LAMPREG.length - YA
-{ // dónde está la linterna en cada cuadro, como en personajes.px.js
+if (typeof PARA_TOMERO === "undefined") { // dónde está la linterna en cada cuadro, como en personajes.px.js
   for (const k in LAMPS) delete LAMPS[k]
   const nop = () => {}
   for (const [name, n, run] of LAMPREG.slice(-NUEVAS)) for (let f = 0; f < n; f++) run(new Proxy({ frame: f, frames: n, phase: f / n }, { get: (t, k) => k in t ? t[k] : nop }))
   console.log("PELEA " + JSON.stringify(LAMPS))
 }
-sheet("pelea", LAMPREG.slice(-NUEVAS).map(([n]) => n), { pad: 1 })
+if (typeof PARA_TOMERO !== "undefined") sheet("pelea-tomero", DEL_TOMERO.filter((n) => !/remate/.test(n)), { pad: 1 })
+else sheet("pelea", LAMPREG.slice(-NUEVAS).map(([n]) => n), { pad: 1 })

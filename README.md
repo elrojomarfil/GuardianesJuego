@@ -4,11 +4,12 @@ Se tratá de un juego situado en Mza sobre una invasión que iremos descubriendo
 Survival de acción en pixel art con luz cinematográfica (niebla, luna, bloom, reflejos en la acequia): Tomero recorre el Valle de Uco de noche, entra a las casas, junta lo que necesita y enfrenta al Ente. El agua de las acequias es parte de la pelea.
 
 ## Jugar
-- En línea: GitHub Pages sirve `index.html` desde la raíz. La versión clásica sigue en `clasico.html`.
+- En línea: GitHub Pages sirve `index.html` desde la raíz: abre el juego entero hecho en Godot (`godot/`). La versión anterior, en JavaScript, sigue en `js.html` (también con `?js` en la dirección) y la clásica en `clasico.html`.
 - En local: `python3 -m http.server` en esta carpeta y abrir http://localhost:8000
 
 ## Archivos
-- `index.html`: el juego (Canvas 2D + un shader WebGL para la luz).
+- `index.html`: carga el juego de Godot (`godot/`, fuentes en `src/godot-piso7/`).
+- `js.html`: la versión anterior entera (Canvas 2D + WebGL). Lo que sigue en este archivo la describe a ella; la historia es la misma.
 - `music/camino.mp3` y `music/ente.mp3`: música del recorrido y de la pelea (también sirven .ogg o .wav). Para cambiarla, reemplazá esos archivos por otros con el mismo nombre. Tecla M o botón ♪ para apagarla.
 - `dos5d/`: los ambientes en 2.5D (es lo que se ve por defecto). Con `?2d` en la dirección se ve la versión plana.
 - `original/`: el juego tal como era antes del 2.5D, guardado para comparar. Se abre en `/original/`.
@@ -30,7 +31,7 @@ Poseídos: viñatero, mujer (rápida, frágil) y gordo (lento, aguanta más).
 ## El Ente (jefe)
 
 Monstruo de un ojo con tentáculos. Cuerpo, patas y brazos son anims separadas del spritesheet
-(`ente_*`), enganchadas en puntos fijos (`ESLOT` en index.html), así se pueden cortar.
+(`ente_*`), enganchadas en puntos fijos (`ESLOT` en js.html), así se pueden cortar.
 Ataques: escupe ácido verde (charcos que humean y queman), rayo del ojo bajo (se salta) o alto
 (agacharse o cuerpo a tierra) y latigazo con el brazo si estás cerca. El ojo es el punto débil;
 cada tentáculo aguanta unos tiros y se cae, y al perder vida se le van cayendo patas.

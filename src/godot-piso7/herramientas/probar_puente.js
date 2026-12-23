@@ -1,4 +1,4 @@
-// Prueba la unión del piso 7 en Godot con index.html: empieza el Cap. 3, baja al 6, vuelve a subir y simula que Godot se cae.
+// Prueba la unión del piso 7 en Godot con js.html: empieza el Cap. 3, baja al 6, vuelve a subir y simula que Godot se cae.
 //   python3 -m http.server 8123   y   node src/godot-piso7/herramientas/probar_puente.js carpeta   (con Playwright)
 const {chromium}=require('playwright');(async()=>{
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=document-user-activation-required']});
@@ -6,7 +6,7 @@ const {chromium}=require('playwright');(async()=>{
  p.on('pageerror',e=>err.push('ERR '+e.message));p.on('console',m=>{if(m.type()==='error')err.push(m.text().slice(0,200))});
  const D=process.argv[2]||'salida';require('fs').mkdirSync(D,{recursive:true});const t0=Date.now();const l=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(1),...a);
  const q=process.argv[3]||'';
- await p.goto('http://localhost:8123/'+q);await p.waitForFunction('typeof started!=="undefined"&&document.querySelector("#toca .ay").textContent!==""');await p.waitForTimeout(1500);
+ await p.goto('http://localhost:8123/js.html'+q);await p.waitForFunction('typeof started!=="undefined"&&document.querySelector("#toca .ay").textContent!==""');await p.waitForTimeout(1500);
  await p.touchscreen.tap(450,200);await p.waitForTimeout(800);
  await p.evaluate(()=>begin(3));l('begin');
  await p.waitForTimeout(2500);await p.screenshot({path:D+'/1-titulo.png'});l('estado',await p.evaluate(()=>[PISO7.estado,PISO7.avance,UI.mode]));

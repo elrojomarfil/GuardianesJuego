@@ -249,7 +249,7 @@ anim("mutado_ducto", { w: 64, h: 66, frames: 34, fps: 12, loop: false, outline: 
 // acomodado a los escalones, con el cráter de la espalda abierto. El brazo de adelante se resbala por el costado del tramo y
 // queda colgando en el aire (se hamaca y se frena); la sangre y la baba chorrean escalón por escalón.
 // Coordenadas del cuadro: la nariz del escalón j (0 arriba a la derecha, 8 abajo a la izquierda) está en (72 - 8j, ESC_Y + 5j),
-// la pisada va de x = 72 - 8j a 80 - 8j. El juego lo pone sobre los escalones del tramo (ESCALERA_CUERPO en index.html).
+// la pisada va de x = 72 - 8j a 80 - 8j. El juego lo pone sobre los escalones del tramo (ESCALERA_CUERPO en js.html).
 const ESC_Y = 16, nariz = (x) => ESC_Y + 5 * (72 - x) / 8
 const pisada = (x) => ESC_Y + 5 * Math.max(0, Math.floor((80 - x) / 8))
 function tendido(c, f, n) {

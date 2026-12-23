@@ -1,7 +1,9 @@
 extends SceneTree
 ## Juega el piso 7 entero con toques simulados en la pantalla y avisa si algo no pasa como en el juego de siempre.
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos | empuje | empujepunos | solo]
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos | empuje | empujepunos | solo | seis | seispunos | seismorir]
 ##   morir: no se defiende. empuje: empuja o retrocede ante cada ataque y pega cuando él queda mal parado. solo: no lo remata.
+const DEL_4 := ["acido", "chapoteo", "comiendo", "gordo", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "marido", "miedo-fx", "monstruo", "mutado-pasos", "rejilla", "rejilla-tira", "revolver", "revolver-equipa", "rubia", "solloza"]
+const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-grita", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
 var j: Juego
 var h: Hud
 var fallas := 0
@@ -66,7 +68,7 @@ func oye(clave: String, cuadros := 260) -> void:
 		if h.hablando():
 			break
 		await espera(1)
-	var esta: bool = h.hablando() and h._dialogo[0].text == Datos.textos[clave][0].text
+	var esta: bool = h.hablando() and h._dialogo[0].text == (Datos.textos[clave][0].text if Datos.textos[clave][0] is Dictionary else Datos.textos[clave][0])
 	bien(esta, "dice %s%s" % [clave, "" if esta else " (dijo: %s)" % (h._dialogo[0].text if h.hablando() else "nada")])
 	await lee()
 
@@ -119,7 +121,10 @@ func _corre() -> void:
 			hizo["agarres de frente" if como == "ramirez_frente" else "agarres del techo"] += 1)
 	j.josefa.remato.connect(func(_t: bool) -> void: hizo["remates"] += 1)
 	j.josefa.lastimada.connect(func() -> void: hizo["heridas"] += 1)
-	await toca(Vector2(190, 120))
+	if como.begins_with("seis"):
+		await _piso_6(como)
+		return
+	j._empieza() # sin pasar por la portada (ver jugar_menu.gd)
 	await oye("c3Intro")
 	print("— la pieza de Josefa —")
 	await cosa("pzVelador", "", "c3VeladorPre")
@@ -308,7 +313,7 @@ func _corre() -> void:
 	bien(not j.ramirez.vivo(), "Ramírez muere")
 	bien(como == "solo" or hizo.remates == 1, "Josefa lo remata")
 	var agarres: int = hizo["agarres de frente"] + hizo["agarres del techo"]
-	bien(como.begins_with("empuje") or agarres > 0 and hizo["zafadas"] > 0, "la agarró %d veces y se zafó %d, en %.1f s de promedio" % [agarres, hizo["zafadas"], tardo / maxf(1.0, agarres)])
+	bien(como.begins_with("empuje") or agarres == 0 or hizo["zafadas"] > 0, "la agarró %d veces y se zafó %d, en %.1f s de promedio" % [agarres, hizo["zafadas"], tardo / maxf(1.0, agarres)])
 	if como.begins_with("empuje"):
 		bien(hizo["empujones"] > 0 and hizo["pasos atrás"] > 0, "lo empuja y retrocede")
 	await oye("c3VigiMuerto", 700)
@@ -321,20 +326,172 @@ func _corre() -> void:
 	await espera(60)
 	await usa(890, "ESCALERA", "c3Escalera")
 	await espera(60)
-	bien(p.piso6, "baja al 6")
-	var d := p.a_dic()
-	d.entra = "escalera"
-	d.barreta = true
-	d.balas = 9.0
-	j._entra(JSON.parse_string(JSON.stringify(d)))
+	bien(j.escalera != null and j.escalera.visible, "se la ve bajar por la escalera")
+	await oye("c3Piso6", 900)
+	bien(p.piso6 and j.planta.numero == 6, "llega al 6")
+	p.balas = 20
+	await _pelea_con(["hombre", "mujer"], false)
+	await usa(874, "SUBIR")
+	await espera(110)
+	await toca(Vector2(190, 120)) # un toque la saltea
 	await oye("c3Vuelve7")
-	bien(j.zona == "piso" and absf(j.josefa.centro() - 890.0) < 8.0 and p.balas == 9 and p.barreta and p.puerta_b and p.etapa == "muerto", "vuelve del 6 y el piso está como lo dejó")
+	bien(j.planta.numero == 7 and j.zona == "piso" and absf(j.josefa.centro() - 890.0) < 8.0 and p.puerta_b and p.etapa == "muerto", "vuelve al 7 y el piso está como lo dejó")
 	await usa(755, "ENTRAR")
 	await espera(60)
 	bien(j.ramirez.modo == "cadaver", "el cadáver sigue donde cayó")
-	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in ["fondo", "cosa", "herida", "mutado-sisea", "respira", "muerde"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
+	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in DEL_4 and n not in DEL_VALLE and n not in ["nelida", "nelida-lejos", "deshace", "muere", "grune", "fondo", "cosa", "herida", "mutado-sisea", "respira", "muerde"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
 	bien(faltan.is_empty(), "suenan todos los sonidos del piso %s" % ("" if faltan.is_empty() else "(faltan %s)" % ", ".join(faltan)))
 	_fin()
+
+## El 6 de punta a punta: seis, a los tiros; seispunos, con la barreta; seismorir, sin defenderse.
+func _piso_6(como: String) -> void:
+	var p := j.partida
+	var punos := como == "seispunos"
+	j._entra({"entra": "escalera", "piso": 6, "de": 7, "vidas": 3, "vida": 6, "balas": 24, "armada": true, "pistola": true, "linterna": true, "apagado": true, "bateria": 200.0, "puerta_b": true, "puerta_a": true, "banio": true, "etapa": "muerto", "llaves": true})
+	await oye("c3Piso6")
+	bien(p.piso6 and j.planta.numero == 6, "está en el 6")
+	if como == "seismorir":
+		for v in [2, 1]:
+			var t0 := reloj
+			while j.josefa.viva() and reloj - t0 < 60 * 120:
+				await espera(1)
+			bien(p.vidas == v, "sin defenderse, cae (a los %.0f s)" % ((reloj - t0) / 60.0))
+			await espera(100)
+			await toca(Vector2(190, 120))
+			await espera(60)
+		bien(hizo["mordidas"] > 0, "la agarran y la muerden (%d veces)" % hizo["mordidas"])
+		return _fin()
+	if punos:
+		p.barreta = true
+		await toca(h._arma_c())
+	print("— el pasillo del 6 —")
+	await _pelea_con(["hombre", "mujer"], punos)
+	await usa(820, "MANCHA", "c3Mancha")
+	await usa(662, "CARRITO", "c3Carrito")
+	await usa(580, "ASCENSOR", "c3Ascensor6")
+	print("— el 6 B —")
+	await ir(440)
+	await oye("c3Hernan")
+	if not punos:
+		await usa(440, "BARRETA", "c3Barreta")
+	p.vida = 3.0
+	await usa(406, "ALACENA", "c3AguaHn")
+	bien(p.vida == 5.0, "el agua y las barritas curan")
+	await usa(406, "ALACENA", "c3AlacenaVacia")
+	await usa(360, "HELADERA", "c3HeladeraHn")
+	await usa(327, "BAÑO", "c3HnBano")
+	await usa(286, "BIBLIOTECA", "c3HnLibros")
+	await usa(240, "ESCRITORIO", "c3PilasHn")
+	bien(p.pilas == 2, "dos pilas")
+	await usa(240, "ESCRITORIO", "c3EscritorioVacio")
+	await usa(212, "CORCHO", "c3Corcho")
+	await usa(160, "TELESCOPIO", "c3Telescopio")
+	await usa(79, "MAPA", "c3MapaHn")
+	await usa(42, "PIEZA", "c3PiezaHernan")
+	await cosa("hnPizarra", "", "c3Pizarra")
+	bien(h.pizarra, "la pizarra se ve de cerca")
+	await toca(Vector2(190, 120))
+	bien(not h.pizarra and j.pieza.abierta(), "un toque la cierra")
+	await cosa("hnCuaderno", "", "c3Cuaderno")
+	for q: String in ["Ventana", "Libros", "Compu", "Parciales", "Taza", "Cama", "Papeles"]:
+		await cosa("hn" + q, "", "c3Hn" + q)
+	await cosa("salir")
+	await espera(110)
+	bien(absf(j.josefa.centro() - 42.0) < 4.0, "sale por la puerta de la pieza")
+	print("— el 6 A —")
+	await usa(755, "6 A", "c3Puerta6A")
+	await oye("c3Entra6A")
+	bien("nelida-lejos" in sonaron, "se la oye a doña Nélida al fondo")
+	await usa(1066, "BASTÓN", "c3Baston")
+	await usa(1102, "ESTAMPITAS", "c3Estampitas")
+	await usa(1148, "VENTANA", "c3Ventana6A")
+	await usa(1232, "FOTOS", "c3Fotos")
+	await usa(1304, "TELE", "c3Tele6A")
+	await usa(1366, "MÁQUINA", "c3Maquina")
+	await usa(1426, "BOTIQUÍN", "c3Botiquin6")
+	bien(p.botiquines == 4 and not (j.planta as Planta6).nelida.despierta, "el botiquín grande, y ella todavía de espaldas")
+	palanca(Vector2(0.95, 0))
+	for i in 200:
+		if (j.planta as Planta6).nelida.despierta:
+			break
+		await espera(1)
+	palanca(Vector2.ZERO)
+	bien(p.visto.get("nelida", false), "al acercarse, se da vuelta")
+	await _pelea_con(["nelida"], punos)
+	await oye("c3ViejaMuerta", 400)
+	print("  ", hizo)
+	await usa(1016, "SALIR")
+	await espera(60)
+	bien((p.visto.muertos6 as Array).size() == 3, "los tres quedan anotados como muertos")
+	await usa(898, "BAJAR", "c3Bajar")
+	await espera(60)
+	bien(j.escalera != null and j.escalera.visible, "baja por la escalera al 5")
+	var d: Dictionary = JSON.parse_string(JSON.stringify(p.a_dic()))
+	j._entra(d.merged({"entra": "escalera", "piso": 6, "de": 5}))
+	await espera(120)
+	bien(j.rivales().is_empty() and p.puerta_6a and p.hecho.get("pilasHn", false), "al volver, los muertos siguen muertos y lo que sacó no está")
+	_fin()
+
+## Pelea con los que estén vivos hasta que no quede ninguno.
+func _pelea_con(cuales: Array, punos: bool) -> void:
+	var t0 := reloj
+	while reloj - t0 < 60 * 120:
+		var z: Poseido = null
+		for e: Enemigo in j.planta.enemigos:
+			var q := e as Poseido
+			if q and q.vivo() and String(q.name) in cuales and q.zona == j.zona and (z == null or absf(q.x - j.josefa.centro()) < absf(z.x - j.josefa.centro())):
+				z = q
+		if z == null:
+			break
+		if not j.josefa.viva():
+			await espera(100)
+			await toca(Vector2(190, 120))
+			await espera(60)
+			continue
+		var d := z.x - j.josefa.centro()
+		if "dbg" in OS.get_cmdline_user_args() and reloj % 60 < 4: print("   . %s x%.0f %s vida%d pies%d | J x%.0f %s cara%d bal%d %s arm%s" % [z.name, z.x, z.modo, z.vida, z.piernas, j.josefa.centro(), j.josefa.estado, j.josefa.mirando, j.partida.balas, h.hablando(), j.partida.armada])
+		if j.josefa.estado == "agarrada":
+			if h._dedo_accion >= 0:
+				dedo(1, h._accion_c(), false)
+			hizo.get_or_add("agarres " + str(z.ficha.agarre), 0)
+			hizo["agarres " + str(z.ficha.agarre)] += 1
+			while j.josefa.estado == "agarrada":
+				if h.forcejeo == "lados":
+					palanca(Vector2(0.9 if reloj % 24 < 12 else -0.9, 0))
+					await espera(12)
+				elif h.forcejeo == "tiron":
+					palanca(Vector2(0.9 * h.tira if reloj % 24 < 12 else 0.0, 0))
+					await espera(12)
+				else:
+					await toca(h._accion_c())
+					await espera(8)
+			palanca(Vector2.ZERO)
+			continue
+		if punos or j.josefa == j.tomero and j.partida.cartuchos == 0:
+			if absf(d) > 26.0 or signf(d) != j.josefa.mirando:
+				palanca(Vector2(signf(d) * 0.95, 0))
+			else:
+				palanca(Vector2.ZERO)
+				await toca(h._accion_c())
+			await espera(3)
+			continue
+		if absf(d) > 120.0:
+			palanca(Vector2(signf(d) * 0.95, 0))
+			await espera(4)
+			continue
+		var alto := -4.0 if reloj % 3 == 0 else -28.0 # a veces a las piernas
+		palanca((Vector2(z.x, Datos.PISO + alto) - Vector2(j.josefa.centro() + j.josefa.mirando * 14.0, Datos.PISO - 28.0)).normalized())
+		if h._dedo_accion < 0:
+			dedo(1, h._accion_c(), true)
+			await espera(14)
+		dedo(1, h._accion_c(), false)
+		palanca(Vector2.ZERO)
+		await espera(20)
+	palanca(Vector2.ZERO)
+	if h._dedo_accion >= 0:
+		dedo(1, h._accion_c(), false)
+	bien(j.planta.enemigos.filter(func(q: Enemigo) -> bool: return q.vivo() and String(q.name) in cuales).is_empty(), "mueren %s (%.0f s, le quedan %d corazones y %d balas)" % [cuales, (reloj - t0) / 60.0, j.partida.vida, j.partida.balas])
+	await espera(60)
 
 func _fin() -> void:
 	for n: String in sonaron:

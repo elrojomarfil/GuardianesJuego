@@ -3,27 +3,23 @@ extends Node3D
 ## Lo que se mueve con la física de Godot: latas, botellas, libros y cajas sueltas, los casquillos y las lámparas colgantes.
 ## Medidas en píxeles del juego (Josefa mide unos 44).
 
-const SUELTOS := [ # tipo, x, z, giro, color
-	["lata", 1126, 6, 0.0, Color8(176, 60, 52)], ["lata", 1133, -9, 0.0, Color8(190, 190, 196)], ["botella", 1168, 12, 0.0, Color8(54, 92, 58)],
-	["botella", 1236, -14, 0.0, Color8(90, 60, 36)], ["libro", 1282, 10, 0.4, Color8(70, 96, 140)], ["libro", 1284, 10, 0.9, Color8(150, 50, 50)],
-	["caja", 1320, -26, 0.3, Color8(166, 126, 82)], ["lata", 1345, 4, 0.0, Color8(60, 120, 196)], ["botella", 1402, 16, 0.0, Color8(54, 92, 58)],
-	["libro", 1424, -8, 1.4, Color8(206, 178, 96)], ["lata", 1470, 2, 0.0, Color8(176, 60, 52)], ["caja", 1482, 40, 0.7, Color8(150, 112, 72)],
-	["lata", 660, 10, 0.0, Color8(190, 190, 196)], ["botella", 812, -10, 0.0, Color8(54, 92, 58)], ["libro", 300, 14, 0.5, Color8(110, 70, 120)]]
 const FORMAS := {"lata": [Vector3(3, 5, 3), 0.4], "botella": [Vector3(3, 10, 3), 0.7], "libro": [Vector3(9, 2, 7), 0.8], "caja": [Vector3(14, 11, 12), 1.6]}
 
 var materiales: Array[ShaderMaterial] = []
 var sonido: Sonido
+var sueltos: Array = [] ## lo que hay tirado en este piso: tipo, x, z, giro, color
+var mallas := {} ## cómo es cada cosa (lata, botella, libro, caja)
+var paredes: Array = [] ## en qué x hay una pared
 var _cuerpos: Array[RigidBody3D] = []
 var _inicio: Array[Transform3D] = []
 var _casquillos: Array[RigidBody3D] = []
-var _mallas: Dictionary = Datos.piso.sueltos
 var _lamparas: Array[Dictionary] = []
 
 func _ready() -> void:
 	_pared(Vector3.UP, -Datos.PISO)
 	_pared(Vector3(0, 0, 1), -Datos.FONDO + 1.0)
 	_pared(Vector3(0, 0, -1), -130.0)
-	for x: float in [10, 462, 930, 990, 1570]:
+	for x: float in paredes:
 		var c := StaticBody3D.new()
 		var f := CollisionShape3D.new()
 		var b := BoxShape3D.new()
@@ -32,7 +28,7 @@ func _ready() -> void:
 		c.add_child(f)
 		c.position = Vector3(x, -100, 0)
 		add_child(c)
-	for s: Array in SUELTOS:
+	for s: Array in sueltos:
 		var d: Array = FORMAS[s[0]]
 		var cuerpo := _cuerpo(d[0], d[1], s[4] if s[0] == "libro" else Color.WHITE, s[0])
 		cuerpo.position = Datos.p3(s[1], Datos.PISO - (d[0] as Vector3).y / 2.0 - (2.1 if s[1] == 1284 else 0.0), s[2])
@@ -75,8 +71,8 @@ func _cuerpo(medida: Vector3, masa: float, color: Color, tipo: String) -> RigidB
 		var s := BoxShape3D.new()
 		s.size = medida
 		f.shape = s
-	if _mallas.has(tipo):
-		v.mesh = _mallas[tipo]
+	if mallas.has(tipo):
+		v.mesh = mallas[tipo]
 	else:
 		var m := BoxMesh.new()
 		m.size = medida

@@ -2,7 +2,7 @@
 // noche con lluvia y la cordillera. Al elegir un capítulo la cámara viaja a su lugar: la finca de Tomero y la pista (el mundo del
 // valle), la ventana de Josefa en el 7 (modelada acá) y el hall con el ascensor (la planta baja del edificio).
 // Medidas: la torre está en x = 0, z = 0 y ahí un píxel del arte es un píxel de la pantalla (CFG.d25.portada.escala, en px por metro).
-// El menú (las letras) sigue siendo el HTML de siempre: ver portAct() en index.html.
+// El menú (las letras) sigue siendo el HTML de siempre: ver portAct() en js.html.
 'use strict';
 
 /** Lo que se ajusta de la portada. */

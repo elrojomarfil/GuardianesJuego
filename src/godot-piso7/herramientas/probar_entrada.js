@@ -9,7 +9,7 @@ const D = process.argv[2] || 'salida'; require('fs').mkdirSync(D, { recursive: t
   for (const caso of ['espera', 'saltea', 'sube']) {
     const c = await b.newContext({ viewport: { width: 900, height: 405 }, hasTouch: true, isMobile: true }), p = await c.newPage(), err = [];
     p.on('pageerror', e => err.push(e.message));
-    await p.goto('http://localhost:8123/'); await p.waitForFunction('typeof started!=="undefined"&&document.querySelector("#toca .ay").textContent!==""'); await p.waitForTimeout(1000);
+    await p.goto('http://localhost:8123/js.html'); await p.waitForFunction('typeof started!=="undefined"&&document.querySelector("#toca .ay").textContent!==""'); await p.waitForTimeout(1000);
     await p.touchscreen.tap(450, 200); await p.waitForTimeout(500);
     await p.evaluate(() => { const abre = piso7Abre; piso7Abre = () => { window.cargando = PISO7.estado === 'lista' && !!PISO7.cartel; abre(); }; });
     await p.evaluate(s => begin(s ? 4 : 3), caso === 'sube');

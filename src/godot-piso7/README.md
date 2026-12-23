@@ -1,31 +1,49 @@
-# Piso 7 en Godot 4.8
+# TEOREMA en Godot 4.8
 
-El piso 7 del Cap. 3 entero: la pieza de Josefa con el apagón, el 7 B, el pasillo, el 7 A, la pieza de Ramírez y la pelea.
-Hecho en Godot 4.8, con muebles y piezas modelados en Blender. Es el que se juega en `index.html`, a través de `piso7-godot.js` (en la raíz) y `scripts/puente.gd`.
-Los diálogos no se escriben acá: salen de `LINES` en `index.html` con el exportador (paso 1), así que la historia es la misma.
+El juego entero: la portada, el valle (Caps. 1 y 2, con la avioneta y los dos vuelos) y el edificio (Caps. 3 y 4). La carpeta se llama así porque empezó por el piso 7.
+Los escenarios se modelan y se iluminan en Blender (`bpy`); los personajes son los dibujos pxl de `arte/`, en la raíz, y otros propios.
+Lo abre `index.html`, en la raíz, desde `godot/` (el juego ya exportado). Los diálogos no se escriben acá: salen de `LINES` en `js.html` con el exportador, así que la historia es la misma.
 
-- `datos/`, `arte/`, `sonidos/`, `musica/`: lo que usa Godot. Los números para ajustar están en `scripts/ajustes.gd` y `datos/ajustes.tres`.
-- La pelea con Ramírez tiene dibujos propios, que solo están acá: `arte/pelea.px.js` y `arte/pelea-mutado.px.js` (en la raíz) se arman con `tools/arte/pelea.sh`,
-  se sombrean con `python3 tools/arte/sprites25.py pelea pelea-mutado` y `preparar_arte.py` los suma a las hojas. Lo que se ajusta de la pelea está en los grupos Pelea y Ramírez de `scripts/ajustes.gd`.
-- Los agarres sirven para cualquier enemigo: `scripts/agarre.gd` lleva el forcejeo y cada enemigo tiene su ficha en `agarres` (`ajustes.gd`). Para sumar otro hacen falta la ficha, los dibujos de los dos y que el enemigo avise que la agarró (en Ramírez, la señal `agarra_a_josefa`).
-- `modelos/piso7.blend`: los muebles, cada uno como un objeto aparte, para abrir en Blender.
-- `modelos/piezas.blend`: las dos piezas en primera persona.
-- `scripts/partida.gd`: lo que Josefa lleva y lo que ya pasó. Es lo que va y vuelve del resto del juego.
+## Dónde está cada cosa
 
-## Rehacer todo desde el juego en JavaScript
+- `scripts/juego.gd`: lleva todo (qué se está viendo, la pelea, la luz, el paso de un capítulo a otro y lo que queda guardado en `user://partida.json`).
+- `scripts/portada.gd` y `menu.gd`: la torre, la Ciudad y los viajes de cámara; las letras.
+- `scripts/planta*.gd`: los pisos. `escalera.gd` y `bajada.gd`: la escalera. `pieza.gd`: las piezas en primera persona. `monstruo.gd`: lo del ascensor. `espe.gd`: Espe.
+- `scripts/valle.gd`: los Caps. 1 y 2 a pie. `ente.gd`: el Ente. `aerodromo.gd`, `avioneta.gd`, `cabina.gd` y `vuelo.gd`: la pista, el avión, la cabina y los viajes.
+- `scripts/partida.gd`: lo que se lleva y lo que ya pasó.
+- `scripts/ajustes.gd` y `datos/ajustes.tres`: los números para ajustar.
+- `scripts/agarre.gd`: el forcejeo; cada enemigo tiene su ficha en `agarres` (`ajustes.gd`).
+- `datos/*.malla`: los modelos listos para usar, comprimidos (`scripts/piso.gd`). `modelos/*.blend`: los mismos, para abrir en Blender.
 
-1. En la raíz del repo: `python3 -m http.server 8123` y `node src/godot-piso7/herramientas/exportar_desde_js.js`
-2. `python3 herramientas/preparar_arte.py` (numpy, Pillow): sprites, letra, y la base de los modelos.
-   Los sonidos salen de `node herramientas/grabar_sonidos.js` (Playwright, ffmpeg y el repo servido en el puerto 8123): los toca `index.html` con su volumen, reverberación y eco, y los graba. `probar_sonidos.js` los mide en la versión web.
-3. `python herramientas/modelar.py` (bpy, numpy, Pillow): muebles y luz calculada. `MUESTRAS=16` para probar rápido.
-4. `python herramientas/modelar_piezas.py`: las piezas en primera persona. Con `MUESTRAS=64` para la luz final.
-5. `godot --headless --path . --import` y `godot --headless --path . -s herramientas/armar_malla.gd`
+## Rehacer los modelos y los dibujos
 
-## Probar y exportar
+Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz). Los `.js` se corren desde la raíz; lo demás, desde esta carpeta. `python` es uno con `bpy`, numpy y Pillow.
+`MUESTRAS=4` para probar rápido; la luz final va con 64 o 96.
 
-- `godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd` juega sola de punta a punta (`-- morir` prueba perder las vidas `-- punos` pelear sin pistola, `-- empuje` y `-- empujepunos` ganar empujándolo y retrocediendo, y `-- solo` no rematarlo).
-- `godot --path . -s herramientas/probar.gd -- carpeta` saca fotos. `-- carpeta empuja` (o `frente`, `techo`, `remate`) saca el empujón, los dos agarres o el remate cuadro por cuadro. Con `--rendering-method forward_plus` usa los gráficos completos.
-- `GODOT=godot sh herramientas/exportar_web.sh` y `node herramientas/web.js carpeta`.
-- `node src/godot-piso7/herramientas/probar_puente.js carpeta`, desde la raíz: la ida y vuelta con `index.html`.
-- `node src/godot-piso7/herramientas/probar_entrada.js carpeta`, igual: que arranque donde tiene que arrancar, cargue antes o después de que el juego lo pida.
-- Para publicar: copiar `salida/web/` a `godot/`, en la raíz del repo.
+| Qué | Sale de |
+|---|---|
+| Edificio | `exportar_desde_js.js` → `preparar_arte.py` (dibujos y letra; después `git checkout sonidos/cosa.wav`) → `modelar.py 7` (o 6, 5, 1, 0) |
+| Piezas en primera persona | `modelar_piezas.py` (edificio) y `modelar_piezas.py casas` (valle y cabina); cada una en su `pieza_*.py` |
+| Valle | `exportar_valle.js` → `modelar_valle.py` → `cielo.py` |
+| Vuelo | `exportar_vuelo.js`; las aves y la nave, `volantes.py` |
+| Avioneta | `avioneta.py` |
+| Portada | `exportar_portada.js` → `modelar_portada.py` (usa `horno.py`) |
+| Ente | `ente.py` |
+| Sonidos | `grabar_sonidos.js [nombres]`: los toca `js.html` con su volumen y su eco, y los graba. `probar_sonidos.js` los mide |
+
+Siempre al final: `python3 herramientas/aligera.py`, `godot --headless --path . --import` y `godot --headless --path . -s herramientas/armar_malla.gd [-- valle casas ...]`.
+
+## Probar
+
+Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`
+
+- `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
+- `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `hall`, `solaespe`.
+
+Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar.gd`).
+
+## Exportar
+
+`GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
+`probar_puente.js` y `probar_entrada.js` prueban el piso 7 adentro de `js.html`, que lo sigue usando.

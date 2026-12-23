@@ -11,13 +11,13 @@ float lum(vec2 u) { return dot(texelFetch(uAt, ivec2(u), 0).rgb, vec3(.3, .6, .1
 void fragment() {
 	vec4 t = pix(uAt, UV); if (t.a < .5) discard; vec3 al = t.rgb; al *= al * .55 + .45;
 	vec2 c = floor(UV) + .5, du = c - UV, a = dFdx(UV), b = dFdy(UV); vec3 px = dFdx(vP), py = dFdy(vP);
-	if (vM.x > 0. && vM.z < .5) { ALBEDO = sale((al * vM.x)); }
+	if (vM.x > 0. && vM.z < .5) { ALBEDO = sale(mix(al * vM.x, uNieC, neblina(vP) * step(vM.x, 1.2))); }
 	else {
 		float det = a.x * b.y - a.y * b.x; vec3 P = vP; vec2 u2 = UV2, ax = dFdx(UV2), ay = dFdy(UV2);
 		if (abs(det) > 1e-6) { vec2 k = vec2(du.x * b.y - du.y * b.x, a.x * du.y - a.y * du.x) / det; if (max(abs(k.x), abs(k.y)) < 8.) { P += px * k.x + py * k.y; u2 += ax * k.x + ay * k.y; } }
 		vec3 N = normalize(vN); if (vL.a > -.5 && dot(N, uEye - vP) < 0.) N = -N;
 		if (vM.w > 0.) { float l = lum(c), gx = lum(c + vec2(1, 0)) - l, gy = lum(c + vec2(0, 1)) - l; vec3 tu = abs(N.y) > .5 ? vec3(1, 0, 0) : vec3(-N.z, 0, N.x); vec3 tv = abs(N.y) > .5 ? vec3(0, 0, -1) : vec3(0, 1, 0); N = normalize(N - (tu * gx + tv * gy) * uRel * vM.w); }
-		vec4 luz = vL.a < -.5 ? texture(uLuz, u2) : vL; luz.rgb *= luz.rgb;
-		ALBEDO = sale((al * ilumina_con(P, N, bay(c), luz) + al * vM.x));
+		vec4 luz = vL.a < -.5 ? texture(uLuz, u2) : vL; luz.rgb *= luz.rgb; if (uExt > .5 && vL.a > .999 && vL.r > .5) luz.a = 2.;
+		ALBEDO = sale(mix(al * ilumina_con(P, N, bay(c), luz) + al * vM.x, uNieC, neblina(P)));
 	}
 }

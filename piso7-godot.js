@@ -1,5 +1,5 @@
 // El piso 7 del Cap. 3 hecho en Godot (carpeta godot/, fuentes en src/godot-piso7/), adentro del juego.
-// Va en un marco encima de la página: así no se pierde la pantalla completa ni el sonido, y el resto del juego queda esperando abajo.
+// Va en un marco encima de js.html: así no se pierde la pantalla completa ni el sonido, y el resto del juego queda esperando abajo.
 // Lo que Josefa tiene y lo que ya pasó va y vuelve en un JSON (los campos de src/godot-piso7/scripts/partida.gd).
 // El piso 7 de antes sigue entero: con ?piso7=js en la dirección, y solo, si Godot no anda en ese celu.
 'use strict';

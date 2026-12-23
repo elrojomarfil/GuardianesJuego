@@ -1,6 +1,6 @@
 class_name Datos
 extends RefCounted
-## Lee lo que se trajo del juego en JavaScript: la malla del piso, los cuadros de los sprites y los textos.
+## Lee lo que se trajo del juego en JavaScript: la malla de cada piso, los cuadros de los sprites y los textos.
 
 const PISO := 183.0
 const TECHO := 38.0
@@ -8,9 +8,8 @@ const FONDO := 84.0
 const ALTO := 216.0
 const FORMATO := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 
-static var piso: Piso = load("res://datos/piso7.res") if ResourceLoader.exists("res://datos/piso7.res") else null
-
-static var cuadros: Dictionary = json("res://datos/cuadros.json")
+static var ente: Dictionary = json("res://datos/ente.json") ## lo arma herramientas/ente.py: los cuadros y dónde quedan el ojo y la boca
+static var cuadros: Dictionary = (json("res://datos/cuadros.json") as Dictionary).merged({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros})
 static var textos: Dictionary = json("res://datos/textos.json")
 
 static func json(ruta: String) -> Variant:
@@ -29,7 +28,7 @@ static func grupos(archivo := "piso7") -> Array[Dictionary]:
 	var sale: Array[Dictionary] = []
 	for g: Dictionary in info.grupos:
 		var n := int(g.n)
-		var pivote := p3(g.hx, 0.0, g.hz)
+		var pivote := p3(g.hx, float(g.get("hy", 0.0)), g.hz)
 		var pos := PackedVector3Array(); pos.resize(n)
 		var uv := PackedVector2Array(); uv.resize(n)
 		var nor := PackedVector3Array(); nor.resize(n)
