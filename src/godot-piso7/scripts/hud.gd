@@ -1,0 +1,401 @@
+class_name Hud
+extends Control
+## Corazones, vidas, pila, arma, textos, la interfaz de las piezas y los controles táctiles. Todo en los 216 px de alto del juego.
+
+signal toco ## cualquier toque o tecla
+signal cambia_arma
+
+const LETRA := preload("res://arte/letra.fnt")
+const CREMA := Color8(255, 224, 138)
+## La tarjeta de la primera vez con la pistola: la misma del juego de siempre.
+const TUTORIAL := ["PISTOLA Y LINTERNA",
+	["Mantené ACCIÓN apretado para apuntar: la linterna alumbra hacia donde apuntás.", "Mové la palanca en media luna para subir o bajar el arma.", "Soltá ACCIÓN para disparar. A la cabeza es lo más seguro.", "ARMA guarda la pistola y volvés a los puños (con la linterna en la mano)."],
+	["Mantené X para apuntar: la linterna alumbra hacia donde apuntás.", "▲ y ▼ suben y bajan el arma.", "Soltá X para disparar. A la cabeza es lo más seguro.", "Q guarda la pistola y volvés a los puños (con la linterna en la mano)."]]
+
+var partida: Partida
+var ajustes: Ajustes
+var pieza: Pieza
+var mochila := Mochila.new()
+var cartel := "" ## lo que se puede usar ahí (▲ PUERTA)
+var cartel_x := 0.0
+var aviso := ""
+var aviso_t := 0.0
+var aviso_fijo := false ## se queda hasta el próximo aviso
+var titulo := true
+var jefe := -1.0
+var muestra_fps := false ## para medir en cada teléfono
+var tactil := DisplayServer.is_touchscreen_available()
+var _dialogo: Array = []
+var _al_terminar := Callable()
+var _letras := 0.0
+var _dedo_palanca := -1
+var _dedo_accion := -1
+var _palanca := Vector2.ZERO
+var _salto := false
+var _accion_toco := false
+var _toque := Vector2(-1, -1)
+var _atras := false
+var _tutorial := false
+var _pausa := false
+var _tutorial_t := 0.0
+var _t := 0.0
+
+func _ready() -> void:
+	mochila.hud = self
+	mochila.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mochila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mochila.show_behind_parent = true
+	add_child(mochila)
+
+func _palanca_c() -> Vector2: return Vector2(46, size.y - 44)
+func _accion_c() -> Vector2: return Vector2(size.x - 34, size.y - 36)
+func _salto_c() -> Vector2: return Vector2(size.x - 78, size.y - 28)
+func _arma_c() -> Vector2: return Vector2(size.x - 40, size.y - 82)
+func _bandolera_c() -> Rect2: return Rect2(4, 27, 66, 18)
+
+func hablando() -> bool:
+	return not _dialogo.is_empty()
+
+## Hay algo abierto que deja el juego esperando.
+func tapado() -> bool:
+	return mochila.abierta or _tutorial or _pausa
+
+func decir(clave: String, al_terminar := Callable()) -> void:
+	_dialogo = (Datos.textos[clave] as Array).duplicate()
+	_al_terminar = al_terminar
+	_letras = 0.0
+
+func decir_texto(s: String) -> void:
+	_dialogo = [{"who": "JOSEFA", "text": s}]
+	_al_terminar = Callable()
+	_letras = 0.0
+
+func avisar(s: String, fijo := false) -> void:
+	aviso = s
+	aviso_t = 0.0
+	aviso_fijo = fijo
+
+func tutorial() -> void:
+	_tutorial = true
+	_tutorial_t = 0.0
+
+func pausar() -> void:
+	if titulo or hablando() or tapado():
+		return
+	soltar()
+	_pausa = true
+	AudioServer.set_bus_mute(0, true)
+
+## Suelta los dedos: al cambiar de pantalla no tiene que quedar nada apretado.
+func soltar() -> void:
+	_dedo_palanca = -1
+	_dedo_accion = -1
+	_palanca = Vector2.ZERO
+	_salto = false
+	_accion_toco = false
+	_toque = Vector2(-1, -1)
+
+func _avanza() -> void:
+	if not hablando():
+		return
+	if _letras < (_dialogo[0].text as String).length():
+		_letras = 999.0
+		return
+	_dialogo.pop_front()
+	_letras = 0.0
+	if _dialogo.is_empty() and _al_terminar.is_valid():
+		var f := _al_terminar
+		_al_terminar = Callable()
+		f.call()
+
+## Lo que está abierto se queda con el toque o la tecla. Devuelve si lo usó.
+func _atiende(p: Vector2, tecla: int) -> bool:
+	if titulo:
+		return true
+	if _pausa:
+		_pausa = false
+		AudioServer.set_bus_mute(0, false)
+		return true
+	if hablando():
+		_avanza()
+		return true
+	if _tutorial:
+		if _tutorial_t > 0.6:
+			_tutorial = false
+			soltar()
+		return true
+	if mochila.abierta:
+		if p.x >= 0.0:
+			mochila.toque(p)
+		elif tecla in [KEY_UP, KEY_W, KEY_LEFT]:
+			mochila.mover(-1)
+		elif tecla in [KEY_DOWN, KEY_S, KEY_RIGHT]:
+			mochila.mover(1)
+		elif tecla in [KEY_Z, KEY_ENTER, KEY_SPACE]:
+			mochila.usar()
+		else:
+			mochila.cerrar()
+		return true
+	return false
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		var p: Vector2 = e.position
+		if e.pressed:
+			if not _atiende(p, 0):
+				_toca_juego(p, e.index)
+			toco.emit()
+		else:
+			if e.index == _dedo_palanca:
+				_dedo_palanca = -1
+				_palanca = Vector2.ZERO
+			if e.index == _dedo_accion:
+				_dedo_accion = -1
+	elif e is InputEventScreenDrag and e.index == _dedo_palanca:
+		_mueve_palanca(e.position)
+	elif e is InputEventMouseButton and e.pressed and not tactil: # en la compu también se puede tocar con el mouse
+		if not _atiende(e.position, 0):
+			if pieza.abierta():
+				_toque = e.position
+			elif _bandolera_c().has_point(e.position):
+				mochila.abrir()
+		toco.emit()
+	elif e is InputEventKey and e.pressed and not e.echo:
+		var k: Key = e.physical_keycode
+		if not _atiende(Vector2(-1, -1), k):
+			if k in [KEY_Z, KEY_X, KEY_ENTER] or (pieza.abierta() and k in [KEY_SPACE, KEY_E]):
+				if pieza.abierta() and k == KEY_X:
+					_atras = true
+				else:
+					_accion_toco = true
+			elif k in [KEY_UP, KEY_W, KEY_SPACE, KEY_E]:
+				_salto = true
+			elif k == KEY_BACKSPACE or (k == KEY_ESCAPE and pieza.abierta()):
+				_atras = true
+			elif k in [KEY_P, KEY_ESCAPE]:
+				pausar()
+			elif k == KEY_Q:
+				cambia_arma.emit()
+			elif k == KEY_I:
+				mochila.abrir()
+		toco.emit()
+
+func _toca_juego(p: Vector2, dedo: int) -> void:
+	if pieza.abierta():
+		_toque = p
+	elif _bandolera_c().has_point(p):
+		mochila.abrir()
+	elif partida.pistola and p.distance_to(_arma_c()) < 17.0:
+		cambia_arma.emit()
+	elif p.distance_to(_accion_c()) < 32.0:
+		_dedo_accion = dedo
+		_accion_toco = true
+	elif p.distance_to(_salto_c()) < 22.0:
+		_salto = true
+	elif p.x < size.x * 0.45 and p.y > 50.0:
+		_dedo_palanca = dedo
+		_mueve_palanca(p)
+
+func _mueve_palanca(p: Vector2) -> void:
+	_palanca = ((p - _palanca_c()) / 25.0).limit_length(1.0)
+
+## Lo que quiere hacer el jugador en este cuadro.
+func entrada() -> Dictionary:
+	var k := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
+	var tecla := Vector2((k.call(KEY_RIGHT, KEY_D) - k.call(KEY_LEFT, KEY_A)) * 0.7, k.call(KEY_DOWN, KEY_S) - k.call(KEY_UP, KEY_W))
+	var r := {"palanca": _palanca if _dedo_palanca >= 0 else tecla, "accion": _dedo_accion >= 0 or k.call(KEY_X, KEY_Z) > 0.0, "accion_toco": _accion_toco, "salto": _salto,
+		"corre": Input.is_physical_key_pressed(KEY_SHIFT), "toque": _toque, "atras": _atras}
+	_salto = false
+	_accion_toco = false
+	_atras = false
+	_toque = Vector2(-1, -1)
+	return r
+
+func _process(dt: float) -> void:
+	_t += dt
+	aviso_t += dt
+	_tutorial_t += dt
+	_letras += dt * 48.0
+	queue_redraw()
+
+# ---------- dibujo ----------
+
+func mide(s: String) -> float:
+	return LETRA.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+
+func texto(donde: CanvasItem, s: String, x: float, y: float, c := Color.WHITE) -> void:
+	donde.draw_string(LETRA, Vector2(roundf(x) + 1, roundf(y) + 10), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, c.a * 0.8))
+	donde.draw_string(LETRA, Vector2(roundf(x), roundf(y) + 9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, c)
+
+func ventana(donde: CanvasItem, r: Rect2) -> void:
+	donde.draw_rect(r, Color(0.02, 0.03, 0.07, 0.92))
+	donde.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color8(110, 120, 160))
+	donde.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), Color8(50, 56, 80))
+
+func _texto(s: String, x: float, y: float, c := Color.WHITE) -> void:
+	texto(self, s, x, y, c)
+
+func _centrado(s: String, y: float, c: Color) -> void:
+	_texto(s, (size.x - mide(s)) / 2.0, y, c)
+
+func _partir(s: String, ancho: float) -> PackedStringArray:
+	var filas := PackedStringArray()
+	var f := ""
+	for p in s.split(" "):
+		var q := p if f == "" else f + " " + p
+		if mide(q) > ancho:
+			filas.append(f)
+			f = p
+		else:
+			f = q
+	filas.append(f)
+	return filas
+
+func _corazon(x: float, y: float, c: Color) -> void:
+	for f: Array in [[1, 0, 2, 1], [4, 0, 2, 1], [0, 1, 7, 2], [1, 3, 5, 1], [2, 4, 3, 1], [3, 5, 1, 1]]:
+		draw_rect(Rect2(x + f[0], y + f[1], f[2], f[3]), c)
+
+func _draw() -> void:
+	if titulo:
+		_centrado("PISO 7", 74, Color8(226, 48, 48))
+		if fmod(_t, 1.2) < 0.8:
+			_centrado("tocá para empezar" if tactil else "tocá una tecla para empezar", 100, Color8(255, 225, 180))
+		return
+	if pieza.abierta():
+		_dibuja_pieza()
+	elif not mochila.abierta:
+		_dibuja_estado()
+	if aviso != "" and (aviso_fijo or aviso_t < 3.5):
+		var a := minf(1.0, aviso_t * 3.0) if aviso_fijo else minf(minf(1.0, aviso_t * 3.0), (3.5 - aviso_t) * 2.0)
+		draw_rect(Rect2(0, 50, size.x, 16), Color(0, 0, 0, 0.45 * a))
+		_centrado(aviso, 53, Color(0.9, 0.94, 1.0, a))
+	if _tutorial and not hablando():
+		_dibuja_tutorial()
+	if _pausa:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.6))
+		_centrado("PAUSA", 92, CREMA)
+		_centrado("tocá para seguir" if tactil else "tocá una tecla para seguir", 110, Color8(200, 212, 228))
+	elif hablando():
+		_dibuja_dialogo()
+	elif tactil and not tapado() and not pieza.abierta():
+		_dibuja_controles()
+
+func _dibuja_estado() -> void:
+	var p := partida
+	for i in ajustes.vida:
+		_corazon(8 + i * 9, 8, Color8(224, 74, 74) if i < p.vida else Color8(58, 42, 42))
+	var x := 8.0 + ajustes.vida * 9.0 + 4.0
+	_texto("×%d" % maxi(0, p.vidas), x, 5, Color8(200, 184, 184))
+	if p.linterna:
+		_pila(x + 20.0, 8.0)
+	var puno := "BARRETA" if p.barreta else "PUÑOS"
+	_texto("PISTOLA · %d" % p.balas if p.armada and p.pistola else "%s · pistola %d" % [puno, p.balas] if p.pistola else puno, 8, 15, Color8(255, 216, 144) if p.armada else Color8(184, 196, 208))
+	draw_rect(Rect2(8, 31, 9, 9), Color8(123, 86, 52)) # la bandolera
+	draw_rect(Rect2(8, 31, 9, 3), Color8(85, 57, 31))
+	draw_rect(Rect2(11, 36, 3, 1), Color8(190, 150, 96))
+	_texto("BANDOLERA", 21, 28, Color8(184, 196, 208))
+	if jefe >= 0.0:
+		var b := size.x - 94.0
+		_texto("RAMÍREZ", b - mide("RAMÍREZ") - 5, 5, Color8(191, 255, 208))
+		draw_rect(Rect2(b - 1, 9, 86, 6), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(b, 10, 84, 4), Color8(29, 58, 40))
+		draw_rect(Rect2(b, 10, floorf(84 * jefe), 4), Color8(125, 255, 154))
+	elif muestra_fps:
+		var f := "%d fps" % Engine.get_frames_per_second()
+		_texto(f, size.x - mide(f) - 8, 5, Color(0.6, 0.66, 0.8, 0.6))
+	if cartel != "" and not hablando():
+		var c := Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0))
+		_flecha(cartel_x - mide(cartel) / 2.0 - 5.0, 109.0, c)
+		_texto(cartel, cartel_x - mide(cartel) / 2.0 + 4.0, 105, c)
+
+func _pila(x: float, y: float) -> void:
+	var f := clampf(partida.bateria / ajustes.bateria, 0.0, 1.0)
+	draw_rect(Rect2(x, y, 14, 6), Color8(138, 138, 144))
+	draw_rect(Rect2(x + 14, y + 2, 2, 2), Color8(138, 138, 144))
+	draw_rect(Rect2(x + 1, y + 1, 12, 4), Color8(22, 22, 26))
+	draw_rect(Rect2(x + 1, y + 1, maxf(1.0, roundf(12 * f)), 4), CREMA if f >= ajustes.bateria_baja else Color8(224, 90, 58) if sin(_t * 8.0) > 0.0 else Color8(106, 42, 26))
+	if partida.pilas > 0:
+		_texto("+%d" % partida.pilas, x + 19, 5, Color8(200, 184, 144))
+
+func _flecha(x: float, y: float, c: Color) -> void:
+	for i in 3:
+		draw_rect(Rect2(x - i, y + i, 1 + i * 2, 1), c)
+
+func _dibuja_pieza() -> void:
+	_texto(Pieza.TITULO[pieza.cual], 8, 5, Color8(200, 212, 228))
+	if hablando():
+		return
+	var l := pieza.cosas()
+	var i := mini(pieza.elegida, l.size() - 1)
+	var fuera: bool = l[i][0] == Pieza.SALIR
+	var s := pieza.recuadro(l.size() - 1, size.x)
+	ventana(self, s)
+	_texto("◀ SALIR" if LETRA.has_char("◀".unicode_at(0)) else "SALIR", s.position.x + 7, s.position.y + 4, CREMA if fuera else Color8(184, 196, 208))
+	if not fuera:
+		var r := pieza.recuadro(i, size.x)
+		var c := Color(1, 0.9, 0.67, 0.6 + 0.4 * sin(_t * 6.0))
+		for q: Array in [[r.position, 1, 1], [Vector2(r.end.x, r.position.y), -1, 1], [Vector2(r.position.x, r.end.y), 1, -1], [r.end, -1, -1]]:
+			var o := (q[0] as Vector2).round()
+			draw_rect(Rect2(o + Vector2(-4 if q[1] < 0 else 0, -1 if q[2] < 0 else 0), Vector2(4, 1)), c)
+			draw_rect(Rect2(o + Vector2(-1 if q[1] < 0 else 0, -4 if q[2] < 0 else 0), Vector2(1, 4)), c)
+		var w := mide(l[i][1]) + 8.0
+		var p := Vector2(clampf(r.get_center().x - w / 2.0, 4.0, size.x - w - 4.0), r.position.y - 16.0 if r.position.y > 34.0 else minf(r.end.y + 3.0, Datos.ALTO - 16.0))
+		ventana(self, Rect2(p, Vector2(w, 13)))
+		_texto(l[i][1], p.x + 4, p.y, CREMA)
+	if not pieza.menu.is_empty():
+		var c := pieza.menu_caja(size.x)
+		ventana(self, c)
+		for j in pieza.menu.size():
+			_texto(pieza.menu[j][0], c.position.x + 14, c.position.y + 4 + j * 16, CREMA if j == pieza.menu_i else Color8(200, 212, 228))
+			if j == pieza.menu_i:
+				draw_rect(Rect2(c.position.x + 6, c.position.y + 9 + j * 16, 3, 3), CREMA)
+	elif tactil:
+		_texto("tocá un objeto", size.x - mide("tocá un objeto") - 8, 5, Color8(127, 147, 168))
+	else:
+		_texto("flechas y Z, o el mouse", size.x - mide("flechas y Z, o el mouse") - 8, 5, Color8(127, 147, 168))
+
+func _dibuja_tutorial() -> void:
+	var filas: Array[String] = []
+	for s: String in TUTORIAL[1 if tactil else 2]:
+		for f in _partir(s, 300.0):
+			filas.append(f)
+		filas.append("")
+	var r := Rect2(size.x / 2.0 - 162, 34, 324, 34 + filas.size() * 9)
+	ventana(self, r)
+	_centrado(TUTORIAL[0], r.position.y + 6, CREMA)
+	var y := r.position.y + 22
+	for f in filas:
+		_texto(f, r.position.x + 12, y, Color8(230, 234, 244))
+		y += 11.0 if f != "" else 5.0
+	if _tutorial_t > 0.6 and fmod(_t, 1.0) < 0.7:
+		var s := "tocá para seguir" if tactil else "tocá una tecla para seguir"
+		_centrado(s, r.end.y + 4, Color8(255, 225, 180))
+
+func _dibuja_dialogo() -> void:
+	var d: Dictionary = _dialogo[0]
+	var w := minf(size.x - 24.0, 330.0)
+	var x := (size.x - w) / 2.0
+	var filas := _partir(d.text, w - 20.0)
+	var h := 22.0 + filas.size() * 11.0
+	var y := size.y - h - 8.0
+	ventana(self, Rect2(x, y, w, h))
+	var radio: bool = (d.who as String).begins_with("RADIO")
+	_texto(d.who, x + 10, y + 4, Color8(255, 176, 59) if radio else Color8(236, 150, 200))
+	var n := int(_letras)
+	for i in filas.size():
+		_texto(filas[i].left(maxi(0, n)), x + 10, y + 15 + i * 11, Color8(255, 217, 168) if radio else Color8(230, 234, 244))
+		n -= filas[i].length()
+
+func _dibuja_controles() -> void:
+	var c := Color(0.8, 0.86, 1.0, 0.22)
+	var claro := Color(1, 0.9, 0.8, 0.7)
+	draw_arc(_palanca_c(), 30, 0, TAU, 40, c, 1.5)
+	draw_circle(_palanca_c() + _palanca * 25.0, 11, Color(0.8, 0.86, 1.0, 0.3))
+	draw_arc(_accion_c(), 25, 0, TAU, 40, c, 1.5)
+	draw_circle(_accion_c(), 24, Color(1, 0.6, 0.4, 0.28 if _dedo_accion >= 0 else 0.1))
+	_texto("ACCIÓN", _accion_c().x - mide("ACCIÓN") / 2.0, _accion_c().y - 6, claro)
+	draw_arc(_salto_c(), 16, 0, TAU, 30, c, 1.5)
+	_flecha(_salto_c().x, _salto_c().y - 1, Color(1, 0.9, 0.8, 0.8 if cartel != "" else 0.4))
+	if partida.pistola:
+		draw_arc(_arma_c(), 14, 0, TAU, 30, c, 1.5)
+		_texto("ARMA", _arma_c().x - mide("ARMA") / 2.0, _arma_c().y - 6, claro)

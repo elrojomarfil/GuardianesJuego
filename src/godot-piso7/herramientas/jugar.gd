@@ -1,0 +1,262 @@
+extends SceneTree
+## Juega el piso 7 entero con toques simulados en la pantalla y avisa si algo no pasa como en el juego de siempre.
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos]
+var j: Juego
+var h: Hud
+var fallas := 0
+var reloj := 0
+var salio: Array[String] = []
+
+func _initialize() -> void:
+	j = (load("res://escenas/juego.tscn") as PackedScene).instantiate()
+	root.add_child(j)
+	h = j.get_node("Hud")
+	h.tactil = true
+	_corre()
+
+func espera(n: int) -> void:
+	for i in n:
+		await process_frame
+		reloj += 1
+
+func dedo(i: int, p: Vector2, abajo: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = root.get_final_transform() * p
+	e.pressed = abajo
+	Input.parse_input_event(e)
+
+func palanca(d: Vector2) -> void:
+	if d == Vector2.ZERO:
+		dedo(0, h._palanca_c(), false)
+	elif h._dedo_palanca < 0:
+		dedo(0, h._palanca_c() + d * 25.0, true)
+	else:
+		var e := InputEventScreenDrag.new()
+		e.index = 0
+		e.position = root.get_final_transform() * (h._palanca_c() + d * 25.0)
+		Input.parse_input_event(e)
+
+func toca(p: Vector2) -> void:
+	dedo(2, p, true)
+	await espera(2)
+	dedo(2, p, false)
+	await espera(2)
+
+func lee() -> void: # pasa los diálogos tocando, como cualquiera
+	while h.hablando():
+		var s: String = h._dialogo[0].text
+		if salio.is_empty() or salio[-1] != s:
+			salio.append(s)
+		await toca(Vector2(190, 120))
+		await espera(4)
+
+## Espera a que salga un texto y lo lee.
+func oye(clave: String, cuadros := 260) -> void:
+	for i in cuadros:
+		if h.hablando():
+			break
+		await espera(1)
+	var esta: bool = h.hablando() and h._dialogo[0].text == Datos.textos[clave][0].text
+	bien(esta, "dice %s%s" % [clave, "" if esta else " (dijo: %s)" % (h._dialogo[0].text if h.hablando() else "nada")])
+	await lee()
+
+func ir(x: float) -> void:
+	for i in 1500:
+		var d := x - j.josefa.centro()
+		if absf(d) < 3.0:
+			break
+		palanca(Vector2(signf(d) * (0.95 if absf(d) > 30.0 else 0.6), 0))
+		await espera(1)
+	palanca(Vector2.ZERO)
+	await espera(8)
+
+func usa(x: float, que: String, clave := "") -> void:
+	await ir(x)
+	bien(h.cartel == que, "aparece el cartel %s (dice '%s', x %.0f)" % [que, h.cartel, j.josefa.centro()])
+	await toca(h._salto_c())
+	if clave != "":
+		await oye(clave)
+
+## En una pieza: toca una cosa y, si hay menú, la opción.
+func cosa(que: String, opcion := "", clave := "") -> void:
+	var l := j.pieza.cosas()
+	for i in l.size():
+		if l[i][0] == que:
+			await toca(j.pieza.recuadro(i, j.ancho).get_center())
+	if opcion != "":
+		for i in j.pieza.menu.size():
+			if j.pieza.menu[i][0] == opcion:
+				await toca(j.pieza.menu_caja(j.ancho).position + Vector2(20, 11 + i * 16))
+				break
+	if clave != "":
+		await oye(clave)
+
+func bien(ok: bool, que: String) -> void:
+	print("  bien  " if ok else "  FALLA ", que)
+	if not ok:
+		fallas += 1
+
+func _corre() -> void:
+	var como := "".join(OS.get_cmdline_user_args())
+	var p := j.partida
+	await espera(20)
+	await toca(Vector2(190, 120))
+	await oye("c3Intro")
+	print("— la pieza de Josefa —")
+	await cosa("pzVelador", "", "c3VeladorPre")
+	await cosa("pzCajon", "", "c3CajonPre")
+	await cosa("pzFoto", "", "c3PzFoto")
+	await cosa("salir", "", "c3NoSalir")
+	await cosa("pzVentana", "", "c3VentanaPre")
+	await espera(60)
+	await cosa("salir", "", "c3Espera")
+	await oye("c3Apagon", 400)
+	bien(p.apagado, "se corta la luz")
+	await cosa("salir", "", "c3SinLinterna")
+	await cosa("pzCajon", "", "c3Linterna")
+	bien(p.linterna, "agarra la linterna")
+	await cosa("pzVentana", "", "c3VentanaPost")
+	await cosa("salir", "", "c3Living")
+	bien(not j.pieza.abierta() and j.zona == "piso", "sale al departamento")
+	print("— el cuerpo —")
+	await ir(110)
+	palanca(Vector2(0.25, 0.9)) # el pulgar un poco de costado
+	await espera(70)
+	bien(j.josefa.estado == "pecho", "abajo mantenido: cuerpo a tierra (%s)" % j.josefa.estado)
+	var x0 := j.josefa.centro()
+	palanca(Vector2(0.95, 0.1))
+	await espera(60)
+	bien(j.josefa.centro() > x0 + 8.0 and j.josefa.estado == "repta", "se arrastra")
+	palanca(Vector2(0, -0.9))
+	await espera(40)
+	bien(not j.josefa.tirada(), "la palanca para arriba la levanta")
+	palanca(Vector2.ZERO)
+	await espera(4)
+	await toca(h._accion_c())
+	await espera(4)
+	bien(j.josefa.estado == "ataque", "sin pistola, ACCIÓN pega")
+	await espera(60)
+	print("— el departamento —")
+	await usa(354, "HELADERA", "c3Heladera")
+	await usa(354, "HELADERA", "c3HeladeraOtra")
+	await usa(319, "BAÑO", "c3Botiquin")
+	await usa(398, "CAJÓN", "c3Pilas")
+	await usa(447, "PUERTA", "c3PuertaLlave")
+	await ir(470)
+	bien(j.josefa.centro() < 452.0, "la puerta cerrada no deja pasar")
+	await usa(430, "LLAVES", "c3Llaves")
+	p.vida = 2.0
+	p.bateria = 40.0
+	await toca(h._bandolera_c().get_center())
+	bien(h.mochila.abierta, "se abre la bandolera")
+	for que: String in ["pilas", "botiquin"]:
+		var l := h.mochila.cosas()
+		for i in l.size():
+			if l[i][0] == que:
+				await toca(h.mochila._caja().position + Vector2(60, 32 + i * 22))
+				break
+		await lee()
+	bien(p.vida == 5.0 and p.bateria > 299.0 and p.pilas == 0 and p.botiquines == 0, "las pilas cargan la linterna y el botiquín cura")
+	await toca(Vector2(4, 210))
+	bien(not h.mochila.abierta, "se cierra tocando afuera")
+	p.vida = 6.0
+	await usa(447, "PUERTA", "c3Pasillo")
+	print("— el pasillo —")
+	await usa(580, "ASCENSOR", "c3Ascensor")
+	await usa(890, "ESCALERA", "c3EscaleraNo")
+	await usa(755, "TOCAR", "c3Toca")
+	await oye("c3Toca2")
+	await oye("c3Abierta")
+	await usa(755, "ENTRAR", "c3Entra7A")
+	print("— el 7 A —")
+	bien(j.zona == "7A", "entra al 7 A")
+	await usa(1048, "UNIFORME", "c3A7Uniforme")
+	await usa(1515, "BAÑO", "c3A7BanoCerrado")
+	await usa(1455, "PIEZA", "c3DeptoVigi")
+	await cosa("vgCargador", "", "c3CargadorSin")
+	await cosa("vgPistola", "Examinar", "c3PistolaVer")
+	await cosa("vgPistola", "Tomar", "c3Pistola")
+	await cosa("vgCargador", "", "c3Cargador")
+	await cosa("vgPilas", "", "c3PilasVigi")
+	bien(p.balas == 30 and p.pilas == 1, "pistola, cargador y pilas (%d balas)" % p.balas)
+	await cosa("salir")
+	await espera(110)
+	await oye("c3BanoAbierto")
+	await espera(50)
+	bien(h._tutorial and not j.ramirez.vivo(), "la primera vez con la pistola sale la tarjeta, y Ramírez espera")
+	await toca(Vector2(190, 120))
+	await espera(60)
+	bien(j.ramirez.vivo() and not h.hablando(), "Ramírez sale del baño y ataca sin charla")
+	var t0 := reloj
+	var modos := {}
+	if como == "morir":
+		for v in [2, 1, 0]:
+			while j.josefa.viva() and reloj - t0 < 60 * 400:
+				await espera(1)
+			bien(not j.josefa.viva() and p.vidas == v, "sin defenderse, cae: quedan %d vidas (a los %.0f s)" % [p.vidas, (reloj - t0) / 60.0])
+			await espera(100)
+			await toca(Vector2(190, 120))
+			await espera(40)
+			if v == 0:
+				await oye("c3Reinicio")
+			bien(j.josefa.viva() and p.vida == 6.0 and j.ramirez.vivo() and p.vidas == (v if v > 0 else 3), "vuelve en la entrada del 7 A, con %d vidas" % p.vidas)
+		return _fin()
+	if como == "punos":
+		await toca(h._arma_c())
+		bien(not p.armada, "ARMA guarda la pistola")
+	while j.ramirez.vivo() and reloj - t0 < 60 * 240:
+		modos[j.ramirez.modo] = true
+		if not j.josefa.viva():
+			await espera(100)
+			await toca(Vector2(190, 120))
+			await espera(60)
+			await lee()
+			continue
+		if como == "punos":
+			var dx := j.ramirez.x - j.josefa.centro()
+			if absf(dx) > 30.0:
+				palanca(Vector2(signf(dx) * 0.95, 0))
+			else:
+				palanca(Vector2.ZERO)
+				await toca(h._accion_c())
+			await espera(3)
+			continue
+		var c := j.ramirez.caja().get_center()
+		var d := c - Vector2(j.josefa.centro() + j.josefa.mirando * 14.0, Datos.PISO - 28.0)
+		palanca(d.normalized())
+		if h._dedo_accion < 0:
+			dedo(1, h._accion_c(), true)
+			await espera(14)
+		dedo(1, h._accion_c(), false)
+		palanca(Vector2.ZERO)
+		await espera(20)
+	palanca(Vector2.ZERO)
+	print("  pelea: %.0f s, le quedan %d corazones, %d vidas y %d balas; Ramírez pasó por %s" % [(reloj - t0) / 60.0, p.vida, p.vidas, p.balas, modos.keys()])
+	bien(not j.ramirez.vivo(), "Ramírez muere")
+	await oye("c3VigiMuerto", 700)
+	bien(p.etapa == "muerto", "termina la pelea")
+	await usa(1016, "SALIR")
+	await espera(60)
+	await usa(890, "ESCALERA", "c3Escalera")
+	await espera(60)
+	bien(p.piso6, "baja al 6")
+	var d := p.a_dic()
+	d.entra = "escalera"
+	d.barreta = true
+	d.balas = 9.0
+	j._entra(JSON.parse_string(JSON.stringify(d)))
+	await oye("c3Vuelve7")
+	bien(j.zona == "piso" and absf(j.josefa.centro() - 890.0) < 8.0 and p.balas == 9 and p.barreta and p.puerta_b and p.etapa == "muerto", "vuelve del 6 y el piso está como lo dejó")
+	await usa(755, "ENTRAR")
+	await espera(60)
+	bien(j.ramirez.modo == "cadaver", "el cadáver sigue donde cayó")
+	_fin()
+
+func _fin() -> void:
+	var raros := 0
+	for c: RigidBody3D in j.objetos._cuerpos:
+		raros += int(c.position.y < -Datos.PISO - 2.0 or absf(c.position.z) > 140.0)
+	bien(raros == 0, "ningún objeto atravesó el piso o las paredes")
+	print("RESULTADO: ", "todo bien" if fallas == 0 else "%d fallas" % fallas, " (%.0f s de juego)" % (reloj / 60.0))
+	quit(fallas)
