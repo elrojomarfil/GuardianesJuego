@@ -14,7 +14,7 @@ from PIL import Image
 from scipy import ndimage as nd
 from scipy.cluster.hierarchy import fcluster, linkage
 
-HOJAS = ['personajes', 'mutado', 'vecinos', 'ascensor']
+HOJAS = ['personajes', 'mutado', 'vecinos', 'ascensor', 'agarres']
 RAIZ = os.path.join(os.path.dirname(__file__), '..', '..', 'arte')
 
 
