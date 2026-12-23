@@ -44,7 +44,7 @@ var _sitio: Dictionary = (Datos.json("res://datos/piezas.json") as Dictionary).m
 
 ## Suma las piezas de un archivo (piezas o casas).
 func armar(archivo: String, m: ShaderMaterial, guia: ShaderMaterial) -> void:
-	for d: Dictionary in (load("res://datos/%s.res" % archivo) as Piso).grupos:
+	for d: Dictionary in Piso.trae(archivo).grupos:
 		var eje := Node3D.new()
 		eje.position.x = LUGAR[d.pieza]
 		add_child(eje)

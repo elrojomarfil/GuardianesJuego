@@ -1,7 +1,7 @@
 class_name Juego
 extends Node
 ## El edificio de los Caps. 3 y 4: pone el piso que toca (planta7.gd, planta6.gd), lleva la pelea y reparte la luz a los shaders.
-## Lo que Josefa tiene y lo que ya pasó está en partida; el resto del juego está en index.html (ver puente.gd).
+## Lo que Josefa tiene y lo que ya pasó está en partida; los diálogos salen de js.html (ver README.md).
 
 const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd")}
 
@@ -131,7 +131,6 @@ func _ready() -> void:
 	if puente.unido:
 		hud.titulo = false
 		hud.muestra_fps = false
-	puente.listo()
 	menu.hud = hud
 	hud.menu = menu
 	add_child(menu)
@@ -143,6 +142,7 @@ func _ready() -> void:
 		menu.eligio.connect(_eligio)
 		menu.salteo.connect(func() -> void: portada.salta())
 		abrir_portada()
+	puente.listo()
 
 ## Conecta lo que hace uno de los protagonistas.
 func _une(q: Josefa) -> void:
@@ -198,11 +198,12 @@ func abrir_portada() -> void:
 	portada.empezar()
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
 	menu.abrir()
+	puente.jugando(false)
 	if not menu.tapado:
 		_suena_portada()
 
 func _primer_toque() -> void:
-	if OS.has_feature("web") and hud.tactil: # en el celu, pantalla completa con el primer toque
+	if not puente.en_la_pagina() and OS.has_feature("web") and hud.tactil: # en el celu, pantalla completa con el primer toque
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	portada.empezar()
 	_suena_portada()
@@ -216,6 +217,7 @@ func _cierra_portada() -> void:
 	if portada:
 		portada.cerrar()
 	menu.cerrar()
+	puente.jugando(true)
 	sonido.noche(false)
 
 func _eligio(que: String, capitulo: int) -> void:
@@ -409,10 +411,10 @@ func _llega_por_la_escalera(n: int, de: int) -> void:
 	_guarda(3 if n >= 6 and not partida.espe and not partida.cap4 else 4, n, de)
 	planta.llega(de)
 
-## Baja o sube por la escalera: se la ve recorrerla. Los pisos que todavía no están hechos acá siguen en index.html.
+## Baja o sube por la escalera: se la ve recorrerla. 
 func cambiar_piso(n: int) -> void:
 	var de := planta.numero
-	if puente.unido and not PLANTAS.has(n): # la escalera también la muestra el resto del juego
+	if puente.unido: # adentro de js.html solo se juega el 7: la escalera también la muestra el resto del juego
 		sonido.toca("puerta-abre")
 		_negro_meta = 1.0
 		luego(0.5, func() -> void:

@@ -1,4 +1,4 @@
-// Graba los sonidos del edificio tal como los toca index.html: las grabaciones de Cris (sonidos/*.mp3) y los sintetizados,
+// Graba los sonidos del edificio tal como los toca js.html: las grabaciones de Cris (sonidos/*.mp3) y los sintetizados,
 // con el volumen, la reverberación, el eco y el compresor del juego. En la web, Godot no aplica efectos a los sonidos: por eso van grabados.
 //   desde la raíz del repo:  python3 -m http.server 8123   y   node src/godot-piso7/herramientas/grabar_sonidos.js   (con Playwright y ffmpeg)
 //   con nombres al final, graba solo esos: … grabar_sonidos.js muerde respira
@@ -49,7 +49,7 @@ const L={
 })().catch(e=>{console.log(e);process.exit(1)});
 async function graba(lista,k){
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();
- await p.goto('http://localhost:8123/index.html');await p.waitForFunction('typeof startAudio==="function"');await p.mouse.click(400,300);
+ await p.goto('http://localhost:8123/js.html');await p.waitForFunction('typeof startAudio==="function"');await p.mouse.click(400,300);
  await p.waitForFunction('typeof SND==="object"&&Object.keys(SND).length>=37&&MUS.buf.miedo&&MUS.buf.ramirez',null,{timeout:60000});
  await p.evaluate(()=>{window.requestAnimationFrame=()=>0;window.SIN=AC;AC.suspend();
   // la misma cadena de startAudio(), sin conexión: master, compresor, reverberación y eco. El fondo (viento y acequia) solo se graba en «fondo»

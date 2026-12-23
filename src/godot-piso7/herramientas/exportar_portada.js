@@ -9,7 +9,7 @@ const cambia = (s, de, a) => { if (!s.includes(de)) throw Error('portada.js camb
   await p.route('**/dos5d/portada.js*', async r => { let s = fs.readFileSync(path.join(D, '../../dos5d/portada.js'), 'utf8');
     s = cambia(s, s.match(/ {4}const TI = SIERRAS\.map.*\n/)[0], '\n'); s = cambia(s, s.match(/ {4}\{ const R = srnd\(1 \+ \(Math\.random.*\n.*\n/)[0], '\n');
     await r.fulfill({ body: s, contentType: 'text/javascript' }); });
-  await p.goto('http://localhost:8123/index.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && D25.mundos.portada && Object.keys(FR).length > 0 && LAYERS.length > 2, null, { timeout: 60000 });
+  await p.goto('http://localhost:8123/js.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && D25.mundos.portada && Object.keys(FR).length > 0 && LAYERS.length > 2, null, { timeout: 60000 });
   const r = await p.evaluate(LADO => { window.requestAnimationFrame = () => 0; const texto = V => { let s = ''; for (let i = 0; i < V.length; i += 32768) s += String.fromCharCode(...V.subarray(i, i + 32768)); return btoa(s); };
     const M = d25Modelador(LADO); D25.mundos.portada.modela(M); M.cierra();
     return { alto: M.alto(), ancho: M.ANCHO, malla: texto(new Uint8Array(new Float32Array(M.V).buffer)), atlas: M.atC.toDataURL().split(',')[1], grupos: M.grupos.map(g => ({ i: g.i, n: g.n, hx: g.hx, hz: g.hz, f: (g.ver || '').toString() })) }; }, LADO);

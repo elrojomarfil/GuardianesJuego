@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos | empuje | empujepunos | solo | seis | seispunos | seismorir]
 ##   morir: no se defiende. empuje: empuja o retrocede ante cada ataque y pega cuando él queda mal parado. solo: no lo remata.
 const DEL_4 := ["acido", "chapoteo", "comiendo", "gordo", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "marido", "miedo-fx", "monstruo", "mutado-pasos", "rejilla", "rejilla-tira", "revolver", "revolver-equipa", "rubia", "solloza"]
+const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-grita", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
 var j: Juego
 var h: Hud
 var fallas := 0
@@ -123,7 +124,7 @@ func _corre() -> void:
 	if como.begins_with("seis"):
 		await _piso_6(como)
 		return
-	await toca(Vector2(190, 120))
+	j._empieza() # sin pasar por la portada (ver jugar_menu.gd)
 	await oye("c3Intro")
 	print("— la pieza de Josefa —")
 	await cosa("pzVelador", "", "c3VeladorPre")
@@ -338,7 +339,7 @@ func _corre() -> void:
 	await usa(755, "ENTRAR")
 	await espera(60)
 	bien(j.ramirez.modo == "cadaver", "el cadáver sigue donde cayó")
-	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in DEL_4 and n not in ["nelida", "nelida-lejos", "deshace", "muere", "grune", "fondo", "cosa", "herida", "mutado-sisea", "respira", "muerde"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
+	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in DEL_4 and n not in DEL_VALLE and n not in ["nelida", "nelida-lejos", "deshace", "muere", "grune", "fondo", "cosa", "herida", "mutado-sisea", "respira", "muerde"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
 	bien(faltan.is_empty(), "suenan todos los sonidos del piso %s" % ("" if faltan.is_empty() else "(faltan %s)" % ", ".join(faltan)))
 	_fin()
 

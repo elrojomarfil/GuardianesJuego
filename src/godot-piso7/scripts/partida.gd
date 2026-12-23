@@ -1,6 +1,6 @@
 class_name Partida
 extends RefCounted
-## Lo que se lleva y lo que ya pasó en los pisos hechos en Godot. Va y vuelve del resto del juego (index.html) como un texto JSON.
+## Lo que se lleva y lo que ya pasó en los pisos hechos en Godot. Va y vuelve del resto del juego (js.html) como un texto JSON.
 
 var vidas := 3
 var vida := 6.0

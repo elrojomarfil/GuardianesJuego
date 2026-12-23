@@ -39,7 +39,7 @@ quien("zafa", 6, 13, (f) => ({ ground: true, lean: [-0.3, -0.5, -0.42, -0.2, 0.1
   legs: [[[0.8, 0.3], [0.9, 0.5], [0.5, 0.7], [0.4, 0.5], [0.5, 0.5], [0.46, 0.42]][f], [[-0.4, 0.6], [-0.5, 0.9], [-0.8, 0.5], [-0.6, 0.4], [-0.5, 0.3], [-0.46, 0.18]][f]],
   arms: [[[1.0, 1.0], [0.7, 1.7], [0.5, 1.9], [0.5, 1.7], [0.5, 1.4], [0.45, 1.25]][f], [[-1.0, 0.6], [-1.3, 0.4], [-0.8, 0.6], [0.0, 1.0], [0.5, 1.5], [0.75, 1.75]][f]] }), false)
 
-{ // dónde está la linterna en cada cuadro, como en personajes.px.js: va en LAMP de index.html (AGARRES_LAMP)
+{ // dónde está la linterna en cada cuadro, como en personajes.px.js: va en LAMP de js.html (AGARRES_LAMP)
   for (const k in LAMPS) delete LAMPS[k]
   const nop = () => {}
   for (const [name, n, run] of LAMPREG.slice(YA)) for (let f = 0; f < n; f++) run(new Proxy({ frame: f, frames: n, phase: f / n }, { get: (t, k) => k in t ? t[k] : nop }))

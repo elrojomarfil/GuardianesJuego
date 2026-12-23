@@ -33,7 +33,7 @@ func armar(juego: Juego, malla: String) -> void:
 	j = juego
 	position.x = LUGAR
 	visible = false
-	var piso: Piso = load("res://datos/%s.res" % malla)
+	var piso: Piso = Piso.trae(malla)
 	var atlas: Texture2D = load("res://arte/atlas-%s.png" % malla)
 	var m := j.material_de(atlas)
 	m.set_shader_parameter("uLuz", load("res://arte/luz-%s.png" % malla))

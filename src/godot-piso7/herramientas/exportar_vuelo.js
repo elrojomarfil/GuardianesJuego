@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const D = path.join(__dirname, '..'), LADO = 2048, SUELO = 200;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1152, height: 648 } }); p.on('pageerror', e => console.log('error', e.message));
-  await p.goto('http://localhost:8123/index.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && Object.keys(FR).length > 0 && LAYERS.length > 2, null, { timeout: 60000 });
+  await p.goto('http://localhost:8123/js.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && Object.keys(FR).length > 0 && LAYERS.length > 2, null, { timeout: 60000 });
   const r = await p.evaluate(LADO => { window.requestAnimationFrame = () => 0; const texto = V => { let s = ''; for (let i = 0; i < V.length; i += 32768) s += String.fromCharCode(...V.subarray(i, i + 32768)); return btoa(s); };
     FL.dest = 'N'; FL.cam0 = 0; FL.L = CFG.cap2.vuelo.largoN; stadInit(); const M = d25Modelador(LADO); D25.mundos.vuelo.modela(M); M.cierra();
     return { alto: M.alto(), ancho: M.ANCHO, lineas: Object.fromEntries(Object.entries(LINES).filter(([k]) => k.startsWith('vuelo_'))), malla: texto(new Uint8Array(new Float32Array(M.V).buffer)), atlas: M.atC.toDataURL().split(',')[1], w: STAD.w, grupos: M.grupos.map(g => ({ i: g.i, n: g.n, rep: g.rep || 0, x0: g.x0, x1: g.x1, dx: (g.dx || '').toString() })) }; }, LADO);

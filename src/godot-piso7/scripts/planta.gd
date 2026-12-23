@@ -22,7 +22,7 @@ func armar(juego: Juego) -> void:
 	j = juego
 	var n_ := archivo()
 	name = n_.capitalize().replace(" ", "")
-	var piso: Piso = load("res://datos/%s.res" % n_)
+	var piso: Piso = Piso.trae(n_)
 	var atlas: Texture2D = load("res://arte/atlas-%s.png" % n_)
 	var m := j.material_de(atlas)
 	m.set_shader_parameter("uLuz", load("res://arte/luz-%s.png" % n_))

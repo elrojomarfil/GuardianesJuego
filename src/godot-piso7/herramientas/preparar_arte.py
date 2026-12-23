@@ -38,7 +38,7 @@ es = hoja('espe', c['ze'], lambda k: True, de='personajes'); ve = hoja('vecinos'
 # el Tomero (Caps. 1 y 2), con sus golpes nuevos, y lo que hace cuando lo agarran
 to = hoja('tomero', c['zto'], lambda k: not re.search(r'_(guardia|jab|gancho|patada|golpeado|gunHand)_\d+$', k), 'pelea-tomero', de='personajes', W=1600); ta = hoja('tomero-agarrado', c['zta'], lambda k: True, de='agarres')
 c['lamp'] |= json.load(open(f'{R}/arte/pelea-luz.json'))
-# de cada piso: la malla, el atlas y qué es cada grupo que se mueve o aparece (por lo que mira su función en index.html)
+# de cada piso: la malla, el atlas y qué es cada grupo que se mueve o aparece (por lo que mira su función en js.html)
 QUE = [('door7B', 'puertaB'), ('door7A', 'puertaA'), ('abierta()', 'puertaB'), ('puertaA()', 'puertaA'), ('bano', 'banio'), ('!C3.hecho.llaves', 'llaves'), ('!INV.barreta', 'barreta'), ('!!C3.hecho.pilasHn', 'cajon'), ('!C3.hecho.pilasHn', 'pilas'), ('!C3.hecho.aguaHn', 'agua'),
        ('!!C3.hecho.botiquin6', 'botiquinAbierto'), ('!C3.hecho.botiquin6', 'botiquin'), ('door5B', 'puertaB'), ('door1B', 'puertaB'), ('!C3.hecho.pilas5', 'pilas'), ('!C3.hecho.jugo', 'jugo'), ('ductoF() < DU.tira', 'rejilla'), ('ductoF() >= DU.tira', 'rejillaFloja'), ('llavesEdificio', 'manojo'), ('INV.revolver', 'cajon'), ('C3.hecho.cinta', 'cinta'),
        ('Math.pow(MON.col', 'columna'), ('MON.col >= 1', 'escombros'), ('Math.sin(time', 'lampara'), ('=> -.12', 'torcido')]

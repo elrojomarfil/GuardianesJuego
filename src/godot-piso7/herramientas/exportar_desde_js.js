@@ -6,7 +6,7 @@ const D = path.join(__dirname, '..'), fotos = process.argv.includes('--fotos') ?
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1152, height: 648 } });
   p.on('pageerror', e => console.log('error', e.message));
-  await p.goto('http://localhost:8123/index.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && Object.keys(FR).length > 0 && Object.keys(FRM).length > 0 && Object.keys(FRV).length > 0 && Object.keys(FRA).length > 0, null, { timeout: 60000 });
+  await p.goto('http://localhost:8123/js.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && Object.keys(FR).length > 0 && Object.keys(FRM).length > 0 && Object.keys(FRV).length > 0 && Object.keys(FRA).length > 0, null, { timeout: 60000 });
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const r = await p.evaluate(() => {
     const pisos = {}, texto = V => { let s = ''; for (let i = 0; i < V.length; i += 32768) s += String.fromCharCode(...V.subarray(i, i + 32768)); return btoa(s); };

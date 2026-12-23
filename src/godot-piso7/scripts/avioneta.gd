@@ -31,7 +31,7 @@ func armar(j: Juego) -> void:
 	vidrio.shader = preload("res://shaders/vidrio.gdshader")
 	var guia := j.guia_de(atlas)
 	guia.set_shader_parameter("uEntero", 1.0)
-	for d: Dictionary in (load("res://datos/avioneta.res") as Piso).grupos:
+	for d: Dictionary in Piso.trae("avioneta").grupos:
 		var eje := Node3D.new()
 		eje.name = (d.tipo as String).capitalize()
 		eje.position = d.pivote

@@ -188,7 +188,9 @@ func _hall() -> void:
 	for q: Array in [[43, "PIEZA", "c4PiezaRuben"], [72, "CASCO", "c4Casco"], [146, "VENTANA", "c4Ventana5B"], [237, "BANCO", "c4Banco"], [334, "RADIO", "c4Radio"], [394, "MALVINAS", "c4Malvinas"], [426, "ESTANTE", "c4Cinta"]]:
 		await usa(q[0], q[1], q[2])
 	await usa(898, "BAJAR")
-	await espera(400)
+	await espera(120)
+	while j.en_escalera():
+		await espera(10)
 	bien(j.planta.numero == 0 and j.planta.monstruo.columna >= 1.0, "vuelve al hall como lo dejó")
 	var fin := [0]
 	j.termino.connect(func(n: int) -> void: fin[0] = n)

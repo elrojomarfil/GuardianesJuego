@@ -41,7 +41,7 @@ func armar(juego: Juego) -> void:
 	m.set_shader_parameter("uLuz", preload("res://arte/luz-portada.png"))
 	var g := j.guia_de(atlas)
 	materiales.append(m)
-	for d: Dictionary in (load("res://datos/portada.res") as Piso).grupos:
+	for d: Dictionary in Piso.trae("portada").grupos:
 		var eje := Node3D.new()
 		add_child(eje)
 		for par: Array in [[m, 1], [g, 2]]:
@@ -346,7 +346,7 @@ func luz() -> Dictionary:
 	var torre := _puesta == "torre"
 	return {"uExt": 1.0, "uAmb": Vector3(0.155, 0.185, 0.29) if torre else Vector3(0.13, 0.165, 0.3), "uCie": Vector3(0.05, 0.07, 0.13), "uLunaD": Vector3(-60, 48, 40) if torre else Vector3(-60, 60, 60),
 		"uLunaC": Vector3(0.62, 0.72, 1.0) if torre else Vector3(0.4, 0.52, 0.86), "uVen": Vector4.ZERO, "uNiebla": Vector4(0.0001, 700.0, 120.0, 0.00016), "uNieC": Vector3(0.085, 0.115, 0.205),
-		"uZF": 9000.0, "PISO": SUELO - _corre.y, "TECHO": -900.0, "uRincon": 1.0, "uFaro": Vector3(1.75, 0.98, 0.42), "uVol": Vector4.ZERO, "uFlo": 0.0, "uLim": Vector2(-1e6, 1e6)}
+		"uZF": 9000.0, "PISO": SUELO - _corre.y, "TECHO": -900.0, "uRincon": 1.0, "uFaro": Vector3(1.4, 0.77, 0.34), "uVol": Vector4.ZERO, "uFlo": 0.0, "uLim": Vector2(-1e6, 1e6)}
 
 func brillos() -> Array:
 	if _puesta != "hall":

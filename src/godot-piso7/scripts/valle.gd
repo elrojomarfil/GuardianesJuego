@@ -56,6 +56,13 @@ func _puebla() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
 	_malla("Cielo", q, _cielo, Vector3.ZERO)
+	var fuego := ShaderMaterial.new()
+	fuego.shader = preload("res://shaders/fuego.gdshader")
+	var llama := QuadMesh.new()
+	llama.size = Vector2(26, 36)
+	for f: Dictionary in _luces_fijas:
+		if f.tipo == "fuego":
+			_malla("Fuego", llama, fuego, Datos.p3(float(f.x), Datos.PISO - 21.0, 3))
 	_agua.shader = preload("res://shaders/agua.gdshader")
 	var p := PlaneMesh.new()
 	p.size = Vector2(2600, 78)

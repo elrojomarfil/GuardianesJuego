@@ -59,7 +59,7 @@ func armar(juego: Juego) -> void:
 	var m := j.material_de(atlas)
 	var g := j.guia_de(atlas)
 	materiales.append(m)
-	for d: Dictionary in (load("res://datos/vuelo.res") as Piso).grupos:
+	for d: Dictionary in Piso.trae("vuelo").grupos:
 		var copias := 4 if d.tipo in ["suelo", "tramo"] else 1
 		for i in copias:
 			var eje := Node3D.new()
