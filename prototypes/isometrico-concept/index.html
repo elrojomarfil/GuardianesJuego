@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Mendoza Invadida — prueba isométrica</title>
+    <!--
+        PRUEBA ISOMÉTRICA (prototipo descartable). No toca el juego principal (../../index.html).
+        La proyección, la cara de tres tonos y el orden por profundidad siguen la idea del motor
+        de "Isometric Infographic" de lemo-opuscar (código MIT, Lemomo / LemoLab 2026). La luz
+        nocturna, los faroles que respiran, la niebla, el viñeteado y el cuadro de diálogo siguen
+        la gramática del estilo "2.5D Pixel Art" del mismo repo. Sprites: mendoza_pixel_pack.
+    -->
+    <style>
+        html, body { margin: 0; height: 100%; background: #0d0a18; overflow: hidden; }
+        body {
+            color: #f4f1ea; font-family: 'Courier New', Courier, monospace;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100dvh; touch-action: none; -webkit-user-select: none; user-select: none;
+        }
+        #stage { position: relative; width: min(1200px, 100vw); aspect-ratio: var(--view-aspect, 16 / 9); max-height: 100dvh; }
+        #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+        #game { image-rendering: pixelated; image-rendering: crisp-edges; }
+        #ui { pointer-events: none; }
+        #help { font-size: .75rem; color: #b8b4c4; margin-top: 6px; text-align: center; padding: 0 8px; }
+        .touch #help { display: none; }
+        #touch { display: none; position: fixed; left: 0; right: 0; bottom: 10px; justify-content: space-between; align-items: flex-end; padding: 0 14px; pointer-events: none; }
+        .touch #touch { display: flex; }
+        .cross { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 2px; }
+        .btn {
+            pointer-events: auto; width: 52px; height: 52px; border-radius: 12px; border: 3px solid #4a2a74;
+            background: rgba(40, 24, 70, .6); color: #f4f1ea; font: bold 1.1rem 'Courier New', monospace;
+            display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent;
+        }
+        .btn.round { width: 66px; height: 66px; border-radius: 50%; font-size: .75rem; }
+        .btn.pressed { background: rgba(140, 240, 122, .45); border-color: #8cf07a; }
+        .acts { display: flex; gap: 12px; align-items: flex-end; }
+        .acts .btn:last-child { margin-bottom: 40px; }
+        #rot { display: none; position: fixed; top: 8px; width: 100%; text-align: center; font-size: .8rem; color: #b8b4c4; }
+        @media (orientation: portrait) { .touch #rot { display: block; } }
+    </style>
+</head>
+<body>
+    <div id="stage">
+        <canvas id="game"></canvas>
+        <canvas id="ui"></canvas>
+    </div>
+    <div id="help">PRUEBA ISOMÉTRICA · Flechas o WASD: caminar (▶ avanza hacia el portal) · Z: saltar · Espacio: soda · Enter: diálogo / reiniciar</div>
+    <div id="rot">Girá el celu para jugar acostado ↻</div>
+    <div id="touch">
+        <div class="cross">
+            <span></span><button class="btn" data-key="ArrowUp">▲</button><span></span>
+            <button class="btn" data-key="ArrowLeft">◀</button><span></span><button class="btn" data-key="ArrowRight">▶</button>
+            <span></span><button class="btn" data-key="ArrowDown">▼</button><span></span>
+        </div>
+        <div class="acts">
+            <button class="btn round" data-key="Space">SODA</button>
+            <button class="btn round" data-key="KeyZ">SALTO</button>
+        </div>
+    </div>
+<script>
+'use strict';
+// ================================================================
+//  Configuración (valores de juego en un solo lugar)
+// ================================================================
+const CFG = {
+    viewH: 180,                 // alto interno en píxeles
+    tileHalfW: 8, tileHalfH: 4, // rombo de 16x8 (isométrico pixel art 2:1)
+    mapLength: 78,              // largo del camino en tiles (eje x)
+    yMin: -7, yMax: 12,         // ancho del tablero (eje y)
+    walkMinY: -1.85, walkMaxY: 7.4,
+    crossAcequias: [17, 33, 49],
+    playerSpeed: 0.075, waterSlow: 0.45,
+    gravity: 0.22, jumpSpeed: 3.4,
+    maxLives: 3, invuln: 90,
+    sodaSpeed: 0.24, sodaLife: 42, sodaCooldown: 14,
+    zombiSpeed: 0.022, ojoSpeed: 0.032, aggroRange: 9,
+    ente: { x: 68, y: 3, hp: 16, zoneMin: 60, zoneMax: 73, hopEvery: 110, shotEvery: 95, ballFlight: 56, splash: 0.85 },
+    portal: { x: 75, y: 3 },
+};
+
+// Atlas (mismas coordenadas que mendoza_pixel_pack/atlas.json)
+const ATLAS = {
+    player_idle: { x: 217, y: 1, w: 16, h: 24 }, player_walk_1: { x: 1, y: 50, w: 16, h: 24 },
+    player_walk_2: { x: 18, y: 50, w: 16, h: 24 }, player_shoot: { x: 234, y: 1, w: 16, h: 24 },
+    player_hit: { x: 200, y: 1, w: 16, h: 24 },
+    zombi_vinatero_1: { x: 86, y: 50, w: 16, h: 24 }, zombi_vinatero_2: { x: 103, y: 50, w: 16, h: 24 },
+    zombi_vinatero_3: { x: 120, y: 50, w: 16, h: 24 }, zombi_vinatero_hit: { x: 137, y: 50, w: 16, h: 24 },
+    ojo_flotante_1: { x: 103, y: 75, w: 16, h: 16 }, ojo_flotante_2: { x: 120, y: 75, w: 16, h: 16 },
+    ojo_flotante_hit: { x: 137, y: 75, w: 16, h: 16 },
+    el_ente_1: { x: 67, y: 1, w: 32, h: 32 }, el_ente_2: { x: 100, y: 1, w: 32, h: 32 }, el_ente_hit: { x: 133, y: 1, w: 32, h: 32 },
+    fx_chorro_1: { x: 118, y: 92, w: 8, h: 8 }, fx_chorro_2: { x: 127, y: 92, w: 8, h: 8 },
+    fx_explosion_1: { x: 205, y: 50, w: 16, h: 16 }, fx_explosion_2: { x: 222, y: 50, w: 16, h: 16 },
+    fx_explosion_3: { x: 239, y: 50, w: 16, h: 16 }, fx_explosion_4: { x: 1, y: 75, w: 16, h: 16 },
+    item_empanada: { x: 18, y: 75, w: 16, h: 16 },
+    prop_alamo: { x: 1, y: 1, w: 16, h: 48 }, prop_parra: { x: 154, y: 75, w: 16, h: 16 },
+    prop_barril: { x: 103, y: 92, w: 14, h: 16 },
+    ui_corazon: { x: 136, y: 92, w: 8, h: 8 }, ui_corazon_vacio: { x: 145, y: 92, w: 8, h: 8 },
+};
+
+// ================================================================
+//  Canvas, tamaño y proporción
+// ================================================================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const ui = document.getElementById('ui');
+const uctx = ui.getContext('2d');
+let W = 320, H = CFG.viewH;
+
+function fit() {
+    const aspect = window.innerWidth / window.innerHeight;
+    W = Math.max(240, Math.min(400, Math.round(H * Math.max(aspect, 4 / 3))));
+    canvas.width = W; canvas.height = H; ctx.imageSmoothingEnabled = false;
+    document.documentElement.style.setProperty('--view-aspect', `${W} / ${H}`);
+    const r = ui.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    ui.width = Math.round(r.width * dpr); ui.height = Math.round(r.height * dpr);
+    shade = null; // se regenera con el nuevo tamaño
+}
+
+// ================================================================
+//  Utilidades
+// ================================================================
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hash = (a, b = 0) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
+function makeRng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// Proyección: +x avanza hacia arriba a la derecha (hacia el portal), +y viene hacia la cámara.
+// Profundidad (lo más cercano se dibuja último) = y - x.
+const cam = { x: 0, y: 0 };
+function P(x, y, z = 0) {
+    return [Math.round((x + y) * CFG.tileHalfW - cam.x), Math.round((y - x) * CFG.tileHalfH - z - cam.y)];
+}
+const depthOf = (x, y) => y - x;
+
+// ================================================================
+//  Tiles: rombos pixel-perfect pre-dibujados con ruido y dither
+// ================================================================
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const TILE_DEFS = {
+    calle:  { a: '#6b4a34', b: '#5a3c2a', spark: '#8a6446' },
+    vereda: { a: '#b48a64', b: '#9c7553', spark: '#cfa77d' },
+    tierra: { a: '#4f3a2c', b: '#433023', spark: '#6a4e3a' },
+    vina:   { a: '#3e5a2c', b: '#324a23', spark: '#5b7d3c' },
+    agua0:  { a: '#2f6fa6', b: '#255d8f', spark: '#7fc4ee', water: 0 },
+    agua1:  { a: '#2f6fa6', b: '#255d8f', spark: '#7fc4ee', water: 1 },
+    agua2:  { a: '#2f6fa6', b: '#255d8f', spark: '#7fc4ee', water: 2 },
+};
+const tileCache = {};
+function diamondRows() { // mitad del ancho por fila para un rombo de 16x8
+    return [2, 4, 6, 8, 8, 6, 4, 2];
+}
+function buildTiles() {
+    const rows = diamondRows();
+    for (const name in TILE_DEFS) {
+        const d = TILE_DEFS[name];
+        tileCache[name] = [];
+        for (let v = 0; v < 4; v++) {
+            const c = document.createElement('canvas'); c.width = 16; c.height = 8;
+            const g = c.getContext('2d'); const rng = makeRng(17 + v * 31 + name.length * 7);
+            for (let r = 0; r < 8; r++) {
+                const hw = rows[r];
+                for (let px = 8 - hw; px < 8 + hw; px++) {
+                    let col = (BAYER[(r % 4) * 4 + (px % 4)] / 16) < 0.35 + 0.3 * rng() ? d.a : d.b;
+                    if (d.water !== undefined) {
+                        if (r < 2) col = '#1b3f63'; // sombra del borde de cemento
+                        else if ((px + r * 3 + d.water * 5 + v * 2) % 11 === 0) col = d.spark;
+                    } else if (rng() < 0.05) col = d.spark;
+                    g.fillStyle = col; g.fillRect(px, r, 1, 1);
+                }
+            }
+            tileCache[name].push(c);
+        }
+    }
+}
+
+function isCross(xi) { return CFG.crossAcequias.includes(xi); }
+function tileTypeAt(xi, yi) {
+    if (yi === -1) return 'agua';
+    if (isCross(xi) && yi >= 0 && yi < 7) return 'agua';
+    if (yi === -2 || yi === 0) return 'vereda';
+    if (yi >= 1 && yi < 7) return 'calle';
+    if (yi < -2) return 'tierra';
+    return 'vina';
+}
+function inWater(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    return tileTypeAt(xi, yi) === 'agua';
+}
+
+// ================================================================
+//  Escenografía: casas, álamos, faroles, compuertas, parras
+// ================================================================
+const props = [];
+const lights = [];
+function buildWorld() {
+    props.length = 0; lights.length = 0;
+    const rng = makeRng(1810);
+    // Casas de adobe del lado del fondo, con lotes de viña entre medio
+    let x = 1.5;
+    while (x < CFG.mapLength - 12) {
+        const w = 3 + Math.floor(rng() * 3), d = 2.4 + rng() * 1.2, h = 14 + Math.floor(rng() * 6);
+        props.push({ kind: 'casa', x, y: -2.6 - d, w, d, h, roof: 7 + Math.floor(rng() * 3), seed: rng() });
+        // ventanas encendidas: luz cálida en la cara de adelante
+        const wins = Math.max(1, Math.floor(w / 1.6));
+        for (let i = 0; i < wins; i++) {
+            const wx = x + (i + 0.5) * w / wins;
+            if (rng() < 0.75) lights.push({ x: wx, y: -2.6, z: 8, r: 16, col: [255, 178, 92], amp: 0.12, ph: rng() * 6, k: 0.6 });
+        }
+        x += w + 1.5 + rng() * 2.5;
+    }
+    // Álamos en fila junto a la acequia (lado del fondo) y barriles
+    for (let ax = 1; ax < CFG.mapLength - 4; ax += 2.5) {
+        if (CFG.crossAcequias.some(c => Math.abs(ax - c - 0.5) < 1.2)) continue;
+        props.push({ kind: 'sprite', name: 'prop_alamo', x: ax + hash(ax) * 0.6, y: -1.6 });
+    }
+    // Faroles del lado de la calle
+    for (let fx = 4; fx < CFG.mapLength - 2; fx += 8) {
+        props.push({ kind: 'farol', x: fx, y: 0.55 });
+        lights.push({ x: fx, y: 0.55, z: 22, r: 44, col: [255, 196, 110], amp: 0.2, ph: fx, k: 1 });
+    }
+    // Compuertas donde cada acequia que cruza la calle se separa de la principal
+    for (const c of CFG.crossAcequias) props.push({ kind: 'compuerta', x: c + 0.5, y: -0.45 });
+    // Viñedo del lado de la cámara: hileras de parras
+    for (let vx = 0.8; vx < CFG.mapLength - 1; vx += 1.3) {
+        for (const vy of [8.2, 9.8, 11.3]) {
+            if (isCross(Math.floor(vx))) continue;
+            props.push({ kind: 'sprite', name: 'prop_parra', x: vx, y: vy });
+        }
+    }
+    for (let bx = 9; bx < CFG.mapLength - 10; bx += 13) props.push({ kind: 'sprite', name: 'prop_barril', x: bx + 1.2, y: 0.25 });
+    // Portal
+    lights.push({ portal: true, x: CFG.portal.x, y: CFG.portal.y, z: 26, r: 120, col: [120, 255, 120], amp: 0.15, ph: 0, k: 1.2 });
+}
+
+// ================================================================
+//  Estado del juego
+// ================================================================
+const keys = {};
+let state, player, enemies, sodas, balls, fx, items, ente, frame, shake, dialog, seen;
+
+function reset() {
+    player = { x: 2.5, y: 4, z: 0, vz: 0, dirX: 1, dirY: 0, flip: false, lives: CFG.maxLives, inv: 0, cool: 0, walk: 0, shoot: 0, score: 0 };
+    enemies = [];
+    const zs = [[10, 2], [13, 5], [21, 3], [24, 6], [28, 1.5], [37, 4], [40, 2], [44, 5.5], [53, 3], [56, 1.5]];
+    zs.forEach(([x, y], i) => enemies.push({ kind: 'zombi', x, y, z: 0, hp: 2, hit: 0, active: false, ph: i }));
+    [[26, 4], [42, 3], [58, 5]].forEach(([x, y], i) => enemies.push({ kind: 'ojo', x, y, z: 16, hp: 1, hit: 0, active: false, ph: i * 2 }));
+    ente = { ...CFG.ente, z: 0, vz: 0, hp: CFG.ente.hp, hit: 0, active: false, tHop: 60, tShot: 80, tx: CFG.ente.x, ty: CFG.ente.y, dead: false };
+    items = [{ x: 31, y: 6, got: false }, { x: 59, y: 1.5, got: false }];
+    sodas = []; balls = []; fx = [];
+    frame = 0; shake = 0; state = 'play'; seen = {};
+    dialog = null;
+    say(['Tengo que seguir el agua de las acequias...', 'El portal está al final del camino.']);
+}
+
+// ---- Diálogo tipo RPG: texto que se escribe letra por letra ----
+function say(lines) { dialog = { lines, i: 0, chars: 0, grace: 24, hold: 0 }; }
+function advanceDialog() {
+    if (!dialog || dialog.grace > 0) return;
+    const line = dialog.lines[dialog.i];
+    if (dialog.chars < line.length) { dialog.chars = line.length; return; }
+    dialog.i++; dialog.chars = 0; dialog.hold = 0;
+    if (dialog.i >= dialog.lines.length) dialog = null;
+}
+
+// ================================================================
+//  Entrada
+// ================================================================
+window.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (!keys[e.code] && e.code === 'Enter') { if (state !== 'play') reset(); else advanceDialog(); }
+    keys[e.code] = true;
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (isTouch) document.body.classList.add('touch');
+document.querySelectorAll('#touch .btn').forEach(b => {
+    const k = b.dataset.key;
+    const down = e => { e.preventDefault(); keys[k] = true; b.classList.add('pressed'); if (state !== 'play') reset(); else if (k === 'Space' || k === 'KeyZ') advanceDialog(); };
+    const up = e => { e.preventDefault(); keys[k] = false; b.classList.remove('pressed'); };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+});
+ui.parentElement.addEventListener('pointerdown', () => { if (state !== 'play') reset(); else advanceDialog(); });
+
+// ================================================================
+//  Lógica
+// ================================================================
+function hurt(n = 1) {
+    if (player.inv > 0 || state !== 'play') return;
+    player.lives -= n; player.inv = CFG.invuln; shake = 8;
+    if (player.lives <= 0) { player.lives = 0; state = 'lose'; }
+}
+
+function update() {
+    frame++;
+    if (shake > 0) shake--;
+    if (dialog) {
+        dialog.grace = Math.max(0, dialog.grace - 1);
+        const line = dialog.lines[dialog.i];
+        if (dialog.chars < line.length) dialog.chars += 0.6;
+        else if (++dialog.hold > 200) advanceDialog();
+    }
+    if (state !== 'play') return;
+
+    // --- Tomero ---
+    let ix = 0, iy = 0;
+    if (keys.ArrowRight || keys.KeyD) ix += 1;
+    if (keys.ArrowLeft || keys.KeyA) ix -= 1;
+    if (keys.ArrowUp || keys.KeyW) iy -= 1;
+    if (keys.ArrowDown || keys.KeyS) iy += 1;
+    const wet = player.z <= 0 && inWater(player.x, player.y);
+    if (ix || iy) {
+        const len = Math.hypot(ix, iy), sp = CFG.playerSpeed * (wet ? CFG.waterSlow : 1);
+        player.x += ix / len * sp; player.y += iy / len * sp;
+        player.dirX = ix / len; player.dirY = iy / len;
+        const screenDx = ix + iy; // en pantalla, x e y suman hacia la derecha
+        if (screenDx !== 0) player.flip = screenDx < 0;
+        player.walk++;
+    } else player.walk = 0;
+    player.x = clamp(player.x, 0.4, CFG.mapLength - 1.2);
+    player.y = clamp(player.y, CFG.walkMinY, CFG.walkMaxY);
+    if ((keys.KeyZ || keys.KeyX || keys.KeyK) && player.z <= 0) player.vz = CFG.jumpSpeed;
+    player.vz -= CFG.gravity; player.z += player.vz;
+    if (player.z <= 0) { player.z = 0; player.vz = 0; }
+    if (player.inv > 0) player.inv--;
+    if (player.cool > 0) player.cool--;
+    if (player.shoot > 0) player.shoot--;
+    if (keys.Space && player.cool === 0 && !dialog) {
+        sodas.push({ x: player.x + player.dirX * 0.4, y: player.y + player.dirY * 0.4, z: player.z + 11, dx: player.dirX, dy: player.dirY, life: CFG.sodaLife });
+        player.cool = CFG.sodaCooldown; player.shoot = 10;
+    }
+
+    // --- Soda ---
+    for (const s of sodas) {
+        s.x += s.dx * CFG.sodaSpeed; s.y += s.dy * CFG.sodaSpeed; s.life--;
+        for (const e of enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - s.x, e.y - s.y) < 0.6) {
+                e.hp--; e.hit = 10; s.life = 0; player.score += 10;
+                if (e.hp <= 0) { fx.push({ x: e.x, y: e.y, z: e.z, t: 0 }); player.score += 40; }
+            }
+        }
+        if (ente.active && !ente.dead && Math.hypot(ente.x - s.x, ente.y - s.y) < 1.1) {
+            ente.hp--; ente.hit = 8; s.life = 0; player.score += 15;
+            if (ente.hp <= 0) { ente.dead = true; fx.push({ x: ente.x, y: ente.y, z: 8, t: 0, big: true }); shake = 20; player.score += 500; state = 'win'; }
+        }
+        // las bolas verdes se pueden cortar con soda
+        for (const b of balls) if (Math.hypot(b.x - s.x, b.y - s.y) < 0.6 && Math.abs(b.z - s.z) < 14) { b.dead = true; s.life = 0; player.score += 25; fx.push({ x: b.x, y: b.y, z: b.z, t: 0 }); }
+    }
+    sodas = sodas.filter(s => s.life > 0);
+
+    // --- Poseídos ---
+    for (const e of enemies) {
+        if (e.hit > 0) e.hit--;
+        if (e.hp <= 0) continue;
+        const d = Math.hypot(player.x - e.x, player.y - e.y);
+        if (!e.active && d < CFG.aggroRange) e.active = true;
+        if (!e.active) continue;
+        if (!seen.zombi && !dialog && e.kind === 'zombi' && d < 7) {
+            seen.zombi = true;
+            say(['¡Parecen humanos pero están diferentes!', '...es como si algo los hubiera corrompido...']);
+        }
+        const sp = e.kind === 'ojo' ? CFG.ojoSpeed : CFG.zombiSpeed * (inWater(e.x, e.y) ? 0.5 : 1);
+        if (d > 0.3) { e.x += (player.x - e.x) / d * sp; e.y += (player.y - e.y) / d * sp; }
+        e.y = clamp(e.y, CFG.walkMinY, CFG.walkMaxY);
+        if (e.kind === 'ojo') e.z = 14 + Math.sin(frame / 20 + e.ph) * 4;
+        const reach = e.kind === 'ojo' ? Math.abs(player.z + 12 - e.z) < 14 : player.z < 14;
+        if (d < 0.55 && reach) hurt(1);
+    }
+
+    // --- Empanadas ---
+    for (const it of items) {
+        if (!it.got && Math.hypot(player.x - it.x, player.y - it.y) < 0.6) {
+            it.got = true; player.lives = Math.min(CFG.maxLives, player.lives + 1); player.score += 50;
+        }
+    }
+
+    // --- El Ente ---
+    if (!ente.active && player.x > ente.zoneMin - 4) {
+        ente.active = true;
+        say(['¡El Ente! Escupe bolas verdes...', 'Mirá la sombra en el piso: ahí van a caer.']);
+    }
+    if (ente.active && !ente.dead) {
+        if (ente.hit > 0) ente.hit--;
+        if (--ente.tHop <= 0 && ente.z <= 0) {
+            ente.vz = 3.2; ente.tHop = CFG.ente.hopEvery + Math.floor(hash(frame) * 40);
+            ente.tx = clamp(player.x + 3 + hash(frame, 1) * 3, ente.zoneMin, ente.zoneMax);
+            ente.ty = clamp(player.y + (hash(frame, 2) - 0.5) * 4, 0.5, 6.5);
+        }
+        if (ente.z > 0 || ente.vz > 0) { ente.x += (ente.tx - ente.x) * 0.05; ente.y += (ente.ty - ente.y) * 0.05; }
+        ente.vz -= CFG.gravity; ente.z += ente.vz;
+        if (ente.z <= 0) { if (ente.vz < -2) shake = Math.max(shake, 5); ente.z = 0; ente.vz = 0; }
+        if (--ente.tShot <= 0 && !dialog) {
+            const angry = ente.hp <= CFG.ente.hp / 2;
+            const n = angry ? 3 : 1;
+            for (let i = 0; i < n; i++) {
+                const off = (i - (n - 1) / 2) * 1.4;
+                balls.push({ sx: ente.x, sy: ente.y, sz: ente.z + 20, tx: player.x + off * 0.4, ty: clamp(player.y + off, CFG.walkMinY, CFG.walkMaxY), t: 0, x: ente.x, y: ente.y, z: ente.z + 20 });
+            }
+            ente.tShot = CFG.ente.shotEvery - (angry ? 25 : 0);
+        }
+        if (Math.hypot(player.x - ente.x, player.y - ente.y) < 1 && player.z < 20) hurt(1);
+    }
+    for (const b of balls) {
+        b.t++;
+        const k = b.t / CFG.ente.ballFlight;
+        b.x = b.sx + (b.tx - b.sx) * k; b.y = b.sy + (b.ty - b.sy) * k;
+        b.z = b.sz * (1 - k) + Math.sin(k * Math.PI) * 46;
+        if (k >= 1) {
+            b.dead = true; fx.push({ x: b.tx, y: b.ty, z: 0, t: 0, green: true });
+            if (Math.hypot(player.x - b.tx, player.y - b.ty) < CFG.ente.splash && player.z < 10) hurt(1);
+        }
+    }
+    balls = balls.filter(b => !b.dead);
+    for (const f of fx) f.t++;
+    fx = fx.filter(f => f.t < 24);
+}
+
+// ================================================================
+//  Dibujo
+// ================================================================
+const sheet = new Image();
+function spr(name, x, y, flip = false, alpha = 1) {
+    const f = ATLAS[name]; if (!f) return;
+    ctx.globalAlpha = alpha;
+    if (flip) {
+        ctx.save(); ctx.translate(x + f.w, y); ctx.scale(-1, 1);
+        ctx.drawImage(sheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); ctx.restore();
+    } else ctx.drawImage(sheet, f.x, f.y, f.w, f.h, x, y, f.w, f.h);
+    ctx.globalAlpha = 1;
+}
+// Billboard: el sprite se para con los pies en (x, y, z)
+function billboard(name, x, y, z, flip, alpha) {
+    const f = ATLAS[name]; const [sx, sy] = P(x, y, z);
+    spr(name, sx - (f.w >> 1), sy - f.h + 1, flip, alpha);
+}
+function shadow(x, y, r = 5, a = 0.45) {
+    const [sx, sy] = P(x, y, 0);
+    ctx.fillStyle = `rgba(10,6,20,${a})`;
+    ctx.fillRect(sx - r, sy - 1, r * 2, 2); ctx.fillRect(sx - r + 2, sy - 2, r * 2 - 4, 4);
+}
+function poly(pts, col) {
+    ctx.fillStyle = col; ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath(); ctx.fill();
+}
+
+// Caja isométrica de tres tonos (tapa clara, cara de adelante media, costado oscuro)
+function drawCasa(c) {
+    const x0 = c.x, x1 = c.x + c.w, y0 = c.y, y1 = c.y + c.d, h = c.h, ym = (y0 + y1) / 2, rh = c.roof;
+    const wallFront = '#c98f5c', wallSide = '#9c6a41';
+    // cara -x (costado izquierdo, mira hacia el inicio del camino)
+    poly([P(x0, y0, 0), P(x0, y1, 0), P(x0, y1, h), P(x0, y0, h)], wallSide);
+    // cara +y (frente, mira a la calle)
+    poly([P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, h), P(x0, y1, h)], wallFront);
+    // franjas de adobe
+    ctx.fillStyle = 'rgba(90,50,30,.25)';
+    for (let z = 4; z < h; z += 5) { const a = P(x0, y1, z), b = P(x1, y1, z); poly([a, b, [b[0], b[1] + 1], [a[0], a[1] + 1]], 'rgba(90,50,30,.25)'); }
+    // techo a dos aguas de tejas
+    poly([P(x0, y0, h), P(x1, y0, h), P(x1, ym, h + rh), P(x0, ym, h + rh)], '#7d3424');
+    poly([P(x0, y0, h), P(x0, y1, h), P(x0, ym, h + rh)], '#8a5a3a');
+    poly([P(x0, ym, h + rh), P(x1, ym, h + rh), P(x1, y1 + 0.2, h - 1), P(x0, y1 + 0.2, h - 1)], '#b5523a');
+    // líneas de teja
+    for (let t = 0.5; t < c.w; t += 0.5) {
+        const a = P(x0 + t, ym, h + rh), b = P(x0 + t, y1 + 0.2, h - 1);
+        ctx.fillStyle = '#93402c'; ctx.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), 1, Math.abs(b[1] - a[1]));
+    }
+    // puerta y ventanas encendidas
+    const door = x0 + c.w * (0.3 + c.seed * 0.4);
+    poly([P(door, y1, 0), P(door + 0.55, y1, 0), P(door + 0.55, y1, 9), P(door, y1, 9)], '#3a2216');
+    const wins = Math.max(1, Math.floor(c.w / 1.6));
+    for (let i = 0; i < wins; i++) {
+        const wx = x0 + (i + 0.5) * c.w / wins - 0.25;
+        if (Math.abs(wx - door) < 0.7) continue;
+        const lit = hash(wx, 3) < 0.75;
+        const flick = lit ? 0.85 + 0.15 * Math.sin(frame / 9 + wx * 3) : 0;
+        poly([P(wx, y1, 6), P(wx + 0.5, y1, 6), P(wx + 0.5, y1, 11), P(wx, y1, 11)], lit ? `rgb(${255 * flick | 0},${190 * flick | 0},${90 * flick | 0})` : '#2b1d2e');
+    }
+}
+function drawFarol(p) {
+    const [sx, sy] = P(p.x, p.y, 0);
+    ctx.fillStyle = '#2a2433'; ctx.fillRect(sx, sy - 22, 1, 22); ctx.fillRect(sx - 1, sy - 1, 3, 1);
+    ctx.fillRect(sx - 2, sy - 25, 5, 3);
+    const fl = 0.85 + 0.15 * Math.sin(frame / 7 + p.x) + 0.05 * Math.sin(frame / 2.3 + p.x * 3);
+    ctx.fillStyle = `rgb(255,${200 * fl | 0},${110 * fl | 0})`; ctx.fillRect(sx - 1, sy - 22, 3, 2);
+}
+function drawCompuerta(p) {
+    // marco de cemento, placa azul y volante rojo, como en el juego de costado
+    const [sx, sy] = P(p.x, p.y, 0);
+    ctx.fillStyle = '#9a9a9a'; ctx.fillRect(sx - 7, sy - 14, 2, 14); ctx.fillRect(sx + 5, sy - 14, 2, 14); ctx.fillRect(sx - 7, sy - 15, 14, 2);
+    ctx.fillStyle = '#3b6ea8'; ctx.fillRect(sx - 5, sy - 9, 10, 7);
+    ctx.fillStyle = '#c93a2e'; ctx.fillRect(sx - 3, sy - 21, 6, 1); ctx.fillRect(sx - 3, sy - 17, 6, 1); ctx.fillRect(sx - 3, sy - 21, 1, 5); ctx.fillRect(sx + 2, sy - 21, 1, 5);
+    ctx.fillStyle = '#6b6b6b'; ctx.fillRect(sx, sy - 19, 1, 4);
+}
+function drawPortal() {
+    const { x, y } = CFG.portal; const [sx, sy] = P(x, y, 0);
+    const cy = sy - 30, t = frame / 30, open = ente.dead ? Math.max(0, 1 - (frame - ente.deadAt) / 60) : 1;
+    if (open <= 0) return;
+    const rx = 12 * open, ry = 26 * open;
+    for (let i = 0; i < 5; i++) {
+        ctx.strokeStyle = ['#0f3d1a', '#1f7a2e', '#4fd65c', '#8cf07a', '#d8ffd0'][i];
+        ctx.lineWidth = 2; ctx.beginPath();
+        ctx.ellipse(sx, cy, Math.max(1, rx - i * 2.2), Math.max(1, ry - i * 4.5), 0, t * (i % 2 ? 1 : -1) + i, t * (i % 2 ? 1 : -1) + i + Math.PI * 1.6);
+        ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(8,30,12,.8)'; ctx.beginPath(); ctx.ellipse(sx, cy, rx * 0.35, ry * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawGround() {
+    const anim = Math.floor(frame / 14) % 3;
+    for (let xi = 0; xi < CFG.mapLength; xi++) {
+        for (let yi = CFG.yMin; yi < CFG.yMax; yi++) {
+            const [sx, sy] = P(xi, yi, 0);
+            if (sx > W + 2 || sx + 16 < -2 || sy - 4 > H || sy + 8 < -4) continue;
+            let t = tileTypeAt(xi, yi);
+            if (t === 'agua') t = 'agua' + (((anim + xi + yi) % 3) + 3) % 3;
+            const v = Math.floor(hash(xi, yi) * 4);
+            ctx.drawImage(tileCache[t][v], sx, sy - 4);
+        }
+    }
+    // Bordes del tablero: estratos de tierra como una maqueta flotante
+    const strata = ['#4a3426', '#3a281d', '#5b4130', '#2c1f17'];
+    for (let xi = 0; xi < CFG.mapLength; xi++) {
+        for (let s = 0; s < 4; s++) poly([P(xi, CFG.yMax, -s * 6), P(xi + 1, CFG.yMax, -s * 6), P(xi + 1, CFG.yMax, -(s + 1) * 6), P(xi, CFG.yMax, -(s + 1) * 6)], strata[s]);
+    }
+    for (let yi = CFG.yMin; yi < CFG.yMax; yi++) {
+        for (let s = 0; s < 4; s++) poly([P(0, yi, -s * 6), P(0, yi + 1, -s * 6), P(0, yi + 1, -(s + 1) * 6), P(0, yi, -(s + 1) * 6)], strata[(s + 1) % 4]);
+    }
+    // Paredes de cemento de las acequias (cara que mira a la cámara)
+    for (let xi = 0; xi < CFG.mapLength; xi++) {
+        if (isCross(xi)) continue;
+        poly([P(xi, -1, 0), P(xi + 1, -1, 0), P(xi + 1, -1, -2), P(xi, -1, -2)], '#7d7d86');
+    }
+}
+
+// Fondo: cielo nocturno, estrellas y la cordillera
+const stars = (() => { const r = makeRng(7); return Array.from({ length: 70 }, () => [r(), r(), r()]); })();
+function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#070818'); g.addColorStop(0.55, '#1b1436'); g.addColorStop(1, '#2d1d3a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (const [a, b, c] of stars) {
+        const tw = Math.sin(frame / 25 + c * 20) > 0.3 ? 1 : 0.5;
+        ctx.fillStyle = `rgba(240,240,255,${0.4 + 0.5 * c * tw})`;
+        ctx.fillRect(Math.floor(((a * W * 1.5 - cam.x * 0.05) % W + W) % W), Math.floor(b * H * 0.6), 1, 1);
+    }
+    // cordillera con nieve, con parallax lento
+    const off = cam.x * 0.08;
+    ctx.fillStyle = '#241a3a';
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (let px = 0; px <= W; px += 4) {
+        const u = (px + off) / 40;
+        const hgt = 38 + Math.sin(u) * 14 + Math.sin(u * 2.3 + 1) * 8 + Math.sin(u * 5.1) * 3;
+        ctx.lineTo(px, 62 - hgt * 0.6);
+    }
+    ctx.lineTo(W, H); ctx.fill();
+}
+
+function drawEntities() {
+    const list = [];
+    for (const p of props) list.push({ d: depthOf(p.x + (p.w || 0), p.y + (p.d || 0)), f: () => {
+        if (p.kind === 'casa') drawCasa(p);
+        else if (p.kind === 'farol') drawFarol(p);
+        else if (p.kind === 'compuerta') drawCompuerta(p);
+        else billboard(p.name, p.x, p.y, 0);
+    } });
+    list.push({ d: depthOf(CFG.portal.x, CFG.portal.y), f: drawPortal });
+    for (const it of items) if (!it.got) list.push({ d: depthOf(it.x, it.y), f: () => { shadow(it.x, it.y, 4); billboard('item_empanada', it.x, it.y, 3 + Math.round(Math.sin(frame / 12) * 2)); } });
+    for (const e of enemies) if (e.hp > 0) list.push({ d: depthOf(e.x, e.y), f: () => {
+        shadow(e.x, e.y, 5);
+        let name;
+        if (e.kind === 'ojo') name = e.hit > 0 ? 'ojo_flotante_hit' : (Math.floor(frame / 12 + e.ph) % 2 ? 'ojo_flotante_1' : 'ojo_flotante_2');
+        else name = e.hit > 0 ? 'zombi_vinatero_hit' : `zombi_vinatero_${1 + Math.floor(frame / 10 + e.ph) % 3}`;
+        const wetDrop = e.kind === 'zombi' && inWater(e.x, e.y) ? -3 : 0;
+        billboard(name, e.x, e.y, e.z + wetDrop, player.x < e.x);
+    } });
+    if (ente.active && !ente.dead) list.push({ d: depthOf(ente.x, ente.y), f: () => {
+        shadow(ente.x, ente.y, 10, 0.5);
+        const name = ente.hit > 0 ? 'el_ente_hit' : (Math.floor(frame / 16) % 2 ? 'el_ente_1' : 'el_ente_2');
+        billboard(name, ente.x, ente.y, ente.z, player.x < ente.x);
+        // barra de vida del Ente
+        const [sx, sy] = P(ente.x, ente.y, ente.z + 36);
+        ctx.fillStyle = '#1a1423'; ctx.fillRect(sx - 13, sy, 26, 3);
+        ctx.fillStyle = '#8cf07a'; ctx.fillRect(sx - 12, sy + 1, Math.round(24 * ente.hp / CFG.ente.hp), 1);
+    } });
+    list.push({ d: depthOf(player.x, player.y) + 0.001, f: () => {
+        shadow(player.x, player.y, 5);
+        let name = 'player_idle';
+        if (player.inv > 60) name = 'player_hit';
+        else if (player.shoot > 0) name = 'player_shoot';
+        else if (player.walk > 0) name = Math.floor(player.walk / 8) % 2 ? 'player_walk_1' : 'player_walk_2';
+        const wetDrop = player.z <= 0 && inWater(player.x, player.y) ? -3 : 0;
+        const blink = player.inv > 0 && Math.floor(player.inv / 4) % 2 === 0;
+        billboard(name, player.x, player.y, player.z + wetDrop, player.flip, blink ? 0.35 : 1);
+    } });
+    for (const s of sodas) list.push({ d: depthOf(s.x, s.y), f: () => billboard(frame % 6 < 3 ? 'fx_chorro_1' : 'fx_chorro_2', s.x, s.y, s.z - 4) });
+    for (const b of balls) {
+        // sombra que marca dónde va a caer (se agranda a medida que baja)
+        list.push({ d: depthOf(b.tx, b.ty) - 0.01, f: () => {
+            const k = b.t / CFG.ente.ballFlight, [sx, sy] = P(b.tx, b.ty, 0), r = 3 + Math.round(k * 5);
+            ctx.fillStyle = `rgba(120,255,120,${0.15 + 0.35 * k})`;
+            ctx.fillRect(sx - r, sy - 1, r * 2, 2); ctx.fillRect(sx - r + 2, sy - 2, r * 2 - 4, 4);
+        } });
+        list.push({ d: depthOf(b.x, b.y), f: () => {
+            const [sx, sy] = P(b.x, b.y, b.z);
+            ctx.fillStyle = '#1f7a2e'; ctx.fillRect(sx - 3, sy - 3, 6, 6);
+            ctx.fillStyle = '#8cf07a'; ctx.fillRect(sx - 2, sy - 2, 4, 4);
+            ctx.fillStyle = '#e8ffe0'; ctx.fillRect(sx - 1, sy - 2, 1, 1);
+        } });
+    }
+    for (const f of fx) list.push({ d: depthOf(f.x, f.y) + 0.01, f: () => {
+        if (f.green) {
+            const [sx, sy] = P(f.x, f.y, 0), r = 2 + f.t;
+            ctx.fillStyle = `rgba(140,240,122,${1 - f.t / 24})`;
+            ctx.fillRect(sx - r, sy - 1, r * 2, 2); ctx.fillRect(sx - 1, sy - 2 - f.t / 2, 2, 2);
+        } else billboard(`fx_explosion_${1 + Math.min(3, f.t >> 2)}`, f.x, f.y, f.z);
+    } });
+    list.sort((a, b) => a.d - b.d);
+    for (const it of list) it.f();
+}
+
+// Luz nocturna: oscuridad azul con agujeros de luz cálida que respiran, y brillo aditivo
+let shade = null, vignette = null;
+function drawLighting() {
+    if (!shade || shade.width !== W) {
+        shade = document.createElement('canvas'); shade.width = W; shade.height = H;
+        vignette = document.createElement('canvas'); vignette.width = W; vignette.height = H;
+        const v = vignette.getContext('2d'), g = v.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.72);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(5,3,15,.75)');
+        v.fillStyle = g; v.fillRect(0, 0, W, H);
+    }
+    const s = shade.getContext('2d');
+    s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, W, H);
+    s.fillStyle = 'rgba(10,14,48,.58)'; s.fillRect(0, 0, W, H);
+    s.globalCompositeOperation = 'destination-out';
+    const active = [];
+    for (const L of lights) {
+        if (L.portal && ente.dead) continue;
+        const [sx, sy] = P(L.x, L.y, L.z);
+        if (sx < -L.r || sx > W + L.r || sy < -L.r || sy > H + L.r) continue;
+        const lvl = 1 + L.amp * (Math.sin(frame / 11 + L.ph) * 0.7 + Math.sin(frame / 3.7 + L.ph * 2) * 0.3);
+        active.push([sx, sy, L, lvl]);
+        const r = L.r * lvl, g = s.createRadialGradient(sx, sy, 0, sx, sy, r);
+        g.addColorStop(0, `rgba(0,0,0,${0.95 * Math.min(1, L.k)})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+        s.fillStyle = g; s.fillRect(sx - r, sy - r, r * 2, r * 2);
+    }
+    for (const b of balls) { // las bolas verdes también iluminan
+        const [sx, sy] = P(b.x, b.y, b.z), g = s.createRadialGradient(sx, sy, 0, sx, sy, 18);
+        g.addColorStop(0, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        s.fillStyle = g; s.fillRect(sx - 18, sy - 18, 36, 36);
+    }
+    { // Tomero lleva un poco de luz alrededor para no perderse en la oscuridad
+        const [sx, sy] = P(player.x, player.y, 10), g = s.createRadialGradient(sx, sy, 0, sx, sy, 30);
+        g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        s.fillStyle = g; s.fillRect(sx - 30, sy - 30, 60, 60);
+    }
+    ctx.drawImage(shade, 0, 0);
+    // brillo aditivo de color
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [sx, sy, L, lvl] of active) {
+        const r = L.r * 0.6 * lvl, g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+        const [cr, cg, cb] = L.col;
+        g.addColorStop(0, `rgba(${cr},${cg},${cb},${0.22 * L.k})`); g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+        ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // niebla baja que se mueve despacio
+    ctx.fillStyle = 'rgba(120,110,170,.05)';
+    for (let i = 0; i < 6; i++) {
+        const fx_ = ((i * 97 + frame * 0.15 - cam.x * 0.3) % (W + 80) + W + 80) % (W + 80) - 40;
+        ctx.fillRect(Math.round(fx_), Math.round(H * 0.55 + i * 9), 70, 4);
+    }
+    ctx.drawImage(vignette, 0, 0);
+}
+
+// Interfaz nítida en un segundo canvas (corazones, puntos, diálogo)
+function drawUI() {
+    const Wp = ui.width, Hp = ui.height, k = Wp / W;
+    uctx.clearRect(0, 0, Wp, Hp);
+    uctx.imageSmoothingEnabled = false;
+    const hs = Math.round(8 * k);
+    for (let i = 0; i < CFG.maxLives; i++) {
+        const f = ATLAS[i < player.lives ? 'ui_corazon' : 'ui_corazon_vacio'];
+        uctx.drawImage(sheet, f.x, f.y, f.w, f.h, Math.round((6 + i * 10) * k), Math.round(6 * k), hs, hs);
+    }
+    uctx.font = `bold ${Math.round(7 * k)}px "Courier New", monospace`;
+    uctx.textBaseline = 'top'; uctx.fillStyle = '#f4f1ea';
+    uctx.fillText('TOMERO', Math.round(40 * k), Math.round(6.5 * k));
+    uctx.textAlign = 'right'; uctx.fillText(`PUNTOS ${player.score}`, Wp - 6 * k, 6.5 * k); uctx.textAlign = 'left';
+    uctx.fillStyle = 'rgba(244,241,234,.6)'; uctx.font = `${Math.round(5 * k)}px "Courier New", monospace`;
+    uctx.fillText('PRUEBA ISOMÉTRICA', Math.round(6 * k), Math.round(17 * k));
+
+    if (dialog) {
+        const bx = 8 * k, bw = Wp - 16 * k, bh = 30 * k, by = isTouch ? 28 * k : Hp - bh - 6 * k; // en el celu va arriba para no quedar bajo los botones
+        uctx.fillStyle = 'rgba(14,10,30,.88)'; uctx.fillRect(bx, by, bw, bh);
+        uctx.strokeStyle = '#c9a45c'; uctx.lineWidth = Math.max(1, k * 0.8); uctx.strokeRect(bx + k, by + k, bw - 2 * k, bh - 2 * k);
+        // adornos en las esquinas
+        uctx.fillStyle = '#c9a45c';
+        for (const [cx, cy] of [[bx, by], [bx + bw - 3 * k, by], [bx, by + bh - 3 * k], [bx + bw - 3 * k, by + bh - 3 * k]]) uctx.fillRect(cx, cy, 3 * k, 3 * k);
+        // retrato de Tomero
+        const f = ATLAS.player_idle, ps = 20 * k;
+        uctx.fillStyle = '#2a2040'; uctx.fillRect(bx + 4 * k, by + 5 * k, ps, ps * 1.2);
+        uctx.drawImage(sheet, f.x, f.y, f.w, 16, bx + 4 * k + 2 * k, by + 5 * k + 2 * k, 16 * k, 16 * k);
+        // placa con el nombre
+        uctx.fillStyle = '#c9a45c'; uctx.fillRect(bx + 30 * k, by - 5 * k, 34 * k, 9 * k);
+        uctx.fillStyle = '#1a1423'; uctx.font = `bold ${Math.round(6 * k)}px "Courier New", monospace`;
+        uctx.fillText('TOMERO', bx + 33 * k, by - 4 * k);
+        uctx.fillStyle = '#f4f1ea'; uctx.font = `${Math.round(7 * k)}px "Courier New", monospace`;
+        const line = dialog.lines[dialog.i], shown = line.slice(0, Math.floor(dialog.chars));
+        wrap(shown, bx + 30 * k, by + 9 * k, bw - 38 * k, 9 * k);
+        if (dialog.chars >= line.length && Math.floor(frame / 20) % 2) { uctx.fillStyle = '#c9a45c'; uctx.fillText('▼', bx + bw - 10 * k, by + bh - 11 * k); }
+    }
+    if (state !== 'play') {
+        uctx.fillStyle = 'rgba(10,6,20,.6)'; uctx.fillRect(0, 0, Wp, Hp);
+        uctx.textAlign = 'center'; uctx.fillStyle = state === 'win' ? '#8cf07a' : '#ff6b5b';
+        uctx.font = `bold ${Math.round(12 * k)}px "Courier New", monospace`;
+        uctx.fillText(state === 'win' ? '¡MENDOZA ESTÁ SALVADA!' : 'TE ALCANZARON...', Wp / 2, Hp * 0.4);
+        uctx.fillStyle = '#f4f1ea'; uctx.font = `${Math.round(7 * k)}px "Courier New", monospace`;
+        uctx.fillText(`Puntos: ${player.score}  ·  Tocá o Enter para jugar de nuevo`, Wp / 2, Hp * 0.4 + 18 * k);
+        uctx.textAlign = 'left';
+    }
+}
+function wrap(text, x, y, maxW, lh) {
+    const words = text.split(' '); let line = '';
+    for (const w of words) {
+        const t = line ? line + ' ' + w : w;
+        if (uctx.measureText(t).width > maxW && line) { uctx.fillText(line, x, y); y += lh; line = w; } else line = t;
+    }
+    uctx.fillText(line, x, y);
+}
+
+function render() {
+    // cámara: Tomero un poco a la izquierda y abajo para ver más camino hacia el portal
+    const tx = (player.x + player.y) * CFG.tileHalfW - W * 0.4, ty = (player.y - player.x) * CFG.tileHalfH - H * 0.6;
+    cam.x += (tx - cam.x) * 0.12; cam.y += (ty - cam.y) * 0.12;
+    const sx = shake ? (frame % 2 ? 1 : -1) * Math.ceil(shake / 4) : 0;
+    const cx = cam.x, cy = cam.y;
+    cam.x = Math.round(cam.x + sx); cam.y = Math.round(cam.y);
+    drawSky();
+    drawGround();
+    drawEntities();
+    drawLighting();
+    cam.x = cx; cam.y = cy;
+    drawUI();
+}
+
+let last = 0, acc = 0;
+function loop(t) {
+    acc += Math.min(100, t - last); last = t;
+    while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+    if (ente && ente.dead && ente.deadAt === undefined) ente.deadAt = frame;
+    render();
+    requestAnimationFrame(loop);
+}
+
+// ================================================================
+//  Arranque
+// ================================================================
+const SHEET_PATHS = ['../../mendoza_pixel_pack/spritesheet.png', 'mendoza_pixel_pack/spritesheet.png', 'spritesheet.png'];
+let sheetTry = 0;
+sheet.onload = () => {
+    buildTiles(); buildWorld(); reset(); fit();
+    cam.x = (player.x + player.y) * CFG.tileHalfW - W * 0.4; cam.y = (player.y - player.x) * CFG.tileHalfH - H * 0.6;
+    requestAnimationFrame(t => { last = t; loop(t); });
+};
+sheet.onerror = () => { if (++sheetTry < SHEET_PATHS.length) sheet.src = SHEET_PATHS[sheetTry]; };
+sheet.src = SHEET_PATHS[0];
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+// para pruebas automáticas
+window.__iso = { get player() { return player; }, get ente() { return ente; }, get state() { return state; }, keys, reset, get dialog() { return dialog; }, advanceDialog };
+</script>
+</body>
+</html>
