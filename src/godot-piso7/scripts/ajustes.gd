@@ -46,11 +46,11 @@ extends Resource
 
 ## Cómo agarra cada enemigo (ver agarre.gd). Para sumar otro alcanza con su ficha, sus dibujos y que avise que la agarró.
 @export var agarres: Dictionary = {
-	"ramirez_frente": {"pide": "toques", "cuanto": 4.0, "afloja": 0.9, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 40.0, "ella": "ptiene", "el": "ptiene", "cae": "", "suelta": "pempuja", "pega": 0.19, "dura": 0.54, "fuerza": 62.0, "levanta": false},
-	"ramirez_techo": {"pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true},
-	"cuello": {"pide": "toques", "cuanto": 3.0, "afloja": 0.8, "primera": 0.9, "cada": 1.05, "danio": 1, "lejos": 14.0, "ella": "agarrado", "el": "muerde", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 40.0, "levanta": false, "viene": true},
-	"espalda": {"pide": "lados", "cuanto": 4.0, "afloja": 0.7, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 10.0, "ella": "colgado", "el": "cuelga", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 34.0, "levanta": false, "viene": true, "espalda": true},
-	"muneca": {"pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0}}
+	"ramirez_frente": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "cuanto": 4.0, "afloja": 0.9, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 40.0, "ella": "ptiene", "el": "ptiene", "cae": "", "suelta": "pempuja", "pega": 0.19, "dura": 0.54, "fuerza": 62.0, "levanta": false},
+	"ramirez_techo": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true},
+	"cuello": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "cuanto": 3.0, "afloja": 0.8, "primera": 0.9, "cada": 1.05, "danio": 1, "lejos": 14.0, "ella": "agarrado", "el": "muerde", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 40.0, "levanta": false, "viene": true},
+	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "cuanto": 4.0, "afloja": 0.7, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 10.0, "ella": "colgado", "el": "cuelga", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 34.0, "levanta": false, "viene": true, "espalda": true},
+	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0}}
 
 @export_group("Cosas")
 @export var bateria := 300.0 ## segundos que dura la linterna con pilas nuevas
@@ -109,6 +109,11 @@ extends Resource
 @export var linterna_aire := 300.0 ## hasta dónde se ve el haz en el aire
 @export var linterna_sombra := 0.9 ## cuánto oscurece lo que se cruza en el haz
 @export var cartel_salida := 0.6 ## la luz verde de SALIDA
+
+@export_group("Escalera")
+@export var escalera_camina := 34.0 ## píxeles por segundo en los palieres
+@export var escalera_pasos := 2.6 ## pisadas por segundo en los tramos
+@export var escalera_ambiente := Vector3(0.075, 0.08, 0.125)
 
 @export_group("Cámara")
 @export var ojo_y := 84.0

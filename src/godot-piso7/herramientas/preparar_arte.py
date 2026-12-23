@@ -48,9 +48,11 @@ for n, q in c['pisos'].items():
         g['n'] = total - g['i']
     np.concatenate(sale).tofile(f'{D}/modelos/base{n}.malla.bin')
     Image.open(io.BytesIO(base64.b64decode(q['atlas'].split(',')[1]))).convert('RGBA').save(f'{D}/modelos/base{n}.atlas.png')
-    G = []
+    G = []; puertas = numeros = 0
     for g in q['grupos']:
         f = (g['ang'] or '') + (g['ver'] or ''); tipo = next((t for k, t in QUE if k in f), None) if f else 'fijo'
+        if 'escAbierta' in f: tipo = f'puerta{puertas}'; puertas += 1
+        if 'ESC.pisos' in f: tipo = f'num{numeros // 8}-{numeros % 8}'; numeros += 1 # el número pintado de cada palier: están los ocho y se muestra uno
         if not tipo: raise SystemExit(f'piso {n}: no sé qué es {f}')
         G.append({'i': g['i'], 'n': g['n'], 'hx': g['hx'], 'hz': g['hz'], 'vel': g['vel'], 'tipo': tipo})
     json.dump({'ancho': q['ancho'], 'grupos': G}, open(f'{D}/modelos/base{n}.grupos.json', 'w')); print('piso', n, [g['tipo'] for g in G if g['tipo'] != 'fijo'])

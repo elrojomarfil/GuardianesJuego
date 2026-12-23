@@ -14,6 +14,7 @@ var fogonazo := 0.0
 var zona := "piso" ## en qué parte del piso está Josefa: el B y el pasillo ("piso"), o el A ("7A", "6A")
 var planta: Planta ## el piso que está puesto
 var plantas := {} ## los que ya se armaron: quedan como estaban
+var escalera: Escalera ## se arma la primera vez que se usa
 var partida := Partida.new()
 var escala := 3.0
 var completo := RenderingServer.get_current_rendering_method() == "forward_plus" ## en PC o app: rebote en vivo, sombras de contacto y bordes suavizados
@@ -185,22 +186,44 @@ func _llega_por_la_escalera(n: int, de: int) -> void:
 	sonido.musica(planta.musica())
 	planta.llega(de)
 
-## Baja o sube por la escalera. Los pisos que todavía no están hechos acá siguen en index.html.
+## Baja o sube por la escalera: se la ve recorrerla. Los pisos que todavía no están hechos acá siguen en index.html.
 func cambiar_piso(n: int) -> void:
 	var de := planta.numero
-	sonido.toca("puerta-abre")
-	_negro_meta = 1.0
-	luego(0.5, func() -> void:
-		if PLANTAS.has(n):
-			hud.soltar()
-			_llega_por_la_escalera(n, de)
-		elif puente.unido:
+	if puente.unido and not PLANTAS.has(n): # la escalera también la muestra el resto del juego
+		sonido.toca("puerta-abre")
+		_negro_meta = 1.0
+		luego(0.5, func() -> void:
 			var d := partida.a_dic()
 			d.piso = n
-			puente.sale(d)
+			puente.sale(d))
+		return
+	por_la_escalera([str(maxi(de, n)), str(mini(de, n))], n > de, func() -> void:
+		if PLANTAS.has(n):
+			_llega_por_la_escalera(n, de)
 		else: # suelta, sin el resto del juego: hasta acá
 			hud.avisar("El piso %d sigue en el juego completo" % n)
-			_negro_meta = 0.0)
+			_llega_por_la_escalera(de, n))
+
+## Funde a negro, muestra la escalera entre esos pisos (de arriba para abajo) y al final hace lo que sigue.
+func por_la_escalera(pisos: Array, sube: bool, despues_de: Callable) -> void:
+	sonido.toca("puerta-abre")
+	_negro_meta = 1.0
+	luego(0.45, func() -> void:
+		if escalera == null:
+			escalera = Escalera.new()
+			$Edificio.add_child(escalera)
+			escalera.armar(self, "esc1")
+			_prepara(escalera.materiales)
+			_mats.append_array(escalera.materiales)
+		hud.soltar()
+		_ojo_x = 0.0
+		planta.poner(false)
+		escalera.empezar(pisos, sube)
+		_negro_meta = 0.0
+		escalera.llego.connect(func() -> void:
+			_negro = 1.0
+			sonido.toca("puerta-cierra")
+			despues_de.call(), CONNECT_ONE_SHOT))
 
 ## Pasa del pasillo al departamento A o al revés. donde: en qué x queda. al_llegar: lo que pasa mientras está todo negro.
 func cambiar_zona(a: String, donde: float, cara: int, al_llegar := Callable()) -> void:
@@ -282,6 +305,13 @@ func guia_de(atlas: Texture2D) -> ShaderMaterial:
 	g.set_shader_parameter("uAt", atlas)
 	return g
 
+## Un sprite que aparece en medio del juego y después se va: recibe la misma luz que los demás.
+func sumar_material(q: SpriteMundo) -> void:
+	var m: ShaderMaterial = q.material_override
+	_prepara([m] as Array[ShaderMaterial])
+	_mats.append(m)
+	q.tree_exited.connect(func() -> void: _mats.erase(m))
+
 func _graficos_completos() -> void:
 	escala = 5.0
 	vp_mundo.use_hdr_2d = true
@@ -361,6 +391,7 @@ func _process(crudo: float) -> void:
 	hud.cartel = ""
 	hud.puede = ""
 	hud.pelea = false
+	hud.escena = false
 	if puente.unido:
 		_guarda_t += crudo
 		if _guarda_t > Puente.GUARDA_CADA:
@@ -371,6 +402,8 @@ func _process(crudo: float) -> void:
 			puente.guarda(d)
 	if pieza.abierta():
 		_en_pieza(dt, e)
+	elif escalera and escalera.visible:
+		_en_escalera(dt, e)
 	else:
 		_de_costado(dt, e)
 
@@ -386,6 +419,19 @@ func _en_pieza(dt: float, e: Dictionary) -> void:
 	cam_x = pieza.centro_x() - ancho / 2.0
 	_ojo = pieza.ojo + Vector3(ancho / 2.0, 0, 0)
 	_pone_camaras(Vector2.ZERO)
+	_luces()
+
+func _en_escalera(dt: float, e: Dictionary) -> void:
+	hud.escena = true
+	sonido.centro = Escalera.LUGAR
+	cam_x = Escalera.LUGAR - ancho / 2.0
+	escalera.paso(dt, e.accion_toco or e.salto or (e.toque as Vector2).x >= 0.0)
+	if not escalera.visible: # llegó
+		return
+	_ojo_x = lerpf(_ojo_x, (josefa.esquina.x + 23.0 - Escalera.LUGAR) * 0.28, minf(1.0, dt * 2.2))
+	_ojo = Vector3(ancho / 2.0 + _ojo_x + sin(tiempo * 0.35) * ajustes.deriva, ajustes.ojo_y + 20.0 + sin(tiempo * 0.27) * 1.2, -400.0)
+	_pone_camaras(Vector2.ZERO)
+	josefa.acomodar_silueta(cam_x)
 	_luces()
 
 func _de_costado(dt: float, e: Dictionary) -> void:
@@ -481,6 +527,7 @@ func _luces() -> void:
 	if pieza.abierta():
 		_luces_pieza()
 		return
+	var en_escalera := escalera != null and escalera.visible
 	var c := ajustes
 	var pila := _pila()
 	var l := josefa.lampara
@@ -494,29 +541,35 @@ func _luces() -> void:
 	var col := c.linterna_color * sqrt(pila)
 	pone.call(Vector3(l.x, l.y - 6.0, -20), 92.0, col * 0.75, 1.0) # lo que rebota cerca de ella
 	var d := Vector3(cos(a), sin(a), c.hacia_fondo)
-	var largo := minf(minf((Datos.PISO - l.y) / d.y if d.y > 0.01 else 1e9, (Datos.TECHO - l.y) / d.y if d.y < -0.01 else 1e9), minf(Datos.FONDO / d.z, 240.0)) * 0.92
+	var largo := 50.0 if en_escalera else minf(minf((Datos.PISO - l.y) / d.y if d.y > 0.01 else 1e9, (Datos.TECHO - l.y) / d.y if d.y < -0.01 else 1e9), minf(Datos.FONDO / d.z, 240.0)) * 0.92
 	var f := maxf(0.0, 1.0 - largo / 330.0) * 0.9
 	if f > 0.03: # y lo que rebota donde pega el haz
 		pone.call(Vector3(l.x + d.x * largo, l.y + d.y * largo - 4.0, d.z * largo - 8.0), 130.0, Vector3(col.x * 0.55, col.y * 0.5, col.z * 0.42) * f, 1.0)
 	if fogonazo > 0.0:
 		var b := josefa.boca()
 		pone.call(Vector3(b.x, b.y, -12), 260.0, Vector3(5, 3.6, 2) * fogonazo, 1.0)
-	planta.luces(pone)
+	if en_escalera:
+		escalera.luces(pone)
+	else:
+		planta.luces(pone)
 	while lp.size() < 8:
 		lp.append(Vector4.ZERO)
 		lc.append(Vector4.ZERO)
-	var v := planta.ventana()
+	var v := escalera.ventana() if en_escalera else planta.ventana()
 	v.x -= cam_x
 	if v.x < -260.0 or v.x > ancho + 320.0:
 		v.z = 0.0
-	var lim := planta.paredes()
-	var muro := planta.muro()
+	var lim := Vector2(Escalera.LUGAR + Escalera.X0, Escalera.LUGAR + Escalera.X1) if en_escalera else planta.paredes()
+	var muro := Vector4.ZERO if en_escalera else planta.muro()
 	if muro.y > 0.0:
 		muro -= Vector4(cam_x, cam_x, 0, 0)
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
-		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
-		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen, "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Datos.FONDO, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "TECHO": Datos.TECHO}
+		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
+		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen, "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "TECHO": -9999.0 if en_escalera else Datos.TECHO}
+	if en_escalera: # el descanso corta la luna, que entra para el lado de los tramos
+		n.uLunaD = Escalera.LUNA_DIR
+		n.uSeg = escalera.losas(cam_x)
 	for k: String in n:
 		_todos(k, n[k])
 	($Aire/Aire.material as ShaderMaterial).set_shader_parameter("uLampK", Vector2(c.linterna_aire, c.hacia_fondo))
@@ -554,7 +607,7 @@ func _luces_pieza() -> void:
 	var l := pieza.linterna()
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x + ancho / 2.0, l.y, l.z, c.linterna_fuerza * 1.15 * _pila()), "uLampC": c.linterna_color,
 		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
-		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "TECHO": Pieza.TECHO}
+		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "PISO": Datos.PISO, "uNS": 0.0, "TECHO": Pieza.TECHO}
 	for k: String in n:
 		_todos(k, n[k])
 
@@ -617,6 +670,7 @@ func _pelea(e: Dictionary) -> void:
 		var a := josefa.agarre
 		_tiene.forcejeo = a.dibujo("el")
 		hud.forcejeo = a.ficha.pide
+		hud.pide = a.ficha.grito
 		hud.tira = -1 if _tiene.x > josefa.centro() else 1
 		hud.marca_x = (_tiene.x + josefa.centro()) / 2.0 - cam_x
 		_cerca_en = Vector2(clampf(hud.marca_x, 0.0, ancho), 168.0)

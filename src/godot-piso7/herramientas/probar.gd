@@ -57,6 +57,17 @@ func _corre(cual: String) -> void:
 			j.pieza.elegida = i
 			await cuadros(40)
 			await foto("ramirez%d" % i)
+	if cual == "hernan":
+		j.pieza.entrar("hernan")
+		await cuadros(40)
+		for i in 9:
+			j.pieza.elegida = i
+			await cuadros(30)
+			await foto("hernan%d" % i)
+		j.hud.pizarra = true
+		await cuadros(20)
+		await foto("pizarra")
+		j.hud.pizarra = false
 	j.pieza.cual = ""
 	j.partida.pistola = true
 	j.partida.armada = true
@@ -130,6 +141,17 @@ func _corre(cual: String) -> void:
 		j.ramirez._revienta_prueba() if j.ramirez.has_method("_revienta_prueba") else j.ramirez._muere()
 		await cuadros(40)
 		await foto("revienta")
+	if cual == "escalera":
+		j.poner_piso(6)
+		j.hud._dialogo = []
+		for sube: bool in [false, true]:
+			j.por_la_escalera(["7", "6"], sube, func() -> void: j._llega_por_la_escalera(6, 7))
+			await cuadros(25)
+			for i in 7:
+				await cuadros(38)
+				await foto("escalera-%s%d" % ["s" if sube else "b", i])
+			j.escalera.va = 100.0
+			await cuadros(20)
 	if cual.begins_with("6"): # el piso 6, por partes
 		j.poner_piso(6)
 		j.hud._dialogo = []

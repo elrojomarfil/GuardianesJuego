@@ -1,4 +1,4 @@
-// Saca del juego en JavaScript todo lo que usa la prueba en Godot: la malla y el atlas de cada piso (7 y 6), los datos de los
+// Saca del juego en JavaScript todo lo que usa la prueba en Godot: la malla y el atlas de cada piso (7 y 6) y de la escalera, los datos de los
 // sprites (linterna y boca del caño por cuadro), la letra de píxeles y, con --fotos, capturas para comparar.
 // Uso, desde la raíz del repo:  python3 -m http.server 8123 &  y  node src/godot-piso7/herramientas/exportar_desde_js.js
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
@@ -10,12 +10,12 @@ const D = path.join(__dirname, '..'), fotos = process.argv.includes('--fotos') ?
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const r = await p.evaluate(() => {
     const pisos = {}, texto = V => { let s = ''; for (let i = 0; i < V.length; i += 32768) s += String.fromCharCode(...V.subarray(i, i + 32768)); return btoa(s); };
-    for (const n of [7, 6]) { const M = d25Modelador(2048); D25M = M; M.cuarto({}); D25.mundos['p' + n].modela(M); M.cuarto(null); M.cierra();
+    for (const [n, mundo] of [[7, 'p7'], [6, 'p6'], ['esc1', 'esc1'], ['esc5', 'esc5']]) { const M = d25Modelador(2048); D25M = M; M.cuarto({}); D25.mundos[mundo].modela(M); M.cuarto(null); M.cierra();
       pisos[n] = { malla: texto(new Uint8Array(new Float32Array(M.V).buffer)), atlas: M.atC.toDataURL(), alto: M.alto(), ancho: M.ANCHO, grupos: M.grupos.map(g => ({ i: g.i, n: g.n, hx: g.hx, hz: g.hz, vel: g.vel || 5, ang: g.ang ? g.ang.toString() : null, ver: g.ver ? g.ver.toString() : null })) }; }
     const fr = {}, mu = {}, lamp = {}, muz = {};
     for (const k in FR) if (/^josefa[lb]?_/.test(k) && !FR[k].hoja) { fr[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
     const zo = {}, zd = {}, zt = {}, anims = {}; // los poseídos, y sus dibujos y los de ella cuando la agarran: esos están en otra hoja (arte/agarres)
-    for (const k in FR) if (/^(poseido|mujer|viejita)_(?!tira_|pierna)/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
+    for (const k in FR) if (/^(poseido|mujer|viejita)_(?!tira_)/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
     for (const k in ANIM) if (/^(poseido|mujer|viejita)_/.test(k)) anims[k] = [ANIM[k].n, ANIM[k].fps];
     for (const k in FRM) mu[k] = [FRM[k].x, FRM[k].y, FRM[k].w, FRM[k].h];
     for (const k in MUZZLE) if (/^josefa_/.test(k)) muz[k] = MUZZLE[k];

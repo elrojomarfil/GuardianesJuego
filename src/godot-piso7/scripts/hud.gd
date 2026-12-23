@@ -6,6 +6,7 @@ signal toco ## cualquier toque o tecla
 signal cambia_arma
 
 const LETRA := preload("res://arte/letra.fnt")
+const PIZARRA := preload("res://arte/pizarra.png")
 const CREMA := Color8(255, 224, 138)
 ## La tarjeta de la primera vez con la pistola: la misma del juego de siempre.
 const TUTORIAL := ["PISTOLA Y LINTERNA",
@@ -21,6 +22,7 @@ var cartel_x := 0.0
 var aviso := ""
 var aviso_t := 0.0
 var aviso_fijo := false ## se queda hasta el próximo aviso
+var escena := false ## una escena que se mira y se puede saltear: la escalera
 var titulo := true
 var jefe := -1.0
 var muestra_fps := false ## para medir en cada teléfono
@@ -35,6 +37,7 @@ var _salto := false
 var _empuja := false
 var pelea := false ## con un enemigo cerca aparece EMPUJAR
 var atras := false ## la palanca va para el otro lado: el botón es un paso atrás
+var pide := "" ## lo que se le grita mientras la tienen
 var forcejeo := "" ## la tienen agarrada: "toques", "lados" o "tiron", lo que hay que hacer para zafarse
 var tira := 1 ## con "tiron", para qué lado hay que tirar
 var puede := "" ## lo que hace ACCIÓN ahora: REMATAR
@@ -42,10 +45,26 @@ var marca_x := 0.0
 var _accion_toco := false
 var _toque := Vector2(-1, -1)
 var _atras := false
+var pizarra := false ## la pizarra de Hernán, de cerca
 var _tutorial := false
 var _pausa := false
 var _tutorial_t := 0.0
 var _t := 0.0
+
+var _haz_pizarra := _haz()
+
+static func _haz() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.08, 0.2, 0.34, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.35), Color(0, 0, 0, 0.92), Color(0, 0, 0, 1)])
+	var h := GradientTexture2D.new()
+	h.gradient = g
+	h.width = 256
+	h.height = 256
+	h.fill = GradientTexture2D.FILL_RADIAL
+	h.fill_from = Vector2(0.5, 0.5)
+	h.fill_to = Vector2(1.0, 0.5)
+	return h
 
 func _ready() -> void:
 	mochila.hud = self
@@ -66,7 +85,7 @@ func hablando() -> bool:
 
 ## Hay algo abierto que deja el juego esperando.
 func tapado() -> bool:
-	return mochila.abierta or _tutorial or _pausa
+	return mochila.abierta or _tutorial or _pausa or pizarra
 
 func decir(clave: String, al_terminar := Callable()) -> void:
 	_dialogo = (Datos.textos[clave] as Array).duplicate()
@@ -128,6 +147,10 @@ func _atiende(p: Vector2, tecla: int) -> bool:
 	if hablando():
 		_avanza()
 		return true
+	if pizarra:
+		pizarra = false
+		soltar()
+		return true
 	if _tutorial:
 		if _tutorial_t > 0.6:
 			_tutorial = false
@@ -164,7 +187,7 @@ func _input(e: InputEvent) -> void:
 		_mueve_palanca(e.position)
 	elif e is InputEventMouseButton and e.pressed and not tactil: # en la compu también se puede tocar con el mouse
 		if not _atiende(e.position, 0):
-			if pieza.abierta():
+			if pieza.abierta() or escena:
 				_toque = e.position
 			elif _bandolera_c().has_point(e.position):
 				mochila.abrir()
@@ -192,7 +215,7 @@ func _input(e: InputEvent) -> void:
 		toco.emit()
 
 func _toca_juego(p: Vector2, dedo: int) -> void:
-	if pieza.abierta():
+	if pieza.abierta() or escena:
 		_toque = p
 	elif _bandolera_c().has_point(p):
 		mochila.abrir()
@@ -275,7 +298,14 @@ func _draw() -> void:
 		if fmod(_t, 1.2) < 0.8:
 			_centrado("tocá para empezar" if tactil else "tocá una tecla para empezar", 100, Color8(255, 225, 180))
 		return
-	if pieza.abierta():
+	if escena:
+		if not hablando() and sin(_t * 4.0) > -0.3:
+			var s := "tocá para seguir" if tactil else "Z para seguir"
+			_texto(s, size.x - mide(s) - 8, size.y - 14, Color8(100, 118, 138))
+		return
+	if pizarra:
+		_dibuja_pizarra()
+	elif pieza.abierta():
 		_dibuja_pieza()
 	elif not mochila.abierta:
 		_dibuja_estado()
@@ -322,7 +352,7 @@ func _dibuja_estado() -> void:
 		_texto(q, marca_x - mide(q) / 2.0, 134, Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0)))
 	if forcejeo != "":
 		var lados := forcejeo != "toques"
-		var q := "¡SACÁTELO DE ENCIMA!" + ("" if tactil or lados else " (X)")
+		var q := pide + ("" if tactil or lados else " (X)")
 		var c := Color(1, 0.88, 0.7, 0.75 + 0.25 * sin(_t * 9.0))
 		_texto(q, clampf(marca_x - mide(q) / 2.0, 14.0, size.x - mide(q) - 14.0), 92, c)
 		if lados and not tactil:
@@ -388,6 +418,16 @@ func _dibuja_pieza() -> void:
 		_texto("tocá un objeto", size.x - mide("tocá un objeto") - 8, 5, Color8(127, 147, 168))
 	else:
 		_texto("flechas y Z, o el mouse", size.x - mide("flechas y Z, o el mouse") - 8, 5, Color8(127, 147, 168))
+
+## La pizarra llena la pantalla y la linterna la recorre sola, despacio.
+func _dibuja_pizarra() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+	draw_texture(PIZARRA, ((size - PIZARRA.get_size()) / 2.0).floor(), Color(1.0, 0.93, 0.82))
+	var c := Vector2(size.x / 2.0 + sin(_t * 0.7) * 14.0, 96.0 + sin(_t * 0.9) * 6.0)
+	draw_texture_rect(_haz_pizarra, Rect2(c - Vector2.ONE * size.x, Vector2.ONE * size.x * 2.0), false)
+	if not hablando() and sin(_t * 4.0) > -0.3:
+		var s := "tocá para volver" if tactil else "Z o X para volver"
+		_texto(s, size.x - mide(s) - 8, size.y - 14, Color8(127, 147, 168))
 
 func _dibuja_tutorial() -> void:
 	var filas: Array[String] = []

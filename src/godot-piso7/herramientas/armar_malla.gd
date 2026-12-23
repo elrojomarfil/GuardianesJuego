@@ -4,7 +4,8 @@ extends SceneTree
 func _initialize() -> void:
 	for n: String in ["piso7", "piso6"]:
 		_guarda(n, Datos.sueltos())
-	_guarda("piezas", {})
+	for n: String in ["piezas", "esc1", "esc5"]:
+		_guarda(n, {})
 	quit()
 
 func _guarda(n: String, sueltos: Dictionary) -> void:

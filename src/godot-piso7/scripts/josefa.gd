@@ -503,10 +503,18 @@ func _dibuja() -> void:
 		if estado in ["ataque", "empuja", "remate", "zafa"]: # al pegar el brazo baja, pero la luz sigue en lo que tiene adelante
 			a = -0.14
 		elif estado in ["agarrada", "selevanta"]: # la mano se sacude, pero el haz no se le va del todo de encima al que la tiene
-			a = lerpf(0.3, a, 0.2) if estado == "agarrada" and agarre.ficha.levanta else lerpf(-0.14, a, 0.35)
+			a = lerpf(0.3, a, 0.2) if estado == "agarrada" and agarre.ficha.levanta else clampf(lerpf(-0.14, a, 0.35), -0.35, 0.35)
 		lampara = Vector3(esquina.x + (c[2] - 1.0 - l[0] if mirando < 0 else l[0]), minf(esquina.y + l[1], Datos.PISO - 4.0), PI - a if mirando < 0 else a)
 	else: # cuerpo a tierra con la pistola: la linterna va pegada al caño
 		lampara = Vector3(centro() + mirando * 16.0, Datos.PISO - 10.0 - alto, PI - angulo if mirando < 0 else angulo)
+
+## La pone en un lugar fijo, con el dibujo que se pida: en las escenas que se miran.
+func poner_en(k: String, x: float, y: float, cara: int) -> void:
+	mirando = cara
+	poner(k, x, y, cara < 0)
+	var l: Variant = Datos.cuadros.lamp.get(k)
+	if l:
+		lampara = Vector3(esquina.x + (medida(k)[2] - 1.0 - l[0] if cara < 0 else l[0]), esquina.y + l[1], PI - l[2] if cara < 0 else l[2])
 
 func reiniciar(x: float) -> void:
 	px = x

@@ -1,17 +1,18 @@
 class_name Pieza
 extends Node3D
-## Las dos piezas en primera persona: la de Josefa (con el apagón) y la de Ramírez (con la pistola). Se elige una cosa con el
+## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola) y la de Hernán (con la pizarra). Se elige una cosa con el
 ## dedo o la palanca, la linterna la alumbra y un menú corto dice qué se puede hacer. Modeladas en Blender: herramientas/modelar_piezas.py.
 
 signal sale
 
 const COSAS := {
 	"josefa": [["pzVentana", "Ventana"], ["pzTele", "Tele"], ["pzFoto", "Foto"], ["pzGuirnalda", "Lucecitas"], ["pzPlanta", "Potus"], ["pzBiblio", "Biblioteca"], ["pzVelador", "Velador"], ["pzCelu", "Celular"], ["pzCajon", "Mesa de luz"], ["pzCama", "Cama"]],
-	"ramirez": [["vgPistola", "Pistola"], ["vgCargador", "Cargador"], ["vgHandy", "Handy"], ["vgPilas", "Linterna del vigilador"], ["vgFoto", "Foto"], ["vgPlanilla", "Planilla de turnos"], ["vgReloj", "Despertador"], ["vgVentana", "Ventana"], ["vgCama", "Cama"]]}
-const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ"}
-const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0} ## dónde está el centro de cada una, lejos del piso
-const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94)}
-const OJO_Y := {"josefa": 90.0, "ramirez": 60.0}
+	"ramirez": [["vgPistola", "Pistola"], ["vgCargador", "Cargador"], ["vgHandy", "Handy"], ["vgPilas", "Linterna del vigilador"], ["vgFoto", "Foto"], ["vgPlanilla", "Planilla de turnos"], ["vgReloj", "Despertador"], ["vgVentana", "Ventana"], ["vgCama", "Cama"]],
+	"hernan": [["hnPizarra", "Pizarra"], ["hnVentana", "Ventana"], ["hnLibros", "Biblioteca"], ["hnCompu", "Computadora"], ["hnCuaderno", "Cuaderno"], ["hnParciales", "Parciales"], ["hnTaza", "Taza"], ["hnCama", "Cama"], ["hnPapeles", "Carpeta"]]}
+const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN"}
+const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0} ## dónde está el centro de cada una, lejos del piso
+const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84)}
+const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0}
 const FONDO := 240.0
 const TECHO := -8.0
 const LINTERNA_Z := -330.0
@@ -21,7 +22,7 @@ var partida: Partida
 var hud: Hud
 var sonido: Sonido
 var ajustes: Ajustes
-var cual := "" ## "", josefa o ramirez
+var cual := "" ## "", josefa, ramirez o hernan
 var elegida := 0
 var menu: Array = [] ## [texto, qué hace]
 var menu_i := 0
@@ -209,12 +210,20 @@ func _luces_de_la_pieza(dt: float) -> void:
 	for g: String in ["vgPistola", "vgCargador", "vgPilas"]:
 		_ve("ramirez/" + g, not partida.tomado.get(g, false))
 
+	_ve("hernan/luzCompu", _titila_compu())
+
+## La lucecita de la computadora de Hernán, que se está quedando sin batería.
+func _titila_compu() -> bool:
+	return fmod(_t, 1.8) < 0.5
+
 func _ve(g: String, si: bool) -> void:
 	(_grupos[g] as Node3D).visible = si
 
 func ambiente() -> Vector3:
 	if cual == "ramirez":
 		return Vector3(0.07, 0.073, 0.115)
+	if cual == "hernan":
+		return Vector3(0.06, 0.068, 0.105)
 	return Vector3(0.05, 0.053, 0.105) if partida.apagado else Vector3(0.2, 0.18, 0.26)
 
 ## Las luces sueltas: [lugar, alcance, color].
@@ -222,6 +231,8 @@ func luces() -> Array:
 	if cual == "ramirez":
 		var p := 0.8 + 0.2 * sin(_t * 2.5)
 		return [[Vector3(130, 60, 200), 200.0, Vector3(0.12, 0.16, 0.3)], [Vector3(150, 170, -30), 90.0, Vector3(0.06, 0.3, 0.13) * p]]
+	if cual == "hernan": # la luna y, muy al sur, lo verde
+		return [[Vector3(84, 50, 200), 210.0, Vector3(0.12, 0.15, 0.28)], [Vector3(70, 84, 225), 120.0, Vector3(0.03, 0.2, 0.09) * (0.75 + 0.25 * sin(_t * 1.6))], [Vector3(-84, 134, 84), 22.0, Vector3(0.5, 0.22, 0.04) * float(_titila_compu())]]
 	var l := [[Vector3(-20, 80, 205), 230.0, Vector3(0.12, 0.13, 0.24)]]
 	if not partida.apagado:
 		l.append_array([[Vector3(160, 104, -8), 230.0, Vector3(1.5, 0.94, 0.48) * _titila], [Vector3(-146, 112, 66), 150.0, Vector3(0.4, 0.68, 1.3) * _titila * (0.9 + 0.1 * sin(_t * 17.0) * sin(_t * 5.3))], [Vector3(-20, 14, 205), 190.0, Vector3(0.8, 0.5, 0.28) * _titila]])
@@ -248,8 +259,16 @@ func _acciones(c: String) -> Array:
 		"vgPistola": return [["Tomar", _saca_pistola], ["Examinar", _di("c3PistolaVer")]]
 		"vgCargador": return [["Tomar", _saca_cargador]]
 		"vgPilas": return [["Sacarle las pilas", _saca_pilas]]
+		"hnPizarra": return [["Mirar", _mira_pizarra]]
+		"hnCuaderno": return [["Leer", func() -> void: sonido.toca("papel"); hud.decir("c3Cuaderno")]]
 		"vgHandy": return [["Escuchar", _di("c3Handy")]]
 	return [["Examinar", _di("c3" + c[0].to_upper() + c.substr(1))]]
+
+func _mira_pizarra() -> void:
+	hud.pizarra = true
+	if not partida.hecho.get("pizarra", false):
+		partida.hecho.pizarra = true
+		hud.decir("c3Pizarra")
 
 func _saca_linterna() -> void:
 	partida.linterna = true

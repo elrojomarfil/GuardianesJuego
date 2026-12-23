@@ -15,6 +15,7 @@ const L={
  'mutado-paso':[1,8,i=>`snd('pasos-corre',{off:${i}*CFG.sonidos.pasoCorre,dur:.16,vol:.35,rate:1.9})`],
  'paso-camina':[4,6,i=>`snd('pasos-camina',{off:${i}*CFG.sonidos.pasoCamina,dur:CFG.sonidos.pasoCamina*.95,vol:CFG.sonidos.volCamina,rev:.08})`],
  'paso-corre':[4,8,i=>`snd('pasos-corre',{off:${i}*CFG.sonidos.pasoCorre,dur:CFG.sonidos.pasoCorre*.95,vol:CFG.sonidos.volCorre,rev:.08})`],
+ 'pasos-escalera':[2,4,i=>`snd('pasos-casa',{off:[.1,.4,.25,.85][${i}]*(SND['pasos-casa'].duration-1.2),dur:.28,vol:CFG.cap3.escalera.volPasos,rev:.45})`],
  pisa:[1,3,"sfx('step')"],aire:[1,4,"sfx('whoosh')"],impacto:[1,4,"sfx('hit')"],golpe:[1.5,4,"sfx('thud')"],herida:[1,2,"sfx('hurt')"],
  amartilla:[3,2,"sfx('pump')"],vacia:[1,1,"sfx('empty')"],agarra:[1,1,"sfx('item')"],clic:[1,1,"sfx('click')"],elige:[1,1,"sfx('sel')"],toca:[2,1,"sfx('knock')"],
  portazo:[2,1,"sfx('slam')"],apagon:[4,1,"sfx('apagon')"],'golpe-musica':[3,1,"sfx('golpeMusica')"],revienta:[3,1,"sfx('boom')"],salpica:[3,1,"sfx('splash')"],

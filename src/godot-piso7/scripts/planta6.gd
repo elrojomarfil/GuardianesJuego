@@ -35,6 +35,7 @@ func _pone_uno(nombre: String, tipo: String, donde: String, x: float, cara: int,
 	z.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
 	_suma(z)
 	z.sangra.connect(manchas.salpica.bind("poseido"))
+	z.perdio_pierna.connect(_vuela_pierna.bind(z))
 	z.murio.connect(func() -> void:
 		var m: Array = j.partida.visto.get_or_add("muertos6", [])
 		if nombre not in m:
@@ -42,6 +43,13 @@ func _pone_uno(nombre: String, tipo: String, donde: String, x: float, cara: int,
 		if z == nelida:
 			j.despues(1.0, _di("c3ViejaMuerta")))
 	return z
+
+func _vuela_pierna(donde: Vector2, hacia: int, z: Poseido) -> void:
+	var q := Pierna.new()
+	q.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(0, 1, 0), j.vp_sil)
+	q.soltar(z.tipo, donde, hacia)
+	add_child(q)
+	j.sumar_material(q)
 
 func giro(tipo: String) -> float:
 	match tipo:

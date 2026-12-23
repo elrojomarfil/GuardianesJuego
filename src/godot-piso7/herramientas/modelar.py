@@ -2,15 +2,15 @@
 Qué muebles lleva cada piso está en piso7.py, piso6.py…; cómo se hacen, en muebles.py.
 Lee modelos/baseN.* (lo que salió del juego en JavaScript), saca los muebles hechos con cajas que se reemplazan, modela los nuevos,
 calcula la luz y escribe datos/pisoN.malla.bin, pisoN.grupos.json, sueltos.bin/json, arte/atlas-pisoN.png y arte/luz-pisoN.png.
-Deja además modelos/pisoN.blend para abrirlo en Blender.   python herramientas/modelar.py 7   (con bpy instalado)
+Deja además modelos/pisoN.blend para abrirlo en Blender.   python herramientas/modelar.py 7 (o 6, esc1, esc5)   (con bpy instalado)
 Medidas del juego: x a la derecha, y hacia abajo (el piso es 183), z hacia el fondo. En Blender: (x, z, 183 - y)."""
 import importlib, json, math, os, sys
 import bpy, bmesh
 import numpy as np
 from mathutils import Vector, noise, Matrix
 from comun import *
-NP = sys.argv[1] if len(sys.argv) > 1 else '7'; PISO = importlib.import_module('piso' + NP); SACA = PISO.SACA
-ZF = 84.
+NP = sys.argv[1] if len(sys.argv) > 1 else '7'; NOMBRE = NP if NP.startswith('esc') else 'piso' + NP; PISO = importlib.import_module('escalera' if NP.startswith('esc') else NOMBRE); SACA = PISO.SACA
+ZF = getattr(PISO, 'FONDO', 84.)
 MUESTRAS = int(os.environ.get('MUESTRAS', 96)); DENS = .5; LW, LH = 1024, 1024
 
 # ---------- la base, por cuadriláteros ----------
@@ -39,7 +39,7 @@ atlas = ATLAS['im'] = np.array(Image.open(f'{D}/modelos/base{NP}.atlas.png').con
 for a in [('azul', (60, 92, 100)), ('azul2', (72, 108, 116)), ('mostaza', (186, 148, 62)), ('rosa', (156, 72, 82)), ('marron', (112, 80, 60), 'pana'), ('marron2', (126, 92, 70), 'pana'), ('manta', (146, 54, 48), 'manta', .12),
           ('cortina', (132, 64, 78), 'pana', .07), ('carton', (166, 126, 82), 'liso', .06), ('cinta', (204, 176, 128), 'liso', .04), ('puf', (150, 84, 92), 'pana'), ('bolsa', (40, 40, 48), 'bolsa'), ('hoja', (60, 112, 66), 'hoja'), ('hoja2', (78, 128, 70), 'hoja'), ('hoja3', (46, 88, 54), 'hoja'),
           ('madera', (122, 88, 58), 'madera'), ('blanco', (212, 212, 206), 'liso', .03), ('crema', (216, 212, 196), 'liso', .05), ('metal', (150, 150, 150), 'liso', .05), ('oscuro', (44, 40, 40), 'liso'), ('revoque', (190, 184, 160), 'liso', .1), ('papel', (214, 210, 194), 'liso', .05), ('tallo', (96, 74, 54), 'madera')]: parche(*a)
-PISO.arma(frente); Image.fromarray(atlas).save(f'{D}/arte/atlas-piso{NP}.png') # el piso puede sumar sus propias telas
+PISO.arma(frente); Image.fromarray(atlas).save(f'{D}/arte/atlas-{NOMBRE}.png') # el piso puede sumar sus propias telas
 bpy.context.view_layer.update()
 
 # ---------- lo suelto: lo mueve la física de Godot, con el color en los vértices (es lo mismo en todos los pisos) ----------
@@ -55,7 +55,7 @@ bm = blanda(-7, 7, F - 5.5, F + 5.5, -6, 6, .5, 3, -.25, .2, 2); suelto('caja', 
 np.concatenate(datos_su).tofile(f'{D}/datos/sueltos.bin'); json.dump(SU, open(f'{D}/datos/sueltos.json', 'w'))
 
 # ---------- la luz ----------
-im = bpy.data.images.load(f'{D}/arte/atlas-piso{NP}.png'); mapa = bpy.data.images.new('luz', LW, LH, float_buffer=True)
+im = bpy.data.images.load(f'{D}/arte/atlas-{NOMBRE}.png'); mapa = bpy.data.images.new('luz', LW, LH, float_buffer=True)
 mat = bpy.data.materials.new('atlas'); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new('ShaderNode' + t)
 sal, dif, tr, mx, tx, um, lm, u2 = N('OutputMaterial'), N('BsdfDiffuse'), N('BsdfTransparent'), N('MixShader'), N('TexImage'), N('UVMap'), N('TexImage'), N('UVMap'); um.uv_map = 'atlas'; u2.uv_map = 'luz'; tx.image = im; tx.interpolation = 'Closest'; lm.image = mapa
 for a, b in ((um.outputs[0], tx.inputs[0]), (u2.outputs[0], lm.inputs[0]), (tx.outputs[0], dif.inputs[0]), (tx.outputs[1], mx.inputs[0]), (tr.outputs[0], mx.inputs[1]), (dif.outputs[0], mx.inputs[2]), (mx.outputs[0], sal.inputs[0])): nt.links.new(a, b)
@@ -89,7 +89,7 @@ def foco(n, p, e, c, tam=None):
 LUNAS = []
 for i, (x, y, w, h, c) in enumerate(PISO.VENTANAS):
     k = (F - y - h / 2) / 80; LUNAS.append(foco(f'luna-{i}', B(x + w / 2 - 34 * k, F - 1, ZF - 150 * k), .42 * math.pi * w * h, c, (w, h * 1.8)))
-SALIDA = foco('salida', B(PISO.SALIDA_X, 103, ZF - 16), 4e4, (.2, 1., .5))
+SALIDA = [foco('salida', B(x, y, ZF - 16), 4e4, (.2, 1., .5)) for x, y in getattr(PISO, 'SALIDAS', [])] or [foco('salida', B(PISO.SALIDA_X, 103, ZF - 16), 4e4, (.2, 1., .5))]
 E.render.engine = 'CYCLES'; cy = E.cycles; cy.device = 'CPU'; cy.samples = MUESTRAS; cy.max_bounces = 4; cy.use_denoising = False; w = bpy.data.worlds.new('w'); E.world = w; w.light_settings.distance = 46; b = E.render.bake; b.margin = 2; b.use_clear = True; cy.sample_clamp_indirect = 4
 bpy.ops.object.select_all(action='DESELECT')
 partes = [(o, len(o.data.vertices)) for o in OBJ]
@@ -102,7 +102,7 @@ def hornea(tipo, pasa=None):
         else:
             bpy.ops.object.bake(type=tipo, **({'pass_filter': pasa} if tipo == 'DIFFUSE' else {})); a = np.empty(len(ob.data.vertices) * 4, 'f'); ob.data.color_attributes['luz'].data.foreach_get('color', a); r['v'] = a.reshape(-1, 4)[:, :3].copy()
     return r
-bpy.ops.wm.save_as_mainfile(filepath=f'{D}/modelos/piso{NP}.blend', compress=True) # antes de juntar todo: cada mueble queda como un objeto aparte
+bpy.ops.wm.save_as_mainfile(filepath=f'{D}/modelos/{NOMBRE}.blend', compress=True) # antes de juntar todo: cada mueble queda como un objeto aparte
 info = {o.name: (o['brillo'], o['relieve']) for o in OBJ}
 nv = 0; mf = []
 for o in OBJ: mf += [info[o.name]] * len(o.data.vertices)
@@ -111,12 +111,12 @@ bpy.context.view_layer.objects.active = OBJ[0]; junto = OBJ[0]; bpy.ops.object.j
 ao = hornea('AO'); 
 def luces(l, s):
     for o in l: o.hide_render = not s
-luces([SALIDA], False); reb = hornea('DIFFUSE', {'DIRECT', 'INDIRECT'}); luces(LUNAS, False); luces([SALIDA], True); r2 = hornea('DIFFUSE', {'INDIRECT'}); reb = {k: reb[k] + r2[k] for k in reb}
+luces(SALIDA, False); reb = hornea('DIFFUSE', {'DIRECT', 'INDIRECT'}); luces(LUNAS, False); luces(SALIDA, True); r2 = hornea('DIFFUSE', {'INDIRECT'}); reb = {k: reb[k] + r2[k] for k in reb}
 print('rebote: máximo', reb['i'].max((0, 1)), 'percentil 99', np.percentile(reb['i'], 99, (0, 1)), 'ao medio', ao['i'].mean())
 G = float(os.environ.get('GANA', 1)); cod = lambda c: np.sqrt(np.clip(c * G, 0, 1))
 def alisa(a): # saca el grano que deja el cálculo con pocas muestras
     n = np.pad(a, ((1, 1), (1, 1), (0, 0)), 'edge'); return np.median(np.stack([n[1 + i:n.shape[0] - 1 + i, 1 + j:n.shape[1] - 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1)]), 0)
-rgba = np.dstack([cod(alisa(reb['i'])), np.clip(ao['i'][..., :1], 0, 1)]); Image.fromarray((rgba * 255 + .5).astype(np.uint8), 'RGBA').save(f'{D}/arte/luz-piso{NP}.png')
+rgba = np.dstack([cod(alisa(reb['i'])), np.clip(ao['i'][..., :1], 0, 1)]); Image.fromarray((rgba * 255 + .5).astype(np.uint8), 'RGBA').save(f'{D}/arte/luz-{NOMBRE}.png')
 
 # ---------- salida: 18 números por vértice (los 12 de la base, el lugar en el mapa de luz y la luz del vértice) ----------
 def arma(q12, u, l): return np.concatenate([q12.reshape(-1, 12), u.reshape(-1, 2), l.reshape(-1, 4)], 1).astype('<f4')
@@ -132,5 +132,5 @@ for t in jm.loop_triangles:
         vi = jm.loops[li].vertex_index; v = jm.vertices[vi]; n = v.normal if t.use_smooth else t.normal; u = uvl[li].uv; filas.append((v.co.x, F - v.co.z, v.co.y, u.x * 2048, (1 - u.y) * 2048, n.x, -n.z, n.y, 0, mf[vi, 0], 1, mf[vi, 1])); luces.append(vl[vi])
 m = np.array(filas); suma(arma(m, np.zeros((len(m), 2)), np.array(luces)), {'hx': 0, 'hz': 0, 'vel': 5, 'tipo': 'muebles'})
 for g, qs in movil: q = np.stack(qs); suma(arma(q, np.zeros((len(q) * 6, 2)), np.tile([0, 0, 0, 1.], (len(q) * 6, 1))), {k: g[k] for k in ('hx', 'hz', 'vel', 'tipo')})
-np.concatenate(sale).tofile(f'{D}/datos/piso{NP}.malla.bin'); json.dump({'ancho': 18, 'luz': [LW, LH], 'grupos': gr}, open(f'{D}/datos/piso{NP}.grupos.json', 'w'))
+np.concatenate(sale).tofile(f'{D}/datos/{NOMBRE}.malla.bin'); json.dump({'ancho': 18, 'luz': [LW, LH], 'grupos': gr}, open(f'{D}/datos/{NOMBRE}.grupos.json', 'w'))
 print('caras dadas vuelta', int((~al).sum()), 'de', len(al)); print('triángulos', i // 3, 'de Blender', len(m) // 3)
