@@ -1,12 +1,14 @@
 // La portada y el menú en 2.5D (pedido de Cris, 2026-12-23): el edificio Gómez de sus fotos, modelado, sobre la Ciudad de
 // noche con lluvia y la cordillera. Al elegir un capítulo la cámara viaja a su lugar: la finca de Tomero y la pista (el mundo del
 // valle), la ventana de Josefa en el 7 (modelada acá) y el hall con el ascensor (la planta baja del edificio).
-// Medidas: la torre está en x = 0, z = 0 y ahí un píxel del arte es un píxel de la pantalla (4,7 px por metro).
+// Medidas: la torre está en x = 0, z = 0 y ahí un píxel del arte es un píxel de la pantalla (CFG.d25.portada.escala, en px por metro).
 // El menú (las letras) sigue siendo el HTML de siempre: ver portAct() en index.html.
 'use strict';
 
 /** Lo que se ajusta de la portada. */
 CFG.d25.portada = {
+  pisos: 60, alto: 80,             // metros de la torre hasta el remate y hasta la punta de la antena (datos de Cris)
+  escala: 4.6, cielo: 30,          // px por metro de la torre y de la Ciudad, y cuánto baja el horizonte para que la antena entre entera
   torre: 88,                       // a cuántos px del borde derecho queda la torre
   vaiven: 62, puntero: 46,         // cuánto se mueve sola la cámara y cuánto sigue al mouse (corre el punto de fuga)
   viaje: 1.7, entrada: 2.9,        // segundos que dura un viaje entre escenas y el de NUEVA PARTIDA al valle
@@ -16,7 +18,9 @@ CFG.d25.portada = {
 };
 
 {
-  const { O } = K25, C = CFG.d25.portada, OJO = 128, SUELO = OJO + 235, SX = 0; // SUELO: la calle, 50 m más abajo
+  const { O } = K25, C = CFG.d25.portada, OJO = 128, KT = C.escala / 8, REMATE = 31, PIE = REMATE + C.pisos * 8, PUNTA = REMATE - (C.alto - C.pisos) * 8, SUELO = Math.round(OJO + (PIE - OJO) * KT), SX = 0;
+  // La torre se dibuja a 8 px por metro (medida sobre la foto): REMATE, PIE y PUNTA son sus alturas ahí. KT la lleva a la escala de la Ciudad; SUELO es la calle.
+  const chica = (M, i) => { for (; i < M.V.length; i += 12) { M.V[i] *= KT; M.V[i + 1] = OJO + (M.V[i + 1] - OJO) * KT; M.V[i + 2] *= KT; } }, enT = y => OJO + (y - OJO) * KT;
   const CON = [190, 176, 158], VID = [44, 54, 70];
   const mez = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const balizas = []; let enTorre = true, fC = null, fX = null, nubes = [];
@@ -37,15 +41,16 @@ CFG.d25.portada = {
 
   // ---------- la torre del edificio Gómez, medida sobre la foto de Cris (9,4 px de la foto ampliada = 1 px de acá) ----------
   function torre(M) {
+    const desde = M.V.length;
     const a = (35.4 - 20.8) * Math.PI / 180, /* en la foto la esquina se ve girada 35,4°; acá la torre está a la derecha de la cámara y la perspectiva ya la gira 20,8° */ s = Math.sin(a), c = Math.cos(a), nR = [s, -c], nL = [-c, -s], v45 = (p, q) => [(p[0] + q[0]) / Math.SQRT2, (p[1] + q[1]) / Math.SQRT2], neg = v => [-v[0], -v[1]], cen = [0, 0], CARAS = [nR, nL, neg(nR), neg(nL)];
     /** Un plano parado de normal n a distancia ap del eje: punto(u, y, d) con u a lo largo y d hacia afuera. */
     const cara = (n, ap) => { const t = [-n[1], n[0]]; const f = (u, y, d = 0) => [cen[0] + n[0] * (ap + d) + t[0] * u, y, cen[1] + n[1] * (ap + d) + t[1] * u]; f.n = n; f.t = t; return f; };
     const horm = (w, h, k, n) => M.tex(w, h, r => { const R = srnd(n); r(0, 0, w, h, k); for (let i = 0; i < w * h / 22; i++) r(R() * w, R() * h, 1, 1 + R() * 3, O(k, .9 + R() * .16)); for (let i = 0; i < w / 6; i++) r(R() * w, 0, 1, h * (.15 + R() * .5), O(k, .84)); }); // hormigón con chorreaduras
-    const T2 = horm(64, 134, CON, 8), TS = horm(16, 134, O(CON, 1.1), 3), T3 = horm(64, 64, O(CON, .62), 5), n3 = (n, y = 0) => [n[0], y, n[1]], canto = M.liso(O(CON, 1.22)), osc = M.liso(O(CON, .5)), NEG = [34, 32, 36];
+    const T2 = horm(64, 222, CON, 8), TS = horm(16, 222, O(CON, 1.1), 3), T3 = horm(64, 64, O(CON, .62), 5), n3 = (n, y = 0) => [n[0], y, n[1]], canto = M.liso(O(CON, 1.22)), osc = M.liso(O(CON, .5)), NEG = [34, 32, 36];
     const pan = (f, u0, u1, y0, y1, d, T, m, uv) => quad(M, f(u0, y0, d), f(u1, y0, d), f(u0, y1, d), f(u1, y1, d), n3(f.n), T, m, uv);
     const faja = (f, l, y0, y1, d, T = T2) => pan(f, -l, l, y0, y1, d, T, null, [[0, 0], [l * 2, 0], [0, y1 - y0], [l * 2, y1 - y0]]);
     /** Un contrafuerte: una placa que sale p de la pared, con la punta biselada (baja en rampa hasta afuera) y un arco calado contra el vidrio; queda un pilar de ancho pil. */
-    const aleta = (f, u, g, p, y0, y1, baja, franja, alto, pil) => { const hue = p - pil, ya = y0 + franja + alto, N = 7, nl = [-f.t[0], 0, -f.t[1]], nr = [f.t[0], 0, f.t[1]], sup = d => y0 + baja * d / p, inf = d => ya - alto * Math.sqrt(Math.max(0, 1 - (d / hue) ** 2)), uv = (d, y) => [4 + d, Math.min(133, y - y0)];
+    const aleta = (f, u, g, p, y0, y1, baja, franja, alto, pil) => { const hue = p - pil, ya = y0 + franja + alto, N = 7, nl = [-f.t[0], 0, -f.t[1]], nr = [f.t[0], 0, f.t[1]], sup = d => y0 + baja * d / p, inf = d => ya - alto * Math.sqrt(Math.max(0, 1 - (d / hue) ** 2)), uv = (d, y) => [4 + d, Math.min(221, y - y0)];
       for (const [e, n] of [[-g / 2, nl], [g / 2, nr]]) { const U = u + e, tr = (d0, a0, b0, d1, a1, b1) => quad(M, f(U, a0, d0), f(U, a1, d1), f(U, b0, d0), f(U, b1, d1), n, T2, null, [uv(d0, a0), uv(d1, a1), uv(d0, b0), uv(d1, b1)]);
         for (let i = 0; i < N; i++) { const d0 = hue * Math.sin(i / N * Math.PI / 2), d1 = hue * Math.sin((i + 1) / N * Math.PI / 2); tr(d0, sup(d0), inf(d0), d1, sup(d1), inf(d1)); } tr(hue, sup(hue), y1, p, sup(p), y1); }
       const L = u - g / 2, R = u + g / 2, q = Math.hypot(p, baja); quad(M, f(L, y0, 0), f(R, y0, 0), f(L, y0 + baja, p), f(R, y0 + baja, p), [f.n[0] * baja / q, -p / q, f.n[1] * baja / q], canto, { relieve: 0 }, [[0, 0], [g, 0], [0, 14], [g, 14]]);
@@ -57,7 +62,7 @@ CFG.d25.portada = {
     const VI = { emi: .2, relieve: 0 };
 
     // el cuerpo ancho: esquinas cortadas con el ventanal en arco y cuatro contrafuertes por cara
-    const Y0 = 132, Y1 = 262, L = 15.5, ch = 14.6, A = L + ch / Math.SQRT2, Ac = (A + L) / Math.SQRT2, ESQ = CARAS.map((n, i) => v45(n, CARAS[(i + 1) % 4])), TV = vidrio(42, 122, 7, 9, 21, .07, [13, 27]), TB = vidrio(31, 122, 5, 9, 34, .04);
+    const Y0 = 132, Y1 = 352, L = 15.5, ch = 14.6, A = L + ch / Math.SQRT2, Ac = (A + L) / Math.SQRT2, ESQ = CARAS.map((n, i) => v45(n, CARAS[(i + 1) % 4])), TV = vidrio(42, 212, 7, 9, 21, .07, [13, 27]), TB = vidrio(31, 212, 5, 9, 34, .04);
     for (const n of CARAS) { const f = cara(n, A); faja(f, L, Y0, Y0 + 9, 0); pan(f, -L, L, Y0 + 9, Y1, -.6, TB, VI); for (const u of [-L, -L / 3, L / 3, L]) aleta(f, u, 2.6, 17.8, Y0, Y1, 11.2, 8.5, 14, 8); }
     for (const n of ESQ) { const f = cara(n, Ac); faja(f, ch / 2 + .6, Y0, Y0 + 8.5, .4); pan(f, -21, 21, Y0 + 8.5, Y1, -.4, TV, VI); }
     const octo = (y, g) => { const p = []; CARAS.forEach((n, i) => { const f = cara(n, A), e = cara(ESQ[i], Ac); p.push(f(-L, y, g), f(L, y, g)); }); p.sort((a, b) => Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0])); for (let i = 0; i < 8; i++) tri(M, [p[i], p[(i + 1) % 8], [0, y, 0]], [[0, 0], [15, 0], [8, 15]], [0, -1, 0], M.liso(O(CON, .8)), { relieve: 0 }); };
@@ -75,8 +80,9 @@ CFG.d25.portada = {
     tronco(7.2, 45, 14, G0 - 1.2, TT); for (const n of CARAS) pan(cara(n, 7.4), -7.4, 7.4, 38.6, 45.2, 0, TP); tronco(.6, 31.5, 8.3, 39, COB);
     for (const n of ESQ) { const f = cara(n, 0), q = Math.SQRT2; cable(M, f(0, 45, 7.3 * q), f(0, G0 - 1.2, 14.1 * q), [58, 62, 58], .8); }
     // el mástil reticulado: rojo abajo y blanco arriba, con caras de verdad (se ve el lado de atrás a través)
-    const TM = M.tex(12, 96, r => { for (let y = 0; y < 96; y++) { const k = y < 48 ? [206, 204, 206] : [186, 34, 40], q = (y % 12) / 12 * 9 | 0; r(0, y, 1, 1, k); r(1, y, 1, 1, O(k, .7)); r(10, y, 1, 1, O(k, .7)); r(11, y, 1, 1, k); r(1 + q, y, 1, 1, k); r(10 - q, y, 1, 1, k); if (y % 12 === 0) r(0, y, 12, 1, k); } });
-    for (let y = 33; y > -330; y -= 48) { const w = 4.2 - (33 - y) / 363 * 1.6, j = ((33 - y) / 48 | 0) % 2; for (const n of CARAS) pan(cara(n, w), -w, w, y - 48, y, 0, TM, { relieve: 0 }, [[0, 48 - j * 48], [12, 48 - j * 48], [0, 96 - j * 48], [12, 96 - j * 48]]); }
+    const TM = M.tex(6, 56, r => { for (let y = 0; y < 56; y++) { const k = y < 28 ? [206, 204, 206] : [186, 34, 40], q = y % 7; r(0, y, 1, 1, k); r(5, y, 1, 1, O(k, .7)); if (q < 6) { r(q, y, 1, 1, k); r(5 - q, y, 1, 1, O(k, .8)); } } });
+    const TOPE = PUNTA + 9, N = Math.max(1, Math.round((33 - TOPE) / 48)), tr = (33 - TOPE) / N; // tramos de color; los últimos 9 px (1,1 m) son el pararrayos
+    for (let i = 0; i < N; i++) { const y = 33 - i * tr, w = 4.2 - i * tr / (33 - TOPE) * 1.8, j = i % 2; for (const n of CARAS) pan(cara(n, w), -w, w, y - tr, y, 0, TM, { relieve: 0 }, [[0, 28 - j * 28], [6, 28 - j * 28], [0, 56 - j * 28], [6, 56 - j * 28]]); }
     cable(M, [-6.4, -40, 0], [-6.4, 33, 0], NEG, 1); for (const [x, y] of [[-8, 18], [-8, 25]]) M.prisma(x, -4, y - 2, y + 2, 1, 2.4, [204, 206, 212], null, 8); M.caja(-3, 4, 2, 13, -6, -4, { k: [196, 198, 204], sinSombra: 1 });
     // la barra al pie de la antena y los tensores
     const TB2 = [74, 60, 70], bi = -41, bd = 41, BY = 40.4; M.caja(bi, BY - .8, 82, 1.6, -1, 1, { k: TB2, sinSombra: 1, abajo: 1 });
@@ -85,12 +91,13 @@ CFG.d25.portada = {
     // los mástiles finos, uno por contrafuerte, agarrados con grampas
     for (const n of CARAS) { const f = cara(n, A); for (const u of [-L, -L / 3, L / 3, L]) { const p = f(u, 0, 18.8); M.prisma(p[0], p[2], Y0 - 23.5, Y0 + 39, .5, .5, [38, 32, 36], null, 5); for (const [y, g] of [[-24, 1], [-22, .9], [13, 1.6], [16.5, 1.6], [20, 1.6], [38.6, 1.6]]) M.caja(p[0] - g, Y0 + y, g * 2, .9, p[2] - 1, p[2] + 1.6, { k: [44, 36, 40], sinSombra: 1 }); } }
     // los volúmenes de hormigón manchado de adelante, en los lugares de la foto. X, Y: lugar en pantalla; z: qué tan adelante
-    const bl = (X0, X1, Y, z, k2, n, ven) => { const e = 400 / (400 + z), wx = X => (152 + X) / e - 152, x = wx(X0), w = wx(X1) - x, y = OJO + (Y - OJO) / e, hh = 120; M.caja(x, y, w, hh, z, z + 14, { k: k2, tapa: 1, t: O(k2, 1.12), sinSombra: 1, f: r => { const q = srnd(n); r(x, y, w, hh, k2); for (let i = 0; i < w * hh / 18; i++) r(x + q() * w, y + q() * hh, 1 + q() * 3, 1 + q() * 2, O(k2, .88 + q() * .2)); for (let i = 0; i < w / 3; i++) r(x + q() * w, y, 1, 4 + q() * 34, O(k2, .74 + q() * .12)); r(x, y, w, 1, O(k2, 1.3)); r(x, y + 1, w, 1, O(k2, .8)); for (let b = 26; b < hh; b += 26) r(x, y + b, w, 1, O(k2, .8)); for (const [a, b] of ven || []) { r(x + w * a - 1, y + b - 1, 11, 7, O(k2, 1.15)); r(x + w * a, y + b, 9, 5, [24, 26, 34]); r(x + w * a + 4, y + b, 1, 5, [70, 66, 66]); } } }); };
+    const bl = (X0, X1, Y, z, k2, n, ven) => { const e = 400 / (400 + z), wx = X => (152 + X) / e - 152, x = wx(X0), w = wx(X1) - x, y = OJO + (Y - OJO) / e, hh = 260; M.caja(x, y, w, hh, z, z + 14, { k: k2, tapa: 1, t: O(k2, 1.12), sinSombra: 1, f: r => { const q = srnd(n); r(x, y, w, hh, k2); for (let i = 0; i < w * hh / 18; i++) r(x + q() * w, y + q() * hh, 1 + q() * 3, 1 + q() * 2, O(k2, .88 + q() * .2)); for (let i = 0; i < w / 3; i++) r(x + q() * w, y, 1, 4 + q() * 34, O(k2, .74 + q() * .12)); r(x, y, w, 1, O(k2, 1.3)); r(x, y + 1, w, 1, O(k2, .8)); for (let b = 26; b < hh; b += 26) r(x, y + b, w, 1, O(k2, .8)); for (const [a, b] of ven || []) { r(x + w * a - 1, y + b - 1, 11, 7, O(k2, 1.15)); r(x + w * a, y + b, 9, 5, [24, 26, 34]); r(x + w * a + 4, y + b, 1, 5, [70, 66, 66]); } } }); };
     bl(-34, 21, 211, -62, [122, 96, 88], 31, [[.52, 8], [.8, 8]]); bl(20.6, 82, 202, -58, [126, 108, 98], 33); bl(22, 42, 184, -54, [130, 112, 102], 34); bl(14, 21.4, 181.5, -56, [140, 122, 110], 35); bl(5.8, 14.5, 184, -48, [84, 78, 80], 36); bl(-3.5, 5.6, 175.5, -52, [142, 122, 110], 37); bl(-8, 14, 204, -57, [128, 110, 102], 38); bl(-62, -46, 206, -30, [112, 100, 94], 39);
     M.prisma(-24, -70, 190, 262, .9, .9, [186, 192, 200], null, 6); M.prisma(-24, -70, 187.5, 190.5, 1.4, 2.3, [214, 220, 228], null, 8); M.prisma(-33, -70, 191, 262, 1, 1, [170, 174, 182], null, 6); M.caja(4, 175.4, 4, 1.8, -53, -48, { k: [150, 74, 46], sinSombra: 1 });
     for (const [x, y, r2] of [[57, 189, 2.4], [63, 190, 2], [-52, 196, 2.4]]) { M.prisma(x, -50, y + 1, y + 14, .4, .4, [120, 120, 126], null, 4); M.recorte(x - r2, y - r2, r2 * 2, r2 * 2, -51, (rr, c2) => { c2.fillStyle = '#c3c7d0'; c2.beginPath(); c2.ellipse(r2, r2, r2 * .85, r2, 0, 0, 7); c2.fill(); rr(r2 - .5, r2 - .5, 1, 1, [90, 90, 98]); }, { relieve: 0 }, .4); }
     // luces de baliza: arriba del mástil y en las puntas de la barra
-    const bal = (x, y, z, f) => balizas.push(() => M.grupo(0, 0, { ver: () => enTorre && Math.sin(time * 2.4 - f) > .2 }, () => M.prisma(x, z, y - 1.6, y + 1.2, 1.2, 1.4, [255, 66, 46], { emi: 3, liso: 1 }, 6))); bal(0, 8, -6, 0); bal(bi, BY - 1, 0, 1); bal(bd, BY - 1, 0, 2);
+    const bal = (x, y, z, f) => balizas.push(() => M.grupo(0, 0, { ver: () => enTorre && Math.sin(time * 2.4 - f) > .2 }, () => M.prisma(x * KT, z * KT, enT(y) - 1.4, enT(y) + 1, 1, 1.2, [255, 66, 46], { emi: 3, liso: 1 }, 6))); bal(0, TOPE - 1, 0, 0); bal(bi, BY - 1, 0, 1); bal(bd, BY - 1, 0, 2);
+    M.prisma(0, 0, PUNTA, TOPE, .7, .7, [196, 198, 204], null, 4); chica(M, desde);
   }
 
   // ---------- la Ciudad: manzanas, casas bajas, plátanos pelados y algún edificio ----------
@@ -131,7 +138,7 @@ CFG.d25.portada = {
       for (let q = 0; q < (bosque ? 26 : 12); q++) M.panel([(-440 + R() * 860) / s, SUELO - (2 + R() * 3) / s, z - 6], [1.1 / s, 0, 0], [0, 1.1 / s, 0], [0, 0, -1], R() < .8 ? luzT : luzF, { emi: 1.1, liso: 1 }, [0, 0, 2, 2]); }
     ven.forEach((L, n) => M.grupo(0, 0, { ver: () => Math.sin(time * 6.283 / C.parpadeo + n * 2.1) + Math.sin(time * .083 + n * 4) * .6 > -.75 }, () => { for (const [x, y, w, h, z, T] of L) M.panel([x, y, z], [w, 0, 0], [0, h, 0], [0, 0, -1], T, { emi: 1.05, liso: 1 }, [0, 0, 4, 4]); }));
     // las torres de radio de la foto
-    for (const [x, z, h] of [[-560, 1500, 330], [-505, 1540, 290], [560, 1300, 300]]) { for (let y = 0; y < h; y += 40) M.panel([x, SUELO - y - 40, z], [13, 0, 0], [0, 40, 0], [0, 0, -1], M.torreT ||= M.tex(10, 40, r => { for (let a = 0; a < 40; a++) { const k = a < 20 ? [190, 60, 48] : [214, 212, 208]; r(0, a, 2, 1, k); r(8, a, 2, 1, k); r(1 + (a % 10) * .8 | 0, a, 1, 1, k); r(8 - (a % 10) * .8 | 0, a, 1, 1, k); } }), { relieve: 0 }); M.grupo(0, 0, { ver: () => Math.sin(time * 1.9 + x) > .1 }, () => M.panel([x + 2, SUELO - h - 6, z], [8, 0, 0], [0, 8, 0], [0, 0, -1], M.liso([255, 60, 40]), { emi: 2.2, liso: 1 }, [0, 0, 3, 3])); }
+    for (const [x, z, h] of [[-560, 1500, 330], [-505, 1540, 290], [860, 1300, 300]]) { for (let y = 0; y < h; y += 40) M.panel([x, SUELO - y - 40, z], [13, 0, 0], [0, 40, 0], [0, 0, -1], M.torreT ||= M.tex(10, 40, r => { for (let a = 0; a < 40; a++) { const k = a < 20 ? [190, 60, 48] : [214, 212, 208]; r(0, a, 2, 1, k); r(8, a, 2, 1, k); r(1 + (a % 10) * .8 | 0, a, 1, 1, k); r(8 - (a % 10) * .8 | 0, a, 1, 1, k); } }), { relieve: 0 }); M.grupo(0, 0, { ver: () => Math.sin(time * 1.9 + x) > .1 }, () => M.panel([x + 2, SUELO - h - 6, z], [8, 0, 0], [0, 8, 0], [0, 0, -1], M.liso([255, 60, 40]), { emi: 2.2, liso: 1 }, [0, 0, 3, 3])); }
   }
 
   // ---------- la ventana de Josefa en el 7 (a la escala del juego: 28 px por metro) ----------
@@ -184,7 +191,7 @@ CFG.d25.portada = {
   const temblor = () => .86 + .14 * Math.sin(time * 2.3) * Math.sin(time * 5.1);
   D25.zonas.portada = { ...base, base: () => 0,
     get aj() { return { ambiente: [.125, .15, .25], cielo: [.05, .07, .13], fondo: 9000, niebla: [.0001, 700, 120, .00016], nieblaLejos: 3600, nieblaColor: [.085, .115, .205], lunaDir: [-60, 48, 40], lunaColor: [.62, .72, 1], exposicion: 1.75, brillos: 1.5, lluvia: C.lluvia, viento: C.viento }; },
-    luces: () => { const f = temblor(), p = Math.sin(time * 2.4) > .2 ? 1 : 0; return [[2, 85, -16, 120, 2.3 * f, 1.45 * f, .62 * f, .9], [-46, 240, -70, 130, 1.25, .82, .46, .5], [52, 240, -84, 130, 1.25, .82, .46, .5], [2, 8, -6, 56, 2 * p, .3 * p, .2 * p, .9], [-250, SUELO - 40, 690, 330, 2.1, 1.15, .45, .7], [-560, SUELO - 40, 900, 420, 2.1, 1.15, .45, .7], [230, SUELO - 40, 760, 360, 2.1, 1.15, .45, .7], [-120, SUELO - 40, 1160, 430, 1.9, 1.05, .42, .7]]; },
+    luces: () => { const f = temblor(), p = Math.sin(time * 2.4) > .2 ? 1 : 0; return [[1, enT(85), -10, 78, 2.3 * f, 1.45 * f, .62 * f, .9], [-27, enT(240), -44, 90, 1.25, .82, .46, .5], [31, enT(240), -52, 90, 1.25, .82, .46, .5], [0, enT(PUNTA), -4, 40, 2 * p, .3 * p, .2 * p, .9], [-250, SUELO - 40, 690, 330, 2.1, 1.15, .45, .7], [-560, SUELO - 40, 900, 420, 2.1, 1.15, .45, .7], [230, SUELO - 40, 760, 360, 2.1, 1.15, .45, .7], [-120, SUELO - 40, 1160, 430, 1.9, 1.05, .42, .7]]; },
     manchas(q) { for (const a of autos) { const z = 520 + a.j * 286 - 20 + (a.v > 0 ? 8 : -8), l = Math.max(2, (400 + z) / 400 * 1.1), x = ((a.x + time * a.v) % 2600 + 2600) % 2600 - 1700, s = Math.sign(a.v); q([x, SUELO - 6, z], [l * 1.4, 0, 0], [0, l, 0], [0, 0, -1], [255, 240, 208], 2.4, 0); q([x + s * l * 2, SUELO - .6, z + 4], [s * 60, 0, 0], [0, 0, -8], [0, -1, 0], [255, 226, 176], .5, 0); q([x - s * 22, SUELO - 6, z], [l, 0, 0], [0, l, 0], [0, 0, -1], [255, 44, 30], 1.8, 0); } } };
   D25.zonas.ventana = { ...base, base: () => 0,
     get aj() { return { ...D25.zonas.portada.aj, ambiente: [.13, .165, .3], lunaColor: [.4, .52, .86], lunaDir: [-60, 60, 60] }; },
@@ -199,7 +206,7 @@ CFG.d25.portada = {
     if (n === 'finca' || n === 'pista') return valle(n, camValle[n]() + (n === 'finca' ? 760 : 420) * e);
     if (n === 'hall') return hall(e);
     const Z = D25.zonas[n === 'torre' ? 'portada' : 'ventana']; if (!d25Abre(Z, 0)) return false;
-    enTorre = n === 'torre'; if (enTorre) { D25.ox = -(W - C.torre); if (otra === 'ventana' || otra === 'hall') { D25.ox += (W * .5 - C.torre) * e; D25.oy = 150 * e; D25.oz = 130 * e; } else if (otra) { D25.ox -= 260 * e; D25.oy = -26 * e; D25.oz = 1500 * e; } }
+    enTorre = n === 'torre'; if (enTorre) { D25.ox = -(W - C.torre); D25.oy = -C.cielo; if (otra === 'ventana' || otra === 'hall') { D25.ox += (W * .5 - C.torre) * e; D25.oy += 150 * e; D25.oz = 130 * e; } else if (otra) { D25.ox -= 260 * e; D25.oy -= 26 * e; D25.oz = 1500 * e; } }
     else { D25.ox = VX + 27 - W * .7; D25.oy = -10 + (otra === 'hall' ? 190 : -190) * e; D25.oz = -60 * e; }
     cielo(); if (n === 'ventana') { // Josefa mira la Ciudad: su sprite, parado en la pieza
       const z = VZ + 26 - D25.oz, f = 'josefa_quieto_' + (Math.floor(time * 5) % 6), q = FR[f]; d25Atras(z, m => { drawLit(col, f, Math.round(VX - 9 - D25.ox + m + Math.sin(time * .4) * 1.5), Math.round(VP - D25.oy - q.h), true, 0, { noEmi: true }); }); }
