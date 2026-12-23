@@ -8,6 +8,8 @@ uniform vec4 uVen; uniform vec3 uLunaD; uniform vec3 uLunaC;
 uniform float uZF = 84.; uniform float uDer; uniform float uDerA;
 uniform sampler2D uSil : filter_nearest, repeat_disable; // siluetas: rojo = lo que tapa la linterna, verde = todos
 uniform vec4 uLp[8]; uniform vec4 uLc[8];
+uniform float uExt = 0.; // 1 al aire libre (el valle): la luna llega a todos lados y las sombras fijas las calculó Blender
+uniform vec4 uNiebla = vec4(.0019, 60., 46., .00062); uniform vec3 uNieC = vec3(.052, .082, .135); // niebla: densidad, desde qué profundidad, altura de la bruma y cuánta
 const float DIST = 400.; uniform float PISO = 183.; uniform float TECHO = 38.;
 
 vec3 guarda(vec3 c) { return sqrt(clamp(c * .25, 0., 1.)); } // luz de 0 a 4 en 8 bits, con más detalle en lo oscuro
@@ -25,10 +27,11 @@ float muro(vec3 a, vec3 b) { float k = uNS > .5 ? losas(a.xy, b.xy) : 1.; vec4 m
 	if (m.y > m.x) { float xm = (m.x + m.y) * .5; if ((a.x - xm) * (b.x - xm) < 0. && !(b.x > m.x && b.x < m.y)) { float t = (xm - a.x) / (b.x - a.x); vec3 c = mix(a, b, t);
 		k *= m.z > .5 && c.y > m.w ? smoothstep(uMuroP.x - 1., uMuroP.x + 1., c.z) * (1. - smoothstep(uMuroP.y - 1., uMuroP.y + 1., c.z)) : 0.; } }
 	return k * step(uLim.x - 1., b.x) * step(b.x, uLim.y + 1.); }
-float luna(vec3 p, float s) { float k = (uZF - p.z) / -uLunaD.z; if (k < 0. || uVen.z <= 0. || (uNS > .5 && p.y > uVen.y + uVen.w + 15.)) return 0.; vec2 q = p.xy - uLunaD.xy * k; float e = 1. + k * .9 * s;
+float luna(vec3 p, float s) { if (uExt > .5) return 1.; float k = (uZF - p.z) / -uLunaD.z; if (k < 0. || uVen.z <= 0. || (uNS > .5 && p.y > uVen.y + uVen.w + 15.)) return 0.; vec2 q = p.xy - uLunaD.xy * k; float e = 1. + k * .9 * s;
 	vec2 d = min(q - uVen.xy, uVen.xy + uVen.zw - q); if (min(d.x, d.y) < -e) return 0.;
 	return smoothstep(0., e, d.x) * smoothstep(0., e, d.y) * smoothstep(.6, .6 + e, abs(q.x - uVen.x - uVen.z * .5)); }
 float lunaSombra(vec3 p, float f) { if (p.z >= -1.) return 1.; float k = -p.z / -uLunaD.z; return 1. - silu(p.xy - uLunaD.xy * k).g * (1. - f); }
+float neblina(vec3 P) { return uExt < .5 ? 0. : (1. - exp(-max(0., P.z - uNiebla.y) * uNiebla.x)) * mix(1., .55, smoothstep(0., uNiebla.z, PISO - P.y)); }
 uniform float uHondo = .5; // cuánto se achata el cono hacia el fondo: así la pared y los muebles de atrás entran en el haz
 // El haz: núcleo fuerte, aureola y borde neto. cae: cuánto se inclina hacia el fondo; hondo: ver uHondo.
 float haz_de(vec3 p, float cae, float hondo, out float th, out float d) { vec3 v = p - vec3(uLamp.xy, uLampZ); d = length(v); v.z *= hondo; vec3 e = normalize(vec3(cos(uLamp.z), sin(uLamp.z), cae * hondo)); th = acos(clamp(dot(v / max(length(v), .01), e), -1., 1.)) / uLampA;

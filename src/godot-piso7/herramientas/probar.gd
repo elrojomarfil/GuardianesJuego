@@ -84,6 +84,18 @@ func _corre(cual: String) -> void:
 		await cuadros(20)
 		await foto("pizarra")
 		j.hud.pizarra = false
+	if cual == "valle":
+		j.pieza.cual = ""
+		j._por_pasar.clear()
+		j.poner_piso(Valle.NUMERO)
+		j.planta.agua = 1000.0
+		j.planta.abiertas[0] = 1.0
+		for x: float in [300, 900, 1250, 1960, 3000, 3560]:
+			en("valle", x)
+			await cuadros(25)
+			await foto("valle-%d" % x)
+		quit()
+		return
 	j.pieza.cual = ""
 	j.partida.pistola = true
 	j.partida.armada = true

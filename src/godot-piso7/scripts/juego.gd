@@ -3,7 +3,7 @@ extends Node
 ## El edificio de los Caps. 3 y 4: pone el piso que toca (planta7.gd, planta6.gd), lleva la pelea y reparte la luz a los shaders.
 ## Lo que Josefa tiene y lo que ya pasó está en partida; el resto del juego está en index.html (ver puente.gd).
 
-const PLANTAS := {7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd")}
+const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd")}
 
 signal termino(capitulo: int)
 
@@ -602,7 +602,7 @@ func _pone_camaras(tiembla: Vector2) -> void:
 	for q: Camera3D in [cam, cam_guia]:
 		q.position = Vector3(cam_x + tiembla.x + _ojo.x, -_ojo.y + tiembla.y, 400.0)
 		var cerca := 60.0
-		q.set_frustum(Datos.ALTO * cerca / 400.0, Vector2(ancho / 2.0 - _ojo.x, _ojo.y - Datos.ALTO / 2.0) * cerca / 400.0, cerca, 1200.0)
+		q.set_frustum(Datos.ALTO * cerca / 400.0, Vector2(ancho / 2.0 - _ojo.x, _ojo.y - Datos.ALTO / 2.0) * cerca / 400.0, cerca, 3200.0 if planta.exterior() and not pieza.abierta() else 1200.0)
 
 func _luces() -> void:
 	if pieza.abierta():
@@ -621,11 +621,13 @@ func _luces() -> void:
 			lp.append(Vector4(p.x - cam_x, p.y, p.z, r))
 			lc.append(Vector4(k.x, k.y, k.z, w))
 	var col := c.linterna_color * sqrt(pila)
-	pone.call(Vector3(l.x, l.y - 6.0, -20), 92.0, col * 0.75, 1.0) # lo que rebota cerca de ella
+	var afuera := not en_escalera and planta.exterior()
+	if not afuera:
+		pone.call(Vector3(l.x, l.y - 6.0, -20), 92.0, col * 0.75, 1.0) # lo que rebota cerca de ella
 	var d := Vector3(cos(a), sin(a), c.hacia_fondo)
 	var largo := 50.0 if en_escalera else minf(minf((Datos.PISO - l.y) / d.y if d.y > 0.01 else 1e9, (Datos.TECHO - l.y) / d.y if d.y < -0.01 else 1e9), minf(Datos.FONDO / d.z, 240.0)) * 0.92
 	var f := maxf(0.0, 1.0 - largo / 330.0) * 0.9
-	if f > 0.03: # y lo que rebota donde pega el haz
+	if f > 0.03 and not afuera: # y lo que rebota donde pega el haz
 		pone.call(Vector3(l.x + d.x * largo, l.y + d.y * largo - 4.0, d.z * largo - 8.0), 130.0, Vector3(col.x * 0.55, col.y * 0.5, col.z * 0.42) * f, 1.0)
 	if fogonazo > 0.0:
 		var b := josefa.boca()
@@ -648,7 +650,9 @@ func _luces() -> void:
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
 		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
-		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "TECHO": -9999.0 if en_escalera else Datos.TECHO}
+		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "TECHO": -9999.0 if en_escalera else Datos.TECHO}
+	if not en_escalera:
+		n.merge(planta.luz(), true)
 	if en_escalera: # el descanso corta la luna, que entra para el lado de los tramos
 		n.uLunaD = Escalera.LUNA_DIR
 		n.uSeg = escalera.losas(cam_x)
@@ -689,7 +693,7 @@ func _luces_pieza() -> void:
 	var l := pieza.linterna()
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x + ancho / 2.0, l.y, l.z, c.linterna_fuerza * 1.15 * _pila()), "uLampC": c.linterna_color,
 		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
-		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "PISO": Datos.PISO, "uNS": 0.0, "TECHO": Pieza.TECHO}
+		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uExt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "PISO": Datos.PISO, "uNS": 0.0, "TECHO": Pieza.TECHO}
 	for k: String in n:
 		_todos(k, n[k])
 
@@ -901,7 +905,7 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 	var d := -minf(24.0, absf(desde.x - josefa.centro())) # arranca en el cuerpo: al que tiene pegado también le da
 	while d < (ajustes.alcance_hall if planta.numero == 0 else ajustes.alcance_tiro):
 		p = desde + dir * d
-		if p.y > Datos.PISO or p.y < Datos.TECHO or p.x > lim.y or p.x < lim.x:
+		if p.y > Datos.PISO or p.y < (-60.0 if planta.exterior() else Datos.TECHO) or p.x > lim.y or p.x < lim.x:
 			break
 		var r := _cercano(func(q: Enemigo) -> bool: return q.vivo() and q.caja().has_point(p))
 		if r:

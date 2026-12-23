@@ -2,10 +2,13 @@ extends SceneTree
 ## Pasa la malla que escribió Blender (datos/*.bin) a recursos de Godot, con los vértices repetidos unidos: pesa menos y carga al toque.
 ##   godot --headless --path . -s herramientas/armar_malla.gd
 func _initialize() -> void:
-	for n: String in ["piso7", "piso6", "piso5", "piso1", "piso0"]:
-		_guarda(n, Datos.sueltos())
+	var pide := OS.get_cmdline_user_args() # solo esas, si se nombra alguna
+	for n: String in ["piso7", "piso6", "piso5", "piso1", "piso0", "valle"]:
+		if pide.is_empty() or n in pide:
+			_guarda(n, Datos.sueltos())
 	for n: String in ["piezas", "esc1", "esc5"]:
-		_guarda(n, {})
+		if pide.is_empty() or n in pide:
+			_guarda(n, {})
 	quit()
 
 func _guarda(n: String, sueltos: Dictionary) -> void:

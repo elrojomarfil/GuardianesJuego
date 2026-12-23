@@ -5,9 +5,9 @@ import numpy as np
 from PIL import Image
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); R = os.path.join(D, '..', '..')
 c = json.load(open(f'{D}/datos/crudo.json'))
-def hoja(nombre, fr, usa, otra=None, agarres=None, de=None):
+def hoja(nombre, fr, usa, otra=None, agarres=None, de=None, W=1024):
     """Reempaqueta los cuadros que usa la prueba (color y relieve, en la misma posición). Los iguales se comparten.
-    otra: una hoja más que se suma entera (la de la pelea, que solo está en Godot). agarres: cuadros de arte/agarres que también van. de: la hoja de donde salen, si se llama distinto."""
+    otra: una hoja más que se suma entera (la de la pelea, que solo está en Godot). agarres: cuadros de arte/agarres que también van. de: la hoja de donde salen, si se llama distinto. W: el ancho de la hoja (ninguna puede pasar los 4096 de alto)."""
     A, N = (Image.open(f'{R}/arte/25/{de or nombre}{s}.png').convert('RGBA') for s in ('', '-n'))
     if otra or agarres:
         q = {k: v['frame'] for k, v in json.load(open(f'{R}/arte/{otra}.json'))['frames'].items()} if otra else {k: dict(zip('xywh', v)) for k, v in agarres.items()}
@@ -15,7 +15,7 @@ def hoja(nombre, fr, usa, otra=None, agarres=None, de=None):
         def junta(a, s):
             b = Image.open(f'{R}/arte/25/{otra or "agarres"}{s}.png').convert('RGBA'); o = Image.new('RGBA', (max(a.width, b.width), a.height + b.height)); o.paste(a, (0, 0)); o.paste(b, (0, a.height)); return o
         A, N = junta(A, ''), junta(N, '-n')
-    W = 1024; x = y = h = 0; vis = {}; out = {}; put = []
+    x = y = h = 0; vis = {}; out = {}; put = []
     for k in sorted((k for k in fr if usa(k)), key=lambda k: -fr[k][3]):
         fx, fy, w, hh = fr[k]
         if (fx, fy) not in vis:
@@ -35,6 +35,8 @@ jo = hoja('personajes', c['fr'], JO.match, 'pelea'); mu = hoja('mutado', c['mu']
 # los poseídos van en su hoja, con sus agarres; los de ella cuando la agarran, en otra
 po = hoja('poseidos', c['zo'], lambda k: True, None, c['zd'], 'personajes'); jg = hoja('agarrada', c['zt'], lambda k: True, de='agarres')
 es = hoja('espe', c['ze'], lambda k: True, de='personajes'); ve = hoja('vecinos', c['zv'], lambda k: True); an = hoja('ascensor', c['za'], lambda k: True)
+# el Tomero (Caps. 1 y 2), con sus golpes nuevos, y lo que hace cuando lo agarran
+to = hoja('tomero', c['zto'], lambda k: not re.search(r'_(guardia|jab|gancho|patada|golpeado|carga|gunHand)_\d+$', k), 'pelea-tomero', de='personajes', W=1600); ta = hoja('tomero-agarrado', c['zta'], lambda k: True, de='agarres')
 c['lamp'] |= json.load(open(f'{R}/arte/pelea-luz.json'))
 # de cada piso: la malla, el atlas y qué es cada grupo que se mueve o aparece (por lo que mira su función en index.html)
 QUE = [('door7B', 'puertaB'), ('door7A', 'puertaA'), ('abierta()', 'puertaB'), ('puertaA()', 'puertaA'), ('bano', 'banio'), ('!C3.hecho.llaves', 'llaves'), ('!INV.barreta', 'barreta'), ('!!C3.hecho.pilasHn', 'cajon'), ('!C3.hecho.pilasHn', 'pilas'), ('!C3.hecho.aguaHn', 'agua'),
@@ -58,9 +60,9 @@ for n, q in c['pisos'].items():
         if not tipo: raise SystemExit(f'piso {n}: no sé qué es {f}')
         G.append({'i': g['i'], 'n': g['n'], 'hx': g['hx'], 'hz': g['hz'], 'vel': g['vel'], 'tipo': tipo})
     json.dump({'ancho': q['ancho'], 'grupos': G}, open(f'{D}/modelos/base{n}.grupos.json', 'w')); print('piso', n, [g['tipo'] for g in G if g['tipo'] != 'fijo'])
-json.dump({'josefa': jo, 'mutado': mu, 'poseidos': po, 'agarrada': jg, 'espe': es, 'vecinos': ve, 'ascensor': an, 'celular': c['vecinos'], 'anims': c['anims'], 'lamp': {k: v for k, v in c['lamp'].items() if k in jo or k in jg}, 'boca': c['muz']}, open(f'{D}/datos/cuadros.json', 'w'))
-# todo lo que se dice en el edificio
-json.dump({k: v for k, v in c['lines'].items() if isinstance(v[0], dict)}, open(f'{D}/datos/textos.json', 'w'), ensure_ascii=False, indent=1)
+json.dump({'josefa': jo, 'mutado': mu, 'poseidos': po, 'agarrada': jg, 'espe': es, 'vecinos': ve, 'ascensor': an, 'tomero': to, 'tomero-agarrado': ta, 'celular': c['vecinos'], 'anims': c['anims'], 'lamp': {k: v for k, v in c['lamp'].items() if k in jo or k in jg}, 'boca': c['muz']}, open(f'{D}/datos/cuadros.json', 'w'))
+# todo lo que se dice en el juego (los renglones sin nombre son de quien juega)
+json.dump({k: v for k, v in c['lines'].items() if isinstance(v, list)}, open(f'{D}/datos/textos.json', 'w'), ensure_ascii=False, indent=1)
 # la letra: cada glifo con 1 px de aire, en formato BMFont, que Godot importa solo
 im = Image.new('RGBA', (256, 128)); x = y = 1; filas = []
 for ch, g in c['font'].items():

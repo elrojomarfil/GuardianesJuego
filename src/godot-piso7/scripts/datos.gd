@@ -27,7 +27,7 @@ static func grupos(archivo := "piso7") -> Array[Dictionary]:
 	var sale: Array[Dictionary] = []
 	for g: Dictionary in info.grupos:
 		var n := int(g.n)
-		var pivote := p3(g.hx, 0.0, g.hz)
+		var pivote := p3(g.hx, float(g.get("hy", 0.0)), g.hz)
 		var pos := PackedVector3Array(); pos.resize(n)
 		var uv := PackedVector2Array(); uv.resize(n)
 		var nor := PackedVector3Array(); nor.resize(n)

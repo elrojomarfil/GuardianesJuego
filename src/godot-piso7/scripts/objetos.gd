@@ -9,6 +9,7 @@ var materiales: Array[ShaderMaterial] = []
 var sonido: Sonido
 var sueltos: Array = [] ## lo que hay tirado en este piso: tipo, x, z, giro, color
 var mallas := {} ## cómo es cada cosa (lata, botella, libro, caja)
+var paredes: Array = [] ## en qué x hay una pared
 var _cuerpos: Array[RigidBody3D] = []
 var _inicio: Array[Transform3D] = []
 var _casquillos: Array[RigidBody3D] = []
@@ -18,7 +19,7 @@ func _ready() -> void:
 	_pared(Vector3.UP, -Datos.PISO)
 	_pared(Vector3(0, 0, 1), -Datos.FONDO + 1.0)
 	_pared(Vector3(0, 0, -1), -130.0)
-	for x: float in [10, 462, 930, 990, 1570]:
+	for x: float in paredes:
 		var c := StaticBody3D.new()
 		var f := CollisionShape3D.new()
 		var b := BoxShape3D.new()

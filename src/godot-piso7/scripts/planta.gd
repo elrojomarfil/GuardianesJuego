@@ -20,16 +20,19 @@ var _grupos: Array[Dictionary] = []
 
 func armar(juego: Juego) -> void:
 	j = juego
-	name = "Piso%d" % numero
-	var piso: Piso = load("res://datos/piso%d.res" % numero)
-	var atlas: Texture2D = load("res://arte/atlas-piso%d.png" % numero)
+	var n_ := archivo()
+	name = n_.capitalize().replace(" ", "")
+	var piso: Piso = load("res://datos/%s.res" % n_)
+	var atlas: Texture2D = load("res://arte/atlas-%s.png" % n_)
 	var m := j.material_de(atlas)
-	m.set_shader_parameter("uLuz", load("res://arte/luz-piso%d.png" % numero))
+	m.set_shader_parameter("uLuz", load("res://arte/luz-%s.png" % n_))
 	materiales.append(m)
 	var g := j.guia_de(atlas)
 	objetos.sonido = j.sonido
 	objetos.mallas = piso.sueltos
 	objetos.sueltos = sueltos()
+	objetos.paredes = topes()
+	manchas.afuera = exterior()
 	var casa := Node3D.new()
 	casa.name = "Habitaciones"
 	for n: Node3D in [casa, manchas, objetos]:
@@ -109,7 +112,7 @@ func poner(si: bool) -> void:
 ## Las puertas y lo que está o ya se sacó.
 func mover_puertas(dt: float) -> void:
 	for g in _grupos:
-		if g.tipo in ["fijo", "muebles", "lampara"]:
+		if g.tipo in ["fijo", "muebles", "lampara", "lejos"]:
 			continue
 		var n: Node3D = g.nodo
 		n.visible = se_ve(g.tipo)
@@ -141,6 +144,22 @@ func _una_vez(que: String, primera: String, otra: String, da: Callable) -> void:
 	j.hud.decir(primera)
 
 # ---------- lo propio de cada piso ----------
+
+## Cómo se llaman sus archivos (datos/, arte/).
+func archivo() -> String:
+	return "piso%d" % numero
+
+## Es al aire libre: sin techo, sin linterna, con el cielo atrás.
+func exterior() -> bool:
+	return false
+
+## Lo que cambia de la luz: valores para los shaders que tapan a los del edificio.
+func luz() -> Dictionary:
+	return {}
+
+## Dónde hay una pared que frena lo que rueda por el piso.
+func topes() -> Array:
+	return [10, 462, 930, 990, 1570]
 
 ## Alguien pisó en x.
 func pisa(_x: float, _corre: bool, _vol := 1.0) -> void:

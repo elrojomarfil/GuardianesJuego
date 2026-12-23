@@ -1,4 +1,380 @@
 {
+ "vuelo_salidaS": [
+  "Al sur, siguiendo la ruta 40. Aguanten, vecinos."
+ ],
+ "vuelo_salidaN": [
+  "Al norte. La Ciudad tiene que estar por allá."
+ ],
+ "vuelo_calor": [
+  "El motor se está calentando. Abro las aletas del capó."
+ ],
+ "vuelo_humo": [
+  "¡Tira humo! Hay que enfriarlo."
+ ],
+ "vuelo_bajo": [
+  "¡Muy bajo! Así el motor no aguanta."
+ ],
+ "vuelo_fuego": [
+  "¡Fuego! ¡Nos vamos a pique!"
+ ],
+ "vuelo_bajada": [
+  "Una bajada de aire frío de la cordillera. ¡Me chupa para abajo!"
+ ],
+ "vuelo_termica": [
+  "Aire caliente que sube: me levanta, pero calienta el motor."
+ ],
+ "vuelo_medio": [
+  "Por fin está saliendo el sol.",
+  "Tengo una hermosa vista desde aquí.",
+  "Esta luz me hace sentir un poco más seguro...",
+  "...o eso espero."
+ ],
+ "vuelo_cercaS": [
+  "Ya no me queda mucho combustible...",
+  "Tendré que aterrizar cerca de Tunuyán."
+ ],
+ "vuelo_cercaN": [
+  "Ya no me queda mucho combustible...",
+  "Tendré que aterrizar en el estadio de fútbol."
+ ],
+ "vuelo_aterriza": [
+  "Esa huella marcada. Despacio y bien abajo."
+ ],
+ "vuelo_aterrizaN": [
+  "Entre los conos, en el medio de la cancha. Despacio..."
+ ],
+ "vuelo_lento": [
+  "¡Muy rápido! Hay que frenar antes de tocar."
+ ],
+ "vuelo_otraVuelta": [
+  "Me pasé. Doy otra vuelta."
+ ],
+ "vuelo_llego": [
+  "En tierra. Enterito... más o menos."
+ ],
+ "intro": [
+  "Las 02:47. Un estruendo en la cordillera y se cortó la luz en todo el valle.",
+  "En casa quedó la radio a pilas prendida... mejor me fijo qué pasa."
+ ],
+ "casaTomero": [
+  "Mi casa. Sin luz, solo el quinqué del abuelo.",
+  "La radio sigue hablando sola."
+ ],
+ "radio": [
+  {
+   "who": "RADIO 98.1",
+   "text": "...interrumpimos la programación. Se confirma una invasión en Mendoza."
+  },
+  {
+   "who": "RADIO 98.1",
+   "text": "Hay vecinos que actúan de forma extraña. No se acerquen a ellos."
+  },
+  {
+   "who": "RADIO 98.1",
+   "text": "Se recomienda a la población quedarse en sus casas y tomar precauciones."
+  },
+  {
+   "who": "RADIO 98.1",
+   "text": "Las zonas más afectadas son el centro de Mendoza y el Valle de Uco."
+  },
+  {
+   "who": "RADIO 98.1",
+   "text": "...rrrsh... repetimos: quédense en sus casas... rrrsh..."
+  },
+  "Quedarme en casa... con eso suelto allá afuera, ni loco.",
+  "La escopeta del abuelo y la mochila. Me van a hacer falta."
+ ],
+ "radioOtra": [
+  {
+   "who": "RADIO 98.1",
+   "text": "...rrrsh... quédense en sus casas. Eviten el centro y el Valle de Uco... rrrsh..."
+  }
+ ],
+ "foto": [
+  "El abuelo, con la pala en la acequia. Era tomero: repartía el agua por turnos.",
+  "Decía que en Mendoza el agua manda. Por eso me dicen Tomero a mí también."
+ ],
+ "pala": [
+  "La pala del abuelo. Con esta levantaba las compuertas de la acequia.",
+  "Decía: \"el agua bien largada no la para nadie\"."
+ ],
+ "calendario": [
+  "Diciembre. Este año la cosecha venía buena...",
+  "...hasta anoche."
+ ],
+ "ventana": [
+  "Sobre la cordillera hay una luz verde que no es de este mundo.",
+  "Y algo camina entre las viñas."
+ ],
+ "quinque": [
+  "El quinqué del abuelo. Por suerte le quedaba querosén."
+ ],
+ "escopeta": [
+  "La escopeta del abuelo. 15 cartuchos, ni uno más: hay que cuidarlos.",
+  "Con ARMA (o Q) cambio entre la escopeta y los puños."
+ ],
+ "escopetaVer": [
+  "La escopeta del abuelo, colgada sobre el baúl. Nunca pensé que la iba a usar."
+ ],
+ "mochila": [
+  "Mi mochila. Acá puedo guardar lo que encuentre.",
+  "La abro tocándola arriba a la izquierda (o con I)."
+ ],
+ "mochilaVer": [
+  "Mi mochila de siempre, con la bolsa de dormir atada arriba."
+ ],
+ "casaVecino": [
+  "La casa de los vecinos. La puerta estaba abierta y no hay nadie...",
+  "...y esa mancha verde no me gusta nada."
+ ],
+ "nota": [
+  {
+   "who": "NOTA",
+   "text": "\"Nos vamos para el sur por la ruta 40, a Tunuyán, donde pasamos las vacaciones. Dicen que allá el agua todavía está limpia.\""
+  },
+  {
+   "who": "NOTA",
+   "text": "\"Si alguien lee esto: el mapa es para que nos encuentren.\""
+  },
+  "El mapa... lo voy a necesitar."
+ ],
+ "mapaSinMochila": [
+  "Un mapa del Valle de Uco con una ruta marcada.",
+  "No tengo dónde guardarlo... la mochila quedó en casa."
+ ],
+ "mapa": [
+  "Un mapa del Valle de Uco con una ruta marcada en rojo.",
+  "Lo guardo en la mochila: me va a servir más adelante."
+ ],
+ "mapaVer": [
+  "Un mapa del Valle de Uco: Tupungato, Tunuyán y San Carlos.",
+  "Alguien marcó una ruta en rojo."
+ ],
+ "botiquinSinMochila": [
+  "Un botiquín. No tengo dónde llevarlo... la mochila quedó en casa."
+ ],
+ "botiquin": [
+  "Un botiquín. A la mochila.",
+  "Lo uso desde la mochila cuando me lastimen."
+ ],
+ "botiquinVer": [
+  "Un botiquín de primeros auxilios. Me puede salvar el pellejo."
+ ],
+ "mancha": [
+  "Baba verde. Todavía brilla, y huele a uva podrida.",
+  "Va hacia la puerta... como si alguien se hubiera ido arrastrándose."
+ ],
+ "fotoVecino": [
+  "Los vecinos de vacaciones en Tunuyán, el verano pasado.",
+  "Ojalá hayan llegado a irse."
+ ],
+ "ventanaRota": [
+  "El vidrio está roto de afuera para adentro.",
+  "Algo entró por acá."
+ ],
+ "sombrero": [
+  "El sombrero de paja del abuelo. Con este salía a dar el turno de agua antes de que saliera el sol."
+ ],
+ "dulces": [
+  "Dulce de membrillo y duraznos en almíbar. Los hacía la abuela con la fruta del fondo.",
+  "Si salgo de esta, vuelvo por ellos."
+ ],
+ "mate": [
+  "El mate todavía está tibio. Lo dejé a medio tomar cuando se cortó la luz."
+ ],
+ "damajuana": [
+  "Una damajuana de vino de la cosecha pasada. Hoy no es noche para brindar."
+ ],
+ "arañazos": [
+  "Tres surcos en la pared, hasta el adobe.",
+  "Esto no lo hizo una persona."
+ ],
+ "alacena": [
+  "La alacena quedó abierta y la loza está rota en el piso.",
+  "Se fueron apurados... o los apuraron."
+ ],
+ "juguete": [
+  "El caballito de madera del nene de los vecinos.",
+  "Espero que lo estén extrañando en Tunuyán."
+ ],
+ "cerrada": [
+  "Cerrada con llave. Adentro algo respira...",
+  "Mejor sigo."
+ ],
+ "nodriza": [
+  "¿Y eso? ¿Una nave? ...Lo que faltaba."
+ ],
+ "cap2": [
+  "Se terminó... por ahora. Pero el portal sigue abierto allá atrás.",
+  "Más adelante está la pista del fumigador. Si la avioneta sigue ahí, salgo de acá."
+ ],
+ "cap2Reinicio": [
+  "El viaje vuelve a empezar...",
+  "La avioneta sigue en la pista. La nafta está en el galpón."
+ ],
+ "avionetaSeca": [
+  {
+   "who": "AVIONETA",
+   "text": "No podés usarla aún: no tiene combustible."
+  },
+  "El tanque está seco.",
+  "Más adelante está el galpón del fumigador: ahí tiene que haber nafta."
+ ],
+ "avionetaOtra": [
+  {
+   "who": "AVIONETA",
+   "text": "No podés usarla aún: no tiene combustible."
+  }
+ ],
+ "cargaHecha": [
+  "Cuarenta litros en el tanque. Con eso llego lejos, si no me pongo a pasear."
+ ],
+ "cargaMitad": [
+  "Veinte litros. No alcanza: tengo que volver al galpón por el otro bidón."
+ ],
+ "bidonUno": [
+  "Ya tengo uno a la espalda. De a uno, Tomero, que no sos una mula."
+ ],
+ "bidon2": [
+  "El segundo bidón. Ojalá no me estén esperando afuera."
+ ],
+ "sinMapa": [
+  "Tengo nafta, pero sin un mapa no sé para dónde volar.",
+  "En el galpón había una carta de vuelo... me la tendría que haber traído."
+ ],
+ "elegirRumbo": [
+  "¿Para dónde?"
+ ],
+ "rumboSur": [
+  "Al sur. A buscar a los vecinos."
+ ],
+ "rumboNorte": [
+  "Al norte, a la Ciudad."
+ ],
+ "cabina": [
+  "Hace mil años que no vuelo... pero algo me acuerdo."
+ ],
+ "ckMaster": [
+  "Llave y magnetos. Se prenden las luces."
+ ],
+ "ckMasterOff": [
+  "Apagado."
+ ],
+ "ckNoApagar": [
+  "Con el motor andando, mejor no toco nada."
+ ],
+ "ckCebar": [
+  "Cebador. Tres bombeadas."
+ ],
+ "ckCebarYa": [
+  "Ya anda."
+ ],
+ "ckAcel": [
+  "Un poquito de acelerador."
+ ],
+ "ckCuadrante": [
+  "Acelerador, hélice y mezcla."
+ ],
+ "ckSinLlave": [
+  "Nada. Falta prender algo."
+ ],
+ "ckTose": [
+  "Tose y se apaga. Me olvidé de algo."
+ ],
+ "ckArrancaBien": [
+  "¡Arrancó!"
+ ],
+ "ckArrancaSuerte": [
+  "¡Arrancó! De pura suerte."
+ ],
+ "ckYaAnda": [
+  "Ya anda."
+ ],
+ "ckGps": [
+  "Sin señal."
+ ],
+ "ckGpsApagado": [
+  "Está apagado."
+ ],
+ "ckNafta": [
+  "Cuarenta litros."
+ ],
+ "ckPista": [
+  "La huella sigue derecho hasta el codo de la pista."
+ ],
+ "ckAlinear": [
+  "Tengo que poner la trompa derecha sobre la pista."
+ ],
+ "ckAlineado": [
+  "Listo."
+ ],
+ "despegue": [
+  "Tanque lleno y el mapa en el bolsillo."
+ ],
+ "refuerzos": [
+  "¡Vienen más! Los atrajo el ruido del galpón.",
+  "Tengo que llegar a la avioneta con el bidón."
+ ],
+ "galpon": [
+  "El galpón del fumigador. Huele a nafta y a veneno para la helada.",
+  "Si hay combustible para la avioneta, tiene que estar acá."
+ ],
+ "bidon": [
+  "Dos bidones de 20 litros de nafta de aviación. Llenos. Me llevo uno.",
+  "Pesa una barbaridad: con esto a la espalda no voy a poder correr."
+ ],
+ "bidonVer": [
+  "Nafta de aviación, la azul. Con esto volaba el fumigador."
+ ],
+ "tambor": [
+  "Un tambor de 200 litros de nafta de aviación... vacío.",
+  "Alguien se llevó lo que había, a las apuradas."
+ ],
+ "pizarron": [
+  {
+   "who": "PIZARRÓN",
+   "text": "\"Turnos de fumigación. Lunes: fincas de Tupungato. Martes: San Carlos, por la 40.\""
+  },
+  {
+   "who": "PIZARRÓN",
+   "text": "\"NO VOLAR DE NOCHE.\""
+  },
+  "Hoy voy a tener que romper esa regla."
+ ],
+ "campera": [
+  "La campera de cuero del piloto. Me queda justa.",
+  "El cuero grueso me va a cuidar un poco de los arañazos y las mordidas."
+ ],
+ "camperaVer": [
+  "Una campera de cuero de aviador, gastada en los codos.",
+  "Tiene un parche bordado: una avioneta y la cordillera."
+ ],
+ "fotoPiloto": [
+  "El fumigador arriba del ala de su avioneta amarilla, con el pulgar para arriba.",
+  "No está acá. Ojalá haya alcanzado a irse."
+ ],
+ "banco": [
+  "El banco de trabajo: llaves, alambre, un soldador...",
+  "...y una manguera para trasvasar nafta. Me sirve."
+ ],
+ "cartuchos": [
+  "Una caja de cartuchos. El fumigador también cazaba liebres.",
+  "+6 cartuchos."
+ ],
+ "cartuchosSin": [
+  "Una caja de cartuchos... sin escopeta no me sirven de nada."
+ ],
+ "carta": [
+  "Una carta de vuelo del Valle de Uco con las pistas marcadas.",
+  "Con esto me puedo orientar desde el aire."
+ ],
+ "tractor": [
+  "Un tractor viejo con una rueda pinchada. No me lleva a ningún lado."
+ ],
+ "baba": [
+  "Baba verde, fresca. Sale por el portón...",
+  "...estuvieron acá adentro hace poco."
+ ],
  "c3HnBano": [
   {
    "who": "JOSEFA",

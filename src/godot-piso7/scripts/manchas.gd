@@ -9,6 +9,7 @@ var _fijas := MultiMesh.new()
 var _vuelan := MultiMesh.new()
 var _n := 0
 var _baba := 0
+var afuera := false ## al aire libre no hay techo ni paredes donde pegarse
 var piso := Datos.PISO ## donde rebota lo que cae sin manchar
 var _gotas: Array[Dictionary] = []
 var _mm_fijas := MultiMeshInstance3D.new()
@@ -27,7 +28,7 @@ func _ready() -> void:
 		var nodo: MultiMeshInstance3D = par[2]
 		nodo.multimesh = m
 		nodo.material_override = material
-		nodo.custom_aabb = AABB(Vector3(-300, -900, -300), Vector3(2300, 1100, 700))
+		nodo.custom_aabb = AABB(Vector3(-300, -900, -300), Vector3(6000, 1100, 700))
 		add_child(nodo)
 
 static func _base(u: Vector3, v: Vector3, n: Vector3) -> Basis:
@@ -138,7 +139,7 @@ func paso(dt: float) -> void:
 				_gotas.remove_at(i)
 			i -= 1
 			continue
-		var donde := "piso" if p.y >= Datos.PISO else "techo" if p.y <= Datos.TECHO else "lado" if p.x > 950.0 and (p.x <= Planta.W0 or p.x >= Planta.W1) else "fondo" if p.z >= Datos.FONDO else ""
+		var donde := "piso" if p.y >= Datos.PISO else "" if afuera else "techo" if p.y <= Datos.TECHO else "lado" if p.x > 950.0 and (p.x <= Planta.W0 or p.x >= Planta.W1) else "fondo" if p.z >= Datos.FONDO else ""
 		if donde != "":
 			_pega(p, donde, g.s, g.c)
 			_gotas.remove_at(i)

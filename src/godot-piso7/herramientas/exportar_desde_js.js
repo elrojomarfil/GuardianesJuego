@@ -14,15 +14,15 @@ const D = path.join(__dirname, '..'), fotos = process.argv.includes('--fotos') ?
       pisos[n] = { malla: texto(new Uint8Array(new Float32Array(M.V).buffer)), atlas: M.atC.toDataURL(), alto: M.alto(), ancho: M.ANCHO, grupos: M.grupos.map(g => ({ i: g.i, n: g.n, hx: g.hx, hz: g.hz, vel: g.vel || 5, ang: g.ang ? g.ang.toString() : null, ver: g.ver ? g.ver.toString() : null, az: g.az ? g.az.toString() : null })) }; }
     const fr = {}, mu = {}, lamp = {}, muz = {};
     for (const k in FR) if (/^josefa[lbr]?_/.test(k) && !FR[k].hoja) { fr[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
-    const zo = {}, zd = {}, zt = {}, anims = {}; // los poseídos, y sus dibujos y los de ella cuando la agarran: esos están en otra hoja (arte/agarres)
-    for (const k in FR) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado)_/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
+    const zo = {}, zd = {}, zt = {}, zto = {}, zta = {}, anims = {}; // los poseídos, y sus dibujos y los de ella cuando la agarran: esos están en otra hoja (arte/agarres)
+    for (const k in FR) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado)_/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^tomero(sin)?(cuero)?(sin)?_/.test(k)) (FR[k].hoja ? zta : zto)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
     for (const k in ANIM) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado|espe)_/.test(k)) anims[k] = [ANIM[k].n, ANIM[k].fps];
     const ze = {}, zv = {}, za = {}, caja = f => [f.x, f.y, f.w, f.h]; // Espe, los vecinos de la bajada y lo que vive en el ascensor
     for (const k in FR) if (/^espe_/.test(k)) ze[k] = caja(FR[k]);
     for (const k in FRV) zv[k] = caja(FRV[k]); for (const k in FRA) za[k] = caja(FRA[k]);
     for (const k in FRM) mu[k] = [FRM[k].x, FRM[k].y, FRM[k].w, FRM[k].h];
-    for (const k in MUZZLE) if (/^josefar?_/.test(k)) muz[k] = MUZZLE[k];
-    return { pisos, zo, zd, zt, ze, zv, za, vecinos: typeof VECINOS_CEL !== 'undefined' ? VECINOS_CEL : null, anims, fr, mu, lamp, muz, font: FONT, lines: Object.fromEntries(Object.entries(LINES).filter(([k]) => /^c[345]/.test(k))) }; });
+    for (const k in MUZZLE) if (/^(josefar?|tomero)_/.test(k)) muz[k] = MUZZLE[k];
+    return { pisos, zo, zd, zt, zto, zta, ze, zv, za, vecinos: typeof VECINOS_CEL !== 'undefined' ? VECINOS_CEL : null, anims, fr, mu, lamp, muz, font: FONT, lines: Object.fromEntries(Object.entries(LINES).filter(([k]) => k !== 'vuelo_salida')) }; });
   fs.writeFileSync(D + '/datos/crudo.json', JSON.stringify(r)); console.log(Object.entries(r.pisos).map(([n, q]) => [n, q.alto, q.grupos.length]), Object.keys(r.zo).length, Object.keys(r.zd).length, Object.keys(r.zt).length, Object.keys(r.fr).length, Object.keys(r.lamp).length);
   // los dibujos que se usan tal cual: la pizarra de Hernán (de lejos y de cerca) y la tapa de su carpeta
   const dib = await p.evaluate(() => { const L = {}, hace = (n, w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); L[n] = c.toDataURL().split(',')[1]; };
