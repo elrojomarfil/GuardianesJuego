@@ -24,6 +24,7 @@ var partida: Partida
 var quien := "JOSEFA" ## quien se maneja: de quién es un renglón sin nombre
 var ajustes: Ajustes
 var pieza: Pieza
+var menu: Menu
 var mochila := Mochila.new()
 var cartel := "" ## lo que se puede usar ahí (▲ PUERTA)
 var cartel_x := 0.0
@@ -272,6 +273,8 @@ func _va_para(lado: int) -> void:
 	f.call(lado)
 
 func _input(e: InputEvent) -> void:
+	if menu and menu.abierto:
+		return
 	if e is InputEventScreenTouch:
 		var p: Vector2 = e.position
 		if e.pressed:
@@ -402,6 +405,8 @@ func _corazon(x: float, y: float, c: Color) -> void:
 		draw_rect(Rect2(x + f[0], y + f[1], f[2], f[3]), c)
 
 func _draw() -> void:
+	if menu and menu.abierto:
+		return
 	if titulo:
 		_centrado("PISO 7", 74, Color8(226, 48, 48))
 		if fmod(_t, 1.2) < 0.8:

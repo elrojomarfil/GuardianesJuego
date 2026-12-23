@@ -211,8 +211,10 @@ func entrada() -> float:
 
 # ---------- el capítulo ----------
 
-func empezar(cual: int) -> void:
-	var sigue := capitulo == 1 and ente.modo == "muerto" # viene de jugar el Cap. 1
+func empezar(cual: int, guardada := false) -> void:
+	if guardada:
+		_de_cero()
+	var sigue := guardada or capitulo == 1 and ente.modo == "muerto" and not j.desde_el_menu # viene de jugar el Cap. 1
 	capitulo = cual
 	var p := j.partida
 	if cual == 1:
@@ -232,8 +234,32 @@ func empezar(cual: int) -> void:
 		j.titulo_de_capitulo(1, "UN GRITO\nEN LA NOCHE", _di("intro"), false)
 	else:
 		_empieza_el_viaje(sigue)
+		if guardada:
+			j.josefa.reiniciar(j.ajustes.ente_x - 40.0)
+			j.josefa.mirando = 1
+			j.cam_x = j.josefa.px - 140.0
 		j.sonido.musica("camino")
 		j.titulo_de_capitulo(2, "EL VIAJE", _di("cap2"), false)
+
+## El valle de fondo en la portada: la finca como al empezar el Cap. 1, o la pista con la avioneta.
+func de_adorno(con_la_pista: bool) -> void:
+	capitulo = 1
+	_de_cero()
+	pista.reiniciar()
+	j.josefa.visible = false
+	j.tomero.reiniciar(CASA)
+	j.tomero.mirando = 1
+	if con_la_pista:
+		_ya_paso_la_ola()
+		ente.visible = false
+		j.tomero.visible = false
+		j.tomero.silueta.visible = false
+		for e in enemigos:
+			e.visible = false
+
+func paso_de_adorno(dt: float) -> void:
+	_mueve_agua(dt)
+	pista.avioneta.paso(dt)
 
 ## Todo el valle como la primera noche: el agua atrás de la primera compuerta, los poseídos en su lugar.
 func _de_cero() -> void:

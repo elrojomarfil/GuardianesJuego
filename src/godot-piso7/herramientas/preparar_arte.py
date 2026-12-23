@@ -30,7 +30,7 @@ def hoja(nombre, fr, usa, otra=None, agarres=None, de=None, W=1024):
     print(nombre, W, H, len(out)); return out
 import re
 # las poses de Josefa: con linterna (josefal), con linterna y pistola (josefa_l…), con la barreta de Hernán (josefab), cuerpo a tierra y las que alumbran hacia donde va la palanca
-JO = re.compile(r'josefa_(linterna|lcamina|lapunta\d|lagapunta\d|lpcamina\d|lmira\d|lmcamina\d|ptierrapunta\d)_\d+$|josefal_(quieto|camina|corre|salta|golpeado|cae|agachado|guardia|jab|gancho|patada|agarrado|empuja|baja|sube|tierrasin|reptasin|pecho)_\d+$|josefab_|josefar_|josefal_(tira|arranca)_')
+JO = re.compile(r'josefa_(quieto|linterna|lcamina|lapunta\d|lagapunta\d|lpcamina\d|lmira\d|lmcamina\d|ptierrapunta\d)_\d+$|josefal_(quieto|camina|corre|salta|golpeado|cae|agachado|guardia|jab|gancho|patada|agarrado|empuja|baja|sube|tierrasin|reptasin|pecho)_\d+$|josefab_|josefar_|josefal_(tira|arranca)_')
 jo = hoja('personajes', c['fr'], JO.match, 'pelea'); mu = hoja('mutado', c['mu'], lambda k: True, 'pelea-mutado')
 # los poseídos van en su hoja, con sus agarres; los de ella cuando la agarran, en otra
 po = hoja('poseidos', c['zo'], lambda k: True, None, c['zd'], 'personajes'); jg = hoja('agarrada', c['zt'], lambda k: True, de='agarres')

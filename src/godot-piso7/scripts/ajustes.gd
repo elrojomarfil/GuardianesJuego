@@ -262,6 +262,16 @@ extends Resource
 @export var acido_cada := 0.7
 @export var acido_quema := 1.6
 
+@export_group("Portada")
+@export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
+@export var portada_mouse := 46.0 ## y cuánto sigue al mouse
+@export var portada_viaje := 1.7 ## segundos de un viaje entre escenas
+@export var portada_entrada := 2.9 ## y del de NUEVA PARTIDA
+@export var portada_lluvia := 460 ## gotas
+@export var portada_viento := 0.16
+@export var noche_vol := 0.62 ## el fondo de noche, debajo de la música
+@export var noche_baja := Vector2(0.14, 0.55) ## con la música a este nivel, el fondo baja esta parte
+
 @export_group("Luz")
 @export var ambiente := Vector3(0.06, 0.066, 0.108)
 @export var cielo := Vector3(0.018, 0.021, 0.038)

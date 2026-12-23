@@ -19,6 +19,9 @@ var plantas := {} ## los que ya se armaron: quedan como estaban
 var escalera: Escalera ## se arma la primera vez que se usa
 var bajada: Bajada ## la escalera larga, del 5 a la planta baja
 var vuelo: Vuelo ## los dos viajes del Cap. 2
+var portada: Portada ## el menú (solo si el juego entero corre acá)
+var menu := Menu.new()
+var desde_el_menu := false ## el capítulo se eligió en la lista: no trae nada del anterior
 var espe := Espe.new()
 var partida := Partida.new()
 var josefa: Josefa ## a quien se maneja: Josefa, o el Tomero en los Caps. 1 y 2
@@ -114,7 +117,7 @@ func _ready() -> void:
 	pieza.sale.connect(_sale_de_pieza)
 	hud.toco.connect(_empieza)
 	hud.cambia_arma.connect(_cambia_arma)
-	hud.muestra_fps = OS.has_feature("web")
+	hud.muestra_fps = false
 	get_window().size_changed.connect(_mide)
 	_mide()
 	poner_piso(7)
@@ -129,6 +132,17 @@ func _ready() -> void:
 		hud.titulo = false
 		hud.muestra_fps = false
 	puente.listo()
+	menu.hud = hud
+	hud.menu = menu
+	add_child(menu)
+	menu.cerrar()
+	if not puente.unido:
+		termino.connect(_sigue)
+		menu.empezo.connect(_primer_toque)
+		menu.mira.connect(func(n: int) -> void: portada.muestra(n))
+		menu.eligio.connect(_eligio)
+		menu.salteo.connect(func() -> void: portada.salta())
+		abrir_portada()
 
 ## Conecta lo que hace uno de los protagonistas.
 func _une(q: Josefa) -> void:
@@ -158,12 +172,158 @@ func con(q: Josefa) -> void:
 func _empieza() -> void:
 	if _cayo_t > 1.2:
 		_vuelve()
-	if not hud.titulo:
-		return
+	if hud.titulo or menu.abierto:
+		_arranca({"entra": "inicio"})
+
+# ---------- la portada y el paso de un capítulo a otro ----------
+
+func en_portada() -> bool:
+	return portada != null and menu.abierto
+
+## Muestra la portada. La primera vez, atrás de la pantalla negra del principio, se van armando los otros lugares: así los viajes no se traban.
+func abrir_portada() -> void:
+	if portada == null:
+		portada = Portada.new()
+		$Edificio.add_child(portada)
+		portada.armar(self)
+		_prepara(portada.materiales)
+		_mats.append_array(portada.materiales)
+	_limpia_todo()
+	hud.soltar()
 	hud.titulo = false
+	partida.de_cero()
+	partida.vida = ajustes.vida
+	if vuelo:
+		vuelo.visible = false
+	portada.empezar()
+	menu.puede_continuar = str(_guardada().get("nombre", ""))
+	menu.abrir()
+	if not menu.tapado:
+		_suena_portada()
+
+func _primer_toque() -> void:
 	if OS.has_feature("web") and hud.tactil: # en el celu, pantalla completa con el primer toque
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	_arranca({"entra": "inicio"})
+	portada.empezar()
+	_suena_portada()
+
+func _suena_portada() -> void:
+	sonido.musica("menu")
+	sonido.noche(true)
+
+func _cierra_portada() -> void:
+	hud.titulo = false
+	if portada:
+		portada.cerrar()
+	menu.cerrar()
+	sonido.noche(false)
+
+func _eligio(que: String, capitulo: int) -> void:
+	if que == "continuar":
+		_negro_meta = 1.0
+		luego(0.6, _continua)
+	else:
+		portada.viajar(capitulo, _llego_al_capitulo.bind(capitulo), que == "nueva")
+
+## La cámara ya está en el lugar: el Cap. 1 empieza ahí mismo, sin corte; los demás, con un fundido a negro.
+func _llego_al_capitulo(capitulo: int) -> void:
+	if capitulo == 1:
+		_ojo_x = portada.ojo().x - ancho / 2.0
+		empezar_capitulo(1)
+		_negro = 0.0
+		return
+	_negro_meta = 1.0
+	luego(0.45, empezar_capitulo.bind(capitulo))
+
+## Empieza un capítulo de cero, con lo que se tiene a esa altura de la historia.
+func empezar_capitulo(n: int) -> void:
+	desde_el_menu = true
+	match n:
+		1, 2:
+			empezar_en_el_valle(n)
+		3:
+			_cap3()
+		4:
+			_cierra_portada()
+			partida.de_cero()
+			partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "linterna": true, "pistola": true, "barreta": true, "pilas": 1, "botiquines": 1, "llaves": true, "balas": 12,
+				"apagado": true, "puerta_b": true, "puerta_a": true, "etapa": "muerto", "piso6": true, "puerta_6a": true, "visto": {"tutorial": true}})
+			_limpia_todo()
+			con(ella)
+			_llega_por_la_escalera(5, 6)
+
+func _cap3() -> void:
+	partida.de_cero()
+	_arranca({"entra": "inicio", "vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "titulo": true})
+
+## Terminó un capítulo: viene el que sigue, o la portada.
+func _sigue(n: int) -> void:
+	desde_el_menu = false
+	match n:
+		1: empezar_en_el_valle(2)
+		2: _cap3()
+		4:
+			_borra_guardada()
+			_negro_meta = 0.0
+			sonido.musica("")
+			abrir_portada()
+
+func _limpia_todo() -> void:
+	_por_pasar.clear()
+	_cayo_t = -1.0
+	_tiene = null
+	pieza.cual = ""
+	_cerca_meta = 1.0
+	_negro_meta = 0.0
+	hud.avisar("")
+	espe.visible = false
+	for q: Escalera in [escalera, bajada]:
+		if q:
+			q.visible = false
+
+# ---------- lo que queda guardado ----------
+
+const ARCHIVO := "user://partida.json"
+
+## Guarda dónde va: al empezar un capítulo y cada vez que se llega a un piso.
+func _guarda(capitulo: int, piso: int, de: int) -> void:
+	if puente.unido:
+		return
+	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
+			"nombre": "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
+
+func _guardada() -> Dictionary:
+	if not FileAccess.file_exists(ARCHIVO):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
+	return d if d is Dictionary and d.has("partida") else {}
+
+func _borra_guardada() -> void:
+	if FileAccess.file_exists(ARCHIVO):
+		DirAccess.remove_absolute(ARCHIVO)
+
+## Sigue desde lo último guardado.
+func _continua() -> void:
+	var d := _guardada()
+	var n := int(d.get("capitulo", 1))
+	var piso := int(d.get("piso", 0))
+	desde_el_menu = false
+	if n == 1 or d.is_empty():
+		empezar_capitulo(1)
+	elif n == 2:
+		partida.de_cero()
+		partida.de_dic(d.partida)
+		empezar_en_el_valle(2, true)
+	elif n == 3 and int(d.de) == piso: # el principio del Cap. 3
+		empezar_capitulo(3)
+	else:
+		partida.de_cero()
+		var p: Dictionary = d.partida
+		p.vida = maxf(float(p.vida), ajustes.vida * 0.5) # nunca se vuelve casi sin vida
+		p.merge({"entra": "escalera", "piso": piso, "de": int(d.de)}, true)
+		_arranca(p)
 
 ## Desde el juego: el principio del capítulo o la vuelta por la escalera.
 func _entra(d: Dictionary) -> void:
@@ -175,13 +335,10 @@ func _entra(d: Dictionary) -> void:
 
 func _arranca(d: Dictionary) -> void:
 	partida.de_dic(d)
-	_por_pasar.clear()
-	_cayo_t = -1.0
-	_negro_meta = 0.0
-	_tiene = null
-	pieza.cual = ""
-	_cerca_meta = 1.0
-	hud.avisar("")
+	_cierra_portada()
+	_limpia_todo()
+	if vuelo:
+		vuelo.visible = false
 	con(ella)
 	if d.get("entra", "") == "escalera":
 		_llega_por_la_escalera(int(d.get("piso", 7)), int(d.get("de", 6)))
@@ -194,20 +351,18 @@ func _arranca(d: Dictionary) -> void:
 	josefa.reiniciar(18.0)
 	sonido.musica("miedo" if partida.apagado else "")
 	pieza.entrar("josefa")
-	luego(0.8, hud.decir.bind("c3Intro"))
+	_guarda(3, 7, 7)
+	if d.get("titulo", false):
+		titulo_de_capitulo(3, "MIEDO A LA\nOSCURIDAD", hud.decir.bind("c3Intro"))
+	else:
+		luego(0.8, hud.decir.bind("c3Intro"))
 
 ## Empieza el Cap. 1 o el 2, con el Tomero en el valle.
-func empezar_en_el_valle(capitulo: int) -> void:
+func empezar_en_el_valle(capitulo: int, guardada := false) -> void:
+	_cierra_portada()
+	_limpia_todo()
 	if vuelo:
 		vuelo.visible = false
-	_por_pasar.clear()
-	_cayo_t = -1.0
-	_tiene = null
-	pieza.cual = ""
-	_cerca_meta = 1.0
-	hud.avisar("")
-	hud.titulo = false
-	espe.visible = false
 	con(tomero)
 	var valle: Valle = _planta(Valle.NUMERO)
 	if not tomero.gira.is_connected(valle._gira):
@@ -217,7 +372,8 @@ func empezar_en_el_valle(capitulo: int) -> void:
 	poner_piso(Valle.NUMERO)
 	zona = "piso"
 	_negro_meta = 0.0
-	(planta as Valle).empezar(capitulo)
+	(planta as Valle).empezar(capitulo, guardada)
+	_guarda(capitulo, 0, 0)
 
 # ---------- los pisos ----------
 
@@ -250,6 +406,7 @@ func _llega_por_la_escalera(n: int, de: int) -> void:
 	_negro_meta = 0.0
 	espe.venir()
 	sonido.musica(planta.musica())
+	_guarda(3 if n >= 6 and not partida.espe and not partida.cap4 else 4, n, de)
 	planta.llega(de)
 
 ## Baja o sube por la escalera: se la ve recorrerla. Los pisos que todavía no están hechos acá siguen en index.html.
@@ -502,7 +659,9 @@ func _process(crudo: float) -> void:
 			d.piso = planta.numero
 			d.lugar = "pieza" if pieza.abierta() else zona # solo para las pruebas (herramientas/probar_entrada.js)
 			puente.guarda(d)
-	if pieza.abierta():
+	if en_portada():
+		_en_portada(dt)
+	elif pieza.abierta():
 		_en_pieza(dt, e)
 	elif volando():
 		_en_vuelo(dt, e)
@@ -510,6 +669,26 @@ func _process(crudo: float) -> void:
 		_en_escalera(dt, e, _escalera())
 	else:
 		_de_costado(dt, e)
+
+func _en_portada(dt: float) -> void:
+	_sin_acercar()
+	pieza.visible = false
+	pieza.cabina.dejar_de_mostrar()
+	sonido.de_fondo(false)
+	for q: Array in _por_pasar.duplicate():
+		q[0] -= dt
+		if q[0] <= 0.0:
+			_por_pasar.erase(q)
+			(q[1] as Callable).call()
+	if not en_portada():
+		return
+	portada.mouse = clampf(get_viewport().get_mouse_position().x / ancho * 2.0 - 1.0, -1.0, 1.0) if not hud.tactil else 0.0
+	portada.paso(dt)
+	if not en_portada(): # llegó, y empezó un capítulo
+		return
+	_ojo = portada.ojo()
+	_pone_camaras(Vector2.ZERO)
+	_luces()
 
 func _en_pieza(dt: float, e: Dictionary) -> void:
 	_sin_acercar()
@@ -571,6 +750,8 @@ func en_escalera() -> bool:
 	return _escalera() != null
 
 func lo_que_brilla() -> Array:
+	if en_portada():
+		return portada.brillos()
 	if volando():
 		return vuelo.brillos()
 	return _escalera().brillos() if en_escalera() else (planta as Valle).pista.brillos() if pieza.cual == "cabina" and planta is Valle else [] if pieza.abierta() else planta.brillos()
@@ -706,7 +887,7 @@ func _pone_camaras(tiembla: Vector2) -> void:
 	for q: Camera3D in [cam, cam_guia]:
 		q.position = Vector3(cam_x + tiembla.x + _ojo.x, -_ojo.y + tiembla.y, 400.0)
 		var cerca := 60.0
-		q.set_frustum(Datos.ALTO * cerca / 400.0, Vector2(ancho / 2.0 - _ojo.x, _ojo.y - Datos.ALTO / 2.0) * cerca / 400.0, cerca, 9000.0 if pieza.cual == "cabina" else 3200.0 if planta.exterior() and not pieza.abierta() else 1200.0)
+		q.set_frustum(Datos.ALTO * cerca / 400.0, Vector2(ancho / 2.0 - _ojo.x, _ojo.y - Datos.ALTO / 2.0) * cerca / 400.0, cerca, 9000.0 if pieza.cual == "cabina" or en_portada() else 3200.0 if planta.exterior() and not pieza.abierta() else 1200.0)
 
 func _luces() -> void:
 	if pieza.abierta():
@@ -736,7 +917,9 @@ func _luces() -> void:
 	if fogonazo > 0.0:
 		var b := josefa.boca()
 		pone.call(Vector3(b.x, b.y, -12), 260.0, Vector3(5, 3.6, 2) * fogonazo, 1.0)
-	if volando():
+	if en_portada():
+		portada.luces(pone)
+	elif volando():
 		vuelo.luces(pone)
 	elif en_escalera:
 		escalera.luces(pone)
@@ -756,8 +939,11 @@ func _luces() -> void:
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
 		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
-		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "TECHO": -9999.0 if en_escalera else Datos.TECHO}
-	if volando():
+		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "uNiebla": Vector4(0.0019, 60.0, 46.0, 0.00062), "uNieC": Vector3(0.052, 0.082, 0.135), "TECHO": -9999.0 if en_escalera else Datos.TECHO}
+	if en_portada():
+		n.merge(portada.luz(), true)
+		n.uHurt = 0.0
+	elif volando():
 		n.merge(vuelo.luz(), true)
 	elif not en_escalera:
 		n.merge(planta.luz(), true)

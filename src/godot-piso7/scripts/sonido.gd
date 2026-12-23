@@ -25,6 +25,10 @@ var _tema := ""
 var _con_musica := true
 var _en_pieza := false
 var _prueba: JavaScriptObject
+var _noche: AudioStreamPlayer ## el fondo de la portada
+var _con_noche := false
+var _nivel := 0.0
+var _niveles: Array = Datos.json("res://datos/menu-nivel.json") ## qué tan fuerte es la música del menú, cada cuarto de segundo
 
 func _ready() -> void:
 	for i in 8:
@@ -165,7 +169,31 @@ func musica(tema: String) -> void:
 	add_child(_musica)
 	_musica.play()
 
+## La noche de la portada: suena debajo de la música y baja cuando la música sube.
+func noche(si: bool) -> void:
+	_con_noche = si
+	if si and _noche == null:
+		_noche = AudioStreamPlayer.new()
+		_noche.stream = load("res://musica/noche.mp3")
+		(_noche.stream as AudioStreamMP3).loop = true
+		_noche.volume_linear = 0.0
+		add_child(_noche)
+		_noche.play()
+
+func _paso_noche(dt: float) -> void:
+	if _noche == null:
+		return
+	var suena := _musica and _tema == "menu"
+	var n: float = _niveles[int(_musica.get_playback_position() * 4.0) % _niveles.size()] if suena else 0.0
+	_nivel = lerpf(_nivel, n, 1.0 - exp(-dt / (0.35 if n > _nivel else 1.6)))
+	var va := ajustes.noche_vol * (1.0 - ajustes.noche_baja.y * minf(1.0, _nivel / ajustes.noche_baja.x)) if _con_noche and _con_musica else 0.0
+	_noche.volume_linear = move_toward(_noche.volume_linear, va, dt * (0.25 if va > 0.0 else 0.4))
+	if not _con_noche and _noche.volume_linear <= 0.0:
+		_noche.queue_free()
+		_noche = null
+
 func _physics_process(dt: float) -> void: # el volumen de la música: entra de a poco, baja adentro de las piezas y se apaga con el botón
+	_paso_noche(dt)
 	for q: Array in _siguen.values():
 		q[1] -= dt
 		if q[1] <= 0.0 and q[0].playing:

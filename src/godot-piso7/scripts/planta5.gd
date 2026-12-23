@@ -171,7 +171,7 @@ func llega(_de: int) -> void:
 	if not j.partida.piso5:
 		j.partida.piso5 = true
 		j.partida.cap4 = true
-		j.titulo_de_capitulo(4, "UNA PEQUEÑA ESPERANZA", _di("c4Llega"))
+		j.titulo_de_capitulo(4, "UNA PEQUEÑA\nESPERANZA", _di("c4Llega"))
 
 func vuelve() -> void:
 	super()
