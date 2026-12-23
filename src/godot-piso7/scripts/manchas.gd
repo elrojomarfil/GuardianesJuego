@@ -28,7 +28,6 @@ func _ready() -> void:
 		nodo.material_override = material
 		nodo.custom_aabb = AABB(Vector3(-100, -300, -300), Vector3(2000, 400, 700))
 		add_child(nodo)
-	_huella()
 
 static func _base(u: Vector3, v: Vector3, n: Vector3) -> Basis:
 	return Basis(u, v, n)
@@ -46,7 +45,8 @@ func _fija(c: Vector3, b: Basis, color: Color, brillo := 0.0, con_luz := 0.0) ->
 	_pone(_fijas, i, c, b, color, brillo, con_luz)
 	_fijas.visible_instance_count = mini(_n, MAX)
 
-func _huella() -> void:
+## La huella de baba verde del 7 A, hasta el baño.
+func huella_de_baba() -> void:
 	var x := 1012
 	var i := 0
 	while x < 1500:
@@ -70,13 +70,19 @@ static func color_sangre() -> Color:
 	var r := randf()
 	return Color8(120, 14, 30) if r < 0.45 else Color8(176, 40, 58) if r < 0.75 else Color8(200, 114, 108) if r < 0.92 else Color8(125, 255, 166)
 
-func salpica(x: float, y: float, n: int, fuerza: float, de_josefa := false) -> void:
+## La de los poseídos es verde oscura.
+static func color_savia() -> Color:
+	var r := randf()
+	return Color8(34, 74, 34) if r < 0.5 else Color8(60, 120, 50) if r < 0.85 else Color8(70, 200, 90)
+
+## De quién es la sangre: "" (Ramírez), "josefa" o "poseido".
+func salpica(x: float, y: float, n: int, fuerza: float, de := "") -> void:
 	for i in n:
 		if _gotas.size() >= MAX_GOTAS:
 			return
 		var a := randf() * TAU
 		var v := randf_range(40, 190) * fuerza
-		_gotas.append({"p": Vector3(x, y, randf_range(-6, 6)), "v": Vector3(cos(a) * v, sin(a) * v - 60.0 * fuerza, randf_range(-60, 90) * fuerza), "s": randf_range(2, 4.5) if randf() < 0.35 else 1.2, "c": Color(randf_range(0.32, 0.5), 0.03, 0.04) if de_josefa else color_sangre()})
+		_gotas.append({"p": Vector3(x, y, randf_range(-6, 6)), "v": Vector3(cos(a) * v, sin(a) * v - 60.0 * fuerza, randf_range(-60, 90) * fuerza), "s": randf_range(2, 4.5) if randf() < 0.35 else 1.2, "c": Color(randf_range(0.32, 0.5), 0.03, 0.04) if de == "josefa" else color_savia() if de == "poseido" else color_sangre()})
 
 func charco(x: float) -> void:
 	for i in 40:
@@ -93,7 +99,7 @@ func _pega(p: Vector3, donde: String, s: float, c: Color) -> void:
 		"lado":
 			var l := 1.0 if p.x < 1200.0 else -1.0
 			var h := s * 2.0 + randf() * 6.0
-			_fija(Datos.p3((Ramirez.W0 + e if l > 0 else Ramirez.W1 - e), p.y + h / 2.0, p.z), _base(Vector3(0, 0, -s * l), Vector3(0, h, 0), Vector3(l, 0, 0)), k, brillo)
+			_fija(Datos.p3((Planta.W0 + e if l > 0 else Planta.W1 - e), p.y + h / 2.0, p.z), _base(Vector3(0, 0, -s * l), Vector3(0, h, 0), Vector3(l, 0, 0)), k, brillo)
 		_:
 			var h := s
 			_fija(Datos.p3(p.x, p.y, Datos.FONDO - e), _base(Vector3(s, 0, 0), Vector3(0, h, 0), Vector3(0, 0, 1)), k, brillo)
@@ -108,7 +114,7 @@ func paso(dt: float) -> void:
 		g.v.y += 420.0 * dt
 		g.p += g.v * dt
 		var p: Vector3 = g.p
-		var donde := "piso" if p.y >= Datos.PISO else "techo" if p.y <= Datos.TECHO else "lado" if p.x <= Ramirez.W0 or p.x >= Ramirez.W1 else "fondo" if p.z >= Datos.FONDO else ""
+		var donde := "piso" if p.y >= Datos.PISO else "techo" if p.y <= Datos.TECHO else "lado" if p.x > 950.0 and (p.x <= Planta.W0 or p.x >= Planta.W1) else "fondo" if p.z >= Datos.FONDO else ""
 		if donde != "":
 			_pega(p, donde, g.s, g.c)
 			_gotas.remove_at(i)

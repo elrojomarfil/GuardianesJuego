@@ -35,7 +35,8 @@ var _salto := false
 var _empuja := false
 var pelea := false ## con un enemigo cerca aparece EMPUJAR
 var atras := false ## la palanca va para el otro lado: el botón es un paso atrás
-var forcejeo := "" ## la tienen agarrada: "toques" o "lados", lo que hay que hacer para zafarse
+var forcejeo := "" ## la tienen agarrada: "toques", "lados" o "tiron", lo que hay que hacer para zafarse
+var tira := 1 ## con "tiron", para qué lado hay que tirar
 var puede := "" ## lo que hace ACCIÓN ahora: REMATAR
 var marca_x := 0.0
 var _accion_toco := false
@@ -320,7 +321,7 @@ func _dibuja_estado() -> void:
 		var q := puede if tactil else puede + " (X)"
 		_texto(q, marca_x - mide(q) / 2.0, 134, Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0)))
 	if forcejeo != "":
-		var lados := forcejeo == "lados"
+		var lados := forcejeo != "toques"
 		var q := "¡SACÁTELO DE ENCIMA!" + ("" if tactil or lados else " (X)")
 		var c := Color(1, 0.88, 0.7, 0.75 + 0.25 * sin(_t * 9.0))
 		_texto(q, clampf(marca_x - mide(q) / 2.0, 14.0, size.x - mide(q) - 14.0), 92, c)
@@ -347,7 +348,11 @@ func _flecha(x: float, y: float, c: Color) -> void:
 ## Dos flechas que se prenden una vez cada una: la palanca (o las flechas) de un lado al otro.
 func _de_lado(x: float, y: float, r: float) -> void:
 	var va := 1 if fmod(_t, 0.36) < 0.18 else -1
+	if forcejeo == "tiron":
+		va = tira if va > 0 else 0
 	for s: int in [-1, 1]:
+		if forcejeo == "tiron" and s != tira:
+			continue
 		for i in 5:
 			draw_rect(Rect2(x + s * (r + 4.0 - i), y - i, 1, 1 + i * 2), Color(1, 0.88, 0.7, 0.95 if s == va else 0.25))
 
@@ -425,7 +430,7 @@ func _dibuja_controles() -> void:
 	draw_circle(_accion_c(), 24, Color(1, 0.6, 0.4, 0.28 if _dedo_accion >= 0 else 0.1) if puede == "" and forcejeo != "toques" else Color(1, 0.75, 0.5, 0.3 + 0.15 * sin(_t * 14.0)))
 	var hace := puede if puede != "" else "ZAFATE" if forcejeo == "toques" else "ACCIÓN"
 	_texto(hace, _accion_c().x - mide(hace) / 2.0, _accion_c().y - 6, claro)
-	if forcejeo == "lados":
+	if forcejeo in ["lados", "tiron"]:
 		_de_lado(_palanca_c().x, _palanca_c().y, 36.0)
 	if pelea and forcejeo == "":
 		var b := "ATRÁS" if atras else "EMPUJAR"

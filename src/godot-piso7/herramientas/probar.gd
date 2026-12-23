@@ -102,7 +102,7 @@ func _corre(cual: String) -> void:
 		await foto("pasillo")
 	j.partida.puerta_a = true
 	j.partida.etapa = "encerrado"
-	j._prox_golpe = 1e9
+	j.planta.prox_golpe = 1e9
 	if cual in ["", "7a"]:
 		en("7A", 1180)
 		await cuadros(40)
@@ -115,7 +115,7 @@ func _corre(cual: String) -> void:
 	if cual in ["", "pelea"]:
 		en("7A", 1330)
 		j.partida.banio = true
-		j._sale_ramirez()
+		j.planta.sale_ramirez()
 		await cuadros(45)
 		await foto("pelea")
 		for d: Array in [[70.0, "cerca"], [130.0, "lejos"]]: # cómo le pega la linterna
@@ -130,6 +130,18 @@ func _corre(cual: String) -> void:
 		j.ramirez._revienta_prueba() if j.ramirez.has_method("_revienta_prueba") else j.ramirez._muere()
 		await cuadros(40)
 		await foto("revienta")
+	if cual.begins_with("6"): # el piso 6, por partes
+		j.poner_piso(6)
+		j.hud._dialogo = []
+		j.partida.piso6 = true
+		j.partida.hecho.entro6B = true
+		for q: Array in [["6a", "piso", 60], ["6b", "piso", 250], ["6c", "piso", 420], ["6d", "piso", 640], ["6e", "piso", 850], ["6f", "6A", 1040], ["6g", "6A", 1220], ["6h", "6A", 1400]]:
+			if cual not in ["6", q[0]]:
+				continue
+			en(q[1], q[2])
+			await cuadros(40)
+			j.hud._dialogo = []
+			await foto(q[0])
 	if cual in ["empuja", "frente", "techo", "remate"]: # la pelea cuadro por cuadro, con punos o con la pistola
 		j.partida.banio = true
 		j.partida.armada = "punos" not in OS.get_cmdline_user_args()

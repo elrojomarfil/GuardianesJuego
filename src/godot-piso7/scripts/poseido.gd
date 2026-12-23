@@ -1,0 +1,305 @@
+class_name Poseido
+extends Enemigo
+## Un poseído del edificio: camina a los tirones hacia Josefa y la agarra a su manera (el hombre del cuello, la mujer se le cuelga de
+## la espalda, doña Nélida le tira de la muñeca). Un tiro en la cabeza lo mata; en las piernas, le saca una y sigue rengo o arrastrándose.
+
+signal desperto
+signal perdio_pierna(donde: Vector2, hacia: int)
+
+## Cómo es cada uno: vida, velocidad, cómo agarra, su voz y a qué tono, y cuánto cuesta moverlo de un empujón (1: lo normal).
+const TIPOS := {
+	"poseido": {"vida": 3, "anda": 15.0, "agarre": "cuello", "voz": "grune", "tono": 1.0, "cede": 1.0},
+	"mujer": {"vida": 2, "anda": 21.0, "agarre": "espalda", "voz": "grune", "tono": 1.3, "cede": 1.1},
+	"viejita": {"vida": 3, "anda": 26.0, "agarre": "muneca", "voz": "nelida", "tono": 1.0, "cede": 1.2}}
+const CABEZA := 37.0 ## alturas, desde el piso: de acá para arriba es la cabeza
+const PIERNAS := 19.0 ## y de acá para abajo, las piernas
+const FRENA := 0.25 ## en cuánto se frena cuando lo empujan
+const SE_DESHACE := 1.1
+
+static var _ultima_voz := -9.0 ## nunca gruñen dos a la vez
+
+var tipo := "poseido"
+var ficha: Dictionary = TIPOS.poseido
+var casa := 0.0
+var entre := Vector2.ZERO
+var ve := 150.0
+var piernas := 2
+var despierta := true ## doña Nélida no: está quieta, de cara a la pared, hasta que Josefa se acerca
+var vio := false
+var _cara0 := -1
+var _pego := false
+var _espera := 0.0 ## hasta poder atacar de nuevo
+var _sin_agarrar := 0.0
+var _aturdido := 0.0
+var _vx := 0.0
+var _golpe := 0.0
+var _muerte := ""
+var _voz_t := 0.0
+var _de := 0.0
+var _donde := 0.0
+var _reloj := 0.0
+
+func nacer(nombre: String, que: String, parte: String, donde: float, mira: int, limites: Vector2, vista: float) -> void:
+	name = nombre
+	tipo = que
+	ficha = TIPOS[que]
+	zona = parte
+	casa = donde
+	_cara0 = mira
+	entre = limites
+	ve = vista
+	volver(true)
+
+## A su lugar. entero: también se cura.
+func volver(entero: bool) -> void:
+	if entero:
+		vida = ficha.vida
+		piernas = 2
+		vio = false
+	modo = "quieto"
+	x = casa
+	cara = _cara0
+	t = randf() * 2.0
+	_vx = 0.0
+	_espera = 0.6
+	_sin_agarrar = 0.0
+	_deshecho(0.0)
+
+func vivo() -> bool:
+	return modo not in ["nada", "muere"]
+
+func en_el_piso() -> bool:
+	return vivo() and piernas > 0
+
+func mal_parado() -> bool:
+	return modo == "empujado"
+
+func por_pegar() -> bool:
+	return modo == "ataca" and t > 0.1 and not _pego
+
+func alerta(jx: float) -> bool:
+	return vivo() and vio and absf(x - jx) < 130.0
+
+func medio() -> float:
+	return 6.0
+
+func caja() -> Rect2:
+	if piernas == 0:
+		return Rect2(x - 20.0, Datos.PISO - 12.0, 40, 12)
+	var alto := 44.0 if piernas == 2 else 40.0
+	return Rect2(x - 10.0, Datos.PISO - alto, 20, alto)
+
+func ojos() -> Vector2:
+	if not vivo() or not despierta:
+		return Vector2.INF
+	return Vector2(x + cara * (4.0 if piernas > 0 else 16.0), Datos.PISO - (39.0 if piernas == 2 else 35.0 if piernas == 1 else 9.0))
+
+# ---------- lo que le hacen ----------
+
+func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := false) -> void:
+	if not vivo():
+		return
+	_golpe = 0.22
+	_se_da_cuenta()
+	var h := Datos.PISO - donde.y
+	var baja := 4.0 if piernas == 1 else 0.0
+	sangra.emit(donde.x, donde.y, 8, 0.6)
+	if tiro and piernas > 0 and h > CABEZA - baja:
+		sangra.emit(donde.x, donde.y, 26, 1.1)
+		_muere("sincabeza", hacia)
+		return
+	if tiro and piernas > 0 and h < PIERNAS - baja:
+		piernas -= 1
+		vida = maxi(1, vida - 1)
+		sangra.emit(donde.x, donde.y, 12, 0.8)
+		perdio_pierna.emit(donde, hacia)
+		_a("camina")
+		_espera = 0.8
+		return
+	vida -= danio
+	x += hacia * (10.0 if tiro or voltea else 5.0)
+	if vida <= 0:
+		_vx = hacia * (150.0 if tiro or voltea else 0.0)
+		_muere("repta_cae" if piernas == 0 else "vuela" if tiro or voltea else "cae", hacia)
+	elif piernas == 2 and modo != "tiene":
+		_a("golpeado")
+
+func _muere(como: String, hacia: int) -> void:
+	_muerte = como
+	if como != "sincabeza":
+		sonido.toca_en("muere", x, 1.0, ficha.tono)
+	cara = -hacia
+	_a("muere")
+	murio.emit()
+
+func empujar(hacia: int, cuanto: float) -> void:
+	_se_da_cuenta()
+	var agarraba := modo == "tiene"
+	_a("empujado")
+	cara = -hacia
+	_vx = hacia * cuanto * float(ficha.cede) / FRENA
+	_aturdido = 1.2 if agarraba else 0.7 # si se lo sacó de encima, tarda más en volver
+	_espera = _aturdido + 0.4
+	_sin_agarrar = _aturdido + (2.2 if agarraba else 1.0)
+
+func tiene(donde: float, hacia: int) -> void:
+	_de = x
+	_donde = donde
+	cara = hacia
+	_a("tiene")
+	_ultima_voz = -9.0
+	_grune()
+
+func suelta() -> void:
+	if modo == "tiene":
+		_sin_agarrar = 2.2
+		_a("camina")
+
+# ---------- lo que hace ----------
+
+func _a(m: String) -> void:
+	modo = m
+	t = 0.0
+
+func _grune() -> void:
+	_voz_t = randf_range(ajustes.p_grune_cada.x, ajustes.p_grune_cada.y)
+	if _reloj - _ultima_voz < 1.4 and _ultima_voz > 0.0:
+		return
+	_ultima_voz = _reloj
+	sonido.toca_en(ficha.voz, x, clampf(1.0 - absf(x - sonido.centro) / 230.0, 0.12, 1.0), ficha.tono)
+
+func _se_da_cuenta() -> void:
+	if not despierta:
+		despierta = true
+		_espera = 0.5
+		desperto.emit()
+	if not vio:
+		vio = true
+		_grune()
+
+func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
+	_golpe = maxf(0.0, _golpe - dt)
+	_reloj = Time.get_ticks_msec() / 1000.0
+	visible = modo != "nada"
+	if not visible:
+		return
+	if activo or not vivo():
+		t += dt
+		_espera -= dt
+		_sin_agarrar = maxf(0.0, _sin_agarrar - dt)
+		_actua(dt, jx, j_alto)
+		if modo != "tiene":
+			x = clampf(x, entre.x, entre.y)
+	if visible:
+		_dibuja()
+
+func _actua(dt: float, jx: float, j_alto: float) -> void:
+	var dx := jx - x
+	var lejos := absf(dx)
+	match modo:
+		"muere":
+			x += _vx * dt
+			_vx *= exp(-3.5 * dt)
+			if _muerte == "sincabeza" and t < 0.35 and randf() < 0.4:
+				sangra.emit(x, Datos.PISO - 38.0, 1, 0.7)
+			var a: Array = Datos.cuadros.anims["%s_%s" % [tipo, _muerte]]
+			var falta: float = t - a[0] / a[1] - 0.5
+			if falta > 0.0:
+				if _deshace == 0.0:
+					sonido.toca_en("deshace", x)
+				_deshecho(minf(1.0, falta / SE_DESHACE))
+			if falta > SE_DESHACE:
+				modo = "nada"
+				visible = false
+		"tiene":
+			x = lerpf(_de, _donde, minf(1.0, t / 0.16))
+		"empujado":
+			x += _vx * dt
+			_vx *= exp(-dt / FRENA)
+			if (x <= entre.x or x >= entre.y) and absf(_vx) > 60.0: # da contra la pared
+				_vx = 0.0
+				_aturdido += 0.4
+				sonido.toca_en("golpe", x, 0.7)
+				sacude.emit(0.1)
+			empuja.emit(x, 12.0)
+			if t > _aturdido:
+				_a("camina")
+		"golpeado":
+			if t > 0.3:
+				_a("camina")
+		"ataca":
+			if not _pego and t >= ajustes.p_pega:
+				_pego = true
+				if lejos < ajustes.p_alcance + 6.0 and dx * cara > -8.0 and j_alto < 14.0:
+					if piernas == 2 and _sin_agarrar <= 0.0:
+						agarra_a_josefa.emit(ficha.agarre)
+					else:
+						pega_a_josefa.emit(1, x)
+			if modo == "ataca" and t > ajustes.p_pega + 0.2:
+				_a("camina")
+		_: _busca(dt, dx, lejos)
+
+func _busca(dt: float, dx: float, lejos: float) -> void:
+	if lejos > (ve if despierta else ajustes.nelida_ve):
+		if despierta and absf(casa - x) > 4.0: # la perdió: vuelve despacio a su lugar
+			_camina(dt, signi(int(signf(casa - x))), 0.5)
+		elif modo != "quieto":
+			_a("quieto")
+			if despierta:
+				cara = _cara0
+		return
+	if dx != 0.0:
+		cara = 1 if dx > 0.0 else -1
+	if not vio or not despierta:
+		_se_da_cuenta()
+	_voz_t -= dt
+	if _voz_t <= 0.0:
+		_grune()
+	if lejos > ajustes.p_alcance:
+		_camina(dt, cara, 1.0)
+	elif _espera <= 0.0:
+		_a("ataca")
+		_pego = false
+		_espera = ajustes.p_pausa
+	elif modo != "quieto":
+		_a("quieto")
+
+func _camina(dt: float, hacia: int, cuanto: float) -> void:
+	if modo != "camina":
+		_a("camina")
+	cara = hacia
+	var v: float = ficha.anda * cuanto
+	match piernas:
+		2: v *= 1.3 if sin(t * 5.0) > -0.2 else 0.2 # a los tirones
+		1: v *= 0.6
+		0: v *= 0.45
+	x += hacia * v * dt
+
+# ---------- qué cuadro va ----------
+
+var _deshace := 0.0
+
+func _deshecho(k: float) -> void:
+	_deshace = k
+	if material_override:
+		(material_override as ShaderMaterial).set_shader_parameter("uDeshace", k)
+
+func _dibuja() -> void:
+	var n := modo
+	var fijo := modo in ["ataca", "golpeado", "empujado", "muere"]
+	if modo == "muere":
+		n = _muerte
+	elif modo == "tiene":
+		n = forcejeo
+	elif piernas == 1:
+		n = "cojo_ataca" if modo == "ataca" else "cojo_camina"
+	elif piernas == 0:
+		n = "repta_ataca" if modo == "ataca" else "repta"
+	var a: Array = Datos.cuadros.anims["%s_%s" % [tipo, n]]
+	var i := int(t * a[1])
+	i = mini(int(a[0]) - 1, i) if fijo else i % int(a[0])
+	if modo == "quieto" and piernas < 2:
+		i = 0
+	var k := "%s_%s_%d" % [tipo, n, i]
+	var c: Array = Datos.cuadros.poseidos[k]
+	poner(k, x - c[2] / 2.0, Datos.PISO + 2.0 - c[3], cara < 0, _golpe)

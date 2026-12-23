@@ -1,4 +1,4 @@
-"""Las dos piezas en primera persona (la de Josefa y la de Ramírez), modeladas enteras en Blender: paredes, muebles, cosas que
+"""Las piezas en primera persona (la de Josefa y la de Ramírez; la de Hernán está en pieza_hernan.py), modeladas enteras en Blender: paredes, muebles, cosas que
 se agarran y la Ciudad detrás de la ventana, en tres filas de edificios que se apagan de a una. Escribe datos/piezas.malla.bin,
 piezas.grupos.json, piezas.json (dónde está cada cosa, para tocarla) y arte/atlas-piezas.png; deja modelos/piezas.blend.
    python herramientas/modelar_piezas.py   (con bpy instalado; MUESTRAS=64 para la luz final)
@@ -99,7 +99,7 @@ for a in [('pared-marco', (150, 150, 158), 'liso', .04), ('cortina', (150, 78, 9
 
 # ---------- armado: cada cosa cae en una pieza y en un grupo ----------
 GR, COSAS = {}, {}
-class pieza: J, V = 'josefa', 'ramirez'
+class pieza: J, V, H = 'josefa', 'ramirez', 'hernan'
 EN = [pieza.J, 'fijo', None]
 def pone(o, emite=0., brillo=None):
     o['emite'] = emite; o['pieza'], o['grupo'], o['cosa'] = EN[0], EN[1], EN[2] or ''
@@ -284,6 +284,8 @@ for i in range(11):
     obj('zarcillo', tubo(pts, lambda t, k=q.uniform(1.1, 2): k * (1 - t * .8), 6), 'verdes', brillo=.4); bro += pts[4::6] + [pts[-1]]
 for p in bro: obj('brote', torno(p.x, p.y, [(0, F - p.z + .6), (1.5, F - p.z - .5), (0, F - p.z - 2.6)], 6), 'brote', emite=1.1)
 
+EN[0] = pieza.H; import pieza_hernan # las otras piezas, una por archivo
+
 # ---------- la luz: rincones y rebote de la luna, guardados en cada vértice ----------
 bpy.context.view_layer.update(); Image.fromarray(A).save(f'{D}/arte/atlas-piezas.png'); im = bpy.data.images.load(f'{D}/arte/atlas-piezas.png')
 mat = bpy.data.materials.new('atlas'); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new('ShaderNode' + t)
@@ -292,8 +294,8 @@ for a, b in ((um.outputs[0], tx.inputs[0]), (tx.outputs[0], dif.inputs[0]), (tx.
 for o in OBJ: o.data.materials.clear(); o.data.materials.append(mat); c = o.data.color_attributes.new('luz', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c
 bpy.ops.wm.save_as_mainfile(filepath=f'{D}/modelos/piezas.blend', compress=True, copy=True)
 E.render.engine = 'CYCLES'; cy = E.cycles; cy.device = 'CPU'; cy.samples = MUESTRAS; cy.max_bounces = 4; cy.use_denoising = False; w = bpy.data.worlds.new('w'); E.world = w; w.light_settings.distance = 60; cy.sample_clamp_indirect = 4; b = E.render.bake; b.target = 'VERTEX_COLORS'
-LUNA = {pieza.J: (VJ, (.62, .62, 1.)), pieza.V: (VV, (.6, .66, 1.))}; cod = lambda c: np.sqrt(np.clip(c, 0, 1)); sale, gr, i, sitio = [], [], 0, {}
-for pz in (pieza.J, pieza.V):
+LUNA = {pieza.J: (VJ, (.62, .62, 1.)), pieza.V: (VV, (.6, .66, 1.)), pieza.H: (pieza_hernan.VENTANA, (.58, .66, 1.))}; cod = lambda c: np.sqrt(np.clip(c, 0, 1)); sale, gr, i, sitio = [], [], 0, {}
+for pz in LUNA:
     mios = [o for o in OBJ if o['pieza'] == pz]; (x0, y0, x1, y1), col = LUNA[pz]; cx, cy2 = (x0 + x1) / 2, (y0 + y1) / 2; k = (F - cy2) / 80; l = bpy.data.lights.new('luna', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = x1 - x0, (y1 - y0) * 1.8; l.energy = .3 * math.pi * (x1 - x0) * (y1 - y0); l.color = col; lo = bpy.data.objects.new('luna', l); lo.location = B(cx - 34 * k, F - 3, ZP - 150 * k); lo.rotation_euler = (math.pi, 0, 0); E.collection.objects.link(lo)
     bpy.context.view_layer.update()
     for o in OBJ: o.hide_render = o['pieza'] != pz or o['grupo'] != 'fijo'

@@ -1,28 +1,15 @@
 class_name Ramirez
-extends SpriteMundo
+extends Enemigo
 ## Ramírez mutado: corre por el piso, trepa la pared, cruza el techo y se tira encima de Josefa. Al morir revienta.
 
-signal pega_a_josefa(danio: int, desde: float)
-signal agarra_a_josefa(como: String) ## la alcanzó con las dos manos: "ramirez_frente" o "ramirez_techo"
-signal sacude(cuanto: float)
-signal empuja(x: float, fuerza: float) ## mueve lo que tiene cerca (lámparas, objetos)
-signal sangra(x: float, y: float, n: int, fuerza: float)
 signal revienta(x: float)
-signal murio
 
-const W0 := 1000.0
-const W1 := 1560.0
+const W0 := Planta.W0
+const W1 := Planta.W1
 const FRENA := 0.16 ## en cuánto se frena cuando lo empujan
 const ANIM := {"corre": [16, 22.0], "pared": [32, 26.0], "techo": [16, 18.0], "quieto": [10, 8.0], "techoquieto": [10, 8.0], "pataca": [16, 20.0], "pgolpeado": [8, 20.0], "pagarra": [17, 20.0], "pempujado": [12, 18.0], "ptiene0": [6, 10.0], "ptiene1": [6, 10.0], "ptiene2": [6, 10.0], "pencima0": [6, 10.0], "pencima1": [6, 10.0], "pencima2": [6, 10.0], "descoloca": [12, 12.0], "rendido": [16, 12.0], "muere": [20, 12.0]}
 
-var ajustes: Ajustes
-var sonido: Sonido
-var modo := "nada"
-var x := 0.0
 var y := 0.0
-var t := 0.0
-var cara := -1
-var vida := 14
 var espera := 0.0
 var _en_piso := 0.0
 var _pared := 1
@@ -32,9 +19,12 @@ var _pego := false
 var _golpe := 0.0
 var _erro := false ## le erró a este golpe
 var _agarro := false ## el último ataque fue un agarre: no los repite seguidos
-var forcejeo := "" ## qué dibujo va mientras la tiene; lo pone el juego según cómo viene el forcejeo
 var _aturde := 0.3
 var _paso := 0.0
+
+func _init() -> void:
+	zona = "7A"
+	vida = 14
 
 func vivo() -> bool:
 	return modo not in ["nada", "muere", "cadaver", "caemuerto", "rendido"]
@@ -48,6 +38,9 @@ func en_el_piso() -> bool:
 ## Quedó mal parado: los golpes le entran mejor.
 func mal_parado() -> bool:
 	return modo in ["descoloca", "empujado"]
+
+func por_pegar() -> bool:
+	return modo in ["ataca", "agarra"] and t > 0.2 and not _pego
 
 ## Lo empujan: retrocede, se le corta lo que estaba haciendo, y si da contra la pared queda peor.
 func empujar(hacia: int, cuanto: float) -> void:
@@ -124,7 +117,7 @@ func caja() -> Rect2:
 	var alto := 48.0 if modo in ["ataca", "agarra", "empujado"] else 36.0 # parado en dos patas es más alto
 	return Rect2(x - 30.0, Datos.PISO - alto, 60, alto)
 
-func herir(danio: int, donde: Vector2, hacia: int, voltea := false) -> void:
+func herir(danio: int, donde: Vector2, hacia: int, voltea := false, _tiro := false) -> void:
 	if not vivo():
 		return
 	vida -= danio
@@ -372,6 +365,8 @@ func _dibuja(jx: float) -> void:
 
 ## Los ojitos verdes de la espalda: dónde están, en x del piso.
 func ojos() -> Vector2:
+	if not visible or not (vivo() or modo == "rendido"):
+		return Vector2.INF
 	var c := esquina + cuadro.size / 2.0
 	var s := -1.0 if espejo else 1.0
 	if modo == "pared":

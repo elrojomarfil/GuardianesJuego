@@ -6,7 +6,8 @@ extends Node
 
 ## Cuánto cambian el tono y el volumen de una vez a la otra.
 const VARIA := {"paso-camina": [0.06, 0.15], "paso-corre": [0.06, 0.15], "mutado-paso": [0.1, 0.2], "pisa": [0.08, 0.15], "aire": [0.08, 0.15], "impacto": [0.08, 0.12], "golpe": [0.06, 0.12],
-	"herida": [0.04, 0.0], "casquillo": [0.06, 0.1], "pistola": [0.02, 0.0], "mutado-chilla": [0.05, 0.0], "mutado-sisea": [0.05, 0.0]}
+	"herida": [0.04, 0.0], "casquillo": [0.06, 0.1], "pistola": [0.02, 0.0], "mutado-chilla": [0.05, 0.0], "mutado-sisea": [0.05, 0.0],
+	"grune": [0.06, 0.0], "nelida": [0.05, 0.0], "muere": [0.06, 0.0]}
 
 signal sono(nombre: String, lado: float) ## para las pruebas
 

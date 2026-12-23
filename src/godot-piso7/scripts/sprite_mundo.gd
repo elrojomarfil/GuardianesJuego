@@ -7,6 +7,8 @@ var cuadro := Rect2()
 var esquina := Vector2.ZERO
 var espejo := false
 var silueta: Sprite2D
+var _hojas := {}
+var _puesta := ""
 
 func preparar(nombre: String, textura: Texture2D, relieve: Texture2D, tinta: Color, vp_siluetas: SubViewport) -> void:
 	hoja = nombre
@@ -30,7 +32,13 @@ func preparar(nombre: String, textura: Texture2D, relieve: Texture2D, tinta: Col
 
 ## Pone el cuadro con la esquina de arriba a la izquierda en (x, y) del piso.
 func poner(clave: String, x: float, y: float, da_vuelta: bool, golpe := 0.0) -> void:
-	var c: Array = Datos.cuadros[hoja][clave]
+	var h := _hoja_de(clave)
+	if h != _puesta and _hojas.has(h):
+		_puesta = h
+		(material_override as ShaderMaterial).set_shader_parameter("uHoja", _hojas[h][0])
+		(material_override as ShaderMaterial).set_shader_parameter("uRelieve", _hojas[h][1])
+		silueta.texture = _hojas[h][0]
+	var c: Array = Datos.cuadros[h][clave]
 	cuadro = Rect2(c[0], c[1], c[2], c[3])
 	esquina = Vector2(roundf(x), roundf(y))
 	espejo = da_vuelta
@@ -43,6 +51,23 @@ func poner(clave: String, x: float, y: float, da_vuelta: bool, golpe := 0.0) -> 
 	m.set_shader_parameter("uGolpe", golpe)
 	silueta.region_rect = cuadro
 	silueta.flip_h = espejo
+
+## Algunos dibujos del personaje están en otra hoja: se cambia sola cuando hace falta.
+func sumar_hoja(nombre: String, textura: Texture2D, relieve: Texture2D) -> void:
+	if _hojas.is_empty():
+		var m := material_override as ShaderMaterial
+		_hojas[hoja] = [m.get_shader_parameter("uHoja"), m.get_shader_parameter("uRelieve")]
+	_hojas[nombre] = [textura, relieve]
+
+func _hoja_de(clave: String) -> String:
+	for h: String in _hojas:
+		if Datos.cuadros[h].has(clave):
+			return h
+	return hoja
+
+## x, y, ancho y alto de un dibujo en su hoja.
+func medida(clave: String) -> Array:
+	return Datos.cuadros[_hoja_de(clave)][clave]
 
 func acomodar_silueta(cam_x: float) -> void:
 	silueta.visible = visible

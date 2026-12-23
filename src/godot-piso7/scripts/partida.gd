@@ -1,6 +1,6 @@
 class_name Partida
 extends RefCounted
-## Lo que se lleva y lo que ya pasó en el piso 7. Va y vuelve del resto del juego (index.html) como un texto JSON.
+## Lo que se lleva y lo que ya pasó en los pisos hechos en Godot. Va y vuelve del resto del juego (index.html) como un texto JSON.
 
 var vidas := 3
 var vida := 6.0
@@ -19,11 +19,13 @@ var puerta_a := false
 var banio := false
 var piso6 := false ## ya bajó alguna vez
 var etapa := "nada" ## Ramírez: nada, toco, adentro, encerrado, vivo, muerto
-var hecho := {} ## lo que se usa una sola vez: botiquin, agua, pilas
+var puerta_6a := false
+var cap4 := false ## ya terminó el Cap. 3 alguna vez: bajar no pregunta nada
+var hecho := {} ## lo que se usa una sola vez o pasa una sola vez: botiquin, agua, pilas, pilasHn, aguaHn, botiquin6, entro6A, entro6B
 var tomado := {} ## lo que se sacó de las piezas: vgPistola, vgCargador, vgPilas
-var visto := {} ## textos que salen una sola vez
+var visto := {} ## textos que salen una sola vez, y muertos6: qué poseídos del 6 ya no están
 
-const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "etapa", "hecho", "tomado", "visto"]
+const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "etapa", "hecho", "tomado", "visto"]
 
 func a_dic() -> Dictionary:
 	var d := {}

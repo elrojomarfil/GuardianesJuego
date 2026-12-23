@@ -1,4 +1,4 @@
-// Graba los sonidos del piso 7 tal como los toca index.html: las grabaciones de Cris (sonidos/*.mp3) y los sintetizados,
+// Graba los sonidos del edificio tal como los toca index.html: las grabaciones de Cris (sonidos/*.mp3) y los sintetizados,
 // con el volumen, la reverberación, el eco y el compresor del juego. En la web, Godot no aplica efectos a los sonidos: por eso van grabados.
 //   desde la raíz del repo:  python3 -m http.server 8123   y   node src/godot-piso7/herramientas/grabar_sonidos.js   (con Playwright y ffmpeg)
 //   con nombres al final, graba solo esos: … grabar_sonidos.js muerde respira
@@ -20,6 +20,8 @@ const L={
  portazo:[2,1,"sfx('slam')"],apagon:[4,1,"sfx('apagon')"],'golpe-musica':[3,1,"sfx('golpeMusica')"],revienta:[3,1,"sfx('boom')"],salpica:[3,1,"sfx('splash')"],
  muerde:[3,3,i=>`snd('zombi-muerde',{off:${i}*Math.max(0,SND['zombi-muerde'].duration-CFG.sonidos.zombi.mordida)/RN,dur:CFG.sonidos.zombi.mordida,vol:CFG.sonidos.zombi.volMuerde,rev:.1})`],
  respira:[6,1,"snd('josefa-respira',{vol:CFG.cap4.bajada.respira.vol})"],
+ grune:[8,1,"snd('zombi-normal',{vol:CFG.sonidos.zombi.vol,rev:.2})"],muere:[4,1,"snd('zombi-moribundo',{vol:CFG.sonidos.zombi.volMuere,rev:.2,dur:1.4})"],deshace:[3,1,"sfx('die')"],
+ nelida:[5,5,pedazo('zombi-nelida',2.2,'vol:.6,rev:.3')],'nelida-lejos':[13,1,"snd('zombi-nelida',{dur:9,vol:CFG.sonidos.zombi.vol*.8,rev:.5})"],
  fondo:[29,1,'fondo()'],_musica:[20,1,"musicaPrueba()"],
 };
 (async()=>{

@@ -16,7 +16,8 @@ signal remato(con_tiro: bool)
 const ANIM := {"linterna": [6, 5.0], "lcamina": [12, 12.0], "lpcamina": [12, 12.0], "lmira": [6, 5.0], "lmcamina": [12, 14.0], "quieto": [6, 5.0], "camina": [12, 14.0], "corre": [16, 20.0], "guardia": [4, 6.0],
 	"golpeado": [3, 10.0], "cae": [5, 8.0], "jab": [5, 18.0], "gancho": [6, 18.0], "patada": [7, 16.0], "tierrasin": [4, 12.0], "reptasin": [8, 9.0],
 	"pguardia": [10, 10.0], "pjab": [11, 26.0], "pgancho": [13, 26.0], "ppatada": [15, 26.0], "pgolpeado": [9, 20.0], "atras": [12, 26.0], "pempuja": [14, 26.0], "remate": [24, 20.0], "lremate": [22, 20.0],
-	"ptiene0": [6, 10.0], "ptiene1": [6, 10.0], "ptiene2": [6, 10.0], "pabajo0": [6, 10.0], "pabajo1": [6, 10.0], "pabajo2": [6, 10.0], "ptumba": [6, 20.0], "ppatea": [10, 24.0], "plevanta": [15, 20.0]}
+	"ptiene0": [6, 10.0], "ptiene1": [6, 10.0], "ptiene2": [6, 10.0], "pabajo0": [6, 10.0], "pabajo1": [6, 10.0], "pabajo2": [6, 10.0], "ptumba": [6, 20.0], "ppatea": [10, 24.0], "plevanta": [15, 20.0],
+	"agarrado": [6, 9.0], "empuja": [6, 14.0], "colgado": [8, 10.0], "sacude": [6, 12.0], "muneca": [8, 9.0], "zafa": [6, 13.0]}
 const EMPUJA_PEGA := 5.0 / 26.0 ## cuándo llega el empujón y cuándo el remate, según el dibujo
 const REMATE_PEGA := 13.0 / 20.0
 const REMATE_LEJOS := 51.0 ## a esta distancia el pisotón le cae justo en la cabeza
@@ -49,8 +50,9 @@ var _combo := -1
 var _sigue := false
 var _acerto := false
 var _por_pegar := -1.0
-var rival := INF ## dónde está Ramírez si anda por el piso; lo pone el juego
+var rival := INF ## dónde está el enemigo más cercano que anda por el piso; lo pone el juego
 var agarre: Agarre ## quien la tiene agarrada, o null
+var _lado := 1 ## de qué lado está
 var aliento := 1.0
 var _libre := 0.0 ## mientras retrocede o se zafa no la tocan
 var _descansa := 0.0
@@ -270,16 +272,18 @@ func agarrable() -> bool:
 ## Lo llama el juego: alguien que está en x la agarró. Devuelve dónde queda él, a la distancia que pide su ficha.
 func agarrar(ficha: Dictionary, x: float) -> float:
 	agarre = Agarre.new(ficha)
-	mirando = 1 if x > centro() else -1
+	_lado = 1 if x > centro() else -1
+	mirando = -_lado if ficha.get("espalda", false) else _lado
 	apunta = false
 	alto = 0.0
 	vy = 0.0
 	_combo = -1
-	px = clampf(x - mirando * float(ficha.lejos) - 22.0, limites.x, limites.y)
+	if not ficha.get("viene", false):
+		px = clampf(x - _lado * float(ficha.lejos) - 22.0, limites.x, limites.y)
 	_pasa("agarrada")
 	sonido.toca_en("herida", centro(), 0.8)
 	lastimada.emit()
-	return centro() + mirando * float(ficha.lejos)
+	return centro() + _lado * float(ficha.lejos)
 
 func _forcejea(dt: float, e: Dictionary) -> void:
 	var f := agarre.ficha
@@ -287,9 +291,10 @@ func _forcejea(dt: float, e: Dictionary) -> void:
 		"agarrada":
 			if quieta:
 				return
-			match agarre.paso(dt, e, mirando, 0.75 if agitada() else 1.0):
+			match agarre.paso(dt, e, _lado, 0.75 if agitada() else 1.0):
 				"zafa":
 					_acerto = false
+					_va.x = px
 					_cansa(ajustes.aire_empuja)
 					_pasa("zafa")
 					sonido.toca_en("aire", centro(), 1.0, 0.8)
@@ -300,7 +305,9 @@ func _forcejea(dt: float, e: Dictionary) -> void:
 		"zafa":
 			if not _acerto and t >= f.pega:
 				_acerto = true
-				zafo.emit(mirando, f.fuerza)
+				zafo.emit(_lado, f.fuerza)
+			if f.has("atras"):
+				px = clampf(_va.x - _lado * float(f.atras) * smoothstep(0.0, 0.3, t), limites.x, limites.y)
 			if t >= f.dura:
 				_libre = 0.7
 				espera = 0.3 # que los toques del forcejeo no terminen en un tiro
@@ -447,7 +454,7 @@ func clave() -> String:
 		"agarrada":
 			if agarre.ficha.cae != "" and t < 0.3:
 				return _suelta(agarre.ficha.cae, false)
-			return _suelta("%s%d" % [agarre.ficha.ella, agarre.nivel()])
+			return _suelta(agarre.dibujo("ella"))
 		"zafa": return _suelta(agarre.ficha.suelta, false)
 		"selevanta": return _suelta("plevanta", false)
 		"remate": return "josefa_lremate_%d" % _cuadro("lremate", t, false) if _con_tiro else _suelta("remate", false)
@@ -472,14 +479,14 @@ func clave() -> String:
 	return "josefa_linterna_%d" % _cuadro("linterna", t) if con_pistola() else _suelta("quieto")
 
 func _esquina_de(k: String) -> Vector2:
-	var c: Array = Datos.cuadros.josefa[k]
+	var c: Array = medida(k)
 	return Vector2(px - (c[2] - 46.0) / 2.0, Datos.PISO - 50.0 - (c[3] - 52.0) - alto)
 
 func boca() -> Vector2:
 	var k := _clave_apunta()
 	var e := _esquina_de(k + "_0")
 	var m: Array = Datos.cuadros.boca[k]
-	var w: float = Datos.cuadros.josefa[k + "_0"][2]
+	var w: float = medida(k + "_0")[2]
 	return e + Vector2(w - m[0] if mirando < 0 else m[0], m[1])
 
 func _dibuja() -> void:
@@ -489,7 +496,7 @@ func _dibuja() -> void:
 		e.x -= mirando
 	poner(k, e.x, e.y, mirando < 0)
 	visible = true
-	var c: Array = Datos.cuadros.josefa[k]
+	var c: Array = medida(k)
 	var l: Variant = Datos.cuadros.lamp.get(k)
 	if l:
 		var a: float = l[2]

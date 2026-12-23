@@ -1,4 +1,10 @@
 {
+ "c3HnBano": [
+  {
+   "who": "JOSEFA",
+   "text": "El baño. Vacío."
+  }
+ ],
  "c3Intro": [
   {
    "who": "JOSEFA",
@@ -461,6 +467,16 @@
    "text": "Otra vez. Respirá. Despacio."
   }
  ],
+ "c3Piso6": [
+  {
+   "who": "JOSEFA",
+   "text": "El sexto. El pasillo huele a podrido."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Hay alguien ahí. Dos. No se mueven como gente."
+  }
+ ],
  "c3Vuelve7": [
   {
    "who": "JOSEFA",
@@ -477,6 +493,12 @@
    "text": "Vamos."
   }
  ],
+ "c3Ascensor6": [
+  {
+   "who": "JOSEFA",
+   "text": "Alguien abrió las puertas a la fuerza. Abajo, el hueco. No se ve el fondo."
+  }
+ ],
  "c3Carrito": [
   {
    "who": "JOSEFA",
@@ -487,6 +509,26 @@
   {
    "who": "JOSEFA",
    "text": "Una mano arrastrada por la pared. Verde, y todavía brilla un poco."
+  }
+ ],
+ "c3Puerta6A": [
+  {
+   "who": "JOSEFA",
+   "text": "El 6 A. Doña Nélida."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "No está cerrada con llave. Ella nunca la cierra."
+  }
+ ],
+ "c3Entra6A": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Doña Nélida? Soy Josefa, la del séptimo."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Huele a naftalina y a lavanda, como siempre. Y a algo más."
   }
  ],
  "c3Baston": [
@@ -505,10 +547,62 @@
    "text": "Las velas, apagadas."
   }
  ],
+ "c3Ventana6A": [
+  {
+   "who": "JOSEFA",
+   "text": "La misma Ciudad apagada, un piso más cerca del suelo."
+  }
+ ],
+ "c3Fotos": [
+  {
+   "who": "JOSEFA",
+   "text": "Los nietos, el marido que ya no está, un casamiento de hace cincuenta años."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Siempre me mostraba estas fotos cuando le subía las compras."
+  }
+ ],
+ "c3Tele6A": [
+  {
+   "who": "JOSEFA",
+   "text": "La tele de tubo, con el carpetín encima. Ella miraba las novelas acá."
+  }
+ ],
  "c3Maquina": [
   {
    "who": "JOSEFA",
    "text": "La Singer. Me arregló el pantalón de la facu y no me quiso cobrar."
+  }
+ ],
+ "c3Botiquin6": [
+  {
+   "who": "JOSEFA",
+   "text": "Un botiquín enorme, de los de antes. Cuatro cajas de remedios, vendas, de todo."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Perdón, doña Nélida. Me lo llevo."
+  }
+ ],
+ "c3ViejaMuerta": [
+  {
+   "who": "JOSEFA",
+   "text": "Doña Nélida..."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Perdón. Perdón."
+  }
+ ],
+ "c3Hernan": [
+  {
+   "who": "JOSEFA",
+   "text": "El 6 B. Hernán, el del CONICET. Le forzaron la puerta."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Todo revuelto. Pero no hay nadie. ¿Hernán?"
   }
  ],
  "c3Pizarra": [
@@ -543,10 +637,82 @@
    "text": "¿Qué viste, Hernán? ¿Adónde fuiste?"
   }
  ],
+ "c3HnVentana": [
+  {
+   "who": "JOSEFA",
+   "text": "Desde acá se ve el verde, al sur. Más grande que antes."
+  }
+ ],
+ "c3HnLibros": [
+  {
+   "who": "JOSEFA",
+   "text": "Física, física y más física. Y un libro de Borges con la tapa gastada."
+  }
+ ],
+ "c3HnCompu": [
+  {
+   "who": "JOSEFA",
+   "text": "La compu, sin batería casi. En la pantalla bloqueada dice: \"simulación 47 de 50\"."
+  }
+ ],
+ "c3HnParciales": [
+  {
+   "who": "JOSEFA",
+   "text": "Parciales de Física del Instituto Balseiro, a medio corregir. También daba clases."
+  }
+ ],
+ "c3PiezaHernan": [
+  {
+   "who": "JOSEFA",
+   "text": "La pieza de Hernán."
+  }
+ ],
+ "c3HnCama": [
+  {
+   "who": "JOSEFA",
+   "text": "La cama sin hacer. Arriba de la almohada, una hoja con más cuentas."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Este hombre no dormía."
+  }
+ ],
  "c3Corcho": [
   {
    "who": "JOSEFA",
    "text": "Fotos de galaxias, un afiche de un congreso en Bariloche y un post-it: \"¿y si la frontera es el valle?\""
+  }
+ ],
+ "c3Telescopio": [
+  {
+   "who": "JOSEFA",
+   "text": "Un telescopio apuntando al sur. Al verde."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Lo estaba mirando antes que nadie."
+  }
+ ],
+ "c3PilasHn": [
+  {
+   "who": "JOSEFA",
+   "text": "En el cajón del escritorio: dos pilas nuevas, todavía en el blíster."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Gracias, Hernán."
+  }
+ ],
+ "c3EscritorioVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "Biromes sin tinta y resúmenes de congresos. Nada más."
+  }
+ ],
+ "c3HeladeraHn": [
+  {
+   "who": "JOSEFA",
+   "text": "Vacía. Un limón seco y una cerveza. No es momento."
   }
  ],
  "c3AguaHn": [
@@ -573,6 +739,18 @@
   {
    "who": "JOSEFA",
    "text": "Al lado escribió la fecha de hoy. Y la hora: 2:47."
+  }
+ ],
+ "c3HnTaza": [
+  {
+   "who": "JOSEFA",
+   "text": "Café frío. Lleno hasta la mitad."
+  }
+ ],
+ "c3HnPapeles": [
+  {
+   "who": "JOSEFA",
+   "text": "Una carpeta: \"Cálculos. Conjetura de Maldacena\". Adentro, papers en inglés subrayados."
   }
  ],
  "c3Barreta": [

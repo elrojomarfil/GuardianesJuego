@@ -1,14 +1,12 @@
 class_name Datos
 extends RefCounted
-## Lee lo que se trajo del juego en JavaScript: la malla del piso, los cuadros de los sprites y los textos.
+## Lee lo que se trajo del juego en JavaScript: la malla de cada piso, los cuadros de los sprites y los textos.
 
 const PISO := 183.0
 const TECHO := 38.0
 const FONDO := 84.0
 const ALTO := 216.0
 const FORMATO := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
-
-static var piso: Piso = load("res://datos/piso7.res") if ResourceLoader.exists("res://datos/piso7.res") else null
 
 static var cuadros: Dictionary = json("res://datos/cuadros.json")
 static var textos: Dictionary = json("res://datos/textos.json")

@@ -47,7 +47,10 @@ extends Resource
 ## Cómo agarra cada enemigo (ver agarre.gd). Para sumar otro alcanza con su ficha, sus dibujos y que avise que la agarró.
 @export var agarres: Dictionary = {
 	"ramirez_frente": {"pide": "toques", "cuanto": 4.0, "afloja": 0.9, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 40.0, "ella": "ptiene", "el": "ptiene", "cae": "", "suelta": "pempuja", "pega": 0.19, "dura": 0.54, "fuerza": 62.0, "levanta": false},
-	"ramirez_techo": {"pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true}}
+	"ramirez_techo": {"pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true},
+	"cuello": {"pide": "toques", "cuanto": 3.0, "afloja": 0.8, "primera": 0.9, "cada": 1.05, "danio": 1, "lejos": 14.0, "ella": "agarrado", "el": "muerde", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 40.0, "levanta": false, "viene": true},
+	"espalda": {"pide": "lados", "cuanto": 4.0, "afloja": 0.7, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 10.0, "ella": "colgado", "el": "cuelga", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 34.0, "levanta": false, "viene": true, "espalda": true},
+	"muneca": {"pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0}}
 
 @export_group("Cosas")
 @export var bateria := 300.0 ## segundos que dura la linterna con pilas nuevas
@@ -79,6 +82,15 @@ extends Resource
 @export var r_rengo := 0.68 ## a qué velocidad anda cuando está por morirse
 @export var r_barra := false ## la barra con su vida: sin ella, se nota en cómo anda
 @export var r_rendido := 4.0 ## cuánto espera el remate antes de morirse solo
+
+@export_group("Poseídos")
+@export var p_alcance := 20.0
+@export var p_pega := 0.36 ## lo que tarda en llegar el manotazo
+@export var p_pausa := 1.4
+@export var p_grune_cada := Vector2(4.5, 9)
+@export var nelida_ve := 64.0 ## a esta distancia se da vuelta doña Nélida
+@export var agua_hernan := 2
+@export var botiquin_nelida := 4
 
 @export_group("Luz")
 @export var ambiente := Vector3(0.06, 0.066, 0.108)
