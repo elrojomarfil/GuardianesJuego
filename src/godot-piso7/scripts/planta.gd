@@ -177,6 +177,26 @@ func brillos() -> Array:
 func tiro(_p: Vector2, _danio: int) -> bool:
 	return false
 
+## Antes de que se mueva el que juega: el piso puede quedarse con lo que tocó.
+func antes(_e: Dictionary) -> void:
+	pass
+
+## Un golpe de puño que no le dio a un enemigo suelto. Devuelve si le dio a algo propio del piso.
+func golpe(_desde: float, _dir: int, _llega: float, _saca: int) -> bool:
+	return false
+
+## Un perdigón pasa por p, a d de la boca. ojo: ya se sabe que le da (ver tiro_directo). ya: ese disparo ya le había dado.
+func escopetazo(_p: Vector2, _d: float, _ojo: bool, _ya := false) -> bool:
+	return false
+
+## Si un tiro desde ahí le da al punto débil de lo que haya, dónde. Si no, INF.
+func tiro_directo(_desde: Vector2, _dir: Vector2, _alcance: float) -> Vector2:
+	return Vector2.INF
+
+## Vuelve a empezar a su manera, después de que lo alcanzaran. Devuelve si lo hizo.
+func vuelve_a_su_modo() -> bool:
+	return false
+
 func _puebla() -> void:
 	pass
 

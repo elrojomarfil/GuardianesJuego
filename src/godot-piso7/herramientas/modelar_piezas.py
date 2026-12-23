@@ -1,14 +1,16 @@
-"""Las piezas en primera persona (la de Josefa y la de Ramírez; la de Hernán y la de Espe están en pieza_hernan.py y pieza_espe.py), modeladas enteras en Blender: paredes, muebles, cosas que
-se agarran y la Ciudad detrás de la ventana, en tres filas de edificios que se apagan de a una. Escribe datos/piezas.malla.bin,
-piezas.grupos.json, piezas.json (dónde está cada cosa, para tocarla) y arte/atlas-piezas.png; deja modelos/piezas.blend.
-   python herramientas/modelar_piezas.py   (con bpy instalado; MUESTRAS=64 para la luz final)
+"""Las piezas en primera persona, modeladas enteras en Blender: paredes, muebles y cosas que se agarran. Cada una tiene su archivo
+(pieza_*.py). Escribe datos/piezas.malla.bin, piezas.grupos.json, piezas.json (dónde está cada cosa, para tocarla) y
+arte/atlas-piezas.png; deja modelos/piezas.blend. Con «casas» hace las del valle (la del Tomero, la de los vecinos y el galpón): datos/casas.*.
+   python herramientas/modelar_piezas.py [casas]   (con bpy instalado; MUESTRAS=64 para la luz final)
 Mismas medidas que el piso, pero acá 1 metro son unos 65 píxeles y la cámara está adentro, en z = -400."""
-import json, math, os
+import importlib, json, math, os, sys
 import bpy, bmesh
 import numpy as np
 from PIL import Image
 from mathutils import Vector, noise, Matrix
 from comun import *
+LUZ = {'josefa': (.62, .62, 1.), 'ramirez': (.6, .66, 1.), 'hernan': (.58, .66, 1.), 'espe': (.62, .64, 1.), 'tomero': (.58, .68, 1.), 'vecino': (.58, .68, 1.), 'galpon': (.58, .68, 1.)} # qué piezas hay, y el color de su luna
+CASAS = ['tomero', 'vecino', 'galpon']; NOMBRE = 'casas' if 'casas' in sys.argv else 'piezas'; CUALES = [p for p in LUZ if (p in CASAS) == (NOMBRE == 'casas')]
 MUESTRAS = int(os.environ.get('MUESTRAS', 24)); LADO = 2048; T = .65 # texeles por píxel del juego: en el fondo quedan del tamaño de la pantalla
 ATLAS.update(im=np.zeros((LADO, LADO, 4), np.uint8), lado=LADO, y0=1500); A = ATLAS['im']; r = np.random.default_rng(3)
 XP, ZP, ZA, TE = 192., 240., -190., -8. # media pieza de ancho, la pared del fondo, hasta dónde sigue hacia la cámara, y el techo
@@ -99,8 +101,7 @@ for a in [('pared-marco', (150, 150, 158), 'liso', .04), ('cortina', (150, 78, 9
 
 # ---------- armado: cada cosa cae en una pieza y en un grupo ----------
 GR, COSAS = {}, {}
-class pieza: J, V, H, S = 'josefa', 'ramirez', 'hernan', 'espe'
-EN = [pieza.J, 'fijo', None]
+EN = ['', 'fijo', None]
 def pone(o, emite=0., brillo=None):
     o['emite'] = emite; o['pieza'], o['grupo'], o['cosa'] = EN[0], EN[1], EN[2] or ''
     if brillo is not None: o['brillo'] = brillo
@@ -161,141 +162,19 @@ def cajonera(n, x0, x1, y0, z0, z1, cajones, t='madera', t2='madera2'):
     for x in (x0 + 3, x1 - 3):
         for z in (z0 + 4, z1 - 4): caja(n, x - 1.4, x + 1.4, F - 5, F, z - 1.4, z + 1.4, t, .5)
 
-# ---------- la pieza de Josefa ----------
-VJ = (-108., 14., 66., 132.); cascara('j', VJ)
-with en(cosa='pzVentana'): ventana(*VJ)
-plano('cielo', (-250, -130, 760), (510, 0, 0), (0, 290, 0), 'cielo-j', emite=.62)
-for i, (z, x, w, y1, h) in enumerate(((640, -215, 440, 190, 190), (520, -200, 405, 184, 172), (410, -170, 340, 182, 150))):
-    plano(f'ciudad{i}', (x, y1 - h, z), (w, 0, 0), (0, h, 0), f'ciudad{i}', emite=.6)
-    with en(f'ciudad{i}'): plano(f'ciudad{i}-luz', (x, y1 - h, z - 1), (w, 0, 0), (0, h, 0), f'ciudad{i}-luz', emite=1.5)
-cortina('cortina-izq', -142, 34, 2, 170, 1.); cortina('cortina-der', 70, 30, 2, 170, 5.)
-obj('barral', tubo([B(x, 3, ZP - 13) for x in np.linspace(-150, 108, 12)], 1.3, 6), 'metal', relieve=0)
-# la cama, en primer plano
-def acolchado(x0, z1, y): return lambda x, yy, z: (PAR['acolchado'][0] + min(max((x - x0) * T, 0), 169), PAR['acolchado'][1] + min(max((z1 - z + max(0, yy - y)) * T, 0), 95))
-with en(cosa='pzCama'):
-    caja('cama', -140, 112, F - 18, F - 6, -150, -70, 'madera', 1.5); caja('cabecera', 112, 118, 144, F, -154, -66, 'madera2', 2.2, 5); caja('piecera', -146, -140, 146, F, -154, -66, 'madera2', 2, 5)
-    obj('colchon', blanda(-139, 111, 160, F - 16, -149, -71, 4, 8, .6, .4, 2), 'blanco')
-    colcha('acolchado', -139, 62, 157.5, -150, -70, 17, 'acolchado', 3., 1.5, acolchado(-157, -53, 157.5))
-    obj('sabana', blanda(50, 76, 155.4, 160.5, -151.5, -68.5, 2.4, 2.6, .5, .9, 7), 'blanco')
-    obj('almohada', blanda(74, 109, 147.5, 159, -136, -84, 5, 2.8, 3.2, .9, 4), 'blanco')
-# la mesa de luz, el velador y el celular
-with en(cosa='pzCajon'): cajonera('mesa-de-luz', 132, 184, 142, -12, 32, 2, 'madera2', 'madera')
-with en(cosa='pzVelador'):
-    obj('velador-pie', torno(160, 12, [(0, 142), (8, 142), (8.4, 140.6), (6, 139), (2.2, 138), (3.6, 133), (4.2, 129.5), (3, 126), (1.2, 124), (1.2, 118), (0, 118)], 16), 'barro')
-    obj('velador-pantalla', torno(160, 12, [(13.5, 122), (8.6, 101)], 20), 'pantalla', relieve=.3)
-    with en('velador'): obj('velador-prendido', torno(160, 12, [(13.7, 122.1), (8.8, 100.9)], 20), 'luz', emite=1.15); obj('velador-foco', torno(160, 12, [(0, 119), (4, 116), (4.4, 112), (0, 108)], 10), 'luz', emite=2.4)
-with en(cosa='pzCelu'): caja('celular', 137, 150, 140.4, 142, -6, 1, 'negro', .5, 9)
-caja('libro', 170, 182, 139.4, 142, -6, 12, 'verde', .4, 9); caja('libro', 171, 181.5, 137.2, 139.4, -5, 10, 'mostaza', .4, 9)
-# la tele de tubo, en su cómoda, girada para verla desde la cama
-n0 = len(OBJ); cajonera('comoda', -188, -122, 136, 96, 134, 2)
-with en(cosa='pzTele'):
-    obj('tele', blanda(-181, -131, 96, 133, 98, 112, 3, 4, .3), 'negro'); obj('tele-atras', blanda(-174, -138, 99, 131, 110, 131, 5, 5), 'negro'); caja('tele-borde', -178.5, -143, 98.6, 130.4, 96.6, 99, 'gris', 1.4, 5); caja('tele-pie', -172, -140, 132.6, 136.2, 100, 124, 'gris', .8)
-    for y in (104, 111): obj('perilla', torno(0, 0, [(0, F), (2.1, F), (1.8, F - 2), (0, F - 2)], 10), 'metal').data.transform(Matrix.Translation(B(-137, y, 98.4)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-    for i in range(4): caja('parlante', -140.4, -133.6, 117 + i * 2.6, 118.2 + i * 2.6, 97.3, 98.6, 'gris', .3)
-    plano('pantalla-apagada', (-176, 101, 96.4), (30.6, 0, 0), (0, 27, 0), 'tele', emite=.05)
-    with en('tele'): plano('pantalla-prendida', (-176, 101, 96.2), (30.6, 0, 0), (0, 27, 0), 'tele', emite=1.25)
-    for a, b in ((-168, -186), (-150, -134)): obj('antena', tubo([B(-159, 97, 116), B(a, 84, 118), B(b, 68, 120)], .55), 'metal', relieve=0)
-gira(n0, -155, 115, -.34)
-# las paredes: la foto, el afiche, la biblioteca y las lucecitas
-with en(cosa='pzFoto'): caja('marco-foto', -181, -149, 26, 64, ZP - 3, ZP, 'oscura', .6); plano('foto', (-178, 29, ZP - 3.4), (26, 0, 0), (0, 32, 0), 'foto', 30)
-plano('afiche', (-XP + .8, 6, 128), (0, 0, 52), (0, 82, 0), 'afiche', 20)
-with en(cosa='pzBiblio'):
-    a, b, c, z = 112, 188, 12, ZP - 34
-    for x in (a, b - 3): caja('biblioteca', x, x + 3, c, F, z, ZP, 'oscura', .6, 12)
-    caja('biblioteca', a, b, c, F, ZP - 2, ZP, 'oscura', .5, 16)
-    for i in range(6): y = c + (F - 6 - c) * i / 5; caja('estante', a + 2, b - 2, y, y + 3, z + .6, ZP - 1, 'madera', .5, 12)
-    for i in range(5):
-        y = c + (F - 6 - c) * (i + 1) / 5; x = a + 5 + r.uniform(0, 2)
-        while x < b - 9:
-            w, h = r.uniform(2.6, 6), r.uniform(17, 27); t = ['rojo', 'azul', 'mostaza', 'verde', 'crema', 'violeta'][int(r.integers(0, 6))]; g = r.uniform(.16, .3) if r.random() < .1 else 0; k = len(OBJ); caja('libro', x, x + w, y - h, y, z + 5 + r.uniform(0, 5), ZP - 7, t, .45, 12)
-            if g: OBJ[k].data.transform(Matrix.Translation(B(x, y, 0)) @ Matrix.Rotation(-g, 4, 'Y') @ Matrix.Translation(-B(x, y, 0))); x += h * math.sin(g)
-            x += w + .35 + (r.uniform(5, 12) if r.random() < .13 else 0)
-with en(cosa='pzGuirnalda'):
-    P = [B(-124 + 206 * t, 3 + 6 * abs(math.sin(t * math.pi * 4)), ZP - 20) for t in np.linspace(0, 1, 60)]; obj('cable', tubo(P, .5), 'negro', relieve=0)
-    for i in range(1, 59, 3):
-        p = P[i]; v = [(0, 0), (1.7, 1), (2, 2.6), (0, 4.6)]; obj('foquito', torno(p.x, p.y, [(a, F - p.z + b) for a, b in v], 8), 'crema')
-        with en('guirnalda'): obj('foquito-luz', torno(p.x, p.y, [(a * 1.12, F - p.z + b * 1.04 - .1) for a, b in v], 8), 'foquito', emite=2.2)
-def potus(n, x, y, z, largos, sem):
-    q = np.random.default_rng(sem); ho = {t: bmesh.new() for t in ('hoja', 'hoja2')}
-    for i, l in enumerate(largos):
-        a = i * 2 * math.pi / len(largos) + .4; pts = [B(x + math.cos(a) * (3 + 5 * min(1, t * 4)) + math.sin(t * 7 + i) * 1.6, y - 2 + max(0, t - .06) * l, z + math.sin(a) * (3 + 5 * min(1, t * 4))) for t in np.linspace(0, 1, 16)]; obj(n, tubo(pts, .4), 'verdes', relieve=0)
-        for j, p in enumerate(pts[1:]):
-            bm = ho['hoja' if (i + j) % 3 else 'hoja2']; g = q.uniform(0, 6.3); s = q.uniform(3.2, 5.2) * (1.15 - .5 * j / 16); d = Vector((math.cos(g), math.sin(g), -.75)).normalized(); l2 = d.cross(Vector((0, 0, 1))).normalized(); u = l2.cross(d); f = [bm.verts.new(p + d * s * b + l2 * s * c + u * s * e) for b, c, e in ((0, 0, 0), (.35, .5, .12), (.75, .4, .06), (1.25, 0, -.18), (.75, -.4, .06), (.35, -.5, .12), (.55, 0, -.05))]
-            for k in range(6): bm.faces.new((f[6], f[k], f[(k + 1) % 6]))
-    for t, bm in ho.items(): obj(n, bm, t, suave='hoja', brillo=.15)
-with en(cosa='pzPlanta'):
-    obj('maceta', torno(98, 176, [(0, 38), (6, 38), (9.6, 24), (10.4, 24), (10.4, 21.6), (9, 21.6), (8.4, 25), (0, 25)], 16), 'barro')
-    for i in range(3): g = i * 2.1; obj('macrame', tubo([B(98 + math.cos(g) * a, y, 176 + math.sin(g) * a) for a, y in ((0, TE), (1, 2), (10.6, 23), (7, 38), (0, 45))], .55), 'soga', relieve=0)
-    potus('potus', 98, 24, 176, (74, 52, 88, 60, 46, 70, 38), 4)
-obj('alfombra', blanda(-86, 72, F - 1.6, F, 10, 150, .7, 9, .2, .3, 3), 'alfombra', esc=.55)
-for x, g in ((92, .5), (106, .15)): n0 = len(OBJ); obj('zapatilla', blanda(x - 5, x + 5, F - 2.4, F, -8, 16, 1, 3), 'blanco'); obj('zapatilla', blanda(x - 4.6, x + 4.6, F - 9, F - 2, -7, 6, 3, 2.4, .6), 'rojo'); obj('zapatilla', blanda(x - 4.6, x + 4.6, F - 6, F - 2, 4, 15, 2.4, 2.4, .8), 'rojo'); gira(n0, x, 4, g)
-
-# ---------- la pieza de Ramírez ----------
-EN[0] = pieza.V; VV = (90., -2., 170., 92.); cascara('v', VV)
-with en(cosa='vgVentana'):
-    ventana(*VV)
-    for i in range(15): y = VV[1] + 2 + i * 4.1; o = caja('persiana', VV[0] + 1, VV[2] - 1, y, y + .5, ZP - 9, ZP - 5, 'persiana', .2, 40); o.data.transform(Matrix.Translation(B(130, y, ZP - 7)) @ Matrix.Rotation(-.5, 4, 'X') @ Matrix.Translation(-B(130, y, ZP - 7)))
-    for x in (VV[0] + 14, VV[2] - 14): obj('persiana-hilo', tubo([B(x, VV[1], ZP - 8), B(x, VV[1] + 62, ZP - 8)], .35), 'crema', relieve=0)
-plano('cielo', (-40, -130, 760), (480, 0, 0), (0, 300, 0), 'cielo-v', emite=.75); plano('barrio', (-20, 58, 520), (400, 0, 0), (0, 130, 0), 'barrio', emite=.7)
-with en(cosa='vgFoto'): caja('marco-foto', -164, -130, 34, 72, ZP - 3, ZP, 'oscura', .6); plano('foto', (-161, 37, ZP - 3.4), (28, 0, 0), (0, 32, 0), 'foto-v', 30)
-with en(cosa='vgPlanilla'):
-    plano('planilla', (-112, 28, ZP - 1.4), (34, 0, 0), (1.5, 46, 0), 'planilla', 12); obj('chinche', torno(0, 0, [(0, F), (1.4, F), (1.1, F - 1.6), (0, F - 2)], 8), 'rojo').data.transform(Matrix.Translation(B(-95, 30.5, ZP - 1.6)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-with en(cosa='vgReloj'):
-    obj('reloj', torno(0, 0, [(0, F), (15.4, F), (15.8, F - 1), (15.4, F - 3.2), (14.4, F - 3.4), (14.2, F - 2.2), (0, F - 2.2)], 26), 'oscura').data.transform(Matrix.Translation(B(-22, 34, ZP)) @ Matrix.Rotation(math.pi / 2, 4, 'X')); plano('esfera', (-36, 20, ZP - 2.5), (28, 0, 0), (0, 28, 0), 'reloj', 30)
-# la mesa con lo que dejó
-Y = 138.
-for x in (-94, 74):
-    for z in (52, 146): caja('mesa-pata', x, x + 6, Y + 3, F, z, z + 6, 'oscura', .9, 9)
-caja('mesa', -100, 86, Y, Y + 4.4, 44, 158, 'madera', 1.2, 9); caja('mesa', -92, 78, Y + 4, Y + 11, 52, 54.6, 'madera', .5, 12); caja('mesa', -92, 78, Y + 4, Y + 11, 147, 150, 'madera', .5, 12)
-def acostada(n0, x, y, z, g):
-    """Lo modelado parado (en el origen, de costado) queda acostado sobre la mesa, girado g."""
-    for o in OBJ[n0:]: o.data.transform(Matrix.Translation(B(x, y, z)) @ Matrix.Rotation(g, 4, 'Z') @ Matrix.Rotation(-math.pi / 2 + .12, 4, 'X') @ Matrix.Translation((0, 0, 0)))
-bo = lambda n, x0, x1, y0, y1, z0, z1, t, rr=.6, **k: caja(n, x0, x1, F + y0, F + y1, z0, z1, t, rr, 4, **k)
-with en('vgPistola', 'vgPistola'):
-    n0 = len(OBJ); bo('corredera', -19, 13, -8, -1.4, -2.2, 2.2, 'acero', .8); bo('armazon', -17, 12, -1.6, 2.2, -1.9, 1.9, 'negro', .7); bo('cano', -20.4, -18.6, -6.2, -3.4, -1.2, 1.2, 'gris', .5); bo('mira', -17.6, -15.6, -9.2, -7.8, -.5, .5, 'negro', .2); bo('alza', 9.4, 12, -9.4, -7.8, -1.6, 1.6, 'negro', .3)
-    for i in range(5): bo('estria', 5.6 + i * 1.4, 6.2 + i * 1.4, -7.2, -2.4, -2.5, 2.5, 'negro', .1)
-    k = len(OBJ); bo('empunadura', 2, 12.4, 1, 19, -2.1, 2.1, 'negro', 1.2); bo('cachas', 3.2, 11.2, 4, 16, -2.6, 2.6, 'cuero', .8)
-    for o in OBJ[k:]: o.data.transform(Matrix.Translation((7, 0, 0)) @ Matrix.Rotation(-.2, 4, 'Y') @ Matrix.Translation((-7, 0, 0)))
-    obj('guardamonte', tubo([Vector((x, 0, z)) for x, z in ((-7, -1), (-7.4, -5), (-5, -8), (0, -8.4), (3, -6))], .8, 6), 'negro', relieve=0); obj('gatillo', tubo([Vector((x, 0, z)) for x, z in ((-1, -1), (-2, -4), (-1.2, -6.4))], .7, 5), 'gris', relieve=0); acostada(n0, -46, Y - 3.4, 84, .2)
-caja('cartuchera', -70, -24, Y - 1.4, Y, 70, 108, 'cuero', .6, 6)
-with en('vgCargador', 'vgCargador'):
-    for x, z, g in ((-6, 78, 1.3), (5, 88, 1.55)):
-        n0 = len(OBJ); bo('cargador', -3.2, 3.2, -10, 9, -1.8, 1.8, 'acero', .6); bo('cargador-base', -4, 4, 8.4, 10.6, -2.2, 2.2, 'negro', .5); bo('bala', -1.8, 1.8, -12.6, -9.6, -1.1, 1.1, 'laton', .9); acostada(n0, x, Y - 2.4, z, g)
-with en(cosa='vgHandy'):
-    caja('handy', 22, 34, Y - 25, Y, 92, 100, 'negro', 1.6, 4); caja('handy-pantalla', 24.4, 31.6, Y - 21, Y - 16, 91.2, 93, 'verde', .4)
-    for i in range(3): caja('handy-parlante', 24.6, 31.4, Y - 12.4 + i * 2.6, Y - 11.2 + i * 2.6, 91.2, 92.4, 'gris', .3)
-    obj('handy-antena', torno(31, 96, [(1.3, Y - 24), (1.1, Y - 40), (0, Y - 41)], 8), 'negro'); obj('handy-perilla', torno(25, 96, [(1.6, Y - 24), (1.6, Y - 28), (0, Y - 28)], 8), 'gris')
-obj('mate', torno(54, 96, [(0, Y), (3, Y), (5.6, Y - 3.4), (6, Y - 7.6), (4.6, Y - 11.6), (4.9, Y - 12.4), (4, Y - 12.4), (3.6, Y - 10.6), (0, Y - 10.4)], 16), 'cuero'); obj('yerba', torno(54, 96, [(3.8, Y - 11), (0, Y - 11.8)], 12), 'verdes'); obj('bombilla', tubo([B(55, Y - 9, 96), B(57.4, Y - 18, 95), B(61.4, Y - 21, 93.6)], .6, 6), 'metal', relieve=0)
-obj('termo', torno(72, 104, [(0, Y), (6, Y), (6.2, Y - 1), (6.2, Y - 25), (5.4, Y - 28.6), (4.2, Y - 30), (4.4, Y - 37), (3.8, Y - 38), (0, Y - 38)], 18), 'acero'); obj('termo-aro', torno(72, 104, [(6.5, Y - 4), (6.5, Y - 6)], 18), 'gris'); obj('termo-manija', tubo([B(78, Y - 24, 104), B(83.4, Y - 22, 104), B(83.4, Y - 9, 104), B(78, Y - 7, 104)], 1, 6), 'negro', relieve=0)
-# la mesita, con la linterna que quedó prendida
-cajonera('mesita', 128, 186, 143, 24, 72, 2, 'oscura', 'madera')
-with en('vgPilas', 'vgPilas'):
-    k = len(OBJ); obj('linterna', torno(0, 0, [(0, F + 17), (3.4, F + 17), (3.6, F - 6), (5.6, F - 11), (5.8, F - 16), (5, F - 16)], 14), 'negro'); obj('linterna-luz', torno(0, 0, [(5, F - 15.6), (0, F - 15.2)], 14), 'luz', emite=.5)
-    for o in OBJ[k:]: o.data.transform(Matrix.Translation(B(156, 143 - 5.6, 44)) @ Matrix.Rotation(.32, 4, 'Z') @ Matrix.Rotation(-math.pi / 2, 4, 'Y'))
-# la cama deshecha
-with en(cosa='vgCama'):
-    caja('cama', -188, -104, F - 16, F - 5, -170, -14, 'oscura', 1.4, 10); caja('cabecera', -188, -102, 116, F, -12, -6, 'oscura', 2, 8); obj('colchon', blanda(-187, -105, 160, F - 14, -168, -15, 4, 7, .8, .6, 3), 'sabana'); obj('almohada', blanda(-178, -122, 148, 161, -44, -17, 5, 2.8, 3, 1.2, 9), 'hueso')
-    colcha('frazada', -170, -106, 157.4, -166, -58, 14, 'frazada', 8., 4.2)
-# lo que sale de abajo de la cama y sube por la pared
-q = np.random.default_rng(12); bro = []
-for i in range(11):
-    x, z, a = 104 + q.uniform(-8, 78), -58 + q.uniform(-8, 74), q.uniform(2.2, 4.4); pts = []
-    for j in range(22): pts.append(B(x, F - .7 - 1.6 * abs(math.sin(j * .5 + i)) * (j / 22), z)); x += math.cos(a) * 3.4; z += math.sin(a) * 3; a += q.uniform(-.5, .5) + .05
-    obj('zarcillo', tubo(pts, lambda t, k=q.uniform(1.1, 2): k * (1 - t * .8), 6), 'verdes', brillo=.4); bro += pts[4::6] + [pts[-1]]
-for p in bro: obj('brote', torno(p.x, p.y, [(0, F - p.z + .6), (1.5, F - p.z - .5), (0, F - p.z - 2.6)], 6), 'brote', emite=1.1)
-
-EN[0] = pieza.H; import pieza_hernan # las otras piezas, una por archivo
-EN[0] = pieza.S; import pieza_espe
+# ---------- las piezas, una por archivo ----------
+PZ = {}
+for p in CUALES: EN[:] = [p, 'fijo', None]; PZ[p] = importlib.import_module('pieza_' + p)
 
 # ---------- la luz: rincones y rebote de la luna, guardados en cada vértice ----------
-bpy.context.view_layer.update(); Image.fromarray(A).save(f'{D}/arte/atlas-piezas.png'); im = bpy.data.images.load(f'{D}/arte/atlas-piezas.png')
+bpy.context.view_layer.update(); Image.fromarray(A).save(f'{D}/arte/atlas-{NOMBRE}.png'); im = bpy.data.images.load(f'{D}/arte/atlas-{NOMBRE}.png')
 mat = bpy.data.materials.new('atlas'); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new('ShaderNode' + t)
 sal, dif, tr, mx, tx, um = N('OutputMaterial'), N('BsdfDiffuse'), N('BsdfTransparent'), N('MixShader'), N('TexImage'), N('UVMap'); um.uv_map = 'atlas'; tx.image = im; tx.interpolation = 'Closest'
 for a, b in ((um.outputs[0], tx.inputs[0]), (tx.outputs[0], dif.inputs[0]), (tx.outputs[1], mx.inputs[0]), (tr.outputs[0], mx.inputs[1]), (dif.outputs[0], mx.inputs[2]), (mx.outputs[0], sal.inputs[0])): nt.links.new(a, b)
 for o in OBJ: o.data.materials.clear(); o.data.materials.append(mat); c = o.data.color_attributes.new('luz', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c
-bpy.ops.wm.save_as_mainfile(filepath=f'{D}/modelos/piezas.blend', compress=True, copy=True)
+bpy.ops.wm.save_as_mainfile(filepath=f'{D}/modelos/{NOMBRE}.blend', compress=True, copy=True)
 E.render.engine = 'CYCLES'; cy = E.cycles; cy.device = 'CPU'; cy.samples = MUESTRAS; cy.max_bounces = 4; cy.use_denoising = False; w = bpy.data.worlds.new('w'); E.world = w; w.light_settings.distance = 60; cy.sample_clamp_indirect = 4; b = E.render.bake; b.target = 'VERTEX_COLORS'
-LUNA = {pieza.J: (VJ, (.62, .62, 1.)), pieza.V: (VV, (.6, .66, 1.)), pieza.H: (pieza_hernan.VENTANA, (.58, .66, 1.)), pieza.S: (pieza_espe.VENTANA, (.62, .64, 1.))}; cod = lambda c: np.sqrt(np.clip(c, 0, 1)); sale, gr, i, sitio = [], [], 0, {}
+LUNA = {p: (m.VENTANA, LUZ[p]) for p, m in PZ.items()}; cod = lambda c: np.sqrt(np.clip(c, 0, 1)); sale, gr, i, sitio = [], [], 0, {}
 for pz in LUNA:
     mios = [o for o in OBJ if o['pieza'] == pz]; (x0, y0, x1, y1), col = LUNA[pz]; cx, cy2 = (x0 + x1) / 2, (y0 + y1) / 2; k = (F - cy2) / 80; l = bpy.data.lights.new('luna', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = x1 - x0, (y1 - y0) * 1.8; l.energy = .3 * math.pi * (x1 - x0) * (y1 - y0); l.color = col; lo = bpy.data.objects.new('luna', l); lo.location = B(cx - 34 * k, F - 3, ZP - 150 * k); lo.rotation_euler = (math.pi, 0, 0); E.collection.objects.link(lo)
     bpy.context.view_layer.update()
@@ -324,5 +203,5 @@ for pz in LUNA:
     for o in list(E.objects):
         if o.type == 'MESH' and o.name and o.get('pieza') == pz: bpy.data.objects.remove(o)
     OBJ[:] = [o for o in E.objects if o.type == 'MESH']
-np.concatenate(sale).tofile(f'{D}/datos/piezas.malla.bin'); json.dump({'ancho': 18, 'luz': [1, 1], 'grupos': gr}, open(f'{D}/datos/piezas.grupos.json', 'w'))
-json.dump({k: [round(float(a), 1) for a in v] for k, v in sitio.items()}, open(f'{D}/datos/piezas.json', 'w'), indent=1); print('triángulos', i // 3)
+np.concatenate(sale).tofile(f'{D}/datos/{NOMBRE}.malla.bin'); json.dump({'ancho': 18, 'luz': [1, 1], 'grupos': gr}, open(f'{D}/datos/{NOMBRE}.grupos.json', 'w'))
+json.dump({k: [round(float(a), 1) for a in v] for k, v in sitio.items()}, open(f'{D}/datos/{NOMBRE}.json', 'w'), indent=1); print('triángulos', i // 3)

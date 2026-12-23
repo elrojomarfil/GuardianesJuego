@@ -33,17 +33,31 @@ var revolver := false
 var con_revolver := false ## tiene el revólver en la mano, no la pistola
 var balas38 := 0
 var llaves_servicio := false
+# el Tomero, Caps. 1 y 2
+var escopeta := false
+var con_escopeta := false ## en la mano (si no, los puños)
+var cartuchos := 0
+var mochila := false
+var mapa := false
+var campera := false
+var bidon := false ## lleva uno a la espalda
+var bidones := 0 ## los que ya sacó del galpón
+var cargados := 0 ## los que ya volcó en la avioneta
 var hecho := {} ## lo que se usa una sola vez o pasa una sola vez: botiquin, agua, pilas, pilasHn, aguaHn, botiquin6, entro6A, entro6B
 var tomado := {} ## lo que se sacó de las piezas: vgPistola, vgCargador, vgPilas
 var visto := {} ## textos que salen una sola vez, y muertos6: qué poseídos del 6 ya no están
 
-const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "piso5", "puerta_5b", "espe", "ramirez5", "hall", "ascensor", "piso1", "puerta_1b", "revolver", "con_revolver", "balas38", "llaves_servicio", "etapa", "hecho", "tomado", "visto"]
+const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "piso5", "puerta_5b", "espe", "ramirez5", "hall", "ascensor", "piso1", "puerta_1b", "revolver", "con_revolver", "balas38", "llaves_servicio", "etapa", "escopeta", "con_escopeta", "cartuchos", "mochila", "mapa", "campera", "bidon", "bidones", "cargados", "hecho", "tomado", "visto"]
 
 func a_dic() -> Dictionary:
 	var d := {}
 	for c: String in _CAMPOS:
 		d[c] = get(c)
 	return d
+
+## Todo como al principio del juego.
+func de_cero() -> void:
+	de_dic(Partida.new().a_dic())
 
 ## Copia lo que venga y deja lo demás como está.
 func de_dic(d: Dictionary) -> void:

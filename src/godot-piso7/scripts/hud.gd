@@ -6,14 +6,22 @@ signal toco ## cualquier toque o tecla
 signal cambia_arma
 
 const LETRA := preload("res://arte/letra.fnt")
+const BLOQUE := preload("res://fuentes/anton.woff2")
 const PIZARRA := preload("res://arte/pizarra.png")
 const CREMA := Color8(255, 224, 138)
 ## La tarjeta de la primera vez con la pistola: la misma del juego de siempre.
-const TUTORIAL := ["PISTOLA Y LINTERNA",
+const TUTORIALES := {"pistola": ["PISTOLA Y LINTERNA",
 	["Mantené ACCIÓN apretado para apuntar: la linterna alumbra hacia donde apuntás.", "Mové la palanca en media luna para subir o bajar el arma.", "Soltá ACCIÓN para disparar. A la cabeza es lo más seguro.", "ARMA guarda la pistola y volvés a los puños (con la linterna en la mano).", "EMPUJAR te lo saca de adelante. Con la palanca para el otro lado, das un paso atrás. Si te agarra, forcejeá hasta zafarte."],
-	["Mantené X para apuntar: la linterna alumbra hacia donde apuntás.", "▲ y ▼ suben y bajan el arma.", "Soltá X para disparar. A la cabeza es lo más seguro.", "Q guarda la pistola y volvés a los puños (con la linterna en la mano).", "C lo empuja. Con la flecha para el otro lado, das un paso atrás. Si te agarra, forcejeá hasta zafarte."]]
+	["Mantené X para apuntar: la linterna alumbra hacia donde apuntás.", "▲ y ▼ suben y bajan el arma.", "Soltá X para disparar. A la cabeza es lo más seguro.", "Q guarda la pistola y volvés a los puños (con la linterna en la mano).", "C lo empuja. Con la flecha para el otro lado, das un paso atrás. Si te agarra, forcejeá hasta zafarte."]],
+	"escopeta": ["ESCOPETA DEL ABUELO",
+		["Mantené ACCIÓN apretado para apuntar.", "Mové la palanca en media luna: arriba sube el caño, abajo lo baja.", "Soltá ACCIÓN para disparar.", "Agachado o cuerpo a tierra también se apunta. ARMA vuelve a los puños.", "EMPUJAR te lo saca de adelante. Si te agarra, forcejeá hasta zafarte."],
+		["Mantené X para apuntar.", "▲ y ▼ suben y bajan el caño.", "Soltá X para disparar.", "Agachado o cuerpo a tierra también se apunta. Q vuelve a los puños.", "C lo empuja. Si te agarra, forcejeá hasta zafarte."]],
+	"compuerta": ["COMPUERTA",
+		["Parate frente al volante y tocá ACCIÓN.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."],
+		["Parate frente al volante y tocá Z.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."]]}
 
 var partida: Partida
+var quien := "JOSEFA" ## quien se maneja: de quién es un renglón sin nombre
 var ajustes: Ajustes
 var pieza: Pieza
 var mochila := Mochila.new()
@@ -47,6 +55,7 @@ var _empuja := false
 var pelea := false ## con un enemigo cerca aparece EMPUJAR
 var atras := false ## la palanca va para el otro lado: el botón es un paso atrás
 var pide := "" ## lo que se le grita mientras la tienen
+var grita_y := 92.0 ## a qué altura va
 var forcejeo := "" ## la tienen agarrada: "toques", "lados" o "tiron", lo que hay que hacer para zafarse
 var tira := 1 ## con "tiron", para qué lado hay que tirar
 var puede := "" ## lo que hace ACCIÓN ahora: REMATAR
@@ -56,7 +65,10 @@ var _toque := Vector2(-1, -1)
 var _atras := false
 const ESPE_CERCA := preload("res://arte/espe-placard.png")
 var de_cerca := false ## Espe en el placard
+var mapa := false ## el mapa del Valle de Uco, abierto
 var pizarra := false ## la pizarra de Hernán, de cerca
+var _tarjeta: Array = []
+var vueltas := -1 ## cuántas medias vueltas lleva el volante, o -1
 var _tutorial := false
 var _pausa := false
 var _tutorial_t := 0.0
@@ -89,22 +101,30 @@ func _accion_c() -> Vector2: return Vector2(size.x - 34, size.y - 36)
 func _salto_c() -> Vector2: return Vector2(size.x - 78, size.y - 28)
 func _arma_c() -> Vector2: return Vector2(size.x - 40, size.y - 82)
 func _empuja_c() -> Vector2: return Vector2(size.x - 86, size.y - 68)
-func _bandolera_c() -> Rect2: return Rect2(4, 37 if partida.espe else 27, 66, 18)
+func _bandolera_c() -> Rect2: return Rect2(4, 37 if partida.espe else 27, 66, 18) if _lleva_bolso() else Rect2()
+func _es_tomero() -> bool: return quien == "TOMERO"
+func _lleva_bolso() -> bool: return partida.mochila or not _es_tomero()
+func _tiene_arma() -> bool: return partida.escopeta if _es_tomero() else partida.pistola
 
 func hablando() -> bool:
 	return not _dialogo.is_empty()
 
 ## Hay algo abierto que deja el juego esperando.
 func tapado() -> bool:
-	return mochila.abierta or _tutorial or _pausa or pizarra
+	return mochila.abierta or _tutorial or _pausa or pizarra or mapa
 
 func decir(clave: String, al_terminar := Callable()) -> void:
-	_dialogo = (Datos.textos[clave] as Array).duplicate()
+	_dialogo = (Datos.textos[clave] as Array).map(func(r: Variant) -> Dictionary: return {"who": quien, "text": r} if r is String else r)
+	if (_dialogo[0].who as String).begins_with("RADIO"):
+		mochila.sonido.toca("radio")
 	_al_terminar = al_terminar
 	_letras = 0.0
 
 func decir_texto(s: String) -> void:
-	_dialogo = [{"who": "JOSEFA", "text": s}]
+	decir_varios([s])
+
+func decir_varios(l: Array) -> void:
+	_dialogo = l.map(func(s: String) -> Dictionary: return {"who": quien, "text": s})
 	_al_terminar = Callable()
 	_letras = 0.0
 
@@ -127,9 +147,9 @@ func _caja_opciones() -> Rect2:
 	return Rect2(roundf(size.x / 2.0 - w / 2.0), 84, w, opciones.size() * 18.0 + 6.0)
 
 ## El título de un capítulo, sobre negro. Se va solo o tocando, y después sigue la historia.
-func capitulo(n: int, nombre: String, sigue: Callable) -> void:
+func capitulo(n: int, nombre: String, sigue: Callable, en_negro := true) -> void:
 	soltar()
-	_capitulo = [n, nombre, sigue]
+	_capitulo = [n, nombre, sigue, en_negro]
 	capitulo_t = 0.0
 
 func _pasa_capitulo(dt: float) -> void:
@@ -145,7 +165,8 @@ func avisar(s: String, fijo := false) -> void:
 	aviso_t = 0.0
 	aviso_fijo = fijo
 
-func tutorial() -> void:
+func tutorial(cual := "pistola") -> void:
+	_tarjeta = TUTORIALES[cual]
 	_tutorial = true
 	_tutorial_t = 0.0
 
@@ -203,6 +224,10 @@ func _atiende(p: Vector2, tecla: int) -> bool:
 			_opcion = posmod(_opcion + (1 if tecla in [KEY_DOWN, KEY_S] else -1), opciones.size())
 		elif tecla in [KEY_Z, KEY_X, KEY_ENTER, KEY_SPACE]:
 			_elige(_opcion)
+		return true
+	if mapa:
+		mapa = false
+		soltar()
 		return true
 	if pizarra:
 		pizarra = false
@@ -267,7 +292,7 @@ func _input(e: InputEvent) -> void:
 				pausar()
 			elif k == KEY_Q:
 				cambia_arma.emit()
-			elif k == KEY_I:
+			elif k == KEY_I and _lleva_bolso():
 				mochila.abrir()
 		toco.emit()
 
@@ -276,7 +301,7 @@ func _toca_juego(p: Vector2, dedo: int) -> void:
 		_toque = p
 	elif _bandolera_c().has_point(p):
 		mochila.abrir()
-	elif partida.pistola and p.distance_to(_arma_c()) < 17.0:
+	elif _tiene_arma() and p.distance_to(_arma_c()) < 17.0:
 		cambia_arma.emit()
 	elif pelea and p.distance_to(_empuja_c()) < 22.0:
 		_empuja = true
@@ -383,7 +408,9 @@ func _draw() -> void:
 		var a := minf(1.0, aviso_t * 3.0) if aviso_fijo else minf(minf(1.0, aviso_t * 3.0), (3.5 - aviso_t) * 2.0)
 		draw_rect(Rect2(0, 50, size.x, 16), Color(0, 0, 0, 0.45 * a))
 		_centrado(aviso, 53, Color(0.9, 0.94, 1.0, a))
-	if _tutorial and not hablando():
+	if mapa:
+		_dibuja_mapa()
+	if _tutorial and not hablando() and not mapa:
 		_dibuja_tutorial()
 	if _pausa:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.6))
@@ -402,9 +429,30 @@ func _dibuja_vida() -> void:
 
 func _dibuja_capitulo() -> void:
 	var a := minf(clampf(capitulo_t / 1.2, 0.0, 1.0), clampf((5.4 - capitulo_t) / 0.8, 0.0, 1.0))
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, clampf((5.4 - capitulo_t) / 0.8, 0.0, 1.0)))
-	_centrado("CAP. %d" % _capitulo[0], 78, Color(0.88, 0.2, 0.2, a))
-	_grande(_capitulo[1], 98, Color(1, 0.94, 0.86, a))
+	if _capitulo[3]:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, clampf((5.4 - capitulo_t) / 0.8, 0.0, 1.0)))
+	var tic := fmod(capitulo_t, 4.0) # titila como un cartel
+	if capitulo_t > 1.6 and (tic > 3.68 and tic < 3.72 or tic > 3.8 and tic < 3.84):
+		a *= 0.6
+	var filas := (_capitulo[1] as String).split("\n")
+	var y := size.y / 2.0 - filas.size() * 19.0 + 4.0
+	_bloque("CAP. %d" % _capitulo[0], y - 10.0, 15, Color(0.82, 0.08, 0.11, a), 5.0 + 12.0 * maxf(0.0, 1.0 - capitulo_t))
+	for f in filas:
+		_bloque(f, y + 32.0, roundi(41.0 * (1.0 + 0.15 * pow(maxf(0.0, 1.0 - capitulo_t / 1.6), 3.0))), Color(0.89, 0.09, 0.12, a), 0.0)
+		y += 38.0
+
+## Letra de bloque roja, centrada, con su sombra y su resplandor. y: el pie de la letra. aire: cuánto se separan las letras.
+func _bloque(s: String, y: float, alto: int, c: Color, aire: float) -> void:
+	var w := BLOQUE.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, alto).x + aire * (s.length() - 1)
+	for paso: Array in [[Vector2(0, 0), Color(1, 0, 0, 0.1 * c.a), 9], [Vector2(0, 2), Color(0.17, 0, 0.01, c.a), 0], [Vector2.ZERO, c, 0]]:
+		var x := (size.x - w) / 2.0
+		for i in s.length():
+			var p := Vector2(x, y) + (paso[0] as Vector2)
+			if paso[2]:
+				draw_string_outline(BLOQUE, p, s[i], HORIZONTAL_ALIGNMENT_LEFT, -1, alto, paso[2], paso[1])
+			else:
+				draw_string(BLOQUE, p, s[i], HORIZONTAL_ALIGNMENT_LEFT, -1, alto, paso[1])
+			x += BLOQUE.get_string_size(s.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, alto).x - BLOQUE.get_string_size(s.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, alto).x + aire
 
 ## Un texto al doble, centrado, en los renglones que hagan falta.
 func _grande(s: String, y: float, c: Color) -> void:
@@ -473,12 +521,21 @@ func _dibuja_estado() -> void:
 
 func _dibuja_arma() -> void:
 	var p := partida
+	if _es_tomero():
+		var en_mano := p.escopeta and p.con_escopeta and not p.bidon
+		_texto("BIDÓN · 20 L" if p.bidon else "ESCOPETA · %d" % p.cartuchos if en_mano else "PUÑOS · escopeta %d" % p.cartuchos if p.escopeta else "PUÑOS", 8, 15, Color8(255, 216, 144) if en_mano else Color8(184, 196, 208))
+		if p.mochila:
+			_bolso("MOCHILA")
+		return
 	var puno := "BARRETA" if p.barreta else "PUÑOS"
 	_texto("REVÓLVER · %d" % p.balas38 if p.armada and p.con_revolver else "PISTOLA · %d" % p.balas if p.armada and p.pistola else "%s · pistola %d" % [puno, p.balas] if p.pistola else puno, 8, 15, Color8(255, 216, 144) if p.armada else Color8(184, 196, 208))
-	draw_rect(Rect2(8, 31, 9, 9), Color8(123, 86, 52)) # la bandolera
+	_bolso("BANDOLERA")
+
+func _bolso(nombre: String) -> void:
+	draw_rect(Rect2(8, 31, 9, 9), Color8(123, 86, 52))
 	draw_rect(Rect2(8, 31, 9, 3), Color8(85, 57, 31))
 	draw_rect(Rect2(11, 36, 3, 1), Color8(190, 150, 96))
-	_texto("BANDOLERA", 21, 28, Color8(184, 196, 208))
+	_texto(nombre, 21, 28, Color8(184, 196, 208))
 
 func _dibuja_resto() -> void:
 	var p := partida
@@ -500,13 +557,17 @@ func _dibuja_resto() -> void:
 	if puede != "":
 		var q := puede if tactil else puede + " (X)"
 		_texto(q, marca_x - mide(q) / 2.0, 134, Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0)))
+	if vueltas >= 0:
+		for i in ajustes.volante_vueltas:
+			draw_rect(Rect2(marca_x - 8 + i * 6, 122, 4, 4), CREMA if i < vueltas else Color8(58, 66, 84))
+	vueltas = -1
 	if forcejeo != "":
 		var lados := forcejeo != "toques"
 		var q := pide + ("" if tactil or lados else " (X)")
 		var c := Color(1, 0.88, 0.7, 0.75 + 0.25 * sin(_t * 9.0))
-		_texto(q, clampf(marca_x - mide(q) / 2.0, 14.0, size.x - mide(q) - 14.0), 92, c)
+		_texto(q, clampf(marca_x - mide(q) / 2.0, 14.0, size.x - mide(q) - 14.0), grita_y, c)
 		if lados and not tactil:
-			_de_lado(clampf(marca_x, 80.0, size.x - 80.0), 97.0, mide(q) / 2.0 + 8.0)
+			_de_lado(clampf(marca_x, 80.0, size.x - 80.0), grita_y + 5.0, mide(q) / 2.0 + 8.0)
 	if cartel != "" and not hablando():
 		var c := Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0))
 		_flecha(cartel_x - mide(cartel) / 2.0 - 5.0, 109.0, c)
@@ -592,15 +653,48 @@ func _dibuja_pizarra() -> void:
 		var s := "tocá para volver" if tactil else "Z o X para volver"
 		_texto(s, size.x - mide(s) - 8, size.y - 14, Color8(127, 147, 168))
 
+## El mapa del Valle de Uco dibujado a mano, con la ruta que marcaron los vecinos.
+func _dibuja_mapa() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.72))
+	var tinta := Color8(58, 46, 32)
+	var rojo := Color8(192, 42, 42)
+	var r := Rect2(roundf(size.x / 2.0 - 118), 20, 236, 168)
+	var o := r.position
+	draw_rect(r, Color8(205, 187, 138))
+	for q: Rect2 in [Rect2(0, 0, 236, 2), Rect2(0, 166, 236, 2), Rect2(77, 0, 1, 168), Rect2(155, 0, 1, 168), Rect2(0, 84, 236, 1)]:
+		draw_rect(Rect2(o + q.position, q.size), Color8(179, 159, 108))
+	for i in 8: # la cordillera, al oeste
+		for q: Rect2 in [Rect2(0, 4, 10, 1), Rect2(2, 2, 6, 2), Rect2(4, 0, 2, 2)]:
+			draw_rect(Rect2(o + Vector2(12 + i % 2 * 8, 16 + i * 18) + q.position, q.size), Color8(140, 122, 82))
+	for k in 120:
+		var t := k / 120.0
+		draw_rect(Rect2((o + Vector2(30 + t * 150 + sin(t * 9.0) * 6.0, 96 + sin(t * 4.0) * 10.0 + t * 30.0)).floor(), Vector2(2, 1)), Color8(79, 126, 168))
+	for k in range(0, 158, 3):
+		draw_rect(Rect2((o + Vector2(170 + sin(k * 0.03) * 6.0, 5 + k)).floor(), Vector2(1, 2)), Color8(122, 100, 64))
+	for c: Array in [["Tupungato", 120, 30], ["Tunuyán", 150, 88], ["San Carlos", 140, 148]]:
+		draw_rect(Rect2(o + Vector2(c[1] - 2, c[2] - 2), Vector2(4, 4)), tinta)
+		_seco(c[0], o + Vector2(c[1] - mide(c[0]) - 5, c[2] - 5), tinta)
+	for k in range(0, 70, 2):
+		draw_rect(Rect2((o + Vector2(168 + sin(k * 0.05) * 5.0, 20 + k)).floor(), Vector2(2, 1)), rojo)
+	draw_arc(o + Vector2(150, 88), 8, 0, TAU, 24, rojo, 1.0)
+	for c: Array in [["ACÁ", 162, 90, rojo], ["VALLE DE UCO", 60, 6, tinta], ["RN 40", 178, 6, Color8(107, 90, 58)], ["río Tunuyán", 120, 128, Color8(61, 100, 136)], ["CORDILLERA", 6, 154, Color8(107, 90, 58)]]:
+		_seco(c[0], o + Vector2(c[1], c[2]), c[3])
+	if sin(_t * 4.0) > -0.3:
+		_centrado("tocá para cerrar", r.end.y + 6, Color8(204, 255, 238))
+
+## Letra sin sombra, como escrita en el papel.
+func _seco(s: String, p: Vector2, c: Color) -> void:
+	draw_string(LETRA, p.round() + Vector2(0, 9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, c)
+
 func _dibuja_tutorial() -> void:
 	var filas: Array[String] = []
-	for s: String in TUTORIAL[1 if tactil else 2]:
+	for s: String in _tarjeta[1 if tactil else 2]:
 		for f in _partir(s, 300.0):
 			filas.append(f)
 		filas.append("")
 	var r := Rect2(size.x / 2.0 - 162, 40, 324, 28 + filas.size() * 8.6)
 	ventana(self, r)
-	_centrado(TUTORIAL[0], r.position.y + 6, CREMA)
+	_centrado(_tarjeta[0], r.position.y + 6, CREMA)
 	var y := r.position.y + 22
 	for f in filas:
 		_texto(f, r.position.x + 12, y, Color8(230, 234, 244))
@@ -641,6 +735,6 @@ func _dibuja_controles() -> void:
 		_texto(b, _empuja_c().x - mide(b) / 2.0, _empuja_c().y - 6, claro)
 	draw_arc(_salto_c(), 16, 0, TAU, 30, c, 1.5)
 	_flecha(_salto_c().x, _salto_c().y - 1, Color(1, 0.9, 0.8, 0.8 if cartel != "" else 0.4))
-	if partida.pistola:
+	if _tiene_arma():
 		draw_arc(_arma_c(), 14, 0, TAU, 30, c, 1.5)
 		_texto("ARMA", _arma_c().x - mide("ARMA") / 2.0, _arma_c().y - 6, claro)

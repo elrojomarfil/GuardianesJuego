@@ -1,6 +1,6 @@
 class_name Mochila
 extends Control
-## La bandolera de Josefa: linterna, pistola, pilas, botiquín y llaves. Mientras está abierta el juego espera.
+## La bandolera de Josefa (linterna, pistola, pilas, botiquín y llaves) o la mochila del Tomero (escopeta, mapa, botiquín, campera y bidón). Mientras está abierta el juego espera.
 
 var hud: Hud
 var partida: Partida
@@ -22,6 +22,13 @@ func cerrar() -> void:
 func cosas() -> Array:
 	var p := partida
 	var l := []
+	if hud.quien == "TOMERO":
+		if p.escopeta: l.append(["escopeta", "Escopeta del abuelo", "%d cartuchos" % p.cartuchos])
+		if p.mapa: l.append(["mapa", "Mapa del Valle de Uco", "ver"])
+		if p.botiquines > 0: l.append(["botiquin", "Botiquín", "×%d · usar" % p.botiquines])
+		if p.campera: l.append(["campera", "Campera de cuero", "puesta · -%d %%" % roundi(ajustes.campera * 100.0)])
+		if p.bidon: l.append(["bidon", "Bidón de nafta", "20 L"])
+		return l
 	if p.linterna: l.append(["linterna", "Linterna", "%d %%" % _carga()])
 	if p.pistola: l.append(["pistola", "Pistola 9 mm", "%d balas" % p.balas])
 	if p.revolver: l.append(["revolver", "Revólver .38", "%d balas" % p.balas38])
@@ -59,6 +66,19 @@ func usar() -> void:
 	var p := partida
 	var dice := ""
 	match l[_i][0]:
+		"escopeta":
+			hud.decir("escopetaVer")
+			return
+		"campera":
+			hud.decir("camperaVer")
+			return
+		"bidon":
+			hud.decir("bidonVer")
+			return
+		"mapa":
+			sonido.toca("papel")
+			hud.mapa = true
+			return
 		"linterna": dice = "La linterna de Potrerillos. Pila al %d %%." % _carga()
 		"pistola": dice = "La pistola de Ramírez. Me quedan %d balas." % p.balas
 		"barreta": dice = "La barreta de Hernán. Pesa lo justo."
@@ -74,7 +94,7 @@ func usar() -> void:
 				dice = "Pilas nuevas. Ahora sí se ve."
 		"botiquin":
 			if p.vida >= ajustes.vida:
-				dice = "Estoy entera. Lo guardo para cuando haga falta."
+				dice = ("Estoy entero." if hud.quien == "TOMERO" else "Estoy entera.") + " Lo guardo para cuando haga falta."
 			else:
 				p.botiquines -= 1
 				p.vida = minf(ajustes.vida, p.vida + ajustes.botiquin_cura)
@@ -90,7 +110,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
 	var c := _caja()
 	hud.ventana(self, c)
-	hud.texto(self, "BANDOLERA", c.position.x + 8, c.position.y + 5, Color8(255, 224, 138))
+	hud.texto(self, "MOCHILA" if hud.quien == "TOMERO" else "BANDOLERA", c.position.x + 8, c.position.y + 5, Color8(255, 224, 138))
 	var s := "tocá afuera para cerrar" if hud.tactil else "I para cerrar"
 	hud.texto(self, s, c.end.x - 8 - hud.mide(s), c.position.y + 5, Color8(127, 147, 168))
 	var l := cosas()
@@ -105,6 +125,10 @@ func _draw() -> void:
 
 func _icono(que: String, o: Vector2) -> void:
 	var f: Array = {
+		"escopeta": [[0, 6, 7, 3, "6b4426"], [7, 5, 5, 3, "4a4650"], [12, 5, 10, 2, "262326"], [12, 5, 10, 1, "8a8890"]],
+		"mapa": [[3, 1, 16, 12, "cebe8e"], [5, 6, 12, 1, "5a82aa"], [5, 3, 2, 1, "be2828"], [8, 5, 2, 1, "be2828"], [11, 3, 2, 1, "be2828"], [14, 5, 2, 1, "be2828"]],
+		"campera": [[6, 2, 10, 11, "3e2c26"], [3, 3, 3, 9, "3e2c26"], [16, 3, 3, 9, "3e2c26"], [8, 1, 6, 3, "967a64"], [11, 4, 1, 9, "a8a090"]],
+		"bidon": [[6, 3, 10, 11, "466440"], [8, 1, 5, 2, "2c4026"], [13, 1, 2, 2, "8a8e80"], [6, 12, 10, 2, "2c4026"], [10, 5, 2, 6, "2c4026"]],
 		"linterna": [[3, 5, 12, 4, "4a4650"], [15, 4, 3, 6, "6a6670"], [18, 5, 1, 4, "ffe9a8"]],
 		"pistola": [[4, 4, 14, 3, "26232a"], [6, 7, 4, 5, "26232a"], [4, 4, 14, 1, "6a6670"]],
 		"revolver": [[4, 4, 14, 3, "4a4a54"], [7, 6, 5, 3, "3a3a44"], [4, 7, 4, 6, "6a4428"], [6, 4, 12, 1, "8a8a96"]],

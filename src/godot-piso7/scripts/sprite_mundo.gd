@@ -6,6 +6,7 @@ var hoja := ""
 var cuadro := Rect2()
 var esquina := Vector2.ZERO
 var espejo := false
+var hondo := 0.0 ## cuánto se corre del plano del camino: negativo, hacia la cámara
 var silueta: Sprite2D
 var _hojas := {}
 var _puesta := ""
@@ -43,12 +44,13 @@ func poner(clave: String, x: float, y: float, da_vuelta: bool, golpe := 0.0) -> 
 	esquina = Vector2(roundf(x), roundf(y))
 	espejo = da_vuelta
 	(mesh as QuadMesh).size = cuadro.size
-	position = Datos.p3(esquina.x + cuadro.size.x / 2.0, esquina.y + cuadro.size.y / 2.0, 0.0)
+	position = Datos.p3(esquina.x + cuadro.size.x / 2.0, esquina.y + cuadro.size.y / 2.0, hondo)
 	var m := material_override as ShaderMaterial
 	m.set_shader_parameter("uCuadro", Vector4(c[0], c[1], c[2], c[3]))
 	m.set_shader_parameter("uPos", esquina)
 	m.set_shader_parameter("uEspejo", 1.0 if espejo else 0.0)
 	m.set_shader_parameter("uGolpe", golpe)
+	m.set_shader_parameter("uHondoZ", hondo)
 	silueta.region_rect = cuadro
 	silueta.flip_h = espejo
 

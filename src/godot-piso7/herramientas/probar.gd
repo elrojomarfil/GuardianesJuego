@@ -84,12 +84,75 @@ func _corre(cual: String) -> void:
 		await cuadros(20)
 		await foto("pizarra")
 		j.hud.pizarra = false
-	if cual == "valle":
+	if cual == "casas":
+		j.con(j.tomero)
+		j.partida.linterna = false
+		for p: Array in [["tomero", [0, 6, 11]], ["vecino", [0, 5, 7]], ["galpon", [1, 6, 9]]]:
+			j.pieza.entrar(p[0])
+			for i: int in p[1]:
+				j.pieza.elegida = i
+				await cuadros(30)
+				await foto("%s-%d" % [p[0], i])
+		j.hud.mapa = true
+		await cuadros(5)
+		await foto("mapa")
+		quit()
+		return
+	if cual in ["valle", "ente"]:
 		j.pieza.cual = ""
 		j._por_pasar.clear()
 		j.poner_piso(Valle.NUMERO)
+		j.partida.mochila = true
+		j.partida.escopeta = true
+		j.partida.con_escopeta = true
+		j.partida.cartuchos = 15
+		j.empezar_en_el_valle(1)
+		await cuadros(30)
+		await foto("valle-titulo")
+		j.hud.capitulo_t = 5.3
+		await cuadros(30)
+		j.hud._dialogo = []
+		j.partida.mochila = true
+		j.partida.escopeta = true
+		j.partida.con_escopeta = true
+		j.partida.cartuchos = 15
+		j.partida.visto.tutorialCompuerta = true
+		j.partida.vida = 60.0
+		j.planta._meta = 1000.0
 		j.planta.agua = 1000.0
 		j.planta.abiertas[0] = 1.0
+		if cual == "ente":
+			var en_te: Ente = j.planta.ente
+			en("piso", 1700)
+			await cuadros(30)
+			en_te.despertar()
+			for z in j.planta.enemigos:
+				(z as Poseido).modo = "nada"
+				z.visible = false
+			for f: Array in [["dormido", 1880, 2], ["quieto", 1880, 60], ["escupe", 1850, 16], ["bajo", 1880, 40], ["alto", 1880, 57], ["golpe", 1960, 20], ["pie", 1900, 16], ["pie2", 1900, 26], ["pie3", 1900, 24], ["cintura", 1940, 48], ["cintura2", 1940, 20], ["zafa", 1940, 12], ["muere", 1850, 30], ["muere2", 1850, 26]]:
+				var n: String = f[0]
+				if n not in ["muere2", "pie2", "pie3", "cintura2", "zafa"]:
+					en("piso", f[1])
+					j.partida.vida = 60.0
+				en_te._cd = 9.0
+				if n not in ["muere2", "pie2", "pie3", "cintura2", "zafa"] and j._tiene:
+					j.josefa.reiniciar(f[1])
+					j.se_solto()
+				if n in ["escupe", "bajo", "alto", "golpe", "pie", "cintura"]:
+					en_te._limpia()
+					en_te.ataca_con(n)
+				elif n == "dormido":
+					en_te.reiniciar()
+				elif n == "zafa":
+					j.josefa.zafo.emit(1, 0.0)
+				elif n == "muere":
+					en_te._muere()
+				await cuadros(f[2])
+				await foto("ente-" + n)
+				if n == "dormido":
+					en_te.despertar()
+			quit()
+			return
 		for x: float in [300, 900, 1250, 1960, 3000, 3560]:
 			en("valle", x)
 			await cuadros(25)

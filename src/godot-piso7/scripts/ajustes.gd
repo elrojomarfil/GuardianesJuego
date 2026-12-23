@@ -51,7 +51,9 @@ extends Resource
 	"cuello": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "cuanto": 3.0, "afloja": 0.8, "primera": 0.9, "cada": 1.05, "danio": 1, "lejos": 14.0, "ella": "agarrado", "el": "muerde", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 40.0, "levanta": false, "viene": true},
 	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "cuanto": 4.0, "afloja": 0.7, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 10.0, "ella": "colgado", "el": "cuelga", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 34.0, "levanta": false, "viene": true, "espalda": true},
 	"abrazo": {"grito": "¡TE ESTÁ APRETANDO!", "pide": "toques", "cuanto": 6.0, "afloja": 1.2, "primera": 1.5, "cada": 1.5, "quita": 0.4, "danio": 1, "lejos": 9.0, "ella": "abrazado", "el": "abraza", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 22.0, "levanta": false, "viene": true, "atras": 8.0, "duele": "golpe"},
-	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0}}
+	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0},
+	"tentaculo_piso": {"grito": "¡TE ARRASTRA! ¡SACÁTELO DEL PIE!", "pide": "toques", "cuanto": 6.0, "afloja": 1.0, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "parrastra", "el": "", "niveles": false, "cae": "", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 0.0, "levanta": true, "viene": true, "espalda": true},
+	"tentaculo_alza": {"grito": "¡TE LEVANTA! ¡SACUDITE!", "pide": "lados", "cuanto": 5.0, "afloja": 0.8, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "palza", "el": "", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 0.0, "levanta": false, "viene": true}}
 
 @export_group("Cosas")
 @export var bateria := 300.0 ## segundos que dura la linterna con pilas nuevas
@@ -160,6 +162,62 @@ extends Resource
 @export var f_sigue := 2.05
 @export var f_pierde := 1.3
 @export var f_llevan := 1.7
+
+@export_group("Capítulos 1 y 2")
+@export var escopeta_cartuchos := 15
+@export var escopeta_espera := 0.75
+@export var escopeta_alcance := 150.0
+@export var escopeta_perdigones := 5
+@export var escopeta_abre := 0.09 ## radianes entre un perdigón y el siguiente
+@export var escopeta_cerca := 3
+@export var escopeta_lejos := 1
+@export var caja_cartuchos := 8 ## la caja que hay antes del Ente
+@export var cartuchos_del_galpon := 6
+@export var cartuchos_minimos := 5 ## con los que vuelve si lo alcanzan
+@export var poseido_ve := 170.0
+@export var agua_corre := 80.0
+@export var ola_corre := 170.0
+@export var ola_saca := 17
+@export var volante_vueltas := 3
+@export var volante_vuelta := 0.5 ## segundos cada media vuelta
+@export var volante_paso := 2.513
+@export var volante_z := -50.0 ## hasta dónde se arrima, desde el camino
+@export var volante_va := 190.0
+@export var campera := 0.08 ## cuánto daño ataja
+@export var bidon_vel := 0.85
+
+@export_subgroup("El Ente")
+@export var ente_vida := 40.0
+@export var ente_x := 2040.0
+@export var ente_despierta := 250.0 ## a qué distancia
+@export var ente_alcance := 300.0 ## de más lejos no ataca
+@export var ente_vel := 15.0
+@export var ente_dist := 115.0 ## a cuánto del Tomero se planta
+@export var ente_max := 85.0 ## cuánto se aleja de su lugar
+@export var ente_cd := 1.7 ## entre un ataque y otro; con menos vida, menos
+@export var ente_ojo := 6.0
+@export var ente_ojo_lejos := 0.75
+@export var ente_ojo_carga := 9.0 ## en el ojo mientras junta el rayo: además se lo corta
+@export var ente_ojo_cierra := 1.7 ## cuánto lo tiene cerrado después de un tiro
+@export var ente_cuerpo := 1.0
+@export var ente_corte := 2.0 ## lo que pierde con cada tentáculo que le cortan
+@export var ente_brazo := 4 ## disparos que aguanta un tentáculo
+@export var ente_pata := 2
+@export var ente_brazo_vuelve := 11.0 ## lo que tarda en salirle otro
+@export var ente_cortes: Array[float] = [30.0, 20.0, 10.0] ## al bajar de cada una se le cae una pata
+@export var ente_agarra := 175.0 ## desde qué distancia tira a agarrar
+@export var ente_amaga := 0.85 ## lo que avisa antes de tirarse
+@export var ente_arrastra := 30.0 ## a qué velocidad lo lleva a la boca
+@export var ente_alza := 2.6 ## cuánto lo tiene arriba antes de estrellarlo
+@export var ente_muerde := 2
+@export var rayo_carga := 1.7
+@export var rayo_dura := 0.7
+@export var rayo_saca := 2
+@export var rayo_barre := 270.0
+@export var acido_g := 300.0
+@export var acido_charco := 3.5
+@export var acido_cada := 0.7
+@export var acido_quema := 1.6
 
 @export_group("Luz")
 @export var ambiente := Vector3(0.06, 0.066, 0.108)

@@ -59,6 +59,7 @@ var _libre := 0.0 ## mientras retrocede o se zafa no la tocan
 var _descansa := 0.0
 var _va := Vector2.ZERO ## de dónde a dónde la llevan el paso atrás y el remate
 var _con_tiro := false
+var impulso := 0.0 ## lo que la lleva cuando la tiran, en px por segundo
 var _en_el_piso := false ## cayó mientras la tenían volteada
 
 func centro() -> float:
@@ -76,9 +77,21 @@ func con_pistola() -> bool:
 func con_revolver() -> bool:
 	return con_pistola() and partida.revolver and partida.con_revolver
 
+## Con la linterna en la mano, el brazo sigue a la palanca aunque no esté apuntando.
+func alumbra_al_andar() -> bool:
+	return true
+
+## Cómo se la nombra en los diálogos.
+func quien() -> String:
+	return "JOSEFA"
+
 ## Las balas de lo que tiene en la mano.
 func balas() -> int:
 	return partida.balas38 if con_revolver() else partida.balas
+
+## Cuánto le llega de cada golpe.
+func aguanta() -> float:
+	return 1.0
 
 var _pose := "parada" ## cómo está apuntando: parada, agachada o tierra
 
@@ -125,7 +138,7 @@ func paso(dt: float, e: Dictionary) -> void:
 	var ocupada := estado in ["dispara", "tierra", "levanta", "ataque", "empuja", "atras"] or (estado == "golpeado" and t < 0.45)
 	# la palanca inclinada sube o baja el haz, caminando o apuntando
 	var meta := 0.0
-	if not abajo and palanca.length() > 0.35 and absf(palanca.y) > 0.2:
+	if (apunta or alumbra_al_andar()) and not abajo and palanca.length() > 0.35 and absf(palanca.y) > 0.2:
 		meta = atan2(-palanca.y, maxf(0.05, absf(palanca.x)))
 	var lista := ANGULOS_TIERRA if tirada() else ANGULOS_AGACHADA if estado == "agachado" or (apunta and _pose == "agachada") else ANGULOS
 	if not apunta or palanca.length() > 0.3:
@@ -152,6 +165,7 @@ func paso(dt: float, e: Dictionary) -> void:
 		elif e.accion_toco:
 			sonido.toca_en("vacia", centro())
 			espera = 0.3
+			_sin_balas()
 	elif not con_pistola() and e.accion_toco and not en_piso and espera <= 0.0:
 		_pega(2 if aire else 0)
 	elif en_piso:
@@ -184,6 +198,10 @@ func paso(dt: float, e: Dictionary) -> void:
 	_mueve(dt, dir, aire)
 	_dibuja()
 
+## A qué velocidad va con lo que está haciendo.
+func _paso_de(aire: bool) -> float:
+	return ajustes.camina if estado == "camina" else ajustes.repta if estado == "repta" else ajustes.corre * (0.85 if aire else 1.0)
+
 func _pasa(a: String) -> void:
 	estado = a
 	t = 0.0
@@ -191,7 +209,7 @@ func _pasa(a: String) -> void:
 func _mueve(dt: float, dir: int, aire: bool) -> void:
 	if dir != 0 and (estado in ["camina", "corre", "salta", "repta"] or (estado == "ataque" and aire)):
 		mirando = dir
-		px += dir * (ajustes.camina if estado == "camina" else ajustes.repta if estado == "repta" else ajustes.corre * (0.85 if aire else 1.0)) * dt
+		px += dir * _paso_de(aire) * dt
 	if aire:
 		vy += ajustes.gravedad * dt
 		alto -= vy * dt
@@ -199,6 +217,9 @@ func _mueve(dt: float, dir: int, aire: bool) -> void:
 			alto = 0.0
 			vy = 0.0
 			sonido.toca_en("pisa", centro())
+	if impulso != 0.0:
+		px += impulso * dt
+		impulso = move_toward(impulso, 0.0, 260.0 * dt)
 	px = clampf(px, limites.x, limites.y)
 	_pisadas()
 
@@ -207,7 +228,7 @@ func _pisadas() -> void:
 	if estado not in ["camina", "corre", "vaarematar"] or alto > 0.0:
 		_pie = -1
 		return
-	var a: Array = ANIM["corre" if estado == "corre" else "camina" if estado == "vaarematar" else "lcamina" if con_pistola() else "camina"]
+	var a: Array = ANIM["corre" if estado == "corre" else "camina" if estado == "vaarematar" or not alumbra_al_andar() else "lcamina" if con_pistola() else "camina"]
 	var pie := int(t * a[1]) % int(a[0]) * 2 / int(a[0])
 	if pie != _pie:
 		_pie = pie
@@ -312,6 +333,12 @@ func _forcejea(dt: float, e: Dictionary) -> void:
 					mordida.emit()
 					_pierde(f.danio)
 		"zafa":
+			if alto > 0.0: # la soltaron en el aire
+				vy += ajustes.gravedad * dt
+				alto = maxf(0.0, alto - vy * dt)
+				if alto == 0.0:
+					vy = 0.0
+					sonido.toca_en("pisa", centro())
 			if not _acerto and t >= f.pega:
 				_acerto = true
 				zafo.emit(_lado, f.fuerza)
@@ -329,8 +356,20 @@ func _forcejea(dt: float, e: Dictionary) -> void:
 				agarre = null
 				_pasa("guardia")
 
+## La sueltan de golpe, después de lastimarla: sale despedida para hacia, y cae.
+func tirar(danio: int, hacia: float, sube: float) -> void:
+	agarre = null
+	_libre = 0.9
+	inmune = 1.1
+	impulso = hacia
+	vy = -sube
+	alto = maxf(alto, 1.0)
+	_pasa("golpeado")
+	sonido.toca_en("herida", centro())
+	_pierde(danio)
+
 func _pierde(danio: int) -> void:
-	partida.vida -= danio
+	partida.vida -= danio * aguanta()
 	lastimada.emit()
 	if partida.vida <= 0:
 		_en_el_piso = agarre != null and agarre.ficha.levanta
@@ -366,6 +405,10 @@ func _remata(dt: float) -> void:
 		remato.emit(_con_tiro)
 	if t >= 1.15:
 		_pasa("guardia")
+
+## Apretó con el arma vacía.
+func _sin_balas() -> void:
+	pass
 
 func _gasta_bala() -> void:
 	if con_revolver(): # el revólver no tira el casquillo
@@ -543,6 +586,7 @@ func reiniciar(x: float) -> void:
 	apunta = false
 	_combo = -1
 	_libre = 0.0
+	impulso = 0.0
 	_descansa = 0.0
 	aliento = 1.0
 	agarre = null

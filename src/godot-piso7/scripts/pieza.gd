@@ -1,6 +1,6 @@
 class_name Pieza
 extends Node3D
-## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola), la de Hernán (con la pizarra) y la de Espe (en el placard). Se elige una cosa con el
+## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola), la de Hernán (con la pizarra) y la de Espe (en el placard); y las casas del valle: la del Tomero, la de los vecinos y el galpón del fumigador. Se elige una cosa con el
 ## dedo o la palanca, la linterna la alumbra y un menú corto dice qué se puede hacer. Modeladas en Blender: herramientas/modelar_piezas.py.
 
 signal sale
@@ -9,11 +9,15 @@ const COSAS := {
 	"josefa": [["pzVentana", "Ventana"], ["pzTele", "Tele"], ["pzFoto", "Foto"], ["pzGuirnalda", "Lucecitas"], ["pzPlanta", "Potus"], ["pzBiblio", "Biblioteca"], ["pzVelador", "Velador"], ["pzCelu", "Celular"], ["pzCajon", "Mesa de luz"], ["pzCama", "Cama"]],
 	"ramirez": [["vgPistola", "Pistola"], ["vgCargador", "Cargador"], ["vgHandy", "Handy"], ["vgPilas", "Linterna del vigilador"], ["vgFoto", "Foto"], ["vgPlanilla", "Planilla de turnos"], ["vgReloj", "Despertador"], ["vgVentana", "Ventana"], ["vgCama", "Cama"]],
 	"hernan": [["hnPizarra", "Pizarra"], ["hnVentana", "Ventana"], ["hnLibros", "Biblioteca"], ["hnCompu", "Computadora"], ["hnCuaderno", "Cuaderno"], ["hnParciales", "Parciales"], ["hnTaza", "Taza"], ["hnCama", "Cama"], ["hnPapeles", "Carpeta"]],
-	"espe": [["lcPlacard", "Placard"], ["lcCarpa", "Carpa"], ["lcDibujos", "Dibujos"], ["lcVentana", "Ventana"], ["lcCama", "Camita"], ["lcEstrellas", "Estrellitas"]]}
-const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE"}
-const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 9000.0} ## dónde está el centro de cada una, lejos del piso
-const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70)}
-const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0}
+	"espe": [["lcPlacard", "Placard"], ["lcCarpa", "Carpa"], ["lcDibujos", "Dibujos"], ["lcVentana", "Ventana"], ["lcCama", "Camita"], ["lcEstrellas", "Estrellitas"]],
+	"tomero": [["radio", "Radio"], ["quinque", "Quinqué"], ["ventana", "Ventana"], ["foto", "Foto del abuelo"], ["calendario", "Calendario"], ["sombrero", "Sombrero del abuelo"], ["escopeta", "Escopeta"], ["dulces", "Frascos"], ["pala", "Pala"], ["mate", "Mate"], ["damajuana", "Damajuana"], ["mochila", "Mochila"]],
+	"vecino": [["botiquin", "Botiquín"], ["fotoVecino", "Foto"], ["arañazos", "Arañazos"], ["ventanaRota", "Ventana rota"], ["alacena", "Alacena"], ["mapa", "Mapa"], ["nota", "Nota"], ["juguete", "Caballito"], ["mancha", "Mancha verde"]],
+	"galpon": [["pizarron", "Pizarrón"], ["campera", "Campera de cuero"], ["fotoPiloto", "Foto"], ["tambor", "Tambor"], ["banco", "Banco de trabajo"], ["carta", "Carta de vuelo"], ["cartuchos", "Caja de cartuchos"], ["tractor", "Tractor"], ["baba", "Baba verde"], ["bidon", "Bidones de nafta"]]}
+const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE", "tomero": "CASA DE TOMERO", "vecino": "CASA DE LOS VECINOS", "galpon": "GALPÓN DEL FUMIGADOR"}
+const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 9000.0, "tomero": 10000.0, "vecino": 11000.0, "galpon": 12000.0} ## dónde está el centro de cada una, lejos del piso
+const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70), "tomero": Vector4(-150, 26, 70, 78), "vecino": Vector4(62, 20, 82, 88), "galpon": Vector4(62, -7, 76, 21)}
+const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0, "tomero": 78.0, "vecino": 78.0, "galpon": 78.0}
+const DEL_VALLE := ["tomero", "vecino", "galpon"]
 const FONDO := 240.0
 const TECHO := -8.0
 const LINTERNA_Z := -330.0
@@ -23,7 +27,7 @@ var partida: Partida
 var hud: Hud
 var sonido: Sonido
 var ajustes: Ajustes
-var cual := "" ## "", josefa, ramirez, hernan o espe
+var cual := "" ## una de las de COSAS, o ninguna
 var elegida := 0
 var menu: Array = [] ## [texto, qué hace]
 var menu_i := 0
@@ -34,11 +38,11 @@ var _mira := Vector3.ZERO ## hacia dónde alumbra la linterna, con un poco de in
 var _antes := Vector2.ZERO
 var _titila := 1.0
 var _grupos := {}
-var _sitio: Dictionary = Datos.json("res://datos/piezas.json")
-static var _malla: Piso = load("res://datos/piezas.res") if ResourceLoader.exists("res://datos/piezas.res") else null
+var _sitio: Dictionary = (Datos.json("res://datos/piezas.json") as Dictionary).merged(Datos.json("res://datos/casas.json"))
 
-func armar(m: ShaderMaterial, guia: ShaderMaterial) -> void:
-	for d: Dictionary in _malla.grupos:
+## Suma las piezas de un archivo (piezas o casas).
+func armar(archivo: String, m: ShaderMaterial, guia: ShaderMaterial) -> void:
+	for d: Dictionary in (load("res://datos/%s.res" % archivo) as Piso).grupos:
 		var eje := Node3D.new()
 		eje.position.x = LUGAR[d.pieza]
 		add_child(eje)
@@ -66,7 +70,7 @@ func centro_x() -> float:
 	return LUGAR[cual]
 
 func cosas() -> Array:
-	var l: Array = (COSAS[cual] as Array).filter(func(c: Array) -> bool: return not partida.tomado.get(c[0], false))
+	var l: Array = (COSAS[cual] as Array).filter(func(c: Array) -> bool: return not partida.tomado.get(c[0], false) and not (c[0] == "carta" and partida.mapa))
 	return l + [[SALIR, "Salir"]]
 
 func _centro(i: int) -> Vector3:
@@ -211,9 +215,22 @@ func _luces_de_la_pieza(dt: float) -> void:
 	for g: String in ["vgPistola", "vgCargador", "vgPilas"]:
 		_ve("ramirez/" + g, not partida.tomado.get(g, false))
 
+	for g: String in ["escopeta", "mochila"]:
+		_ve("tomero/" + g, not partida.tomado.get(g, false))
+	_ve("tomero/dial", _radio_prendida())
+	for g: String in ["botiquin", "mapa"]:
+		_ve("vecino/" + g, not partida.tomado.get(g, false))
+	for g: String in ["campera", "cartuchos"]:
+		_ve("galpon/" + g, not partida.tomado.get(g, false))
+	_ve("galpon/carta", not partida.mapa)
+	_ve("galpon/bidon1", partida.bidones < 2)
+	_ve("galpon/bidon2", partida.bidones < 1)
 	_ve("hernan/luzCompu", _titila_compu())
 	_ve("espe/placardCerrado", not partida.hecho.get("placard", false))
 	_ve("espe/placardAbierto", partida.hecho.get("placard", false))
+
+func _radio_prendida() -> bool:
+	return not partida.hecho.get("radioApagada", false)
 
 ## La lucecita de la computadora de Hernán, que se está quedando sin batería.
 func _titila_compu() -> bool:
@@ -223,6 +240,8 @@ func _ve(g: String, si: bool) -> void:
 	(_grupos[g] as Node3D).visible = si
 
 func ambiente() -> Vector3:
+	if cual in DEL_VALLE:
+		return Vector3(0.17, 0.165, 0.21)
 	if cual == "ramirez":
 		return Vector3(0.07, 0.073, 0.115)
 	if cual == "espe":
@@ -233,6 +252,16 @@ func ambiente() -> Vector3:
 
 ## Las luces sueltas: [lugar, alcance, color].
 func luces() -> Array:
+	if cual == "tomero": # el quinqué, la vela, la luna y el dial
+		var fl := 0.9 + 0.1 * sin(_t * 11.0 + sin(_t * 7.0))
+		var v := 0.85 + 0.15 * sin(_t * 14.0 + 2.0)
+		return [[Vector3(-98, 100, 50), 420.0, Vector3(2.7, 1.6, 0.74) * fl], [Vector3(160, 112, 200), 260.0, Vector3(2.0, 1.16, 0.52) * v], [Vector3(-115, 66, 205), 240.0, Vector3(0.24, 0.34, 0.6)], [Vector3(-134, 118, 34), 50.0, Vector3(0.7, 0.36, 0.12) * float(_radio_prendida())]]
+	if cual == "vecino": # una vela que se consume, la luna y la baba
+		var fl := 0.85 + 0.15 * sin(_t * 13.0) * sin(_t * 5.1)
+		return [[Vector3(66, 108, 84), 400.0, Vector3(2.5, 1.45, 0.65) * fl], [Vector3(103, 60, 205), 260.0, Vector3(0.28, 0.38, 0.7)], [Vector3(-110, 168, 90), 130.0, Vector3(0.06, 0.42, 0.18) * (0.7 + 0.3 * sin(_t * 1.7))], [Vector3(-30, 170, -30), 130.0, Vector3(0.06, 0.42, 0.18) * (0.7 + 0.3 * sin(_t * 1.7))]]
+	if cual == "galpon": # la lamparita y la chapa por donde entra la luna
+		var fl := 0.92 + 0.08 * sin(_t * 23.0)
+		return [[Vector3(-29, 52, 92), 460.0, Vector3(2.5, 2.1, 1.42) * fl], [Vector3(100, 10, 200), 260.0, Vector3(0.24, 0.34, 0.62)], [Vector3(-10, 170, 50), 130.0, Vector3(0.06, 0.4, 0.17) * (0.7 + 0.3 * sin(_t * 1.7))]]
 	if cual == "ramirez":
 		var p := 0.8 + 0.2 * sin(_t * 2.5)
 		return [[Vector3(130, 60, 200), 200.0, Vector3(0.12, 0.16, 0.3)], [Vector3(150, 170, -30), 90.0, Vector3(0.06, 0.3, 0.13) * p]]
@@ -274,6 +303,8 @@ func _acciones(c: String) -> Array:
 		"lcCarpa": return [["Mirar adentro", _di("c4Carpa")]]
 		"hnCuaderno": return [["Leer", func() -> void: sonido.toca("papel"); hud.decir("c3Cuaderno")]]
 		"vgHandy": return [["Escuchar", _di("c3Handy")]]
+	if cual in DEL_VALLE:
+		return _acciones_del_valle(c)
 	if cual == "espe":
 		return [["Examinar", _di("c4" + c.substr(2))]]
 	return [["Examinar", _di("c3" + c[0].to_upper() + c.substr(1))]]
@@ -329,3 +360,73 @@ func _saca_pilas() -> void:
 	partida.pilas += 1
 	sonido.toca("agarra")
 	hud.decir("c3PilasVigi")
+
+# ---------- las casas del valle ----------
+
+func _acciones_del_valle(c: String) -> Array:
+	match c:
+		"radio":
+			if _radio_prendida():
+				return [["Escuchar", _escucha_la_radio], ["Apagar", func() -> void: partida.hecho.radioApagada = true; sonido.toca("clic")]]
+			return [["Prender", func() -> void: partida.hecho.radioApagada = false; hud.decir("radioOtra")]]
+		"escopeta": return [["Tomar", _saca_escopeta], ["Examinar", _di("escopetaVer")]]
+		"mochila": return [["Tomar", _saca.bind("mochila", "mochila", func() -> void: partida.mochila = true)], ["Examinar", _di("mochilaVer")]]
+		"mapa": return [["Tomar", _saca_mapa if partida.mochila else _di("mapaSinMochila")], ["Examinar", _di("mapaVer")]]
+		"botiquin": return [["Tomar", _saca.bind("botiquin", "botiquin", func() -> void: partida.botiquines += 1) if partida.mochila else _di("botiquinSinMochila")], ["Examinar", _di("botiquinVer")]]
+		"nota": return [["Leer", func() -> void: sonido.toca("papel"); hud.decir("nota")]]
+		"bidon": return [["Tomar", _saca_bidon], ["Examinar", _di("bidonVer")]]
+		"campera": return [["Ponérsela", _saca_campera], ["Examinar", _di("camperaVer")]]
+		"cartuchos": return [["Tomar", _saca_cartuchos if partida.escopeta else _di("cartuchosSin")]]
+		"carta": return [["Tomar", func() -> void: partida.mapa = true; sonido.toca("papel"); hud.decir("carta")]]
+		"pizarron": return [["Leer", _di(c)]]
+		"ventana", "ventanaRota": return [["Mirar", _di(c)]]
+	return [["Examinar", _di(c)]]
+
+func _saca(que: String, dice: String, da: Callable) -> void:
+	partida.tomado[que] = true
+	da.call()
+	sonido.toca("agarra")
+	hud.decir(dice)
+
+func _escucha_la_radio() -> void:
+	hud.decir("radioOtra" if partida.hecho.get("radio", false) else "radio", func() -> void: partida.hecho.radio = true)
+
+func _saca_escopeta() -> void:
+	partida.tomado.escopeta = true
+	partida.escopeta = true
+	partida.con_escopeta = true
+	partida.cartuchos += ajustes.escopeta_cartuchos
+	sonido.toca("agarra")
+	sonido.toca("amartilla")
+	hud.decir("escopeta")
+
+func _saca_mapa() -> void:
+	partida.tomado.mapa = true
+	partida.mapa = true
+	sonido.toca("agarra")
+	sonido.toca("papel")
+	hud.decir("mapa", func() -> void: hud.mapa = true)
+
+func _saca_bidon() -> void:
+	if partida.bidon:
+		hud.decir("bidonUno")
+		return
+	partida.bidones += 1
+	partida.bidon = true
+	if partida.bidones >= 2:
+		partida.tomado.bidon = true
+	sonido.toca("agarra")
+	hud.decir("bidon2" if partida.bidones > 1 else "bidon")
+
+func _saca_campera() -> void:
+	partida.tomado.campera = true
+	partida.campera = true
+	sonido.toca("agarra")
+	hud.decir("campera", func() -> void: hud.avisar("CAMPERA DE CUERO · %d %% MENOS DE DAÑO" % roundi(ajustes.campera * 100.0)))
+
+func _saca_cartuchos() -> void:
+	partida.tomado.cartuchos = true
+	partida.cartuchos += ajustes.cartuchos_del_galpon
+	sonido.toca("agarra")
+	sonido.toca("amartilla")
+	hud.decir("cartuchos")

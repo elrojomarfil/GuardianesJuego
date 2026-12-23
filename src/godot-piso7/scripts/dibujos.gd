@@ -65,6 +65,26 @@ func listo() -> void:
 	a[Mesh.ARRAY_COLOR] = _c
 	_malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 
+## Lo mismo con los pedazos del Ente (herramientas/ente.py), que llegan a 12 de radio y tienen pliegues.
+func tentaculo_negro(pts: Array, hasta: int, golpe := 0.0, ventosas := true) -> void:
+	var junta := 0.0
+	var falta := 0.0
+	for i in range(1, mini(hasta, pts.size())):
+		var a: Vector4 = pts[i - 1]
+		var b: Vector4 = pts[i]
+		var l := Vector2(b.x - a.x, b.y - a.y).length()
+		var d := falta
+		while d < l:
+			var q := a.lerp(b, d / l)
+			var r := clampi(roundi(q.w), 1, 12)
+			junta += 1.0
+			pone(("aro_%d" if int(junta) % 3 == 0 else "seg_%d") % r, q.x - r - 1.0, q.y - r - 1.0, q.z, false, golpe)
+			if ventosas and int(junta) % 3 == 1 and r > 2:
+				var v := 3 if r > 6 else 2 if r > 4 else 1
+				pone("vent_%d" % v, q.x - v - 1.0, q.y + r * 0.45 - v, q.z - 0.3, false, golpe)
+			d += maxf(1.6, q.w * 0.55)
+		falta = d - l
+
 ## Un tentáculo a lo largo de puntos [x, y, z, grosor]: un disco cada dos píxeles, más finos hacia la punta. hasta: cuántos puntos.
 func tentaculo(pts: Array, hasta: int, golpe := 0.0) -> void:
 	var junta := 0.0

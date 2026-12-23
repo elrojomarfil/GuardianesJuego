@@ -67,7 +67,7 @@ func oye(clave: String, cuadros := 260) -> void:
 		if h.hablando():
 			break
 		await espera(1)
-	var esta: bool = h.hablando() and h._dialogo[0].text == Datos.textos[clave][0].text
+	var esta: bool = h.hablando() and h._dialogo[0].text == (Datos.textos[clave][0].text if Datos.textos[clave][0] is Dictionary else Datos.textos[clave][0])
 	bien(esta, "dice %s%s" % [clave, "" if esta else " (dijo: %s)" % (h._dialogo[0].text if h.hablando() else "nada")])
 	await lee()
 
@@ -466,7 +466,7 @@ func _pelea_con(cuales: Array, punos: bool) -> void:
 					await espera(8)
 			palanca(Vector2.ZERO)
 			continue
-		if punos:
+		if punos or j.josefa == j.tomero and j.partida.cartuchos == 0:
 			if absf(d) > 26.0 or signf(d) != j.josefa.mirando:
 				palanca(Vector2(signf(d) * 0.95, 0))
 			else:

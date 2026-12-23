@@ -38,8 +38,9 @@ func _draw() -> void:
 	var j := juego.josefa
 	var t := juego.tiempo
 	var l := Vector2(j.lampara.x, j.lampara.y) + o
-	punto(l - Vector2(1, 1), Color(1, 0.94, 0.82, 0.8), 2)
-	halo(l, 7, Color(0.5, 0.45, 0.36))
+	if j.alumbra_al_andar():
+		punto(l - Vector2(1, 1), Color(1, 0.94, 0.82, 0.8), 2)
+		halo(l, 7, Color(0.5, 0.45, 0.36))
 	if j.apunta:
 		var b := j.boca() + o
 		var d := Vector2(cos(j.angulo) * j.mirando, -sin(j.angulo))
@@ -54,6 +55,11 @@ func _draw() -> void:
 		halo(j.boca() + o, 26, Color(1, 0.78, 0.47) * juego.fogonazo)
 	var suyos: Array = juego.lo_que_brilla()
 	for q: Array in suyos:
+		if q.size() == 4: # un rayo: de dónde, hasta dónde, color y ancho
+			draw_line(q[0] + o, q[1] + o, (q[2] as Color) * 0.5, q[3] * 3.0)
+			draw_line(q[0] + o, q[1] + o, q[2], q[3])
+			draw_line(q[0] + o, q[1] + o, Color(0.9, 1, 0.94) * (q[2] as Color).g, q[3] * 0.4)
+			continue
 		halo(q[0] + o, q[1], q[2])
 		punto(q[0] + o, (q[2] as Color) * 2.0)
 	if juego.en_escalera():
