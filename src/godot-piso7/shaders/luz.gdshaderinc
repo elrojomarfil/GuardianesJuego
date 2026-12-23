@@ -26,9 +26,12 @@ float luna(vec3 p, float s) { float k = (uZF - p.z) / -uLunaD.z; if (k < 0. || u
 	vec2 d = min(q - uVen.xy, uVen.xy + uVen.zw - q); if (min(d.x, d.y) < -e) return 0.;
 	return smoothstep(0., e, d.x) * smoothstep(0., e, d.y) * smoothstep(.6, .6 + e, abs(q.x - uVen.x - uVen.z * .5)); }
 float lunaSombra(vec3 p, float f) { if (p.z >= -1.) return 1.; float k = -p.z / -uLunaD.z; return 1. - silu(p.xy - uLunaD.xy * k).g * (1. - f); }
-float haz(vec3 p, out float th, out float d) { vec3 v = p - vec3(uLamp.xy, uLampZ); d = length(v); vec3 e = normalize(vec3(cos(uLamp.z), sin(uLamp.z), uLampK.y)); th = acos(clamp(dot(v / max(d, .01), e), -1., 1.)) / uLampA;
-	float ha = .36, f = max(0., 1. - d / uLampK.x); float n = exp(-th * th / .0289) * .8 + .2 * max(0., 1. - th / ha); n *= smoothstep(ha, ha * .8, th);
+uniform float uHondo = .5; // cuánto se achata el cono hacia el fondo: así la pared y los muebles de atrás entran en el haz
+// El haz: núcleo fuerte, aureola y borde neto. cae: cuánto se inclina hacia el fondo; hondo: ver uHondo.
+float haz_de(vec3 p, float cae, float hondo, out float th, out float d) { vec3 v = p - vec3(uLamp.xy, uLampZ); d = length(v); v.z *= hondo; vec3 e = normalize(vec3(cos(uLamp.z), sin(uLamp.z), cae * hondo)); th = acos(clamp(dot(v / max(length(v), .01), e), -1., 1.)) / uLampA;
+	float ha = .36, f = max(0., 1. - d / uLampK.x); float n = exp(-th * th / .012) * .55 + exp(-th * th / .05) * .5; n *= smoothstep(ha, ha * .72, th);
 	return n * f * f * (3. - 2. * f) * (1. + 1.6 / (1. + d * .08)); }
+float haz(vec3 p, out float th, out float d) { return haz_de(p, uLampK.y, uHondo, th, d); }
 float derrame(float th, float d) { float f = max(0., 1. - d / (uLampK.x * .8)); return uDer * f * f * smoothstep(uDerA, .1, th); }
 float hh3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hh3(i), hh3(i + vec3(1, 0, 0)), f.x), mix(hh3(i + vec3(0, 1, 0)), hh3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hh3(i + vec3(0, 0, 1)), hh3(i + vec3(1, 0, 1)), f.x), mix(hh3(i + vec3(0, 1, 1)), hh3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }

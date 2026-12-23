@@ -282,6 +282,7 @@ func _arma_imagen() -> void:
 	for m in _mats:
 		m.set_shader_parameter("uHdr", 1.0 if completo else 0.0)
 		m.set_shader_parameter("uSil", vp_sil.get_texture())
+		m.set_shader_parameter("uProf", vp_guia.get_texture())
 
 func _mide() -> void:
 	var v := Vector2(get_window().size)
@@ -463,7 +464,7 @@ func _luces() -> void:
 		var b := josefa.boca()
 		pone.call(Vector3(b.x, b.y, -12), 260.0, Vector3(5, 3.6, 2) * fogonazo, 1.0)
 	if zona == "piso":
-		pone.call(Vector3(890, 103, Datos.FONDO - 16.0), 150.0, Vector3(0.34, 1.5, 0.78), 0.5)
+		pone.call(Vector3(890, 103, Datos.FONDO - 16.0), 150.0, Vector3(0.34, 1.5, 0.78) * c.cartel_salida, 0.5)
 		if partida.puerta_a:
 			pone.call(Vector3(755, 150, Datos.FONDO + 20.0), 90.0, Vector3(0.2, 0.7, 0.32), 0.3)
 	else:
@@ -484,10 +485,17 @@ func _luces() -> void:
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": Vector4(450 - cam_x, 474 - cam_x, 1.0 if partida.puerta_b else 0.0, 122) if zona == "piso" else Vector4.ZERO, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
 		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
-		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen, "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Datos.FONDO, "uLampZ": 0.0, "uLampA": 1.0, "TECHO": Datos.TECHO}
+		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen, "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Datos.FONDO, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "TECHO": Datos.TECHO}
 	for k: String in n:
 		_todos(k, n[k])
-	($Aire/Aire.material as ShaderMaterial).set_shader_parameter("uLampK", Vector2(230, c.hacia_fondo))
+	($Aire/Aire.material as ShaderMaterial).set_shader_parameter("uLampK", Vector2(c.linterna_aire, c.hacia_fondo))
+
+## Cuánto le da el haz de la linterna a un punto del plano de los personajes, de 0 a 1.
+func alumbra(p: Vector2) -> float:
+	var l := josefa.lampara
+	var v := p - Vector2(l.x, l.y)
+	var fuera := absf(angle_difference(v.angle(), -l.z))
+	return _pila() * smoothstep(0.34, 0.12, fuera) * clampf(1.0 - v.length() / ajustes.linterna_largo, 0.0, 1.0)
 
 ## Cuánto alumbra la linterna: con poca pila titila y se va apagando, pero nunca del todo.
 func _pila() -> float:
@@ -514,8 +522,8 @@ func _luces_pieza() -> void:
 	v.x += ancho / 2.0
 	var l := pieza.linterna()
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x + ancho / 2.0, l.y, l.z, c.linterna_fuerza * 1.15 * _pila()), "uLampC": c.linterna_color,
-		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.25, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
-		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "TECHO": Pieza.TECHO}
+		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
+		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "TECHO": Pieza.TECHO}
 	for k: String in n:
 		_todos(k, n[k])
 
