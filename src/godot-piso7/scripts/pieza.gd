@@ -93,7 +93,7 @@ func proyecta(p: Vector3, ancho: float) -> Vector2:
 func recuadro(i: int, ancho: float) -> Rect2:
 	var c: Array = cosas()[i]
 	if c[0] == SALIR:
-		return Rect2(8, Datos.ALTO - 28, 52, 20)
+		return Rect2(8, 24 if cual == "cabina" else Datos.ALTO - 28, 52, 20) # en la cabina, arriba: abajo está el acelerador
 	var s: Array = _sitio[c[0]]
 	var r := Rect2(proyecta(Vector3(s[0], s[1], s[4]), ancho), Vector2.ZERO)
 	for x: float in [s[0], s[2]]:
