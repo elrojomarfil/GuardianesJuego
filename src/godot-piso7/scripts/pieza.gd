@@ -1,6 +1,6 @@
 class_name Pieza
 extends Node3D
-## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola) y la de Hernán (con la pizarra). Se elige una cosa con el
+## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola), la de Hernán (con la pizarra) y la de Espe (en el placard). Se elige una cosa con el
 ## dedo o la palanca, la linterna la alumbra y un menú corto dice qué se puede hacer. Modeladas en Blender: herramientas/modelar_piezas.py.
 
 signal sale
@@ -8,11 +8,12 @@ signal sale
 const COSAS := {
 	"josefa": [["pzVentana", "Ventana"], ["pzTele", "Tele"], ["pzFoto", "Foto"], ["pzGuirnalda", "Lucecitas"], ["pzPlanta", "Potus"], ["pzBiblio", "Biblioteca"], ["pzVelador", "Velador"], ["pzCelu", "Celular"], ["pzCajon", "Mesa de luz"], ["pzCama", "Cama"]],
 	"ramirez": [["vgPistola", "Pistola"], ["vgCargador", "Cargador"], ["vgHandy", "Handy"], ["vgPilas", "Linterna del vigilador"], ["vgFoto", "Foto"], ["vgPlanilla", "Planilla de turnos"], ["vgReloj", "Despertador"], ["vgVentana", "Ventana"], ["vgCama", "Cama"]],
-	"hernan": [["hnPizarra", "Pizarra"], ["hnVentana", "Ventana"], ["hnLibros", "Biblioteca"], ["hnCompu", "Computadora"], ["hnCuaderno", "Cuaderno"], ["hnParciales", "Parciales"], ["hnTaza", "Taza"], ["hnCama", "Cama"], ["hnPapeles", "Carpeta"]]}
-const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN"}
-const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0} ## dónde está el centro de cada una, lejos del piso
-const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84)}
-const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0}
+	"hernan": [["hnPizarra", "Pizarra"], ["hnVentana", "Ventana"], ["hnLibros", "Biblioteca"], ["hnCompu", "Computadora"], ["hnCuaderno", "Cuaderno"], ["hnParciales", "Parciales"], ["hnTaza", "Taza"], ["hnCama", "Cama"], ["hnPapeles", "Carpeta"]],
+	"espe": [["lcPlacard", "Placard"], ["lcCarpa", "Carpa"], ["lcDibujos", "Dibujos"], ["lcVentana", "Ventana"], ["lcCama", "Camita"], ["lcEstrellas", "Estrellitas"]]}
+const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE"}
+const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 6000.0} ## dónde está el centro de cada una, lejos del piso
+const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70)}
+const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0}
 const FONDO := 240.0
 const TECHO := -8.0
 const LINTERNA_Z := -330.0
@@ -22,7 +23,7 @@ var partida: Partida
 var hud: Hud
 var sonido: Sonido
 var ajustes: Ajustes
-var cual := "" ## "", josefa, ramirez o hernan
+var cual := "" ## "", josefa, ramirez, hernan o espe
 var elegida := 0
 var menu: Array = [] ## [texto, qué hace]
 var menu_i := 0
@@ -211,6 +212,8 @@ func _luces_de_la_pieza(dt: float) -> void:
 		_ve("ramirez/" + g, not partida.tomado.get(g, false))
 
 	_ve("hernan/luzCompu", _titila_compu())
+	_ve("espe/placardCerrado", not partida.hecho.get("placard", false))
+	_ve("espe/placardAbierto", partida.hecho.get("placard", false))
 
 ## La lucecita de la computadora de Hernán, que se está quedando sin batería.
 func _titila_compu() -> bool:
@@ -222,6 +225,8 @@ func _ve(g: String, si: bool) -> void:
 func ambiente() -> Vector3:
 	if cual == "ramirez":
 		return Vector3(0.07, 0.073, 0.115)
+	if cual == "espe":
+		return Vector3(0.066, 0.062, 0.1)
 	if cual == "hernan":
 		return Vector3(0.06, 0.068, 0.105)
 	return Vector3(0.05, 0.053, 0.105) if partida.apagado else Vector3(0.2, 0.18, 0.26)
@@ -231,6 +236,8 @@ func luces() -> Array:
 	if cual == "ramirez":
 		var p := 0.8 + 0.2 * sin(_t * 2.5)
 		return [[Vector3(130, 60, 200), 200.0, Vector3(0.12, 0.16, 0.3)], [Vector3(150, 170, -30), 90.0, Vector3(0.06, 0.3, 0.13) * p]]
+	if cual == "espe":
+		return [[Vector3(-126, 50, 200), 210.0, Vector3(0.13, 0.15, 0.29)], [Vector3(0, 6, 120), 110.0, Vector3(0.05, 0.12, 0.04)]]
 	if cual == "hernan": # la luna y, muy al sur, lo verde
 		return [[Vector3(84, 50, 200), 210.0, Vector3(0.12, 0.15, 0.28)], [Vector3(70, 84, 225), 120.0, Vector3(0.03, 0.2, 0.09) * (0.75 + 0.25 * sin(_t * 1.6))], [Vector3(-84, 134, 84), 22.0, Vector3(0.5, 0.22, 0.04) * float(_titila_compu())]]
 	var l := [[Vector3(-20, 80, 205), 230.0, Vector3(0.12, 0.13, 0.24)]]
@@ -260,8 +267,15 @@ func _acciones(c: String) -> Array:
 		"vgCargador": return [["Tomar", _saca_cargador]]
 		"vgPilas": return [["Sacarle las pilas", _saca_pilas]]
 		"hnPizarra": return [["Mirar", _mira_pizarra]]
+		"lcPlacard":
+			if partida.hecho.get("placard", false):
+				return [["Mirar", _di("c4PlacardVacio") if partida.espe else _con_espe]]
+			return [["Abrir", _abre_el_placard], ["Escuchar", _di("c4Llanto")]]
+		"lcCarpa": return [["Mirar adentro", _di("c4Carpa")]]
 		"hnCuaderno": return [["Leer", func() -> void: sonido.toca("papel"); hud.decir("c3Cuaderno")]]
 		"vgHandy": return [["Escuchar", _di("c3Handy")]]
+	if cual == "espe":
+		return [["Examinar", _di("c4" + c.substr(2))]]
 	return [["Examinar", _di("c3" + c[0].to_upper() + c.substr(1))]]
 
 func _mira_pizarra() -> void:
@@ -269,6 +283,21 @@ func _mira_pizarra() -> void:
 	if not partida.hecho.get("pizarra", false):
 		partida.hecho.pizarra = true
 		hud.decir("c3Pizarra")
+
+## El placard se abre y ahí está Espe: se la ve de cerca mientras hablan.
+func _abre_el_placard() -> void:
+	partida.hecho.placard = true
+	sonido.toca("puerta-abre")
+	_con_espe()
+
+func _con_espe() -> void:
+	hud.de_cerca = true
+	hud.decir("c4Espe", func() -> void:
+		hud.de_cerca = false
+		partida.espe = true
+		hud.espe.vida = ajustes.e_vida
+		hud.avisar("ESPE TE SIGUE")
+		sonido.toca("agarra"))
 
 func _saca_linterna() -> void:
 	partida.linterna = true

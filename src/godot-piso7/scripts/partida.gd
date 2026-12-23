@@ -21,11 +21,23 @@ var piso6 := false ## ya bajó alguna vez
 var etapa := "nada" ## Ramírez: nada, toco, adentro, encerrado, vivo, muerto
 var puerta_6a := false
 var cap4 := false ## ya terminó el Cap. 3 alguna vez: bajar no pregunta nada
+var piso5 := false
+var puerta_5b := false
+var espe := false ## Espe va con ella
+var ramirez5 := "nada" ## el Ramírez del pasillo del 5: nada, vivo, huyo, muerto
+var hall := false ## ya bajó a la planta baja
+var ascensor := "nada" ## lo que vive en el ascensor: nada, vivo, muerto
+var piso1 := false
+var puerta_1b := false
+var revolver := false
+var con_revolver := false ## tiene el revólver en la mano, no la pistola
+var balas38 := 0
+var llaves_servicio := false
 var hecho := {} ## lo que se usa una sola vez o pasa una sola vez: botiquin, agua, pilas, pilasHn, aguaHn, botiquin6, entro6A, entro6B
 var tomado := {} ## lo que se sacó de las piezas: vgPistola, vgCargador, vgPilas
 var visto := {} ## textos que salen una sola vez, y muertos6: qué poseídos del 6 ya no están
 
-const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "etapa", "hecho", "tomado", "visto"]
+const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "piso5", "puerta_5b", "espe", "ramirez5", "hall", "ascensor", "piso1", "puerta_1b", "revolver", "con_revolver", "balas38", "llaves_servicio", "etapa", "hecho", "tomado", "visto"]
 
 func a_dic() -> Dictionary:
 	var d := {}

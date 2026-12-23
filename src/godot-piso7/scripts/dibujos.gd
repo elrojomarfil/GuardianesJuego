@@ -1,0 +1,84 @@
+class_name Dibujos
+extends MeshInstance3D
+## Muchos cuadros de una misma hoja en una sola malla, que se arma de nuevo en cada cuadro: los tentáculos, los vecinos de la bajada.
+## Se usa así: empezar(), pone(...) las veces que haga falta, y listo().
+
+var hoja := ""
+var _p := PackedVector3Array()
+var _uv := PackedVector2Array()
+var _c := PackedColorArray()
+var _malla := ArrayMesh.new()
+
+func preparar(nombre: String, textura: Texture2D, relieve: Texture2D) -> void:
+	hoja = nombre
+	mesh = _malla
+	custom_aabb = AABB(Vector3(-400, -900, -400), Vector3(8000, 1200, 800))
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/dibujos.gdshader")
+	m.set_shader_parameter("uHoja", textura)
+	m.set_shader_parameter("uRelieve", relieve)
+	material_override = m
+
+func empezar() -> void:
+	_p.clear()
+	_uv.clear()
+	_c.clear()
+
+func medida(clave: String) -> Vector2:
+	var c: Array = Datos.cuadros[hoja][clave]
+	return Vector2(c[2], c[3])
+
+## El cuadro con su esquina de arriba a la izquierda en (x, y). golpe: lo aclara. brilla: luz propia. se_ve: de 0 a 1.
+func pone(clave: String, x: float, y: float, z := 0.0, vuelta := false, golpe := 0.0, brilla := 0.0, se_ve := 1.0) -> void:
+	var c: Array = Datos.cuadros[hoja][clave]
+	x = roundf(x)
+	y = roundf(y)
+	var u0: float = c[0] + (c[2] if vuelta else 0.0)
+	var u1: float = c[0] + (0.0 if vuelta else c[2])
+	var k := Color(1.0 if vuelta else 0.0, golpe, brilla, se_ve)
+	for q: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+		_p.append(Vector3(x + q[0] * c[2], -(y + q[1] * c[3]), -z))
+		_uv.append(Vector2(u1 if q[0] else u0, c[1] + q[1] * c[3]))
+		_c.append(k)
+
+## El cuadro centrado en c, girado y dado vuelta de costado o de cabeza.
+func pone_girado(clave: String, c: Vector2, angulo: float, vuelta := false, de_cabeza := false, golpe := 0.0, se_ve := 1.0) -> void:
+	var m := medida(clave)
+	var n := _p.size()
+	pone(clave, 0, 0, 0.0, vuelta, golpe, 0.0, se_ve)
+	c = c.round()
+	for i in range(n, _p.size()):
+		var q := Vector2(_p[i].x, -_p[i].y) - m / 2.0
+		if de_cabeza:
+			q.y = -q.y
+		q = q.rotated(angulo) + c
+		_p[i] = Vector3(q.x, -q.y, 0.0)
+
+func listo() -> void:
+	_malla.clear_surfaces()
+	if _p.is_empty():
+		return
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = _p
+	a[Mesh.ARRAY_TEX_UV] = _uv
+	a[Mesh.ARRAY_COLOR] = _c
+	_malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+
+## Un tentáculo a lo largo de puntos [x, y, z, grosor]: un disco cada dos píxeles, más finos hacia la punta. hasta: cuántos puntos.
+func tentaculo(pts: Array, hasta: int, golpe := 0.0) -> void:
+	var junta := 0.0
+	for i in range(1, mini(hasta, pts.size())):
+		var a: Vector4 = pts[i - 1]
+		var b: Vector4 = pts[i]
+		var n := maxi(1, ceili(Vector2(b.x - a.x, b.y - a.y).length() / 2.0))
+		for k in range(1, n + 1):
+			var q := a.lerp(b, float(k) / n)
+			var s := "asc_seg_%d" % clampi(roundi(q.w) - 1, 0, 8)
+			var m := medida(s)
+			pone(s, q.x - m.x / 2.0, q.y - m.y / 2.0, q.z, false, golpe)
+			junta += 2.0
+			if junta > 6.0 and q.w > 2.0:
+				junta = 0.0
+				var v := "asc_vent_%d" % (2 if q.w > 3.5 else 1)
+				pone(v, q.x - medida(v).x / 2.0, q.y + q.w - 3.0, q.z - 0.3, false, golpe)

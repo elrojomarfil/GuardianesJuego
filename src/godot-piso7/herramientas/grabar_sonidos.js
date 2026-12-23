@@ -23,6 +23,17 @@ const L={
  respira:[6,1,"snd('josefa-respira',{vol:CFG.cap4.bajada.respira.vol})"],
  grune:[8,1,"snd('zombi-normal',{vol:CFG.sonidos.zombi.vol,rev:.2})"],muere:[4,1,"snd('zombi-moribundo',{vol:CFG.sonidos.zombi.volMuere,rev:.2,dur:1.4})"],deshace:[3,1,"sfx('die')"],
  nelida:[5,5,pedazo('zombi-nelida',2.2,'vol:.6,rev:.3')],'nelida-lejos':[13,1,"snd('zombi-nelida',{dur:9,vol:CFG.sonidos.zombi.vol*.8,rev:.5})"],
+ gordo:[6,1,"snd('zombi-gordo',{vol:CFG.sonidos.zombi.vol,rate:CFG.sonidos.zombi.rateGordo,rev:.2})"],chapoteo:[2,4,"sfx('chapoteo')"],
+ comiendo:[14,1,"snd('zombi-comiendo',{vol:1})"],marido:[14,1,"snd('marido-muere',{vol:1})"],
+ 'miedo-fx':[20,1,"snd('miedo-fx',{vol:CFG.cap4.bajada.ramirez.volFx})"],'mutado-pasos':[1.5,4,pedazo('mutado-pasos',.6,'vol:CFG.cap4.bajada.ramirez.volPasos')],
+ rejilla:[2,1,"sfx('rejilla')"],'rejilla-tira':[2,1,"sfx('rejillaTira')"],
+ revolver:[4,1,"snd('revolver')"],'revolver-equipa':[4,1,"snd('revolver-equipa')"],
+ monstruo:[5,3,i=>`snd('mutado-grune',{off:${i}*Math.max(0,SND['mutado-grune'].duration-1.3)/RN,dur:1.2,vol:1.2,rate:.6,rev:.7,echo:.3})`],
+ 'grito-mujer':[4,2,i=>`snd('grito-mujer',{off:CFG.cap4.bajada.gritosMujer[${i}][0],dur:CFG.cap4.bajada.gritosMujer[${i}][1],vol:CFG.cap4.bajada.volGritos})`],
+ 'grito-hombre':[8,1,"snd('grito-hombre',{vol:CFG.cap4.bajada.volGritos})"],'llanto-bebe':[12,1,"snd('llanto-bebe',{vol:CFG.cap4.bajada.volGritos})"],
+ 'grito-lejos':[8,2,i=>i?"snd('grito-hombre',{vol:CFG.cap4.bajada.volGritos*.25*.7,lp:1400})":"snd('grito-mujer',{off:0,dur:2.2,vol:CFG.cap4.bajada.volGritos*.25*.7,lp:1400})"],
+ solloza:[10,1,"snd('mujer-solloza',{off:CFG.cap4.bajada.solloza.desde,dur:CFG.cap4.bajada.solloza.dura,vol:CFG.cap4.bajada.solloza.vol})"],
+ rubia:[14,1,"snd('mujer-edificio-grita',{off:RUBIA.grito.off,vol:CFG.cap4.bajada.volGritos*RUBIA.grito.vol})"],acido:[6,1,"snd('acido',{vol:CFG.cap4.bajada.ramirez.acido.vol})"],
  fondo:[29,1,'fondo()'],_musica:[20,1,"musicaPrueba()"],
 };
 (async()=>{

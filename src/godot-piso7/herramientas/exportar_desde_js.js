@@ -1,4 +1,4 @@
-// Saca del juego en JavaScript todo lo que usa la prueba en Godot: la malla y el atlas de cada piso (7 y 6) y de la escalera, los datos de los
+// Saca del juego en JavaScript todo lo que usa la prueba en Godot: la malla y el atlas de cada piso (7, 6, 5, 1 y la planta baja) y de la escalera, los datos de los
 // sprites (linterna y boca del caño por cuadro), la letra de píxeles y, con --fotos, capturas para comparar.
 // Uso, desde la raíz del repo:  python3 -m http.server 8123 &  y  node src/godot-piso7/herramientas/exportar_desde_js.js
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
@@ -6,20 +6,23 @@ const D = path.join(__dirname, '..'), fotos = process.argv.includes('--fotos') ?
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1152, height: 648 } });
   p.on('pageerror', e => console.log('error', e.message));
-  await p.goto('http://localhost:8123/index.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && Object.keys(FR).length > 0 && Object.keys(FRM).length > 0, null, { timeout: 60000 });
+  await p.goto('http://localhost:8123/index.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && Object.keys(FR).length > 0 && Object.keys(FRM).length > 0 && Object.keys(FRV).length > 0 && Object.keys(FRA).length > 0, null, { timeout: 60000 });
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const r = await p.evaluate(() => {
     const pisos = {}, texto = V => { let s = ''; for (let i = 0; i < V.length; i += 32768) s += String.fromCharCode(...V.subarray(i, i + 32768)); return btoa(s); };
-    for (const [n, mundo] of [[7, 'p7'], [6, 'p6'], ['esc1', 'esc1'], ['esc5', 'esc5']]) { const M = d25Modelador(2048); D25M = M; M.cuarto({}); D25.mundos[mundo].modela(M); M.cuarto(null); M.cierra();
-      pisos[n] = { malla: texto(new Uint8Array(new Float32Array(M.V).buffer)), atlas: M.atC.toDataURL(), alto: M.alto(), ancho: M.ANCHO, grupos: M.grupos.map(g => ({ i: g.i, n: g.n, hx: g.hx, hz: g.hz, vel: g.vel || 5, ang: g.ang ? g.ang.toString() : null, ver: g.ver ? g.ver.toString() : null })) }; }
+    for (const [n, mundo] of [[7, 'p7'], [6, 'p6'], [5, 'p5'], [1, 'p1'], [0, 'pb'], ['esc1', 'esc1'], ['esc5', 'esc5']]) { const M = d25Modelador(2048); D25M = M; M.cuarto({}); D25.mundos[mundo].modela(M); M.cuarto(null); M.cierra();
+      pisos[n] = { malla: texto(new Uint8Array(new Float32Array(M.V).buffer)), atlas: M.atC.toDataURL(), alto: M.alto(), ancho: M.ANCHO, grupos: M.grupos.map(g => ({ i: g.i, n: g.n, hx: g.hx, hz: g.hz, vel: g.vel || 5, ang: g.ang ? g.ang.toString() : null, ver: g.ver ? g.ver.toString() : null, az: g.az ? g.az.toString() : null })) }; }
     const fr = {}, mu = {}, lamp = {}, muz = {};
-    for (const k in FR) if (/^josefa[lb]?_/.test(k) && !FR[k].hoja) { fr[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
+    for (const k in FR) if (/^josefa[lbr]?_/.test(k) && !FR[k].hoja) { fr[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
     const zo = {}, zd = {}, zt = {}, anims = {}; // los poseídos, y sus dibujos y los de ella cuando la agarran: esos están en otra hoja (arte/agarres)
-    for (const k in FR) if (/^(poseido|mujer|viejita)_(?!tira_)/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
-    for (const k in ANIM) if (/^(poseido|mujer|viejita)_/.test(k)) anims[k] = [ANIM[k].n, ANIM[k].fps];
+    for (const k in FR) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado)_(?!tira_)/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
+    for (const k in ANIM) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado|espe)_/.test(k)) anims[k] = [ANIM[k].n, ANIM[k].fps];
+    const ze = {}, zv = {}, za = {}, caja = f => [f.x, f.y, f.w, f.h]; // Espe, los vecinos de la bajada y lo que vive en el ascensor
+    for (const k in FR) if (/^espe_/.test(k)) ze[k] = caja(FR[k]);
+    for (const k in FRV) zv[k] = caja(FRV[k]); for (const k in FRA) za[k] = caja(FRA[k]);
     for (const k in FRM) mu[k] = [FRM[k].x, FRM[k].y, FRM[k].w, FRM[k].h];
-    for (const k in MUZZLE) if (/^josefa_/.test(k)) muz[k] = MUZZLE[k];
-    return { pisos, zo, zd, zt, anims, fr, mu, lamp, muz, font: FONT, lines: Object.fromEntries(Object.entries(LINES).filter(([k]) => k.startsWith('c3'))) }; });
+    for (const k in MUZZLE) if (/^josefar?_/.test(k)) muz[k] = MUZZLE[k];
+    return { pisos, zo, zd, zt, ze, zv, za, vecinos: typeof VECINOS_CEL !== 'undefined' ? VECINOS_CEL : null, anims, fr, mu, lamp, muz, font: FONT, lines: Object.fromEntries(Object.entries(LINES).filter(([k]) => /^c[345]/.test(k))) }; });
   fs.writeFileSync(D + '/datos/crudo.json', JSON.stringify(r)); console.log(Object.entries(r.pisos).map(([n, q]) => [n, q.alto, q.grupos.length]), Object.keys(r.zo).length, Object.keys(r.zd).length, Object.keys(r.zt).length, Object.keys(r.fr).length, Object.keys(r.lamp).length);
   // los dibujos que se usan tal cual: la pizarra de Hernán (de lejos y de cerca) y la tapa de su carpeta
   const dib = await p.evaluate(() => { const L = {}, hace = (n, w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); L[n] = c.toDataURL().split(',')[1]; };

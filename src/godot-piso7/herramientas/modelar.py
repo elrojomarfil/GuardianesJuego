@@ -2,7 +2,7 @@
 Qué muebles lleva cada piso está en piso7.py, piso6.py…; cómo se hacen, en muebles.py.
 Lee modelos/baseN.* (lo que salió del juego en JavaScript), saca los muebles hechos con cajas que se reemplazan, modela los nuevos,
 calcula la luz y escribe datos/pisoN.malla.bin, pisoN.grupos.json, sueltos.bin/json, arte/atlas-pisoN.png y arte/luz-pisoN.png.
-Deja además modelos/pisoN.blend para abrirlo en Blender.   python herramientas/modelar.py 7 (o 6, esc1, esc5)   (con bpy instalado)
+Deja además modelos/pisoN.blend para abrirlo en Blender.   python herramientas/modelar.py 7 (o 6, 5, 1, 0, esc1, esc5)   (con bpy instalado)
 Medidas del juego: x a la derecha, y hacia abajo (el piso es 183), z hacia el fondo. En Blender: (x, z, 183 - y)."""
 import importlib, json, math, os, sys
 import bpy, bmesh
@@ -25,6 +25,7 @@ def frente(x0, x1, y0, y1):
     raise SystemExit('no encontré el frente')
 queda, sacados = [], [0] * len(SACA)
 for g in grupos:
+    if g['tipo'] in getattr(PISO, 'SACA_TIPOS', []): continue
     for k in range(g['i'] // 6, (g['i'] + g['n']) // 6):
         p = base[k, :, :3]; f = False
         if g['tipo'] == 'fijo':
@@ -35,7 +36,7 @@ print('sacados', sacados); assert all(sacados), 'algo de SACA no está en la bas
 
 # ---------- texturas nuevas: parches de 96 x 96 en la parte libre del atlas ----------
 from PIL import Image
-atlas = ATLAS['im'] = np.array(Image.open(f'{D}/modelos/base{NP}.atlas.png').convert('RGBA'))
+atlas = ATLAS['im'] = np.array(Image.open(f'{D}/modelos/base{NP}.atlas.png').convert('RGBA')); ATLAS['y0'] = max(ATLAS['y0'], int(np.nonzero(atlas[..., 3].any(1))[0].max()) + 5) # el del 5 llega más abajo
 for a in [('azul', (60, 92, 100)), ('azul2', (72, 108, 116)), ('mostaza', (186, 148, 62)), ('rosa', (156, 72, 82)), ('marron', (112, 80, 60), 'pana'), ('marron2', (126, 92, 70), 'pana'), ('manta', (146, 54, 48), 'manta', .12),
           ('cortina', (132, 64, 78), 'pana', .07), ('carton', (166, 126, 82), 'liso', .06), ('cinta', (204, 176, 128), 'liso', .04), ('puf', (150, 84, 92), 'pana'), ('bolsa', (40, 40, 48), 'bolsa'), ('hoja', (60, 112, 66), 'hoja'), ('hoja2', (78, 128, 70), 'hoja'), ('hoja3', (46, 88, 54), 'hoja'),
           ('madera', (122, 88, 58), 'madera'), ('blanco', (212, 212, 206), 'liso', .03), ('crema', (216, 212, 196), 'liso', .05), ('metal', (150, 150, 150), 'liso', .05), ('oscuro', (44, 40, 40), 'liso'), ('revoque', (190, 184, 160), 'liso', .1), ('papel', (214, 210, 194), 'liso', .05), ('tallo', (96, 74, 54), 'madera')]: parche(*a)
@@ -60,7 +61,7 @@ mat = bpy.data.materials.new('atlas'); mat.use_nodes = True; nt = mat.node_tree;
 sal, dif, tr, mx, tx, um, lm, u2 = N('OutputMaterial'), N('BsdfDiffuse'), N('BsdfTransparent'), N('MixShader'), N('TexImage'), N('UVMap'), N('TexImage'), N('UVMap'); um.uv_map = 'atlas'; u2.uv_map = 'luz'; tx.image = im; tx.interpolation = 'Closest'; lm.image = mapa
 for a, b in ((um.outputs[0], tx.inputs[0]), (u2.outputs[0], lm.inputs[0]), (tx.outputs[0], dif.inputs[0]), (tx.outputs[1], mx.inputs[0]), (tr.outputs[0], mx.inputs[1]), (dif.outputs[0], mx.inputs[2]), (mx.outputs[0], sal.inputs[0])): nt.links.new(a, b)
 nt.nodes.active = lm
-fijos = [q for g, q in queda if g['tipo'] == 'fijo']; movil = [(g, [q for h, q in queda if h is g]) for g in grupos if g['tipo'] != 'fijo']
+fijos = [q for g, q in queda if g['tipo'] == 'fijo']; movil = [(g, [q for h, q in queda if h is g]) for g in grupos if g['tipo'] != 'fijo' and g['tipo'] not in getattr(PISO, 'SACA_TIPOS', [])]
 # cada cuadrilátero de la base tiene su rectángulo en el mapa de luz
 rec = []
 for k, q in enumerate(fijos):

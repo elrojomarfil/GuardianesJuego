@@ -9,7 +9,7 @@ extends RefCounted
 ## lejos (a qué distancia quedan), ella / el (dibujos del forcejeo: el nombre más 0, 1 o 2 según cómo va), cae (cómo la voltea, o ""),
 ## suelta (el dibujo con que se lo saca), pega (en qué segundo de ese dibujo lo aparta), dura, fuerza (cuánto lo aparta), levanta,
 ## espalda (la agarra de atrás), viene (el que se acerca es él) y atras (cuánto retrocede ella al soltarse). Si niveles es false, el
-## forcejeo tiene un solo dibujo.
+## forcejeo tiene un solo dibujo. quita: qué parte de lo hecho se pierde cuando muerde. duele: el sonido, si no es una mordida.
 
 var ficha: Dictionary
 var t := 0.0
@@ -60,5 +60,6 @@ func paso(dt: float, e: Dictionary, contra: int, fuerza: float) -> String:
 	_muerde -= dt
 	if _muerde <= 0.0:
 		_muerde = ficha.cada
+		lleva *= 1.0 - float(ficha.get("quita", 0.0))
 		return "muerde"
 	return ""

@@ -50,6 +50,7 @@ extends Resource
 	"ramirez_techo": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true},
 	"cuello": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "cuanto": 3.0, "afloja": 0.8, "primera": 0.9, "cada": 1.05, "danio": 1, "lejos": 14.0, "ella": "agarrado", "el": "muerde", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 40.0, "levanta": false, "viene": true},
 	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "cuanto": 4.0, "afloja": 0.7, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 10.0, "ella": "colgado", "el": "cuelga", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 34.0, "levanta": false, "viene": true, "espalda": true},
+	"abrazo": {"grito": "¡TE ESTÁ APRETANDO!", "pide": "toques", "cuanto": 6.0, "afloja": 1.2, "primera": 1.5, "cada": 1.5, "quita": 0.4, "danio": 1, "lejos": 9.0, "ella": "abrazado", "el": "abraza", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 22.0, "levanta": false, "viene": true, "atras": 8.0, "duele": "golpe"},
 	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0}}
 
 @export_group("Cosas")
@@ -91,6 +92,74 @@ extends Resource
 @export var nelida_ve := 64.0 ## a esta distancia se da vuelta doña Nélida
 @export var agua_hernan := 2
 @export var botiquin_nelida := 4
+
+@export_group("Capítulo 4")
+@export var e_vida := 3 ## Espe: corazones
+@export var e_camina := 34.0
+@export var e_corre := 84.0
+@export var e_lejos := 64.0 ## desde qué distancia corre para alcanzarla
+@export var e_cerca := 16.0
+@export var e_detras := 24.0
+@export var e_peligro := 115.0 ## a qué distancia de algo se asusta
+@export var e_calma := 1.4
+@export var e_mordida := 1.25 ## cada cuánto la muerden mientras la tienen
+@export var e_suelta := 1.9 ## cuánto tarda en soltarse sola
+@export var e_respiro := 1.3 ## cuánto la dejan en paz después
+@export var e_huye := 90.0
+@export var e_paraliza := 0.6
+@export var e_ganas := 1.6 ## cuánto más rápido van los poseídos por ella
+@export var e_salto := 110.0 ## de más cerca que esto se le tiran encima, a e_embiste
+@export var e_embiste := 130.0
+@export var agua_ruido := 2.2 ## corriendo por el agua la oyen desde más lejos
+@export var pareja_come := 46.0 ## a qué distancia se levanta cada uno de los del 5 B
+@export var pareja_tirado := 64.0
+@export var pareja_otro := 0.7
+@export var pareja_oye := 320.0
+@export var pareja_balas := 20
+@export var alfajor := 2
+@export var ducto_vida := 6 ## con cuánta vida se escapa Ramírez por el ducto
+@export var r_vida5 := 16 ## el Ramírez del pasillo del 5
+@export var ducto_corre := 150.0
+@export var ducto_salto := 0.42
+@export var revolver_balas := 18
+@export var revolver_espera := 0.5
+
+@export var m_vida := 26 ## lo del ascensor
+@export var m_rehen := 7 ## el tentáculo que tiene a Espe
+@export var m_tentaculo := 5
+@export var m_dreno := 7.0 ## cada cuánto la lastima mientras la tiene
+@export var m_alto := Vector2(640, 107)
+@export var m_amaga := 0.8
+@export var m_clavado := 0.7
+@export var m_radio := 20.0
+@export var m_vuelve := 7.0
+@export var m_cae := 1.1
+@export var m_tiembla := 2.6
+@export var alcance_hall := 380.0
+
+@export_subgroup("La bajada del 5 a la planta baja")
+@export var b_rapido := 1.65
+@export var b_corre := 1.3
+@export var b_espe := 0.45 ## cuántos segundos atrás viene Espe
+@export var b_aparece := 2.2 ## cuándo aparece Ramírez
+@export var b_ataques: Array[float] = [7.0, 18.5]
+@export var b_dura := 3.0 ## la barra de puntería
+@export var b_vel := 0.48
+@export var b_verde := 0.2
+@export var b_espera := 0.35
+@export var b_final_vida := 4
+@export var b_final_dura := 3.4
+@export var b_final_sigue := 2.2
+@export var f_antes := 1.0 ## el forcejeo por la rubia
+@export var f_sale := 0.38
+@export var f_dura := 3.5
+@export var f_golpe := 0.13
+@export var f_cae := 0.3
+@export var f_tiros: Array[float] = [0.55, 0.95]
+@export var f_levanta := 1.5
+@export var f_sigue := 2.05
+@export var f_pierde := 1.3
+@export var f_llevan := 1.7
 
 @export_group("Luz")
 @export var ambiente := Vector3(0.06, 0.066, 0.108)

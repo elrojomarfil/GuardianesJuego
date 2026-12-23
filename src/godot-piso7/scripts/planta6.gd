@@ -27,29 +27,7 @@ func _puebla() -> void:
 		j.sacudir(0.45)
 		j.sonido.toca("golpe-musica")
 		j.hud.avisar("¡DOÑA NÉLIDA!"))
-
-func _pone_uno(nombre: String, tipo: String, donde: String, x: float, cara: int, entre: Vector2, ve: float) -> Poseido:
-	var z := Poseido.new()
-	z.name = nombre.capitalize()
-	z.nacer(nombre, tipo, donde, x, cara, entre, ve)
-	z.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
-	_suma(z)
-	z.sangra.connect(manchas.salpica.bind("poseido"))
-	z.perdio_pierna.connect(_vuela_pierna.bind(z))
-	z.murio.connect(func() -> void:
-		var m: Array = j.partida.visto.get_or_add("muertos6", [])
-		if nombre not in m:
-			m.append(nombre)
-		if z == nelida:
-			j.despues(1.0, _di("c3ViejaMuerta")))
-	return z
-
-func _vuela_pierna(donde: Vector2, hacia: int, z: Poseido) -> void:
-	var q := Pierna.new()
-	q.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(0, 1, 0), j.vp_sil)
-	q.soltar(z.tipo, donde, hacia)
-	add_child(q)
-	j.sumar_material(q)
+	nelida.murio.connect(func() -> void: j.despues(1.0, _di("c3ViejaMuerta")))
 
 func giro(tipo: String) -> float:
 	match tipo:
@@ -105,26 +83,13 @@ func paso(_dt: float) -> void:
 		j.hud.decir("c3Hernan")
 
 func acomodar() -> void:
-	var muertos: Array = j.partida.visto.get("muertos6", [])
-	for z: Poseido in enemigos:
-		if z.name.to_lower() in muertos:
-			z.modo = "nada"
-			z.visible = false
-		else:
-			z.volver(true)
+	_acomoda_poseidos()
 	nelida.despierta = j.partida.visto.get("nelida", false)
 
 func llega(_de: int) -> void:
 	if not j.partida.piso6:
 		j.partida.piso6 = true
 		j.luego(0.4, _di("c3Piso6"))
-
-## Los muertos siguen muertos; los otros vuelven a su lugar como estaban.
-func vuelve() -> void:
-	for z: Poseido in enemigos:
-		if z.vivo():
-			z.volver(false)
-	objetos.reiniciar()
 
 # ---------- la historia ----------
 

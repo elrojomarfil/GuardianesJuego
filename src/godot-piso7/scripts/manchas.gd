@@ -9,6 +9,7 @@ var _fijas := MultiMesh.new()
 var _vuelan := MultiMesh.new()
 var _n := 0
 var _baba := 0
+var piso := Datos.PISO ## donde rebota lo que cae sin manchar
 var _gotas: Array[Dictionary] = []
 var _mm_fijas := MultiMeshInstance3D.new()
 
@@ -26,7 +27,7 @@ func _ready() -> void:
 		var nodo: MultiMeshInstance3D = par[2]
 		nodo.multimesh = m
 		nodo.material_override = material
-		nodo.custom_aabb = AABB(Vector3(-100, -300, -300), Vector3(2000, 400, 700))
+		nodo.custom_aabb = AABB(Vector3(-300, -900, -300), Vector3(2300, 1100, 700))
 		add_child(nodo)
 
 static func _base(u: Vector3, v: Vector3, n: Vector3) -> Basis:
@@ -84,6 +85,20 @@ func salpica(x: float, y: float, n: int, fuerza: float, de := "") -> void:
 		var v := randf_range(40, 190) * fuerza
 		_gotas.append({"p": Vector3(x, y, randf_range(-6, 6)), "v": Vector3(cos(a) * v, sin(a) * v - 60.0 * fuerza, randf_range(-60, 90) * fuerza), "s": randf_range(2, 4.5) if randf() < 0.35 else 1.2, "c": Color(randf_range(0.32, 0.5), 0.03, 0.04) if de == "josefa" else color_savia() if de == "poseido" else color_sangre()})
 
+## Agua, polvo o escombro: vuela, cae y desaparece sin manchar.
+func suelta(p: Vector3, v: Vector3, s: float, c: Color, vida := 1.0, pesa := 1.0, brillo := 0.0) -> void:
+	if _gotas.size() < MAX_GOTAS:
+		_gotas.append({"p": p, "v": v, "s": s, "c": c, "vida": vida, "pesa": pesa, "brillo": brillo})
+
+## Un agujero negro en el canto de un escalón.
+func hueco(p: Vector2, ancho: float, alto: float) -> void:
+	_fija(Datos.p3(p.x, p.y + alto / 2.0, -14.0), _base(Vector3(ancho, 0, 0), Vector3(0, alto, 0), Vector3(0, 0, 1)), Color(0.02, 0.025, 0.02))
+
+## Pisa el agua en x.
+func chapoteo(x: float, n: int) -> void:
+	for i in n:
+		suelta(Vector3(x + randf_range(-5, 5), Datos.PISO - 1.0, randf_range(-8, 8)), Vector3(randf_range(-25, 25), randf_range(-80, -30), randf_range(-14, 14)), 1.0, Color(0.6, 0.74, 0.84), randf_range(0.35, 0.6), 0.6)
+
 func charco(x: float) -> void:
 	for i in 40:
 		_pega(Vector3(x + randf_range(-60, 60), Datos.PISO, randf_range(-26, 30)), "piso", randf_range(1.5, 6), color_sangre())
@@ -111,9 +126,18 @@ func paso(dt: float) -> void:
 	var i := _gotas.size() - 1
 	while i >= 0:
 		var g := _gotas[i]
-		g.v.y += 420.0 * dt
+		g.v.y += 420.0 * dt * float(g.get("pesa", 1.0))
 		g.p += g.v * dt
 		var p: Vector3 = g.p
+		if g.has("vida"):
+			g.vida -= dt
+			if p.y > piso:
+				g.p.y = piso
+				g.v = Vector3(g.v.x * 0.5, g.v.y * -0.3, g.v.z * 0.5)
+			if g.vida <= 0.0:
+				_gotas.remove_at(i)
+			i -= 1
+			continue
 		var donde := "piso" if p.y >= Datos.PISO else "techo" if p.y <= Datos.TECHO else "lado" if p.x > 950.0 and (p.x <= Planta.W0 or p.x >= Planta.W1) else "fondo" if p.z >= Datos.FONDO else ""
 		if donde != "":
 			_pega(p, donde, g.s, g.c)
@@ -122,4 +146,4 @@ func paso(dt: float) -> void:
 	_vuelan.visible_instance_count = _gotas.size()
 	for j in _gotas.size():
 		var g := _gotas[j]
-		_pone(_vuelan, j, Datos.p3(g.p.x, g.p.y, g.p.z), Basis.from_scale(Vector3(g.s, g.s, 1)), g.c, 0.9 if g.c.g > 0.8 else 0.0, 0.0)
+		_pone(_vuelan, j, Datos.p3(g.p.x, g.p.y, g.p.z), Basis.from_scale(Vector3(g.s, g.s, 1)), g.c, float(g.get("brillo", 0.9 if g.c.g > 0.8 else 0.0)), 0.0)

@@ -10,6 +10,7 @@ signal empuja(dir: int, cuanto: float) ## el empujón llega
 signal zafo(dir: int, cuanto: float) ## se sacó de encima al que la tenía
 signal mordida
 signal retrocede
+signal piso(corriendo: bool) ## apoyó un pie
 signal remato(con_tiro: bool)
 
 ## Cuadros y cuadros por segundo de cada pose.
@@ -17,7 +18,7 @@ const ANIM := {"linterna": [6, 5.0], "lcamina": [12, 12.0], "lpcamina": [12, 12.
 	"golpeado": [3, 10.0], "cae": [5, 8.0], "jab": [5, 18.0], "gancho": [6, 18.0], "patada": [7, 16.0], "tierrasin": [4, 12.0], "reptasin": [8, 9.0],
 	"pguardia": [10, 10.0], "pjab": [11, 26.0], "pgancho": [13, 26.0], "ppatada": [15, 26.0], "pgolpeado": [9, 20.0], "atras": [12, 26.0], "pempuja": [14, 26.0], "remate": [24, 20.0], "lremate": [22, 20.0],
 	"ptiene0": [6, 10.0], "ptiene1": [6, 10.0], "ptiene2": [6, 10.0], "pabajo0": [6, 10.0], "pabajo1": [6, 10.0], "pabajo2": [6, 10.0], "ptumba": [6, 20.0], "ppatea": [10, 24.0], "plevanta": [15, 20.0],
-	"agarrado": [6, 9.0], "empuja": [6, 14.0], "colgado": [8, 10.0], "sacude": [6, 12.0], "muneca": [8, 9.0], "zafa": [6, 13.0]}
+	"agarrado": [6, 9.0], "empuja": [6, 14.0], "colgado": [8, 10.0], "sacude": [6, 12.0], "muneca": [8, 9.0], "abrazado": [8, 8.0], "zafa": [6, 13.0]}
 const EMPUJA_PEGA := 5.0 / 26.0 ## cuándo llega el empujón y cuándo el remate, según el dibujo
 const REMATE_PEGA := 13.0 / 20.0
 const REMATE_LEJOS := 51.0 ## a esta distancia el pisotón le cae justo en la cabeza
@@ -71,6 +72,13 @@ func tirada() -> bool:
 
 func con_pistola() -> bool:
 	return partida.pistola and partida.armada
+
+func con_revolver() -> bool:
+	return con_pistola() and partida.revolver and partida.con_revolver
+
+## Las balas de lo que tiene en la mano.
+func balas() -> int:
+	return partida.balas38 if con_revolver() else partida.balas
 
 var _pose := "parada" ## cómo está apuntando: parada, agachada o tierra
 
@@ -137,7 +145,7 @@ func paso(dt: float, e: Dictionary) -> void:
 		if quieta and not ocupada and estado != "agachado" and not en_piso:
 			estado = "quieto"
 	elif con_pistola() and e.accion and espera <= 0.0 and not aire:
-		if partida.balas > 0:
+		if balas() > 0:
 			apunta = true
 			_pose = "tierra" if en_piso else "agachada" if abajo else "parada"
 			sonido.toca_en("amartilla", centro())
@@ -204,6 +212,7 @@ func _pisadas() -> void:
 	if pie != _pie:
 		_pie = pie
 		sonido.toca_en("paso-corre" if estado == "corre" else "paso-camina", centro())
+		piso.emit(estado == "corre")
 
 # ---------- empujón, paso atrás y aire ----------
 
@@ -299,7 +308,7 @@ func _forcejea(dt: float, e: Dictionary) -> void:
 					_pasa("zafa")
 					sonido.toca_en("aire", centro(), 1.0, 0.8)
 				"muerde":
-					sonido.toca_en("muerde", centro())
+					sonido.toca_en(f.get("duele", "muerde"), centro())
 					mordida.emit()
 					_pierde(f.danio)
 		"zafa":
@@ -335,7 +344,7 @@ func _pierde(danio: int) -> void:
 ## Lo llama el juego: va hasta x, mirando hacia hacia, y lo remata.
 func rematar(x: float, hacia: int) -> void:
 	apunta = false
-	_con_tiro = con_pistola() and partida.balas > 0
+	_con_tiro = con_pistola() and balas() > 0
 	_va = Vector2(x - 22.0, hacia)
 	_acerto = false
 	_pasa("vaarematar")
@@ -359,6 +368,10 @@ func _remata(dt: float) -> void:
 		_pasa("guardia")
 
 func _gasta_bala() -> void:
+	if con_revolver(): # el revólver no tira el casquillo
+		partida.balas38 -= 1
+		sonido.toca_en("revolver", centro())
+		return
 	partida.balas -= 1
 	sonido.toca_en("pistola", centro())
 	get_tree().create_timer(0.38).timeout.connect(sonido.toca_en.bind("casquillo", centro()))
@@ -406,7 +419,7 @@ func acierto() -> void:
 func _tira() -> void:
 	_gasta_bala()
 	_pasa("dispara")
-	espera = ajustes.espera_tiro
+	espera = ajustes.revolver_espera if con_revolver() else ajustes.espera_tiro
 	disparo.emit(boca(), angulo)
 
 func herir(danio: int, desde: float) -> void:
@@ -445,6 +458,12 @@ func _suelta(nombre: String, repite := true) -> String:
 	return ("josefab_" if partida.barreta and Datos.cuadros.josefa.has("josefab_" + k) else "josefal_") + k
 
 func clave() -> String:
+	var k := _clave_pistola()
+	if con_revolver() and k.begins_with("josefa_") and Datos.cuadros.josefa.has("josefar_" + k.substr(7)):
+		return "josefar_" + k.substr(7)
+	return k
+
+func _clave_pistola() -> String:
 	var mira := absf(angulo) > 0.15
 	match estado:
 		"cae": return _suelta("pabajo0", false) if _en_el_piso else _suelta("cae", false)
@@ -485,7 +504,7 @@ func _esquina_de(k: String) -> Vector2:
 func boca() -> Vector2:
 	var k := _clave_apunta()
 	var e := _esquina_de(k + "_0")
-	var m: Array = Datos.cuadros.boca[k]
+	var m: Array = Datos.cuadros.boca.get("josefar_" + k.substr(7) if con_revolver() else k, Datos.cuadros.boca[k])
 	var w: float = medida(k + "_0")[2]
 	return e + Vector2(w - m[0] if mirando < 0 else m[0], m[1])
 

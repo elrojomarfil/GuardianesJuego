@@ -57,6 +57,22 @@ func _corre(cual: String) -> void:
 			j.pieza.elegida = i
 			await cuadros(40)
 			await foto("ramirez%d" % i)
+	if cual == "espe":
+		j.pieza.entrar("espe")
+		await cuadros(40)
+		for i in 6:
+			j.pieza.elegida = i
+			await cuadros(30)
+			await foto("espe%d" % i)
+		j.partida.hecho.placard = true
+		j.pieza.elegida = 0
+		await cuadros(30)
+		await foto("espe-abierto")
+		j.pieza._con_espe()
+		await cuadros(30)
+		await foto("espe-cerca")
+		j.hud._dialogo = []
+		j.hud.de_cerca = false
 	if cual == "hernan":
 		j.pieza.entrar("hernan")
 		await cuadros(40)

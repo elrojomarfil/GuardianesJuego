@@ -52,6 +52,12 @@ func _draw() -> void:
 		punto(p - q.d * 2.0, Color(0.5, 0.4, 0.28))
 	if juego.fogonazo > 0.0:
 		halo(j.boca() + o, 26, Color(1, 0.78, 0.47) * juego.fogonazo)
+	var suyos: Array = juego.lo_que_brilla()
+	for q: Array in suyos:
+		halo(q[0] + o, q[1], q[2])
+		punto(q[0] + o, (q[2] as Color) * 2.0)
+	if juego.en_escalera():
+		return
 	for q: Enemigo in juego.rivales():
 		if q.ojos() == Vector2.INF:
 			continue

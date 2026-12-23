@@ -59,13 +59,44 @@ func armar(juego: Juego) -> void:
 func _suma(e: Enemigo) -> void:
 	e.ajustes = j.ajustes
 	e.sonido = j.sonido
-	e.pega_a_josefa.connect(j.josefa.herir)
+	e.pega_a_josefa.connect(j.le_pega.bind(e))
 	e.agarra_a_josefa.connect(j.la_agarra.bind(e))
 	e.sacude.connect(j.sacudir)
 	e.empuja.connect(objetos.empujar)
 	add_child(e)
 	enemigos.append(e)
 	materiales.append(e.material_override)
+
+## Suma un poseído: cómo se llama (para recordar si murió), qué es, dónde está y entre qué paredes, y desde cuánto ve.
+func _pone_uno(nombre: String, tipo: String, donde: String, x: float, cara: int, entre: Vector2, ve: float) -> Poseido:
+	var z := Poseido.new()
+	z.nacer(nombre, tipo, donde, x, cara, entre, ve)
+	z.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
+	_suma(z)
+	z.sangra.connect(manchas.salpica.bind("poseido"))
+	z.perdio_pierna.connect(_vuela_pierna.bind(z))
+	z.murio.connect(func() -> void:
+		var m: Array = j.partida.visto.get_or_add("muertos%d" % numero, [])
+		if nombre not in m:
+			m.append(nombre))
+	return z
+
+func _vuela_pierna(donde: Vector2, hacia: int, z: Poseido) -> void:
+	var q := Pierna.new()
+	q.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(0, 1, 0), j.vp_sil)
+	q.soltar(z.tipo, donde, hacia)
+	add_child(q)
+	j.sumar_material(q)
+
+func _acomoda_poseidos() -> void:
+	var muertos: Array = j.partida.visto.get("muertos%d" % numero, [])
+	for e in enemigos:
+		if e is Poseido:
+			if String(e.name) in muertos:
+				e.modo = "nada"
+				e.visible = false
+			else:
+				(e as Poseido).volver(true)
 
 ## Deja el piso a la vista y andando, o lo guarda como está.
 func poner(si: bool) -> void:
@@ -110,6 +141,22 @@ func _una_vez(que: String, primera: String, otra: String, da: Callable) -> void:
 	j.hud.decir(primera)
 
 # ---------- lo propio de cada piso ----------
+
+## Alguien pisó en x.
+func pisa(_x: float, _corre: bool, _vol := 1.0) -> void:
+	pass
+
+## Algo del piso, que no es un enemigo suelto, le da miedo a Espe: dónde está, o INF.
+func miedo_de_espe() -> float:
+	return INF
+
+## Lo que brilla solo, además de los ojos: [lugar, radio, color].
+func brillos() -> Array:
+	return []
+
+## El tiro pasa por p: devuelve si le dio a algo propio del piso.
+func tiro(_p: Vector2, _danio: int) -> bool:
+	return false
 
 func _puebla() -> void:
 	pass
@@ -156,7 +203,10 @@ func llega(_de: int) -> void:
 
 ## Volvió a empezar después de que la alcanzaran.
 func vuelve() -> void:
-	pass
+	for e in enemigos: # los muertos siguen muertos; los otros vuelven a su lugar como estaban
+		if e is Poseido and e.vivo():
+			(e as Poseido).volver(false)
+	objetos.reiniciar()
 
 ## Por dónde vuelve si la alcanzaron.
 func entrada() -> float:

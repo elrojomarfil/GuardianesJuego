@@ -25,6 +25,15 @@ var aviso_fijo := false ## se queda hasta el próximo aviso
 var escena := false ## una escena que se mira y se puede saltear: la escalera
 var titulo := true
 var jefe := -1.0
+var jefe_nombre := "RAMÍREZ"
+var jefe_nota := ""
+var espe: Espe
+var susto := Vector2.INF ## dónde va el "!" de Espe
+var barra := {} ## lo que se juega en la bajada (ver bajada.gd)
+var opciones: Array = [] ## un menú corto en medio del juego: [texto, qué hace]
+var _opcion := 0
+var capitulo_t := -1.0 ## hace cuánto está el título del capítulo
+var _capitulo := []
 var muestra_fps := false ## para medir en cada teléfono
 var tactil := DisplayServer.is_touchscreen_available()
 var _dialogo: Array = []
@@ -45,6 +54,8 @@ var marca_x := 0.0
 var _accion_toco := false
 var _toque := Vector2(-1, -1)
 var _atras := false
+const ESPE_CERCA := preload("res://arte/espe-placard.png")
+var de_cerca := false ## Espe en el placard
 var pizarra := false ## la pizarra de Hernán, de cerca
 var _tutorial := false
 var _pausa := false
@@ -78,7 +89,7 @@ func _accion_c() -> Vector2: return Vector2(size.x - 34, size.y - 36)
 func _salto_c() -> Vector2: return Vector2(size.x - 78, size.y - 28)
 func _arma_c() -> Vector2: return Vector2(size.x - 40, size.y - 82)
 func _empuja_c() -> Vector2: return Vector2(size.x - 86, size.y - 68)
-func _bandolera_c() -> Rect2: return Rect2(4, 27, 66, 18)
+func _bandolera_c() -> Rect2: return Rect2(4, 37 if partida.espe else 27, 66, 18)
 
 func hablando() -> bool:
 	return not _dialogo.is_empty()
@@ -96,6 +107,38 @@ func decir_texto(s: String) -> void:
 	_dialogo = [{"who": "JOSEFA", "text": s}]
 	_al_terminar = Callable()
 	_letras = 0.0
+
+## Un menú corto: elige una opción y la hace.
+func elegir(l: Array) -> void:
+	opciones = l
+	_opcion = 0
+	soltar()
+
+func _elige(i: int) -> void:
+	var f: Callable = opciones[i][1]
+	opciones = []
+	soltar()
+	f.call()
+
+func _caja_opciones() -> Rect2:
+	var w := 60.0
+	for o: Array in opciones:
+		w = maxf(w, mide(o[0]) + 26.0)
+	return Rect2(roundf(size.x / 2.0 - w / 2.0), 84, w, opciones.size() * 18.0 + 6.0)
+
+## El título de un capítulo, sobre negro. Se va solo o tocando, y después sigue la historia.
+func capitulo(n: int, nombre: String, sigue: Callable) -> void:
+	soltar()
+	_capitulo = [n, nombre, sigue]
+	capitulo_t = 0.0
+
+func _pasa_capitulo(dt: float) -> void:
+	if capitulo_t < 0.0:
+		return
+	capitulo_t += dt
+	if capitulo_t > 5.4:
+		capitulo_t = -1.0
+		(_capitulo[2] as Callable).call()
 
 func avisar(s: String, fijo := false) -> void:
 	aviso = s
@@ -144,8 +187,22 @@ func _atiende(p: Vector2, tecla: int) -> bool:
 		_pausa = false
 		AudioServer.set_bus_mute(0, false)
 		return true
+	if capitulo_t >= 0.0:
+		if capitulo_t > 1.2:
+			capitulo_t = maxf(capitulo_t, 4.6)
+		return true
 	if hablando():
 		_avanza()
+		return true
+	if not opciones.is_empty():
+		var c := _caja_opciones()
+		if p.x >= 0.0:
+			if c.has_point(p):
+				_elige(clampi(int((p.y - c.position.y - 3.0) / 18.0), 0, opciones.size() - 1))
+		elif tecla in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]:
+			_opcion = posmod(_opcion + (1 if tecla in [KEY_DOWN, KEY_S] else -1), opciones.size())
+		elif tecla in [KEY_Z, KEY_X, KEY_ENTER, KEY_SPACE]:
+			_elige(_opcion)
 		return true
 	if pizarra:
 		pizarra = false
@@ -253,6 +310,7 @@ func _process(dt: float) -> void:
 	aviso_t += dt
 	_tutorial_t += dt
 	_letras += dt * 48.0
+	_pasa_capitulo(dt)
 	queue_redraw()
 
 # ---------- dibujo ----------
@@ -298,17 +356,29 @@ func _draw() -> void:
 		if fmod(_t, 1.2) < 0.8:
 			_centrado("tocá para empezar" if tactil else "tocá una tecla para empezar", 100, Color8(255, 225, 180))
 		return
+	if capitulo_t >= 0.0:
+		_dibuja_capitulo()
+		return
 	if escena:
+		if not barra.is_empty():
+			_dibuja_barra()
+		if en_bajada:
+			_dibuja_vida()
+			return
 		if not hablando() and sin(_t * 4.0) > -0.3:
 			var s := "tocá para seguir" if tactil else "Z para seguir"
 			_texto(s, size.x - mide(s) - 8, size.y - 14, Color8(100, 118, 138))
 		return
 	if pizarra:
 		_dibuja_pizarra()
+	elif de_cerca:
+		_dibuja_espe_de_cerca()
 	elif pieza.abierta():
 		_dibuja_pieza()
 	elif not mochila.abierta:
 		_dibuja_estado()
+		if not opciones.is_empty() and not hablando():
+			_dibuja_opciones()
 	if aviso != "" and (aviso_fijo or aviso_t < 3.5):
 		var a := minf(1.0, aviso_t * 3.0) if aviso_fijo else minf(minf(1.0, aviso_t * 3.0), (3.5 - aviso_t) * 2.0)
 		draw_rect(Rect2(0, 50, size.x, 16), Color(0, 0, 0, 0.45 * a))
@@ -324,26 +394,106 @@ func _draw() -> void:
 	elif tactil and not tapado() and not pieza.abierta():
 		_dibuja_controles()
 
+var en_bajada := false ## la escalera larga: se ven los corazones y no se puede saltear
+
+func _dibuja_vida() -> void:
+	for i in ajustes.vida:
+		_corazon(8 + i * 9, 8, Color8(224, 74, 74) if i < partida.vida else Color8(58, 42, 42))
+
+func _dibuja_capitulo() -> void:
+	var a := minf(clampf(capitulo_t / 1.2, 0.0, 1.0), clampf((5.4 - capitulo_t) / 0.8, 0.0, 1.0))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, clampf((5.4 - capitulo_t) / 0.8, 0.0, 1.0)))
+	_centrado("CAP. %d" % _capitulo[0], 78, Color(0.88, 0.2, 0.2, a))
+	_grande(_capitulo[1], 98, Color(1, 0.94, 0.86, a))
+
+## Un texto al doble, centrado, en los renglones que hagan falta.
+func _grande(s: String, y: float, c: Color) -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	for f in _partir(s, size.x / 2.0 - 40.0):
+		draw_string(LETRA, Vector2(roundf((size.x / 2.0 - mide(f)) / 2.0), roundf(y / 2.0) + 9), f, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, c)
+		y += 26.0
+	draw_set_transform(Vector2.ZERO)
+
+func _dibuja_opciones() -> void:
+	var c := _caja_opciones()
+	ventana(self, c)
+	for i in opciones.size():
+		var esta := i == _opcion and not tactil
+		_texto(opciones[i][0], c.position.x + 14, c.position.y + 5 + i * 18, CREMA if esta else Color8(200, 212, 228))
+		if esta:
+			draw_rect(Rect2(c.position.x + 6, c.position.y + 10 + i * 18, 3, 3), CREMA)
+
+## La barra de la bajada: la de puntería (hay que tirar en el verde) o la de fuerza, y abajo el tiempo.
+func _dibuja_barra() -> void:
+	var b := barra
+	var w := 120.0
+	var x := roundf((size.x - w) / 2.0)
+	var y := size.y - 34.0
+	ventana(self, Rect2(x - 6, y - 14, w + 12, 28))
+	_centrado(b.texto, y - 12, Color8(255, 138, 128) if b.mal else Color8(157, 255, 184) if b.get("bien", false) else CREMA)
+	draw_rect(Rect2(x, y, w, 6), Color8(26, 30, 38))
+	if b.has("lleno"):
+		draw_rect(Rect2(x + 1, y + 1, w - 2, 4), Color8(42, 58, 46))
+		draw_rect(Rect2(x + 1, y + 1, floorf((w - 2) * b.lleno), 4), Color8(56, 208, 112))
+	else:
+		var g: float = b.verde * w
+		draw_rect(Rect2(x + 1, y + 1, w - 2, 4), Color8(106, 42, 42))
+		draw_rect(Rect2(x + w / 2 - g, y + 1, g * 2, 4), Color8(200, 160, 48))
+		draw_rect(Rect2(x + w / 2 - g / 2, y + 1, g, 4), Color8(56, 208, 112))
+		draw_rect(Rect2(floorf(x + 1 + b.marca * (w - 3)), y - 2, 2, 10), Color.WHITE)
+	draw_rect(Rect2(x, y + 9, w, 3), Color8(26, 30, 38))
+	draw_rect(Rect2(x + 1, y + 10, floorf((w - 2) * b.tiempo), 1), Color8(232, 232, 232) if b.tiempo > 0.35 else Color8(255, 80, 80))
+	if not b.has("lleno") or fmod(_t, 0.33) < 0.17:
+		_texto("tocá" if tactil else "Z", x + w + 10, y - 3, CREMA if b.has("lleno") else Color8(127, 147, 168))
+	var m: Vector2 = b.get("mira", Vector2.INF)
+	if m != Vector2.INF:
+		var c := Color8(96, 255, 144) if b.acierta else Color8(255, 90, 90)
+		for s: Array in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
+			var e := (m + Vector2(s[0], s[1]) * 8.0).floor()
+			draw_rect(Rect2(e.x - (0 if s[0] < 0 else 2), e.y, 3, 1), c)
+			draw_rect(Rect2(e.x, e.y - (0 if s[1] < 0 else 2), 1, 3), c)
+		draw_rect(Rect2(m.floor(), Vector2.ONE), c)
+
 func _dibuja_estado() -> void:
 	var p := partida
-	for i in ajustes.vida:
-		_corazon(8 + i * 9, 8, Color8(224, 74, 74) if i < p.vida else Color8(58, 42, 42))
-	var x := 8.0 + ajustes.vida * 9.0 + 4.0
-	_texto("×%d" % maxi(0, p.vidas), x, 5, Color8(200, 184, 184))
-	if p.linterna:
-		_pila(x + 20.0, 8.0)
+	_dibuja_vida()
+	var abajo := 0.0
+	if p.espe: # los que acompañan a Josefa van de su lado
+		abajo = 10.0
+		_texto("ESPE", 8, 15, Color8(190, 214, 170))
+		for i in ajustes.e_vida:
+			_corazon(8 + mide("ESPE") + 6 + i * 9, 18, Color8(150, 200, 90) if i < espe.vida else Color8(46, 52, 38))
+	if susto != Vector2.INF:
+		_texto("!", susto.x - 1, susto.y - 10, CREMA)
+	susto = Vector2.INF
+	draw_set_transform(Vector2(0, abajo))
+	_dibuja_arma()
+	draw_set_transform(Vector2.ZERO)
+	_dibuja_resto()
+
+func _dibuja_arma() -> void:
+	var p := partida
 	var puno := "BARRETA" if p.barreta else "PUÑOS"
-	_texto("PISTOLA · %d" % p.balas if p.armada and p.pistola else "%s · pistola %d" % [puno, p.balas] if p.pistola else puno, 8, 15, Color8(255, 216, 144) if p.armada else Color8(184, 196, 208))
+	_texto("REVÓLVER · %d" % p.balas38 if p.armada and p.con_revolver else "PISTOLA · %d" % p.balas if p.armada and p.pistola else "%s · pistola %d" % [puno, p.balas] if p.pistola else puno, 8, 15, Color8(255, 216, 144) if p.armada else Color8(184, 196, 208))
 	draw_rect(Rect2(8, 31, 9, 9), Color8(123, 86, 52)) # la bandolera
 	draw_rect(Rect2(8, 31, 9, 3), Color8(85, 57, 31))
 	draw_rect(Rect2(11, 36, 3, 1), Color8(190, 150, 96))
 	_texto("BANDOLERA", 21, 28, Color8(184, 196, 208))
+
+func _dibuja_resto() -> void:
+	var p := partida
+	var x := 8.0 + ajustes.vida * 9.0 + 4.0
+	_texto("×%d" % maxi(0, p.vidas), x, 5, Color8(200, 184, 184))
+	if p.linterna:
+		_pila(x + 20.0, 8.0)
 	if jefe >= 0.0:
 		var b := size.x - 94.0
-		_texto("RAMÍREZ", b - mide("RAMÍREZ") - 5, 5, Color8(191, 255, 208))
+		_texto(jefe_nombre, b - mide(jefe_nombre) - 5, 5, Color8(191, 255, 208) if jefe_nota == "" else Color8(154, 170, 160))
 		draw_rect(Rect2(b - 1, 9, 86, 6), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(b, 10, 84, 4), Color8(29, 58, 40))
-		draw_rect(Rect2(b, 10, floorf(84 * jefe), 4), Color8(125, 255, 154))
+		draw_rect(Rect2(b, 10, floorf(84 * jefe), 4), Color8(125, 255, 154) if jefe_nota == "" else Color8(95, 138, 108))
+		if jefe_nota != "":
+			_texto(jefe_nota, b + 84 - mide(jefe_nota), 15, Color8(192, 208, 196))
 	elif muestra_fps:
 		var f := "%d fps" % Engine.get_frames_per_second()
 		_texto(f, size.x - mide(f) - 8, 5, Color(0.6, 0.66, 0.8, 0.6))
@@ -418,6 +568,19 @@ func _dibuja_pieza() -> void:
 		_texto("tocá un objeto", size.x - mide("tocá un objeto") - 8, 5, Color8(127, 147, 168))
 	else:
 		_texto("flechas y Z, o el mouse", size.x - mide("flechas y Z, o el mouse") - 8, 5, Color8(127, 147, 168))
+
+## Espe adentro del placard, en la oscuridad, con la linterna en ella.
+func _dibuja_espe_de_cerca() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+	var m := ESPE_CERCA.get_size() * 2.0
+	var x := floorf((size.x - m.x) / 2.0)
+	draw_texture_rect(ESPE_CERCA, Rect2(Vector2(x, 0), m), false)
+	for i in 28: # los bordes se pierden en lo oscuro
+		var c := Color(0, 0, 0, 1.0 - i / 28.0)
+		draw_rect(Rect2(x + i, 0, 1, m.y), c)
+		draw_rect(Rect2(x + m.x - 1 - i, 0, 1, m.y), c)
+	var l := Vector2(size.x / 2.0 - 14.0 + sin(_t * 0.6) * 5.0, 88.0 + sin(_t * 0.8) * 3.0)
+	draw_texture_rect(_haz_pizarra, Rect2(l - Vector2.ONE * size.x, Vector2.ONE * size.x * 2.0), false)
 
 ## La pizarra llena la pantalla y la linterna la recorre sola, despacio.
 func _dibuja_pizarra() -> void:

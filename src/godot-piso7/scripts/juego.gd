@@ -3,7 +3,9 @@ extends Node
 ## El edificio de los Caps. 3 y 4: pone el piso que toca (planta7.gd, planta6.gd), lleva la pelea y reparte la luz a los shaders.
 ## Lo que Josefa tiene y lo que ya pasó está en partida; el resto del juego está en index.html (ver puente.gd).
 
-const PLANTAS := {7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd")}
+const PLANTAS := {7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd")}
+
+signal termino(capitulo: int)
 
 @export var ajustes: Ajustes
 
@@ -15,6 +17,8 @@ var zona := "piso" ## en qué parte del piso está Josefa: el B y el pasillo ("p
 var planta: Planta ## el piso que está puesto
 var plantas := {} ## los que ya se armaron: quedan como estaban
 var escalera: Escalera ## se arma la primera vez que se usa
+var bajada: Bajada ## la escalera larga, del 5 a la planta baja
+var espe := Espe.new()
 var partida := Partida.new()
 var escala := 3.0
 var completo := RenderingServer.get_current_rendering_method() == "forward_plus" ## en PC o app: rebote en vivo, sombras de contacto y bordes suavizados
@@ -39,6 +43,7 @@ var _cerca_meta := 1.0
 var _cerca_en := Vector2(192, 150)
 var _cayo_t := -1.0 ## hace cuánto cayó Josefa
 var _tiene: Enemigo ## el que la tiene agarrada
+var _rendido: Ramirez ## el que está por rematar
 var ramirez: Ramirez:
 	get: return _planta(7).ramirez
 var objetos: Objetos:
@@ -87,12 +92,20 @@ func _ready() -> void:
 	josefa.zafo.connect(func(dir: int, cuanto: float) -> void: _empujon(dir, cuanto, true))
 	josefa.mordida.connect(_mordida)
 	josefa.remato.connect(_remato)
+	josefa.piso.connect(func(corre: bool) -> void: planta.pisa(josefa.centro(), corre))
 	_mats.append(josefa.material_override)
+	espe.name = "Espe"
+	espe.j = self
+	espe.preparar("espe", preload("res://arte/espe.png"), preload("res://arte/espe-n.png"), Color(0, 1, 0), vp_sil)
+	espe.visible = false
+	$Edificio.add_child(espe)
+	_mats.append(espe.material_override)
 	_arma_imagen()
 	for n: Object in [pieza, hud, hud.mochila]:
 		n.set("partida", partida)
 		n.set("ajustes", ajustes)
 	hud.pieza = pieza
+	hud.espe = espe
 	pieza.hud = hud
 	pieza.sonido = sonido
 	hud.mochila.sonido = sonido
@@ -174,6 +187,7 @@ func poner_piso(n: int) -> void:
 		planta.poner(false)
 	planta = _planta(n)
 	planta.poner(true)
+	espe.en_el_aire = false
 	planta.acomodar()
 
 func _llega_por_la_escalera(n: int, de: int) -> void:
@@ -183,6 +197,7 @@ func _llega_por_la_escalera(n: int, de: int) -> void:
 	josefa.mirando = -1
 	cam_x = Planta.PASILLO.y - ancho
 	_negro_meta = 0.0
+	espe.venir()
 	sonido.musica(planta.musica())
 	planta.llega(de)
 
@@ -197,12 +212,15 @@ func cambiar_piso(n: int) -> void:
 			d.piso = n
 			puente.sale(d))
 		return
-	por_la_escalera([str(maxi(de, n)), str(mini(de, n))], n > de, func() -> void:
+	por_la_escalera([_nombre(maxi(de, n)), _nombre(mini(de, n))], n > de, func() -> void:
 		if PLANTAS.has(n):
 			_llega_por_la_escalera(n, de)
 		else: # suelta, sin el resto del juego: hasta acá
 			hud.avisar("El piso %d sigue en el juego completo" % n)
 			_llega_por_la_escalera(de, n))
+
+static func _nombre(n: int) -> String:
+	return "PB" if n == 0 else str(n)
 
 ## Funde a negro, muestra la escalera entre esos pisos (de arriba para abajo) y al final hace lo que sigue.
 func por_la_escalera(pisos: Array, sube: bool, despues_de: Callable) -> void:
@@ -218,12 +236,45 @@ func por_la_escalera(pisos: Array, sube: bool, despues_de: Callable) -> void:
 		hud.soltar()
 		_ojo_x = 0.0
 		planta.poner(false)
+		espe.visible = false
 		escalera.empezar(pisos, sube)
 		_negro_meta = 0.0
 		escalera.llego.connect(func() -> void:
 			_negro = 1.0
 			sonido.toca("puerta-cierra")
 			despues_de.call(), CONNECT_ONE_SHOT))
+
+## Del 5 a la planta baja de un tirón, con los vecinos y Ramírez.
+func bajar_todo() -> void:
+	sonido.toca("puerta-abre")
+	_negro_meta = 1.0
+	luego(0.45, func() -> void:
+		if bajada == null:
+			bajada = Bajada.new()
+			$Edificio.add_child(bajada)
+			bajada.armar(self, "esc5")
+			_prepara(bajada.materiales)
+			_mats.append_array(bajada.materiales)
+			bajada.llego.connect(func() -> void:
+				_negro = 1.0
+				sonido.toca("puerta-cierra")
+				_llega_por_la_escalera(0, 5))
+		hud.soltar()
+		_ojo_x = 0.0
+		planta.poner(false)
+		espe.visible = false
+		bajada.empezar(["5", "4", "3", "2", "1", "PB"], false)
+		_negro_meta = 0.0)
+
+## El título del capítulo sobre negro; al irse, sigue la historia.
+func titulo_de_capitulo(n: int, nombre: String, sigue: Callable) -> void:
+	_negro = 1.0
+	hud.capitulo(n, nombre, sigue)
+
+## Se terminó un capítulo: funde a negro y sigue lo que toque.
+func fin_del_capitulo(n: int) -> void:
+	_negro_meta = 1.0
+	luego(0.9, func() -> void: termino.emit(n))
 
 ## Pasa del pasillo al departamento A o al revés. donde: en qué x queda. al_llegar: lo que pasa mientras está todo negro.
 func cambiar_zona(a: String, donde: float, cara: int, al_llegar := Callable()) -> void:
@@ -402,8 +453,8 @@ func _process(crudo: float) -> void:
 			puente.guarda(d)
 	if pieza.abierta():
 		_en_pieza(dt, e)
-	elif escalera and escalera.visible:
-		_en_escalera(dt, e)
+	elif _escalera():
+		_en_escalera(dt, e, _escalera())
 	else:
 		_de_costado(dt, e)
 
@@ -421,10 +472,24 @@ func _en_pieza(dt: float, e: Dictionary) -> void:
 	_pone_camaras(Vector2.ZERO)
 	_luces()
 
-func _en_escalera(dt: float, e: Dictionary) -> void:
+func en_escalera() -> bool:
+	return _escalera() != null
+
+func lo_que_brilla() -> Array:
+	return _escalera().brillos() if en_escalera() else [] if pieza.abierta() else planta.brillos()
+
+## La escalera que se está recorriendo, o null.
+func _escalera() -> Escalera:
+	return escalera if escalera and escalera.visible else bajada if bajada and bajada.visible else null
+
+func _en_escalera(dt: float, e: Dictionary, escalera: Escalera) -> void:
 	hud.escena = true
+	hud.en_bajada = escalera is Bajada
 	sonido.centro = Escalera.LUGAR
 	cam_x = Escalera.LUGAR - ancho / 2.0
+	if hud.tapado():
+		return
+	escalera.toque(e)
 	escalera.paso(dt, e.accion_toco or e.salto or (e.toque as Vector2).x >= 0.0)
 	if not escalera.visible: # llegó
 		return
@@ -442,7 +507,7 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		_luces()
 		return
 	_paso_historia(dt)
-	josefa.quieta = hud.hablando() or hud.titulo or _negro_meta > 0.5
+	josefa.quieta = hud.hablando() or hud.titulo or hud.capitulo_t >= 0.0 or not hud.opciones.is_empty() or _negro_meta > 0.5 or _cayo_t >= 0.0 and josefa.viva()
 	var real := dt
 	dt *= _ritmo(real)
 	_pelea(e)
@@ -462,8 +527,10 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		hud.avisar("Mantené abajo para tirarte al piso")
 	if josefa.estado in ["camina", "corre"]:
 		objetos.patear(josefa.centro(), josefa.mirando, 34.0 if josefa.estado == "camina" else 70.0)
+	espe.paso(dt if not josefa.quieta or espe.alto > 0.0 else 0.0)
 	for q in planta.enemigos:
-		q.paso(dt, josefa.centro(), josefa.alto, zona == q.zona and not josefa.quieta and josefa.viva())
+		q.presa = espe if espe.expuesta(q) and absf(espe.x - q.x) < absf(josefa.centro() - q.x) else null
+		q.paso(dt, espe.x if q.presa else josefa.centro(), 0.0 if q.presa else josefa.alto, zona == q.zona and not josefa.quieta and josefa.viva())
 		q.visible = q.visible and zona == q.zona
 	manchas.paso(dt)
 	planta.paso(dt)
@@ -477,12 +544,14 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 
 ## El ruido del ascensor sube por el hueco cada tanto, en todos los pisos.
 func _ascensor(dt: float) -> void:
-	if not partida.apagado or hud.hablando():
+	if not partida.apagado or hud.hablando() or planta.numero == 0:
 		return
 	_prox_ascensor -= dt
 	if _prox_ascensor <= 0.0:
 		_prox_ascensor = randf_range(ajustes.ascensor_cada.x, ajustes.ascensor_cada.y)
 		sonido.toca_en("hueco", 580.0, 1.0 if zona == "piso" else ajustes.ascensor_adentro)
+		if planta is Planta5:
+			(planta as Planta5).se_oye_el_hueco()
 
 func _calidad(dt: float) -> void: # si el teléfono no llega a unos 40 cuadros por segundo, baja la resolución de la escena
 	if hud.titulo or dt > 0.5:
@@ -507,6 +576,7 @@ func _camara(dt: float) -> void:
 	var tiembla := Vector2(randf_range(-1, 1), randf_range(-0.6, 0.6)) * 7.0 * _sacudon
 	_pone_camaras(tiembla)
 	josefa.acomodar_silueta(cam_x)
+	espe.acomodar_silueta(cam_x)
 	for q in planta.enemigos:
 		q.acomodar_silueta(cam_x)
 	_cerca = lerpf(_cerca, _cerca_meta, 1.0 - exp(-dt * (9.0 if _cerca_meta > _cerca else 5.0)))
@@ -527,7 +597,8 @@ func _luces() -> void:
 	if pieza.abierta():
 		_luces_pieza()
 		return
-	var en_escalera := escalera != null and escalera.visible
+	var escalera := _escalera()
+	var en_escalera := escalera != null
 	var c := ajustes
 	var pila := _pila()
 	var l := josefa.lampara
@@ -613,6 +684,11 @@ func _luces_pieza() -> void:
 
 # ---------- lo que pasa ----------
 
+## Un punto [x, y, z] del mundo, llevado al plano de los personajes tal como se lo ve.
+func al_plano(p: Vector4) -> Vector2:
+	var o := Vector2(cam_x + _ojo.x, _ojo.y)
+	return o + (Vector2(p.x, p.y) - o) * 400.0 / (400.0 + p.z)
+
 ## Lo que se puede usar parada donde está.
 func _cosa() -> Dictionary:
 	if josefa.alto > 0.0 or not josefa.viva() or josefa.tirada() or josefa.estado in ["agarrada", "zafa"] or planta.ocupado():
@@ -632,7 +708,13 @@ func _cambia_arma() -> void:
 	if not partida.pistola:
 		hud.avisar("NO TENGO ARMA")
 		return
+	if partida.armada and partida.revolver and not partida.con_revolver: # puños, pistola, revólver
+		partida.con_revolver = true
+		sonido.toca("revolver-equipa")
+		hud.avisar("REVÓLVER EN MANO")
+		return
 	partida.armada = not partida.armada
+	partida.con_revolver = false
 	sonido.toca("amartilla" if partida.armada else "aire")
 	hud.avisar("PISTOLA EN MANO" if partida.armada else "A LOS PUÑOS")
 
@@ -685,6 +767,13 @@ func _pelea(e: Dictionary) -> void:
 
 ## Un enemigo la agarró. como es la ficha de ajustes.agarres; si ella justo se corrió, le erra.
 func la_agarra(como: String, quien: Enemigo) -> void:
+	if quien.presa: # iba por Espe
+		if espe.expuesta(quien):
+			if quien is Poseido:
+				espe.agarrada(quien)
+			else:
+				espe.herir(1)
+		return
 	if not josefa.agarrable():
 		return
 	_tiene = quien
@@ -693,6 +782,19 @@ func la_agarra(como: String, quien: Enemigo) -> void:
 	quien.forcejeo = josefa.agarre.dibujo("el")
 	quien.tiene(donde, 1 if josefa.centro() > donde else -1)
 	sacudir(0.2)
+
+## Un golpe que no agarra.
+func le_pega(danio: int, desde: float, quien: Enemigo) -> void:
+	if quien.presa:
+		if espe.expuesta(quien):
+			espe.herir(1)
+		return
+	josefa.herir(danio, desde)
+
+## Espe se quedó sin corazones: se vuelve a empezar, como si la hubieran alcanzado a Josefa.
+func perdio_a_espe() -> void:
+	if _cayo_t < 0.0:
+		_cayo("ESPE NO LO LOGRÓ")
 
 func _mordida() -> void:
 	manchas.salpica(josefa.centro() + josefa.mirando * 6.0, Datos.PISO - (12.0 if josefa.agarre and josefa.agarre.ficha.levanta else 38.0), 7, 0.5, "josefa")
@@ -705,6 +807,8 @@ func _empujon(dir: int, cuanto: float, agarrada := false) -> void:
 	if agarrada:
 		_cerca_meta = 1.0
 		_tiene = null
+	if r == null and espe.quien and (espe.quien.x - josefa.centro()) * dir > -10.0 and absf(espe.quien.x - josefa.centro()) < ajustes.empujon_llega:
+		r = espe.quien
 	if r:
 		r.empujar(dir, cuanto)
 		sonido.toca_en("golpe", r.x, 0.6)
@@ -714,24 +818,26 @@ func _empujon(dir: int, cuanto: float, agarrada := false) -> void:
 
 func _remata() -> void:
 	hud.puede = ""
-	var lado := 1 if josefa.centro() > ramirez.x else -1
-	var x := ramirez.x + lado * Josefa.REMATE_LEJOS
-	if x > 1550.0 or x < 1010.0: # contra la pared no entra: va del otro lado
+	_rendido = _cercano(func(q: Enemigo) -> bool: return q.modo == "rendido") as Ramirez
+	var lado := 1 if josefa.centro() > _rendido.x else -1
+	var x := _rendido.x + lado * Josefa.REMATE_LEJOS
+	if x > _rendido.w1 - 10.0 or x < _rendido.w0 + 10.0: # contra la pared no entra: va del otro lado
 		lado = -lado
-		x = ramirez.x + lado * Josefa.REMATE_LEJOS
-	ramirez.cara = lado
-	ramirez.t = 0.0 # que no se muera justo ahora
+		x = _rendido.x + lado * Josefa.REMATE_LEJOS
+	_rendido.cara = lado
+	_rendido.t = 0.0 # que no se muera justo ahora
 	josefa.rematar(x, -lado)
-	_cerca_en = Vector2(clampf((ramirez.x + x) / 2.0 - cam_x, 0.0, ancho), 176.0)
+	_cerca_en = Vector2(clampf((_rendido.x + x) / 2.0 - cam_x, 0.0, ancho), 176.0)
 	_cerca_meta = ajustes.remate_zoom
 
 func _remato(con_tiro: bool) -> void:
 	if con_tiro:
 		fogonazo = 1.0
-		objetos.casquillo(josefa.boca(), josefa.mirando)
+		if not josefa.con_revolver():
+			objetos.casquillo(josefa.boca(), josefa.mirando)
 	else:
-		sonido.toca_en("golpe", ramirez.x)
-	ramirez.rematado()
+		sonido.toca_en("golpe", _rendido.x)
+	_rendido.rematado()
 	_clavado_t = 0.05
 	luego(0.9, func() -> void: _cerca_meta = 1.0)
 
@@ -771,14 +877,15 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 	fogonazo = 0.75
 	sacudir(0.12)
 	var dir := Vector2(cos(angulo) * josefa.mirando, -sin(angulo))
-	objetos.casquillo(desde, josefa.mirando)
+	if not josefa.con_revolver():
+		objetos.casquillo(desde, josefa.mirando)
 	var lim := planta.paredes()
 	var muro := planta.muro()
 	if muro.y > 0.0 and muro.z < 0.5: # la puerta del B está cerrada
 		lim.y = muro.x
 	var p := desde
 	var d := 0.0
-	while d < ajustes.alcance_tiro:
+	while d < (ajustes.alcance_hall if planta.numero == 0 else ajustes.alcance_tiro):
 		p = desde + dir * d
 		if p.y > Datos.PISO or p.y < Datos.TECHO or p.x > lim.y or p.x < lim.x:
 			break
@@ -787,12 +894,15 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 			r.herir(ajustes.danio_cerca if d < 50.0 else ajustes.danio_lejos, p, josefa.mirando, false, true)
 			sonido.toca_en("impacto", r.x)
 			break
+		if planta.tiro(p, ajustes.danio_cerca if d < 50.0 else ajustes.danio_lejos):
+			sonido.toca_en("impacto", p.x)
+			break
 		if objetos.tiro(p, dir):
 			break
 		d += 2.0
 	brillos.tiros.append({"a": desde, "b": p, "d": dir, "vida": 0.09})
 
-func _cayo() -> void:
+func _cayo(como := "TE ALCANZARON") -> void:
 	if _tiene:
 		_tiene.suelta()
 		_tiene = null
@@ -800,7 +910,7 @@ func _cayo() -> void:
 	partida.vidas -= 1
 	_cayo_t = 0.0
 	var v := partida.vidas
-	hud.avisar("TE ALCANZARON · " + ("sin vidas · tocá para empezar de nuevo" if v <= 0 else ("queda 1 vida" if v == 1 else "quedan %d vidas" % v) + " · tocá para volver"), true)
+	hud.avisar(como + " · " + ("sin vidas · tocá para empezar de nuevo" if v <= 0 else ("queda 1 vida" if v == 1 else "quedan %d vidas" % v) + " · tocá para volver"), true)
 
 ## Vuelve en la entrada de la parte del piso donde cayó. Sin vidas, arranca otra vez con las tres.
 func _vuelve() -> void:
@@ -818,8 +928,11 @@ func _vuelve() -> void:
 		hud.soltar()
 		josefa.reiniciar(planta.entrada() - 22.0)
 		josefa.mirando = -1 if planta.entrada() == Planta.ESCALERA else 1
+		_cerca_meta = 1.0
 		cam_x = planta.entrada() - ancho / 2.0
+		espe.venir(true)
 		planta.vuelve()
+		sonido.musica(planta.musica())
 		_negro_meta = 0.0
 		if de_cero:
 			hud.decir("c3Reinicio"))

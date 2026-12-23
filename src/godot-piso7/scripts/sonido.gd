@@ -7,7 +7,7 @@ extends Node
 ## Cuánto cambian el tono y el volumen de una vez a la otra.
 const VARIA := {"paso-camina": [0.06, 0.15], "paso-corre": [0.06, 0.15], "mutado-paso": [0.1, 0.2], "pisa": [0.08, 0.15], "pasos-escalera": [0.05, 0.1], "aire": [0.08, 0.15], "impacto": [0.08, 0.12], "golpe": [0.06, 0.12],
 	"herida": [0.04, 0.0], "casquillo": [0.06, 0.1], "pistola": [0.02, 0.0], "mutado-chilla": [0.05, 0.0], "mutado-sisea": [0.05, 0.0],
-	"grune": [0.06, 0.0], "nelida": [0.05, 0.0], "muere": [0.06, 0.0]}
+	"grune": [0.06, 0.0], "nelida": [0.05, 0.0], "muere": [0.06, 0.0], "gordo": [0.05, 0.0], "chapoteo": [0.1, 0.2], "monstruo": [0.05, 0.0], "revolver": [0.02, 0.0]}
 
 signal sono(nombre: String, lado: float) ## para las pruebas
 
@@ -17,6 +17,7 @@ var ancho := 384.0
 var _voces: Array[AudioStreamPlayer] = []
 var _voces_lado: Array[AudioStreamPlayer2D] = []
 var _tomas := {}
+var _siguen := {} ## nombre -> [quien lo toca, cuánto falta para callarlo]
 var _ultima := {}
 var _por_cargar: Array[AudioStream] = []
 var _musica: AudioStreamPlayer
@@ -119,6 +120,28 @@ func toca_en(nombre: String, x: float, vol := 1.0, tono := 1.0) -> void:
 	v.global_position = get_viewport().canvas_transform.affine_inverse() * Vector2(r.x * (0.5 + lado * 0.5), r.y * 0.5)
 	_suena(v, nombre, vol * 2.0 / (1.0 + absf(lado)), tono) # Godot reparte el volumen entre los dos lados: al medio queda igual que sin lado
 
+## Un sonido largo que sigue mientras se lo pida en cada cuadro: el volumen cambia con la distancia.
+func sigue(nombre: String, x: float, vol: float) -> void:
+	if not _siguen.has(nombre):
+		var v := AudioStreamPlayer2D.new()
+		v.max_distance = 100000.0
+		v.attenuation = 0.0
+		v.panning_strength = 2.0
+		var s: AudioStreamOggVorbis = _toma(nombre).duplicate()
+		s.loop = true
+		v.stream = s
+		add_child(v)
+		_siguen[nombre] = [v, 0.0]
+	var q: Array = _siguen[nombre]
+	var lado := clampf((x - centro) / (ancho * 0.5), -1.0, 1.0) * ajustes.de_costado
+	var r := get_viewport().get_visible_rect().size
+	(q[0] as Node2D).global_position = get_viewport().canvas_transform.affine_inverse() * Vector2(r.x * (0.5 + lado * 0.5), r.y * 0.5)
+	q[0].volume_linear = vol * 2.0 / (1.0 + absf(lado))
+	q[1] = 0.15
+	if not q[0].playing:
+		sono.emit(nombre, lado)
+		q[0].play()
+
 ## Cambia de tema con un fundido, como en el juego de siempre: la del capítulo vuelve despacio y la de la pelea entra de golpe.
 func musica(tema: String) -> void:
 	if tema == _tema:
@@ -142,6 +165,10 @@ func musica(tema: String) -> void:
 	_musica.play()
 
 func _physics_process(dt: float) -> void: # el volumen de la música: entra de a poco, baja adentro de las piezas y se apaga con el botón
+	for q: Array in _siguen.values():
+		q[1] -= dt
+		if q[1] <= 0.0 and q[0].playing:
+			q[0].stop()
 	if _musica == null:
 		return
 	var meta := (ajustes.musica_vol * (ajustes.musica_pieza if _en_pieza else 1.0)) if _con_musica else 0.0

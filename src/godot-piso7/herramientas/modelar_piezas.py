@@ -9,8 +9,8 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector, noise, Matrix
 from comun import *
-MUESTRAS = int(os.environ.get('MUESTRAS', 24)); LADO = 1536; T = .65 # texeles por píxel del juego: en el fondo quedan del tamaño de la pantalla
-ATLAS.update(im=np.zeros((LADO, LADO, 4), np.uint8), lado=LADO, y0=1130); A = ATLAS['im']; r = np.random.default_rng(3)
+MUESTRAS = int(os.environ.get('MUESTRAS', 24)); LADO = 2048; T = .65 # texeles por píxel del juego: en el fondo quedan del tamaño de la pantalla
+ATLAS.update(im=np.zeros((LADO, LADO, 4), np.uint8), lado=LADO, y0=1500); A = ATLAS['im']; r = np.random.default_rng(3)
 XP, ZP, ZA, TE = 192., 240., -190., -8. # media pieza de ancho, la pared del fondo, hasta dónde sigue hacia la cámara, y el techo
 
 # ---------- texturas pintadas ----------
@@ -20,7 +20,7 @@ def pinta(n, im):
     im = np.asarray(im); h, w = im.shape[:2]
     if im.shape[2] == 3: im = np.dstack([im, np.full((h, w), 255)])
     if cur[0] + w + 2 > LADO: cur[0] = 1; cur[1] += cur[2] + 2; cur[2] = 0
-    x, y = cur[0] + 1, cur[1] + 1; A[y - 1:y + h + 1, x - 1:x + w + 1] = np.pad(np.clip(im, 0, 255), ((1, 1), (1, 1), (0, 0)), 'edge').astype(np.uint8); cur[0] += w + 3; cur[2] = max(cur[2], h + 1); PAR[n] = (x, y); TAM[n] = (w, h); assert cur[1] + h < 1126, n
+    x, y = cur[0] + 1, cur[1] + 1; A[y - 1:y + h + 1, x - 1:x + w + 1] = np.pad(np.clip(im, 0, 255), ((1, 1), (1, 1), (0, 0)), 'edge').astype(np.uint8); cur[0] += w + 3; cur[2] = max(cur[2], h + 1); PAR[n] = (x, y); TAM[n] = (w, h); assert cur[1] + h < 1496, n
 TAM = {}
 def liso(w, h, c, f=.06, veta=0.):
     n = 1 + (r.random((h, w)) < .07) * -f + (r.random((h, w)) > .95) * f + (np.repeat(r.random((h, 1)), w, 1) - .5) * veta; return np.array(c, float)[None, None] * n[..., None]
@@ -99,7 +99,7 @@ for a in [('pared-marco', (150, 150, 158), 'liso', .04), ('cortina', (150, 78, 9
 
 # ---------- armado: cada cosa cae en una pieza y en un grupo ----------
 GR, COSAS = {}, {}
-class pieza: J, V, H = 'josefa', 'ramirez', 'hernan'
+class pieza: J, V, H, S = 'josefa', 'ramirez', 'hernan', 'espe'
 EN = [pieza.J, 'fijo', None]
 def pone(o, emite=0., brillo=None):
     o['emite'] = emite; o['pieza'], o['grupo'], o['cosa'] = EN[0], EN[1], EN[2] or ''
@@ -285,6 +285,7 @@ for i in range(11):
 for p in bro: obj('brote', torno(p.x, p.y, [(0, F - p.z + .6), (1.5, F - p.z - .5), (0, F - p.z - 2.6)], 6), 'brote', emite=1.1)
 
 EN[0] = pieza.H; import pieza_hernan # las otras piezas, una por archivo
+EN[0] = pieza.S; import pieza_espe
 
 # ---------- la luz: rincones y rebote de la luna, guardados en cada vértice ----------
 bpy.context.view_layer.update(); Image.fromarray(A).save(f'{D}/arte/atlas-piezas.png'); im = bpy.data.images.load(f'{D}/arte/atlas-piezas.png')
@@ -294,7 +295,7 @@ for a, b in ((um.outputs[0], tx.inputs[0]), (tx.outputs[0], dif.inputs[0]), (tx.
 for o in OBJ: o.data.materials.clear(); o.data.materials.append(mat); c = o.data.color_attributes.new('luz', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c
 bpy.ops.wm.save_as_mainfile(filepath=f'{D}/modelos/piezas.blend', compress=True, copy=True)
 E.render.engine = 'CYCLES'; cy = E.cycles; cy.device = 'CPU'; cy.samples = MUESTRAS; cy.max_bounces = 4; cy.use_denoising = False; w = bpy.data.worlds.new('w'); E.world = w; w.light_settings.distance = 60; cy.sample_clamp_indirect = 4; b = E.render.bake; b.target = 'VERTEX_COLORS'
-LUNA = {pieza.J: (VJ, (.62, .62, 1.)), pieza.V: (VV, (.6, .66, 1.)), pieza.H: (pieza_hernan.VENTANA, (.58, .66, 1.))}; cod = lambda c: np.sqrt(np.clip(c, 0, 1)); sale, gr, i, sitio = [], [], 0, {}
+LUNA = {pieza.J: (VJ, (.62, .62, 1.)), pieza.V: (VV, (.6, .66, 1.)), pieza.H: (pieza_hernan.VENTANA, (.58, .66, 1.)), pieza.S: (pieza_espe.VENTANA, (.62, .64, 1.))}; cod = lambda c: np.sqrt(np.clip(c, 0, 1)); sale, gr, i, sitio = [], [], 0, {}
 for pz in LUNA:
     mios = [o for o in OBJ if o['pieza'] == pz]; (x0, y0, x1, y1), col = LUNA[pz]; cx, cy2 = (x0 + x1) / 2, (y0 + y1) / 2; k = (F - cy2) / 80; l = bpy.data.lights.new('luna', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = x1 - x0, (y1 - y0) * 1.8; l.energy = .3 * math.pi * (x1 - x0) * (y1 - y0); l.color = col; lo = bpy.data.objects.new('luna', l); lo.location = B(cx - 34 * k, F - 3, ZP - 150 * k); lo.rotation_euler = (math.pi, 0, 0); E.collection.objects.link(lo)
     bpy.context.view_layer.update()

@@ -22,6 +22,7 @@ var t := 0.0 ## desde que empezó
 var va := 0.0 ## por dónde va el recorrido (en la bajada se frena mientras apunta)
 var cam_y := 0.0
 var materiales: Array[ShaderMaterial] = []
+var _mutado := Dibujos.new() ## el cuerpo de Ramírez en el tramo del 1º; en la bajada, él
 var _tramos: Array[Dictionary] = [] ## dura, y lugar(s) -> {x, y, cara, clave, oy, s}
 var _grupos: Array[Dictionary] = []
 var _paso := -1
@@ -51,6 +52,9 @@ func armar(juego: Juego, malla: String) -> void:
 			eje.add_child(n)
 		d.nodo = eje
 		_grupos.append(d)
+	_mutado.preparar("mutado", preload("res://arte/mutado.png"), preload("res://arte/mutado-n.png"))
+	add_child(_mutado)
+	materiales.append(_mutado.material_override)
 
 func palier(i: int) -> float:
 	return ARRIBA + 100.0 * i
@@ -158,6 +162,10 @@ func paso(dt: float, saltea: bool) -> void:
 	position.y = cam_y
 	_puertas(dt)
 	_pone_a_josefa(p)
+	_pone_a_espe(0.75)
+	_mutado.empezar()
+	_mutado_tirado()
+	_mutado.listo()
 	if va >= dura(_tramos) or (saltea and t > 1.0):
 		terminar()
 
@@ -181,6 +189,36 @@ func _puertas(dt: float) -> void:
 func _pone_a_josefa(p: Dictionary) -> void:
 	j.josefa.visible = true
 	j.josefa.poner_en(p.clave, LUGAR + p.x - (23.0 if p.cara > 0 else 22.0), p.y - cam_y - p.oy, p.cara)
+
+## Espe viene un poco atrás por el mismo camino.
+func _pone_a_espe(atras: float, quieta := false) -> void:
+	var e := j.espe
+	e.visible = j.partida.espe
+	if not e.visible:
+		return
+	var q := en(_tramos, maxf(0.0, va - atras))
+	quieta = quieta or "quieto" in q.clave
+	var clave := "espe_quieto_%d" % (int(t * 5.0) % 6) if quieta else "espe_corre_%d" % (int(t * 18.0) % 12) if "corre" in q.clave else "espe_camina_%d" % (int(t * 15.0) % 12)
+	var m := e.medida(clave)
+	e.poner(clave, LUGAR + q.x - m[2] / 2.0, q.y - cam_y - m[3] + 4.0, q.cara < 0)
+
+func toque(_e: Dictionary) -> void:
+	pass
+
+## Cuánto hace que Ramírez terminó de caer.
+func _desde_que_murio() -> float:
+	return 99.0
+
+## Su cuerpo queda tirado en el tramo del 1º, con un brazo colgando.
+func _mutado_tirado() -> void:
+	var i := pisos.find("1")
+	var s := _desde_que_murio()
+	if not j.partida.hecho.get("ramirezMuerto", false) or i < 0 or i + 1 >= pisos.size() or s < 0.0:
+		return
+	_mutado.pone("mutado_escalera_%d" % mini(13, int(s * 10.0)), 36.0 - 85.0, palier(i) - 12.0, 2.0, false, 0.0, 0.0, minf(1.0, s / 0.4))
+
+func brillos() -> Array:
+	return []
 
 # ---------- la luz ----------
 

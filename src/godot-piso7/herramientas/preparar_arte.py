@@ -30,14 +30,16 @@ def hoja(nombre, fr, usa, otra=None, agarres=None, de=None):
     print(nombre, W, H, len(out)); return out
 import re
 # las poses de Josefa: con linterna (josefal), con linterna y pistola (josefa_l…), con la barreta de Hernán (josefab), cuerpo a tierra y las que alumbran hacia donde va la palanca
-JO = re.compile(r'josefa_(linterna|lcamina|lapunta\d|lagapunta\d|lpcamina\d|lmira\d|lmcamina\d|ptierrapunta\d)_\d+$|josefal_(quieto|camina|corre|salta|golpeado|cae|agachado|guardia|jab|gancho|patada|agarrado|empuja|baja|sube|tierrasin|reptasin|pecho)_\d+$|josefab_')
-jo = hoja('personajes', c['fr'], JO.match, 'pelea'); mu = hoja('mutado', c['mu'], lambda k: 'ducto' not in k and 'escalera' not in k, 'pelea-mutado')
+JO = re.compile(r'josefa_(linterna|lcamina|lapunta\d|lagapunta\d|lpcamina\d|lmira\d|lmcamina\d|ptierrapunta\d)_\d+$|josefal_(quieto|camina|corre|salta|golpeado|cae|agachado|guardia|jab|gancho|patada|agarrado|empuja|baja|sube|tierrasin|reptasin|pecho)_\d+$|josefab_|josefar_|josefal_(tira|arranca)_')
+jo = hoja('personajes', c['fr'], JO.match, 'pelea'); mu = hoja('mutado', c['mu'], lambda k: True, 'pelea-mutado')
 # los poseídos van en su hoja, con sus agarres; los de ella cuando la agarran, en otra
 po = hoja('poseidos', c['zo'], lambda k: True, None, c['zd'], 'personajes'); jg = hoja('agarrada', c['zt'], lambda k: True, de='agarres')
+es = hoja('espe', c['ze'], lambda k: True, de='personajes'); ve = hoja('vecinos', c['zv'], lambda k: True); an = hoja('ascensor', c['za'], lambda k: True)
 c['lamp'] |= json.load(open(f'{R}/arte/pelea-luz.json'))
 # de cada piso: la malla, el atlas y qué es cada grupo que se mueve o aparece (por lo que mira su función en index.html)
 QUE = [('door7B', 'puertaB'), ('door7A', 'puertaA'), ('abierta()', 'puertaB'), ('puertaA()', 'puertaA'), ('bano', 'banio'), ('!C3.hecho.llaves', 'llaves'), ('!INV.barreta', 'barreta'), ('!!C3.hecho.pilasHn', 'cajon'), ('!C3.hecho.pilasHn', 'pilas'), ('!C3.hecho.aguaHn', 'agua'),
-       ('!!C3.hecho.botiquin6', 'botiquinAbierto'), ('!C3.hecho.botiquin6', 'botiquin'), ('Math.sin(time', 'lampara')]
+       ('!!C3.hecho.botiquin6', 'botiquinAbierto'), ('!C3.hecho.botiquin6', 'botiquin'), ('door5B', 'puertaB'), ('door1B', 'puertaB'), ('!C3.hecho.pilas5', 'pilas'), ('!C3.hecho.jugo', 'jugo'), ('ductoF() < DU.tira', 'rejilla'), ('ductoF() >= DU.tira', 'rejillaFloja'), ('llavesEdificio', 'manojo'), ('INV.revolver', 'cajon'), ('C3.hecho.cinta', 'cinta'),
+       ('Math.pow(MON.col', 'columna'), ('MON.col >= 1', 'escombros'), ('Math.sin(time', 'lampara'), ('=> -.12', 'torcido')]
 for n, q in c['pisos'].items():
     # modelar.py trabaja de a cuadriláteros (0 1 2, 1 4 2): los triángulos sueltos se completan con uno sin superficie
     v = np.frombuffer(base64.b64decode(q['malla']), '<f4').reshape(-1, q['ancho']); sale = []; total = 0
@@ -50,14 +52,14 @@ for n, q in c['pisos'].items():
     Image.open(io.BytesIO(base64.b64decode(q['atlas'].split(',')[1]))).convert('RGBA').save(f'{D}/modelos/base{n}.atlas.png')
     G = []; puertas = numeros = 0
     for g in q['grupos']:
-        f = (g['ang'] or '') + (g['ver'] or ''); tipo = next((t for k, t in QUE if k in f), None) if f else 'fijo'
+        f = (g['ang'] or '') + (g['ver'] or '') + (g['az'] or ''); tipo = next((t for k, t in QUE if k in f), None) if f else 'fijo'
         if 'escAbierta' in f: tipo = f'puerta{puertas}'; puertas += 1
         if 'ESC.pisos' in f: tipo = f'num{numeros // 8}-{numeros % 8}'; numeros += 1 # el número pintado de cada palier: están los ocho y se muestra uno
         if not tipo: raise SystemExit(f'piso {n}: no sé qué es {f}')
         G.append({'i': g['i'], 'n': g['n'], 'hx': g['hx'], 'hz': g['hz'], 'vel': g['vel'], 'tipo': tipo})
     json.dump({'ancho': q['ancho'], 'grupos': G}, open(f'{D}/modelos/base{n}.grupos.json', 'w')); print('piso', n, [g['tipo'] for g in G if g['tipo'] != 'fijo'])
-json.dump({'josefa': jo, 'mutado': mu, 'poseidos': po, 'agarrada': jg, 'anims': c['anims'], 'lamp': {k: v for k, v in c['lamp'].items() if k in jo or k in jg}, 'boca': c['muz']}, open(f'{D}/datos/cuadros.json', 'w'))
-# todo lo que se dice en los pisos 7 y 6 y sus piezas
+json.dump({'josefa': jo, 'mutado': mu, 'poseidos': po, 'agarrada': jg, 'espe': es, 'vecinos': ve, 'ascensor': an, 'celular': c['vecinos'], 'anims': c['anims'], 'lamp': {k: v for k, v in c['lamp'].items() if k in jo or k in jg}, 'boca': c['muz']}, open(f'{D}/datos/cuadros.json', 'w'))
+# todo lo que se dice en el edificio
 json.dump({k: v for k, v in c['lines'].items() if isinstance(v[0], dict)}, open(f'{D}/datos/textos.json', 'w'), ensure_ascii=False, indent=1)
 # la letra: cada glifo con 1 px de aire, en formato BMFont, que Godot importa solo
 im = Image.new('RGBA', (256, 128)); x = y = 1; filas = []

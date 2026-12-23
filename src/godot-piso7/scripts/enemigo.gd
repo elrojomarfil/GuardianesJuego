@@ -9,15 +9,18 @@ signal sacude(cuanto: float)
 signal empuja(x: float, fuerza: float) ## mueve lo que tiene cerca (lámparas, objetos)
 signal sangra(x: float, y: float, n: int, fuerza: float)
 signal murio
+signal desperto
 
 var ajustes: Ajustes
 var sonido: Sonido
+var oye := 1.0 ## cuánto de más lejos la oye (corriendo por el agua)
 var zona := "" ## en qué parte del piso está ("piso", "7A", "6A")
 var modo := "nada"
 var x := 0.0 ## el medio del cuerpo, en x del piso
 var t := 0.0
 var cara := -1
 var vida := 1
+var presa: Espe ## va por Espe y no por Josefa; lo decide el juego en cada cuadro
 var forcejeo := "" ## qué dibujo va mientras la tiene; lo pone el juego según cómo viene el forcejeo
 
 func vivo() -> bool:
