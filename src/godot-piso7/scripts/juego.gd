@@ -63,6 +63,7 @@ func _ready() -> void:
 	if completo:
 		_graficos_completos()
 	brillos.juego = self
+	sonido.ajustes = ajustes
 	objetos.sonido = sonido
 	_arma_piso()
 	pieza.armar(_material_de(preload("res://arte/atlas-piezas.png")), _guia_de(preload("res://arte/atlas-piezas.png")))
@@ -343,6 +344,8 @@ func _en_pieza(dt: float, e: Dictionary) -> void:
 
 func _de_costado(dt: float, e: Dictionary) -> void:
 	sonido.de_fondo(false)
+	sonido.centro = cam_x + ancho / 2.0
+	sonido.ancho = ancho
 	if hud.tapado(): # la bandolera o el tutorial: el mundo espera
 		_luces()
 		return
@@ -371,7 +374,7 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 	_polvo_techo.position = Datos.p3(ramirez.x, Datos.TECHO + 2.0, 0.0)
 	if partida.etapa == "encerrado" and zona == "7A" and not hud.hablando() and tiempo > _prox_golpe:
 		_prox_golpe = tiempo + randf_range(3.0, 6.0)
-		sonido.toca("golpe", 0.8)
+		sonido.toca_en("golpe", 1515.0)
 		_sacudon = 0.12
 	_ascensor(dt)
 	_camara(dt)
@@ -385,12 +388,12 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 
 ## El ruido del ascensor sube por el hueco cada tanto, en todos los pisos.
 func _ascensor(dt: float) -> void:
-	if not partida.apagado:
+	if not partida.apagado or hud.hablando():
 		return
 	_prox_ascensor -= dt
 	if _prox_ascensor <= 0.0:
 		_prox_ascensor = randf_range(ajustes.ascensor_cada.x, ajustes.ascensor_cada.y)
-		sonido.toca("hueco", ajustes.ascensor_vol * (ajustes.ascensor_adentro if zona == "7A" else 1.0))
+		sonido.toca_en("hueco", 580.0, ajustes.ascensor_adentro if zona == "7A" else 1.0)
 
 func _calidad(dt: float) -> void: # si el teléfono no llega a unos 40 cuadros por segundo, baja la resolución de la escena
 	if hud.titulo or dt > 0.5:
@@ -546,7 +549,7 @@ func _cosa() -> Dictionary:
 		["piso", 319, "BAÑO", _una_vez.bind("botiquin", "c3Botiquin", "c3BanoVacio", func() -> void: p.botiquines += 1)],
 		["piso", 354, "HELADERA", _una_vez.bind("agua", "c3Heladera", "c3HeladeraOtra", func() -> void: p.vida = minf(ajustes.vida, p.vida + ajustes.agua_cura))],
 		["piso", 398, "CAJÓN", _una_vez.bind("pilas", "c3Pilas", "c3CajonVacio", func() -> void: p.pilas += 1)],
-		["piso", 580, "ASCENSOR", func() -> void: sonido.toca("ascensor"); hud.decir("c3Ascensor")],
+		["piso", 580, "ASCENSOR", func() -> void: sonido.toca_en("ascensor", 580.0); hud.decir("c3Ascensor")],
 		["piso", 644, "MATAFUEGOS", _di("c3Matafuegos")], ["piso", 694, "CARTELERA", func() -> void: sonido.toca("papel"); hud.decir("c3Cartelera")],
 		["piso", 890, "ESCALERA", _escalera],
 		["7A", 1016, "SALIR", _sale_7a], ["7A", 1048, "UNIFORME", _di("c3A7Uniforme")], ["7A", 1215, "VENTANA", _di("c3VgVentana")], ["7A", 1266, "DIPLOMA", _di("c3A7Diploma")], ["7A", 1304, "HELADERA", _di("c3A7Heladera")]]
@@ -558,7 +561,7 @@ func _cosa() -> Dictionary:
 		l.append(["piso", 755, "ENTRAR" if p.puerta_a else "TOCAR", _puerta_7a])
 	if p.etapa != "vivo":
 		l.append(["7A", 1455, "PIEZA", _pieza_ramirez])
-		l.append(["7A", 1515, "BAÑO", (func() -> void: sonido.toca("golpe"); _sacudon = 0.25; hud.decir("c3A7BanoCerrado")) if p.etapa == "encerrado" else _di("c3A7Bano")])
+		l.append(["7A", 1515, "BAÑO", (func() -> void: sonido.toca_en("golpe", 1515.0); _sacudon = 0.25; hud.decir("c3A7BanoCerrado")) if p.etapa == "encerrado" else _di("c3A7Bano")])
 	var mejor := {}
 	var cerca := 11.0
 	for s: Array in l:
@@ -594,11 +597,11 @@ func _golpe(desde: float, dir: int, g: Dictionary) -> void:
 		if dx > -6.0 and dx < llega + 24.0:
 			ramirez.herir(g.saca + (ajustes.barreta_saca if partida.barreta else 0), Vector2(ramirez.x - dir * 10.0, Datos.PISO - 24.0), dir)
 			josefa.acierto()
-			sonido.toca("impacto")
+			sonido.toca_en("impacto", ramirez.x)
 			_sacudon = maxf(_sacudon, 0.2 if g.pose == "patada" else 0.1)
 			return
 	if g.pose == "patada" and objetos.golpe(desde + dir * llega * 0.6, dir, g.empuja): # la patada también corre lo que hay tirado
-		sonido.toca("vacia", 0.6, 0.8)
+		sonido.toca_en("cosa", desde + dir * llega * 0.6, 0.6, 0.8)
 
 func _luego(s: float, f: Callable) -> void:
 	get_tree().create_timer(s).timeout.connect(f)
@@ -649,7 +652,7 @@ func _puerta_7a() -> void:
 		_cambia("7A", 1004, 1)
 		return
 	partida.etapa = "toco"
-	sonido.toca("toca", 1.4)
+	sonido.toca("toca")
 	hud.decir("c3Toca", _despues.bind(1.8, hud.decir.bind("c3Toca2", _despues.bind(0.6, func() -> void:
 		partida.puerta_a = true
 		partida.etapa = "adentro"
@@ -708,13 +711,13 @@ func _sale_de_pieza() -> void:
 		if partida.etapa == "encerrado" and partida.pistola: # el baño quedó abierto
 			partida.banio = true
 			josefa.mirando = 1
-			sonido.toca("puerta-abre")
+			sonido.toca_en("puerta-abre", 1515.0)
 			hud.decir("c3BanoAbierto", _despues.bind(0.5, _sale_ramirez)))
 
 func _sale_ramirez() -> void:
 	partida.etapa = "vivo"
-	sonido.toca("portazo")
-	sonido.toca("golpe-musica", 0.8)
+	sonido.toca_en("portazo", 1515.0)
+	sonido.toca("golpe-musica")
 	sonido.musica("ramirez")
 	_sacudon = 0.5
 	ramirez.aparece()
@@ -734,7 +737,7 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 			break
 		if zona == "7A" and ramirez.vivo() and ramirez.caja().has_point(p):
 			ramirez.herir(ajustes.danio_cerca if d < 50.0 else ajustes.danio_lejos, p, josefa.mirando)
-			sonido.toca("impacto")
+			sonido.toca_en("impacto", ramirez.x)
 			break
 		if objetos.tiro(p, dir):
 			break
@@ -744,7 +747,7 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 func _revienta(x: float) -> void:
 	_sacudon = 0.9
 	for s: String in ["revienta", "salpica", "impacto"]:
-		sonido.toca(s)
+		sonido.toca_en(s, x)
 	manchas.salpica(x, Datos.PISO - 26.0, 260, 1.7)
 	manchas.salpica(x, Datos.PISO - 36.0, 60, 2.4)
 	manchas.charco(x)
@@ -753,9 +756,8 @@ func _revienta(x: float) -> void:
 func _murio() -> void:
 	partida.etapa = "muerto"
 	partida.visto.cadaver = ramirez.x
-	_despues(1.6, func() -> void:
-		sonido.musica("miedo")
-		hud.decir("c3VigiMuerto"))
+	sonido.musica("miedo")
+	_despues(1.6, hud.decir.bind("c3VigiMuerto"))
 
 func _cayo() -> void:
 	partida.vidas -= 1

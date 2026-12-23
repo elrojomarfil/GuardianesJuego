@@ -50,7 +50,7 @@ for ch, g in c['font'].items():
 if ' ' not in c['font']: filas.append('char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=3 page=0 chnl=15')
 im.save(f'{D}/arte/letra.png')
 open(f'{D}/arte/letra.fnt', 'w').write('info face="letra" size=9 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=0 aa=1 padding=0,0,0,0 spacing=1,1 outline=0\ncommon lineHeight=11 base=9 scaleW=256 scaleH=128 pages=1 packed=0 alphaChnl=0 redChnl=4 greenChnl=4 blueChnl=4\npage id=0 file="letra.png"\nchars count=%d\n' % len(filas) + '\n'.join(filas) + '\n')
-# sonidos sintetizados: los mismos ruidos y tonos de sfx() en index.html
+# el ruidito de las cosas tiradas por el piso, que solo está en Godot. Los demás sonidos los graba herramientas/grabar_sonidos.js
 S = 32000; rng = np.random.default_rng(7)
 def filtro(x, f, q, tipo):
     w = 2 * np.pi * f / S; a = np.sin(w) / (2 * q); cs = np.cos(w)
@@ -62,16 +62,9 @@ def ruido(d, f, q, v, tipo='lowpass', t0=0): n = int(d * S); return t0, filtro(r
 def tono(f0, f1, d, v, forma='sine', t0=0):
     n = int(d * S); f = f0 * (f1 / f0) ** (np.arange(n) / n); ph = np.cumsum(f) / S
     o = {'sine': np.sin(2 * np.pi * ph), 'square': np.sign(np.sin(2 * np.pi * ph)), 'sawtooth': 2 * (ph % 1) - 1}[forma]; return t0, o * v * np.exp(-6.9 * np.arange(n) / n)
-def sube_y_baja(par, sube): # la misma onda sin la caída, con entrada y salida suaves
-    t0, x = par; n = len(x); k = np.arange(n) / S; return t0, x * np.exp(6.9 * np.arange(n) / n) * np.minimum(1, k / sube) * np.exp(-5 * np.maximum(0, k - sube) / (n / S - sube))
-FX = {'hueco': [sube_y_baja(ruido(2., 330, 14, .9, 'bandpass'), .25), sube_y_baja((0, filtro(tono(46, 38, 1.8, .5, 'sawtooth')[1], 160, .7, 'lowpass')), .4), tono(70, 32, .4, .9, t0=.2), tono(70, 32, .4, .9, t0=.95)],
- 'golpe-musica': [ruido(1.4, 220, .7, .9), tono(90, 28, 1.6, .7), ruido(.9, 2600, 9, .35, 'bandpass'), tono(1900, 1300, .8, .08, 'sawtooth')],
- 'impacto': [ruido(.12, 600, 1, .5), tono(140, 50, .12, .4)], 'herida': [tono(220, 90, .25, .35, 'sawtooth'), ruido(.15, 500, 1, .3)], 'portazo': [ruido(.5, 160, 1, .9), tono(70, 30, .5, .6)],
- 'salpica': [ruido(1.4, 900, .4, .6), ruido(1.8, 300, .5, .5)], 'revienta': [ruido(1.6, 120, .7, 1), ruido(1.2, 2500, .5, .4, 'highpass'), tono(60, 25, 1.4, .7)], 'golpe': [ruido(.4, 140, 1, .9), tono(70, 35, .35, .5)],
- 'apagon': [(0, filtro(tono(100, 28, 2.8, 1, 'sawtooth')[1] * np.exp(6.9 * np.arange(int(2.8 * S)) / int(2.8 * S)) * np.interp(np.arange(int(2.8 * S)) / S, [0, .2, 2.3, 2.8], [0, .3, .2, 0]), 300, 1, 'lowpass'))], 'elige': [tono(520, 520, .04, .12, 'square')], 'clic': [ruido(.03, 3000, 4, .4, 'bandpass')], 'toca': [tono(130, 60, .1, .5, t0=i * .22) for i in range(3)], 'amartilla': [ruido(.05, 2400, 2, .4, 'bandpass'), ruido(.06, 1500, 2, .5, 'bandpass', .09)], 'vacia': [ruido(.04, 2600, 3, .4, 'bandpass')], 'agarra': [tono(660, 660, .07, .15, 'square'), tono(990, 990, .1, .15, 'square', .07)], 'aire': [ruido(.16, 900, .8, .3, 'bandpass')]}
+FX = {'cosa': [ruido(.04, 2600, 3, .4, 'bandpass')]}
 for k, P in FX.items():
     o = np.zeros(int(max(t + len(a) / S for t, a in P) * S) + 1)
     for t, a in P: i = int(t * S); o[i:i + len(a)] += a
     with wave.open(f'{D}/sonidos/{k}.wav', 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(S); w.writeframes((np.tanh(o) * 30000).astype('<i2').tobytes())
-for n in ('pistola', 'casquillo', 'mutado-ataca', 'mutado-grune', 'mutado-muere', 'pasos-casa', 'pasos-corre', 'puerta-abre', 'puerta-cierra', 'puerta-cerrada', 'papel', 'ascensor'): shutil.copy(f'{R}/sonidos/{n}.mp3', f'{D}/sonidos/')
 for n in ('miedo', 'ramirez'): shutil.copy(f'{R}/music/{n}.mp3', f'{D}/musica/')

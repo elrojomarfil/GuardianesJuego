@@ -122,7 +122,7 @@ func paso(dt: float, e: Dictionary, ancho: float) -> void:
 	elegida = mini(elegida, l.size() - 1)
 	if emp != Vector2i.ZERO:
 		elegida = posmod(elegida + (emp.x if emp.x != 0 else emp.y), l.size())
-		sonido.toca("elige", 0.6)
+		sonido.toca("elige")
 	var usa := -1
 	if e.accion_toco:
 		usa = elegida
@@ -141,7 +141,7 @@ func paso(dt: float, e: Dictionary, ancho: float) -> void:
 	if l[usa][0] == SALIR:
 		_salir()
 		return
-	sonido.toca("elige", 0.6)
+	sonido.toca("elige")
 	menu = _acciones(l[usa][0])
 	menu_i = 0
 	if menu.size() == 1: # con una sola cosa para hacer, se hace
@@ -150,7 +150,7 @@ func paso(dt: float, e: Dictionary, ancho: float) -> void:
 func _paso_menu(e: Dictionary, emp: Vector2i, toque: Vector2, ancho: float) -> void:
 	if emp != Vector2i.ZERO:
 		menu_i = posmod(menu_i + (emp.y if emp.y != 0 else emp.x), menu.size())
-		sonido.toca("elige", 0.6)
+		sonido.toca("elige")
 	if toque.x >= 0.0:
 		var c := menu_caja(ancho)
 		if c.has_point(toque):

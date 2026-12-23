@@ -6,12 +6,18 @@ var h: Hud
 var fallas := 0
 var reloj := 0
 var salio: Array[String] = []
+var sonaron := {} ## cuántas veces sonó cada cosa, y de qué lados
 
 func _initialize() -> void:
 	j = (load("res://escenas/juego.tscn") as PackedScene).instantiate()
 	root.add_child(j)
 	h = j.get_node("Hud")
 	h.tactil = true
+	(j.get_node("Sonido") as Sonido).sono.connect(func(n: String, lado: float) -> void:
+		var q: Array = sonaron.get_or_add(n, [0, 0.0, 0.0])
+		q[0] += 1
+		q[1] = minf(q[1], lado)
+		q[2] = maxf(q[2], lado))
 	_corre()
 
 func espera(n: int) -> void:
@@ -164,6 +170,7 @@ func _corre() -> void:
 	await usa(447, "PUERTA", "c3Pasillo")
 	print("— el pasillo —")
 	await usa(580, "ASCENSOR", "c3Ascensor")
+	await usa(694, "CARTELERA", "c3Cartelera")
 	await usa(890, "ESCALERA", "c3EscaleraNo")
 	await usa(755, "TOCAR", "c3Toca")
 	await oye("c3Toca2")
@@ -201,6 +208,7 @@ func _corre() -> void:
 			if v == 0:
 				await oye("c3Reinicio")
 			bien(j.josefa.viva() and p.vida == 6.0 and j.ramirez.vivo() and p.vidas == (v if v > 0 else 3), "vuelve en la entrada del 7 A, con %d vidas" % p.vidas)
+		bien("herida" in sonaron and "mutado-sisea" in sonaron, "suenan los golpes que recibe y Ramírez en el techo")
 		return _fin()
 	if como == "punos":
 		await toca(h._arma_c())
@@ -236,6 +244,10 @@ func _corre() -> void:
 	bien(not j.ramirez.vivo(), "Ramírez muere")
 	await oye("c3VigiMuerto", 700)
 	bien(p.etapa == "muerto", "termina la pelea")
+	p.armada = true
+	p.balas = 0
+	await toca(h._accion_c())
+	await espera(30)
 	await usa(1016, "SALIR")
 	await espera(60)
 	await usa(890, "ESCALERA", "c3Escalera")
@@ -251,9 +263,13 @@ func _corre() -> void:
 	await usa(755, "ENTRAR")
 	await espera(60)
 	bien(j.ramirez.modo == "cadaver", "el cadáver sigue donde cayó")
+	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in ["fondo", "cosa", "herida", "mutado-sisea"] and (como != "punos" or n not in ["pistola", "casquillo"]))
+	bien(faltan.is_empty(), "suenan todos los sonidos del piso %s" % ("" if faltan.is_empty() else "(faltan %s)" % ", ".join(faltan)))
 	_fin()
 
 func _fin() -> void:
+	for n: String in sonaron:
+		print("    %-15s %4d veces, lados %.2f a %.2f" % [n, sonaron[n][0], sonaron[n][1], sonaron[n][2]])
 	var raros := 0
 	for c: RigidBody3D in j.objetos._cuerpos:
 		raros += int(c.position.y < -Datos.PISO - 2.0 or absf(c.position.z) > 140.0)

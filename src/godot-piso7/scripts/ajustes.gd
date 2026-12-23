@@ -34,7 +34,9 @@ extends Resource
 @export var botiquin_cura := 3
 @export var agua_cura := 1
 @export var ascensor_cada := Vector2(9, 16) ## cada cuántos segundos se oye el ruido del hueco
-@export var ascensor_vol := 0.3
+@export var musica_vol := 0.565 ## lo mismo que en el juego de siempre (lo mide herramientas/grabar_sonidos.js)
+@export var musica_pieza := 0.4 ## cuánto queda de la música adentro de las piezas
+@export var de_costado := 0.75 ## cuánto se corren los sonidos hacia su lado: 0 todo al medio, 1 del todo a un parlante
 @export var ascensor_adentro := 0.55 ## en el 7 A se oye menos
 @export var apagon_solo := 30.0 ## si no mira por la ventana, la luz se corta sola a los tantos segundos
 

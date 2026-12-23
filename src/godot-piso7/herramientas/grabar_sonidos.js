@@ -1,0 +1,55 @@
+// Graba los sonidos del piso 7 tal como los toca index.html: las grabaciones de Cris (sonidos/*.mp3) y los sintetizados,
+// con el volumen, la reverberación, el eco y el compresor del juego. En la web, Godot no aplica efectos a los sonidos: por eso van grabados.
+//   desde la raíz del repo:  python3 -m http.server 8123   y   node src/godot-piso7/herramientas/grabar_sonidos.js   (con Playwright y ffmpeg)
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
+const D=path.join(__dirname,'../sonidos'),T=fs.mkdtempSync('/tmp/graba-');
+const pedazo=(n,dur,o)=>i=>`snd('${n}',{off:${i}*Math.max(0,SND['${n}'].duration-${dur+.1})/RN,dur:${dur},${o}})`;
+// nombre: [segundos, cuántas variantes, código que lo toca]. Con más de una variante, Godot elige al azar y no repite la última.
+const L={
+ pistola:[6,1,"sfx('pistola')"],casquillo:[2,1,"snd('casquillo',{vol:.35})"],
+ 'puerta-abre':[4,1,"sfx('door')"],'puerta-cierra':[4,1,"sfx('doorClose')"],'puerta-cerrada':[4,1,"sfx('cerrada')"],papel:[4,1,"sfx('papel')"],
+ ascensor:[12,1,'ascensorToca()'],hueco:[7,3,'ruidoAscensor(CFG.cap4.ascensor.vol[0])'],
+ 'mutado-ataca':[12,1,"snd('mutado-ataca',{vol:1})"],'mutado-muere':[8,1,"mutVoz('muere')"],
+ 'mutado-chilla':[5,6,pedazo('mutado-grune',1.2,'vol:1.1,rate:1.02,rev:.35')],'mutado-sisea':[5,4,pedazo('mutado-grune',.7,'vol:.8,rate:1.25,rev:.45')],
+ 'mutado-paso':[1,8,i=>`snd('pasos-corre',{off:${i}*CFG.sonidos.pasoCorre,dur:.16,vol:.35,rate:1.9})`],
+ 'paso-camina':[4,6,i=>`snd('pasos-camina',{off:${i}*CFG.sonidos.pasoCamina,dur:CFG.sonidos.pasoCamina*.95,vol:CFG.sonidos.volCamina,rev:.08})`],
+ 'paso-corre':[4,8,i=>`snd('pasos-corre',{off:${i}*CFG.sonidos.pasoCorre,dur:CFG.sonidos.pasoCorre*.95,vol:CFG.sonidos.volCorre,rev:.08})`],
+ pisa:[1,3,"sfx('step')"],aire:[1,4,"sfx('whoosh')"],impacto:[1,4,"sfx('hit')"],golpe:[1.5,4,"sfx('thud')"],herida:[1,2,"sfx('hurt')"],
+ amartilla:[3,2,"sfx('pump')"],vacia:[1,1,"sfx('empty')"],agarra:[1,1,"sfx('item')"],clic:[1,1,"sfx('click')"],elige:[1,1,"sfx('sel')"],toca:[2,1,"sfx('knock')"],
+ portazo:[2,1,"sfx('slam')"],apagon:[4,1,"sfx('apagon')"],'golpe-musica':[3,1,"sfx('golpeMusica')"],revienta:[3,1,"sfx('boom')"],salpica:[3,1,"sfx('splash')"],
+ fondo:[29,1,'fondo()'],_musica:[20,1,"musicaPrueba()"],
+};
+(async()=>{
+ for(const f of fs.readdirSync(D))if(/\.ogg$/.test(f))fs.unlinkSync(path.join(D,f));
+ const todos=Object.entries(L);await Promise.all([0,1,2].map(k=>graba(todos.filter((_,i)=>i%3===k),k)));fs.rmSync(T,{recursive:true});
+})().catch(e=>{console.log(e);process.exit(1)});
+async function graba(lista,k){
+ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();
+ await p.goto('http://localhost:8123/index.html');await p.waitForFunction('typeof startAudio==="function"');await p.mouse.click(400,300);
+ await p.waitForFunction('typeof SND==="object"&&Object.keys(SND).length>=37&&MUS.buf.miedo&&MUS.buf.ramirez',null,{timeout:60000});
+ await p.evaluate(()=>{window.requestAnimationFrame=()=>0;window.SIN=AC;AC.suspend();
+  // la misma cadena de startAudio(), sin conexión: master, compresor, reverberación y eco. El fondo (viento y acequia) solo se graba en «fondo»
+  window.graba=async(cod,seg)=>{const Offline=OfflineAudioContext,O=new Offline(2,(seg+1)*44100,44100),ctx=window.AudioContext,wk=window.webkitAudioContext,st=window.setTimeout,lm=loadMusic,ls=loadSounds;
+   const conFondo=cod==='fondo()';loadMusic=()=>{};loadSounds=()=>{};window.AudioContext=function(){return O};AC=null;startAudio();window.AudioContext=ctx;loadMusic=lm;loadSounds=ls;
+   if(!conFondo){master.disconnect();master=O.createGain();master.gain.value=.55;const c=O.createDynamicsCompressor();c.threshold.value=-10;c.knee.value=8;c.ratio.value=6;c.attack.value=.002;c.release.value=.25;master.connect(c);c.connect(O.destination);makeFxBuses()}
+   window.setTimeout=(f,ms)=>{O.suspend(1+ms/1000).then(()=>{f();O.resume()});return 0};
+   window.fondo=()=>{};window.musicaPrueba=()=>{const s=O.createBufferSource(),g=O.createGain();s.buffer=MUS.buf.miedo;g.gain.value=MUS.vol;s.connect(g);g.connect(master);s.start(0,30)};
+   O.suspend(1).then(()=>{(0,eval)(cod);O.resume()}); // al segundo: el compresor necesita un momento para acomodarse
+   const r=await O.startRendering();window.setTimeout=st;
+   const n=r.length-44100,o=new Float32Array(n*2),l=r.getChannelData(0).subarray(44100),d=r.getChannelData(1).subarray(44100);for(let i=0;i<n;i++){o[2*i]=l[i];o[2*i+1]=d[i]}
+   let s='';const u=new Uint8Array(o.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+ });
+ const cruda=await p.evaluate(()=>{const x=MUS.buf.miedo.getChannelData(0);let s=0;for(let i=0;i<20*MUS.buf.miedo.sampleRate;i++)s+=x[30*MUS.buf.miedo.sampleRate+i]**2;return Math.sqrt(s/20/MUS.buf.miedo.sampleRate)});
+ for(const [n,[seg,cuantas,cod]] of lista)for(let i=0;i<cuantas;i++){
+  const c=(typeof cod==='function'?cod(i):cod).replace(/RN/g,Math.max(1,cuantas-1));
+  let a=new Float32Array(new Uint8Array(Buffer.from(await p.evaluate(([c,s])=>graba(c,s),[c,seg]),'base64')).buffer);
+  if(n==='_musica'){let s=0;for(let k=0;k<a.length;k+=2)s+=a[k]**2;console.log('volumen de la música en ajustes.gd:',(Math.sqrt(s/(a.length/2))/cruda).toFixed(3));continue}
+  if(n==='fondo'){const f=2*44100*2,d=2*44100*2,l=25*44100*2,o=a.slice(d,d+l);for(let k=0;k<f;k++){const q=(k>>1)/(f/2);o[k]=o[k]*Math.sqrt(q)+a[d+l+k]*Math.sqrt(1-q)}a=o} // 25 s: dos vueltas del viento, sin corte
+  let pico=0;for(const v of a)pico=Math.max(pico,Math.abs(v));if(pico<1e-4)throw Error(n+' no suena');
+  let fin=a.length;if(n!=='fondo'){while(fin>2&&Math.abs(a[fin-1])<pico*.0015)fin--;fin+=fin%2;const z=Math.min(fin,1764);for(let j=0;j<z;j++)a[fin-1-j]*=j/z} // sin la cola que ya no se oye
+  const nombre=cuantas>1?`${n}-${i}`:n,w=path.join(T,k+'.f32');fs.writeFileSync(w,Buffer.from(a.buffer,0,fin*4));
+  execFileSync('ffmpeg',['-v','error','-y','-f','f32le','-ar','44100','-ac','2','-i',w,'-c:a','libvorbis','-q:a','4',path.join(D,nombre+'.ogg')]);
+  console.log(nombre.padEnd(18),'pico',pico.toFixed(2),(fin/88200).toFixed(2)+' s');
+ }
+ await b.close();
+}
