@@ -12,7 +12,7 @@ void fragment() {
 	vec2 c = uPos + q + .5 - vec2(uCamX, 0.); vec3 P = vec3(c, 0.); float by = bay(floor(uPos) + q);
 	vec3 L = uAmb * (1.75 + .85 * (-N.y) - .35 * N.x) + uCie * max(0., -N.y);
 	float lu = luna(P, 1.); L += uLunaC * lu * (.42 + .5 * max(dot(N, normalize(-uLunaD * vec3(1, 1, -.6))), 0.)); L += uLunaC * lu * 1.1 * pow(max(0., dot(N, normalize(-uLunaD * vec3(1, 1, -.1)))), 3.) * (.5 + bri);
-	if (uLamp.w > 0.) { float th, d; float I = haz(P, th, d) + derrame(th, d) * .8; vec3 l = normalize(vec3(uLamp.xy, -26.) - P); I *= (max(dot(N, l), 0.) * .85 + .15) * muro(vec3(uLamp.xy, uLampZ), P) * uLamp.w; L += uLampC * esc2(I, uPasos, by) * (1. + bri * pow(max(dot(N, normalize(l + vec3(0, 0, -1))), 0.), 14.) * 1.6); }
+	if (uLamp.w > 0.) { float th, d; float I = haz_de(P, 0., 1., th, d) * .8 + derrame(th, d) * .5; vec3 l = normalize(vec3(uLamp.xy, -26.) - P); I *= (max(dot(N, l), 0.) * .94 + .06) * muro(vec3(uLamp.xy, uLampZ), P) * uLamp.w; L += uLampC * esc2(I, uPasos, by) * (1. + bri * pow(max(dot(N, normalize(l + vec3(0, 0, -1))), 0.), 14.) * 1.6); }
 	for (int i = 0; i < 8; i++) { vec4 w = uLp[i]; if (w.w <= 0.) continue; vec3 v = w.xyz - P; v.z = min(v.z, -16.); float d = length(v); if (d > w.w) continue; float f = 1. - d / w.w; f *= f; L += uLc[i].rgb * f * (max(dot(N, v / d), 0.) * .85 + .2) * (uLc[i].w > .5 ? muro(w.xyz, P) : 1.); }
 	L *= 1. / (1. + max(0., dot(L, vec3(.3, .55, .15)) - .75) * .62); L *= 1. + uGolpe * 3.;
 	ALBEDO = sale((al * L)); }

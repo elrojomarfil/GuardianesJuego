@@ -118,6 +118,15 @@ func _corre(cual: String) -> void:
 		j._sale_ramirez()
 		await cuadros(45)
 		await foto("pelea")
+		for d: Array in [[70.0, "cerca"], [130.0, "lejos"]]: # cómo le pega la linterna
+			for i in 12:
+				j.ramirez.modo = "piso"
+				j.ramirez.x = j.josefa.centro() + d[0]
+				j.josefa.mirando = 1
+				j.josefa.inmune = 0.0
+				j.josefa.estado = "quieto"
+				await process_frame
+			await foto("ramirez-" + d[1])
 		j.ramirez._revienta_prueba() if j.ramirez.has_method("_revienta_prueba") else j.ramirez._muere()
 		await cuadros(40)
 		await foto("revienta")

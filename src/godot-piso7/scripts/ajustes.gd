@@ -50,19 +50,22 @@ extends Resource
 @export var r_acecha := 0.55
 
 @export_group("Luz")
-@export var ambiente := Vector3(0.18, 0.195, 0.3)
-@export var cielo := Vector3(0.05, 0.058, 0.1)
-@export var luna_color := Vector3(0.72, 0.9, 1.42)
+@export var ambiente := Vector3(0.06, 0.066, 0.108)
+@export var cielo := Vector3(0.018, 0.021, 0.038)
+@export var luna_color := Vector3(0.5, 0.64, 1.05)
 @export var luna_dir := Vector3(-34, 80, -150)
 ## Cuánto se nota la luz que rebota y los rincones oscuros que calculó Blender.
-@export var rebote := 1.7
+@export var rebote := 0.75
 @export var rincones := 1.0
-@export var luna_volumen := 0.005
+@export var luna_volumen := 0.0042
 @export var linterna_color := Vector3(1.0, 0.933, 0.824)
-@export var linterna_fuerza := 2.5
+@export var linterna_fuerza := 4.2
 @export var linterna_largo := 330.0
-@export var linterna_volumen := 0.0125
+@export var linterna_volumen := 0.006
 @export var hacia_fondo := 0.3
+@export var linterna_aire := 300.0 ## hasta dónde se ve el haz en el aire
+@export var linterna_sombra := 0.9 ## cuánto oscurece lo que se cruza en el haz
+@export var cartel_salida := 0.6 ## la luz verde de SALIDA
 
 @export_group("Cámara")
 @export var ojo_y := 84.0

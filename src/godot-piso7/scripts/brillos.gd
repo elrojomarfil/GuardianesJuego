@@ -55,7 +55,8 @@ func _draw() -> void:
 	var r := juego.ramirez
 	if r.visible and r.vivo():
 		var c := r.ojos() + o
+		var luz := juego.alumbra(r.ojos()) # como los de un animal: devuelven la luz de la linterna
 		for i in 5:
-			var k := 0.55 + 0.35 * sin(t * 5.0 + i)
+			var k := 0.55 + 0.35 * sin(t * 5.0 + i) + luz * 0.5
 			punto(c + Vector2(sin(i * 2.3) * 7.0, cos(i * 1.7) * 4.0), Color(0.43 * k, k, 0.63 * k))
-		halo(c, 12, Color(0.05, 0.16, 0.09))
+		halo(c, 12.0 + luz * 4.0, Color(0.05, 0.16, 0.09) * (1.0 + luz * 0.7))

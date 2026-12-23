@@ -72,7 +72,8 @@ func _centro(i: int) -> Vector3:
 	if c[0] == SALIR:
 		return _mira if _mira != Vector3.ZERO else Vector3(0, 150, 60)
 	var s: Array = _sitio[c[0]]
-	return Vector3((s[0] + s[2]) / 2.0, (s[1] + s[3]) / 2.0, s[4])
+	var largo: float = s[5] - s[4]
+	return Vector3((s[0] + s[2]) / 2.0, (s[1] + s[3]) / 2.0, s[4] + (largo * 0.6 if largo > 60.0 else 0.0)) # a una cama se le apunta al medio, no al borde
 
 ## Un punto de la pieza en la pantalla.
 func proyecta(p: Vector3, ancho: float) -> Vector2:
@@ -213,8 +214,8 @@ func _ve(g: String, si: bool) -> void:
 
 func ambiente() -> Vector3:
 	if cual == "ramirez":
-		return Vector3(0.13, 0.135, 0.2)
-	return Vector3(0.1, 0.105, 0.19) if partida.apagado else Vector3(0.27, 0.24, 0.34)
+		return Vector3(0.07, 0.073, 0.115)
+	return Vector3(0.05, 0.053, 0.105) if partida.apagado else Vector3(0.2, 0.18, 0.26)
 
 ## Las luces sueltas: [lugar, alcance, color].
 func luces() -> Array:
