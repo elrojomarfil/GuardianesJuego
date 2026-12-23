@@ -241,16 +241,26 @@ void main(){ vec2 s=vec2(v.x,1.-v.y)*uR; vec4 e=texture(uE,v); vec3 c=e.rgb;
   vec4 t=pixA(uH,s); c=c*(1.-t.a)+t.rgb; o=vec4(c,1.); }`;
 // el polvo en el aire: puntos con profundidad que solo se ven donde hay luz
 D25S.polvoV = `#version 300 es
-precision highp float; layout(location=0) in vec4 aQ; uniform vec4 uCam; uniform float uK,uFeet; uniform vec4 uNieve; uniform vec4 uLp[8]; uniform vec4 uLc[8]; out vec3 vC;
+precision highp float; layout(location=0) in vec4 aQ; uniform vec4 uCam; uniform float uK,uFeet; out vec3 vC;
 ${'§'}
 void main(){ float t=uT; float an=uR.x*1.5; vec3 p; p.z=aQ.z*230.-150.; p.x=mod(aQ.x*an+sin(t*.31+aQ.w*40.)*9.+t*(aQ.w-.5)*5.-uCam.x,an)-an*.17; p.y=mix(44.,uFeet-2.,fract(aQ.y+t*.006*(aQ.w+.4)))+sin(t*.5+aQ.w*30.)*4.;
-  float th,d; float I=uLamp.w>0.?haz(p,th,d)*muro(vec3(uLamp.xy,0.),p)*uLamp.w:0.; vC=uLampC*I*.9+uLunaC*luna(p,1.6)*lunaSombra(p,.1)*.42; if(uExt>.5)vC*=step(.62,aQ.w)*.4; vC*=.55+.45*sin(t*1.7+aQ.w*60.); float gr=1.;
-  if(uNieve.x>.5){ // nevada: copos a toda profundidad, ladeados por el viento, que se encienden cerca de las luces
-    p.z=aQ.z*aQ.z*1150.-250.; float w0=1.+p.z/uCam.y,an2=uR.x*1.6*w0,al2=uR.y*1.5*w0,v=26.+aQ.w*22.; // el volumen se abre con la distancia, como lo que ve la cámara
-    p.x=mod(aQ.x*an2+uNieve.y*(.7+aQ.w*.6)+sin(t*(.6+aQ.w)+aQ.w*50.)*7.-uCam.x,an2)-an2*.5+uR.x*.5; p.y=mod(aQ.y*al2+t*v-uCam.z,al2)-al2*.5+uR.y*.5; p.z=mod(p.z-uCam.w+250.,1400.)-250.;
-    vC=vec3(.42,.5,.66)*(.5+aQ.w*.6); for(int i=0;i<8;i++){vec4 q=uLp[i];if(q.w<=0.)continue;float f=max(0.,1.-length(p-q.xyz)/q.w);vC+=uLc[i].rgb*f*f*.9;} gr=p.z<-130.?3.:p.z<120.?2.:1.; }
+  float th,d; float I=uLamp.w>0.?haz(p,th,d)*muro(vec3(uLamp.xy,0.),p)*uLamp.w:0.; vC=uLampC*I*.9+uLunaC*luna(p,1.6)*lunaSombra(p,.1)*.42; if(uExt>.5)vC*=step(.62,aQ.w)*.4; vC*=.55+.45*sin(t*1.7+aQ.w*60.);
   float w=uCam.y+p.z; vec2 q=(p.xy-uEye.xy)*uCam.y/w+uEye.xy; q=floor(q)+.5; float zn=-uCam.y+60.,zf=9000.; float ndc=(w-(uCam.y+zn))/(zf-zn)*(uCam.y+zf);
-  gl_Position=dot(vC,vec3(1.))<.02?vec4(9.,9.,9.,1.):vec4(q.x/uR.x*2.-1.,1.-q.y/uR.y*2.,(ndc*2.-w)/w,1.); gl_PointSize=uNieve.x>.5?max(1.,floor(uK*gr*.5+.5)):uK*(p.z<-70.?2.:1.); }`.replace('§', D25S.luz);
+  gl_Position=dot(vC,vec3(1.))<.02?vec4(9.,9.,9.,1.):vec4(q.x/uR.x*2.-1.,1.-q.y/uR.y*2.,(ndc*2.-w)/w,1.); gl_PointSize=uK*(p.z<-70.?2.:1.); }`.replace('§', D25S.luz);
+// la lluvia: cada gota cae una vez y vuelve a empezar en otro lugar (el azar cambia con cada caída), así que nunca se repite.
+// El viento la ladea y la hace más o menos tupida por zonas. Se dibuja como una hilera de píxeles del juego, con profundidad.
+D25S.lluviaV = `#version 300 es
+precision highp float; layout(location=0) in vec4 aQ; uniform vec4 uCam; uniform float uK; uniform vec3 uLluvia; uniform vec4 uLp[8]; uniform vec4 uLc[8]; uniform vec3 uEye; uniform vec2 uR; uniform float uT; out vec3 vC;
+float h1(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float r1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(vec2(i,7.)),h1(vec2(i+1.,7.)),f);}
+void main(){ float D=uCam.y,z=aQ.z*aQ.z*1000.-230.,w0=1.+z/D,an=uR.x*1.7*w0,al=uR.y*1.5*w0,v=300.+aQ.w*130.;
+  float f=aQ.y*7.+uT*v/al,k=floor(f),y=(f-k)*al; vec2 s=vec2(k,floor(aQ.x*4096.)); // k: qué caída es
+  float x=h1(s)*an,tupe=.35+.65*r1(uT*.16+x/an*2.5+w0); float l=uLluvia.y*(r1(uT*.11)*1.5-.25)+(h1(s+3.)-.5)*.03;
+  vec3 p=vec3(x-an*.5+uR.x*.5+(y-al*.5)*l,y-al*.5+uR.y*.5,z); p.z=z;
+  float n=float(gl_VertexID),w=D+p.z; vec2 q=(p.xy-uEye.xy)*D/w+uEye.xy; float largo=clamp((9.+aQ.w*7.)*D/w,2.,20.);
+  q+=vec2(l,1.)*n; q=floor(q)+.5; float zn=-D+60.,zf=9000.; float ndc=(w-(D+zn))/(zf-zn)*(D+zf);
+  vC=vec3(.115,.14,.19)*(.5+aQ.w*.6)*(z<-90.?.8:1.); for(int i=0;i<8;i++){vec4 g=uLp[i];if(g.w<=0.)continue;float e=max(0.,1.-length(p-g.xyz)/g.w);vC+=uLc[i].rgb*e*e*.5;} vC*=.25+.75*(n+1.)/largo;
+  gl_Position=n>=largo||h1(s+11.)>tupe?vec4(9.,9.,9.,1.):vec4(q.x/uR.x*2.-1.,1.-q.y/uR.y*2.,(ndc*2.-w)/w,1.); gl_PointSize=uK; }`;
 D25S.polvoF = `#version 300 es
 precision highp float; in vec3 vC; out vec4 o; void main(){ o=vec4(vC,0.); }`;
 
@@ -266,10 +276,11 @@ const D25ATR = () => { const W0 = 48; gl.enableVertexAttribArray(0); gl.vertexAt
 /** Prepara una vez lo que es de todos: shaders, lienzos y el polvo. */
 function d25Init() {
   const R = D25R; R.hf = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_half_float_linear');
-  R.mundo = d25Prog(D25S.mundoV, D25S.mundoF); R.actor = d25Prog(D25S.actorV, D25S.actorF); R.aire = d25Prog(D25S.aireV, D25S.aireF); R.copia = d25Prog(D25S.aireV, D25S.copiaF); R.fondo = d25Prog(D25S.aireV, D25S.fondoF); R.fin = d25Prog(D25S.aireV, D25S.finF); R.polvo = d25Prog(D25S.polvoV, D25S.polvoF);
+  R.mundo = d25Prog(D25S.mundoV, D25S.mundoF); R.actor = d25Prog(D25S.actorV, D25S.actorF); R.aire = d25Prog(D25S.aireV, D25S.aireF); R.copia = d25Prog(D25S.aireV, D25S.copiaF); R.fondo = d25Prog(D25S.aireV, D25S.fondoF); R.fin = d25Prog(D25S.aireV, D25S.finF); R.polvo = d25Prog(D25S.polvoV, D25S.polvoF); R.lluvia = d25Prog(D25S.lluviaV, D25S.polvoF);
   R.dvao = gl.createVertexArray(); R.dbuf = gl.createBuffer(); gl.bindVertexArray(R.dvao); gl.bindBuffer(gl.ARRAY_BUFFER, R.dbuf); D25ATR();
   R.qvao = gl.createVertexArray(); gl.bindVertexArray(R.qvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   const pv = new Float32Array(1500 * 4).map(() => Math.random()); R.pvao = gl.createVertexArray(); gl.bindVertexArray(R.pvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, pv, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  const pb = gl.getParameter(gl.ARRAY_BUFFER_BINDING); R.lvao = gl.createVertexArray(); gl.bindVertexArray(R.lvao); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1);
   gl.bindVertexArray(null);
   R.tAc = d25Tex(0, 0, false); R.tNa = d25Tex(0, 0, false); R.tHud = d25Tex(0, 0, true); R.tEmi = d25Tex(0, 0, true); R.tOcc = d25Tex(0, 0, false); R.tOccA = d25Tex(0, 0, false); R.tAtr = d25Tex(0, 0, false); R.tCie = d25Tex(0, 0, false);
   D25.ok = true;
@@ -378,7 +389,8 @@ function d25Compone() {
   for (const [z, m, T, Te, Tn] of D25.capas) { d25Pone(4, Tn, U, 'uNa'); d25Pone(0, T, U, 'uAc'); d25Pone(3, Te, U, 'uAe'); gl.uniform1f(U.uEmi, 1); gl.uniform4f(U.uCapa, m, 0, z, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } // los que están más al fondo
   d25Pone(0, R.tAc, U, 'uAc'); d25Pone(4, R.tNa, U, 'uNa'); gl.uniform1f(U.uEmi, 0); gl.uniform4f(U.uCapa, 0, 0, 0, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   // 3 · el polvo
-  ({ p, U } = R.polvo); gl.useProgram(p); comun(U, 1); gl.uniform1f(U.uK, cw / W); gl.uniform4f(U.uNieve, ...(A.nieve ? [1, A.viento || 0, 0, 0] : [0, 0, 0, 0])); gl.depthMask(false); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.bindVertexArray(R.pvao); gl.drawArrays(gl.POINTS, 0, A.nieve || C.polvo); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+  ({ p, U } = A.lluvia ? R.lluvia : R.polvo); gl.useProgram(p); comun(U, 1); gl.uniform1f(U.uK, cw / W); gl.depthMask(false); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  if (A.lluvia) { gl.uniform3f(U.uLluvia, A.lluvia, A.viento || 0, 0); gl.bindVertexArray(R.lvao); gl.drawArraysInstanced(gl.POINTS, 0, 20, Math.min(1500, A.lluvia)); } else { gl.bindVertexArray(R.pvao); gl.drawArrays(gl.POINTS, 0, C.polvo); } gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
   // 4 · el aire
   gl.bindVertexArray(R.qvao); gl.bindFramebuffer(gl.FRAMEBUFFER, R.air.f); gl.viewport(0, 0, W, H); ({ p, U } = R.aire); gl.useProgram(p); comun(U, 1); d25Pone(0, R.esc.zt, U, 'uZ'); gl.uniform4f(U.uVol, A.lunaVol ?? C.luna.volumen, C.linterna.pasos, C.luna.pasos, C.luna.sombra); gl.uniform1f(U.uFlo, C.linterna.volumen); gl.uniform1f(U.uTecho, Z.techo ?? CFG.cap3.techo); gl.uniform1f(U.uCamX, ox); gl.uniform1f(U.uFondo, A.nieblaLejos || 700); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   // 5 · el brillo
