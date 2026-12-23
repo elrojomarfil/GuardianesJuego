@@ -1,0 +1,4 @@
+.godot/
+salida/
+datos/crudo.json
+datos/*.bin
