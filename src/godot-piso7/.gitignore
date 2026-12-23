@@ -1,0 +1,6 @@
+.godot/
+salida/
+datos/crudo.json
+datos/*.bin
+__pycache__/
+*.blend1

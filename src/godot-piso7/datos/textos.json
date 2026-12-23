@@ -1,0 +1,588 @@
+{
+ "c3Intro": [
+  {
+   "who": "JOSEFA",
+   "text": "Las tres menos cuarto y yo acá, otra vez sin poder dormir."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Desde la ventana se ve toda la Ciudad. Me calma mirar las luces."
+  }
+ ],
+ "c3VentanaPre": [
+  {
+   "who": "JOSEFA",
+   "text": "La San Martín vacía. Los plátanos quietos, ni una hoja se mueve."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Las luces de los edificios parecen otra ciudad, una más tranquila que esta."
+  }
+ ],
+ "c3Apagon": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Qué...?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Se cortó la luz. En todos lados. No queda una ventana prendida."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Y esa luz verde, allá lejos, al sur?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "La linterna. Tengo una en la mesa de luz."
+  }
+ ],
+ "c3VentanaPost": [
+  {
+   "who": "JOSEFA",
+   "text": "Toda la Ciudad a oscuras. Ni un auto. Ni una sirena."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Allá al sur, esa luz verde late. Como si respirara."
+  }
+ ],
+ "c3TelePre": [
+  {
+   "who": "JOSEFA",
+   "text": "La tele vieja de la abuela, prendida sin volumen. Me hace compañía."
+  }
+ ],
+ "c3TelePost": [
+  {
+   "who": "JOSEFA",
+   "text": "Nada. Ni el zumbido."
+  }
+ ],
+ "c3GuirPre": [
+  {
+   "who": "JOSEFA",
+   "text": "Las lucecitas que colgué para no dormir a oscuras."
+  }
+ ],
+ "c3GuirPost": [
+  {
+   "who": "JOSEFA",
+   "text": "Apagadas. Como todo."
+  }
+ ],
+ "c3VeladorPre": [
+  {
+   "who": "JOSEFA",
+   "text": "Mi velador. Clic. Clic. Anda, por ahora."
+  }
+ ],
+ "c3VeladorPost": [
+  {
+   "who": "JOSEFA",
+   "text": "Clic. Clic. Nada."
+  }
+ ],
+ "c3CeluPre": [
+  {
+   "who": "JOSEFA",
+   "text": "Ningún mensaje. Mejor."
+  }
+ ],
+ "c3CeluPost": [
+  {
+   "who": "JOSEFA",
+   "text": "Sin señal. Y con el 4 % de batería. Genial."
+  }
+ ],
+ "c3CajonPre": [
+  {
+   "who": "JOSEFA",
+   "text": "Cosas de la facu, cargadores, una linterna. Nada que me haga falta ahora."
+  }
+ ],
+ "c3Linterna": [
+  {
+   "who": "JOSEFA",
+   "text": "La linterna de cuando íbamos a acampar a Potrerillos."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Prende. Por suerte le puse pilas el verano pasado."
+  }
+ ],
+ "c3CajonVacioP": [
+  {
+   "who": "JOSEFA",
+   "text": "Cargadores y apuntes. Nada más."
+  }
+ ],
+ "c3Cama": [
+  {
+   "who": "JOSEFA",
+   "text": "No. Así no me duermo ni loca."
+  }
+ ],
+ "c3PzFoto": [
+  {
+   "who": "JOSEFA",
+   "text": "Mi hermano y yo en el Cerro de la Gloria. Hace mil que no lo llamo."
+  }
+ ],
+ "c3PzPlanta": [
+  {
+   "who": "JOSEFA",
+   "text": "El potus. El único que no se me murió."
+  }
+ ],
+ "c3PzBiblio": [
+  {
+   "who": "JOSEFA",
+   "text": "Los apuntes de la facu y novelas que empecé y no terminé."
+  }
+ ],
+ "c3NoSalir": [
+  {
+   "who": "JOSEFA",
+   "text": "Son casi las tres. No tengo adónde ir."
+  }
+ ],
+ "c3Espera": [
+  {
+   "who": "JOSEFA",
+   "text": "Esperá... ¿qué pasa con las luces?"
+  }
+ ],
+ "c3SinLinterna": [
+  {
+   "who": "JOSEFA",
+   "text": "No veo ni mis manos. Necesito algo para alumbrar."
+  }
+ ],
+ "c3Living": [
+  {
+   "who": "JOSEFA",
+   "text": "El departamento a oscuras parece otro."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "El del 7 A, Ramírez, trabaja en seguridad. Capaz sabe qué pasa."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Ahora que lo pienso, hace días que no lo veo..."
+  }
+ ],
+ "c3Pieza": [
+  {
+   "who": "JOSEFA",
+   "text": "Mi pieza. No vuelvo a quedarme ahí a oscuras."
+  }
+ ],
+ "c3Ventana2d": [
+  {
+   "who": "JOSEFA",
+   "text": "La Ciudad apagada. Abajo, en la vereda, algo se mueve entre los plátanos."
+  }
+ ],
+ "c3Tele2d": [
+  {
+   "who": "JOSEFA",
+   "text": "Sin luz. Obvio."
+  }
+ ],
+ "c3Biblio2d": [
+  {
+   "who": "JOSEFA",
+   "text": "La biblioteca que armé con cajones de la verdulería."
+  }
+ ],
+ "c3Botiquin": [
+  {
+   "who": "JOSEFA",
+   "text": "El botiquín del baño: gasas, alcohol, curitas. Me lo llevo."
+  }
+ ],
+ "c3BanoVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "Ya me llevé el botiquín."
+  }
+ ],
+ "c3Heladera": [
+  {
+   "who": "JOSEFA",
+   "text": "Todavía está fría. Un vaso de agua y me calmo un poco."
+  }
+ ],
+ "c3HeladeraOtra": [
+  {
+   "who": "JOSEFA",
+   "text": "Mejor no la abro más, que se va el frío."
+  }
+ ],
+ "c3Pilas": [
+  {
+   "who": "JOSEFA",
+   "text": "Pilas. Las guardo para la linterna."
+  }
+ ],
+ "c3CajonVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "Cubiertos y bolsitas. Nada más."
+  }
+ ],
+ "c3Llaves": [
+  {
+   "who": "JOSEFA",
+   "text": "Las llaves, en el gancho de siempre."
+  }
+ ],
+ "c3PuertaLlave": [
+  {
+   "who": "JOSEFA",
+   "text": "Cerrada con llave. ¿Dónde dejé las llaves?"
+  }
+ ],
+ "c3Pasillo": [
+  {
+   "who": "JOSEFA",
+   "text": "El pasillo. Más oscuro que el departamento."
+  }
+ ],
+ "c3Ascensor": [
+  {
+   "who": "JOSEFA",
+   "text": "Sin luz no anda. Y aunque anduviera, no me meto ahí ni loca."
+  }
+ ],
+ "c3Matafuegos": [
+  {
+   "who": "JOSEFA",
+   "text": "Un matafuegos. Ojalá fuera un incendio lo que está pasando."
+  }
+ ],
+ "c3Cartelera": [
+  {
+   "who": "NOTA",
+   "text": "REUNIÓN DE CONSORCIO: jueves 20 h. Tema: el ruido de la terraza. Firmado: la administración."
+  }
+ ],
+ "c3Toca": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Ramírez? Soy la del 7 B."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Usted también está sin luz?"
+  }
+ ],
+ "c3Toca2": [
+  {
+   "who": "JOSEFA",
+   "text": "...¿Hola?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Nada. A ver el picaporte..."
+  }
+ ],
+ "c3Abierta": [
+  {
+   "who": "JOSEFA",
+   "text": "Está sin llave."
+  }
+ ],
+ "c3Entra7A": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Ramírez? Paso, ¿eh?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Qué es esto en el piso? Baba... verde. Va hasta el fondo."
+  }
+ ],
+ "c3A7BanoCerrado": [
+  {
+   "who": "JOSEFA",
+   "text": "El baño, cerrado con llave. Del otro lado algo golpea la puerta. Despacio. Una y otra vez."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Ramírez? ...No contesta."
+  }
+ ],
+ "c3BanoAbierto": [
+  {
+   "who": "JOSEFA",
+   "text": "La puerta del baño... está abierta."
+  }
+ ],
+ "c3VigiMuerto": [
+  {
+   "who": "JOSEFA",
+   "text": "Esa cosa que le creció en la espalda... reventó."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Eso ya no era Ramírez. Por eso estaba encerrado."
+  }
+ ],
+ "c3DeptoVigi": [
+  {
+   "who": "JOSEFA",
+   "text": "Huele a encierro. Y a algo dulce, podrido, como uva pasada."
+  }
+ ],
+ "c3Pistola": [
+  {
+   "who": "JOSEFA",
+   "text": "Una nueve milímetros, en la mesa de luz. Cargada."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Linterna en una mano, pistola en la otra."
+  }
+ ],
+ "c3PistolaVer": [
+  {
+   "who": "JOSEFA",
+   "text": "Cargada. Pesa más de lo que parece."
+  }
+ ],
+ "c3Cargador": [
+  {
+   "who": "JOSEFA",
+   "text": "Un cargador lleno. Me lo llevo."
+  }
+ ],
+ "c3CargadorSin": [
+  {
+   "who": "JOSEFA",
+   "text": "Primero lo primero: ¿dónde está el arma?"
+  }
+ ],
+ "c3PilasVigi": [
+  {
+   "who": "JOSEFA",
+   "text": "Su linterna está rota, pero las pilas sirven."
+  }
+ ],
+ "c3Handy": [
+  {
+   "who": "RADIO",
+   "text": "...base a todos los móviles... corte general en todo el Gran Mendoza... ¿alguien me copia?..."
+  },
+  {
+   "who": "RADIO",
+   "text": "...móvil doce, estoy en el Valle de Uco, ruta 40... hay una luz verde en el cielo... la gente está rara... cambio..."
+  },
+  {
+   "who": "RADIO",
+   "text": "...(estática)..."
+  }
+ ],
+ "c3VgFoto": [
+  {
+   "who": "JOSEFA",
+   "text": "Ramírez con la nieta en el Parque. Se lo veía feliz."
+  }
+ ],
+ "c3VgCama": [
+  {
+   "who": "JOSEFA",
+   "text": "La cama deshecha. Las sábanas, manchadas de verde."
+  }
+ ],
+ "c3A7Uniforme": [
+  {
+   "who": "JOSEFA",
+   "text": "El uniforme colgado. SEGURIDAD, dice atrás."
+  }
+ ],
+ "c3A7Diploma": [
+  {
+   "who": "JOSEFA",
+   "text": "Un diploma enmarcado: curso de vigilador de seguridad privada."
+  }
+ ],
+ "c3A7Heladera": [
+  {
+   "who": "JOSEFA",
+   "text": "No la abro ni loca."
+  }
+ ],
+ "c3A7Bano": [
+  {
+   "who": "JOSEFA",
+   "text": "El baño. Huele a humedad y a algo dulce. Mejor no."
+  }
+ ],
+ "c3VgPlanilla": [
+  {
+   "who": "JOSEFA",
+   "text": "La planilla de turnos. Esta noche le tocaba franco."
+  }
+ ],
+ "c3VgReloj": [
+  {
+   "who": "JOSEFA",
+   "text": "El despertador. Se paró a las 2:47."
+  }
+ ],
+ "c3VgVentana": [
+  {
+   "who": "JOSEFA",
+   "text": "De este lado se ve la Cordillera, negra contra el cielo."
+  }
+ ],
+ "c3EscaleraNo": [
+  {
+   "who": "JOSEFA",
+   "text": "Siete pisos a oscuras. No bajo sin algo para defenderme."
+  }
+ ],
+ "c3Escalera": [
+  {
+   "who": "JOSEFA",
+   "text": "La escalera de emergencia. Siete pisos hasta la calle."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Abajo se oye algo. Respirá, Josefa. Un piso por vez."
+  }
+ ],
+ "c3Reinicio": [
+  {
+   "who": "JOSEFA",
+   "text": "Otra vez. Respirá. Despacio."
+  }
+ ],
+ "c3Vuelve7": [
+  {
+   "who": "JOSEFA",
+   "text": "Mi piso. Acá por lo menos ya sé lo que hay."
+  }
+ ],
+ "c3Bajar": [
+  {
+   "who": "JOSEFA",
+   "text": "Abajo está el quinto. Y después la calle."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vamos."
+  }
+ ],
+ "c3Carrito": [
+  {
+   "who": "JOSEFA",
+   "text": "Un carrito del súper con mercadería. Alguien se estaba por ir."
+  }
+ ],
+ "c3Mancha": [
+  {
+   "who": "JOSEFA",
+   "text": "Una mano arrastrada por la pared. Verde, y todavía brilla un poco."
+  }
+ ],
+ "c3Baston": [
+  {
+   "who": "JOSEFA",
+   "text": "Su bastón. Sin él no da ni dos pasos."
+  }
+ ],
+ "c3Estampitas": [
+  {
+   "who": "JOSEFA",
+   "text": "La Virgen, San Cayetano y una estampita de cada santo que se le ocurra."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Las velas, apagadas."
+  }
+ ],
+ "c3Maquina": [
+  {
+   "who": "JOSEFA",
+   "text": "La Singer. Me arregló el pantalón de la facu y no me quiso cobrar."
+  }
+ ],
+ "c3Pizarra": [
+  {
+   "who": "JOSEFA",
+   "text": "Cuentas por todos lados. Decenas, tachadas. Rombos con flechas, cilindros, letras que no entiendo."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "En el medio, encerrado en un círculo rojo: ZAdS = ZCFT."
+  },
+  {
+   "who": "PIZARRA",
+   "text": "No hay dos mundos. Es el mismo libro escrito en dos idiomas."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "La conjetura de Maldacena. Hernán hablaba de eso hasta en el ascensor."
+  }
+ ],
+ "c3Cuaderno": [
+  {
+   "who": "CUADERNO",
+   "text": "La gravedad es la sombra que proyecta el entrelazamiento."
+  },
+  {
+   "who": "CUADERNO",
+   "text": "(Debajo, con una letra más apurada, apenas se lee:) Si cortas el hilo en la frontera, el espacio aquí adentro se desgarra."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Qué viste, Hernán? ¿Adónde fuiste?"
+  }
+ ],
+ "c3Corcho": [
+  {
+   "who": "JOSEFA",
+   "text": "Fotos de galaxias, un afiche de un congreso en Bariloche y un post-it: \"¿y si la frontera es el valle?\""
+  }
+ ],
+ "c3AguaHn": [
+  {
+   "who": "JOSEFA",
+   "text": "Un bidón de agua y barritas de cereal. Como y tomo un poco."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Me vuelve el alma al cuerpo."
+  }
+ ],
+ "c3AlacenaVacia": [
+  {
+   "who": "JOSEFA",
+   "text": "Ya no queda nada."
+  }
+ ],
+ "c3MapaHn": [
+  {
+   "who": "JOSEFA",
+   "text": "Un mapa de Mendoza lleno de chinches. Con fibra roja encerró el Valle de Uco."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Al lado escribió la fecha de hoy. Y la hora: 2:47."
+  }
+ ],
+ "c3Barreta": [
+  {
+   "who": "JOSEFA",
+   "text": "Una barreta, al lado de la puerta. Pesada."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Con esto pego mucho más fuerte que con las manos."
+  }
+ ]
+}

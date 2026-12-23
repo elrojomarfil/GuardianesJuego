@@ -1,0 +1,282 @@
+class_name Pieza
+extends Node3D
+## Las dos piezas en primera persona: la de Josefa (con el apagón) y la de Ramírez (con la pistola). Se elige una cosa con el
+## dedo o la palanca, la linterna la alumbra y un menú corto dice qué se puede hacer. Modeladas en Blender: herramientas/modelar_piezas.py.
+
+signal sale
+
+const COSAS := {
+	"josefa": [["pzVentana", "Ventana"], ["pzTele", "Tele"], ["pzFoto", "Foto"], ["pzGuirnalda", "Lucecitas"], ["pzPlanta", "Potus"], ["pzBiblio", "Biblioteca"], ["pzVelador", "Velador"], ["pzCelu", "Celular"], ["pzCajon", "Mesa de luz"], ["pzCama", "Cama"]],
+	"ramirez": [["vgPistola", "Pistola"], ["vgCargador", "Cargador"], ["vgHandy", "Handy"], ["vgPilas", "Linterna del vigilador"], ["vgFoto", "Foto"], ["vgPlanilla", "Planilla de turnos"], ["vgReloj", "Despertador"], ["vgVentana", "Ventana"], ["vgCama", "Cama"]]}
+const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ"}
+const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0} ## dónde está el centro de cada una, lejos del piso
+const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94)}
+const OJO_Y := {"josefa": 90.0, "ramirez": 60.0}
+const FONDO := 240.0
+const TECHO := -8.0
+const LINTERNA_Z := -330.0
+const SALIR := "salir"
+
+var partida: Partida
+var hud: Hud
+var sonido: Sonido
+var ajustes: Ajustes
+var cual := "" ## "", josefa o ramirez
+var elegida := 0
+var menu: Array = [] ## [texto, qué hace]
+var menu_i := 0
+var corte := -1.0 ## segundos desde que empezó el apagón
+var ojo := Vector3.ZERO
+var _t := 0.0
+var _mira := Vector3.ZERO ## hacia dónde alumbra la linterna, con un poco de inercia
+var _antes := Vector2.ZERO
+var _titila := 1.0
+var _grupos := {}
+var _sitio: Dictionary = Datos.json("res://datos/piezas.json")
+static var _malla: Piso = load("res://datos/piezas.res") if ResourceLoader.exists("res://datos/piezas.res") else null
+
+func armar(m: ShaderMaterial, guia: ShaderMaterial) -> void:
+	for d: Dictionary in _malla.grupos:
+		var eje := Node3D.new()
+		eje.position.x = LUGAR[d.pieza]
+		add_child(eje)
+		for par: Array in [[m, 1], [guia, 2]]:
+			var n := MeshInstance3D.new()
+			n.mesh = d.malla
+			n.material_override = par[0]
+			n.layers = par[1]
+			eje.add_child(n)
+		_grupos["%s/%s" % [d.pieza, d.tipo]] = eje
+
+func entrar(a: String) -> void:
+	cual = a
+	elegida = 0
+	menu = []
+	_t = 0.0
+	corte = -1.0
+	_mira = _centro(0)
+	_antes = Vector2.ONE # la palanca tiene que volver al medio antes de contar como un empujón
+
+func abierta() -> bool:
+	return cual != ""
+
+func centro_x() -> float:
+	return LUGAR[cual]
+
+func cosas() -> Array:
+	var l: Array = (COSAS[cual] as Array).filter(func(c: Array) -> bool: return not partida.tomado.get(c[0], false))
+	return l + [[SALIR, "Salir"]]
+
+func _centro(i: int) -> Vector3:
+	var c: Array = cosas()[i]
+	if c[0] == SALIR:
+		return _mira if _mira != Vector3.ZERO else Vector3(0, 150, 60)
+	var s: Array = _sitio[c[0]]
+	return Vector3((s[0] + s[2]) / 2.0, (s[1] + s[3]) / 2.0, s[4])
+
+## Un punto de la pieza en la pantalla.
+func proyecta(p: Vector3, ancho: float) -> Vector2:
+	var o := Vector2(ancho / 2.0 + ojo.x, ojo.y)
+	return o + (Vector2(ancho / 2.0 + p.x, p.y) - o) * 400.0 / (400.0 + p.z)
+
+func recuadro(i: int, ancho: float) -> Rect2:
+	var c: Array = cosas()[i]
+	if c[0] == SALIR:
+		return Rect2(8, Datos.ALTO - 28, 52, 20)
+	var s: Array = _sitio[c[0]]
+	var r := Rect2(proyecta(Vector3(s[0], s[1], s[4]), ancho), Vector2.ZERO)
+	for x: float in [s[0], s[2]]:
+		for y: float in [s[1], s[3]]:
+			for z: float in [s[4], s[5]]:
+				r = r.expand(proyecta(Vector3(x, y, z), ancho))
+	return r.intersection(Rect2(3, 3, ancho - 6, Datos.ALTO - 6))
+
+func menu_caja(ancho: float) -> Rect2:
+	var r := recuadro(elegida, ancho)
+	var alto := menu.size() * 16.0 + 6.0
+	var w := 0.0
+	for m: Array in menu:
+		w = maxf(w, hud.mide(m[0]))
+	w += 26.0
+	return Rect2(clampf(r.end.x + 4.0, 6.0, ancho - w - 6.0), clampf(r.position.y, 20.0, Datos.ALTO - alto - 30.0), w, alto)
+
+func paso(dt: float, e: Dictionary, ancho: float) -> void:
+	_t += dt
+	_luces_de_la_pieza(dt)
+	var foco := _centro(elegida)
+	_mira = _mira.lerp(foco, minf(1.0, dt * 7.0))
+	ojo = Vector3(lerpf(ojo.x, foco.x * 0.1 + sin(_t * 0.35) * 4.0, minf(1.0, dt * 2.2)), OJO_Y[cual] + sin(_t * 0.27) * 1.2, -400.0)
+	var p: Vector2 = e.palanca
+	var emp := Vector2i(signi(int(p.x > 0.6 and _antes.x <= 0.6)) - signi(int(p.x < -0.6 and _antes.x >= -0.6)), signi(int(p.y > 0.6 and _antes.y <= 0.6)) - signi(int(p.y < -0.6 and _antes.y >= -0.6)))
+	_antes = p
+	if hud.hablando() or hud.tapado():
+		return
+	if cual == "josefa" and corte < 0.0 and not partida.apagado and _t > ajustes.apagon_solo:
+		apagon()
+	var toque: Vector2 = e.toque
+	if not menu.is_empty():
+		_paso_menu(e, emp, toque, ancho)
+		return
+	var l := cosas()
+	elegida = mini(elegida, l.size() - 1)
+	if emp != Vector2i.ZERO:
+		elegida = posmod(elegida + (emp.x if emp.x != 0 else emp.y), l.size())
+		sonido.toca("elige", 0.6)
+	var usa := -1
+	if e.accion_toco:
+		usa = elegida
+	if toque.x >= 0.0: # gana la cosa más chica de las que están debajo del dedo
+		var area := 1e9
+		for i in l.size():
+			var r := recuadro(i, ancho)
+			if r.grow(4.0).has_point(toque) and r.get_area() < area:
+				area = r.get_area()
+				usa = i
+	if e.atras:
+		usa = l.size() - 1
+	if usa < 0:
+		return
+	elegida = usa
+	if l[usa][0] == SALIR:
+		_salir()
+		return
+	sonido.toca("elige", 0.6)
+	menu = _acciones(l[usa][0])
+	menu_i = 0
+	if menu.size() == 1: # con una sola cosa para hacer, se hace
+		_hace(0)
+
+func _paso_menu(e: Dictionary, emp: Vector2i, toque: Vector2, ancho: float) -> void:
+	if emp != Vector2i.ZERO:
+		menu_i = posmod(menu_i + (emp.y if emp.y != 0 else emp.x), menu.size())
+		sonido.toca("elige", 0.6)
+	if toque.x >= 0.0:
+		var c := menu_caja(ancho)
+		if c.has_point(toque):
+			_hace(clampi(int((toque.y - c.position.y - 3.0) / 16.0), 0, menu.size() - 1))
+		else:
+			menu = []
+	elif e.atras:
+		menu = []
+	elif e.accion_toco:
+		_hace(menu_i)
+
+func _hace(i: int) -> void:
+	var f: Callable = menu[i][1]
+	menu = []
+	f.call()
+	elegida = mini(elegida, cosas().size() - 1)
+
+func _di(clave: String) -> Callable:
+	return hud.decir.bind(clave)
+
+func _salir() -> void:
+	if cual == "josefa":
+		if not partida.apagado:
+			hud.decir("c3Espera" if corte >= 0.0 else "c3NoSalir")
+			return
+		if not partida.linterna:
+			hud.decir("c3SinLinterna")
+			return
+	sale.emit()
+
+## El apagón: la Ciudad se apaga de lejos hacia acá, y al final la pieza.
+func apagon() -> void:
+	if corte >= 0.0 or partida.apagado:
+		return
+	corte = 0.0
+	menu = []
+	sonido.toca("apagon")
+
+func _luces_de_la_pieza(dt: float) -> void:
+	_titila = 1.0
+	if corte >= 0.0:
+		var antes := corte
+		corte += dt
+		if corte > 1.4 and not partida.apagado:
+			_titila = 0.2 if randf() < 0.5 else 1.0
+		if corte >= 2.6 and not partida.apagado:
+			partida.apagado = true
+			sonido.toca("clic")
+			sonido.musica("miedo")
+		if antes < 3.8 and corte >= 3.8:
+			hud.decir("c3Apagon")
+	for i in 3:
+		_ve("josefa/ciudad%d" % i, not partida.apagado and corte < 0.7 + i * 0.7)
+	for g: String in ["velador", "tele", "guirnalda"]:
+		_ve("josefa/" + g, not partida.apagado and _titila > 0.5)
+	for g: String in ["vgPistola", "vgCargador", "vgPilas"]:
+		_ve("ramirez/" + g, not partida.tomado.get(g, false))
+
+func _ve(g: String, si: bool) -> void:
+	(_grupos[g] as Node3D).visible = si
+
+func ambiente() -> Vector3:
+	if cual == "ramirez":
+		return Vector3(0.13, 0.135, 0.2)
+	return Vector3(0.1, 0.105, 0.19) if partida.apagado else Vector3(0.27, 0.24, 0.34)
+
+## Las luces sueltas: [lugar, alcance, color].
+func luces() -> Array:
+	if cual == "ramirez":
+		var p := 0.8 + 0.2 * sin(_t * 2.5)
+		return [[Vector3(130, 60, 200), 200.0, Vector3(0.12, 0.16, 0.3)], [Vector3(150, 170, -30), 90.0, Vector3(0.06, 0.3, 0.13) * p]]
+	var l := [[Vector3(-20, 80, 205), 230.0, Vector3(0.12, 0.13, 0.24)]]
+	if not partida.apagado:
+		l.append_array([[Vector3(160, 104, -8), 230.0, Vector3(1.5, 0.94, 0.48) * _titila], [Vector3(-146, 112, 66), 150.0, Vector3(0.4, 0.68, 1.3) * _titila * (0.9 + 0.1 * sin(_t * 17.0) * sin(_t * 5.3))], [Vector3(-20, 14, 205), 190.0, Vector3(0.8, 0.5, 0.28) * _titila]])
+	return l
+
+## La linterna sale de al lado de la vista, a la derecha, donde la tiene Josefa. Devuelve [x, y, ángulo, cuánto apunta hacia el fondo].
+func linterna() -> Vector4:
+	var o := Vector2(ojo.x + 46.0, ojo.y + 22.0)
+	var d := _mira - Vector3(o.x, o.y, LINTERNA_Z)
+	return Vector4(o.x, o.y, atan2(d.y, d.x), d.z / maxf(0.5, Vector2(d.x, d.y).length()))
+
+# ---------- qué se puede hacer con cada cosa (como en el juego de siempre) ----------
+
+func _acciones(c: String) -> Array:
+	var a := partida.apagado
+	match c:
+		"pzVentana": return [["Mirar", _di("c3VentanaPost") if a else hud.decir.bind("c3VentanaPre", apagon)]]
+		"pzTele": return [["Prender" if a else "Mirar", _di("c3TelePost" if a else "c3TelePre")]]
+		"pzGuirnalda": return [["Mirar", _di("c3GuirPost" if a else "c3GuirPre")]]
+		"pzVelador": return [["Prender" if a else "Mirar", func() -> void: sonido.toca("clic"); hud.decir("c3VeladorPost" if a else "c3VeladorPre")]]
+		"pzCelu": return [["Mirar", _di("c3CeluPost" if a else "c3CeluPre")]]
+		"pzCajon": return [["Abrir", _di("c3CajonVacioP") if partida.linterna else _di("c3CajonPre") if not a else _saca_linterna]]
+		"pzCama": return [["Acostarse", _di("c3Cama")]]
+		"vgPistola": return [["Tomar", _saca_pistola], ["Examinar", _di("c3PistolaVer")]]
+		"vgCargador": return [["Tomar", _saca_cargador]]
+		"vgPilas": return [["Sacarle las pilas", _saca_pilas]]
+		"vgHandy": return [["Escuchar", _di("c3Handy")]]
+	return [["Examinar", _di("c3" + c[0].to_upper() + c.substr(1))]]
+
+func _saca_linterna() -> void:
+	partida.linterna = true
+	sonido.toca("agarra")
+	sonido.toca("clic")
+	hud.decir("c3Linterna")
+
+func _saca_pistola() -> void:
+	partida.tomado.vgPistola = true
+	partida.pistola = true
+	partida.armada = true
+	partida.balas += ajustes.balas
+	sonido.toca("agarra")
+	sonido.toca("amartilla")
+	hud.decir("c3Pistola")
+
+func _saca_cargador() -> void:
+	if not partida.pistola:
+		hud.decir("c3CargadorSin")
+		return
+	partida.tomado.vgCargador = true
+	partida.balas += ajustes.cargador
+	sonido.toca("agarra")
+	sonido.toca("amartilla")
+	hud.decir("c3Cargador")
+
+func _saca_pilas() -> void:
+	partida.tomado.vgPilas = true
+	partida.pilas += 1
+	sonido.toca("agarra")
+	hud.decir("c3PilasVigi")

@@ -25,6 +25,10 @@
   #knob{position:absolute;left:39px;top:39px;width:46px;height:46px;border-radius:50%;background:rgba(220,240,255,.22);border:2px solid rgba(255,255,255,.3)}
   body.touch #joy{display:block}
   body.touch .btn{display:flex}
+  /* el piso 7 en Godot: un marco encima del juego; de los botones quedan los de arriba */
+  #piso7{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;visibility:hidden} body.piso7 #piso7{visibility:visible}
+  body.piso7 #bf,body.piso7 #bm,body.piso7 #bp{z-index:61} #aviso{z-index:62}
+  #p7carga{position:fixed;inset:0;z-index:63;background:#000;display:flex;align-items:center;justify-content:center;color:#f0d8c8;font:min(2.4vw,4vh) monospace;letter-spacing:.3em} #p7carga div{animation:tocaP 2.4s ease-in-out infinite}
   #arc{position:absolute;left:-20px;bottom:-20px;width:200px;height:200px;border-radius:50%;pointer-events:none;display:none;
        background:conic-gradient(from 270deg,rgba(255,210,140,.0) 0deg,rgba(255,210,140,.28) 10deg,rgba(255,210,140,.28) 170deg,rgba(255,210,140,0) 180deg,transparent 180deg);
        -webkit-mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px);mask:radial-gradient(circle,transparent 52px,#000 54px,#000 98px,transparent 100px)}
@@ -89,6 +93,7 @@
 <div id="toca"><div class="tt">TEOREMA</div><div class="ay">TOCÁ PARA EMPEZAR</div></div>
 <div id="rot">girá el celu ↻</div>
 <script src="lib/FastNoiseLite.js"></script>
+<script src="piso7-godot.js"></script>
 <script>
 // Mendoza Invadida v2 · etapa 1: personajes nuevos y un tramo del Valle de Uco.
 // Todo se dibuja en un lienzo de píxeles de 216 de alto; un shader WebGL agrega la luz:
@@ -1098,8 +1103,8 @@ async function pantallaCompleta() {
   try { await pide.call(el, { navigationUI: 'hide' }); } catch (e) { aviso('El navegador no dejó poner pantalla completa.'); return; }
   try { await screen.orientation.lock('landscape'); } catch (e) { if (innerHeight > innerWidth) aviso('Girá el teléfono para jugar acostado.'); }
 }
-function toggleMusic() { MUS.on = !MUS.on; try { localStorage.setItem('guardianes-musica', MUS.on ? 'si' : 'no'); } catch (e) { } if (MUS.bus) MUS.bus.gain.setTargetAtTime(MUS.on ? MUS.vol : 0, AC.currentTime, .1); const b = document.getElementById('bm'); if (b) b.classList.toggle('off', !MUS.on); msg = { t: 0, text: MUS.on ? 'MÚSICA PRENDIDA' : 'MÚSICA APAGADA' }; }
-document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
+function toggleMusic() { MUS.on = !MUS.on; if (PISO7.activo) PISO7.marco?.contentWindow.piso7Musica?.(MUS.on); try { localStorage.setItem('guardianes-musica', MUS.on ? 'si' : 'no'); } catch (e) { } if (MUS.bus) MUS.bus.gain.setTargetAtTime(MUS.on ? MUS.vol : 0, AC.currentTime, .1); const b = document.getElementById('bm'); if (b) b.classList.toggle('off', !MUS.on); msg = { t: 0, text: MUS.on ? 'MÚSICA PRENDIDA' : 'MÚSICA APAGADA' }; }
+document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else if (!PISO7.activo) AC.resume(); });
 function tone2(f0, f1, d, v) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05); }
 function sfx(kind) {
   if (!AC) return; const t = AC.currentTime;
@@ -1476,14 +1481,14 @@ function resetLevel() {
 // ---------- CAP. 2 · EL VIAJE ----------
 // Cuando cae el Ente, aparece el título y el camino sigue: la avioneta del fumigador (sin nafta), el galpón con el
 // bidón y la campera de cuero, y la vuelta con el bidón a la espalda. Con el tanque lleno y el mapa, despega a Tunuyán.
-function startCap2() {
+function startCap2() { piso7Baja();
   C2.on = true; C2.t0 = 0; Object.assign(NOD, { visto: -1, dicho: false, jel: [] }); VIDAS = CFG.player.vidas; P.hp = CFG.player.hp; acid.length = pools.length = beams.length = 0; P.burn = 0;
   C2.inv0 = { ...INV, ammo: P.ammo };
   try { localStorage.setItem('guardianes-cap2', 'si'); } catch (e) { }
   showChapter(2);
 }
 // empezar directo en el Cap. 2 (desde la pantalla de inicio, una vez que se llegó): como si recién hubiera caído el Ente
-function skipToCap2() {
+function skipToCap2() { piso7Baja();
   Object.assign(INV, { mochila: true, escopeta: true, mapa: true, botiquin: 1 }); P.ammo = 10; P.gun = true; TUTO.seen.escopeta = TUTO.seen.compuerta = true;
   UI.taken.mochila = UI.taken.escopeta = UI.taken.mapa = UI.taken.botiquin = true; UI.seen.casaTomero = UI.seen.casaVecino = true; UI.radioHeard = true;
   for (const z of ZS) if (z.cap !== 2) z.alive = false;
@@ -3752,7 +3757,7 @@ function c3LlegaPiso6() {
   C3.zona = '6'; c3Pone(CFG.cap3.piso6.h.llega, -1);
   if (!C3.piso6) { C3.piso6 = true; c3Spawn('6'); say(LINES.c3Piso6); }
 }
-function c3LlegaPiso7() { C3.zona = 'piso'; c3Pone(890, -1); say(LINES.c3Vuelve7); }
+function c3LlegaPiso7() { piso7Entra('escalera', () => { UI.mode = null; C3.zona = 'piso'; c3Pone(890, -1); say(LINES.c3Vuelve7); }); } // en Godot (piso7-godot.js); con Espe, o si no anda, el de siempre
 function c3Puerta6A() {
   if (!C3.door6A) { C3.door6A = true; sfx('door'); return say(LINES.c3Puerta6A, c3Entrar6A); }
   c3Entrar6A();
@@ -3779,7 +3784,7 @@ const C3SPOTS6 = [
   { z: '6', x: 2262, tag: 'CARRITO', act: () => say(LINES.c3Carrito) },
   { z: '6', x: 2355, tag: () => C3.door6A ? 'ENTRAR' : '6 A', act: c3Puerta6A },
   { z: '6', x: 2420, tag: 'MANCHA', act: () => say(LINES.c3Mancha) },
-  { z: '6', x: 2474, tag: 'SUBIR', act: () => escalera('sube', c3LlegaPiso7, ['7', '6']) },
+  { z: '6', x: 2474, tag: 'SUBIR', act: () => { if (piso7Va()) piso7Carga(); escalera('sube', c3LlegaPiso7, ['7', '6']); } },
   { z: '6', x: 2498, tag: 'BAJAR', act: () => C3.cap4 ? escalera('baja', c3LlegaPiso5, ['6', '5']) : say(LINES.c3Bajar, () => escalera('baja', finCap3, ['6', '5'])) },
   { z: '6A', x: 2616, tag: 'SALIR', act: c3Salir6A },
   { z: '6A', x: 2666, tag: 'BASTÓN', act: () => say(LINES.c3Baston) },
@@ -6335,12 +6340,12 @@ function tapCap(e) { if (started || !e.target || !e.target.closest) return null;
 // título del capítulo al empezar: aparece con un grito lejano; se va solo o tocando, y arranca la charla
 function showChapter(n = 1) { UI.mode = 'titulo'; UI.cap = { t: 0, t0: performance.now(), out: false, n }; const c = document.getElementById('cap');
   c.querySelector('.n').textContent = 'CAP. ' + n; c.querySelector('.t').innerHTML = n === 4 ? 'UNA PEQUEÑA<br>ESPERANZA' : n === 3 ? 'MIEDO A LA<br>OSCURIDAD' : n === 2 ? 'EL VIAJE' : 'UN GRITO<br>EN LA NOCHE'; c.querySelector('.s').textContent = ''; c.className = 'on';
-  if (n === 3 || n === 4) return;
+  if (n === 3) piso7Carga(); if (n === 3 || n === 4) return;
   if (n === 2) { const m = motorOn(.07); if (m) { motorSet(m, .45); setTimeout(() => motorOff(m, 1.5), 3800); } return; } // una avioneta que se oye lejos
   setTimeout(function grito(n = 0) { if (!SND['ente-grito'] && n < 8) return setTimeout(() => grito(n + 1), 200); sfx('screamFar'); setTimeout(() => { MUS.hold = false; if (MUS.ready && !ENTE.awake) music('camino'); }, CFG.sonidos.musicaTrasGrito * 1000 * (SND['ente-grito'] ? SND['ente-grito'].duration : 2.5)); }, 900); } // espera un poco a que cargue el grito grabado
 function chapterStep(dt, go) { const C = UI.cap; C.t = (performance.now() - C.t0) / 1000; const c = document.getElementById('cap'); // en tiempo real: aunque el celu vaya lento, el título dura lo mismo
-  if (!C.out && (C.t > 4.6 || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
-  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; if (C.n === 4) say(LINES.c4Llega); else if (C.n === 3) { UI.mode = 'room'; C3.t0 = time; say(LINES.c3Intro); } else if (C.n === 2) { C2.t0 = time; say(LINES.cap2); } else say(LINES.intro); } }
+  if (!C.out && (C.t > 4.6 && !(C.n === 3 && piso7Cargando()) || (go && C.t > 1.2))) { C.out = true; C.t2 = C.t; c.className = 'off'; }
+  if (C.out && C.t - C.t2 > .8) { c.className = ''; UI.mode = null; UI.cap = null; if (C.n === 4) say(LINES.c4Llega); else if (C.n === 3) piso7Entra('inicio', () => { UI.mode = 'room'; UI.dlg = null; C3.t0 = time; say(LINES.c3Intro); }); else if (C.n === 2) { C2.t0 = time; say(LINES.cap2); } else say(LINES.intro); } }
 function pause() { if (!started || UI.mode || P.dead) return; UI.prev = null; UI.mode = 'pausa'; if (AC) AC.suspend(); }
 function openBag() { UI.prev = UI.mode || null; UI.mode = 'bag'; UI.bsel = 0; sfx('sel'); }
 /** Pantalla negra del principio: el primer toque (o tecla) prende el audio, arranca la música del menú y la deja ver. */
@@ -6406,7 +6411,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.clas
   ba.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); begin(); ba.setPointerCapture(e.pointerId); ba.classList.add('on'); actionDown(); });
   for (const ev of ['pointerup', 'pointercancel']) ba.addEventListener(ev, () => { ba.classList.remove('on'); actionUp(); });
   bj.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode && started) { UI.back = true; return; } begin(); pressed.any = true; pressed.jump = true; });
-  const bp = document.getElementById('bp'); bp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (UI.mode === 'pausa') UI.ok = true; else pause(); });
+  const bp = document.getElementById('bp'); bp.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (PISO7.activo) return PISO7.marco?.contentWindow.piso7Pausa?.(); if (UI.mode === 'pausa') UI.ok = true; else pause(); });
   // pantalla completa y acostado: en Android se traba en horizontal; en iPhone Safari no deja (solo videos), así que se avisa cómo
   const bf = document.getElementById('bf'); bf.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
   bf.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); pantallaCompleta(); });
@@ -6430,7 +6435,7 @@ async function boot() {
   buildLights(); buildFar(); buildMain(); buildFront(); buildFG(); hornearLente(); FRONT.bk = blackOf(FRONT.cc); FG.bk = blackOf(FG.cc);
   resize(); addEventListener('resize', resize);
   let last = performance.now();
-  (function loop(now) { const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (started && !document.hidden && raw < .5) qualityTick(raw); step(dt); frame(); requestAnimationFrame(loop); })(last);
+  (function loop(now) { const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (started && !document.hidden && raw < .5) qualityTick(raw); if (!PISO7.activo) { step(dt); frame(); } requestAnimationFrame(loop); })(last);
 }
 sheet.onload = boot; sheet.onerror = boot;
 </script>
