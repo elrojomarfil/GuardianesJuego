@@ -1,11 +1,12 @@
 extends SceneTree
 ## Juega el piso 7 entero con toques simulados en la pantalla y avisa si algo no pasa como en el juego de siempre.
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos]
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos | esquive | esquivepunos | solo]
 var j: Juego
 var h: Hud
 var fallas := 0
 var reloj := 0
 var salio: Array[String] = []
+var hizo := {"esquives": 0, "a tiempo": 0, "contragolpes": 0, "heridas": 0, "remates": 0}
 var sonaron := {} ## cuántas veces sonó cada cosa, y de qué lados
 
 func _initialize() -> void:
@@ -107,6 +108,10 @@ func _corre() -> void:
 	var como := "".join(OS.get_cmdline_user_args())
 	var p := j.partida
 	await espera(20)
+	j.josefa.esquivo.connect(func() -> void: hizo["esquives"] += 1; hizo["a tiempo"] += int(j.ramirez._falla))
+	j.josefa.contragolpe.connect(func(_t: bool) -> void: hizo["contragolpes"] += 1)
+	j.josefa.remato.connect(func(_t: bool) -> void: hizo["remates"] += 1)
+	j.josefa.lastimada.connect(func() -> void: hizo["heridas"] += 1)
 	await toca(Vector2(190, 120))
 	await oye("c3Intro")
 	print("— la pieza de Josefa —")
@@ -210,11 +215,37 @@ func _corre() -> void:
 			bien(j.josefa.viva() and p.vida == 6.0 and j.ramirez.vivo() and p.vidas == (v if v > 0 else 3), "vuelve en la entrada del 7 A, con %d vidas" % p.vidas)
 		bien("herida" in sonaron and "mutado-sisea" in sonaron, "suenan los golpes que recibe y Ramírez en el techo")
 		return _fin()
-	if como == "punos":
+	if como.ends_with("punos"):
 		await toca(h._arma_c())
 		bien(not p.armada, "ARMA guarda la pistola")
-	while j.ramirez.vivo() and reloj - t0 < 60 * 240:
+	while p.etapa == "vivo" and reloj - t0 < 60 * 240:
 		modos[j.ramirez.modo] = true
+		if j.ramirez.modo == "rendido" and como == "solo":
+			bien(j.hud.jefe < 0.0, "queda rendido")
+			while p.etapa == "vivo" and reloj - t0 < 60 * 240:
+				await espera(1)
+			bien(hizo.remates == 0, "si nadie lo remata, se muere solo")
+			break
+		if not j.ramirez.vivo() and j.josefa.viva():
+			if h._dedo_accion >= 0:
+				dedo(1, h._accion_c(), false)
+			var falta := j.ramirez.x - j.josefa.centro()
+			palanca(Vector2(signf(falta) * 0.95, 0) if absf(falta) > 80.0 and j.ramirez.modo == "rendido" else Vector2.ZERO)
+			if h.puede == "REMATAR":
+				await toca(h._accion_c())
+			await espera(1)
+			continue
+		if como.begins_with("esquive") and j.josefa.viva(): # solo esquiva y contraataca
+			if h.puede == "CONTRA":
+				await toca(h._accion_c())
+			elif j.ramirez.por_pegar(j.josefa.centro()) and not j.josefa.esquivando():
+				if hizo["esquives"] % 2 == 0 and h._dedo_palanca < 0: # una vez por abajo y otra para atrás
+					palanca(Vector2(signf(j.ramirez.x - j.josefa.centro()) * 0.9, 0))
+					await espera(1)
+				await toca(h._esquive_c())
+				palanca(Vector2.ZERO)
+			await espera(1)
+			continue
 		if not j.josefa.viva():
 			await espera(100)
 			await toca(Vector2(190, 120))
@@ -241,7 +272,11 @@ func _corre() -> void:
 		await espera(20)
 	palanca(Vector2.ZERO)
 	print("  pelea: %.0f s, le quedan %d corazones, %d vidas y %d balas; Ramírez pasó por %s" % [(reloj - t0) / 60.0, p.vida, p.vidas, p.balas, modos.keys()])
+	print("  ", hizo)
 	bien(not j.ramirez.vivo(), "Ramírez muere")
+	bien(como == "solo" or hizo.remates == 1, "Josefa lo remata")
+	if como.begins_with("esquive"):
+		bien(hizo["contragolpes"] >= 4, "los contragolpes lo bajan")
 	await oye("c3VigiMuerto", 700)
 	bien(p.etapa == "muerto", "termina la pelea")
 	p.armada = true
@@ -263,7 +298,7 @@ func _corre() -> void:
 	await usa(755, "ENTRAR")
 	await espera(60)
 	bien(j.ramirez.modo == "cadaver", "el cadáver sigue donde cayó")
-	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in ["fondo", "cosa", "herida", "mutado-sisea"] and (como != "punos" or n not in ["pistola", "casquillo"]))
+	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in ["fondo", "cosa", "herida", "mutado-sisea"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
 	bien(faltan.is_empty(), "suenan todos los sonidos del piso %s" % ("" if faltan.is_empty() else "(faltan %s)" % ", ".join(faltan)))
 	_fin()
 

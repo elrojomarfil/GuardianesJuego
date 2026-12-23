@@ -89,7 +89,7 @@ function cuatro(c, f, frames, opts = {}) {
   limb(c, [[che[0] - 2, che[1]], [che[0] + 2, che[1] - 10], [che[0] + 10 + a2.dx, G - a2.up]], 1, true); claws(c, [che[0] + 10 + a2.dx, G - a2.up], 0.3, true)
   limb(c, [[pel[0] + 1, pel[1]], [pel[0] - 6, pel[1] - 13], [pel[0] - 11 + l2.dx, G - l2.up]], 1, true)
   torso(c, pel, che, 5)
-  const k = opts.hincha || 1; masa(c, 29 + ox, 13 + bob + oy - (k - 1) * 4, 11 * k, 7 * k, opts.seed || 3)
+  const k = opts.hincha || 1; masa(c, 29 + ox + (opts.mx || 0), 13 + bob + oy + (opts.my || 0) - (k - 1) * 4, 11 * k, 7 * k, opts.seed || 3)
   limb(c, [[pel[0], pel[1] + 1], [pel[0] - 5, pel[1] - 11], [pel[0] - 9 + l1.dx, G - l1.up]], 2, false); c.line(R(pel[0] - 11 + l1.dx), R(G - l1.up), R(pel[0] - 7 + l1.dx), R(G - l1.up), "S")
   if (opts.brazo) opts.brazo(c, che, G)
   else { limb(c, [[che[0], che[1] + 1], [che[0] + 4, che[1] - 11], [che[0] + 12 + a1.dx, G - a1.up]], 2, false); claws(c, [che[0] + 12 + a1.dx, G - a1.up], 0.2, false) }

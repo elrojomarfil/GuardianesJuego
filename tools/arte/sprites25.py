@@ -6,9 +6,9 @@ Para cada hoja de arte/ escribe dos en arte/25/:
            con el color de lo que rodea (antes era negro parejo)
   X-n.png  el mapa de normales (R = x, G = y; B = cuánto brilla), para que la linterna, la luna y los faroles le den volumen
 
-Uso: python3 tools/arte/sprites25.py   (necesita numpy, scipy y Pillow). Correrlo cada vez que cambia una hoja de arte/.
+Uso: python3 tools/arte/sprites25.py [hoja…]   (necesita numpy, scipy y Pillow). Correrlo cada vez que cambia una hoja de arte/.
 """
-import json, os
+import json, os, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -116,5 +116,5 @@ def hoja(n):
 
 
 if __name__ == '__main__':
-    for n in HOJAS:
+    for n in sys.argv[1:] or HOJAS:
         hoja(n)

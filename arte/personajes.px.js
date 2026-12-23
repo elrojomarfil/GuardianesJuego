@@ -125,6 +125,7 @@ const animT = (name, o, fn) => {
 // caminando se hamaca a cada paso, corriendo flota para atrás, saltando sube o baja según el vuelo.
 function coletaAng(ps) { // a: ángulo medio, m: cuánto latiguea, k: ciclos de latigazo por vuelta de la animación
   const n = ANIM.name, f = ANIM.c.frame || 0
+  if (ps.coleta) return ps.coleta // la pelea (pelea.px.js) la calcula con el envión del cuerpo
   if (ps.prone) return { a: 1.7, m: /repta/.test(n) ? 0.35 : 0.1, k: 2 }
   if (/corre/.test(n)) return { a: 1.15, m: 0.75, k: 2 }
   if (/camina|carry$|baja|sube/.test(n)) return { a: 0.45, m: 0.6, k: 2 }
