@@ -2,7 +2,7 @@ shader_type spatial;
 // Muchos dibujos de una misma hoja en una sola malla (dibujos.gd). UV: el píxel de la hoja. COLOR: dado vuelta, golpe, brillo propio y cuánto se ve.
 render_mode unshaded, cull_disabled;
 #include "luz.gdshaderinc"
-uniform vec3 uAmb; uniform vec3 uCie; uniform float uPasos = 14.;
+uniform vec3 uAmb; uniform vec3 uCie; uniform float uPasos = 14.; uniform float uLejos = 0.; uniform vec4 uTinta = vec4(0.); // uTinta: una silueta de un solo color // uLejos: cuánto lo tapa la bruma
 uniform sampler2D uHoja : filter_nearest, repeat_disable; uniform sampler2D uRelieve : filter_nearest, repeat_disable;
 varying vec3 vP; varying vec4 vC;
 void vertex() { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; vP = vec3(w.x - uCamX, -w.y, -w.z); vC = COLOR; }
@@ -15,4 +15,4 @@ void fragment() {
 	if (uLamp.w > 0.) { float th, d; float I = haz_de(P, 0., 1., th, d) * .8 + derrame(th, d) * .5; vec3 l = normalize(vec3(uLamp.xy, -26.) - P); I *= (max(dot(N, l), 0.) * .94 + .06) * muro(vec3(uLamp.xy, uLampZ), P) * uLamp.w; L += uLampC * esc2(I, uPasos, by) * (1. + bri * pow(max(dot(N, normalize(l + vec3(0, 0, -1))), 0.), 14.) * 1.6); }
 	for (int i = 0; i < 8; i++) { vec4 w = uLp[i]; if (w.w <= 0.) continue; vec3 v = w.xyz - P; v.z = min(v.z, -16.); float d = length(v); if (d > w.w) continue; float f = 1. - d / w.w; f *= f; L += uLc[i].rgb * f * (max(dot(N, v / d), 0.) * .85 + .2) * (uLc[i].w > .5 ? muro(w.xyz, P) : 1.); }
 	L *= 1. / (1. + max(0., dot(L, vec3(.3, .55, .15)) - .75) * .62); L += vC.b * vec3(.7); L *= 1. + vC.g * 3.;
-	ALBEDO = sale((al * L)); }
+	ALBEDO = sale(mix(mix(al * L, uNieC, uLejos), uTinta.rgb, uTinta.a)); }

@@ -40,6 +40,10 @@ var susto := Vector2.INF ## dónde va el "!" de Espe
 var barra := {} ## lo que se juega en la bajada (ver bajada.gd)
 var opciones: Array = [] ## un menú corto en medio del juego: [texto, qué hace]
 var _opcion := 0
+var vuelo := {} ## lo que se muestra volando (ver vuelo.gd)
+var limpio := false ## una escena que se maneja sin corazones ni controles: la avioneta en la pista
+var rumbo := {} ## ¿ADÓNDE VAS?: qué hacer con lo que se elija (-1 al sur, 1 al norte)
+var _rumbo := 0
 var capitulo_t := -1.0 ## hace cuánto está el título del capítulo
 var _capitulo := []
 var muestra_fps := false ## para medir en cada teléfono
@@ -225,6 +229,15 @@ func _atiende(p: Vector2, tecla: int) -> bool:
 		elif tecla in [KEY_Z, KEY_X, KEY_ENTER, KEY_SPACE]:
 			_elige(_opcion)
 		return true
+	if not rumbo.is_empty():
+		if p.x >= 0.0:
+			_va_para(-1 if p.x < size.x / 2.0 else 1)
+		elif tecla in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D]:
+			_rumbo = -1 if tecla in [KEY_LEFT, KEY_A] else 1
+			mochila.sonido.toca("elige")
+		elif tecla in [KEY_Z, KEY_X, KEY_ENTER, KEY_SPACE] and _rumbo != 0:
+			_va_para(_rumbo)
+		return true
 	if mapa:
 		mapa = false
 		soltar()
@@ -252,6 +265,12 @@ func _atiende(p: Vector2, tecla: int) -> bool:
 		return true
 	return false
 
+func _va_para(lado: int) -> void:
+	var f: Callable = rumbo.hace
+	rumbo = {}
+	soltar()
+	f.call(lado)
+
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		var p: Vector2 = e.position
@@ -271,7 +290,7 @@ func _input(e: InputEvent) -> void:
 		if not _atiende(e.position, 0):
 			if pieza.abierta() or escena:
 				_toque = e.position
-			elif _bandolera_c().has_point(e.position):
+			elif _bandolera_c().has_point(e.position) and vuelo.is_empty():
 				mochila.abrir()
 		toco.emit()
 	elif e is InputEventKey and e.pressed and not e.echo:
@@ -292,13 +311,20 @@ func _input(e: InputEvent) -> void:
 				pausar()
 			elif k == KEY_Q:
 				cambia_arma.emit()
-			elif k == KEY_I and _lleva_bolso():
+			elif k == KEY_I and _lleva_bolso() and vuelo.is_empty():
 				mochila.abrir()
 		toco.emit()
 
 func _toca_juego(p: Vector2, dedo: int) -> void:
 	if pieza.abierta() or escena:
 		_toque = p
+	elif not vuelo.is_empty():
+		if p.x > size.x * 0.55:
+			_dedo_accion = dedo
+			_accion_toco = true
+		else:
+			_dedo_palanca = dedo
+			_mueve_palanca(p)
 	elif _bandolera_c().has_point(p):
 		mochila.abrir()
 	elif _tiene_arma() and p.distance_to(_arma_c()) < 17.0:
@@ -400,7 +426,11 @@ func _draw() -> void:
 		_dibuja_espe_de_cerca()
 	elif pieza.abierta():
 		_dibuja_pieza()
-	elif not mochila.abierta:
+	elif not vuelo.is_empty():
+		_dibuja_vuelo()
+	elif not rumbo.is_empty() and not hablando():
+		_dibuja_rumbo()
+	elif not mochila.abierta and not limpio:
 		_dibuja_estado()
 		if not opciones.is_empty() and not hablando():
 			_dibuja_opciones()
@@ -418,8 +448,8 @@ func _draw() -> void:
 		_centrado("tocá para seguir" if tactil else "tocá una tecla para seguir", 110, Color8(200, 212, 228))
 	elif hablando():
 		_dibuja_dialogo()
-	elif tactil and not tapado() and not pieza.abierta():
-		_dibuja_controles()
+	elif tactil and not tapado() and not pieza.abierta() and not limpio and rumbo.is_empty():
+		_dibuja_controles() if vuelo.is_empty() else _dibuja_mandos()
 
 var en_bajada := false ## la escalera larga: se ven los corazones y no se puede saltear
 
@@ -598,6 +628,10 @@ func _de_lado(x: float, y: float, r: float) -> void:
 			draw_rect(Rect2(x + s * (r + 4.0 - i), y - i, 1, 1 + i * 2), Color(1, 0.88, 0.7, 0.95 if s == va else 0.25))
 
 func _dibuja_pieza() -> void:
+	if pieza.cual == "cabina":
+		_dibuja_cabina()
+		if pieza.cabina.alineando:
+			return
 	_texto(Pieza.TITULO[pieza.cual], 8, 5, Color8(200, 212, 228))
 	if hablando():
 		return
@@ -681,6 +715,106 @@ func _dibuja_mapa() -> void:
 		_seco(c[0], o + Vector2(c[1], c[2]), c[3])
 	if sin(_t * 4.0) > -0.3:
 		_centrado("tocá para cerrar", r.end.y + 6, Color8(204, 255, 238))
+
+## Lo que se mueve en el tablero de la avioneta: las agujas, las lucecitas, el GPS y, al alinearse, la barra de arriba.
+func _dibuja_cabina() -> void:
+	var c := pieza.cabina
+	if c.j._negro > 0.3:
+		return
+	var rpm := 0.35 + (0.15 if c.alineando else 0.0) + sin(_t * 30.0) * 0.02 if c.motor else 0.12 if c.manivela > 0.0 else 0.0
+	for q: Array in [[-78, 9, rpm, Color8(240, 240, 236)], [-41, 7, 0.2 if c.llave else 0.0, Color8(255, 176, 80)], [40, 9, 0.02, Color8(240, 240, 236)], [76, 9, 0.0, Color8(240, 240, 236)]]:
+		var a := -PI * 1.25 + clampf(q[2], 0.0, 1.0) * PI * 1.5
+		var p := c.en_el_tablero(q[0], 175).round()
+		for i: int in q[1]:
+			draw_rect(Rect2((p + Vector2(cos(a), sin(a)) * i).round(), Vector2.ONE), q[3])
+	if c.llave:
+		for q: Array in [[-104, 201, Color8(255, 70, 60)], [-46, 201, Color8(90, 255, 120)]]:
+			var p := c.en_el_tablero(q[0], q[1]).round()
+			draw_rect(Rect2(p - Vector2(2, 2), Vector2(6, 6)), Color(q[2], 0.25))
+			draw_rect(Rect2(p, Vector2(2, 2)), q[2])
+		var g := c.en_el_tablero(-13, 132).round()
+		draw_rect(Rect2(g, Vector2(20, 11)), Color8(58, 106, 74))
+		if sin(_t * 3.0) > 0.0:
+			draw_rect(Rect2(g + Vector2(4, 5), Vector2(12, 1)), Color8(159, 224, 168))
+	if not c.alineando or hablando():
+		return
+	var s := "tocá a los costados: la trompa sobre la huella" if tactil else "◀ ▶ la trompa sobre la huella"
+	ventana(self, Rect2((size.x - mide(s)) / 2.0 - 6, 14, mide(s) + 12, 13))
+	_centrado(s, 15, Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0)))
+	var x := roundf(size.x / 2.0 - 60.0)
+	ventana(self, Rect2(x - 6, 31, 132, 16))
+	for i in 120: # verde en el medio, rojo en las puntas
+		var u := absf(i - 60) / 60.0
+		draw_rect(Rect2(x + i, 35, 1, 6), Color8(90, 210, 122) if u < 0.1 else Color8(184, 208, 80) if u < 0.22 else Color8(240, 192, 64) if u < 0.4 else Color8(216, 74, 58))
+	var bien := absf(c.corrida) < 4.0
+	var n := roundf(size.x / 2.0 + clampf(c.corrida / 40.0, -1.0, 1.0) * 60.0)
+	draw_rect(Rect2(n - 2, 32, 5, 12), Color8(16, 20, 28))
+	draw_rect(Rect2(n - 1, 33, 3, 10), Color8(200, 255, 208) if bien else Color8(255, 242, 192))
+	draw_rect(Rect2(x, 43, roundf(120.0 * minf(1.0, c.derecha)), 1), Color8(90, 210, 122))
+
+## El viaje: cuánto falta, el motor, la altura y lo que va pensando.
+func _dibuja_vuelo() -> void:
+	var u := vuelo
+	var a := 64.0
+	var b := size.x - 64.0 - mide(u.destino) + 34.0
+	_texto("PISTA", a - mide("PISTA") - 6, 5, Color8(200, 212, 228))
+	_texto(u.destino, b + 6, 5, CREMA)
+	ventana(self, Rect2(a, 5, b - a, 12))
+	var w := b - a - 12.0
+	draw_rect(Rect2(a + 6, 10, w, 2), Color8(50, 56, 80))
+	draw_rect(Rect2(a + 6, 10, floorf(w * u.va), 2), CREMA)
+	var x := roundf(a + 6 + w * u.va)
+	draw_rect(Rect2(x - 3, 10, 7, 2), Color8(255, 200, 60))
+	draw_rect(Rect2(x, 8, 2, 6), Color8(255, 200, 60))
+	draw_rect(Rect2(x - 3, 9, 1, 2), Color8(255, 200, 60))
+	var c := Vector2(roundf(size.x / 2.0 - 58), size.y - 32) if tactil else Vector2(size.x - 124, size.y - 32)
+	ventana(self, Rect2(c, Vector2(116, 27)))
+	_texto("MOTOR", c.x + 5, c.y + 2, Color8(200, 212, 228))
+	_texto("ALTURA", c.x + 5, c.y + 13, Color8(200, 212, 228))
+	var m: float = u.motor
+	draw_rect(Rect2(c.x + 50, c.y + 7, 60, 5), Color8(29, 36, 54))
+	draw_rect(Rect2(c.x + 50, c.y + 7, roundf(60 * m), 5), Color8(90, 210, 122) if m < 0.6 else Color8(240, 192, 64) if m < 0.8 else Color8(255, 80, 56) if fmod(_t, 0.3) < 0.2 or not u.humo else Color8(120, 40, 32))
+	draw_rect(Rect2(c.x + 50, c.y + 18, 60, 5), Color8(29, 36, 54))
+	draw_rect(Rect2(c.x + 50, c.y + 18, roundf(60 * u.alto), 5), Color8(150, 200, 255))
+	draw_rect(Rect2(c.x + 50, c.y + 18, roundf(60 * minf(u.raya, u.alto)), 5), Color8(255, 90, 70) if not u.bajo or fmod(_t, 0.24) < 0.14 else Color8(255, 200, 180))
+	if u.piensa != "":
+		var filas := _partir(u.piensa, minf(300.0, size.x - 40.0))
+		var y := 22.0
+		for f in filas:
+			var p := (size.x - mide(f)) / 2.0
+			draw_rect(Rect2(p - 6, y, mide(f) + 12, 13), Color(0.02, 0.03, 0.07, 0.78 * u.seve))
+			_texto(f, p, y + 1, Color(0.92, 0.94, 0.98, u.seve))
+			y += 13.0
+	if u.aviso != "":
+		var k := Color8(255, 120, 96) if u.mal else Color8(255, 226, 160)
+		k.a = 0.65 + 0.35 * sin(_t * 6.0)
+		_centrado(u.aviso, 50, k)
+
+## La palanca y las aletas, volando.
+func _dibuja_mandos() -> void:
+	if not vuelo.manda:
+		return
+	var c := Color(0.8, 0.86, 1.0, 0.3)
+	draw_arc(_palanca_c(), 30, 0, TAU, 40, c, 1.5)
+	draw_circle(_palanca_c() + _palanca * 25.0, 11, Color(0.8, 0.86, 1.0, 0.35))
+	draw_arc(_accion_c(), 25, 0, TAU, 40, c, 1.5)
+	draw_circle(_accion_c(), 24, Color(0.5, 0.8, 1.0, 0.4 if _dedo_accion >= 0 else 0.14))
+	_texto("ALETAS", _accion_c().x - mide("ALETAS") / 2.0, _accion_c().y - 6, Color(1, 0.95, 0.88, 0.85))
+
+## Los dos caminos: al sur por los vecinos o al norte a la Ciudad.
+func _dibuja_rumbo() -> void:
+	var w := minf(170.0, size.x / 2.0 - 12.0)
+	_bloque("¿ADÓNDE VAS?", 40, 22, Color(0.89, 0.09, 0.12, 1.0), 1.0)
+	for q: Array in [[-1, "◀ TUNUYÁN", ["Buscar a los vecinos.", "Al sur, con el mapa.", "Algo les pasó: lo sentís."]], [1, "CIUDAD DE MENDOZA ▶", ["Ver qué queda de la Ciudad.", "Al norte. El GPS no anda:", "a pura intuición."]]]:
+		var x := size.x / 2.0 - w - 4.0 if q[0] < 0 else size.x / 2.0 + 4.0
+		var esta: bool = q[0] == _rumbo and not tactil
+		ventana(self, Rect2(x, 52, w, 60))
+		if esta:
+			draw_rect(Rect2(x, 52, w, 60), CREMA, false, 1.0)
+		_texto(q[1], x + (w - mide(q[1])) / 2.0, 57, CREMA if esta or fmod(_t, 1.4) < 1.0 else Color8(200, 180, 120))
+		for i in 3:
+			_texto(q[2][i], x + (w - mide(q[2][i])) / 2.0, 73 + i * 11, Color8(200, 212, 228))
+	_centrado("tocá una de las dos" if tactil else "Z para confirmar" if _rumbo else "◀ ▶ para elegir", 118, Color8(255, 225, 180))
 
 ## Letra sin sombra, como escrita en el papel.
 func _seco(s: String, p: Vector2, c: Color) -> void:

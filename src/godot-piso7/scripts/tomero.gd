@@ -6,9 +6,10 @@ extends Josefa
 signal gira(i: int, cuanto: float) ## el volante de la compuerta i, en radianes desde que empezó esta media vuelta
 signal media_vuelta(i: int)
 signal sin_cartuchos
+signal cargo ## terminó de volcar el bidón en la avioneta
 
 const SUYAS := {"escopeta": [6, 5.0], "salta": [6, 10.0], "tierra": [4, 12.0], "repta": [8, 9.0], "volante_toma": [4, 12.0], "volante": [8, 16.0], "volante_suelta": [6, 9.0], "carry": [12, 11.0], "carryq": [4, 3.0],
-	"parrastra": [8, 10.0], "palza": [8, 9.0]}
+	"parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0]}
 const EN_EL_VOLANTE := ["vtoma", "volante", "vsuelta"]
 
 var compuerta := -1 ## en cuál está
@@ -42,7 +43,14 @@ func _paso_de(aire: bool) -> float:
 func paso(dt: float, e: Dictionary) -> void:
 	quema = maxf(0.0, quema - dt)
 	var al_volante := estado in EN_EL_VOLANTE
-	hondo = move_toward(hondo, ajustes.volante_z if al_volante and estado != "vsuelta" else 0.0, ajustes.volante_va * dt)
+	hondo = move_toward(hondo, ajustes.carga_z if estado == "carga" else ajustes.volante_z if al_volante and estado != "vsuelta" else 0.0, ajustes.volante_va * dt)
+	if estado == "carga":
+		t += dt
+		if t >= ajustes.carga:
+			_pasa("quieto")
+			cargo.emit()
+		_dibuja()
+		return
 	if al_volante:
 		t += dt
 		inmune = maxf(0.0, inmune - dt)
@@ -69,6 +77,13 @@ func tomar_volante(i: int, x: float) -> void:
 	_combo = -1
 	_pasa("vtoma")
 	sonido.toca_en("pisa", centro())
+
+## Se arrima a la avioneta y vuelca el bidón en el tanque.
+func cargar() -> void:
+	mirando = 1
+	apunta = false
+	_combo = -1
+	_pasa("carga")
 
 func soltar_volante() -> void:
 	_pasa("vsuelta")
@@ -162,6 +177,9 @@ func clave() -> String:
 		"apunta": return yo + _clave_apunta() + "_0"
 		"dispara": return yo + _clave_apunta() + ("_1" if t < 0.08 else "_0")
 		"camina": return _suelta("carry" if partida.bidon else "camina")
+		"carga": # lo levanta y después lo tiene volcado
+			var i := int(t * 6.0)
+			return "%scarga_%d" % [yo, i if i < 2 else 2 + (i - 2) % 4]
 		"vtoma": return _suelta("volante_toma", false)
 		"volante": return _suelta("volante", false) if _girando else yo + "volante_0"
 		"vsuelta": return _suelta("volante_suelta", false)

@@ -18,6 +18,7 @@ var planta: Planta ## el piso que está puesto
 var plantas := {} ## los que ya se armaron: quedan como estaban
 var escalera: Escalera ## se arma la primera vez que se usa
 var bajada: Bajada ## la escalera larga, del 5 a la planta baja
+var vuelo: Vuelo ## los dos viajes del Cap. 2
 var espe := Espe.new()
 var partida := Partida.new()
 var josefa: Josefa ## a quien se maneja: Josefa, o el Tomero en los Caps. 1 y 2
@@ -45,6 +46,7 @@ var _cerca_meta := 1.0
 var _cerca_en := Vector2(192, 150)
 var _cayo_t := -1.0 ## hace cuánto cayó Josefa
 var _tiene: Enemigo ## el que la tiene agarrada
+var saliendo := "" ## de qué pieza acaba de salir
 var _rendido: Ramirez ## el que está por rematar
 var ramirez: Ramirez:
 	get: return _planta(7).ramirez
@@ -83,6 +85,8 @@ func _ready() -> void:
 		var m := material_de(atlas)
 		_mats.append(m)
 		pieza.armar(a, m, guia_de(atlas))
+	pieza.cabina = Cabina.new(self)
+	_mats.append_array(pieza.cabina.armar(pieza.eje_de("cabina")))
 	ella.preparar("josefa", preload("res://arte/personajes.png"), preload("res://arte/personajes-n.png"), Color(0, 1, 0), vp_sil)
 	ella.sumar_hoja("agarrada", preload("res://arte/agarrada.png"), preload("res://arte/agarrada-n.png"))
 	tomero.name = "Tomero"
@@ -194,6 +198,8 @@ func _arranca(d: Dictionary) -> void:
 
 ## Empieza el Cap. 1 o el 2, con el Tomero en el valle.
 func empezar_en_el_valle(capitulo: int) -> void:
+	if vuelo:
+		vuelo.visible = false
 	_por_pasar.clear()
 	_cayo_t = -1.0
 	_tiene = null
@@ -341,7 +347,7 @@ func entrar_pieza(cual: String, visto: String, dice: String) -> void:
 	luego(0.45, func() -> void:
 		pieza.entrar(cual)
 		_negro_meta = 0.0
-		if not partida.visto.get(visto, false):
+		if dice != "" and not partida.visto.get(visto, false):
 			partida.visto[visto] = true
 			hud.decir(dice))
 
@@ -498,6 +504,8 @@ func _process(crudo: float) -> void:
 			puente.guarda(d)
 	if pieza.abierta():
 		_en_pieza(dt, e)
+	elif volando():
+		_en_vuelo(dt, e)
 	elif _escalera():
 		_en_escalera(dt, e, _escalera())
 	else:
@@ -515,14 +523,57 @@ func _en_pieza(dt: float, e: Dictionary) -> void:
 		return
 	cam_x = pieza.centro_x() - ancho / 2.0
 	_ojo = pieza.ojo + Vector3(ancho / 2.0, 0, 0)
-	_pone_camaras(Vector2.ZERO)
+	if pieza.cual != "cabina":
+		_pone_camaras(Vector2.ZERO)
+		_luces()
+		return
+	_pone_camaras(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (4.0 * _sacudon + (0.12 if pieza.cabina.motor else 0.0)))
+	_luces()
+	pieza.cabina.mostrar_afuera()
+	(planta as Valle).pista.nave_en_la_cabina(dt, pieza.cabina.fase == "pista")
+
+func volando() -> bool:
+	return vuelo != null and vuelo.visible
+
+## Termina el despegue y sigue el viaje, de costado: "N" a la Ciudad, "S" a Tunuyán.
+func volar(a: String) -> void:
+	_negro_meta = 1.0
+	luego(0.45, func() -> void:
+		if vuelo == null:
+			vuelo = Vuelo.new()
+			$Edificio.add_child(vuelo)
+			vuelo.armar(self)
+			_prepara(vuelo.materiales)
+			_mats.append_array(vuelo.materiales)
+			vuelo.llego.connect(func() -> void: fin_del_capitulo(2))
+		hud.soltar()
+		planta.poner(false)
+		josefa.visible = false
+		josefa.silueta.visible = false
+		vuelo.empezar(a)
+		_negro_meta = 0.0)
+
+func _en_vuelo(dt: float, e: Dictionary) -> void:
+	_sin_acercar()
+	sonido.de_fondo(false)
+	hud.vuelo = {}
+	sonido.centro = cam_x + ancho / 2.0
+	if hud.tapado():
+		_luces()
+		return
+	vuelo.paso(dt, e)
+	cam_x = vuelo.dist
+	_ojo = Vector3(ancho / 2.0 + vuelo.x * 0.05 + sin(tiempo * 0.35) * 2.0, vuelo.ojo_y(), -400.0)
+	_pone_camaras(Vector2(randf_range(-1, 1), randf_range(-0.6, 0.6)) * 7.0 * _sacudon)
 	_luces()
 
 func en_escalera() -> bool:
 	return _escalera() != null
 
 func lo_que_brilla() -> Array:
-	return _escalera().brillos() if en_escalera() else [] if pieza.abierta() else planta.brillos()
+	if volando():
+		return vuelo.brillos()
+	return _escalera().brillos() if en_escalera() else (planta as Valle).pista.brillos() if pieza.cual == "cabina" and planta is Valle else [] if pieza.abierta() else planta.brillos()
 
 ## La escalera que se está recorriendo, o null.
 func _escalera() -> Escalera:
@@ -557,6 +608,7 @@ func _en_escalera(dt: float, e: Dictionary, escalera: Escalera) -> void:
 
 func _de_costado(dt: float, e: Dictionary) -> void:
 	pieza.visible = false
+	pieza.cabina.dejar_de_mostrar()
 	planta.visible = true
 	sonido.de_fondo(false)
 	sonido.centro = cam_x + ancho / 2.0
@@ -565,7 +617,7 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		_luces()
 		return
 	_paso_historia(dt)
-	josefa.quieta = hud.hablando() or hud.titulo or hud.capitulo_t >= 0.0 or not hud.opciones.is_empty() or _negro_meta > 0.5 or _cayo_t >= 0.0 and josefa.viva()
+	josefa.quieta = hud.hablando() or hud.titulo or hud.capitulo_t >= 0.0 or not hud.opciones.is_empty() or planta.foco() != INF or _negro_meta > 0.5 or _cayo_t >= 0.0 and josefa.viva()
 	var real := dt
 	dt *= _ritmo(real)
 	_pelea(e)
@@ -581,6 +633,8 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		josefa.quieta = true
 	josefa.limites = planta.limites()
 	josefa.paso(dt, e)
+	if planta.foco() != INF: # va arriba de algo: no se lo ve
+		josefa.visible = false
 	if josefa.estado == "agachado" and not _dijo_tierra and not hud.pelea and josefa.alto <= 0.0: # una sola vez, y nunca en medio de una pelea
 		_dijo_tierra = true
 		hud.avisar("Mantené abajo para tirarte al piso")
@@ -626,9 +680,11 @@ func _calidad(dt: float) -> void: # si el teléfono no llega a unos 40 cuadros p
 
 func _camara(dt: float) -> void:
 	var r := planta.camara() - Vector2(0, ancho)
-	cam_x = clampf(lerpf(cam_x, josefa.centro() - ancho * 0.42 + josefa.mirando * 20.0, minf(1.0, dt * 3.0)), r.x, r.y)
+	var f := planta.foco()
+	var va := josefa.centro() - ancho * 0.42 + josefa.mirando * 20.0 if f == INF else f - ancho * 0.5
+	cam_x = clampf(lerpf(cam_x, va, minf(1.0, dt * (3.0 if f == INF else 2.0))), r.x, r.y)
 	var c := ajustes
-	var meta := (josefa.centro() - cam_x - ancho / 2.0) * c.sigue + josefa.mirando * c.mira + sin(tiempo * 0.35) * c.deriva
+	var meta := ((josefa.centro() - cam_x - ancho / 2.0) * c.sigue + josefa.mirando * c.mira if f == INF else 0.0) + sin(tiempo * 0.35) * c.deriva
 	_ojo_x = lerpf(_ojo_x, meta, minf(1.0, dt * 2.2))
 	_ojo_y = lerpf(_ojo_y, -josefa.alto * 0.12, minf(1.0, dt * 5.0))
 	_ojo = Vector3(ancho / 2.0 + _ojo_x, c.ojo_y + _ojo_y + sin(tiempo * 0.27) * 1.2, -400.0)
@@ -650,7 +706,7 @@ func _pone_camaras(tiembla: Vector2) -> void:
 	for q: Camera3D in [cam, cam_guia]:
 		q.position = Vector3(cam_x + tiembla.x + _ojo.x, -_ojo.y + tiembla.y, 400.0)
 		var cerca := 60.0
-		q.set_frustum(Datos.ALTO * cerca / 400.0, Vector2(ancho / 2.0 - _ojo.x, _ojo.y - Datos.ALTO / 2.0) * cerca / 400.0, cerca, 3200.0 if planta.exterior() and not pieza.abierta() else 1200.0)
+		q.set_frustum(Datos.ALTO * cerca / 400.0, Vector2(ancho / 2.0 - _ojo.x, _ojo.y - Datos.ALTO / 2.0) * cerca / 400.0, cerca, 9000.0 if pieza.cual == "cabina" else 3200.0 if planta.exterior() and not pieza.abierta() else 1200.0)
 
 func _luces() -> void:
 	if pieza.abierta():
@@ -669,7 +725,7 @@ func _luces() -> void:
 			lp.append(Vector4(p.x - cam_x, p.y, p.z, r))
 			lc.append(Vector4(k.x, k.y, k.z, w))
 	var col := c.linterna_color * sqrt(pila)
-	var afuera := not en_escalera and planta.exterior()
+	var afuera := volando() or not en_escalera and planta.exterior()
 	if not afuera:
 		pone.call(Vector3(l.x, l.y - 6.0, -20), 92.0, col * 0.75, 1.0) # lo que rebota cerca de ella
 	var d := Vector3(cos(a), sin(a), c.hacia_fondo)
@@ -680,7 +736,9 @@ func _luces() -> void:
 	if fogonazo > 0.0:
 		var b := josefa.boca()
 		pone.call(Vector3(b.x, b.y, -12), 260.0, Vector3(5, 3.6, 2) * fogonazo, 1.0)
-	if en_escalera:
+	if volando():
+		vuelo.luces(pone)
+	elif en_escalera:
 		escalera.luces(pone)
 	else:
 		planta.luces(pone)
@@ -699,7 +757,9 @@ func _luces() -> void:
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
 		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
 		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "TECHO": -9999.0 if en_escalera else Datos.TECHO}
-	if not en_escalera:
+	if volando():
+		n.merge(vuelo.luz(), true)
+	elif not en_escalera:
 		n.merge(planta.luz(), true)
 	if en_escalera: # el descanso corta la luna, que entra para el lado de los tramos
 		n.uLunaD = Escalera.LUNA_DIR
@@ -742,6 +802,8 @@ func _luces_pieza() -> void:
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x + ancho / 2.0, l.y, l.z, c.linterna_fuerza * 1.15 * _pila()), "uLampC": c.linterna_color,
 		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
 		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uExt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "PISO": Datos.PISO, "uNS": 0.0, "TECHO": Pieza.TECHO}
+	if pieza.cual == "cabina": # abierta: la luna entra por todos lados y no hay piso que refleje
+		n.merge({"uVol": Vector4.ZERO, "uLunaD": Vector3(-60, 80, -90), "uLunaC": c.luna_color * 1.1, "PISO": 9999.0, "TECHO": -400.0}, true)
 	for k: String in n:
 		_todos(k, n[k])
 
@@ -940,6 +1002,7 @@ func _paso_historia(dt: float) -> void:
 
 func _sale_de_pieza() -> void:
 	var de := pieza.cual
+	saliendo = de
 	sonido.toca("puerta-cierra")
 	_negro_meta = 1.0
 	luego(0.45, func() -> void:

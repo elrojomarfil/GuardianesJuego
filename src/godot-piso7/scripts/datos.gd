@@ -9,7 +9,7 @@ const ALTO := 216.0
 const FORMATO := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 
 static var ente: Dictionary = json("res://datos/ente.json") ## lo arma herramientas/ente.py: los cuadros y dónde quedan el ojo y la boca
-static var cuadros: Dictionary = (json("res://datos/cuadros.json") as Dictionary).merged({"ente": ente.cuadros})
+static var cuadros: Dictionary = (json("res://datos/cuadros.json") as Dictionary).merged({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros})
 static var textos: Dictionary = json("res://datos/textos.json")
 
 static func json(ruta: String) -> Variant:

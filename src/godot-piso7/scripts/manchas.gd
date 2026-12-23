@@ -28,7 +28,7 @@ func _ready() -> void:
 		var nodo: MultiMeshInstance3D = par[2]
 		nodo.multimesh = m
 		nodo.material_override = material
-		nodo.custom_aabb = AABB(Vector3(-300, -900, -300), Vector3(6000, 1100, 700))
+		nodo.custom_aabb = AABB(Vector3(-300, -900, -1200), Vector3(14000, 1100, 2400))
 		add_child(nodo)
 
 static func _base(u: Vector3, v: Vector3, n: Vector3) -> Basis:

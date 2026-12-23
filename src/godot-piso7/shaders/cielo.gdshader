@@ -4,7 +4,7 @@ render_mode unshaded, depth_draw_never, cull_disabled;
 #include "luz.gdshaderinc"
 uniform sampler2D uCapas : filter_nearest, repeat_disable; // herramientas/cielo.py: filas 0, 104, 150 y 200
 uniform float uAlba = 0.; // de 0 (noche) a 1 (amanece)
-uniform float uPortal = 1.;
+uniform float uPortal = 1.; uniform float uSierra = 1.; // uSierra: 0 mirando a lo largo del valle, sin la cordillera
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 const float LEJOS = -.99999; // la profundidad va al revés: lo más lejano es -1 en la web y 0 en los gráficos completos
 #else
@@ -26,7 +26,7 @@ void fragment() { vec2 s = floor(SCREEN_UV * uR); s.y = floor(SCREEN_UV.y * uR.y
 	{ vec2 g = vec2(mod(s.x + floor(cam * .02), 540.), s.y); vec2 id = floor(g / 9.); float m = hh(id); if (m > .8 && s.y < 92.) { vec2 p = id * 9. + floor(vec2(hh(id + 3.), hh(id + 7.)) * 9.); if (g == p) { float t = .4 + .6 * abs(sin(uT * (1. + floor(m * 50.) / 10.) + m * 90.)); c = mix(c, vec3(.78, .84, 1.), t * .8); } } }
 	vec2 l = s - floor(vec2(uR.x * .32 - cam * .02, 22.)); float dl = length(l); c += vec3(.05, .07, .12) * exp(-dl * .035); if (dl < 9.) { c = vec3(.91, .93, .99); if ((l.x > -4. && l.x < 0. && l.y > -3. && l.y < 0.) || (l.x > 1. && l.x < 4. && l.y > 2. && l.y < 5.) || (l.x > -6. && l.x < -3. && l.y == 4.)) c = vec3(.76, .8, .89); e = .7; }
 	vec2 pc = floor(vec2(uR.x * .74 - cam * .3, 46.)); vec2 q = s - pc; float verde = 0.; if (uPortal > 0. && pc.x > -190.) { float ep; c = portal(q, c, ep); e = max(e, ep); verde = exp(-length(q * vec2(.6, 1.)) * .03); c += vec3(.05, .3, .16) * verde * .45 * uPortal; }
-	vec4 t = capa(vec2(s.x + floor(cam * .05) + 60., s.y - 42.), 0., 104.); if (t.a > .5) { c = t.rgb * .62 + vec3(.0, .1, .05) * exp(-abs(q.x) * .012) * smoothstep(110., 50., s.y); e = 0.; }
+	vec4 t = capa(vec2(s.x + floor(cam * .05) + 60., s.y - 42.), 0., 104.); if (t.a * uSierra > .5) { c = t.rgb * .62 + vec3(.0, .1, .05) * exp(-abs(q.x) * .012) * smoothstep(110., 50., s.y); e = 0.; }
 	for (int i = 0; i < 2; i++) { float k = float(i); vec2 p = vec2(mod(s.x + floor(cam * (.025 + .025 * k) + uT * (1.4 + k)), 1280.), s.y); t = capa(p, 150. + 50. * k, 50. + 30. * k); if (t.a > .5) { c = mix(t.rgb * .92, vec3(.27, .78, .47), .42 * uPortal * step(-190., pc.x) * max(0., 1. - length(q) / 120.)); e *= .1; } }
 	t = capa(vec2(s.x + floor(cam * .1) + 20., s.y - 98.), 104., 46.); if (t.a > .5) { c = t.rgb * .7; e = 0.; }
 	c = mix(c, vec3(34., 50., 76.) / 255., clamp((s.y - 84.) / 50., 0., 1.) * .6);

@@ -35,7 +35,9 @@ const L={
  solloza:[10,1,"snd('mujer-solloza',{off:CFG.cap4.bajada.solloza.desde,dur:CFG.cap4.bajada.solloza.dura,vol:CFG.cap4.bajada.solloza.vol})"],
  rubia:[14,1,"snd('mujer-edificio-grita',{off:RUBIA.grito.off,vol:CFG.cap4.bajada.volGritos*RUBIA.grito.vol})"],acido:[6,1,"snd('acido',{vol:CFG.cap4.bajada.ramirez.acido.vol})"],
  // los Caps. 1 y 2: el Tomero, la acequia y el Ente
- escopeta:[6,1,"sfx('shot')"],manivela:[3,2,"sfx('crank')"],compuerta:[4,1,"sfx('gate');sfx('flow')"],radio:[1,1,"sfx('radio')"],casa:[5,1,"sfx('casa')"],
+ escopeta:[6,1,"sfx('shot')"],manivela:[3,2,"sfx('crank')"],compuerta:[4,1,"sfx('gate');sfx('flow')"],radio:[1,1,"sfx('radio')"],
+ nafta:[4,1,"sfx('flow')"],'avioneta-tose':[2,1,"snd('avioneta-arranca',{dur:1.5,vol:2})"],'avioneta-arranca':[14,1,"snd('avioneta-arranca',{vol:2.2})"],'avioneta-vuela':[24,1,"snd('avioneta-vuela',{vol:.8})"],
+ casa:[5,1,"sfx('casa')"],
  'ente-grita':[12,1,"sfx('scream')"],'ente-grita-lejos':[12,1,"sfx('screamFar')"],'ente-muere':[10,1,"sfx('enteMuere')"],'ente-pasos':[5,2,"sfx('entePasos')"],'ente-ruge':[2.5,1,"sfx('roar')"],
  'ente-escupe':[1.5,2,"sfx('spit')"],quema:[2,1,"sfx('sizzle')"],'ente-carga':[2,1,"sfx('beam')"],'ente-rayo':[1.5,1,"sfx('beamfire')"],
  fondo:[29,1,'fondo()'],_musica:[20,1,"musicaPrueba()"],

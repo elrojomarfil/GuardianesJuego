@@ -186,6 +186,49 @@ extends Resource
 @export var campera := 0.08 ## cuánto daño ataja
 @export var bidon_vel := 0.85
 
+@export_subgroup("La avioneta")
+@export var cap2_x := 2290.0 ## donde empieza el Cap. 2
+@export var cap2_cartuchos := 10 ## los que tiene si se empieza directo ahí
+@export var refuerzos_ven := 420.0 ## los que vienen con el segundo bidón ven de lejos
+@export var bidones := 2 ## los que entran en el tanque
+@export var carga := 3.2 ## segundos en volcar uno
+@export var carga_z := 85.0 ## hasta dónde se arrima
+@export var nodriza_x := 2470.0 ## al pasar de acá baja la nave
+@export var nodriza_baja := 5.0
+@export var nodriza_dice := 4.0
+@export var calienta := 1.6 ## lo que espera el motor antes de carretear
+@export var carreteo := 40.0
+@export var despegue := 58.0 ## cuánto acelera
+@export var despega_z := 560.0 ## a qué altura de la pista deja el suelo
+@export var trepada := 26.0
+
+@export_subgroup("El vuelo")
+@export var vuelo_largo_n := 8600.0
+@export var vuelo_largo_s := 7000.0
+@export var vuelo_vel := Vector2(45, 115) ## la más lenta y la más rápida
+@export var vuelo_vel_aterriza := 70.0
+@export var vuelo_toque := 70.0 ## bajando más rápido que esto, rebota
+@export var vuelo_huella := 420.0
+@export var vuelo_techo := 40.0
+@export var vuelo_suelo := 178.0
+@export var vuelo_bajo := 136.0 ## de acá para abajo el motor se calienta mucho más
+@export var vuelo_cae := 24.0
+@export var vuelo_sustenta := 22.0
+@export var vuelo_trepa := 72.0
+@export var vuelo_pica := 50.0
+@export var vuelo_cae_aletas := 30.0
+@export var vuelo_cae_humo := 14.0
+@export var vuelo_bajada := 34.0
+@export var vuelo_termica := 30.0
+@export var vuelo_calor_vel := 7.0
+@export var vuelo_calor_trepa := 8.0
+@export var vuelo_calor_termica := 6.0
+@export var vuelo_calor_bajo := 18.0
+@export var vuelo_frio := 5.0
+@export var vuelo_frio_pica := 6.0
+@export var vuelo_frio_aletas := 16.0
+@export var vuelo_humo_hasta := 85.0
+
 @export_subgroup("El Ente")
 @export var ente_vida := 40.0
 @export var ente_x := 2040.0

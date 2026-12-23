@@ -117,7 +117,7 @@ rec = []
 for k, q in enumerate(fijos): # cada cuadrilátero tiene su rectángulo en el mapa de luz; cuanto más lejos, más chico
     p = q[:, :3].astype(float); e = p[1:] - p[0]; L = sorted((np.linalg.norm(v), i) for i, v in enumerate(e) if np.linalg.norm(v) > 1e-3)
     if not L: rec.append((k, 0, 0, p[:, :2] * 0)); continue
-    zc = p[:, 2].min(); de = (.62 if zc < 60 else .45 if zc < 200 else .12 if zc < 700 else .03) * (.4 if hoja[k] else 1)
+    zc = p[:, 2].min(); de = (.56 if zc < 60 else .45 if zc < 200 else .12 if zc < 700 else .03) * (.4 if hoja[k] else 1)
     if np.ptp(p[:, 2]) > 400 and abs(q[0, 6]) > .9: de = min(de, .2)
     u = e[L[0][1]] / L[0][0]; w = max((v - u * (v @ u) for v in e), key=np.linalg.norm); w = w / max(np.linalg.norm(w), 1e-6); c = np.stack([(p - p[0]) @ u, (p - p[0]) @ w], 1); c -= c.min(0); t = np.maximum(1, np.ceil(c.max(0) * de)); c = c / np.maximum(c.max(0), 1e-6) * t; rec.append((k, int(t[0]), int(t[1]), c))
 uv2 = np.zeros((len(fijos), 6, 2)); x = y = h = 1

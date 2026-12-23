@@ -13,6 +13,8 @@ const ALCANZA := 18.0 ## a cuánto del volante se lo puede agarrar
 const CASA := 80.0
 const DEL_CAP1 := [[520, "poseido"], [700, "mujer"], [900, "poseido"], [1080, "gordo"], [1250, "mujer"], [1400, "poseido"], [1560, "gordo"], [1640, "mujer"], [1820, "poseido"]]
 const PUERTAS := {"tomero": 335.0, "vecino": 1240.0, "cerrada": 1805.0, "galpon": 3557.0}
+const DEL_CAP2 := [[2990, "poseido"], [3190, "mujer"], [3330, "gordo"], [3480, "poseido"], [3700, "mujer"]]
+const REFUERZOS := [[3880, "mujer"], [3060, "poseido"], [2860, "gordo"]] ## salen cuando vuelve con el segundo bidón
 const CAJA := 1840.0 ## la caja de cartuchos
 
 var agua := -200.0 ## hasta qué x llegó el agua
@@ -33,6 +35,7 @@ var _va_la_ola := false
 var _volantes: Array[Node3D] = []
 var _caja: MeshInstance3D
 var ente := Ente.new()
+var pista := Aerodromo.new()
 
 func _init() -> void:
 	numero = NUMERO
@@ -73,6 +76,15 @@ func _puebla() -> void:
 	for i in DEL_CAP1.size():
 		var z := _pone_uno("p%d" % i, DEL_CAP1[i][1], "piso", DEL_CAP1[i][0] + 22.0, -1, Vector2(6, LARGO), j.ajustes.poseido_ve)
 		z.set_meta("cap", 1)
+	for i in DEL_CAP2.size():
+		_pone_uno("v%d" % i, DEL_CAP2[i][1], "piso", DEL_CAP2[i][0] + 22.0, -1, Vector2(2060, LARGO), j.ajustes.poseido_ve).set_meta("cap", 2)
+	for i in REFUERZOS.size():
+		_pone_uno("r%d" % i, REFUERZOS[i][1], "piso", REFUERZOS[i][0] + 22.0, -1, Vector2(2060, LARGO), j.ajustes.refuerzos_ven).set_meta("cap", 3)
+	pista.armar(self)
+	add_child(pista)
+	pista.despego.connect(j.volar)
+	materiales.append_array(pista.materiales)
+	j.tomero.cargo.connect(pista.cargo)
 
 func _bulto(medida: Vector3, color: Color, donde: Vector3, padre: Node3D) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -182,7 +194,7 @@ func luz() -> Dictionary:
 		"uZF": 2000.0, "TECHO": -400.0, "uRincon": 1.0, "uFaro": Vector3(1.0, 0.6, 0.28) * _titila(0), "uHasta": agua, "uOla": ola, "uAbiertas": _donde_abiertas(), "uAlba": alba, "uPortal": portal}
 
 func brillos() -> Array:
-	return ente.brillos()
+	return ente.brillos() + pista.brillos()
 
 func _donde_abiertas() -> Vector4:
 	var v := Vector4(-9999, -9999, -9999, -9999)
@@ -200,6 +212,7 @@ func entrada() -> float:
 # ---------- el capítulo ----------
 
 func empezar(cual: int) -> void:
+	var sigue := capitulo == 1 and ente.modo == "muerto" # viene de jugar el Cap. 1
 	capitulo = cual
 	var p := j.partida
 	if cual == 1:
@@ -217,6 +230,10 @@ func empezar(cual: int) -> void:
 				if visible:
 					j.sonido.musica("camino")))
 		j.titulo_de_capitulo(1, "UN GRITO\nEN LA NOCHE", _di("intro"), false)
+	else:
+		_empieza_el_viaje(sigue)
+		j.sonido.musica("camino")
+		j.titulo_de_capitulo(2, "EL VIAJE", _di("cap2"), false)
 
 ## Todo el valle como la primera noche: el agua atrás de la primera compuerta, los poseídos en su lugar.
 func _de_cero() -> void:
@@ -237,6 +254,82 @@ func _de_cero() -> void:
 
 func acomodar() -> void:
 	_acomoda_poseidos()
+	for e in enemigos: # cada capítulo tiene los suyos, y los refuerzos esperan
+		var cap: int = e.get_meta("cap")
+		if cap != capitulo and not (cap == 3 and capitulo == 2 and j.partida.visto.get("refuerzos", false)):
+			e.modo = "nada"
+			e.visible = false
+
+## Un rato después de matar al Ente: a buscar la avioneta. Si se empieza directo acá, con lo que se tendría a esa altura.
+func _empieza_el_viaje(sigue: bool) -> void:
+	var p := j.partida
+	if not sigue:
+		p.de_cero()
+		_de_cero()
+		p.mochila = true
+		p.escopeta = true
+		p.con_escopeta = true
+		p.mapa = true
+		p.botiquines = 1
+		p.cartuchos = j.ajustes.cap2_cartuchos
+		p.tomado.merge({"mochila": true, "escopeta": true, "mapa": true, "botiquin": true})
+		p.visto.merge({"casaTomero": true, "casaVecino": true, "tutorialEscopeta": true, "tutorialCompuerta": true})
+		p.hecho.radio = true
+	p.vida = j.ajustes.vida
+	p.vidas = j.ajustes.vidas
+	p.visto.traia = {"mapa": p.mapa, "botiquines": p.botiquines, "cartuchos": p.cartuchos}
+	_ya_paso_la_ola()
+	pista.reiniciar()
+	acomodar()
+	if not sigue:
+		j.josefa.reiniciar(j.ajustes.ente_x - 40.0)
+	j.josefa.mirando = 1
+	j.cam_x = j.josefa.px - 140.0
+
+## El valle con el agua corriendo y el Ente muerto.
+func _ya_paso_la_ola() -> void:
+	abiertas = [1.0, 1.0, 1.0, 1.0]
+	_vueltas = [3, 3, 3, 3]
+	agua = LARGO
+	_meta = LARGO
+	_va_la_ola = false
+	ola = -9999.0
+	_caja.visible = false
+	ente.modo = "muerto"
+
+## Sin vidas en el Cap. 2: el viaje vuelve a empezar, con lo que traía del Cap. 1.
+func _otra_vez_el_viaje() -> void:
+	var p := j.partida
+	var traia: Dictionary = p.visto.get("traia", {"mapa": true, "botiquines": 1, "cartuchos": 5})
+	p.vida = j.ajustes.vida
+	p.vidas = j.ajustes.vidas
+	p.mapa = traia.mapa
+	p.botiquines = int(traia.botiquines)
+	p.cartuchos = maxi(int(traia.cartuchos), j.ajustes.cartuchos_minimos)
+	p.con_escopeta = p.escopeta
+	p.bidon = false
+	p.campera = false
+	p.bidones = 0
+	p.cargados = 0
+	for k: String in ["bidon", "campera", "cartuchos"]:
+		p.tomado.erase(k)
+	for k: String in ["refuerzos", "avioneta", "muertos%d" % NUMERO]:
+		p.visto.erase(k)
+	pista.reiniciar()
+	manchas.limpiar_sangre()
+	acomodar()
+	j.josefa.reiniciar(j.ajustes.cap2_x)
+	j.josefa.mirando = 1
+	j.cam_x = j.josefa.px - 140.0
+	j.hud.decir("cap2Reinicio")
+
+func _llegan_refuerzos() -> void:
+	j.partida.visto.refuerzos = true
+	for e in enemigos:
+		if e.get_meta("cap") == 3:
+			(e as Poseido).volver(true)
+			e.visible = true
+	j.hud.decir("refuerzos")
 
 ## Desde dónde vuelve: la última casa que pasó.
 func _ultima_casa(x: float) -> float:
@@ -249,6 +342,9 @@ func _ultima_casa(x: float) -> float:
 func vuelve_a_su_modo() -> bool:
 	var p := j.partida
 	p.vida = j.ajustes.vida
+	if p.vidas <= 0 and capitulo == 2:
+		_otra_vez_el_viaje()
+		return true
 	if p.vidas <= 0:
 		p.de_cero()
 		p.vida = j.ajustes.vida
@@ -264,6 +360,8 @@ func vuelve_a_su_modo() -> bool:
 		p.con_escopeta = true
 	var con_el_ente := ente.despierto() and j.josefa.px > ente.x - 700.0
 	var x := j.ajustes.ente_x - 220.0 if con_el_ente else _ultima_casa(j.josefa.px)
+	if capitulo == 2: # con un bidón, o con nafta en el tanque, vuelve al lado de la avioneta
+		x = Aerodromo.AL_LADO - 80.0 if p.bidon or p.cargados else maxf(j.ajustes.cap2_x, x)
 	if con_el_ente:
 		ente.sigue_la_pelea()
 		if not ente.mojado: # la última compuerta queda para volver a usarla
@@ -397,6 +495,7 @@ func paso(dt: float) -> void:
 		_volantes[i].rotation.z = -_angulo[i]
 		_volantes[i].position.y = -VOLANTE.y + abiertas[i] * SUBE
 	_mueve_agua(dt)
+	pista.paso(dt)
 	var q := j.josefa
 	if _caja.visible and capitulo == 1 and absf(q.centro() - CAJA) < 10.0 and q.alto < 6.0:
 		_caja.visible = false
@@ -410,15 +509,31 @@ func paso(dt: float) -> void:
 func lugares() -> Array:
 	var l := [[PUERTAS.tomero, "ENTRAR", _entra.bind("tomero", "casaTomero")], [PUERTAS.vecino, "ENTRAR", _entra.bind("vecino", "casaVecino")],
 		[PUERTAS.cerrada, "PUERTA", func() -> void: j.sonido.toca("puerta-cerrada"); j.hud.decir("cerrada")]]
+	if capitulo == 2:
+		l.append([PUERTAS.galpon, "ENTRAR", _entra.bind("galpon", "galpon")])
+		l.append([Aerodromo.AL_LADO, pista.cartel(), pista.usar])
 	return l
 
 func _entra(cual: String, visto: String) -> void:
 	j.sonido.toca("casa")
 	j.entrar_pieza(cual, visto, visto)
 
+func ocupado() -> bool:
+	return pista.a_bordo() or j.tomero.estado == "carga"
+
+## Hacia dónde mira la cámara, si no es a Tomero.
+func foco() -> float:
+	return pista.foco() if pista.a_bordo() else INF
+
 func sale_de_pieza() -> void:
 	j.josefa.mirando = 1
 	var p := j.partida
+	if j.saliendo == "cabina":
+		pista.baja()
+	if j.saliendo == "galpon":
+		j.josefa.mirando = -1
+		if p.bidon and p.bidones >= j.ajustes.bidones and not p.visto.get("refuerzos", false):
+			_llegan_refuerzos()
 	if p.escopeta and not p.visto.get("tutorialEscopeta", false):
 		p.visto.tutorialEscopeta = true
 		j.hud.tutorial("escopeta")

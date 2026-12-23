@@ -1,6 +1,6 @@
 class_name Pieza
 extends Node3D
-## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola), la de Hernán (con la pizarra) y la de Espe (en el placard); y las casas del valle: la del Tomero, la de los vecinos y el galpón del fumigador. Se elige una cosa con el
+## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola), la de Hernán (con la pizarra) y la de Espe (en el placard); y las casas del valle: la del Tomero, la de los vecinos y el galpón del fumigador; y la cabina de la avioneta (cabina.gd). Se elige una cosa con el
 ## dedo o la palanca, la linterna la alumbra y un menú corto dice qué se puede hacer. Modeladas en Blender: herramientas/modelar_piezas.py.
 
 signal sale
@@ -12,11 +12,12 @@ const COSAS := {
 	"espe": [["lcPlacard", "Placard"], ["lcCarpa", "Carpa"], ["lcDibujos", "Dibujos"], ["lcVentana", "Ventana"], ["lcCama", "Camita"], ["lcEstrellas", "Estrellitas"]],
 	"tomero": [["radio", "Radio"], ["quinque", "Quinqué"], ["ventana", "Ventana"], ["foto", "Foto del abuelo"], ["calendario", "Calendario"], ["sombrero", "Sombrero del abuelo"], ["escopeta", "Escopeta"], ["dulces", "Frascos"], ["pala", "Pala"], ["mate", "Mate"], ["damajuana", "Damajuana"], ["mochila", "Mochila"]],
 	"vecino": [["botiquin", "Botiquín"], ["fotoVecino", "Foto"], ["arañazos", "Arañazos"], ["ventanaRota", "Ventana rota"], ["alacena", "Alacena"], ["mapa", "Mapa"], ["nota", "Nota"], ["juguete", "Caballito"], ["mancha", "Mancha verde"]],
-	"galpon": [["pizarron", "Pizarrón"], ["campera", "Campera de cuero"], ["fotoPiloto", "Foto"], ["tambor", "Tambor"], ["banco", "Banco de trabajo"], ["carta", "Carta de vuelo"], ["cartuchos", "Caja de cartuchos"], ["tractor", "Tractor"], ["baba", "Baba verde"], ["bidon", "Bidones de nafta"]]}
-const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE", "tomero": "CASA DE TOMERO", "vecino": "CASA DE LOS VECINOS", "galpon": "GALPÓN DEL FUMIGADOR"}
-const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 9000.0, "tomero": 10000.0, "vecino": 11000.0, "galpon": 12000.0} ## dónde está el centro de cada una, lejos del piso
-const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70), "tomero": Vector4(-150, 26, 70, 78), "vecino": Vector4(62, 20, 82, 88), "galpon": Vector4(62, -7, 76, 21)}
-const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0, "tomero": 78.0, "vecino": 78.0, "galpon": 78.0}
+	"galpon": [["pizarron", "Pizarrón"], ["campera", "Campera de cuero"], ["fotoPiloto", "Foto"], ["tambor", "Tambor"], ["banco", "Banco de trabajo"], ["carta", "Carta de vuelo"], ["cartuchos", "Caja de cartuchos"], ["tractor", "Tractor"], ["baba", "Baba verde"], ["bidon", "Bidones de nafta"]],
+	"cabina": Cabina.COSAS}
+const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE", "tomero": "CASA DE TOMERO", "vecino": "CASA DE LOS VECINOS", "galpon": "GALPÓN DEL FUMIGADOR", "cabina": "CABINA DEL PUELCHE"}
+const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 9000.0, "tomero": 10000.0, "vecino": 11000.0, "galpon": 12000.0, "cabina": 14000.0} ## dónde está el centro de cada una, lejos del piso
+const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70), "tomero": Vector4(-150, 26, 70, 78), "vecino": Vector4(62, 20, 82, 88), "galpon": Vector4(62, -7, 76, 21), "cabina": Vector4(-600, -500, 1200, 700)}
+const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0, "tomero": 78.0, "vecino": 78.0, "galpon": 78.0, "cabina": 84.0}
 const DEL_VALLE := ["tomero", "vecino", "galpon"]
 const FONDO := 240.0
 const TECHO := -8.0
@@ -37,8 +38,9 @@ var _t := 0.0
 var _mira := Vector3.ZERO ## hacia dónde alumbra la linterna, con un poco de inercia
 var _antes := Vector2.ZERO
 var _titila := 1.0
+var cabina: Cabina
 var _grupos := {}
-var _sitio: Dictionary = (Datos.json("res://datos/piezas.json") as Dictionary).merged(Datos.json("res://datos/casas.json"))
+var _sitio: Dictionary = (Datos.json("res://datos/piezas.json") as Dictionary).merged(Datos.json("res://datos/casas.json")).merged({"ckPista": Cabina.PISTA})
 
 ## Suma las piezas de un archivo (piezas o casas).
 func armar(archivo: String, m: ShaderMaterial, guia: ShaderMaterial) -> void:
@@ -60,6 +62,8 @@ func entrar(a: String) -> void:
 	menu = []
 	_t = 0.0
 	corte = -1.0
+	if a == "cabina":
+		cabina.entrar()
 	_mira = _centro(0)
 	_antes = Vector2.ONE # la palanca tiene que volver al medio antes de contar como un empujón
 
@@ -70,7 +74,7 @@ func centro_x() -> float:
 	return LUGAR[cual]
 
 func cosas() -> Array:
-	var l: Array = (COSAS[cual] as Array).filter(func(c: Array) -> bool: return not partida.tomado.get(c[0], false) and not (c[0] == "carta" and partida.mapa))
+	var l: Array = (COSAS[cual] as Array).filter(func(c: Array) -> bool: return not partida.tomado.get(c[0], false) and not (c[0] == "carta" and partida.mapa) and not (c[0] == "ckMapa" and not partida.mapa))
 	return l + [[SALIR, "Salir"]]
 
 func _centro(i: int) -> Vector3:
@@ -116,6 +120,8 @@ func paso(dt: float, e: Dictionary, ancho: float) -> void:
 	var p: Vector2 = e.palanca
 	var emp := Vector2i(signi(int(p.x > 0.6 and _antes.x <= 0.6)) - signi(int(p.x < -0.6 and _antes.x >= -0.6)), signi(int(p.y > 0.6 and _antes.y <= 0.6)) - signi(int(p.y < -0.6 and _antes.y >= -0.6)))
 	_antes = p
+	if cual == "cabina" and cabina.paso(dt, e):
+		return
 	if hud.hablando() or hud.tapado():
 		return
 	if cual == "josefa" and corte < 0.0 and not partida.apagado and _t > ajustes.apagon_solo:
@@ -225,6 +231,8 @@ func _luces_de_la_pieza(dt: float) -> void:
 	_ve("galpon/carta", not partida.mapa)
 	_ve("galpon/bidon1", partida.bidones < 2)
 	_ve("galpon/bidon2", partida.bidones < 1)
+	for g: String in ["llaveSi", "llaveNo", "cebadorSi", "cebadorNo", "acelSi", "acelNo", "mapaCabina"]:
+		_ve("cabina/" + g, cabina.se_ve(g))
 	_ve("hernan/luzCompu", _titila_compu())
 	_ve("espe/placardCerrado", not partida.hecho.get("placard", false))
 	_ve("espe/placardAbierto", partida.hecho.get("placard", false))
@@ -236,10 +244,16 @@ func _radio_prendida() -> bool:
 func _titila_compu() -> bool:
 	return fmod(_t, 1.8) < 0.5
 
+## El nodo donde se armó una pieza, para sumarle algo.
+func eje_de(a: String) -> Node3D:
+	return _grupos[a + "/fijo"]
+
 func _ve(g: String, si: bool) -> void:
 	(_grupos[g] as Node3D).visible = si
 
 func ambiente() -> Vector3:
+	if cual == "cabina":
+		return Vector3(0.19, 0.21, 0.3)
 	if cual in DEL_VALLE:
 		return Vector3(0.17, 0.165, 0.21)
 	if cual == "ramirez":
@@ -252,6 +266,8 @@ func ambiente() -> Vector3:
 
 ## Las luces sueltas: [lugar, alcance, color].
 func luces() -> Array:
+	if cual == "cabina":
+		return cabina.luces()
 	if cual == "tomero": # el quinqué, la vela, la luna y el dial
 		var fl := 0.9 + 0.1 * sin(_t * 11.0 + sin(_t * 7.0))
 		var v := 0.85 + 0.15 * sin(_t * 14.0 + 2.0)
@@ -283,6 +299,8 @@ func linterna() -> Vector4:
 # ---------- qué se puede hacer con cada cosa (como en el juego de siempre) ----------
 
 func _acciones(c: String) -> Array:
+	if cual == "cabina":
+		return cabina.acciones(c)
 	var a := partida.apagado
 	match c:
 		"pzVentana": return [["Mirar", _di("c3VentanaPost") if a else hud.decir.bind("c3VentanaPre", apagon)]]

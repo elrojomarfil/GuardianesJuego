@@ -21,7 +21,11 @@ const cambia = (s, de, a) => { if (!s.includes(de)) throw Error('valle.js cambiÃ
       "suelo(M, X0, X1, -200, -110, T.pasto, null, F + 7); ['tierra', 'barro', 'raiz', 'corteza', 'yuyo'].forEach((n, i) => { const t = [].concat(T[n])[0]; M.panel([-9000, i * 200, 0], [t.w, 0, 0], [0, t.h, 0], [0, 0, -1], t); }); window.K25T = T;");
     s = cambia(s, s.match(/ {4}for \(const \[z, s\] of \[\[AG0, 1\], \[AG1, -1\]\]\).*\n/)[0], '\n');
     s = cambia(s, 'suelo(M, X0, X1, -54, 24, T.camino, { relieve: 1 })', 'suelo(M, X0, X1, -46, 24, T.camino, { relieve: 1 })');
-    s = cambia(s, 'arena(M, 2004, 2170);', ''); await r.fulfill({ body: s, contentType: 'text/javascript' }); });
+    s = cambia(s, 'arena(M, 2004, 2170);', '');
+    // la pista llega hasta el fondo: la avioneta espera en z = 110, con las huellas de sus ruedas en 88 y 132
+    s = cambia(s, s.match(/\{ const t = M\.tex\(256, 70,.*\n/)[0], `{ const K = [158, 128, 92], t = M.tex(512, 214, r => { r(0, 0, 512, 214, K); for (let i = 0; i < 5200; i++) r(R() * 512, R() * 214, 3 + R() * 14, 1, O(K, .86 + R() * .22)); for (const y of [32, 76]) { r(0, y, 512, 8, [128, 102, 74]); for (let i = 0; i < 160; i++) r(R() * 512, y + R() * 8, 4 + R() * 12, 1, O([120, 94, 68], .8 + R() * .3)); r(0, y, 512, 1, [100, 78, 54]); } r(0, 57, 512, 2, [138, 110, 80]); for (let i = 0; i < 260; i++) r(R() * 512, R() < .6 ? R() * 7 : R() * 214, 2 + R() * 5, 1, [[96, 104, 58], [118, 116, 70]][i & 1]); });
+      tira(M, PISTA[0] - 20, PISTA[1], t, null, (x, w, s) => M.panel([x, F - .35, 168], [w, 0, 0], [0, 0, -214], [0, -1, 0], t, null, s));\n`);
+    s = cambia(s, 'M.prisma(x, 30, F - 5, F, 3, 3.6', 'M.prisma(x, 174, F - 5, F, 3, 3.6'); s = cambia(s, 'M.prisma(x, 30, F - 8, F - 5, 2, 3', 'M.prisma(x, 174, F - 8, F - 5, 2, 3'); s = cambia(s, '[2990, 230]', '[3030, 262]'); await r.fulfill({ body: s, contentType: 'text/javascript' }); });
   await p.goto('http://localhost:8123/index.html'); await p.waitForFunction(() => typeof D25 !== 'undefined' && Object.keys(FR).length > 0 && LAYERS.length > 2, null, { timeout: 60000 });
   const r = await p.evaluate(LADO => { window.requestAnimationFrame = () => 0;
     const texto = V => { let s = ''; for (let i = 0; i < V.length; i += 32768) s += String.fromCharCode(...V.subarray(i, i + 32768)); return btoa(s); }, png = c => c.toDataURL().split(',')[1];

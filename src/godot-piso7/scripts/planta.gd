@@ -119,6 +119,10 @@ func mover_puertas(dt: float) -> void:
 		g.a += (giro(g.tipo) - g.a) * minf(1.0, dt * g.vel)
 		n.rotation.y = g.a
 
+## Hacia dónde mira la cámara cuando no sigue al que se maneja, o INF.
+func foco() -> float:
+	return INF
+
 func camara() -> Vector2:
 	return PASILLO if j.zona == "piso" else DEPTO_A
 
