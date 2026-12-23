@@ -19,3 +19,4 @@ No cambia ni reemplaza nada de `index.html`.
 - `godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd` juega sola de punta a punta (`-- morir` prueba la derrota).
 - `godot --path . -s herramientas/probar.gd -- carpeta` saca fotos. Con `--rendering-method forward_plus` usa los gráficos completos.
 - `GODOT=godot sh herramientas/exportar_web.sh` y `node herramientas/web.js carpeta`.
+- Para publicar: copiar `salida/web/` a `godot/`, en la raíz del repo.
