@@ -115,19 +115,19 @@ func patear(x: float, dir: int, rapidez: float) -> void:
 	for c in _cuerpos:
 		if absf(c.position.z) < 14.0 and absf(c.position.x - x - dir * 5.0) < 6.0 and c.linear_velocity.length() < rapidez:
 			c.apply_impulse(Vector3(dir * rapidez * 0.9, rapidez * 0.35, randf_range(-20, 30)) * c.mass, Vector3(0, 1.0, 0))
-			sonido.toca("vacia", 0.25, randf_range(0.5, 0.9))
+			sonido.toca_en("cosa", c.position.x, 0.25, randf_range(0.5, 0.9))
 
 ## El tiro que pasa cerca de un objeto lo hace saltar. Devuelve true si le dio.
 func tiro(p: Vector2, dir: Vector2) -> bool:
 	for c in _cuerpos:
 		if absf(c.position.z) < 18.0 and Vector2(c.position.x, -c.position.y).distance_to(p) < 6.0:
 			c.apply_impulse(Vector3(dir.x * 170.0, 130.0, randf_range(-50, 50)) * c.mass, Vector3(0, -1.0, 0))
-			sonido.toca("vacia", 0.7, 1.4)
+			sonido.toca_en("cosa", p.x, 0.7, 1.4)
 			return true
 	for l in _lamparas:
 		if absf(l.p.x - p.x) < 10.0 and p.y > 55.0 and p.y < 80.0:
 			l.v += signf(dir.x) * 3.0
-			sonido.toca("vacia", 0.7, 1.8)
+			sonido.toca_en("cosa", p.x, 0.7, 1.8)
 			return true
 	return false
 

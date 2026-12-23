@@ -12,7 +12,7 @@ var _i := 0
 func abrir() -> void:
 	abierta = true
 	_i = 0
-	sonido.toca("elige", 0.6)
+	sonido.toca("elige")
 	queue_redraw()
 
 func cerrar() -> void:
@@ -47,7 +47,7 @@ func toque(p: Vector2) -> void:
 
 func mover(d: int) -> void:
 	_i = posmod(_i + d, maxi(1, cosas().size()))
-	sonido.toca("elige", 0.6)
+	sonido.toca("elige")
 	queue_redraw()
 
 func usar() -> void:

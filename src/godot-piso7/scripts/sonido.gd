@@ -1,72 +1,160 @@
 class_name Sonido
 extends Node
-## Efectos y música. Los efectos son las grabaciones de Cris y los golpes sintetizados del juego.
+## Efectos y música. Los efectos son las grabaciones de Cris y los sintetizados del juego de siempre, grabados con su volumen,
+## su reverberación y su eco por herramientas/grabar_sonidos.js: vol 1 es como suenan ahí.
+## Los que tienen varias tomas se llaman nombre-0, nombre-1...
 
+## Cuánto cambian el tono y el volumen de una vez a la otra.
+const VARIA := {"paso-camina": [0.06, 0.15], "paso-corre": [0.06, 0.15], "mutado-paso": [0.1, 0.2], "pisa": [0.08, 0.15], "aire": [0.08, 0.15], "impacto": [0.08, 0.12], "golpe": [0.06, 0.12],
+	"herida": [0.04, 0.0], "casquillo": [0.06, 0.1], "pistola": [0.02, 0.0], "mutado-chilla": [0.05, 0.0], "mutado-sisea": [0.05, 0.0]}
+
+signal sono(nombre: String, lado: float) ## para las pruebas
+
+var ajustes: Ajustes
+var centro := 0.0 ## la x del medio de la pantalla y su ancho, para saber de qué lado viene cada cosa
+var ancho := 384.0
 var _voces: Array[AudioStreamPlayer] = []
-var _cache := {}
-var _musica := AudioStreamPlayer.new()
+var _voces_lado: Array[AudioStreamPlayer2D] = []
+var _tomas := {}
+var _ultima := {}
+var _por_cargar: Array[AudioStream] = []
+var _musica: AudioStreamPlayer
 var _tema := ""
 var _con_musica := true
+var _en_pieza := false
+var _prueba: JavaScriptObject
 
 func _ready() -> void:
-	for i in 14:
+	for i in 8:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
 		_voces.append(v)
-	add_child(_musica)
+	for i in 18:
+		var v := AudioStreamPlayer2D.new()
+		v.max_distance = 100000.0
+		v.attenuation = 0.0
+		v.panning_strength = 2.0 # así, en el borde de la pantalla llega del todo a un lado
+		add_child(v)
+		_voces_lado.append(v)
+	for f in ResourceLoader.list_directory("res://sonidos"):
+		var s: AudioStream = load("res://sonidos/" + f)
+		var n := f.get_basename()
+		var toma := n.get_slice("-", n.get_slice_count("-") - 1)
+		if toma.is_valid_int():
+			n = n.trim_suffix("-" + toma)
+		if not _tomas.has(n):
+			_tomas[n] = []
+		_tomas[n].append(s)
+		_por_cargar.append(s)
+	var fondo := AudioStreamPlayer.new() # el viento de la noche, bajito, siempre
+	fondo.stream = _tomas.fondo[0]
+	(fondo.stream as AudioStreamOggVorbis).loop = true
+	add_child(fondo)
+	fondo.play()
+	if OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]prueba/.test(location.search)")):
+		_para_pruebas()
 
-func _trae(nombre: String) -> AudioStream:
-	if not _cache.has(nombre):
-		for e: String in ["mp3", "wav"]:
-			var r := "res://sonidos/%s.%s" % [nombre, e]
-			if ResourceLoader.exists(r):
-				_cache[nombre] = load(r)
-	return _cache.get(nombre)
+## Con ?prueba en la dirección, herramientas/probar_sonidos.js hace sonar cada cosa desde el navegador.
+func _para_pruebas() -> void:
+	var w := JavaScriptBridge.get_interface("window")
+	_prueba = JavaScriptBridge.create_callback(func(a: Array) -> void:
+		if a[0] == "calla":
+			for v: Node in _voces + _voces_lado:
+				v.stop()
+		elif _tomas.has(a[0]):
+			toca_en(a[0], centro + float(a[1]) * ancho * 0.5, float(a[2])))
+	w.piso7Sonidos = JSON.stringify(_tomas.keys())
+	w.piso7Suena = _prueba
 
-## vol: 1 es como está grabado. desde/dura: un pedazo, en segundos.
-func toca(nombre: String, vol := 1.0, tono := 1.0, desde := 0.0, dura := 0.0) -> void:
-	var s := _trae(nombre)
-	if s == null:
+## En la web cada sonido se prepara la primera vez que se usa: se hace de a uno por cuadro al empezar, así no traba en medio del juego.
+func _process(_dt: float) -> void:
+	if _por_cargar.is_empty() or not OS.has_feature("web"):
+		set_process(false)
 		return
-	var v := _voces[0]
-	for q in _voces:
+	var s: AudioStream = _por_cargar.pop_back()
+	if s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
+		AudioServer.register_stream_as_sample(s)
+
+func _toma(nombre: String) -> AudioStream:
+	var l: Array = _tomas.get(nombre, [])
+	if l.is_empty():
+		push_error("falta el sonido " + nombre)
+		return null
+	var i := randi() % l.size()
+	if l.size() > 1 and i == _ultima.get(nombre, -1):
+		i = (i + 1 + randi() % (l.size() - 1)) % l.size()
+	_ultima[nombre] = i
+	return l[i]
+
+func _suena(v: Node, nombre: String, vol: float, tono: float) -> void:
+	var c: Array = VARIA.get(nombre, [0.0, 0.0])
+	v.stream = _toma(nombre)
+	v.volume_linear = vol * (1.0 + randf_range(-c[1], c[1]))
+	v.pitch_scale = tono * (1.0 + randf_range(-c[0], c[0]))
+	v.play()
+
+## Una voz libre; si no hay, la que empezó hace más.
+func _libre(voces: Array) -> Node:
+	var v: Node = voces[0]
+	for q: Node in voces:
 		if not q.playing:
 			v = q
 			break
-	v.stream = s
-	v.volume_db = linear_to_db(vol)
-	v.pitch_scale = tono
-	v.play(desde)
-	if dura > 0.0:
-		var clave := Time.get_ticks_usec()
-		v.set_meta("clave", clave)
-		get_tree().create_timer(dura).timeout.connect(func() -> void:
-			if v.get_meta("clave", 0) == clave:
-				v.stop())
-	else:
-		v.set_meta("clave", 0)
+	voces.erase(v)
+	voces.append(v)
+	return v
 
-## Un pedazo al azar de una grabación larga (pasos, gruñidos).
-func pedazo(nombre: String, dura: float, vol := 1.0, tono := 1.0) -> void:
-	var s := _trae(nombre)
-	if s:
-		toca(nombre, vol, tono, randf() * maxf(0.0, s.get_length() - dura), dura)
+## Suena al medio: el menú, las piezas y lo que Josefa tiene en la mano.
+func toca(nombre: String, vol := 1.0, tono := 1.0) -> void:
+	sono.emit(nombre, 0.0)
+	_suena(_libre(_voces), nombre, vol, tono)
 
+## Suena del lado de la pantalla en que está x (en x del piso).
+func toca_en(nombre: String, x: float, vol := 1.0, tono := 1.0) -> void:
+	var lado := clampf((x - centro) / (ancho * 0.5), -1.0, 1.0) * ajustes.de_costado
+	sono.emit(nombre, lado)
+	var v: AudioStreamPlayer2D = _libre(_voces_lado)
+	var r := get_viewport().get_visible_rect().size
+	v.global_position = get_viewport().canvas_transform.affine_inverse() * Vector2(r.x * (0.5 + lado * 0.5), r.y * 0.5)
+	_suena(v, nombre, vol * 2.0 / (1.0 + absf(lado)), tono) # Godot reparte el volumen entre los dos lados: al medio queda igual que sin lado
+
+## Cambia de tema con un fundido, como en el juego de siempre: la del capítulo vuelve despacio y la de la pelea entra de golpe.
 func musica(tema: String) -> void:
 	if tema == _tema:
 		return
 	_tema = tema
-	_musica.stop()
-	if tema != "":
-		var s: AudioStreamMP3 = load("res://musica/%s.mp3" % tema)
-		s.loop = true
-		_musica.stream = s
-		_musica.volume_db = linear_to_db(0.45)
-		_musica.play()
+	if _musica:
+		var vieja := _musica
+		_musica = null
+		var b := create_tween()
+		b.tween_property(vieja, "volume_linear", 0.0, 1.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+		b.tween_callback(vieja.queue_free)
+	if tema == "":
+		return
+	var s: AudioStreamMP3 = load("res://musica/%s.mp3" % tema)
+	s.loop = true
+	_musica = AudioStreamPlayer.new()
+	_musica.stream = s
+	_musica.volume_linear = 0.0
+	_musica.set_meta("entra", 0.4 if tema == "ramirez" else 3.0)
+	add_child(_musica)
+	_musica.play()
+
+func _physics_process(dt: float) -> void: # el volumen de la música: entra de a poco, baja adentro de las piezas y se apaga con el botón
+	if _musica == null:
+		return
+	var meta := (ajustes.musica_vol * (ajustes.musica_pieza if _en_pieza else 1.0)) if _con_musica else 0.0
+	var v := _musica.volume_linear
+	var entra: float = _musica.get_meta("entra")
+	if entra > 0.0:
+		_musica.set_meta("entra", 0.0 if v >= meta * 0.99 else entra)
+		_musica.volume_linear = move_toward(v, meta, ajustes.musica_vol * dt / entra)
+	else:
+		_musica.volume_linear = lerpf(v, meta, 1.0 - exp(-dt / 0.3))
 
 ## En las piezas la música baja a un segundo plano.
 func de_fondo(si: bool) -> void:
-	_musica.volume_db = lerpf(_musica.volume_db, linear_to_db((0.18 if si else 0.45) if _con_musica else 0.0001), 0.08)
+	_en_pieza = si
 
 func con_musica(si: bool) -> void:
 	_con_musica = si

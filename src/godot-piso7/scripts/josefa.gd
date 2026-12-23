@@ -31,7 +31,7 @@ var angulo := 0.0
 var limites := Vector2(6, 426)
 var quieta := false ## durante los diálogos
 var lampara := Vector3.ZERO ## x, y (del piso) y ángulo del haz, ya espejado
-var _paso := 0.0
+var _pie := -1
 var _abajo_t := 0.0
 var _antes_abajo := false
 var _antes_arriba := false
@@ -106,16 +106,16 @@ func paso(dt: float, e: Dictionary) -> void:
 		if partida.balas > 0:
 			apunta = true
 			_pose = "tierra" if en_piso else "agachada" if abajo else "parada"
-			sonido.toca("amartilla", 0.6)
+			sonido.toca_en("amartilla", centro())
 		elif e.accion_toco:
-			sonido.toca("vacia")
+			sonido.toca_en("vacia", centro())
 			espera = 0.3
 	elif not con_pistola() and e.accion_toco and not en_piso and espera <= 0.0:
 		_pega(2 if aire else 0)
 	elif en_piso:
 		if e.salto or toca_abajo or toca_arriba:
 			_pasa("levanta")
-			sonido.pedazo("pasos-casa", 0.28, 0.5, 0.8)
+			sonido.toca_en("pisa", centro())
 		elif dir != 0:
 			mirando = dir
 			if estado != "repta":
@@ -125,13 +125,13 @@ func paso(dt: float, e: Dictionary) -> void:
 	elif e.salto and not aire:
 		vy = -ajustes.salto
 		_pasa("salta")
-		sonido.toca("aire")
+		sonido.toca_en("aire", centro())
 	elif aire:
 		estado = "salta"
 	elif abajo:
 		if _abajo_t > ajustes.para_tirarse:
 			_pasa("tierra")
-			sonido.pedazo("pasos-casa", 0.28, 0.7, 0.8)
+			sonido.toca_en("pisa", centro())
 		else:
 			estado = "agachado"
 	elif dir != 0:
@@ -150,18 +150,26 @@ func _mueve(dt: float, dir: int, aire: bool) -> void:
 	if dir != 0 and (estado in ["camina", "corre", "salta", "repta"] or (estado == "ataque" and aire)):
 		mirando = dir
 		px += dir * (ajustes.camina if estado == "camina" else ajustes.repta if estado == "repta" else ajustes.corre * (0.85 if aire else 1.0)) * dt
-		_paso -= dt
-		if _paso <= 0.0 and not aire:
-			_paso = {"camina": 0.42, "corre": 0.26}.get(estado, 0.7)
-			sonido.pedazo("pasos-casa", 0.28, 0.3 if estado == "repta" else 0.55, randf_range(0.95, 1.05))
 	if aire:
 		vy += ajustes.gravedad * dt
 		alto -= vy * dt
 		if alto <= 0.0:
 			alto = 0.0
 			vy = 0.0
-			sonido.pedazo("pasos-casa", 0.28, 0.8, 0.85)
+			sonido.toca_en("pisa", centro())
 	px = clampf(px, limites.x, limites.y)
+	_pisadas()
+
+## Una pisada cada vez que apoya un pie en el dibujo: al empezar el ciclo y en la mitad.
+func _pisadas() -> void:
+	if estado not in ["camina", "corre"] or alto > 0.0:
+		_pie = -1
+		return
+	var a: Array = ANIM["corre" if estado == "corre" else "lcamina" if con_pistola() else "camina"]
+	var pie := int(t * a[1]) % int(a[0]) * 2 / int(a[0])
+	if pie != _pie:
+		_pie = pie
+		sonido.toca_en("paso-" + estado, centro())
 
 # ---------- golpes ----------
 
@@ -174,7 +182,7 @@ func _pega(i: int) -> void:
 	_por_pegar = ajustes.combo[i].pega
 	espera = 0.05
 	_pasa("ataque")
-	sonido.toca("aire")
+	sonido.toca_en("aire", centro())
 
 ## Piña, gancho y patada se encadenan si el golpe anterior conectó y se vuelve a tocar (o se mantiene) ACCIÓN.
 func _sigue_combo(dt: float, e: Dictionary, aire: bool) -> void:
@@ -201,8 +209,8 @@ func _tira() -> void:
 	partida.balas -= 1
 	_pasa("dispara")
 	espera = ajustes.espera_tiro
-	sonido.toca("pistola")
-	get_tree().create_timer(0.38).timeout.connect(sonido.toca.bind("casquillo", 0.35))
+	sonido.toca_en("pistola", centro())
+	get_tree().create_timer(0.38).timeout.connect(sonido.toca_en.bind("casquillo", centro()))
 	disparo.emit(boca(), angulo)
 
 func herir(danio: int, desde: float) -> void:
@@ -213,7 +221,7 @@ func herir(danio: int, desde: float) -> void:
 	apunta = false
 	_pasa("golpeado")
 	px = clampf(px + signf(centro() - desde) * 10.0, limites.x, limites.y)
-	sonido.toca("herida")
+	sonido.toca_en("herida", centro())
 	lastimada.emit()
 	if partida.vida <= 0:
 		alto = 0.0

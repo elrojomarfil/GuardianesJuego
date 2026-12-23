@@ -12,7 +12,8 @@ Los diálogos no se escriben acá: salen de `LINES` en `index.html` con el expor
 ## Rehacer todo desde el juego en JavaScript
 
 1. En la raíz del repo: `python3 -m http.server 8123` y `node src/godot-piso7/herramientas/exportar_desde_js.js`
-2. `python3 herramientas/preparar_arte.py` (numpy, Pillow): sprites, letra, sonidos y la base de los modelos.
+2. `python3 herramientas/preparar_arte.py` (numpy, Pillow): sprites, letra, y la base de los modelos.
+   Los sonidos salen de `node herramientas/grabar_sonidos.js` (Playwright, ffmpeg y el repo servido en el puerto 8123): los toca `index.html` con su volumen, reverberación y eco, y los graba. `probar_sonidos.js` los mide en la versión web.
 3. `python herramientas/modelar.py` (bpy, numpy, Pillow): muebles y luz calculada. `MUESTRAS=16` para probar rápido.
 4. `python herramientas/modelar_piezas.py`: las piezas en primera persona. Con `MUESTRAS=64` para la luz final.
 5. `godot --headless --path . --import` y `godot --headless --path . -s herramientas/armar_malla.gd`

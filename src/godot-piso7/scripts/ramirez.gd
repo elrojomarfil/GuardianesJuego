@@ -40,7 +40,7 @@ func aparece() -> void:
 	vida = ajustes.r_vida
 	x = 1515.0
 	_al_piso(1.4)
-	sonido.toca("mutado-ataca")
+	sonido.toca_en("mutado-ataca", x)
 
 func reiniciar() -> void:
 	if vivo():
@@ -62,15 +62,13 @@ func _al_piso(pausa: float) -> void:
 	espera = pausa
 
 func _voz(tipo: String) -> void:
-	match tipo:
-		"chilla": sonido.pedazo("mutado-grune", 1.2, 1.0, randf_range(0.95, 1.1))
-		"sisea": sonido.pedazo("mutado-grune", 0.7, 0.8, 1.25)
+	sonido.toca_en("mutado-" + tipo, x)
 
 func _pasos(dt: float, cada: float) -> void:
 	_paso -= dt
 	if _paso <= 0.0:
 		_paso = cada
-		sonido.pedazo("pasos-corre", 0.16, 0.4, 1.9)
+		sonido.toca_en("mutado-paso", x)
 
 ## La caja que recibe los tiros, en x del piso.
 func caja() -> Rect2:
@@ -87,7 +85,7 @@ func herir(danio: int, donde: Vector2, hacia: int) -> void:
 	_golpe = 0.22
 	sangra.emit(donde.x, donde.y, 8, 0.6)
 	if vida <= 0:
-		sonido.toca("mutado-muere")
+		sonido.toca_en("mutado-muere", x)
 		if modo in ["piso", "ataca", "golpeado"]:
 			_muere()
 		else:
@@ -139,7 +137,7 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			_vy += a.r_gravedad * dt
 			y += _vy * dt
 			if y >= Datos.PISO:
-				sonido.toca("golpe")
+				sonido.toca_en("golpe", x)
 				sacude.emit(0.4)
 				_muere()
 		"golpeado":
@@ -217,7 +215,7 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			y += _vy * dt
 			x = clampf(x + _vx * dt, W0 + 34.0, W1 - 34.0)
 			if y >= Datos.PISO:
-				sonido.toca("golpe")
+				sonido.toca_en("golpe", x)
 				sacude.emit(0.35)
 				empuja.emit(x, 130.0)
 				if absf(dx) < 26.0:
