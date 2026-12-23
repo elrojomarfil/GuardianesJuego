@@ -28,6 +28,7 @@ if (!PUEDE || /[?&](js|2d|piso7|portada)\b/.test(location.search)) aJS();
   #carga .d{margin-top:2.6vh;color:#f0d8c8;font:min(2vw,3.4vh) monospace;letter-spacing:.25em;text-align:center;line-height:1.7} #carga .d a{color:#ff6a5a}
   .btn{position:absolute;top:6px;width:38px;height:30px;border-radius:9px;border:2px solid rgba(255,255,255,.22);background:rgba(10,18,20,.35);color:rgba(220,240,255,.85);font:bold 16px monospace;display:none;align-items:center;justify-content:center;z-index:4}
   body.touch .btn{display:flex} body.touch:not(.jugando) #bp{display:none}
+  body:not(.jugando) .btn{margin-left:34px} /* en el menú, a la derecha del título */
   #bf{left:calc(50% - 62px)} #bf svg{width:18px;height:18px} #bm{left:calc(50% - 19px)} #bm.off{opacity:.35;text-decoration:line-through} #bp{left:calc(50% + 24px);font-size:14px}
   #aviso{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:86vw;padding:8px 12px;border-radius:10px;background:rgba(10,14,30,.92);border:1px solid rgba(255,255,255,.25);color:#e6f2ff;font:13px/1.35 monospace;text-align:center;display:none;z-index:9;pointer-events:none} #aviso.on{display:block}
 </style>

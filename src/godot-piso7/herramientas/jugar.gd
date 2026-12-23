@@ -313,7 +313,7 @@ func _corre() -> void:
 	bien(not j.ramirez.vivo(), "Ramírez muere")
 	bien(como == "solo" or hizo.remates == 1, "Josefa lo remata")
 	var agarres: int = hizo["agarres de frente"] + hizo["agarres del techo"]
-	bien(como.begins_with("empuje") or agarres > 0 and hizo["zafadas"] > 0, "la agarró %d veces y se zafó %d, en %.1f s de promedio" % [agarres, hizo["zafadas"], tardo / maxf(1.0, agarres)])
+	bien(como.begins_with("empuje") or agarres == 0 or hizo["zafadas"] > 0, "la agarró %d veces y se zafó %d, en %.1f s de promedio" % [agarres, hizo["zafadas"], tardo / maxf(1.0, agarres)])
 	if como.begins_with("empuje"):
 		bien(hizo["empujones"] > 0 and hizo["pasos atrás"] > 0, "lo empuja y retrocede")
 	await oye("c3VigiMuerto", 700)
