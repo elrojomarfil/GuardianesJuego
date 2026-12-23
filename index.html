@@ -128,7 +128,7 @@ const CFG = {
   agarre: { first: .6, bite: 1.05, dmg: 1, mash: { poseido: 3, mujer: 2, gordo: 5, vigilador: 4, viejita: 3, esposa: 2, marido: 3 }, decay: .8, push: 160, stun: 1.2, cd: 2.2, off: { poseido: 14, mujer: 14, gordo: 16, vigilador: 14, viejita: 14, esposa: 14, marido: 14 } },
   agua: { speed: 80, ola: 13, olaSpeed: 170 },
   // volante de la compuerta: 3 toques de ACCIÓN, media vuelta cada uno (toma/vuelta/suelta en segundos)
-  volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8 },
+  volante: { vueltas: 3, reach: 18, toma: .33, vuelta: .5, suelta: .67, paso: Math.PI * .8, z: -50, zVel: 190 }, // z: en 2.5D Tomero se arrima hasta el borde de la acequia, a zVel px por segundo
   cajaCartuchos: { x: 1840, n: 8 },
   // efectos grabados (sonidos/, los prepara tools/sonidos/preparar.py): separación de las pisadas en cada tira y volúmenes
   sonidos: { nocheMenu: .62, // volumen del fondo de noche del menú, debajo de la música
@@ -764,7 +764,7 @@ const ZTYPES = ['poseido', 'mujer', 'poseido', 'gordo', 'mujer', 'poseido', 'gor
 const ENTE = { t: 0 };
 const acid = [], pools = [], beams = [];
 const WATER = { wet: gates[0], target: gates[0], open: gates.map(() => false), openT: gates.map(() => -9), hold: 0, wave: null, ang: gates.map(() => 0), turns: gates.map(() => 0) };
-const VOLS = { i: -1, q: 0, a0: 0, x0: 0, turning: false };
+const VOLS = { z: 0, i: -1, q: 0, a0: 0, x0: 0, turning: false };
 const PICK = { taken: false };
 const GRAB = { z: null, t: 0, bite: 0, mash: 0 };
 // lo que Tomero lleva encima: empieza sin nada; la escopeta y la mochila están en su casa, el mapa en la de los vecinos
@@ -1342,6 +1342,7 @@ function step(dt) {
   }
   if (!AIMIN.held) AIMIN.release = false;
   if (pressed.turn && !busy && !air && !inVolante()) { const gi = gateHere(); if (gi >= 0) startVolante(gi); }
+  { const z = inVolante() && P.st !== 'vsuelta' ? CFG.volante.z : 0, d = CFG.volante.zVel * dt; VOLS.z = z < VOLS.z ? Math.max(z, VOLS.z - d) : Math.min(z, VOLS.z + d); } // se arrima a la compuerta y vuelve al camino
   if (inVolante()) { volanteStep(dir, pressed.jump || pressed.up); if (inVolante()) busy = true; else pressed.jump = pressed.up = false; }
   if (P.st === 'carga') { P.face = 1; if (P.t >= CFG.cap2.carga) cargaLista(); }
   const door = nearDoor();
@@ -2324,6 +2325,9 @@ function waterStep(dt) {
 }
 // volante y vástago de cada compuerta (en la acequia, delante de Tomero)
 function drawGateWheels() { const Wt = WATER;
+  if (typeof D25 !== 'undefined' && D25.vivo) { if (gates.some(g => g > camX - 60 && g < camX + W + 60)) d25Atras(CFG.volante.z - 7, () => ruedas()); return; } // en 2.5D va montado en la compuerta, a su profundidad
+  ruedas(); }
+function ruedas() { const Wt = WATER;
   gates.forEach((g, i) => { const x = g - camX; if (x < -20 || x > W + 20) return; const up = Wt.open[i] ? Math.min(1, (time - Wt.openT[i]) / .45) : 0, top = ACQ_TOP - 6 - up * 12 - 26 | 0;
     if (!(typeof D25 !== 'undefined' && D25.vivo)) { col.fillStyle = 'rgb(70,74,80)'; col.fillRect(x + 7 | 0, top, 2, ACQ_TOP - 6 - up * 12 - top | 0); col.fillStyle = 'rgb(120,126,134)'; for (let y = top + 1; y < ACQ_TOP - 8 - up * 12; y += 2) col.fillRect(x + 7 | 0, y, 1, 1); } // vástago con rosca
     const k = ((Math.round(Wt.ang[i] / (Math.PI * 2) * 16) % 16) + 16) % 16; drawLit(col, 'volante_' + k, x | 0, FEET - 22, false, .45); }); }
@@ -3395,7 +3399,7 @@ function drawChars() {
     if (b) drawLit(col, 'bidon', P.x + 22 - P.face * (prone ? 2 : 9 + lean) - b.w / 2 - camX, FEET - (prone ? 14 : 41) - P.y + (P.st === 'agachado' ? 8 : 0), P.face < 0, .5); } // el bidón atado a la espalda
   const sh2 = Math.max(.15, 1 - P.y / 60); col.fillStyle = `rgba(0,0,0,${.5 * sh2})`;
   const [dx0, dy0] = tomeroDrawPos(k), recoil = (P.st === 'dispara' && P.t < .1 ? -P.face : 0) + (GRAB.z && GRAB.jolt > 0 ? (Math.random() < .5 ? -1 : 1) : 0);
-  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6);
+  if (!(P.inv > 0 && Math.floor(time * 20) % 2 && P.st !== 'golpeado' && P.st !== 'agarrado' && !P.dead)) { const pinta = () => drawLit(col, k, dx0 - camX + recoil, Math.round(dy0), P.face < 0, .6); if (VOLS.z && typeof D25 !== 'undefined' && D25.vivo) d25Atras(VOLS.z, pinta); else pinta(); }
   if (C3.on) { const Lp = LAMP[k] || LAMP[k.replace('josefar_', 'josefa_')], f = FR[k] || { w: 46, h: 52 }; // la linterna: de dónde sale el haz y hacia dónde
     C3.lamp = Lp ? [dx0 - camX + recoil + (P.face < 0 ? f.w - 1 - Lp[0] : Lp[0]), Math.round(dy0) + Lp[1], P.face < 0 ? Math.PI - Lp[2] : Lp[2]]
       : [P.x + 22 + P.face * 16 - camX, FEET - 10 - P.y, P.face < 0 ? Math.PI - P.aim : P.aim]; }
