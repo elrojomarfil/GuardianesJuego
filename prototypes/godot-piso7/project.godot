@@ -1,0 +1,36 @@
+; Prueba: el piso 7 del Cap. 3 en Godot 4.8.
+config_version=5
+
+[application]
+
+config/name="TEOREMA · piso 7 (prueba en Godot)"
+run/main_scene="res://escenas/juego.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
+
+[display]
+
+window/size/viewport_width=384
+window/size/viewport_height=216
+window/size/window_width_override=1152
+window/size/window_height_override=648
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+3d/default_gravity=540.0
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=false
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

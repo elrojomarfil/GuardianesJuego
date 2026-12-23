@@ -1,0 +1,33 @@
+// La luz del 2.5D, traída de dos5d/motor.js: la linterna, la luna por la ventana y las luces sueltas, calculadas a mano.
+// Todo en coordenadas del juego: x desde el borde izquierdo de la pantalla, y para abajo (el piso es 183), z hacia el fondo.
+uniform vec3 uEye; uniform vec2 uR = vec2(384., 216.); uniform float uT; uniform float uCamX;
+uniform vec4 uLamp; uniform vec3 uLampC; uniform vec2 uLampK;
+uniform vec4 uMuro; uniform vec2 uMuroP; uniform vec2 uLim;
+uniform vec4 uVen; uniform vec3 uLunaD; uniform vec3 uLunaC;
+uniform float uZF = 84.; uniform float uDer; uniform float uDerA;
+uniform sampler2D uSil : filter_nearest, repeat_disable; // siluetas: rojo = lo que tapa la linterna, verde = todos
+uniform vec4 uLp[8]; uniform vec4 uLc[8];
+const float DIST = 400.; const float PISO = 183.; const float TECHO = 38.;
+
+vec3 guarda(vec3 c) { return sqrt(clamp(c * .25, 0., 1.)); } // luz de 0 a 4 en 8 bits, con más detalle en lo oscuro
+vec3 saca(vec3 s) { return s * s * 4.; }
+uniform float uHdr; // 1 en los gráficos completos: la escena se guarda con todo su rango
+vec3 sale(vec3 c) { return uHdr > .5 ? c : guarda(c); }
+float esc2(float I, float P, float b) { float q = floor(sqrt(max(I, 0.)) * P + b) / P; return q * q; }
+float bay(vec2 p) { ivec2 i = ivec2(p) & ivec2(3); const float b[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.); return (b[i.x + i.y * 4] + .5) / 16.; }
+vec2 silu(vec2 p) { vec2 q = p / uR; if (q.x < 0. || q.x > 1. || q.y < 0. || q.y > 1.) return vec2(0.); return step(.3, textureLod(uSil, q, 0.).rg); }
+// la medianera corta la luz; por la puerta abierta pasa
+float muro(vec3 a, vec3 b) { float k = 1.; vec4 m = uMuro;
+	if (m.y > m.x) { float xm = (m.x + m.y) * .5; if ((a.x - xm) * (b.x - xm) < 0. && !(b.x > m.x && b.x < m.y)) { float t = (xm - a.x) / (b.x - a.x); vec3 c = mix(a, b, t);
+		k *= m.z > .5 && c.y > m.w ? smoothstep(uMuroP.x - 1., uMuroP.x + 1., c.z) * (1. - smoothstep(uMuroP.y - 1., uMuroP.y + 1., c.z)) : 0.; } }
+	return k * step(uLim.x - 1., b.x) * step(b.x, uLim.y + 1.); }
+float luna(vec3 p, float s) { float k = (uZF - p.z) / -uLunaD.z; if (k < 0. || uVen.z <= 0.) return 0.; vec2 q = p.xy - uLunaD.xy * k; float e = 1. + k * .9 * s;
+	vec2 d = min(q - uVen.xy, uVen.xy + uVen.zw - q); if (min(d.x, d.y) < -e) return 0.;
+	return smoothstep(0., e, d.x) * smoothstep(0., e, d.y) * smoothstep(.6, .6 + e, abs(q.x - uVen.x - uVen.z * .5)); }
+float lunaSombra(vec3 p, float f) { if (p.z >= -1.) return 1.; float k = -p.z / -uLunaD.z; return 1. - silu(p.xy - uLunaD.xy * k).g * (1. - f); }
+float haz(vec3 p, out float th, out float d) { vec3 v = p - vec3(uLamp.xy, 0.); d = length(v); vec3 e = normalize(vec3(cos(uLamp.z), sin(uLamp.z), uLampK.y)); th = acos(clamp(dot(v / max(d, .01), e), -1., 1.));
+	float ha = .36, f = max(0., 1. - d / uLampK.x); float n = exp(-th * th / .0289) * .8 + .2 * max(0., 1. - th / ha); n *= smoothstep(ha, ha * .8, th);
+	return n * f * f * (3. - 2. * f) * (1. + 1.6 / (1. + d * .08)); }
+float derrame(float th, float d) { float f = max(0., 1. - d / (uLampK.x * .8)); return uDer * f * f * smoothstep(uDerA, .1, th); }
+float hh3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hh3(i), hh3(i + vec3(1, 0, 0)), f.x), mix(hh3(i + vec3(0, 1, 0)), hh3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hh3(i + vec3(0, 0, 1)), hh3(i + vec3(1, 0, 1)), f.x), mix(hh3(i + vec3(0, 1, 1)), hh3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }

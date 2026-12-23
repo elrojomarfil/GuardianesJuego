@@ -1,0 +1,154 @@
+{
+ "c3Llaves": [
+  {
+   "who": "JOSEFA",
+   "text": "Las llaves, en el gancho de siempre."
+  }
+ ],
+ "c3PuertaLlave": [
+  {
+   "who": "JOSEFA",
+   "text": "Cerrada con llave. ¿Dónde dejé las llaves?"
+  }
+ ],
+ "c3Pasillo": [
+  {
+   "who": "JOSEFA",
+   "text": "El pasillo. Más oscuro que el departamento."
+  }
+ ],
+ "c3Ascensor": [
+  {
+   "who": "JOSEFA",
+   "text": "Sin luz no anda. Y aunque anduviera, no me meto ahí ni loca."
+  }
+ ],
+ "c3Matafuegos": [
+  {
+   "who": "JOSEFA",
+   "text": "Un matafuegos. Ojalá fuera un incendio lo que está pasando."
+  }
+ ],
+ "c3Cartelera": [
+  {
+   "who": "NOTA",
+   "text": "REUNIÓN DE CONSORCIO: jueves 20 h. Tema: el ruido de la terraza. Firmado: la administración."
+  }
+ ],
+ "c3Toca": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Ramírez? Soy la del 7 B."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Usted también está sin luz?"
+  }
+ ],
+ "c3Toca2": [
+  {
+   "who": "JOSEFA",
+   "text": "...¿Hola?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Nada. A ver el picaporte..."
+  }
+ ],
+ "c3Abierta": [
+  {
+   "who": "JOSEFA",
+   "text": "Está sin llave."
+  }
+ ],
+ "c3Entra7A": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Ramírez? Paso, ¿eh?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Qué es esto en el piso? Baba... verde. Va hasta el fondo."
+  }
+ ],
+ "c3A7BanoCerrado": [
+  {
+   "who": "JOSEFA",
+   "text": "El baño, cerrado con llave. Del otro lado algo golpea la puerta. Despacio. Una y otra vez."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Ramírez? ...No contesta."
+  }
+ ],
+ "c3BanoAbierto": [
+  {
+   "who": "JOSEFA",
+   "text": "La puerta del baño... está abierta."
+  }
+ ],
+ "c3VigiMuerto": [
+  {
+   "who": "JOSEFA",
+   "text": "Esa cosa que le creció en la espalda... reventó."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Eso ya no era Ramírez. Por eso estaba encerrado."
+  }
+ ],
+ "c3A7Uniforme": [
+  {
+   "who": "JOSEFA",
+   "text": "El uniforme colgado. SEGURIDAD, dice atrás."
+  }
+ ],
+ "c3A7Diploma": [
+  {
+   "who": "JOSEFA",
+   "text": "Un diploma enmarcado: curso de vigilador de seguridad privada."
+  }
+ ],
+ "c3A7Heladera": [
+  {
+   "who": "JOSEFA",
+   "text": "No la abro ni loca."
+  }
+ ],
+ "c3VgVentana": [
+  {
+   "who": "JOSEFA",
+   "text": "De este lado se ve la Cordillera, negra contra el cielo."
+  }
+ ],
+ "c3Reinicio": [
+  {
+   "who": "JOSEFA",
+   "text": "Otra vez. Respirá. Despacio."
+  }
+ ],
+ "c3Ventana2d": [
+  {
+   "who": "JOSEFA",
+   "text": "La Ciudad apagada. Abajo, en la vereda, algo se mueve entre los plátanos."
+  }
+ ],
+ "c3Tele2d": [
+  {
+   "who": "JOSEFA",
+   "text": "Sin luz. Obvio."
+  }
+ ],
+ "c3Biblio2d": [
+  {
+   "who": "JOSEFA",
+   "text": "La biblioteca que armé con cajones de la verdulería."
+  }
+ ],
+ "c3Pieza": [
+  {
+   "who": "JOSEFA",
+   "text": "Mi pieza. No vuelvo a quedarme ahí a oscuras."
+  }
+ ]
+}

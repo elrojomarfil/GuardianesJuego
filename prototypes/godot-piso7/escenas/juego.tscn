@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/juego.gd" id="juego"]
+[ext_resource type="Resource" path="res://datos/ajustes.tres" id="ajustes"]
+[ext_resource type="Script" path="res://scripts/josefa.gd" id="josefa"]
+[ext_resource type="Script" path="res://scripts/ramirez.gd" id="ramirez"]
+[ext_resource type="Script" path="res://scripts/manchas.gd" id="manchas"]
+[ext_resource type="Script" path="res://scripts/objetos.gd" id="objetos"]
+[ext_resource type="Script" path="res://scripts/sonido.gd" id="sonido"]
+[ext_resource type="Script" path="res://scripts/brillos.gd" id="brillos"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Shader" path="res://shaders/aire.gdshader" id="aire"]
+[ext_resource type="Shader" path="res://shaders/brillo.gdshader" id="brillo"]
+[ext_resource type="Shader" path="res://shaders/final.gdshader" id="final"]
+
+[sub_resource type="ShaderMaterial" id="m_aire"]
+shader = ExtResource("aire")
+
+[sub_resource type="ShaderMaterial" id="m_b1"]
+shader = ExtResource("brillo")
+
+[sub_resource type="ShaderMaterial" id="m_b2"]
+shader = ExtResource("brillo")
+
+[sub_resource type="ShaderMaterial" id="m_final"]
+shader = ExtResource("final")
+
+[node name="Juego" type="Node"]
+script = ExtResource("juego")
+ajustes = ExtResource("ajustes")
+
+[node name="Piso7" type="Node3D" parent="."]
+
+[node name="Habitaciones" type="Node3D" parent="Piso7"]
+
+[node name="Manchas" type="Node3D" parent="Piso7"]
+script = ExtResource("manchas")
+
+[node name="Objetos" type="Node3D" parent="Piso7"]
+script = ExtResource("objetos")
+
+[node name="Josefa" type="MeshInstance3D" parent="Piso7"]
+script = ExtResource("josefa")
+
+[node name="Ramirez" type="MeshInstance3D" parent="Piso7"]
+script = ExtResource("ramirez")
+
+[node name="Siluetas" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+render_target_update_mode = 4
+
+[node name="Guia" type="SubViewport" parent="."]
+render_target_update_mode = 4
+
+[node name="Camara" type="Camera3D" parent="Guia"]
+cull_mask = 2
+projection = 2
+current = true
+
+[node name="Mundo" type="SubViewport" parent="."]
+render_target_update_mode = 4
+
+[node name="Camara" type="Camera3D" parent="Mundo"]
+cull_mask = 1
+projection = 2
+current = true
+
+[node name="Aire" type="SubViewport" parent="."]
+disable_3d = true
+render_target_update_mode = 4
+
+[node name="Aire" type="ColorRect" parent="Aire"]
+material = SubResource("m_aire")
+
+[node name="Brillo1" type="SubViewport" parent="."]
+disable_3d = true
+render_target_update_mode = 4
+
+[node name="Brillo" type="ColorRect" parent="Brillo1"]
+material = SubResource("m_b1")
+
+[node name="Brillo2" type="SubViewport" parent="."]
+disable_3d = true
+render_target_update_mode = 4
+
+[node name="Brillo" type="ColorRect" parent="Brillo2"]
+material = SubResource("m_b2")
+
+[node name="Pantalla" type="ColorRect" parent="."]
+material = SubResource("m_final")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Brillos" type="Node2D" parent="."]
+script = ExtResource("brillos")
+
+[node name="Hud" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("hud")
+
+[node name="Sonido" type="Node" parent="."]
+script = ExtResource("sonido")
