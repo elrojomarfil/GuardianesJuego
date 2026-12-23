@@ -29,7 +29,12 @@ func _ready() -> void:
 	_js.piso7Musica = _llamada(func(a: Array) -> void: musica.emit(bool(a[0])))
 	_js.piso7Pausa = _llamada(func(_a: Array) -> void: pausa.emit())
 	dormir(true)
-	_js.parent.piso7Listo()
+
+## Avisa que ya se puede entrar. Si el juego estaba esperando, contesta en el acto con piso7Entra: por eso se llama recién cuando
+## las señales de arriba están conectadas (si no, esa entrada se pierde y queda el departamento vacío, sin linterna).
+func listo() -> void:
+	if unido:
+		_js.parent.piso7Listo()
 
 func _llamada(f: Callable) -> JavaScriptObject:
 	_llamadas.append(JavaScriptBridge.create_callback(f))

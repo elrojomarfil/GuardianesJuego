@@ -124,6 +124,7 @@ func _ready() -> void:
 	if puente.unido:
 		hud.titulo = false
 		hud.muestra_fps = false
+	puente.listo()
 
 func _empieza() -> void:
 	if _cayo_t > 1.2:
@@ -339,7 +340,9 @@ func _process(crudo: float) -> void:
 		_guarda_t += crudo
 		if _guarda_t > Puente.GUARDA_CADA:
 			_guarda_t = 0.0
-			puente.guarda(partida.a_dic())
+			var d := partida.a_dic()
+			d.lugar = "pieza" if pieza.abierta() else zona # solo para las pruebas (herramientas/probar_entrada.js)
+			puente.guarda(d)
 	if pieza.abierta():
 		_en_pieza(dt, e)
 	else:
