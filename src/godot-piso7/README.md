@@ -5,6 +5,8 @@ Hecho en Godot 4.8, con muebles y piezas modelados en Blender. Es el que se jueg
 Los diálogos no se escriben acá: salen de `LINES` en `index.html` con el exportador (paso 1), así que la historia es la misma.
 
 - `datos/`, `arte/`, `sonidos/`, `musica/`: lo que usa Godot. Los números para ajustar están en `scripts/ajustes.gd` y `datos/ajustes.tres`.
+- La pelea con Ramírez tiene dibujos propios, que solo están acá: `arte/pelea.px.js` y `arte/pelea-mutado.px.js` (en la raíz) se arman con `tools/arte/pelea.sh`,
+  se sombrean con `python3 tools/arte/sprites25.py pelea pelea-mutado` y `preparar_arte.py` los suma a las hojas. Lo que se ajusta de la pelea está en los grupos Pelea y Ramírez de `scripts/ajustes.gd`.
 - `modelos/piso7.blend`: los muebles, cada uno como un objeto aparte, para abrir en Blender.
 - `modelos/piezas.blend`: las dos piezas en primera persona.
 - `scripts/partida.gd`: lo que Josefa lleva y lo que ya pasó. Es lo que va y vuelve del resto del juego.
@@ -20,8 +22,8 @@ Los diálogos no se escriben acá: salen de `LINES` en `index.html` con el expor
 
 ## Probar y exportar
 
-- `godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd` juega sola de punta a punta (`-- morir` prueba perder las vidas y `-- punos` pelear sin pistola).
-- `godot --path . -s herramientas/probar.gd -- carpeta` saca fotos. Con `--rendering-method forward_plus` usa los gráficos completos.
+- `godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd` juega sola de punta a punta (`-- morir` prueba perder las vidas `-- punos` pelear sin pistola, `-- esquive` y `-- esquivepunos` ganar solo con contragolpes, y `-- solo` no rematarlo).
+- `godot --path . -s herramientas/probar.gd -- carpeta` saca fotos. `-- carpeta remate` saca el esquive, el contragolpe y el remate cuadro por cuadro. Con `--rendering-method forward_plus` usa los gráficos completos.
 - `GODOT=godot sh herramientas/exportar_web.sh` y `node herramientas/web.js carpeta`.
 - `node src/godot-piso7/herramientas/probar_puente.js carpeta`, desde la raíz: la ida y vuelta con `index.html`.
 - Para publicar: copiar `salida/web/` a `godot/`, en la raíz del repo.

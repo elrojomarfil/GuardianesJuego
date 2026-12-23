@@ -7,9 +7,16 @@ D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); R = os.path.
 c = json.load(open(f'{D}/datos/crudo.json'))
 open(f'{D}/modelos/base.malla.bin', 'wb').write(base64.b64decode(c['malla']))
 at = Image.open(io.BytesIO(base64.b64decode(c['atlas'].split(',')[1]))).convert('RGBA'); at.save(f'{D}/modelos/base.atlas.png')
-def hoja(nombre, fr, usa):
-    """Reempaqueta los cuadros que usa la prueba (color y relieve, en la misma posición). Los iguales se comparten."""
-    A = Image.open(f'{R}/arte/25/{nombre}.png').convert('RGBA'); N = Image.open(f'{R}/arte/25/{nombre}-n.png').convert('RGBA')
+def hoja(nombre, fr, usa, otra=None):
+    """Reempaqueta los cuadros que usa la prueba (color y relieve, en la misma posición). Los iguales se comparten.
+    otra: una hoja más que se suma entera (la de la pelea, que solo está en Godot)."""
+    A, N = (Image.open(f'{R}/arte/25/{nombre}{s}.png').convert('RGBA') for s in ('', '-n'))
+    if otra:
+        q = {k: v['frame'] for k, v in json.load(open(f'{R}/arte/{otra}.json'))['frames'].items()}
+        fr = {k: v for k, v in fr.items() if usa(k)} | {k: [f['x'], f['y'] + A.height, f['w'], f['h']] for k, f in q.items()}; usa = lambda k: True
+        def junta(a, s):
+            b = Image.open(f'{R}/arte/25/{otra}{s}.png').convert('RGBA'); o = Image.new('RGBA', (max(a.width, b.width), a.height + b.height)); o.paste(a, (0, 0)); o.paste(b, (0, a.height)); return o
+        A, N = junta(A, ''), junta(N, '-n')
     W = 1024; x = y = h = 0; vis = {}; out = {}; put = []
     for k in sorted((k for k in fr if usa(k)), key=lambda k: -fr[k][3]):
         fx, fy, w, hh = fr[k]
@@ -26,7 +33,8 @@ def hoja(nombre, fr, usa):
 import re
 # las poses de Josefa: con linterna (josefal), con linterna y pistola (josefa_l…), con la barreta de Hernán (josefab), cuerpo a tierra y las que alumbran hacia donde va la palanca
 JO = re.compile(r'josefa_(linterna|lcamina|lapunta\d|lagapunta\d|lpcamina\d|lmira\d|lmcamina\d|ptierrapunta\d)_\d+$|josefal_(quieto|camina|corre|salta|golpeado|cae|agachado|guardia|jab|gancho|patada|tierrasin|reptasin|pecho)_\d+$|josefab_')
-jo = hoja('personajes', c['fr'], JO.match); mu = hoja('mutado', c['mu'], lambda k: 'ducto' not in k and 'escalera' not in k)
+jo = hoja('personajes', c['fr'], JO.match, 'pelea'); mu = hoja('mutado', c['mu'], lambda k: 'ducto' not in k and 'escalera' not in k, 'pelea-mutado')
+c['lamp'] |= json.load(open(f'{R}/arte/pelea-luz.json'))
 G = []
 for g in c['grupos']:
     a = g['ang'] or ''; q = {'i': g['i'], 'n': g['n'], 'hx': g['hx'], 'hz': g['hz'], 'vel': g['vel'], 'tipo': 'fijo'}

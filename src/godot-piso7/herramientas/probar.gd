@@ -130,4 +130,35 @@ func _corre(cual: String) -> void:
 		j.ramirez._revienta_prueba() if j.ramirez.has_method("_revienta_prueba") else j.ramirez._muere()
 		await cuadros(40)
 		await foto("revienta")
+	if cual == "remate": # la pelea cuadro por cuadro, con ?punos o con la pistola
+		j.partida.banio = true
+		j.partida.armada = "punos" not in OS.get_cmdline_user_args()
+		en("7A", 1240)
+		j.partida.etapa = "vivo"
+		j.ramirez.aparece()
+		j.ramirez.x = j.josefa.centro() + 45.0
+		j.ramirez.espera = 0.0
+		var n := 0
+		var paso_ := 0
+		for i in 220:
+			var r: Ramirez = j.ramirez
+			if paso_ == 0 and r.modo == "ataca" and r.t > 0.2:
+				j.hud._palanca = Vector2(0.9, 0)
+				j.hud._dedo_palanca = 9
+				j.hud._esquiva = true
+				paso_ = 1
+			elif paso_ == 1 and j.josefa.estado == "esquiva":
+				j.hud._dedo_palanca = -1
+				paso_ = 2
+			elif paso_ == 2 and j.hud.puede == "CONTRA" and r.modo == "descoloca":
+				r.vida = 3
+				j.hud._accion_toco = true
+				paso_ = 3
+			elif paso_ == 3 and j.hud.puede == "REMATAR" and r.t > 0.4:
+				j.hud._accion_toco = true
+				paso_ = 4
+			await process_frame
+			if i % 5 == 0:
+				await foto("r%03d" % n)
+				n += 1
 	quit()
