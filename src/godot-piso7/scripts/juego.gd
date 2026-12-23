@@ -278,6 +278,7 @@ func _limpia_todo() -> void:
 	_cerca_meta = 1.0
 	_negro_meta = 0.0
 	hud.avisar("")
+	hud.limpiar()
 	espe.visible = false
 	for q: Escalera in [escalera, bajada]:
 		if q:
@@ -653,6 +654,7 @@ func _process(crudo: float) -> void:
 	hud.puede = ""
 	hud.pelea = false
 	hud.escena = false
+	hud.vuelo = {} # lo llena el vuelo, si se está volando
 	if puente.unido:
 		_guarda_t += crudo
 		if _guarda_t > Puente.GUARDA_CADA:
@@ -728,6 +730,7 @@ func volar(a: String) -> void:
 			_mats.append_array(vuelo.materiales)
 			vuelo.llego.connect(func() -> void: fin_del_capitulo(2))
 		hud.soltar()
+		hud.limpiar()
 		planta.poner(false)
 		josefa.visible = false
 		josefa.silueta.visible = false
@@ -737,7 +740,6 @@ func volar(a: String) -> void:
 func _en_vuelo(dt: float, e: Dictionary) -> void:
 	_sin_acercar()
 	sonido.de_fondo(false)
-	hud.vuelo = {}
 	sonido.centro = cam_x + ancho / 2.0
 	if hud.tapado():
 		_luces()

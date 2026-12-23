@@ -453,8 +453,23 @@ func _draw() -> void:
 		_centrado("tocá para seguir" if tactil else "tocá una tecla para seguir", 110, Color8(200, 212, 228))
 	elif hablando():
 		_dibuja_dialogo()
-	elif tactil and not tapado() and not pieza.abierta() and not limpio and rumbo.is_empty():
+	elif con_controles():
 		_dibuja_controles() if vuelo.is_empty() else _dibuja_mandos()
+
+## Si se ven la palanca y los botones.
+func con_controles() -> bool:
+	return tactil and capitulo_t < 0.0 and not escena and not hablando() and not tapado() and not pieza.abierta() and not limpio and rumbo.is_empty()
+
+## Saca lo que haya quedado de la escena anterior.
+func limpiar() -> void:
+	limpio = false
+	rumbo = {}
+	_rumbo = 0
+	vuelo = {}
+	barra = {}
+	jefe = -1.0
+	cartel = ""
+	puede = ""
 
 var en_bajada := false ## la escalera larga: se ven los corazones y no se puede saltear
 
