@@ -436,8 +436,9 @@ func _pelea_con(cuales: Array, punos: bool) -> void:
 	var t0 := reloj
 	while reloj - t0 < 60 * 120:
 		var z: Poseido = null
-		for q: Poseido in j.planta.enemigos:
-			if q.vivo() and String(q.name) in cuales and q.zona == j.zona and (z == null or absf(q.x - j.josefa.centro()) < absf(z.x - j.josefa.centro())):
+		for e: Enemigo in j.planta.enemigos:
+			var q := e as Poseido
+			if q and q.vivo() and String(q.name) in cuales and q.zona == j.zona and (z == null or absf(q.x - j.josefa.centro()) < absf(z.x - j.josefa.centro())):
 				z = q
 		if z == null:
 			break
@@ -447,6 +448,7 @@ func _pelea_con(cuales: Array, punos: bool) -> void:
 			await espera(60)
 			continue
 		var d := z.x - j.josefa.centro()
+		if "dbg" in OS.get_cmdline_user_args() and reloj % 60 < 4: print("   . %s x%.0f %s vida%d pies%d | J x%.0f %s cara%d bal%d %s arm%s" % [z.name, z.x, z.modo, z.vida, z.piernas, j.josefa.centro(), j.josefa.estado, j.josefa.mirando, j.partida.balas, h.hablando(), j.partida.armada])
 		if j.josefa.estado == "agarrada":
 			if h._dedo_accion >= 0:
 				dedo(1, h._accion_c(), false)
@@ -487,7 +489,7 @@ func _pelea_con(cuales: Array, punos: bool) -> void:
 	palanca(Vector2.ZERO)
 	if h._dedo_accion >= 0:
 		dedo(1, h._accion_c(), false)
-	bien(j.planta.enemigos.filter(func(q: Poseido) -> bool: return q.vivo() and String(q.name) in cuales).is_empty(), "mueren %s (%.0f s, le quedan %d corazones y %d balas)" % [cuales, (reloj - t0) / 60.0, j.partida.vida, j.partida.balas])
+	bien(j.planta.enemigos.filter(func(q: Enemigo) -> bool: return q.vivo() and String(q.name) in cuales).is_empty(), "mueren %s (%.0f s, le quedan %d corazones y %d balas)" % [cuales, (reloj - t0) / 60.0, j.partida.vida, j.partida.balas])
 	await espera(60)
 
 func _fin() -> void:

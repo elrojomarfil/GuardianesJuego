@@ -15,7 +15,7 @@ const D = path.join(__dirname, '..'), fotos = process.argv.includes('--fotos') ?
     const fr = {}, mu = {}, lamp = {}, muz = {};
     for (const k in FR) if (/^josefa[lbr]?_/.test(k) && !FR[k].hoja) { fr[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
     const zo = {}, zd = {}, zt = {}, anims = {}; // los poseídos, y sus dibujos y los de ella cuando la agarran: esos están en otra hoja (arte/agarres)
-    for (const k in FR) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado)_(?!tira_)/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
+    for (const k in FR) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado)_/.test(k)) (FR[k].hoja ? zd : zo)[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; else if (/^josefal_(colgado|muneca|abrazado|sacude|zafa)_/.test(k)) { zt[k] = [FR[k].x, FR[k].y, FR[k].w, FR[k].h]; if (LAMP[k]) lamp[k] = LAMP[k]; }
     for (const k in ANIM) if (/^(poseido|mujer|viejita|gordo|esposa|marido|encargado|espe)_/.test(k)) anims[k] = [ANIM[k].n, ANIM[k].fps];
     const ze = {}, zv = {}, za = {}, caja = f => [f.x, f.y, f.w, f.h]; // Espe, los vecinos de la bajada y lo que vive en el ascensor
     for (const k in FR) if (/^espe_/.test(k)) ze[k] = caja(FR[k]);

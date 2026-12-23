@@ -11,7 +11,7 @@ const COSAS := {
 	"hernan": [["hnPizarra", "Pizarra"], ["hnVentana", "Ventana"], ["hnLibros", "Biblioteca"], ["hnCompu", "Computadora"], ["hnCuaderno", "Cuaderno"], ["hnParciales", "Parciales"], ["hnTaza", "Taza"], ["hnCama", "Cama"], ["hnPapeles", "Carpeta"]],
 	"espe": [["lcPlacard", "Placard"], ["lcCarpa", "Carpa"], ["lcDibujos", "Dibujos"], ["lcVentana", "Ventana"], ["lcCama", "Camita"], ["lcEstrellas", "Estrellitas"]]}
 const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE"}
-const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 6000.0} ## dónde está el centro de cada una, lejos del piso
+const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 9000.0} ## dónde está el centro de cada una, lejos del piso
 const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70)}
 const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0}
 const FONDO := 240.0

@@ -1,4 +1,4 @@
-"""Las piezas en primera persona (la de Josefa y la de Ramírez; la de Hernán está en pieza_hernan.py), modeladas enteras en Blender: paredes, muebles, cosas que
+"""Las piezas en primera persona (la de Josefa y la de Ramírez; la de Hernán y la de Espe están en pieza_hernan.py y pieza_espe.py), modeladas enteras en Blender: paredes, muebles, cosas que
 se agarran y la Ciudad detrás de la ventana, en tres filas de edificios que se apagan de a una. Escribe datos/piezas.malla.bin,
 piezas.grupos.json, piezas.json (dónde está cada cosa, para tocarla) y arte/atlas-piezas.png; deja modelos/piezas.blend.
    python herramientas/modelar_piezas.py   (con bpy instalado; MUESTRAS=64 para la luz final)

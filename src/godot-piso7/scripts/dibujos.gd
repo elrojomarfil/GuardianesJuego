@@ -12,7 +12,7 @@ var _malla := ArrayMesh.new()
 func preparar(nombre: String, textura: Texture2D, relieve: Texture2D) -> void:
 	hoja = nombre
 	mesh = _malla
-	custom_aabb = AABB(Vector3(-400, -900, -400), Vector3(8000, 1200, 800))
+	custom_aabb = AABB(Vector3(-400, -900, -400), Vector3(12000, 1200, 800))
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/dibujos.gdshader")
 	m.set_shader_parameter("uHoja", textura)

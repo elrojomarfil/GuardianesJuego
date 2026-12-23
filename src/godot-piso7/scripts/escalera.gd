@@ -217,6 +217,9 @@ func _mutado_tirado() -> void:
 		return
 	_mutado.pone("mutado_escalera_%d" % mini(13, int(s * 10.0)), 36.0 - 85.0, palier(i) - 12.0, 2.0, false, 0.0, 0.0, minf(1.0, s / 0.4))
 
+func cuanta_luz() -> float:
+	return 1.0
+
 func brillos() -> Array:
 	return []
 

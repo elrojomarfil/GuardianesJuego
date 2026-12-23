@@ -6,7 +6,7 @@ func _corre() -> void:
 	await espera(20)
 	j.josefa.lastimada.connect(func() -> void: hizo["heridas"] += 1)
 	j.josefa.zafo.connect(func(_d: int, _c: float) -> void: hizo["zafadas"] += 1)
-	var como := "".join(OS.get_cmdline_user_args())
+	var como := OS.get_cmdline_user_args()[0]
 	match como:
 		"cinco": await _cinco()
 		"bajada", "bajadamal": await _bajada(como == "bajada")
@@ -126,7 +126,7 @@ func _bajada(acierta: bool) -> void:
 	while b.visible and reloj - t0 < 60 * 90:
 		if not b.barra.is_empty():
 			vistas[b.barra.tipo] = true
-			if acierta and b.barra.fin == "":
+			if (acierta or vistas.size() == 3 and reloj - t0 > 60 * 48) and b.barra.fin == "":
 				if b.barra.tipo == "forcejeo" or (b.barra.pausa <= 0.0 and b.barra.espera <= 0.0 and absf(b._marca() - 0.5) < 0.06):
 					await toca(h._accion_c())
 		await espera(1)
@@ -156,7 +156,7 @@ func _hall() -> void:
 			print("  la suelta a los %.0f s" % ((reloj - t0) / 60.0))
 		if j.josefa.viva() and not h.hablando() and absf(j.josefa.centro() - 580.0) > 190.0:
 			await ir(580.0 + 150.0 * signf(j.josefa.centro() - 580.0))
-		await _un_tiro(m.blanco(), m.modo == "pelea")
+		await _un_tiro(m._curva(m.tentaculos[0]).map(j.al_plano)[13] if not m.libre else Vector2(580, 145), m.modo == "pelea")
 	palanca(Vector2.ZERO)
 	bien(not m.vivo(), "muere el monstruo (%.0f s; %d corazones, %d vidas, %d balas)" % [(reloj - t0) / 60.0, p.vida, p.vidas, p.balas])
 	await espera(400)
@@ -189,7 +189,7 @@ func _hall() -> void:
 		await usa(q[0], q[1], q[2])
 	await usa(898, "BAJAR")
 	await espera(400)
-	bien(j.planta.numero == 0 and m.columna >= 1.0, "vuelve al hall como lo dejó")
+	bien(j.planta.numero == 0 and j.planta.monstruo.columna >= 1.0, "vuelve al hall como lo dejó")
 	var fin := [0]
 	j.termino.connect(func(n: int) -> void: fin[0] = n)
 	await usa(755, "SERVICIO", "c4Sale")
@@ -204,9 +204,14 @@ func _sola_espe() -> void:
 	await espera(60)
 	var t0 := reloj
 	var tuvo := false
+	var z: Poseido = j.planta.get_node("hombre") if j.planta.has_node("hombre") else j.planta.enemigos[1]
+	await espera(30)
+	j.josefa.px = 600.0
+	j.espe.x = 800.0
+	z.x = 822.0
 	while p.vidas == 3 and reloj - t0 < 60 * 60:
 		p.vida = 6.0
-		tuvo = tuvo or j.espe.modo == "tieneE"
+		tuvo = tuvo or j.espe.quien != null
 		if j.josefa.estado == "agarrada":
 			await toca(h._accion_c())
 		await espera(2)

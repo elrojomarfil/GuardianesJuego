@@ -459,6 +459,7 @@ func _process(crudo: float) -> void:
 		_de_costado(dt, e)
 
 func _en_pieza(dt: float, e: Dictionary) -> void:
+	_sin_acercar()
 	sonido.de_fondo(true)
 	josefa.visible = false
 	for q in planta.enemigos:
@@ -482,13 +483,23 @@ func lo_que_brilla() -> Array:
 func _escalera() -> Escalera:
 	return escalera if escalera and escalera.visible else bajada if bajada and bajada.visible else null
 
+## Las piezas y la escalera se ven siempre de la misma distancia, aunque se entre justo después de un agarre.
+func _sin_acercar() -> void:
+	_cerca = 1.0
+	_cerca_meta = 1.0
+	brillos.scale = Vector2.ONE
+	brillos.position = Vector2.ZERO
+	(pantalla.material as ShaderMaterial).set_shader_parameter("uCerca", Vector3(0.5, 0.5, 1.0))
+
 func _en_escalera(dt: float, e: Dictionary, escalera: Escalera) -> void:
 	hud.escena = true
 	hud.en_bajada = escalera is Bajada
+	_sin_acercar()
 	sonido.centro = Escalera.LUGAR
 	cam_x = Escalera.LUGAR - ancho / 2.0
 	if hud.tapado():
 		return
+	josefa.inmune = maxf(0.0, josefa.inmune - dt)
 	escalera.toque(e)
 	escalera.paso(dt, e.accion_toco or e.salto or (e.toque as Vector2).x >= 0.0)
 	if not escalera.visible: # llegó
@@ -600,7 +611,7 @@ func _luces() -> void:
 	var escalera := _escalera()
 	var en_escalera := escalera != null
 	var c := ajustes
-	var pila := _pila()
+	var pila := _pila() * (escalera.cuanta_luz() if en_escalera else 1.0)
 	var l := josefa.lampara
 	var a := -l.z
 	var lp := PackedVector4Array()
@@ -637,7 +648,7 @@ func _luces() -> void:
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
 		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
-		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen, "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "TECHO": -9999.0 if en_escalera else Datos.TECHO}
+		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "TECHO": -9999.0 if en_escalera else Datos.TECHO}
 	if en_escalera: # el descanso corta la luna, que entra para el lado de los tramos
 		n.uLunaD = Escalera.LUNA_DIR
 		n.uSeg = escalera.losas(cam_x)
@@ -882,9 +893,12 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 	var lim := planta.paredes()
 	var muro := planta.muro()
 	if muro.y > 0.0 and muro.z < 0.5: # la puerta del B está cerrada
-		lim.y = muro.x
+		if josefa.centro() < muro.x:
+			lim.y = muro.x
+		else:
+			lim.x = muro.x
 	var p := desde
-	var d := 0.0
+	var d := -minf(24.0, absf(desde.x - josefa.centro())) # arranca en el cuerpo: al que tiene pegado también le da
 	while d < (ajustes.alcance_hall if planta.numero == 0 else ajustes.alcance_tiro):
 		p = desde + dir * d
 		if p.y > Datos.PISO or p.y < Datos.TECHO or p.x > lim.y or p.x < lim.x:
@@ -897,7 +911,7 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 		if planta.tiro(p, ajustes.danio_cerca if d < 50.0 else ajustes.danio_lejos):
 			sonido.toca_en("impacto", p.x)
 			break
-		if objetos.tiro(p, dir):
+		if d >= 0.0 and objetos.tiro(p, dir):
 			break
 		d += 2.0
 	brillos.tiros.append({"a": desde, "b": p, "d": dir, "vida": 0.09})

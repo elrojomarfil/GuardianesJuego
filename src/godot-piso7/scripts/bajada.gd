@@ -228,12 +228,26 @@ func luces(pone: Callable) -> void:
 		pone.call(Vector3(LUGAR + q[0], q[1] - cam_y, -8.0), 64.0 * minf(2.0, k), Vector3(0.8, 0.86, 0.95) * minf(k, 2.2), 0.4)
 	super(pone)
 
+## El tramo por donde bajó Josefa no le tapa la luz cuando le apunta a Ramírez, que sube por el de abajo.
+func losas(cam_x: float) -> PackedVector4Array:
+	var r := super(cam_x)
+	if _r.get("fase", "") == "final":
+		var y := ARRIBA + CIUDAD * (pisos.size() - 3) + 59.0 - cam_y
+		for i in r.size():
+			if absf(r[i].y - y) < 1.0 and absf(r[i].x - (LUGAR - 32.0 - cam_x)) < 1.0:
+				r[i] = Vector4.ZERO
+	return r
+
 ## Lo que brilla solo, en la pantalla del mundo: [lugar, radio, color].
 func brillos() -> Array:
 	return _brillan.map(func(q: Array) -> Array: return [Vector2(LUGAR + q[0].x, q[0].y - cam_y), q[1], q[2]])
 
 func _brilla(p: Vector2, r: float, c: Color) -> void:
 	_brillan.append([p, r, c])
+
+## De tan cerca, el haz a pleno lavaría a los que tiran de la rubia.
+func cuanta_luz() -> float:
+	return 0.5 if barra.get("tipo", "") == "forcejeo" else 1.0
 
 # ---------- lo que se juega ----------
 
@@ -609,7 +623,7 @@ func _dibuja_rubia() -> void:
 		_rubia.z[i].x = z[0]
 		_zombis.pone(z[1], z[0] - 22.0 - (_zombis.medida(z[1]).x - 46.0), y - i, 0.3 + i * 0.3, true, 0.0, 0.0, se_ve)
 		if z[3]:
-			_brilla(Vector2(z[0] - 5.0, y + 11.0 - i), 5.0, Color(0.05, 0.3, 0.13) * se_ve)
+			_brilla(Vector2(z[0] + 1.0 + i, y + 15.5 + i * 1.5), 5.0, Color(0.05, 0.3, 0.13) * se_ve)
 	if clave != "":
 		_pone_vecino(clave, x - 22.0, y, true, oscuro.call(x - 6.0))
 	if jugando:
@@ -705,16 +719,17 @@ func _dibuja_final() -> void:
 		clave = "mutado_muere_%d" % mini(19, int(_r.muere * 12.0)) if _r.muere >= 0.0 else "mutado_ataca_%d" % mini(8, int((t - _r.zarpa) * 16.0)) if t - _r.zarpa < 0.56 else "mutado_golpeado_%d" % mini(2, int((t - _r.golpe) * 12.0)) if t - _r.golpe < 0.3 else "mutado_corre_%d" % (int(_r.uv * 60.0) % 16)
 	var m := _mutado.medida(clave)
 	var se_ve := 1.0 if _r.muere < 0.0 else 1.0 - clampf((_r.muere - 1.25) / 0.4, 0.0, 1.0)
-	_mutado.pone_girado(clave, donde + Vector2(0, 4.0 - m.y / 2.0).rotated(ang), ang, vuelta, false, 0.3 if t - _r.golpe < 0.12 else 0.0, se_ve)
+	var medio := donde + Vector2(0, 4.0 - m.y / 2.0).rotated(ang)
+	_mutado.pone_girado(clave, medio, ang, vuelta, false, 0.3 if t - _r.golpe < 0.12 else 0.0, se_ve)
 	if _r.muere < 0.0:
-		_brilla(donde + Vector2(-14.0 if vuelta else 14.0, -16), 5.0, Color(0.1, 0.5, 0.25))
-		_brilla(donde + Vector2(0, -25), 7.0, Color(0.1, 0.45, 0.22))
+		_brilla(medio + Vector2(-19.0 if vuelta else 19.0, -4).rotated(ang), 5.0, Color(0.1, 0.5, 0.25))
+		_brilla(medio + Vector2(0, -12).rotated(ang), 6.0, Color(0.1, 0.45, 0.22))
 	elif _r.muere < 0.8:
 		_brilla(donde + Vector2(0, -18), 42.0, Color(0.59, 1.0, 0.63) * (0.85 * (1.0 - _r.muere / 0.8)))
 	if not barra.is_empty() and _r.muere < 0.0:
-		_blanco = donde + Vector2(4, -14)
+		_blanco = medio
 	elif _r.muere >= 0.0 and _r.muere < 1.0:
-		_blanco = donde + Vector2(4, -10)
+		_blanco = medio
 
 func _juega_final(dt: float) -> void:
 	var a := j.ajustes
