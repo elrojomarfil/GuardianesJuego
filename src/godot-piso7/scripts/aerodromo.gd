@@ -1,14 +1,14 @@
 class_name Aerodromo
 extends Node3D
-## La pista de tierra del fumigador en el Cap. 2: la avioneta parada, la carga de nafta, la nave nodriza que baja de las nubes y, con el
+## La pista de tierra del fumigador en el Cap. 2: la avioneta parada, la carga de nafta, la nave nodriza que sale de la tormenta y, con el
 ## tanque lleno, el arranque, el carreteo, la curva hacia la cordillera, la elección del rumbo y el despegue. Es parte del valle (valle.gd).
 
 const PARADA := Vector2(2700, 110) ## dónde apoya las ruedas: x y cuánto para el fondo
 const AL_LADO := 2724.0 ## donde se para Tomero, junto a la trompa
 const RADIO := 70.0 ## el de la curva
 const CODO := 2873.0 ## el eje de la pista que va a la cordillera
-const NAVE_Z := 640.0
-const GONDOLAS := [53, 87, 119] ## de dónde cuelgan las medusas, desde el borde de la nave
+const NAVE_ADENTRO := 62.0 ## cuánto le falta salir en el Cap. 1
+const NAVE_AFUERA := -10.0 ## y al terminar el 2
 
 signal despego(rumbo: String) ## "S" o "N"
 
@@ -22,24 +22,14 @@ var _vel := 0.0
 var _anduvo := 0.0 ## lo recorrido en la curva
 var _sube := 0.0
 var _lado := 0
-var _nave := Dibujos.new()
 var _nave_t := -1.0 ## desde que apareció
-var _nave_en := Vector2.ZERO
-var _en_cabina := false
-var _medusas: Array[Dictionary] = []
 
 func armar(v: Valle) -> void:
 	valle = v
 	j = v.j
 	add_child(avioneta)
 	avioneta.armar(j)
-	_nave.preparar("volantes", preload("res://arte/volantes.png"), preload("res://arte/volantes-n.png"))
-	_nave.custom_aabb = AABB(Vector3(-20000, -3000, -6000), Vector3(40000, 6000, 6000))
-	(_nave.material_override as ShaderMaterial).set_shader_parameter("uLejos", 0.3)
-	_nave.top_level = true
-	add_child(_nave)
 	materiales.append_array(avioneta.materiales)
-	materiales.append(_nave.material_override)
 	reiniciar()
 
 func reiniciar() -> void:
@@ -50,7 +40,6 @@ func reiniciar() -> void:
 	_vel = 0.0
 	_sube = 0.0
 	_nave_t = -1.0
-	_medusas.clear()
 	avioneta.con_piloto(false)
 	avioneta.vueltas = 0.0
 	avioneta.rumbo = 0.0
@@ -137,7 +126,6 @@ func _elige(lado: int) -> void:
 	j.hud.decir("rumboSur" if lado < 0 else "rumboNorte")
 
 func paso(dt: float) -> void:
-	_en_cabina = false
 	_paso_nave(dt)
 	if a_bordo():
 		t += dt
@@ -216,59 +204,20 @@ func _polvo() -> void:
 
 # ---------- la nave nodriza ----------
 
-## Desde la cabina también se la ve, si se mira para ese lado.
-func nave_en_la_cabina(dt: float, si: bool) -> void:
-	_en_cabina = true
-	if si:
-		_nave_t = maxf(_nave_t, 9.0)
-		_paso_nave(dt)
-	_nave.visible = si
-
+## La nave está en el cielo (shaders/cielo.gdshader). Es tan grande que casi no se nota que se mueve.
 func _paso_nave(dt: float) -> void:
 	var c := j.ajustes
 	if _nave_t < 0.0:
-		_nave.visible = false
 		if valle.capitulo != 2 or j.josefa.px < c.nodriza_x:
 			return
 		_nave_t = 0.0
 	_nave_t += dt
-	_nave.visible = true
 	if not j.partida.visto.get("nodriza", false) and _nave_t > c.nodriza_dice and j.josefa.estado != "agarrada" and j.josefa.viva() and not a_bordo():
 		j.partida.visto.nodriza = true
 		j.hud.decir("nodriza")
-	var k := minf(1.0, _nave_t / c.nodriza_baja)
-	var n := Vector2(j.ancho * 0.62 - (j.cam_x - 2600.0) * 0.08 + sin(j.tiempo * 0.07) * 14.0, 30.0 - 110.0 * pow(1.0 - k, 2.0) + sin(j.tiempo * 0.4) * 2.0).round()
-	if _en_cabina:
-		n = Vector2(j.ancho / 2.0 + 30.0 + sin(j.tiempo * 0.07) * 14.0, 22.0).round()
-	var corrio := n.x - _nave_en.x
-	_nave_en = n
-	var hondo := NAVE_Z * (Cabina.LEJOS * 1.6 if _en_cabina else 1.0)
-	var z := 1.0 + hondo / 400.0 # se la dibuja lejos, pero con los píxeles del tamaño de siempre
-	var o := Vector2(j.cam_x + j._ojo.x, j._ojo.y)
-	_nave.scale = Vector3(z, z, 1.0)
-	_nave.position = Vector3(o.x * (1.0 - z), -o.y * (1.0 - z), -hondo)
-	if k >= 1.0 and _medusas.size() < 6 and randf() < 0.7 * dt:
-		_medusas.append({"p": n + Vector2(GONDOLAS.pick_random() - 5, 58), "v": randf_range(-1.5, 1.5), "f": randf() * 6.0})
-	_nave.empezar()
-	_nave.pone("nodriza_%d" % (int(j.tiempo * 5.0) % 6), j.cam_x + n.x, n.y, 0.0, false, 0.0, 0.3)
-	for m in _medusas.duplicate():
-		m.p += Vector2(m.v * dt + corrio, (3.6 + sin(j.tiempo * 2.0 + m.f) * 3.0) * dt)
-		var falta := 1.0 - ((m.p as Vector2).y - n.y - 58.0) / 90.0
-		if falta <= 0.0:
-			_medusas.erase(m)
-			continue
-		m.queda = falta
-		_nave.pone("medusa_%d" % (int(j.tiempo * 5.0 + m.f) % 4), j.cam_x + m.p.x, m.p.y, 0.0, false, 0.0, 0.5, minf(1.0, falta * 2.0))
-	_nave.listo()
 
-func brillos() -> Array:
-	if not _nave.visible or _en_cabina: # desde la cabina la tapan los álamos
-		return []
-	var k := minf(1.0, _nave_t / j.ajustes.nodriza_baja)
-	var o := _nave_en + Vector2(j.cam_x, 0)
-	var l := [[o + Vector2(15, 29), 10.0, Color(0.12, 0.5, 0.26) * (0.8 + 0.3 * sin(j.tiempo * 2.0)) * k]]
-	for g: int in GONDOLAS:
-		l.append([o + Vector2(g, 46), 6.0, Color(0.06, 0.26, 0.13) * k])
-	for m in _medusas:
-		l.append([(m.p as Vector2) + Vector2(j.cam_x + 5, 3), 7.0, Color(0.06, 0.3, 0.16) * m.get("queda", 1.0)])
-	return l
+## Cuánto le falta para salir de la nube y cuánto cabecea, en píxeles.
+func nave() -> Vector2:
+	var k := clampf(_nave_t / j.ajustes.nave_sale, 0.0, 1.0) if _nave_t > 0.0 else 0.0
+	var de := NAVE_ADENTRO if valle.capitulo == 1 else NAVE_ADENTRO - 20.0
+	return Vector2(lerpf(de, NAVE_AFUERA, k), sin(j.tiempo * 0.11) * 1.4)

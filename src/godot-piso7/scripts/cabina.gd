@@ -199,7 +199,8 @@ func mostrar_afuera() -> void:
 	for m in v.materiales:
 		for k: String in n:
 			m.set_shader_parameter(k, n[k])
-	v._cielo.set_shader_parameter("uCamX", (j.ancho * 0.74 - (j.ancho / 2.0 - 72.0) - corrida * 0.1) / 0.3)
+	v._cielo.set_shader_parameter("uPortalP", Vector2(floorf(j.ancho / 2.0 - 72.0 + corrida * 0.02), 44.0))
+	v._cielo.set_shader_parameter("uCamX", 1500.0)
 
 func dejar_de_mostrar() -> void:
 	if j.planta is Valle and j.planta.transform != Transform3D.IDENTITY:

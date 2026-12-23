@@ -455,7 +455,7 @@ func por_la_escalera(pisos: Array, sube: bool, despues_de: Callable) -> void:
 			sonido.toca("puerta-cierra")
 			despues_de.call(), CONNECT_ONE_SHOT))
 
-## Del 5 a la planta baja de un tirón, con los vecinos y Ramírez.
+## Del 5 a la planta baja de un tirón, con los vecinos y el cuadrúpedo.
 func bajar_todo() -> void:
 	sonido.toca("puerta-abre")
 	_negro_meta = 1.0
@@ -594,6 +594,7 @@ func _graficos_completos() -> void:
 func _arma_imagen() -> void:
 	var a: ShaderMaterial = $Aire/Aire.material
 	a.set_shader_parameter("uGuia", vp_guia.get_texture())
+	a.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_mats.append(a)
 	var b1: ShaderMaterial = $Brillo1/Brillo.material
 	b1.set_shader_parameter("uA", vp_mundo.get_texture())
@@ -713,7 +714,6 @@ func _en_pieza(dt: float, e: Dictionary) -> void:
 	_pone_camaras(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * (4.0 * _sacudon + (0.12 if pieza.cabina.motor else 0.0)))
 	_luces()
 	pieza.cabina.mostrar_afuera()
-	(planta as Valle).pista.nave_en_la_cabina(dt, pieza.cabina.fase == "pista")
 
 func volando() -> bool:
 	return vuelo != null and vuelo.visible
@@ -758,7 +758,7 @@ func lo_que_brilla() -> Array:
 		return portada.brillos()
 	if volando():
 		return vuelo.brillos()
-	return _escalera().brillos() if en_escalera() else (planta as Valle).pista.brillos() if pieza.cual == "cabina" and planta is Valle else [] if pieza.abierta() else planta.brillos()
+	return _escalera().brillos() if en_escalera() else [] if pieza.abierta() else planta.brillos()
 
 ## La escalera que se está recorriendo, o null.
 func _escalera() -> Escalera:
@@ -943,7 +943,7 @@ func _luces() -> void:
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
 		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
-		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "uNiebla": Vector4(0.0019, 60.0, 46.0, 0.00062), "uNieC": Vector3(0.052, 0.082, 0.135), "TECHO": -9999.0 if en_escalera else Datos.TECHO}
+		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "uAstro": Vector4.ZERO, "uClaro": Vector4.ZERO, "uNiebla": Vector4(0.0019, 60.0, 46.0, 0.00062), "uNieC": Vector3(0.052, 0.082, 0.135), "TECHO": -9999.0 if en_escalera else Datos.TECHO}
 	if en_portada():
 		n.merge(portada.luz(), true)
 		n.uHurt = 0.0

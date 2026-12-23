@@ -25,7 +25,8 @@ Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz
 | Edificio | `exportar_desde_js.js` → `preparar_arte.py` (dibujos y letra; después `git checkout sonidos/cosa.wav`) → `modelar.py 7` (o 6, 5, 1, 0) |
 | Piezas en primera persona | `modelar_piezas.py` (edificio) y `modelar_piezas.py casas` (valle y cabina); cada una en su `pieza_*.py` |
 | Valle | `exportar_valle.js` → `modelar_valle.py` → `cielo.py` |
-| Vuelo | `exportar_vuelo.js`; las aves y la nave, `volantes.py` |
+| Vuelo | `exportar_vuelo.js`; las aves, `volantes.py` |
+| Nubes de todo el juego, tormenta del portal y nave nodriza | `tormenta.py` (Blender; cada luz en un canal, las prende `scripts/tormenta.gd`) |
 | Avioneta | `avioneta.py` |
 | Portada | `exportar_portada.js` → `modelar_portada.py` (usa `horno.py`) |
 | Ente | `ente.py` |
@@ -41,7 +42,7 @@ Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --
 - `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
 - `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `hall`, `solaespe`.
 
-Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar.gd`).
+Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cielo.gd`, `probar.gd`).
 
 ## Exportar
 

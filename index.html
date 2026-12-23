@@ -43,7 +43,7 @@ if (!PUEDE || /[?&](js|2d|piso7|portada)\b/.test(location.search)) aJS();
 'use strict';
 const $ = id => document.getElementById(id), TRABADO = 45; // segundos sin que avance la carga: se ofrece la versión anterior
 const tactil = 'ontouchstart' in window || navigator.maxTouchPoints > 0; if (tactil) document.body.classList.add('touch');
-let avance = 0, avanzo = performance.now(), musica = true; try { musica = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
+let avance = 0, bajado = 0, avanzo = performance.now(), musica = true; try { musica = localStorage.getItem('guardianes-musica') !== 'no'; } catch (e) { }
 
 function aviso(t, s = 6) { const a = $('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), s * 1000); }
 /** Algo salió mal: se ofrece volver a probar o jugar la versión anterior. */
@@ -72,7 +72,7 @@ $('canvas').addEventListener('webglcontextlost', () => falla('EL TELÉFONO CORT�
 const reloj = setInterval(() => { if (document.hidden) avanzo = performance.now(); if (performance.now() - avanzo > TRABADO * 1000) falla('LA CARGA SE TRABÓ.'); }, 1000);
 if (PUEDE && typeof Engine === 'undefined') falla('NO SE PUDO CARGAR EL JUEGO.');
 else if (PUEDE) new Engine({ args: [], canvasResizePolicy: 2, executable: 'godot/index', mainPack: 'godot/datos.wasm', focusCanvas: true, gdextensionLibs: [], canvas: $('canvas') }).startGame({
-  onProgress(va, total) { const a = total > 0 ? va / total : Math.min(.97, va / 48e6); if (a <= avance) return; avance = a; avanzo = performance.now(); $('carga').querySelector('i').style.width = a * 100 + '%'; $('carga').querySelector('.d').textContent = a >= .97 ? 'PREPARANDO' : `CARGANDO ${Math.round(a * 100)} %`; }
+  onProgress(va, total) { if (va > bajado) { bajado = va; avanzo = performance.now(); } const a = total > 0 ? va / total : Math.min(.97, va / 84e6); if (a <= avance) return; avance = a; $('carga').querySelector('i').style.width = a * 100 + '%'; $('carga').querySelector('.d').textContent = a >= .97 ? 'PREPARANDO' : `CARGANDO ${Math.round(a * 100)} %`; }
 }).catch(e => { console.error(e); falla('NO SE PUDO CARGAR EL JUEGO.'); });
 </script>
 </body>

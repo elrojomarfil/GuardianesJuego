@@ -17,6 +17,8 @@ const OJOS := [Vector2(10, 12), Vector2(33, 9), Vector2(26, 20), Vector2(8, 31),
 var j: Juego
 var materiales: Array[ShaderMaterial] = []
 var mouse := 0.0 ## de -1 a 1
+const NUBES := [[1.6, 0.0, 66.0, 380.0, 3.0], [2.6, 0.0, 84.0, 460.0, 11.0], [4.0, 0.0, 108.0, 560.0, 25.0]] ## como en el valle (valle.gd)
+var _luna := Vector2(300, 30)
 var _cielo := ShaderMaterial.new()
 var _ella := Dibujos.new()
 var _autos := MultiMesh.new()
@@ -53,6 +55,7 @@ func armar(juego: Juego) -> void:
 		_nodo[d.tipo] = eje
 	_cielo.shader = preload("res://shaders/cielo_portada.gdshader")
 	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
+	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var cuadro := QuadMesh.new()
 	cuadro.size = Vector2.ONE
@@ -264,7 +267,7 @@ func _escena(n: String, e: float, otra: String) -> void:
 		_ella.empezar()
 		_ella.pone(k, VENTANA_X - 9.0 + sin(t * 0.4) * 1.5, PIEZA_PISO - _ella.medida(k).y, VENTANA_Z + 26.0, true)
 		_ella.listo()
-	_cielo.set_shader_parameter("uLunaP", Vector2(maxf(j.ancho * 0.5, j.ancho - 88.0 - 76.0) if torre else 46.0, 30.0))
+	_luna = Vector2(floorf(maxf(j.ancho * 0.5, j.ancho - 88.0 - 76.0) if torre else 46.0), 30.0)
 	_cielo.set_shader_parameter("uLejosY", -_corre.y * 0.05)
 
 func _baliza(i: int) -> bool:
@@ -344,7 +347,7 @@ func luz() -> Dictionary:
 	if _puesta not in ["torre", "ventana"]:
 		return j.planta.luz()
 	var torre := _puesta == "torre"
-	return {"uExt": 1.0, "uAmb": Vector3(0.155, 0.185, 0.29) if torre else Vector3(0.13, 0.165, 0.3), "uCie": Vector3(0.05, 0.07, 0.13), "uLunaD": Vector3(-60, 48, 40) if torre else Vector3(-60, 60, 60),
+	return {"uAstro": Vector4(_luna.x, _luna.y, j.ajustes.rayos_luna, 250.0), "uAstroC": Vector3(0.42, 0.56, 0.9), "uBan": Tormenta.bancos(j.tiempo, 0.0, NUBES), "uExt": 1.0, "uAmb": Vector3(0.155, 0.185, 0.29) if torre else Vector3(0.13, 0.165, 0.3), "uCie": Vector3(0.05, 0.07, 0.13), "uLunaD": Vector3(-60, 48, 40) if torre else Vector3(-60, 60, 60),
 		"uLunaC": Vector3(0.62, 0.72, 1.0) if torre else Vector3(0.4, 0.52, 0.86), "uVen": Vector4.ZERO, "uNiebla": Vector4(0.0001, 700.0, 120.0, 0.00016), "uNieC": Vector3(0.085, 0.115, 0.205),
 		"uZF": 9000.0, "PISO": SUELO - _corre.y, "TECHO": -900.0, "uRincon": 1.0, "uFaro": Vector3(1.4, 0.77, 0.34), "uVol": Vector4.ZERO, "uFlo": 0.0, "uLim": Vector2(-1e6, 1e6)}
 
