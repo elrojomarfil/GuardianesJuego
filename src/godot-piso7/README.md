@@ -26,4 +26,5 @@ Los diálogos no se escriben acá: salen de `LINES` en `index.html` con el expor
 - `godot --path . -s herramientas/probar.gd -- carpeta` saca fotos. `-- carpeta remate` saca el esquive, el contragolpe y el remate cuadro por cuadro. Con `--rendering-method forward_plus` usa los gráficos completos.
 - `GODOT=godot sh herramientas/exportar_web.sh` y `node herramientas/web.js carpeta`.
 - `node src/godot-piso7/herramientas/probar_puente.js carpeta`, desde la raíz: la ida y vuelta con `index.html`.
+- `node src/godot-piso7/herramientas/probar_entrada.js carpeta`, igual: que arranque donde tiene que arrancar, cargue antes o después de que el juego lo pida.
 - Para publicar: copiar `salida/web/` a `godot/`, en la raíz del repo.
