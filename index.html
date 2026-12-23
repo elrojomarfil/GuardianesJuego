@@ -653,7 +653,11 @@ function buildFG() {
 }
 
 // ---------- personajes (spritesheet nuevo) ----------
-const sheet = new Image(); sheet.src = 'arte/personajes.png';
+// en 2.5D los personajes usan las hojas rehechas de arte/25 (tools/arte/sprites25.py), cada una con su mapa de normales
+const V25 = !/[?&]2d\b/.test(location.search), NORMALES = new Map(), ARTE = V25 ? 'arte/25/' : 'arte/';
+/** Carga el mapa de normales que acompaña a una hoja de sprites. */
+function normalDe(hoja, n) { if (!V25) return; const i = new Image(); i.src = ARTE + n + '-n.png'; i.onload = () => NORMALES.set(hoja, i); }
+const sheet = new Image(); sheet.src = ARTE + 'personajes.png'; normalDe(sheet, 'personajes');
 let FR = {};
 const ANIM = {
   tomero_corre: { n: 16, fps: 20 }, tomero_salta: { n: 6, fps: 10 }, tomero_cae: { n: 5, fps: 8 },
@@ -707,6 +711,7 @@ function drawLitSrc(ctx, src, fx, fy, w, h, x, y, flip, moonRim = .5, o = {}) {
     spr.globalCompositeOperation = 'source-over'; spr.drawImage(rimC, 0, 0);
   }
   ctx.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h);
+  if (d25 && ctx === col) d25Normal(src, f.x, f.y, w, h, Math.round(x), Math.round(y), flip);
   if (OCC.on && ctx === col) { if (!OCC.skip) occ.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h); occA.drawImage(sprC, 0, 0, w, h, Math.round(x), Math.round(y), w, h); }
   if (o.noEmi) return;
   // el personaje tapa las luces que tiene detrás (en el emisivo)
@@ -776,7 +781,7 @@ const parts = [], motes = [];
 for (let i = 0; i < 70; i++) motes.push({ x: Math.random() * 600, y: 60 + Math.random() * 130, v: Math.random() * 6 + 2, ph: Math.random() * 6, fly: Math.random() < .25 });
 
 // ---------- lienzos ----------
-const [colC, col] = mk(W, H), [emiC, emi] = mk(W, H), [nrmC, nrm] = mk(W, H);
+let [colC, col] = mk(W, H), [emiC, emi] = mk(W, H), [nrmC, nrm] = mk(W, H);
 const [eSC, eS] = mk(W >> 2, H >> 2), [eXSC, eXS] = mk(W >> 3, H >> 3);
 // calidad adaptable: el shader corre por cada píxel de pantalla; si el celu no llega a ~40 cuadros por segundo,
 // se baja la resolución del efecto (el arte es pixel art, casi no se nota)
@@ -802,7 +807,7 @@ function resize() {
 }
 
 // ---------- WebGL ----------
-const gl = (/[?&]25d\b/.test(location.search) && document.getElementById('gl').getContext('webgl2', { antialias: false })) || document.getElementById('gl').getContext('webgl', { antialias: false }); // ?25d: el juego en 2.5D (dos5d/)
+const gl = (V25 && document.getElementById('gl').getContext('webgl2', { antialias: false })) || document.getElementById('gl').getContext('webgl', { antialias: false }); // el juego va en 2.5D (dos5d/); con ?2d, o si el teléfono no tiene WebGL2, se dibuja plano
 const VS = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}`;
 const FS = `precision highp float;
 varying vec2 v;
@@ -1920,6 +1925,7 @@ function drawEste(cam) {
 function drawFlight() {
   const V = CFG.cap2.vuelo, keep = camX, cam = FL.cam0 + FL.dist, sh = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0, SHL = V.sh;
   const ssx = FL.dest === 'N' ? stadX() - FL.dist : 1e9; // el estadio se acerca
+  const v25 = typeof D25 !== 'undefined' && D25.on && !!D25.zonas.vuelo && D25.zonas.vuelo.abre(cam); // en 2.5D: el suelo, el estadio y el pueblo están modelados (dos5d/vuelo.js)
   // el mismo cielo del Cap. 1 (luna, estrellas, portal, nave), sobre las franjas del alba
   const E = FL.dest !== 'N'; // al sur (Tunuyán) se mira al este, del lado del sol
   if (E) drawSkyEste(cam); else { camX = cam; drawSky(); camX = keep; }
@@ -1930,7 +1936,7 @@ function drawFlight() {
   for (let li = 0; li < LAYERS.length; li++) { const Ly = LAYERS[li], w = Ly.cc.width, ox = ((Math.round(cam * Ly.f) % w) + w) % w, fade = 1;
     col.globalAlpha = fade;
     for (const [sx, dx] of [[ox, 0], [0, w - ox]]) { const ww = Math.min(W - dx, w - sx); if (ww <= 0 || dx >= W) continue;
-      col.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = fade; emi.drawImage(Ly.ec, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
+      col.drawImage(Ly.cc, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); if (v25) continue; emi.globalCompositeOperation = 'lighter'; emi.globalAlpha = fade; emi.drawImage(Ly.ec, sx, 0, ww, H - SHL, dx, SHL, ww, H - SHL); emi.globalAlpha = 1; emi.globalCompositeOperation = 'source-over'; }
     col.globalAlpha = 1;
     if (li === 0 && DAWN > .15) alpenglow(Ly, ox, SHL); }
   drawClouds(cam, 1, cd); drawRays(cam); drawBirds(false);
@@ -1939,7 +1945,7 @@ function drawFlight() {
     g.addColorStop(0, rgb(70, 90, 160, .25 * a)); g.addColorStop(.6, rgb(230, 140, 120, .3 * a)); g.addColorStop(1, rgb(255, 200, 140, .25 * a));
     col.globalCompositeOperation = 'soft-light'; col.fillStyle = g; col.fillRect(0, 0, W, H); col.globalCompositeOperation = 'source-over'; }
   // el valle de cerca, chiquito allá abajo: viña en hileras, alguna acequia y cortinas de álamos (de fondo, no se chocan)
-  const fy = 188, ex = W;
+  const fy = 188, ex = W; if (v25) D25.zonas.vuelo.cielo(); else {
   col.fillStyle = rgb(...mixc([16, 24, 26], E ? [58, 56, 40] : [74, 92, 58], DAWN)); col.fillRect(0, fy, ex, H - fy);
   for (let y = fy + 2; y < H; y += 3) { col.fillStyle = rgb(...mixc([24, 36, 34], E ? [92, 96, 52] : [96, 122, 70], DAWN)); const sp = 2 + (y - fy) * .12; for (let x = -((cam * (1 + (y - fy) * .006)) % (sp * 2)); x < ex; x += sp * 2) col.fillRect(x | 0, y, Math.max(1, sp | 0), 1); }
   if (E) { const pc = rgb(...mixc([10, 14, 18], [44, 30, 24], DAWN)), rim = rgb(...mixc([30, 40, 54], [255, 176, 104], DAWN)); // los postes de la viña, a contraluz
@@ -1958,8 +1964,9 @@ function drawFlight() {
     if (x1 > -10 && x0 < W + 10) { if (FL.dest === 'N') { for (const x of [x0, x1]) { col.fillStyle = '#ff7a2a'; col.fillRect(Math.round(x) - 1, FLG - 2, 3, 5); col.fillStyle = '#fff'; col.fillRect(Math.round(x) - 1, FLG, 3, 1); glowDot(emi, x, FLG, 6, [255, 120, 40], .5); } }
       else { col.fillStyle = rgb(...mixc([70, 56, 40], [156, 126, 88], DAWN)); col.fillRect(Math.round(x0), FLG - 1, Math.round(x1 - x0), 5); col.fillStyle = rgb(...mixc([50, 40, 30], [112, 88, 60], DAWN)); col.fillRect(Math.round(x0), FLG, Math.round(x1 - x0), 1); col.fillRect(Math.round(x0), FLG + 2, Math.round(x1 - x0), 1);
         col.fillStyle = '#d23a2a'; col.fillRect(Math.round(x0) + 2, FLG - 16, 4, 3); col.fillStyle = '#6a5040'; col.fillRect(Math.round(x0) + 1, FLG - 16, 1, 16); glowDot(emi, x0 + 4, FLG - 15, 5, [255, 90, 60], .5); } } }
+  }
   // el pueblo (Tunuyán) en el horizonte del final
-  if (FL.dest !== 'N') { const town = FL.L * .94 + W + V.huella + 100 - FL.dist; if (town < W + 200) drawDestino(town); }
+  if (FL.dest !== 'N' && !v25) { const town = FL.L * .94 + W + V.huella + 100 - FL.dist; if (town < W + 200) drawDestino(town); }
   // el aire: líneas de viento que bajan (frío) o suben (térmica)
   for (const a of FL.aire) { col.fillStyle = a.z < 0 ? 'rgba(170,200,240,.35)' : 'rgba(255,200,150,.3)'; col.fillRect(a.x | 0, a.y | 0, 7, 1); col.fillRect((a.x | 0) + 2, (a.y | 0) + (a.z < 0 ? -1 : 1), 3, 1); }
   // la avioneta, vista de lejos: el mismo dibujo, con su luz y su hélice; titila en rojo cuando va muy baja
@@ -1984,6 +1991,7 @@ function drawFlight() {
     col.fillStyle = '#1a1614'; col.fillRect(bx - 18, FLG - 4, 36, 5); col.fillStyle = '#3a3026'; col.fillRect(bx - 12, FLG - 7, 10, 3); col.fillRect(bx + 4, FLG - 6, 8, 2); }
   for (const f of FL.fx) { if (f.fire) { const k = Math.min(1, f.life * 1.6), c = k > .6 ? [255, 230, 140] : k > .3 ? [255, 130, 40] : [170, 50, 20]; col.fillStyle = rgb(...c, Math.min(1, f.life * 2)); col.fillRect(f.x | 0, f.y | 0, 2, 2); emi.fillStyle = rgb(...c, Math.min(.8, f.life)); emi.fillRect(f.x | 0, f.y | 0, 2, 2); }
     else { const s = f.big ? 2 + Math.round((1.6 - f.life) * 3) : 2; col.fillStyle = rgb(...f.c, Math.min(.75, f.life)); col.fillRect(f.x | 0, f.y | 0, s, s); } }
+  if (v25) d25Cierra(false);
   drawFlightHUD();
 }
 function alpenglow(Ly, ox, SHL) { // la luz rosada del alba sobre la nieve de la cordillera
@@ -2051,7 +2059,7 @@ function drawPlaneBack(F) { // de atrás: más chica y más arriba cuanto más l
   if (Math.sin(time * 9) > .6) glowDot(emi, cx, base - 57 * sc, 8 * sc + 2, [255, 60, 50], .9);
 }
 function drawPlane() {
-  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; drawStrip(); if (sx < -150 || sx > W + 30) return;
+  const F = C2.vuelo, ax = F ? F.x : CFG.cap2.avioneta, sx = ax - camX; if (!(typeof D25 !== 'undefined' && D25.vivo)) drawStrip(); if (sx < -150 || sx > W + 30) return;
   if (F && F.turn >= 1) { drawPlaneBack(F); return; }
   if (F && F.turn > 0) { // el giro hacia la cordillera: 12 dibujos, de costado a de atrás
     const i = Math.min(11, Math.round(F.turn * 11)), k = 'avioneta_giro_' + i, g = FR[k]; if (!g) return;
@@ -2236,8 +2244,8 @@ function enteDraw() {
   else if (E.st === 'rayo') body = 'ente_rayo_' + (E.at < R0.charge ? Math.min(4, Math.floor(E.at / R0.charge * 5)) : 5 + Math.floor(E.t * 14) % 3);
   const fr = Math.floor(E.t * 7);
   // todas las piezas se arman primero en un lienzo propio y se iluminan juntas en una sola pasada (rinde mucho mejor en el celu)
-  const ox0 = E.bx - 70, oy0 = E.by - 12; EC.x.clearRect(0, 0, 200, 150);
-  const blit = (key, wx, wy) => { const f = FR[key]; if (!f) return; const dx = Math.round(wx - ox0), dy = Math.round(wy - oy0); EC.x.save(); EC.x.translate(dx + f.w, dy); EC.x.scale(-1, 1); EC.x.drawImage(sheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); EC.x.restore(); };
+  const ox0 = E.bx - 70, oy0 = E.by - 12; EC.x.clearRect(0, 0, 200, 150); const nS = V25 && NORMALES.get(sheet); if (nS) { if (!EC.nc) { [EC.nc, EC.nx] = mk(200, 150); NORMALES.set(EC.c, EC.nc); } EC.nx.clearRect(0, 0, 200, 150); }
+  const blit = (key, wx, wy) => { const f = FR[key]; if (!f) return; const dx = Math.round(wx - ox0), dy = Math.round(wy - oy0); EC.x.save(); EC.x.translate(dx + f.w, dy); EC.x.scale(-1, 1); EC.x.drawImage(sheet, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); EC.x.restore(); if (nS) d25NormalEn(EC.nx, nS, f.x, f.y, f.w, f.h, dx, dy, true); };
   const put = (key, x, y, ax, ay) => { const f = FR[key]; if (!f) return; blit(key, efx(x) - (f.w - 1 - ax), efy(y) - ay); };
   const stump = (t) => put('ente_munon_' + (Math.floor(E.t * 4) % 2), t.x, t.y, 7, 3);
   col.fillStyle = 'rgba(0,0,0,.5)'; col.fillRect(sx + 4 | 0, FEET - 1, 78, 3);
@@ -2316,7 +2324,7 @@ function waterStep(dt) {
 // volante y vástago de cada compuerta (en la acequia, delante de Tomero)
 function drawGateWheels() { const Wt = WATER;
   gates.forEach((g, i) => { const x = g - camX; if (x < -20 || x > W + 20) return; const up = Wt.open[i] ? Math.min(1, (time - Wt.openT[i]) / .45) : 0, top = ACQ_TOP - 6 - up * 12 - 26 | 0;
-    col.fillStyle = 'rgb(70,74,80)'; col.fillRect(x + 7 | 0, top, 2, ACQ_TOP - 6 - up * 12 - top | 0); col.fillStyle = 'rgb(120,126,134)'; for (let y = top + 1; y < ACQ_TOP - 8 - up * 12; y += 2) col.fillRect(x + 7 | 0, y, 1, 1); // vástago con rosca
+    if (!(typeof D25 !== 'undefined' && D25.vivo)) { col.fillStyle = 'rgb(70,74,80)'; col.fillRect(x + 7 | 0, top, 2, ACQ_TOP - 6 - up * 12 - top | 0); col.fillStyle = 'rgb(120,126,134)'; for (let y = top + 1; y < ACQ_TOP - 8 - up * 12; y += 2) col.fillRect(x + 7 | 0, y, 1, 1); } // vástago con rosca
     const k = ((Math.round(Wt.ang[i] / (Math.PI * 2) * 16) % 16) + 16) % 16; drawLit(col, 'volante_' + k, x | 0, FEET - 22, false, .45); }); }
 function drawWater() {
   const Wt = WATER, x0 = Math.max(0, camX), x1 = Math.min(Wt.wet, camX + W), top = ACQ_TOP + 1, h = ACQ_BOT - ACQ_TOP - 1;
@@ -2338,6 +2346,10 @@ function drawWater() {
       col.fillStyle = rgb(48 + k * 1.6, 84 + k * 1.6, 124 + k * 1.2, .9); col.fillRect(x - k | 0, yb - hh | 0, 1, hh | 0);
       col.fillStyle = 'rgba(230,242,255,.95)'; col.fillRect(x - k | 0, yb - hh - 1 | 0, 1, 2); if (k % 3 === 0) { emi.fillStyle = 'rgba(140,180,240,.5)'; emi.fillRect(x - k | 0, yb - hh - 1 | 0, 1, 2); } }
     glowDot(emi, x - 20, ACQ_BOT - 26, 40, [120, 160, 230], .35); }
+  drawCaja();
+}
+/** La caja de cartuchos tirada en el camino. */
+function drawCaja() {
   if (!PICK.taken) { const x = CFG.cajaCartuchos.x - camX; col.fillStyle = '#5a3a20'; col.fillRect(x - 5 | 0, FEET - 6, 10, 6); col.fillStyle = '#8a5a30'; col.fillRect(x - 5 | 0, FEET - 6, 10, 1); col.fillStyle = '#c33'; col.fillRect(x - 1 | 0, FEET - 4, 3, 2); glowDot(emi, x, FEET - 3, 8, [255, 200, 120], .15); }
 }
 
@@ -2996,11 +3008,16 @@ function drawMap() { // mapa del Valle de Uco dibujado a mano (ubicaciones reale
 function drawRoom() {
   if (!UI.bake || UI.bake.w !== W) bakeRoom();
   const R = ROOMDEF[UI.room], cx = W / 2 | 0;
+  if (typeof d25Pieza !== 'undefined' && D25.on && d25Pieza()) return drawRoomHud(); // en 2.5D: dos5d/piezas.js
   if (R.under) { R.under(cx); emi.globalCompositeOperation = 'destination-out'; emi.drawImage(UI.bake.cc, 0, 0); }
   col.drawImage(UI.bake.cc, 0, 0); emi.globalCompositeOperation = 'lighter'; emi.drawImage(UI.bake.ec, 0, 0); emi.globalCompositeOperation = 'source-over';
   R.live(cx);
   // polvo que flota en la luz de la ventana
   for (const m of motes) { const x = ((m.x * .7 + Math.sin(m.ph) * 8) % W + W) % W, y = 50 + (m.y - 60) * .9 + Math.sin(m.ph * .7) * 5; m.ph += .006; col.fillStyle = 'rgba(220,226,240,.28)'; col.fillRect(x | 0, y | 0, 1, 1); }
+  drawRoomHud();
+}
+/** Los nombres, el cursor y los menús de una pieza en primera persona. */
+function drawRoomHud() { const R = ROOMDEF[UI.room];
   pt(col, R.title, 8, 8, '#c8d4e4');
   if (UI.mode === 'room' && !UI.dlg && !(UI.room === 'cabina' && CK.alin)) {
     const objs = roomObjs(), o = objs[Math.min(UI.sel, objs.length - 1)], [x, y, w, h] = objRect(o), a = .6 + .4 * Math.sin(time * 6);
@@ -3461,7 +3478,7 @@ function frame() {
   const shx = shake > 0 ? Math.round((Math.random() - .5) * 4 * shake / .3) : 0;
   const cam = camX + shx, inRoom = !!UI.room;
   nrm.clearRect(0, 0, W, H);
-  if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else {
+  if (!started) drawPortada(); else if (inRoom) { drawRoom(); nrm.drawImage(UI.bake.nc, 0, 0); } else if (FL.on) { drawFlight(); } else if (C3.on) { drawCap3(cam); } else if (typeof d25Valle !== 'undefined' && d25Valle(cam)) { /* en 2.5D: dos5d/valle.js */ } else {
   drawSky();
   for (const L of LAYERS) { const ox = Math.round(cam * L.f); col.drawImage(L.lc, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'lighter'; emi.drawImage(L.le, ox, 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over'; if (L === LAYERS[0]) drawNubesNoche(); } // las nubes, delante de la cordillera y detrás de la precordillera
   // (acá iban seis "haces de luna" en diagonal que bajaban del cielo sin ninguna fuente: se veían como halos sueltos. Sacados, pedido de Cris)
@@ -3522,7 +3539,7 @@ const zAca = z => !z.zona || !C3.on || z.zona === C3.zona;
 // y se le tira encima. Se le puede disparar en el piso, en la pared, en el techo y en el aire. Al morir le revienta
 // la masa de la espalda y salpica todo el 7 A (piso, paredes y techo). Todo en x del piso (local, como C3SPOTS).
 // Sprites en su propia hoja: arte/mutado.png (arte/mutado.px.js).
-const sheetM = new Image(); sheetM.src = 'arte/mutado.png'; const FRM = {};
+const sheetM = new Image(); sheetM.src = ARTE + 'mutado.png'; normalDe(sheetM, 'mutado'); const FRM = {};
 fetch('arte/mutado.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRM[k] = v.frame; }).catch(e => console.error('no se pudo leer mutado.json', e));
 Object.assign(ANIM, { mutado_corre: { n: 16, fps: 22 }, mutado_pared: { n: 32, fps: 26 }, mutado_techo: { n: 16, fps: 18 }, mutado_quieto: { n: 10, fps: 8 }, mutado_techoquieto: { n: 10, fps: 8 },
   mutado_ataca: { n: 9, fps: 16 }, mutado_salto: { n: 6, fps: 12 }, mutado_golpeado: { n: 3, fps: 12 }, mutado_muere: { n: 20, fps: 12 }, mutado_escalera: { n: 14, fps: 10 } });
@@ -4297,7 +4314,7 @@ function chapoteo(x, n = 6) { for (let i = 0; i < n; i++) parts.push({ x: x + (M
 // Al morir, un tentáculo voltea una columna que tapa la puerta de calle: se sale por la de servicio, con la llave
 // de don Rubén. La planta es la del 7: el ascensor en 554, la puerta de servicio donde están las de los A (737)
 // y la escalera en 872. Medidas en x del lobby (0-920); el lobby empieza en x 4880 del edificio.
-const sheetA = new Image(); sheetA.src = 'arte/ascensor.png'; const FRA = {}; // la hoja del monstruo del ascensor (arte/ascensor.px.js)
+const sheetA = new Image(); sheetA.src = ARTE + 'ascensor.png'; normalDe(sheetA, 'ascensor'); const FRA = {}; // la hoja del monstruo del ascensor (arte/ascensor.px.js)
 fetch('arte/ascensor.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRA[k] = v.frame; }).catch(e => console.error('no se pudo leer ascensor.json', e));
 const ASC_ANIM = { asc_cuerpo: [24, 10], asc_grita: [12, 14], asc_herido: [6, 16], asc_muere: [28, 12], espe_atrapada: [16, 12], espe_atrapa: [8, 14] };
 const ANCLA_ESPE = [1, 23]; // dónde sale la cola del tentáculo en el cuadro de espe_atrapada (lo imprime el build de arte/ascensor.px.js)
@@ -4317,6 +4334,7 @@ const monVivo = () => MON.on && ['espera', 'toma', 'pelea'].includes(MON.st);
 function tentPts(T) { const [ax, ay] = monAncla(), N = 18, pts = [], dx = T.x - ax, dy = T.y - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, arc = Math.min(40, L * .25);
   const vivo = T.muerto ? 0 : 1; for (let i = 0; i <= N; i++) { const k = i / N, w = vivo * Math.sin(time * 4 + T.fase - k * 5) * (2 + L * .03) * k * (1 - k) * 4 - arc * 4 * k * (1 - k) * (T.x < ax ? -1 : 1) * 0;
     pts.push([ax + dx * k + nx * w, Math.min(FEET - 2, ay + dy * k + ny * w - (vivo ? arc * Math.sin(k * Math.PI) * .6 : -12 * Math.sin(k * Math.PI))), Math.max(1.4, T.w * (1 - k * .8))]); }
+  if (typeof D25 !== 'undefined' && D25.vivo) for (let i = 0; i <= N; i++) { const q = d25Pto(pts[i][0] - camX, pts[i][1], CFG.d25.fondo * (1 - i / N) ** 2); pts[i][0] = q[0] + camX; pts[i][1] = q[1]; } // en 2.5D sale del fondo de la cabina
   return pts; }
 function tentHit(x, y) { if (!monVivo()) return null; if (MON.libre && x > pbX(556) && x < pbX(604) && y > 112) return null; /* adelante de la cabina manda el cuerpo */ for (const T of MON.tents) { if (T.st === 'cortado' || T.st === 'guardado') continue; const P0 = tentPts(T); for (let i = 5; i < P0.length; i++) { const [px, py, w] = P0[i]; if (Math.hypot(x - px, y - py) < w + 3) return T; } } return null; }
 /** ¿el tiro le pega? al tentáculo, o al cuerpo dentro de la cabina (que solo se lastima con Espe libre). */
@@ -4368,7 +4386,7 @@ function monStep(dt) {
 // el cuerpo, metido en la cabina: carne apretada contra las paredes, muchos ojos verdes y una boca vertical
 function monDrawCuerpo(ox) {
   if (!MON.on) return; const X = x => CFG.cap4.pb.o + x - ox, r = (x, y, w, h, k) => { col.fillStyle = rgb(...k); col.fillRect(x | 0, y | 0, w, h); };
-  r(X(556), 112, 48, 71, [14, 6, 10]);
+  if (!D25.vivo) r(X(556), 112, 48, 71, [14, 6, 10]);
   const k = MON.st === 'muerto' ? 'asc_muere_27' : MON.st === 'muere' ? ascKey('asc_muere', MON.t, false) : MON.grita > 0 ? ascKey('asc_grita', 1.2 - MON.grita, false)
     : MON.dolor > 0 ? ascKey('asc_herido', .4 - MON.dolor, false) : ascKey('asc_cuerpo', time);
   ascDraw(k, X(557), 111, false);
@@ -4376,6 +4394,7 @@ function monDrawCuerpo(ox) {
   if (MON.st !== 'muerto') { // los ojos brillan en la oscuridad (para el shader)
     for (const [ex, ey] of [[10, 12], [33, 9], [26, 20], [8, 31], [37, 34], [12, 50], [35, 55]]) glowDot(emi, X(558) + ex, 112 + ey, 5, [80, 255, 140], MON.st === 'muere' ? .1 : .2); }
   emi.fillStyle = rgb(60, 200, 110, .05 + .04 * Math.sin(time * 1.3)); emi.fillRect(X(558), 114, 44, 69);
+  if (D25.vivo) return; // en 2.5D las puertas son de verdad
   // las puertas del ascensor, forzadas hasta el fondo
   r(X(554), 110, 5, 73, [96, 98, 104]); r(X(601), 110, 5, 73, [96, 98, 104]); r(X(555), 114, 3, 69, [150, 154, 160]); r(X(602), 114, 3, 69, [150, 154, 160]);
 }
@@ -4683,7 +4702,7 @@ function escPisada(vol = 1) { const b = SND['pasos-casa']; if (!b || !snd('pasos
 //  2º: una chica rubia sale con el celular; apenas cruza la puerta, dos poseídos la agarran y se la llevan a la oscuridad.
 //  1º: no sale nadie. PB: llegan; la familia alcanzó a salir y Claudio está tirado en el lobby.
 // Los vecinos están en su hoja (arte/vecinos.px.js).
-const sheetV = new Image(); sheetV.src = 'arte/vecinos.png'; const FRV = {};
+const sheetV = new Image(); sheetV.src = ARTE + 'vecinos.png'; normalDe(sheetV, 'vecinos'); const FRV = {};
 fetch('arte/vecinos.json').then(r => r.json()).then(j => { for (const [k, v] of Object.entries(j.frames)) FRV[k] = v.frame; }).catch(e => console.error('no se pudo leer vecinos.json', e));
 // dónde está la luz del celular en cada cuadro (lo imprime el build de arte/vecinos.px.js)
 const VECINOS_CEL = {"padre_corre_0":[36,24],"padre_corre_1":[36,20],"padre_corre_2":[36,20],"padre_corre_3":[36,21],"padre_corre_4":[36,22],"padre_corre_5":[36,23],"padre_corre_6":[36,23],"padre_corre_7":[36,23],"padre_corre_8":[36,23],"padre_corre_9":[36,21],"padre_corre_10":[36,21],"padre_corre_11":[36,22],"padre_corre_12":[36,22],"padre_corre_13":[36,23],"padre_corre_14":[36,22],"padre_corre_15":[36,23],"padre_baja_0":[33,20],"padre_baja_1":[33,21],"padre_baja_2":[33,22],"padre_baja_3":[33,21],"padre_baja_4":[33,20],"padre_baja_5":[33,21],"padre_baja_6":[33,22],"padre_baja_7":[33,21],"rubia_corre_0":[35,24],"rubia_corre_1":[36,21],"rubia_corre_2":[36,20],"rubia_corre_3":[36,20],"rubia_corre_4":[36,21],"rubia_corre_5":[36,22],"rubia_corre_6":[36,22],"rubia_corre_7":[36,23],"rubia_corre_8":[35,24],"rubia_corre_9":[35,22],"rubia_corre_10":[35,23],"rubia_corre_11":[35,23],"rubia_corre_12":[35,24],"rubia_corre_13":[35,25],"rubia_corre_14":[35,25],"rubia_corre_15":[35,25]};
@@ -4773,6 +4792,28 @@ function escStep(dt, skip) {
   if (!ESC.abrio && A.i === ESC.segs.length - 1) { ESC.abrio = true; sfx('door'); }
   if (ESC.pt >= T || (skip && ESC.t > 1)) { ESC.on = false; UI.mode = null; UI.fade = 1; sfx('doorClose'); const d = ESC.done; ESC.done = null; d && d(); }
 }
+/** Los que están en la escalera (vecinos, Ramírez, Espe y Josefa), en el lienzo col. Devuelve las luces de los celulares y la linterna. */
+function escGente(cx, TY0, cam) {
+  const n = ESC.n, Ly = i => TY0 - cam + 100 * i; let p = escAt(ESC.pt).p;
+  { const i = ESC.pisos.indexOf('1'); if (i >= 0 && ESC.pisos[i + 1] === 'PB') ramirezCuerpo(cx + 36, Ly(i)); } // el cuerpo de Ramírez, en el tramo del 1º
+  // los vecinos que escapan (van adelante) y la rubia; la luz de sus celulares
+  const luces = [];
+  if (ESC.largo) bajadaDibuja(cx, TY0, cam, luces);
+  // Espe, si viene: un poco atrás en el mismo camino
+  if (LU.on) { const atras = ESC.largo ? CFG.cap4.bajada.espe : .75, q = escAt(Math.max(0, ESC.pt - atras)).p, quieta = ESC.q || q.key.includes('quieto'), corre = q.key.includes('corre');
+    const k = quieta ? frameKey('espe_quieto', ESC.t) : corre ? frameKey('espe_corre', ESC.t) : frameKey('espe_camina', ESC.t * (ESC.largo ? 1.5 : 1.1)), F2 = FR[k];
+    if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - cam - F2.h + 4, q.face < 0, .6); }
+  // Josefa (con la barra de puntería, frenada y apuntando con la pistola hacia el blanco)
+  const ap = ESC.largo && ESC.q && ESC.q.tipo === 'forcejeo' ? forcejeoJosefa(p, cam) : ESC.largo && ESC.q && ESC.q.obj ? escApunta(p, cam) : null, key = ap ? ap.key : p.key, f = FR[key]; let lamp = null;
+  if (f) { const x = ap ? ap.x : p.fx - (p.face > 0 ? 23 : 22), y = ap ? ap.y : p.fy - cam - p.oy, cara = ap ? ap.face : p.face; drawLit(col, key, x, y, cara < 0, .6);
+    p = { ...p, key, face: cara };
+    const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]];
+    if (lamp && ESC.q && ESC.q.obj) lamp[2] = -Math.atan2(ESC.q.obj[1] - lamp[1], ESC.q.obj[0] - lamp[0]); // apunta: la linterna va hacia lo que tiene en la mira
+    if (lamp && ESC.flash > 0) luces.push([lamp[0], lamp[1], 1.6]); } // el fogonazo
+  return { luces, lamp };
+}
+/** ¿Está abierta la puerta del palier i? */
+function escAbierta(i) { const n = ESC.n, fin = escAt(ESC.pt).i === ESC.segs.length - 1; return ESC.largo ? (i === 0 ? ESC.t < .9 : i === n ? fin : !!ESC.puerta[i]) : (i === 0 ? (ESC.dir === 'baja' ? ESC.t < .9 : fin) : (ESC.dir === 'baja' ? fin : ESC.t < .9)); }
 function drawEscalera() {
   const cx = W / 2 | 0, TY0 = 72, E = CFG.cap3.escalera; if (!ESC.segs) ESC.segs = escSegs(cx, TY0);
   const n = ESC.n, A = escAt(ESC.pt); let p = A.p;
@@ -4792,9 +4833,8 @@ function drawEscalera() {
   for (let i = 0; i < n; i++) { const wx = X0 + 14, wy = Ly(i) + 6, ww = 22, wh = 30; if (wy > H || wy + wh < 0) continue; r(wx - 2, wy - 2, ww + 4, wh + 4, [70, 72, 76]); const g = col.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, rgb(10, 12, 30)); g.addColorStop(1, rgb(30, 30, 54)); col.fillStyle = g; col.fillRect(wx, wy, ww, wh);
     for (let j = 0; j < 6; j++) r(wx + (j * 7 + i * 3) % ww, wy + 3 + (j * 5) % 10, 1, 1, [200, 210, 240]); let bx = wx; while (bx < wx + ww) { const bw = 3 + (bx * 7) % 5, bh = 6 + (bx * 11 + i * 5) % 12; r(bx, wy + wh - bh, Math.min(bw, wx + ww - bx), bh, [16, 16, 26]); bx += bw + 1; } r(wx + ww / 2 - 1, wy, 2, wh, [70, 72, 76]); }
   // puertas cortafuego, el cartel de SALIDA y el número del piso pintado
-  const fin = A.i === ESC.segs.length - 1;
   for (let i = 0; i <= n; i++) { const y = Ly(i); if (y < -60 || y > H + 60) continue;
-    const abierta = ESC.largo ? (i === 0 ? ESC.t < .9 : i === n ? fin : ESC.puerta[i]) : (i === 0 ? (ESC.dir === 'baja' ? ESC.t < .9 : fin) : (ESC.dir === 'baja' ? fin : ESC.t < .9));
+    const abierta = escAbierta(i);
     const dx = cx + 70; r(dx - 2, y - 46, 28, 46, [70, 72, 76]);
     if (abierta) { r(dx, y - 44, 24, 44, [6, 6, 8]); poly(col, [dx + 24, y - 44, dx + 32, y - 48, dx + 32, y + 2, dx + 24, y], rgb(128, 132, 136)); }
     else { r(dx, y - 44, 24, 44, [128, 132, 136]); r(dx + 4, y - 38, 8, 12, [60, 70, 80]); r(dx + 2, y - 22, 20, 2, [170, 172, 176]); }
@@ -4812,21 +4852,7 @@ function drawEscalera() {
     col.strokeStyle = rgb(150, 100, 60); col.lineWidth = 2; col.beginPath(); col.moveTo(fx0, fy0 - 17); col.lineTo(fx0 + d * 80, fy0 + 33); col.stroke(); // pasamanos de madera
   };
   for (let i = 0; i < n; i++) { tramo(cx + 36, Ly(i), -1); tramo(cx - 36, Ly(i) + 50, 1); }
-  { const i = ESC.pisos.indexOf('1'); if (i >= 0 && ESC.pisos[i + 1] === 'PB') ramirezCuerpo(cx + 36, Ly(i)); } // el cuerpo de Ramírez, en el tramo del 1º
-  // los vecinos que escapan (van adelante) y la rubia; la luz de sus celulares
-  const luces = [];
-  if (ESC.largo) bajadaDibuja(cx, TY0, cam, luces);
-  // Espe, si viene: un poco atrás en el mismo camino
-  if (LU.on) { const atras = ESC.largo ? CFG.cap4.bajada.espe : .75, q = escAt(Math.max(0, ESC.pt - atras)).p, quieta = ESC.q || q.key.includes('quieto'), corre = q.key.includes('corre');
-    const k = quieta ? frameKey('espe_quieto', ESC.t) : corre ? frameKey('espe_corre', ESC.t) : frameKey('espe_camina', ESC.t * (ESC.largo ? 1.5 : 1.1)), F2 = FR[k];
-    if (F2) drawLit(col, k, Math.round(q.fx - F2.w / 2), q.fy - cam - F2.h + 4, q.face < 0, .6); }
-  // Josefa (con la barra de puntería, frenada y apuntando con la pistola hacia el blanco)
-  const ap = ESC.largo && ESC.q && ESC.q.tipo === 'forcejeo' ? forcejeoJosefa(p, cam) : ESC.largo && ESC.q && ESC.q.obj ? escApunta(p, cam) : null, key = ap ? ap.key : p.key, f = FR[key]; let lamp = null;
-  if (f) { const x = ap ? ap.x : p.fx - (p.face > 0 ? 23 : 22), y = ap ? ap.y : p.fy - cam - p.oy, cara = ap ? ap.face : p.face; drawLit(col, key, x, y, cara < 0, .6);
-    p = { ...p, key, face: cara };
-    const L = LAMP[p.key] || LAMP[p.key.replace('josefar_', 'josefa_')]; if (L) lamp = [x + (p.face < 0 ? f.w - 1 - L[0] : L[0]), y + L[1], p.face < 0 ? Math.PI - L[2] : L[2]];
-    if (lamp && ESC.q && ESC.q.obj) lamp[2] = -Math.atan2(ESC.q.obj[1] - lamp[1], ESC.q.obj[0] - lamp[0]); // apunta: la linterna va hacia lo que tiene en la mira
-    if (lamp && ESC.flash > 0) luces.push([lamp[0], lamp[1], 1.6]); } // el fogonazo
+  const { luces, lamp } = escGente(cx, TY0, cam);
   // la luz: casi nada; el verde de los carteles, la luna, los celulares y la linterna
   if (!ESC.lm || ESC.lm[0].width !== W) ESC.lm = mk(W, H); const [lc, lx] = ESC.lm;
   lx.globalCompositeOperation = 'source-over'; lx.fillStyle = '#000'; lx.fillRect(0, 0, W, H);
@@ -5496,8 +5522,8 @@ function c3Haz(ox0, oy0, ang, len, k, lo, hi, top, bot) {
   return { c: HAZ.c, x: x0, y: y0, len, ang, w, h };
 }
 function drawCap3(cam) {
-  if (ESC.on) return drawEscalera();
   if (typeof D25 !== 'undefined' && d25Hay()) return d25Cap3(cam); // en 2.5D: dos5d/motor.js
+  if (ESC.on) return drawEscalera();
   if (!C3.bg) buildCap3(); const ox = Math.round(cam);
   col.fillStyle = '#000'; col.fillRect(0, 0, W, H); col.drawImage(C3.bg, ox - C3X(), 0, W, H, 0, 0, W, H);
   emi.globalCompositeOperation = 'lighter'; emi.drawImage(C3.em, ox - C3X(), 0, W, H, 0, 0, W, H); emi.globalCompositeOperation = 'source-over';
@@ -6398,6 +6424,15 @@ async function boot() {
 sheet.onload = boot; sheet.onerror = boot;
 </script>
 <script src="dos5d/motor.js"></script>
+<script src="dos5d/kit.js"></script>
 <script src="dos5d/piso7.js"></script>
+<script src="dos5d/piso6.js"></script>
+<script src="dos5d/piso5.js"></script>
+<script src="dos5d/piso1.js"></script>
+<script src="dos5d/pb.js"></script>
+<script src="dos5d/escalera.js"></script>
+<script src="dos5d/piezas.js"></script>
+<script src="dos5d/valle.js"></script>
+<script src="dos5d/vuelo.js"></script>
 </body>
 </html>
