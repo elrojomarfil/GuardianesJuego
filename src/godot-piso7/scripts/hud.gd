@@ -9,8 +9,8 @@ const LETRA := preload("res://arte/letra.fnt")
 const CREMA := Color8(255, 224, 138)
 ## La tarjeta de la primera vez con la pistola: la misma del juego de siempre.
 const TUTORIAL := ["PISTOLA Y LINTERNA",
-	["Mantené ACCIÓN apretado para apuntar: la linterna alumbra hacia donde apuntás.", "Mové la palanca en media luna para subir o bajar el arma.", "Soltá ACCIÓN para disparar. A la cabeza es lo más seguro.", "ARMA guarda la pistola y volvés a los puños (con la linterna en la mano).", "ESQUIVE, justo antes del golpe, lo deja descolocado: tocá ACCIÓN y contraatacás."],
-	["Mantené X para apuntar: la linterna alumbra hacia donde apuntás.", "▲ y ▼ suben y bajan el arma.", "Soltá X para disparar. A la cabeza es lo más seguro.", "Q guarda la pistola y volvés a los puños (con la linterna en la mano).", "C esquiva. Justo antes del golpe lo deja descolocado: tocá X y contraatacás."]]
+	["Mantené ACCIÓN apretado para apuntar: la linterna alumbra hacia donde apuntás.", "Mové la palanca en media luna para subir o bajar el arma.", "Soltá ACCIÓN para disparar. A la cabeza es lo más seguro.", "ARMA guarda la pistola y volvés a los puños (con la linterna en la mano).", "EMPUJAR te lo saca de adelante. Con la palanca para el otro lado, das un paso atrás. Si te agarra, forcejeá hasta zafarte."],
+	["Mantené X para apuntar: la linterna alumbra hacia donde apuntás.", "▲ y ▼ suben y bajan el arma.", "Soltá X para disparar. A la cabeza es lo más seguro.", "Q guarda la pistola y volvés a los puños (con la linterna en la mano).", "C lo empuja. Con la flecha para el otro lado, das un paso atrás. Si te agarra, forcejeá hasta zafarte."]]
 
 var partida: Partida
 var ajustes: Ajustes
@@ -32,9 +32,11 @@ var _dedo_palanca := -1
 var _dedo_accion := -1
 var _palanca := Vector2.ZERO
 var _salto := false
-var _esquiva := false
-var pelea := false ## con un enemigo cerca aparece ESQUIVE
-var puede := "" ## lo que hace ACCIÓN ahora: CONTRA o REMATAR
+var _empuja := false
+var pelea := false ## con un enemigo cerca aparece EMPUJAR
+var atras := false ## la palanca va para el otro lado: el botón es un paso atrás
+var forcejeo := "" ## la tienen agarrada: "toques" o "lados", lo que hay que hacer para zafarse
+var puede := "" ## lo que hace ACCIÓN ahora: REMATAR
 var marca_x := 0.0
 var _accion_toco := false
 var _toque := Vector2(-1, -1)
@@ -55,7 +57,7 @@ func _palanca_c() -> Vector2: return Vector2(46, size.y - 44)
 func _accion_c() -> Vector2: return Vector2(size.x - 34, size.y - 36)
 func _salto_c() -> Vector2: return Vector2(size.x - 78, size.y - 28)
 func _arma_c() -> Vector2: return Vector2(size.x - 40, size.y - 82)
-func _esquive_c() -> Vector2: return Vector2(size.x - 86, size.y - 68)
+func _empuja_c() -> Vector2: return Vector2(size.x - 86, size.y - 68)
 func _bandolera_c() -> Rect2: return Rect2(4, 27, 66, 18)
 
 func hablando() -> bool:
@@ -97,7 +99,7 @@ func soltar() -> void:
 	_dedo_accion = -1
 	_palanca = Vector2.ZERO
 	_salto = false
-	_esquiva = false
+	_empuja = false
 	_accion_toco = false
 	_toque = Vector2(-1, -1)
 
@@ -175,7 +177,7 @@ func _input(e: InputEvent) -> void:
 				else:
 					_accion_toco = true
 			elif k == KEY_C:
-				_esquiva = true
+				_empuja = true
 			elif k in [KEY_UP, KEY_W, KEY_SPACE, KEY_E]:
 				_salto = true
 			elif k == KEY_BACKSPACE or (k == KEY_ESCAPE and pieza.abierta()):
@@ -195,8 +197,8 @@ func _toca_juego(p: Vector2, dedo: int) -> void:
 		mochila.abrir()
 	elif partida.pistola and p.distance_to(_arma_c()) < 17.0:
 		cambia_arma.emit()
-	elif pelea and p.distance_to(_esquive_c()) < 22.0:
-		_esquiva = true
+	elif pelea and p.distance_to(_empuja_c()) < 22.0:
+		_empuja = true
 	elif p.distance_to(_accion_c()) < 32.0:
 		_dedo_accion = dedo
 		_accion_toco = true
@@ -213,10 +215,10 @@ func _mueve_palanca(p: Vector2) -> void:
 func entrada() -> Dictionary:
 	var k := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
 	var tecla := Vector2((k.call(KEY_RIGHT, KEY_D) - k.call(KEY_LEFT, KEY_A)) * 0.7, k.call(KEY_DOWN, KEY_S) - k.call(KEY_UP, KEY_W))
-	var r := {"palanca": _palanca if _dedo_palanca >= 0 else tecla, "accion": _dedo_accion >= 0 or k.call(KEY_X, KEY_Z) > 0.0, "accion_toco": _accion_toco, "salto": _salto, "esquiva": _esquiva,
+	var r := {"palanca": _palanca if _dedo_palanca >= 0 else tecla, "accion": _dedo_accion >= 0 or k.call(KEY_X, KEY_Z) > 0.0, "accion_toco": _accion_toco, "salto": _salto, "empuja": _empuja,
 		"corre": Input.is_physical_key_pressed(KEY_SHIFT), "toque": _toque, "atras": _atras}
 	_salto = false
-	_esquiva = false
+	_empuja = false
 	_accion_toco = false
 	_atras = false
 	_toque = Vector2(-1, -1)
@@ -316,7 +318,14 @@ func _dibuja_estado() -> void:
 		_texto(f, size.x - mide(f) - 8, 5, Color(0.6, 0.66, 0.8, 0.6))
 	if puede != "":
 		var q := puede if tactil else puede + " (X)"
-		_texto(q, marca_x - mide(q) / 2.0, 134, Color(1, 0.55, 0.42, 0.75 + 0.25 * sin(_t * 12.0)))
+		_texto(q, marca_x - mide(q) / 2.0, 134, Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0)))
+	if forcejeo != "":
+		var lados := forcejeo == "lados"
+		var q := "¡SACÁTELO DE ENCIMA!" + ("" if tactil or lados else " (X)")
+		var c := Color(1, 0.88, 0.7, 0.75 + 0.25 * sin(_t * 9.0))
+		_texto(q, clampf(marca_x - mide(q) / 2.0, 14.0, size.x - mide(q) - 14.0), 92, c)
+		if lados and not tactil:
+			_de_lado(clampf(marca_x, 80.0, size.x - 80.0), 97.0, mide(q) / 2.0 + 8.0)
 	if cartel != "" and not hablando():
 		var c := Color(1, 0.88, 0.7, 0.7 + 0.3 * sin(_t * 5.0))
 		_flecha(cartel_x - mide(cartel) / 2.0 - 5.0, 109.0, c)
@@ -334,6 +343,13 @@ func _pila(x: float, y: float) -> void:
 func _flecha(x: float, y: float, c: Color) -> void:
 	for i in 3:
 		draw_rect(Rect2(x - i, y + i, 1 + i * 2, 1), c)
+
+## Dos flechas que se prenden una vez cada una: la palanca (o las flechas) de un lado al otro.
+func _de_lado(x: float, y: float, r: float) -> void:
+	var va := 1 if fmod(_t, 0.36) < 0.18 else -1
+	for s: int in [-1, 1]:
+		for i in 5:
+			draw_rect(Rect2(x + s * (r + 4.0 - i), y - i, 1, 1 + i * 2), Color(1, 0.88, 0.7, 0.95 if s == va else 0.25))
 
 func _dibuja_pieza() -> void:
 	_texto(Pieza.TITULO[pieza.cual], 8, 5, Color8(200, 212, 228))
@@ -406,12 +422,15 @@ func _dibuja_controles() -> void:
 	draw_arc(_palanca_c(), 30, 0, TAU, 40, c, 1.5)
 	draw_circle(_palanca_c() + _palanca * 25.0, 11, Color(0.8, 0.86, 1.0, 0.3))
 	draw_arc(_accion_c(), 25, 0, TAU, 40, c, 1.5)
-	draw_circle(_accion_c(), 24, Color(1, 0.6, 0.4, 0.28 if _dedo_accion >= 0 else 0.1) if puede == "" else Color(1, 0.35, 0.25, 0.4 + 0.15 * sin(_t * 12.0)))
-	var hace := puede if puede != "" else "ACCIÓN"
+	draw_circle(_accion_c(), 24, Color(1, 0.6, 0.4, 0.28 if _dedo_accion >= 0 else 0.1) if puede == "" and forcejeo != "toques" else Color(1, 0.75, 0.5, 0.3 + 0.15 * sin(_t * 14.0)))
+	var hace := puede if puede != "" else "ZAFATE" if forcejeo == "toques" else "ACCIÓN"
 	_texto(hace, _accion_c().x - mide(hace) / 2.0, _accion_c().y - 6, claro)
-	if pelea:
-		draw_arc(_esquive_c(), 22, 0, TAU, 30, c, 1.5)
-		_texto("ESQUIVE", _esquive_c().x - mide("ESQUIVE") / 2.0, _esquive_c().y - 6, claro)
+	if forcejeo == "lados":
+		_de_lado(_palanca_c().x, _palanca_c().y, 36.0)
+	if pelea and forcejeo == "":
+		var b := "ATRÁS" if atras else "EMPUJAR"
+		draw_arc(_empuja_c(), 22, 0, TAU, 30, c, 1.5)
+		_texto(b, _empuja_c().x - mide(b) / 2.0, _empuja_c().y - 6, claro)
 	draw_arc(_salto_c(), 16, 0, TAU, 30, c, 1.5)
 	_flecha(_salto_c().x, _salto_c().y - 1, Color(1, 0.9, 0.8, 0.8 if cartel != "" else 0.4))
 	if partida.pistola:

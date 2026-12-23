@@ -35,11 +35,6 @@ var _polvo_techo: CPUParticles3D
 var _mat_piso: ShaderMaterial
 var _guia_piso: ShaderMaterial
 var _por_pasar: Array = [] ## [segundos que faltan, qué pasa]
-var estela: Array[Dictionary] = [] ## las siluetas que deja Josefa al esquivar
-var _estela_t := 0.0
-var _chispa_en := Vector2.ZERO ## la luz breve de un golpe que pega
-var _chispa_f := 0.0
-var _lento_t := 0.0 ## cámara lenta
 var _clavado_t := 0.0 ## el instante en que todo se frena cuando un golpe pega fuerte
 var _cerca := 1.0 ## el acercamiento de la cámara
 var _cerca_meta := 1.0
@@ -84,13 +79,15 @@ func _ready() -> void:
 	josefa.golpea.connect(_golpe)
 	josefa.lastimada.connect(func() -> void: _sacudon = maxf(_sacudon, 0.3))
 	josefa.cayo.connect(_cayo)
-	josefa.esquivo.connect(_esquivo)
-	josefa.contragolpe.connect(_contragolpe)
+	josefa.empuja.connect(_empujon)
+	josefa.zafo.connect(func(dir: int, cuanto: float) -> void: _empujon(dir, cuanto, true))
+	josefa.mordida.connect(_mordida)
 	josefa.remato.connect(_remato)
 	ramirez.ajustes = ajustes
 	ramirez.sonido = sonido
 	ramirez.preparar("mutado", preload("res://arte/mutado.png"), preload("res://arte/mutado-n.png"), Color(1, 1, 0), vp_sil)
 	ramirez.pega_a_josefa.connect(josefa.herir)
+	ramirez.agarra_a_josefa.connect(_agarra)
 	ramirez.sacude.connect(func(k: float) -> void: _sacudon = maxf(_sacudon, k))
 	ramirez.empuja.connect(objetos.empujar)
 	ramirez.sangra.connect(manchas.salpica)
@@ -328,7 +325,6 @@ func _process(crudo: float) -> void:
 	tiempo += dt
 	_calidad(crudo)
 	fogonazo = maxf(0.0, fogonazo - dt * 7.0)
-	_chispa_f = maxf(0.0, _chispa_f - dt * (1.1 if _lento_t > 0.0 else 4.0))
 	_sacudon = maxf(0.0, _sacudon - dt)
 	_negro = move_toward(_negro, 0.55 if hud.titulo else _negro_meta, dt * 2.5)
 	var e := hud.entrada()
@@ -384,7 +380,6 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		josefa.quieta = true
 	josefa.limites = _limites()
 	josefa.paso(dt, e)
-	_deja_estela(dt)
 	if josefa.estado == "agachado" and not _dijo_tierra and not ramirez.vivo(): # una sola vez, y nunca en medio de una pelea
 		_dijo_tierra = true
 		hud.avisar("Mantené abajo para tirarte al piso")
@@ -403,7 +398,7 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 	_camara(real)
 	_mueve_puertas(dt)
 	_luces()
-	if ramirez.vivo() and zona == "7A":
+	if ajustes.r_barra and ramirez.vivo() and zona == "7A":
 		hud.jefe = float(ramirez.vida) / ajustes.r_vida
 	if not josefa.quieta:
 		hud.cartel = usa.get("cartel", "")
@@ -494,8 +489,6 @@ func _luces() -> void:
 	if fogonazo > 0.0:
 		var b := josefa.boca()
 		pone.call(Vector3(b.x, b.y, -12), 260.0, Vector3(5, 3.6, 2) * fogonazo, 1.0)
-	if _chispa_f > 0.0:
-		pone.call(Vector3(_chispa_en.x, _chispa_en.y, -26), 150.0, Vector3(2.4, 2.0, 1.5) * _chispa_f, 0.0)
 	if zona == "piso":
 		pone.call(Vector3(890, 103, Datos.FONDO - 16.0), 150.0, Vector3(0.34, 1.5, 0.78) * c.cartel_salida, 0.5)
 		if partida.puerta_a:
@@ -627,40 +620,69 @@ func _golpe(desde: float, dir: int, g: Dictionary) -> void:
 	if zona == "7A" and ramirez.vivo() and ramirez.en_el_piso():
 		var dx := (ramirez.x - desde) * dir
 		if dx > -6.0 and dx < llega + 24.0:
-			ramirez.herir(g.saca + (ajustes.barreta_saca if partida.barreta else 0), Vector2(ramirez.x - dir * 10.0, Datos.PISO - 24.0), dir, g.pose == "ppatada")
-			_chispa(ramirez.x - dir * 14.0, 0.5)
+			ramirez.herir(g.saca + (ajustes.barreta_saca if partida.barreta else 0) + (ajustes.desbalance_saca if ramirez.mal_parado() else 0), Vector2(ramirez.x - dir * 10.0, Datos.PISO - 24.0), dir, g.pose == "ppatada")
 			josefa.acierto()
 			sonido.toca_en("impacto", ramirez.x)
-			_clavado_t = 0.08 if g.pose == "ppatada" else 0.045
-			_sacudon = maxf(_sacudon, 0.2 if g.pose == "ppatada" else 0.1)
+			_clavado_t = 0.03
+			_sacudon = maxf(_sacudon, 0.08)
 			return
 	if g.pose == "ppatada" and objetos.golpe(desde + dir * llega * 0.6, dir, g.empuja): # la patada también corre lo que hay tirado
 		sonido.toca_en("cosa", desde + dir * llega * 0.6, 0.6, 0.8)
 
 # ---------- la pelea ----------
 
-## A qué velocidad va todo en este cuadro: se clava un instante cuando un golpe pega y va lento en el esquive a tiempo y en el remate.
+## Un golpe que entra frena todo apenas un instante, para que se sienta el peso.
 func _ritmo(dt: float) -> float:
 	_clavado_t = maxf(0.0, _clavado_t - dt)
-	_lento_t = maxf(0.0, _lento_t - dt)
-	return 0.0 if _clavado_t > 0.0 else ajustes.lento if _lento_t > 0.0 else 1.0
+	return 0.0 if _clavado_t > 0.0 else 1.0
 
-## Le dice a Josefa dónde está Ramírez y ofrece el contragolpe o el remate cuando se puede.
+## Le dice a Josefa dónde está Ramírez, sigue el forcejeo y ofrece el remate cuando se puede.
 func _pelea(e: Dictionary) -> void:
 	var hay := zona == "7A" and ramirez.visible
 	hud.pelea = hay and ramirez.vivo() and not josefa.quieta
 	var d := absf(ramirez.x - josefa.centro())
 	josefa.rival = ramirez.x if hay and ramirez.en_el_piso() else INF
-	josefa.rival_abierto = hay and ramirez.abierto() and d < 95.0
+	hud.atras = josefa.rival != INF and (e.palanca as Vector2).x * signf(ramirez.x - josefa.centro()) < -0.25
 	hud.marca_x = ramirez.x - cam_x
+	hud.forcejeo = ""
 	if josefa.quieta or not josefa.viva():
 		return
-	if josefa.rival_abierto and josefa.estado != "contra":
-		hud.puede = "CONTRA"
-	elif hay and ramirez.modo == "rendido" and d < ajustes.remate_cerca and josefa.alto <= 0.0 and not josefa.tirada() and josefa.estado not in ["vaarematar", "remate"]:
+	if josefa.estado == "agarrada":
+		var a := josefa.agarre
+		ramirez.forcejeo = "%s%d" % [a.ficha.el, a.nivel()]
+		hud.forcejeo = a.ficha.pide
+		hud.marca_x = (ramirez.x + josefa.centro()) / 2.0 - cam_x
+		_cerca_en = Vector2(clampf(hud.marca_x, 0.0, ancho), 168.0)
+		_cerca_meta = ajustes.agarre_zoom
+	elif hay and ramirez.modo == "rendido" and d < ajustes.remate_cerca and josefa.alto <= 0.0 and not josefa.tirada() and josefa.estado not in ["vaarematar", "remate", "selevanta"]:
 		hud.puede = "REMATAR"
 		if e.accion_toco:
 			_remata()
+
+## Un enemigo la agarró. como es la ficha de ajustes.agarres; si ella justo se corrió, le erra.
+func _agarra(como: String) -> void:
+	if not josefa.agarrable():
+		return
+	josefa.limites = _limites()
+	var donde := josefa.agarrar(ajustes.agarres[como], ramirez.x)
+	ramirez.forcejeo = ajustes.agarres[como].el + "0"
+	ramirez.tiene(donde, -josefa.mirando)
+	_sacudon = maxf(_sacudon, 0.2)
+
+func _mordida() -> void:
+	manchas.salpica(josefa.centro() + josefa.mirando * 6.0, Datos.PISO - (12.0 if josefa.agarre and josefa.agarre.ficha.levanta else 38.0), 7, 0.5, true)
+
+## Llega un empujón de Josefa, suelto o para sacárselo de encima.
+func _empujon(dir: int, cuanto: float, agarrada := false) -> void:
+	var dx := (ramirez.x - josefa.centro()) * dir
+	if agarrada:
+		_cerca_meta = 1.0
+	if agarrada or zona == "7A" and ramirez.vivo() and ramirez.en_el_piso() and dx > -10.0 and dx < ajustes.empujon_llega:
+		ramirez.empujar(dir, cuanto)
+		sonido.toca_en("golpe", ramirez.x, 0.6)
+		_sacudon = maxf(_sacudon, 0.1)
+	if objetos.golpe(josefa.centro() + dir * 18.0, dir, 70.0):
+		sonido.toca_en("cosa", josefa.centro() + dir * 18.0, 0.6, 0.8)
 
 func _remata() -> void:
 	hud.puede = ""
@@ -682,44 +704,8 @@ func _remato(con_tiro: bool) -> void:
 	else:
 		sonido.toca_en("golpe", ramirez.x)
 	ramirez.rematado()
-	_chispa(ramirez.x, 1.0)
-	_clavado_t = 0.12
-	_lento_t = 0.75
-	_luego(0.95, func() -> void: _cerca_meta = 1.0)
-
-func _chispa(x: float, fuerza: float) -> void:
-	_chispa_en = Vector2(x, Datos.PISO - 34.0)
-	_chispa_f = fuerza
-
-func _esquivo() -> void:
-	if zona == "7A" and ramirez.por_pegar(josefa.centro()):
-		ramirez.le_esquivaron()
-		_lento_t = 0.4
-		sonido.toca_en("aire", ramirez.x, 1.0, 0.55)
-
-func _contragolpe(con_tiro: bool) -> void:
-	if not ramirez.vivo() or not ramirez.en_el_piso():
-		return
-	_lento_t = 0.0
-	if con_tiro:
-		fogonazo = 0.75
-		objetos.casquillo(josefa.boca(), josefa.mirando)
-	ramirez.contragolpe(ajustes.contra_tiro if con_tiro else ajustes.contra_saca + (ajustes.barreta_saca if partida.barreta else 0), josefa.mirando)
-	sonido.toca_en("impacto", ramirez.x)
-	sonido.toca_en("golpe", ramirez.x, 0.7)
-	_chispa(ramirez.x - josefa.mirando * 14.0, 0.8)
-	_clavado_t = 0.11
-	_sacudon = maxf(_sacudon, 0.32)
-
-func _deja_estela(dt: float) -> void:
-	for i in range(estela.size() - 1, -1, -1):
-		estela[i].vida -= dt
-		if estela[i].vida <= 0.0:
-			estela.remove_at(i)
-	_estela_t -= dt
-	if josefa.esquivando() and _estela_t <= 0.0:
-		_estela_t = 0.05
-		estela.append({"en": josefa.esquina, "cuadro": josefa.cuadro, "espejo": josefa.espejo, "vida": 0.28})
+	_clavado_t = 0.05
+	_luego(0.9, func() -> void: _cerca_meta = 1.0)
 
 func _luego(s: float, f: Callable) -> void:
 	get_tree().create_timer(s).timeout.connect(f)
@@ -878,6 +864,8 @@ func _murio() -> void:
 	_despues(1.6, hud.decir.bind("c3VigiMuerto"))
 
 func _cayo() -> void:
+	ramirez.suelta()
+	_cerca_meta = 1.0
 	partida.vidas -= 1
 	_cayo_t = 0.0
 	var v := partida.vidas

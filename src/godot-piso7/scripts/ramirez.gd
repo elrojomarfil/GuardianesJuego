@@ -3,6 +3,7 @@ extends SpriteMundo
 ## Ramírez mutado: corre por el piso, trepa la pared, cruza el techo y se tira encima de Josefa. Al morir revienta.
 
 signal pega_a_josefa(danio: int, desde: float)
+signal agarra_a_josefa(como: String) ## la alcanzó con las dos manos: "ramirez_frente" o "ramirez_techo"
 signal sacude(cuanto: float)
 signal empuja(x: float, fuerza: float) ## mueve lo que tiene cerca (lámparas, objetos)
 signal sangra(x: float, y: float, n: int, fuerza: float)
@@ -11,7 +12,8 @@ signal murio
 
 const W0 := 1000.0
 const W1 := 1560.0
-const ANIM := {"corre": [16, 22.0], "pared": [32, 26.0], "techo": [16, 18.0], "quieto": [10, 8.0], "techoquieto": [10, 8.0], "pataca": [16, 20.0], "pgolpeado": [8, 20.0], "descoloca": [12, 12.0], "rendido": [16, 12.0], "muere": [20, 12.0]}
+const FRENA := 0.16 ## en cuánto se frena cuando lo empujan
+const ANIM := {"corre": [16, 22.0], "pared": [32, 26.0], "techo": [16, 18.0], "quieto": [10, 8.0], "techoquieto": [10, 8.0], "pataca": [16, 20.0], "pgolpeado": [8, 20.0], "pagarra": [17, 20.0], "pempujado": [12, 18.0], "ptiene0": [6, 10.0], "ptiene1": [6, 10.0], "ptiene2": [6, 10.0], "pencima0": [6, 10.0], "pencima1": [6, 10.0], "pencima2": [6, 10.0], "descoloca": [12, 12.0], "rendido": [16, 12.0], "muere": [20, 12.0]}
 
 var ajustes: Ajustes
 var sonido: Sonido
@@ -28,7 +30,9 @@ var _vy := 0.0
 var _vx := 0.0
 var _pego := false
 var _golpe := 0.0
-var _falla := false ## le esquivaron este golpe
+var _erro := false ## le erró a este golpe
+var _agarro := false ## el último ataque fue un agarre: no los repite seguidos
+var forcejeo := "" ## qué dibujo va mientras la tiene; lo pone el juego según cómo viene el forcejeo
 var _aturde := 0.3
 var _paso := 0.0
 
@@ -39,29 +43,37 @@ func arriba() -> bool:
 	return modo in ["pared", "techo", "acecha"]
 
 func en_el_piso() -> bool:
-	return modo in ["piso", "ataca", "golpeado", "descoloca", "rendido"]
+	return modo in ["piso", "ataca", "agarra", "golpeado", "empujado", "descoloca", "rendido"]
 
-## Falló el golpe y quedó regalado: es el momento del contragolpe.
-func abierto() -> bool:
-	return modo == "descoloca" or (_falla and modo == "ataca")
+## Quedó mal parado: los golpes le entran mejor.
+func mal_parado() -> bool:
+	return modo in ["descoloca", "empujado"]
 
-## Está por pegarle a alguien que está en jx: esquivar ahora es esquivar a tiempo.
-func por_pegar(jx: float) -> bool:
-	var d := absf(jx - x)
-	return (modo == "ataca" and not _pego and t > ajustes.r_pega - ajustes.a_tiempo and d < ajustes.r_alcance + 16.0) or (modo == "cae" and d < 44.0)
-
-func le_esquivaron() -> void:
-	_falla = true
-
-func contragolpe(danio: int, hacia: int) -> void:
-	_falla = false
-	modo = "golpeado"
+## Lo empujan: retrocede, se le corta lo que estaba haciendo, y si da contra la pared queda peor.
+func empujar(hacia: int, cuanto: float) -> void:
+	modo = "empujado"
 	t = 0.0
-	_aturde = 0.6
-	x = clampf(x + hacia * 14.0, W0 + 34.0, W1 - 34.0)
-	espera = 0.7
-	_en_piso = 0.0
-	herir(danio, Vector2(x - hacia * 12.0, Datos.PISO - 24.0), hacia)
+	y = Datos.PISO
+	cara = -hacia
+	_vx = hacia * cuanto / FRENA
+	_pego = false
+	_voz("chilla")
+
+## La tiene agarrada, parado en donde.
+func tiene(donde: float, hacia: int) -> void:
+	modo = "tiene"
+	t = 0.0
+	x = donde
+	y = Datos.PISO
+	cara = hacia
+
+## La suelta sin que lo empujen (ella cayó).
+func suelta() -> void:
+	if modo == "tiene":
+		_al_piso(2.0)
+
+func _anda() -> float:
+	return lerpf(ajustes.r_rengo, 1.0, clampf(float(vida) / ajustes.r_vida, 0.0, 1.0))
 
 ## El remate: revienta en el momento en que le llega el golpe.
 func rematado() -> void:
@@ -109,7 +121,8 @@ func caja() -> Rect2:
 		"pared": return Rect2(W1 - 30.0 if _pared > 0 else W0, y - 32.0, 30, 64)
 		"techo", "acecha": return Rect2(x - 30.0, Datos.TECHO, 60, 30)
 		"cae": return Rect2(x - 26.0, y - 34.0, 52, 34)
-	return Rect2(x - 30.0, Datos.PISO - 30.0, 60, 30)
+	var alto := 48.0 if modo in ["ataca", "agarra", "empujado"] else 36.0 # parado en dos patas es más alto
+	return Rect2(x - 30.0, Datos.PISO - alto, 60, alto)
 
 func herir(danio: int, donde: Vector2, hacia: int, voltea := false) -> void:
 	if not vivo():
@@ -129,7 +142,7 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false) -> void:
 			t = 0.0
 			_vy = 0.0
 		return
-	if modo == "piso" and randf() < 0.5 or voltea and modo in ["piso", "ataca"]: # la patada le corta el golpe
+	if modo == "piso" and randf() < 0.5 or voltea and modo in ["piso", "ataca", "agarra"]: # la patada le corta el golpe
 		modo = "golpeado"
 		t = 0.0
 		_aturde = 0.3
@@ -142,7 +155,6 @@ func _se_rinde() -> void:
 	modo = "rendido"
 	t = 0.0
 	y = Datos.PISO
-	_falla = false
 	x = clampf(x, W0 + 34.0, W1 - 34.0)
 	_voz("sisea")
 
@@ -190,6 +202,26 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 		"descoloca":
 			if t > a.r_descoloca:
 				_al_piso(0.35)
+		"empujado":
+			var antes := x
+			x += _vx * dt
+			_vx *= exp(-dt / FRENA)
+			empuja.emit(x, 20.0)
+			if x < W0 + 34.0 or x > W1 - 34.0: # da contra la pared
+				x = clampf(x, W0 + 34.0, W1 - 34.0)
+				if absf(_vx) > 60.0:
+					sonido.toca_en("golpe", x)
+					sacude.emit(0.2)
+					modo = "descoloca"
+					t = 0.0
+					return
+				_vx = 0.0
+			elif absf(x - antes) > 0.4:
+				_pasos(dt, 0.09)
+			if t > 0.66:
+				var falta := _en_piso
+				_al_piso(0.45)
+				_en_piso = falta
 		"golpeado":
 			if t > _aturde:
 				modo = "piso"
@@ -200,7 +232,7 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				_pared = 1 if x > (W0 + W1) / 2.0 else -1
 				var wx := W1 - 30.0 if _pared > 0 else W0 + 30.0
 				cara = signi(int(signf(wx - x))) if absf(wx - x) > 0.5 else _pared
-				x += cara * a.r_piso * dt
+				x += cara * a.r_piso * _anda() * dt
 				_pasos(dt, 0.11)
 				if absf(wx - x) < 3.0:
 					x = wx
@@ -212,14 +244,15 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			if lado != 0:
 				cara = lado
 			if absf(dx) < a.r_alcance and espera <= 0.0 and j_alto < 20.0:
-				modo = "ataca"
+				_agarro = not _agarro and randf() < 0.6
+				modo = "agarra" if _agarro else "ataca"
 				t = 0.0
 				_pego = false
-				_falla = false
-				_voz("chilla")
+				_erro = false
+				_voz("sisea" if _agarro else "chilla")
 				return
 			if absf(dx) > a.r_alcance - 10.0:
-				x += cara * a.r_piso * dt
+				x += cara * a.r_piso * _anda() * dt
 				_pasos(dt, 0.11)
 				empuja.emit(x, 14.0)
 			x = clampf(x, W0 + 34.0, W1 - 34.0)
@@ -227,17 +260,22 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			if not _pego and t >= a.r_pega:
 				_pego = true
 				empuja.emit(x + cara * 20.0, 60.0)
-				if absf(dx) < a.r_alcance + 6.0 and dx * cara > -12.0 and j_alto < 24.0 and not _falla:
+				if absf(dx) < a.r_alcance + 6.0 and dx * cara > -12.0 and j_alto < 24.0:
 					pega_a_josefa.emit(1, x)
-			if _falla and t >= a.r_pega + 0.12:
-				_falla = false
-				modo = "descoloca"
-				t = 0.0
-				_voz("sisea")
-			elif t >= 0.78:
-				modo = "piso"
-				t = 0.0
-				espera = a.r_pausa
+				else:
+					_erro = true
+			_termina_ataque(a.r_pega, 0.78)
+		"agarra":
+			if t > a.r_agarra - 0.12 and not _pego: # se le tira encima
+				x = clampf(x + cara * 90.0 * dt, W0 + 34.0, W1 - 34.0)
+			if not _pego and t >= a.r_agarra:
+				_pego = true
+				_erro = true # si la agarra, el juego lo pasa a "tiene"
+				if absf(dx) < a.r_agarra_alcance and dx * cara > -12.0 and j_alto < 20.0:
+					agarra_a_josefa.emit("ramirez_frente")
+					if modo == "tiene":
+						return
+			_termina_ataque(a.r_agarra, 0.85)
 		"pared":
 			y -= a.r_trepa * dt
 			_pasos(dt, 0.14)
@@ -261,7 +299,6 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			if t > a.r_acecha:
 				modo = "cae"
 				t = 0.0
-				_falla = false
 				y = Datos.TECHO + 34.0
 				_vy = 0.0
 				_vx = lado * minf(60.0, absf(dx) * 3.0)
@@ -275,13 +312,19 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				sonido.toca_en("golpe", x)
 				sacude.emit(0.35)
 				empuja.emit(x, 130.0)
-				if absf(dx) < 26.0 and not _falla:
-					pega_a_josefa.emit(1, x)
 				_al_piso(0.6)
-				if _falla:
-					_falla = false
-					modo = "descoloca"
-					_voz("sisea")
+				if absf(dx) < 26.0:
+					agarra_a_josefa.emit("ramirez_techo")
+
+## Si le erró, le cuesta un momento volver a pararse bien.
+func _termina_ataque(pega: float, dura: float) -> void:
+	if _erro and t >= pega + 0.16:
+		modo = "descoloca"
+		t = 0.0
+	elif t >= dura:
+		modo = "piso"
+		t = 0.0
+		espera = ajustes.r_pausa
 
 func _dibuja(jx: float) -> void:
 	var n := "corre"
@@ -291,7 +334,8 @@ func _dibuja(jx: float) -> void:
 		"pared", "techo", "descoloca", "rendido", "muere":
 			n = modo
 			repite = modo != "muere"
-		"ataca", "golpeado":
+		"tiene": n = forcejeo
+		"ataca", "agarra", "golpeado", "empujado":
 			n = "p" + modo
 			repite = false
 		"acecha": n = "techoquieto"
@@ -325,10 +369,6 @@ func _dibuja(jx: float) -> void:
 	elif modo in ["cae", "caemuerto"]:
 		ey = y - c[3] + 4.0
 	poner(k, ex, ey, vuelta, _golpe)
-
-## La garra en alto, en x del piso: ahí va el destello que avisa el golpe.
-func garra() -> Vector2:
-	return Vector2(x - 4.0 * cara, Datos.PISO - 53.0)
 
 ## Los ojitos verdes de la espalda: dónde están, en x del piso.
 func ojos() -> Vector2:

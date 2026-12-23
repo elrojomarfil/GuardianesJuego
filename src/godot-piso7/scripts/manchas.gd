@@ -70,13 +70,13 @@ static func color_sangre() -> Color:
 	var r := randf()
 	return Color8(120, 14, 30) if r < 0.45 else Color8(176, 40, 58) if r < 0.75 else Color8(200, 114, 108) if r < 0.92 else Color8(125, 255, 166)
 
-func salpica(x: float, y: float, n: int, fuerza: float) -> void:
+func salpica(x: float, y: float, n: int, fuerza: float, de_josefa := false) -> void:
 	for i in n:
 		if _gotas.size() >= MAX_GOTAS:
 			return
 		var a := randf() * TAU
 		var v := randf_range(40, 190) * fuerza
-		_gotas.append({"p": Vector3(x, y, randf_range(-6, 6)), "v": Vector3(cos(a) * v, sin(a) * v - 60.0 * fuerza, randf_range(-60, 90) * fuerza), "s": randf_range(2, 4.5) if randf() < 0.35 else 1.2, "c": color_sangre()})
+		_gotas.append({"p": Vector3(x, y, randf_range(-6, 6)), "v": Vector3(cos(a) * v, sin(a) * v - 60.0 * fuerza, randf_range(-60, 90) * fuerza), "s": randf_range(2, 4.5) if randf() < 0.35 else 1.2, "c": Color(randf_range(0.32, 0.5), 0.03, 0.04) if de_josefa else color_sangre()})
 
 func charco(x: float) -> void:
 	for i in 40:

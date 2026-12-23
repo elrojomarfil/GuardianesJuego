@@ -37,11 +37,6 @@ func _draw() -> void:
 	var o := Vector2(-juego.cam_x, 0)
 	var j := juego.josefa
 	var t := juego.tiempo
-	for q in juego.estela: # lo que deja atrás al esquivar
-		var r2 := Rect2((q.en as Vector2) + o, (q.cuadro as Rect2).size)
-		if q.espejo:
-			r2.size.x *= -1.0
-		draw_texture_rect_region(j.silueta.texture, r2, q.cuadro, Color(0.3, 0.42, 0.75) * (q.vida / 0.28) * 0.55)
 	var l := Vector2(j.lampara.x, j.lampara.y) + o
 	punto(l - Vector2(1, 1), Color(1, 0.94, 0.82, 0.8), 2)
 	halo(l, 7, Color(0.5, 0.45, 0.36))
@@ -58,13 +53,6 @@ func _draw() -> void:
 	if juego.fogonazo > 0.0:
 		halo(j.boca() + o, 26, Color(1, 0.78, 0.47) * juego.fogonazo)
 	var r := juego.ramirez
-	if r.visible and r.modo == "ataca" and r.t > 0.16 and r.t < 0.36: # la garra en alto avisa el golpe
-		var g := r.garra() + o
-		var f := 1.0 - absf(r.t - 0.26) / 0.1
-		halo(g, 9.0 * f, Color(0.5, 0.42, 0.3) * f)
-		for i in range(-3, 4):
-			punto(g + Vector2(i, 0), Color(1, 0.94, 0.8) * f * (1.0 - absf(i) / 4.0))
-			punto(g + Vector2(0, i), Color(1, 0.94, 0.8) * f * (1.0 - absf(i) / 4.0))
 	if r.visible and (r.vivo() or r.modo == "rendido"):
 		var c := r.ojos() + o
 		var luz := juego.alumbra(r.ojos()) # como los de un animal: devuelven la luz de la linterna

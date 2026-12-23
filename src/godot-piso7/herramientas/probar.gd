@@ -130,35 +130,39 @@ func _corre(cual: String) -> void:
 		j.ramirez._revienta_prueba() if j.ramirez.has_method("_revienta_prueba") else j.ramirez._muere()
 		await cuadros(40)
 		await foto("revienta")
-	if cual == "remate": # la pelea cuadro por cuadro, con ?punos o con la pistola
+	if cual in ["empuja", "frente", "techo", "remate"]: # la pelea cuadro por cuadro, con punos o con la pistola
 		j.partida.banio = true
 		j.partida.armada = "punos" not in OS.get_cmdline_user_args()
 		en("7A", 1240)
 		j.partida.etapa = "vivo"
-		j.ramirez.aparece()
-		j.ramirez.x = j.josefa.centro() + 45.0
-		j.ramirez.espera = 0.0
-		var n := 0
-		var paso_ := 0
-		for i in 220:
-			var r: Ramirez = j.ramirez
-			if paso_ == 0 and r.modo == "ataca" and r.t > 0.2:
-				j.hud._palanca = Vector2(0.9, 0)
-				j.hud._dedo_palanca = 9
-				j.hud._esquiva = true
-				paso_ = 1
-			elif paso_ == 1 and j.josefa.estado == "esquiva":
+		var r: Ramirez = j.ramirez
+		r.aparece()
+		r.x = j.josefa.centro() + (45.0 if cual != "techo" else 10.0)
+		r.espera = 0.0
+		r._agarro = false
+		if cual == "remate":
+			r.vida = 0
+			r._se_rinde()
+		elif cual == "techo":
+			r.modo = "acecha"
+			r.t = 0.2
+		else:
+			r.modo = "agarra"
+			r.t = 0.0
+		for i in 150:
+			if cual == "empuja" and i == 8:
+				j.hud._empuja = true
+			elif cual == "remate" and i == 12:
+				j.hud._accion_toco = true
+			elif j.josefa.estado == "agarrada" and i > 30:
+				if cual == "techo":
+					j.hud._dedo_palanca = 9
+					j.hud._palanca = Vector2(0.9 if i % 20 < 10 else -0.9, 0)
+				else:
+					j.hud._accion_toco = i % 8 == 0
+			else:
 				j.hud._dedo_palanca = -1
-				paso_ = 2
-			elif paso_ == 2 and j.hud.puede == "CONTRA" and r.modo == "descoloca":
-				r.vida = 3
-				j.hud._accion_toco = true
-				paso_ = 3
-			elif paso_ == 3 and j.hud.puede == "REMATAR" and r.t > 0.4:
-				j.hud._accion_toco = true
-				paso_ = 4
 			await process_frame
 			if i % 5 == 0:
-				await foto("r%03d" % n)
-				n += 1
+				await foto("%s-%03d" % [cual, i])
 	quit()

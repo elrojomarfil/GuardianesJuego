@@ -21,23 +21,33 @@ extends Resource
 
 ## Piña, gancho y patada: cuánto dura, cuándo pega, hasta dónde llega y cuánto saca.
 @export var combo: Array[Dictionary] = [
-	{"pose": "pjab", "dura": 0.3, "pega": 0.13, "llega": 24.0, "saca": 1, "empuja": 40.0},
-	{"pose": "pgancho", "dura": 0.36, "pega": 0.18, "llega": 24.0, "saca": 2, "empuja": 60.0},
-	{"pose": "ppatada", "dura": 0.46, "pega": 0.17, "llega": 30.0, "saca": 3, "empuja": 120.0}]
+	{"pose": "pjab", "dura": 0.42, "pega": 0.19, "llega": 24.0, "saca": 1, "empuja": 40.0},
+	{"pose": "pgancho", "dura": 0.5, "pega": 0.23, "llega": 24.0, "saca": 2, "empuja": 60.0},
+	{"pose": "ppatada", "dura": 0.58, "pega": 0.23, "llega": 30.0, "saca": 2, "empuja": 120.0}]
 @export var barreta_llega := 8.0
 @export var barreta_saca := 1
 
 @export_group("Pelea")
-@export var esquive_largo := 46.0 ## cuánto se desliza; si va hacia Ramírez, lo pasa por abajo
-@export var esquive_atras := 32.0 ## el paso atrás, sin la palanca
-@export var esquive_libre := 0.34 ## segundos en los que no la pueden tocar
-@export var esquive_pausa := 0.2 ## hasta que puede esquivar otra vez
-@export var a_tiempo := 0.32 ## cuánto antes del golpe hay que esquivar para que él quede descolocado
-@export var contra_saca := 5 ## el contragolpe a mano o con la barreta
-@export var contra_tiro := 6 ## el contragolpe con la pistola, que gasta una bala
-@export var lento := 0.3 ## a qué velocidad va todo en la cámara lenta
+@export var empujon := 48.0 ## cuánto lo manda para atrás, con aire
+@export var empujon_llega := 50.0 ## desde qué distancia lo alcanza
+@export var atras := 28.0 ## cuánto retrocede el paso atrás
+@export var atras_libre := 0.24 ## segundos en los que no la pueden tocar
+@export var pausa := 0.25 ## entre un empujón o un paso atrás y el siguiente
+@export var desbalance_saca := 1 ## cuánto más saca un golpe cuando él quedó mal parado
 @export var remate_cerca := 90.0 ## desde qué distancia se puede rematar
-@export var remate_zoom := 1.45 ## cuánto se acerca la cámara en el remate
+@export var remate_zoom := 1.18 ## cuánto se acerca la cámara en el remate
+@export var agarre_zoom := 1.14 ## y cuando la tienen agarrada
+## El aire: pegar, empujar y retroceder cansan. Sin aire empuja menos, pega más lento y le cuesta más zafarse.
+@export var aire_pega := 0.07
+@export var aire_empuja := 0.3
+@export var aire_atras := 0.2
+@export var aire_vuelve := 0.36 ## cuánto recupera por segundo, si no está haciendo fuerza
+@export var aire_poco := 0.28 ## desde acá está agitada
+
+## Cómo agarra cada enemigo (ver agarre.gd). Para sumar otro alcanza con su ficha, sus dibujos y que avise que la agarró.
+@export var agarres: Dictionary = {
+	"ramirez_frente": {"pide": "toques", "cuanto": 4.0, "afloja": 0.9, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 40.0, "ella": "ptiene", "el": "ptiene", "cae": "", "suelta": "pempuja", "pega": 0.19, "dura": 0.54, "fuerza": 62.0, "levanta": false},
+	"ramirez_techo": {"pide": "lados", "cuanto": 5.0, "afloja": 0.9, "primera": 1.4, "cada": 1.3, "danio": 1, "lejos": 17.0, "ella": "pabajo", "el": "pencima", "cae": "ptumba", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 70.0, "levanta": true}}
 
 @export_group("Cosas")
 @export var bateria := 300.0 ## segundos que dura la linterna con pilas nuevas
@@ -53,7 +63,7 @@ extends Resource
 @export var apagon_solo := 30.0 ## si no mira por la ventana, la luz se corta sola a los tantos segundos
 
 @export_group("Ramírez")
-@export var r_vida := 26
+@export var r_vida := 22
 @export var r_piso := 74.0
 @export var r_trepa := 64.0
 @export var r_techo := 58.0
@@ -62,8 +72,12 @@ extends Resource
 @export var r_alcance := 36.0
 @export var r_pausa := 0.9
 @export var r_acecha := 0.55
-@export var r_pega := 0.45 ## lo que tarda en bajar la garra: es el tiempo para esquivar
-@export var r_descoloca := 1.2 ## cuánto queda abierto cuando le esquivan el golpe
+@export var r_pega := 0.45 ## lo que tarda en bajar la garra: es el tiempo para correrse o empujarlo
+@export var r_agarra := 0.5 ## lo que tarda en tirarse a agarrarla
+@export var r_agarra_alcance := 50.0
+@export var r_descoloca := 0.9 ## cuánto queda mal parado cuando le erra o lo empujan contra la pared
+@export var r_rengo := 0.68 ## a qué velocidad anda cuando está por morirse
+@export var r_barra := false ## la barra con su vida: sin ella, se nota en cómo anda
 @export var r_rendido := 4.0 ## cuánto espera el remate antes de morirse solo
 
 @export_group("Luz")

@@ -6,15 +6,18 @@ signal disparo(origen: Vector2, angulo: float)
 signal golpea(desde: float, dir: int, golpe: Dictionary) ## el puño o la patada llega: el juego dice si pegó con acierto()
 signal lastimada
 signal cayo
-signal esquivo
-signal contragolpe(con_tiro: bool)
+signal empuja(dir: int, cuanto: float) ## el empujón llega
+signal zafo(dir: int, cuanto: float) ## se sacó de encima al que la tenía
+signal mordida
+signal retrocede
 signal remato(con_tiro: bool)
 
 ## Cuadros y cuadros por segundo de cada pose.
 const ANIM := {"linterna": [6, 5.0], "lcamina": [12, 12.0], "lpcamina": [12, 12.0], "lmira": [6, 5.0], "lmcamina": [12, 14.0], "quieto": [6, 5.0], "camina": [12, 14.0], "corre": [16, 20.0], "guardia": [4, 6.0],
 	"golpeado": [3, 10.0], "cae": [5, 8.0], "jab": [5, 18.0], "gancho": [6, 18.0], "patada": [7, 16.0], "tierrasin": [4, 12.0], "reptasin": [8, 9.0],
-	"pguardia": [10, 10.0], "pjab": [9, 30.0], "pgancho": [11, 30.0], "ppatada": [14, 30.0], "pgolpeado": [9, 20.0], "esquiva": [13, 30.0], "atras": [12, 30.0], "contra": [14, 28.0], "remate": [24, 20.0], "lcontra": [13, 28.0], "lremate": [22, 20.0]}
-const CONTRA_PEGA := 5.0 / 28.0 ## cuándo llega el contragolpe y cuándo el remate, según el dibujo
+	"pguardia": [10, 10.0], "pjab": [11, 26.0], "pgancho": [13, 26.0], "ppatada": [15, 26.0], "pgolpeado": [9, 20.0], "atras": [12, 26.0], "pempuja": [14, 26.0], "remate": [24, 20.0], "lremate": [22, 20.0],
+	"ptiene0": [6, 10.0], "ptiene1": [6, 10.0], "ptiene2": [6, 10.0], "pabajo0": [6, 10.0], "pabajo1": [6, 10.0], "pabajo2": [6, 10.0], "ptumba": [6, 20.0], "ppatea": [10, 24.0], "plevanta": [15, 20.0]}
+const EMPUJA_PEGA := 5.0 / 26.0 ## cuándo llega el empujón y cuándo el remate, según el dibujo
 const REMATE_PEGA := 13.0 / 20.0
 const REMATE_LEJOS := 51.0 ## a esta distancia el pisotón le cae justo en la cabeza
 const ANGULOS: Array[float] = [-0.45, -0.2, 0.0, 0.3, 0.6, 0.9, 1.2, 1.5]
@@ -47,12 +50,13 @@ var _sigue := false
 var _acerto := false
 var _por_pegar := -1.0
 var rival := INF ## dónde está Ramírez si anda por el piso; lo pone el juego
-var rival_abierto := false ## falló el golpe: ACCIÓN contraataca
-var _libre := 0.0 ## mientras esquiva no la tocan
+var agarre: Agarre ## quien la tiene agarrada, o null
+var aliento := 1.0
+var _libre := 0.0 ## mientras retrocede o se zafa no la tocan
 var _descansa := 0.0
-var _va := Vector2.ZERO ## de dónde a dónde la llevan el esquive, el contragolpe y el remate
+var _va := Vector2.ZERO ## de dónde a dónde la llevan el paso atrás y el remate
 var _con_tiro := false
-var _quiere_contra := false
+var _en_el_piso := false ## cayó mientras la tenían volteada
 
 func centro() -> float:
 	return px + 22.0
@@ -74,11 +78,16 @@ func paso(dt: float, e: Dictionary) -> void:
 	inmune = maxf(0.0, inmune - dt)
 	_libre = maxf(0.0, _libre - dt)
 	_descansa = maxf(0.0, _descansa - dt)
+	_respira(dt)
 	if not viva():
 		_dibuja()
 		return
 	if estado in ["vaarematar", "remate"]:
 		_remata(dt)
+		_dibuja()
+		return
+	if estado in ["agarrada", "zafa", "selevanta"]:
+		_forcejea(dt, e)
 		_dibuja()
 		return
 	var palanca: Vector2 = Vector2.ZERO if quieta else e.palanca
@@ -101,9 +110,9 @@ func paso(dt: float, e: Dictionary) -> void:
 	var en_piso := estado in ["pecho", "repta"]
 	_sigue_combo(dt, e, aire)
 	if not quieta and not aire and not tirada():
-		_esquiva_o_contra(e, dir)
-	_sigue_esquive()
-	var ocupada := estado in ["dispara", "tierra", "levanta", "ataque", "esquiva", "atras", "contra"] or (estado == "golpeado" and t < 0.45)
+		_empuja_o_atras(e, dir)
+	_sigue_empuje()
+	var ocupada := estado in ["dispara", "tierra", "levanta", "ataque", "empuja", "atras"] or (estado == "golpeado" and t < 0.45)
 	# la palanca inclinada sube o baja el haz, caminando o apuntando
 	var meta := 0.0
 	if not abajo and palanca.length() > 0.35 and absf(palanca.y) > 0.2:
@@ -188,75 +197,133 @@ func _pisadas() -> void:
 	if estado not in ["camina", "corre", "vaarematar"] or alto > 0.0:
 		_pie = -1
 		return
-	var a: Array = ANIM["corre" if estado != "camina" else "lcamina" if con_pistola() else "camina"]
+	var a: Array = ANIM["corre" if estado == "corre" else "camina" if estado == "vaarematar" else "lcamina" if con_pistola() else "camina"]
 	var pie := int(t * a[1]) % int(a[0]) * 2 / int(a[0])
 	if pie != _pie:
 		_pie = pie
-		sonido.toca_en("paso-camina" if estado == "camina" else "paso-corre", centro())
+		sonido.toca_en("paso-corre" if estado == "corre" else "paso-camina", centro())
 
-# ---------- esquive, contragolpe y remate ----------
+# ---------- empujón, paso atrás y aire ----------
 
-func esquivando() -> bool:
-	return estado in ["esquiva", "atras"]
+func _cansa(cuanto: float) -> void:
+	aliento = maxf(0.0, aliento - cuanto)
 
-func _esquiva_o_contra(e: Dictionary, dir: int) -> void:
-	if esquivando() and e.accion_toco:
-		_quiere_contra = true
-	if rival_abierto and rival != INF and estado != "contra" and (e.accion_toco or _quiere_contra) and (not esquivando() or t > 0.2):
-		_contra()
-	elif e.get("esquiva", false) and _descansa <= 0.0 and not esquivando() and estado != "contra" and (estado != "golpeado" or t > 0.2):
-		_esquiva(dir)
+func agitada() -> bool:
+	return aliento < ajustes.aire_poco
 
-## Con la palanca se desliza para ese lado, y si ahí está Ramírez lo pasa por abajo. Sin la palanca da un paso atrás.
-func _esquiva(dir: int) -> void:
+var _jadea := 0.0
+
+func _respira(dt: float) -> void:
+	if estado not in ["ataque", "empuja", "atras", "agarrada", "zafa"]:
+		aliento = minf(1.0, aliento + ajustes.aire_vuelve * dt)
+	_jadea -= dt
+	if agitada() and _jadea <= 0.0 and viva():
+		_jadea = 2.6
+		sonido.toca_en("respira", centro(), 4.0) # la grabación es muy bajita
+
+## Un solo botón: empuja lo que tiene adelante, o da un paso atrás si la palanca va para el otro lado.
+func _empuja_o_atras(e: Dictionary, dir: int) -> void:
+	if not e.get("empuja", false) or _descansa > 0.0 or estado in ["empuja", "atras"] or (estado == "golpeado" and t < 0.25):
+		return
 	apunta = false
-	_quiere_contra = false
-	_libre = ajustes.esquive_libre
-	var hasta := px
+	if rival != INF:
+		mirando = 1 if rival > centro() else -1
+	if rival != INF and dir == -mirando:
+		_libre = ajustes.atras_libre
+		_va = Vector2(px, px - mirando * ajustes.atras)
+		_cansa(ajustes.aire_atras)
+		_pasa("atras")
+		sonido.toca_en("paso-corre", centro())
+		retrocede.emit()
+		return
 	if dir != 0:
 		mirando = dir
-		var falta := (rival - centro()) * dir
-		hasta += dir * (falta + 36.0 if falta > 0.0 and falta < 60.0 else ajustes.esquive_largo)
-		_pasa("esquiva")
-	else:
-		if rival != INF:
-			mirando = 1 if rival > centro() else -1
-		hasta -= mirando * ajustes.esquive_atras
-		_pasa("atras")
-	_va = Vector2(px, hasta)
-	sonido.toca_en("aire", centro(), 1.0, 0.8)
-	sonido.toca_en("paso-corre", centro())
-	esquivo.emit()
-
-func _contra() -> void:
-	_quiere_contra = false
-	apunta = false
-	mirando = 1 if rival > centro() else -1
-	_con_tiro = con_pistola() and partida.balas > 0
-	_va = Vector2(px, rival - mirando * (46.0 if _con_tiro else 34.0) - 22.0)
-	_libre = 0.5
+	_con_fuerza = 0.55 if agitada() else 1.0
 	_acerto = false
-	_pasa("contra")
-	sonido.toca_en("aire", centro(), 1.0, 1.15)
+	_cansa(ajustes.aire_empuja)
+	_pasa("empuja")
+	sonido.toca_en("aire", centro(), 0.8, 0.8)
 
-func _sigue_esquive() -> void:
-	if estado == "contra":
-		px = lerpf(_va.x, _va.y, smoothstep(0.0, CONTRA_PEGA, t))
-		if not _acerto and t >= CONTRA_PEGA:
+var _con_fuerza := 1.0
+
+func _sigue_empuje() -> void:
+	if estado == "empuja":
+		if not _acerto and t >= EMPUJA_PEGA:
 			_acerto = true
-			if _con_tiro:
-				_gasta_bala()
-			contragolpe.emit(_con_tiro)
-		if t >= 0.48:
+			empuja.emit(mirando, ajustes.empujon * _con_fuerza)
+		if t >= 0.54:
+			_descansa = ajustes.pausa
 			_pasa("guardia")
-	elif esquivando():
-		var dura := 0.43 if estado == "esquiva" else 0.4
-		var u := minf(1.0, t / dura)
-		px = lerpf(_va.x, _va.y, 1.0 - (1.0 - u) * (1.0 - u))
+	elif estado == "atras":
+		var u := minf(1.0, t / 0.42)
+		px = lerpf(_va.x, _va.y, smoothstep(0.0, 0.8, u))
 		if u >= 1.0:
-			_descansa = ajustes.esquive_pausa
-			_quiere_contra = false
+			_descansa = ajustes.pausa
 			_pasa("guardia")
+
+# ---------- cuando la agarran ----------
+
+## Si en este momento la pueden agarrar.
+func agarrable() -> bool:
+	return viva() and _libre <= 0.0 and alto < 20.0 and estado not in ["agarrada", "zafa", "selevanta", "vaarematar", "remate"]
+
+## Lo llama el juego: alguien que está en x la agarró. Devuelve dónde queda él, a la distancia que pide su ficha.
+func agarrar(ficha: Dictionary, x: float) -> float:
+	agarre = Agarre.new(ficha)
+	mirando = 1 if x > centro() else -1
+	apunta = false
+	alto = 0.0
+	vy = 0.0
+	_combo = -1
+	px = clampf(x - mirando * float(ficha.lejos) - 22.0, limites.x, limites.y)
+	_pasa("agarrada")
+	sonido.toca_en("herida", centro(), 0.8)
+	lastimada.emit()
+	return centro() + mirando * float(ficha.lejos)
+
+func _forcejea(dt: float, e: Dictionary) -> void:
+	var f := agarre.ficha
+	match estado:
+		"agarrada":
+			if quieta:
+				return
+			match agarre.paso(dt, e, mirando, 0.75 if agitada() else 1.0):
+				"zafa":
+					_acerto = false
+					_cansa(ajustes.aire_empuja)
+					_pasa("zafa")
+					sonido.toca_en("aire", centro(), 1.0, 0.8)
+				"muerde":
+					sonido.toca_en("muerde", centro())
+					mordida.emit()
+					_pierde(f.danio)
+		"zafa":
+			if not _acerto and t >= f.pega:
+				_acerto = true
+				zafo.emit(mirando, f.fuerza)
+			if t >= f.dura:
+				_libre = 0.7
+				espera = 0.3 # que los toques del forcejeo no terminen en un tiro
+				_pasa("selevanta" if f.levanta else "guardia")
+				if not f.levanta:
+					agarre = null
+		"selevanta":
+			_libre = 0.5
+			if t >= 0.75:
+				agarre = null
+				_pasa("guardia")
+
+func _pierde(danio: int) -> void:
+	partida.vida -= danio
+	lastimada.emit()
+	if partida.vida <= 0:
+		_en_el_piso = agarre != null and agarre.ficha.levanta
+		alto = 0.0
+		vy = 0.0
+		_pasa("cae")
+		cayo.emit()
+
+# ---------- el remate ----------
 
 ## Lo llama el juego: va hasta x, mirando hacia hacia, y lo remata.
 func rematar(x: float, hacia: int) -> void:
@@ -270,7 +337,7 @@ func _remata(dt: float) -> void:
 	if estado == "vaarematar":
 		var falta := _va.x - px
 		mirando = 1 if falta > 0.0 else -1
-		px = move_toward(px, _va.x, ajustes.corre * dt)
+		px = move_toward(px, _va.x, ajustes.camina * 1.25 * dt)
 		_pisadas()
 		if absf(falta) < 1.0:
 			mirando = int(_va.y)
@@ -297,10 +364,14 @@ func _pega(i: int) -> void:
 	_combo = i
 	_sigue = false
 	_acerto = false
-	_por_pegar = ajustes.combo[i].pega
+	_lerdo = 1.2 if agitada() else 1.0
+	_por_pegar = ajustes.combo[i].pega * _lerdo
+	_cansa(ajustes.aire_pega)
 	espera = 0.05
 	_pasa("ataque")
 	sonido.toca_en("aire", centro())
+
+var _lerdo := 1.0 ## sin aire, todo le sale más lento
 
 ## Piña, gancho y patada se encadenan si el golpe anterior conectó y se vuelve a tocar (o se mantiene) ACCIÓN.
 func _sigue_combo(dt: float, e: Dictionary, aire: bool) -> void:
@@ -315,7 +386,7 @@ func _sigue_combo(dt: float, e: Dictionary, aire: bool) -> void:
 			px += mirando * 42.0 * dt
 		if _por_pegar < 0.0:
 			golpea.emit(centro(), mirando, ajustes.combo[_combo])
-	if t >= ajustes.combo[_combo].dura:
+	if t >= ajustes.combo[_combo].dura * _lerdo:
 		if _sigue and not aire and not quieta:
 			_pega(_combo + 1 if _acerto and _combo < ajustes.combo.size() - 1 else 0)
 		else:
@@ -332,20 +403,14 @@ func _tira() -> void:
 	disparo.emit(boca(), angulo)
 
 func herir(danio: int, desde: float) -> void:
-	if inmune > 0.0 or _libre > 0.0 or not viva() or estado in ["vaarematar", "remate"]:
+	if inmune > 0.0 or _libre > 0.0 or not viva() or estado in ["agarrada", "zafa", "vaarematar", "remate"]:
 		return
-	partida.vida -= danio
 	inmune = 1.1
 	apunta = false
 	_pasa("golpeado")
 	px = clampf(px + signf(centro() - desde) * 10.0, limites.x, limites.y)
 	sonido.toca_en("herida", centro())
-	lastimada.emit()
-	if partida.vida <= 0:
-		alto = 0.0
-		vy = 0.0
-		estado = "cae"
-		cayo.emit()
+	_pierde(danio)
 
 # ---------- qué cuadro va ----------
 
@@ -375,14 +440,21 @@ func _suelta(nombre: String, repite := true) -> String:
 func clave() -> String:
 	var mira := absf(angulo) > 0.15
 	match estado:
-		"cae": return _suelta("cae", false)
+		"cae": return _suelta("pabajo0", false) if _en_el_piso else _suelta("cae", false)
 		"golpeado": return _suelta("pgolpeado", false)
-		"esquiva", "atras": return _suelta(estado, false)
-		"contra", "remate": return "josefa_l%s_%d" % [estado, _cuadro("l" + estado, t, false)] if _con_tiro else _suelta(estado, false)
-		"vaarematar": return _suelta("corre")
+		"atras": return _suelta("atras", false)
+		"empuja": return _suelta("pempuja", false)
+		"agarrada":
+			if agarre.ficha.cae != "" and t < 0.3:
+				return _suelta(agarre.ficha.cae, false)
+			return _suelta("%s%d" % [agarre.ficha.ella, agarre.nivel()])
+		"zafa": return _suelta(agarre.ficha.suelta, false)
+		"selevanta": return _suelta("plevanta", false)
+		"remate": return "josefa_lremate_%d" % _cuadro("lremate", t, false) if _con_tiro else _suelta("remate", false)
+		"vaarematar": return _suelta("camina")
 		"corre": return _suelta("corre")
 		"guardia": return _suelta("pguardia") if not con_pistola() else "josefa_linterna_%d" % _cuadro("linterna", t)
-		"ataque": return _suelta(ajustes.combo[_combo].pose, false)
+		"ataque": return ("josefab_" if partida.barreta else "josefal_") + "%s_%d" % [ajustes.combo[_combo].pose, _cuadro(ajustes.combo[_combo].pose, t / _lerdo, false)]
 		"tierra": return _suelta("tierrasin", false)
 		"levanta": return "josefal_tierrasin_%d" % maxi(0, 3 - _cuadro("tierrasin", t, false))
 		"pecho": return "josefal_pecho_0"
@@ -416,14 +488,16 @@ func _dibuja() -> void:
 	if estado == "dispara" and t < 0.1:
 		e.x -= mirando
 	poner(k, e.x, e.y, mirando < 0)
-	visible = not (inmune > 0.0 and int(inmune * 20.0) % 2 == 1 and estado != "golpeado" and viva())
+	visible = true
 	var c: Array = Datos.cuadros.josefa[k]
 	var l: Variant = Datos.cuadros.lamp.get(k)
 	if l:
 		var a: float = l[2]
-		if estado in ["ataque", "contra", "remate"]: # al pegar el brazo baja, pero la luz sigue en lo que tiene adelante
+		if estado in ["ataque", "empuja", "remate", "zafa"]: # al pegar el brazo baja, pero la luz sigue en lo que tiene adelante
 			a = -0.14
-		lampara = Vector3(esquina.x + (c[2] - 1.0 - l[0] if mirando < 0 else l[0]), esquina.y + l[1], PI - a if mirando < 0 else a)
+		elif estado in ["agarrada", "selevanta"]: # la mano se sacude, pero el haz no se le va del todo de encima al que la tiene
+			a = lerpf(0.3, a, 0.2) if estado == "agarrada" and agarre.ficha.levanta else lerpf(-0.14, a, 0.35)
+		lampara = Vector3(esquina.x + (c[2] - 1.0 - l[0] if mirando < 0 else l[0]), minf(esquina.y + l[1], Datos.PISO - 4.0), PI - a if mirando < 0 else a)
 	else: # cuerpo a tierra con la pistola: la linterna va pegada al caño
 		lampara = Vector3(centro() + mirando * 16.0, Datos.PISO - 10.0 - alto, PI - angulo if mirando < 0 else angulo)
 
@@ -435,5 +509,8 @@ func reiniciar(x: float) -> void:
 	apunta = false
 	_combo = -1
 	_libre = 0.0
-	_quiere_contra = false
+	_descansa = 0.0
+	aliento = 1.0
+	agarre = null
+	_en_el_piso = false
 	_pasa("quieto")
