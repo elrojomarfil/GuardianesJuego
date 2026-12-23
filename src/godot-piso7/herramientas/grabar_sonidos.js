@@ -1,6 +1,7 @@
 // Graba los sonidos del piso 7 tal como los toca index.html: las grabaciones de Cris (sonidos/*.mp3) y los sintetizados,
 // con el volumen, la reverberación, el eco y el compresor del juego. En la web, Godot no aplica efectos a los sonidos: por eso van grabados.
 //   desde la raíz del repo:  python3 -m http.server 8123   y   node src/godot-piso7/herramientas/grabar_sonidos.js   (con Playwright y ffmpeg)
+//   con nombres al final, graba solo esos: … grabar_sonidos.js muerde respira
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
 const D=path.join(__dirname,'../sonidos'),T=fs.mkdtempSync('/tmp/graba-');
 const pedazo=(n,dur,o)=>i=>`snd('${n}',{off:${i}*Math.max(0,SND['${n}'].duration-${dur+.1})/RN,dur:${dur},${o}})`;
@@ -17,11 +18,14 @@ const L={
  pisa:[1,3,"sfx('step')"],aire:[1,4,"sfx('whoosh')"],impacto:[1,4,"sfx('hit')"],golpe:[1.5,4,"sfx('thud')"],herida:[1,2,"sfx('hurt')"],
  amartilla:[3,2,"sfx('pump')"],vacia:[1,1,"sfx('empty')"],agarra:[1,1,"sfx('item')"],clic:[1,1,"sfx('click')"],elige:[1,1,"sfx('sel')"],toca:[2,1,"sfx('knock')"],
  portazo:[2,1,"sfx('slam')"],apagon:[4,1,"sfx('apagon')"],'golpe-musica':[3,1,"sfx('golpeMusica')"],revienta:[3,1,"sfx('boom')"],salpica:[3,1,"sfx('splash')"],
+ muerde:[3,3,i=>`snd('zombi-muerde',{off:${i}*Math.max(0,SND['zombi-muerde'].duration-CFG.sonidos.zombi.mordida)/RN,dur:CFG.sonidos.zombi.mordida,vol:CFG.sonidos.zombi.volMuerde,rev:.1})`],
+ respira:[6,1,"snd('josefa-respira',{vol:CFG.cap4.bajada.respira.vol})"],
  fondo:[29,1,'fondo()'],_musica:[20,1,"musicaPrueba()"],
 };
 (async()=>{
- for(const f of fs.readdirSync(D))if(/\.ogg$/.test(f))fs.unlinkSync(path.join(D,f));
- const todos=Object.entries(L);await Promise.all([0,1,2].map(k=>graba(todos.filter((_,i)=>i%3===k),k)));fs.rmSync(T,{recursive:true});
+ const solo=process.argv.slice(2);
+ if(!solo.length)for(const f of fs.readdirSync(D))if(/\.ogg$/.test(f))fs.unlinkSync(path.join(D,f));
+ const todos=Object.entries(L).filter(([n])=>!solo.length||solo.includes(n));await Promise.all([0,1,2].map(k=>graba(todos.filter((_,i)=>i%3===k),k)));fs.rmSync(T,{recursive:true});
 })().catch(e=>{console.log(e);process.exit(1)});
 async function graba(lista,k){
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();

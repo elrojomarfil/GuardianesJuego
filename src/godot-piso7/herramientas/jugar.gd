@@ -1,12 +1,14 @@
 extends SceneTree
 ## Juega el piso 7 entero con toques simulados en la pantalla y avisa si algo no pasa como en el juego de siempre.
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos | esquive | esquivepunos | solo]
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos | empuje | empujepunos | solo]
+##   morir: no se defiende. empuje: empuja o retrocede ante cada ataque y pega cuando él queda mal parado. solo: no lo remata.
 var j: Juego
 var h: Hud
 var fallas := 0
 var reloj := 0
 var salio: Array[String] = []
-var hizo := {"esquives": 0, "a tiempo": 0, "contragolpes": 0, "heridas": 0, "remates": 0}
+var hizo := {"empujones": 0, "pasos atrás": 0, "agarres de frente": 0, "agarres del techo": 0, "zafadas": 0, "mordidas": 0, "heridas": 0, "remates": 0}
+var tardo := 0.0 ## segundos agarrada, en total
 var sonaron := {} ## cuántas veces sonó cada cosa, y de qué lados
 
 func _initialize() -> void:
@@ -108,8 +110,13 @@ func _corre() -> void:
 	var como := "".join(OS.get_cmdline_user_args())
 	var p := j.partida
 	await espera(20)
-	j.josefa.esquivo.connect(func() -> void: hizo["esquives"] += 1; hizo["a tiempo"] += int(j.ramirez._falla))
-	j.josefa.contragolpe.connect(func(_t: bool) -> void: hizo["contragolpes"] += 1)
+	j.josefa.empuja.connect(func(_d: int, _c: float) -> void: hizo["empujones"] += 1)
+	j.josefa.retrocede.connect(func() -> void: hizo["pasos atrás"] += 1)
+	j.josefa.zafo.connect(func(_d: int, _c: float) -> void: hizo["zafadas"] += 1)
+	j.josefa.mordida.connect(func() -> void: hizo["mordidas"] += 1)
+	j.ramirez.agarra_a_josefa.connect(func(como: String) -> void:
+		if j.josefa.estado == "agarrada":
+			hizo["agarres de frente" if como == "ramirez_frente" else "agarres del techo"] += 1)
 	j.josefa.remato.connect(func(_t: bool) -> void: hizo["remates"] += 1)
 	j.josefa.lastimada.connect(func() -> void: hizo["heridas"] += 1)
 	await toca(Vector2(190, 120))
@@ -214,6 +221,7 @@ func _corre() -> void:
 				await oye("c3Reinicio")
 			bien(j.josefa.viva() and p.vida == 6.0 and j.ramirez.vivo() and p.vidas == (v if v > 0 else 3), "vuelve en la entrada del 7 A, con %d vidas" % p.vidas)
 		bien("herida" in sonaron and "mutado-sisea" in sonaron, "suenan los golpes que recibe y Ramírez en el techo")
+		bien(hizo["mordidas"] > 0 and "muerde" in sonaron, "si no se resiste, la muerde (%d veces)" % hizo["mordidas"])
 		return _fin()
 	if como.ends_with("punos"):
 		await toca(h._arma_c())
@@ -235,14 +243,38 @@ func _corre() -> void:
 				await toca(h._accion_c())
 			await espera(1)
 			continue
-		if como.begins_with("esquive") and j.josefa.viva(): # solo esquiva y contraataca
-			if h.puede == "CONTRA":
+		if j.josefa.estado == "agarrada": # se resiste como cualquiera: unos cinco toques por segundo, o la palanca de un lado al otro
+			if h._dedo_accion >= 0:
+				dedo(1, h._accion_c(), false)
+			tardo += 0.2
+			if h.forcejeo == "lados":
+				palanca(Vector2(0.9 if reloj % 24 < 12 else -0.9, 0))
+				await espera(12)
+			else:
 				await toca(h._accion_c())
-			elif j.ramirez.por_pegar(j.josefa.centro()) and not j.josefa.esquivando():
-				if hizo["esquives"] % 2 == 0 and h._dedo_palanca < 0: # una vez por abajo y otra para atrás
-					palanca(Vector2(signf(j.ramirez.x - j.josefa.centro()) * 0.9, 0))
+				await espera(8)
+			continue
+		if como.begins_with("empuje") and j.josefa.viva():
+			var r := j.ramirez
+			var lado := signf(r.x - j.josefa.centro())
+			var cerca := absf(r.x - j.josefa.centro()) < 46.0
+			if r.modo in ["ataca", "agarra"] and r.t > 0.2 and not r._pego and cerca:
+				if hizo["empujones"] > hizo["pasos atrás"]:
+					palanca(Vector2(-lado * 0.6, 0))
 					await espera(1)
-				await toca(h._esquive_c())
+				await toca(h._empuja_c())
+				palanca(Vector2.ZERO)
+			elif r.mal_parado() and como == "empujepunos":
+				palanca(Vector2(lado * 0.6, 0) if not cerca else Vector2.ZERO)
+				if cerca:
+					await toca(h._accion_c())
+			elif r.mal_parado():
+				palanca(Vector2(lado, 0.35))
+				dedo(1, h._accion_c(), true)
+				await espera(8)
+				dedo(1, h._accion_c(), false)
+				palanca(Vector2.ZERO)
+			else:
 				palanca(Vector2.ZERO)
 			await espera(1)
 			continue
@@ -275,8 +307,10 @@ func _corre() -> void:
 	print("  ", hizo)
 	bien(not j.ramirez.vivo(), "Ramírez muere")
 	bien(como == "solo" or hizo.remates == 1, "Josefa lo remata")
-	if como.begins_with("esquive"):
-		bien(hizo["contragolpes"] >= 4, "los contragolpes lo bajan")
+	var agarres: int = hizo["agarres de frente"] + hizo["agarres del techo"]
+	bien(como.begins_with("empuje") or agarres > 0 and hizo["zafadas"] > 0, "la agarró %d veces y se zafó %d, en %.1f s de promedio" % [agarres, hizo["zafadas"], tardo / maxf(1.0, agarres)])
+	if como.begins_with("empuje"):
+		bien(hizo["empujones"] > 0 and hizo["pasos atrás"] > 0, "lo empuja y retrocede")
 	await oye("c3VigiMuerto", 700)
 	bien(p.etapa == "muerto", "termina la pelea")
 	p.armada = true
@@ -298,7 +332,7 @@ func _corre() -> void:
 	await usa(755, "ENTRAR")
 	await espera(60)
 	bien(j.ramirez.modo == "cadaver", "el cadáver sigue donde cayó")
-	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in ["fondo", "cosa", "herida", "mutado-sisea"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
+	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in ["fondo", "cosa", "herida", "mutado-sisea", "respira", "muerde"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
 	bien(faltan.is_empty(), "suenan todos los sonidos del piso %s" % ("" if faltan.is_empty() else "(faltan %s)" % ", ".join(faltan)))
 	_fin()
 

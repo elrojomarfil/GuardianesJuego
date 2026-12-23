@@ -86,7 +86,7 @@ function cuatro(c, f, frames, opts = {}) {
   const cue = cb ? [che[0] + 7, che[1] + 2 + cb.hy] : [47 + ox, 21 + bob + oy - (opts.alza || 0)]
   const st = opts.pata ? (k) => opts.pata(ph + k) : (k) => { const p = ph + k; return { dx: Math.cos(p) * (opts.paso ?? 5), up: Math.max(0, Math.sin(p)) * 4 } }
   const a1 = st(0), a2 = st(Math.PI), l1 = st(Math.PI * 0.5), l2 = st(Math.PI * 1.5)
-  limb(c, [[che[0] - 2, che[1]], [che[0] + 2, che[1] - 10], [che[0] + 10 + a2.dx, G - a2.up]], 1, true); claws(c, [che[0] + 10 + a2.dx, G - a2.up], 0.3, true)
+  if (!opts.sinLejos) limb(c, [[che[0] - 2, che[1]], [che[0] + 2, che[1] - 10], [che[0] + 10 + a2.dx, G - a2.up]], 1, true); if (!opts.sinLejos) claws(c, [che[0] + 10 + a2.dx, G - a2.up], 0.3, true)
   limb(c, [[pel[0] + 1, pel[1]], [pel[0] - 6, pel[1] - 13], [pel[0] - 11 + l2.dx, G - l2.up]], 1, true)
   torso(c, pel, che, 5)
   const k = opts.hincha || 1; masa(c, 29 + ox + (opts.mx || 0), 13 + bob + oy + (opts.my || 0) - (k - 1) * 4, 11 * k, 7 * k, opts.seed || 3)
