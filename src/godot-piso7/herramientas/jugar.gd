@@ -25,10 +25,23 @@ func _initialize() -> void:
 		q[2] = maxf(q[2], lado))
 	_corre()
 
+var fogonazos: Array[String] = []
+
 func espera(n: int) -> void:
 	for i in n:
 		await process_frame
 		reloj += 1
+		_mira_el_fogonazo()
+
+## El fogonazo está dibujado en algunos cuadros: solo pueden verse al disparar.
+func _mira_el_fogonazo() -> void:
+	if j == null or j.josefa == null or j.josefa.estado in ["dispara", "remate"]:
+		return
+	var k: String = j.josefa.clave()
+	if k.ends_with("escopeta_1") or k.ends_with("escopeta_2") or ("apunta" in k and k.ends_with("_1")):
+		if not k in fogonazos:
+			fogonazos.append(k)
+			bien(false, "se ve el fogonazo sin disparar: %s, %s" % [j.josefa.estado, k])
 
 func dedo(i: int, p: Vector2, abajo: bool) -> void:
 	var e := InputEventScreenTouch.new()

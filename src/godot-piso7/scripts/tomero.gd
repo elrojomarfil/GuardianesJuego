@@ -8,7 +8,7 @@ signal media_vuelta(i: int)
 signal sin_cartuchos
 signal cargo ## terminó de volcar el bidón en la avioneta
 
-const SUYAS := {"escopeta": [6, 5.0], "salta": [6, 10.0], "tierra": [4, 12.0], "repta": [8, 9.0], "volante_toma": [4, 12.0], "volante": [8, 16.0], "volante_suelta": [6, 9.0], "carry": [12, 11.0], "carryq": [4, 3.0],
+const SUYAS := {"salta": [6, 10.0], "tierra": [4, 12.0], "repta": [8, 9.0], "volante_toma": [4, 12.0], "volante": [8, 16.0], "volante_suelta": [6, 9.0], "carry": [12, 11.0], "carryq": [4, 3.0],
 	"parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0]}
 const EN_EL_VOLANTE := ["vtoma", "volante", "vsuelta"]
 
@@ -166,7 +166,7 @@ func clave() -> String:
 		"zafa": return _suelta(agarre.ficha.suelta, false)
 		"selevanta": return _suelta("plevanta", false)
 		"corre": return _suelta("corre")
-		"guardia": return _suelta("escopeta" if con_pistola() else "pguardia")
+		"guardia": return yo + "escopeta_5" if con_pistola() else _suelta("pguardia") # la 5 es firme, sin fogonazo
 		"ataque": return "%s%s_%d" % [yo, ajustes.combo[_combo].pose, _cuadro(ajustes.combo[_combo].pose, t / _lerdo, false)]
 		"tierra": return _suelta("tierra" if con_pistola() else "tierrasin", false)
 		"levanta": return "%s%s_%d" % [yo, "tierra" if con_pistola() else "tierrasin", maxi(0, 3 - _cuadro("tierrasin", t, false))]
@@ -183,7 +183,7 @@ func clave() -> String:
 		"vtoma": return _suelta("volante_toma", false)
 		"volante": return _suelta("volante", false) if _girando else yo + "volante_0"
 		"vsuelta": return _suelta("volante_suelta", false)
-	return _suelta("carryq" if partida.bidon else "escopeta" if con_pistola() else "quieto")
+	return _suelta("carryq" if partida.bidon else "quieto")
 
 func boca() -> Vector2:
 	var k := _clave_apunta()
