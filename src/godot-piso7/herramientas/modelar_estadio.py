@@ -1,7 +1,7 @@
 """El estadio Feliciano Gambarte y la Ciudad alrededor: adonde se llega en el vuelo al norte (Cap. 2). Sale de las fotos que mandó Cris: la platea
 con TOMBA en las butacas y los palcos arriba, la popular con la banda GODOY CRUZ, el tanque de agua, las piletas y las canchas del club, y detrás
 las casas bajas de techo blanco y las calles arboladas, hasta el pie de la cordillera. Adelante corre la Costanera, una mano a cada lado del canal
-Cacique Guaymallén: se vuela a lo largo de ella, dobla antes del club y reaparece del otro lado, por atrás de la popular de la banda.
+Cacique Guaymallén: se vuela a lo largo de ella, va de sur a norte, derecho hacia el centro, que queda a la derecha; pasa por delante del estadio, del lado de la cámara (al este).
 Escribe datos/gambarte.malla.bin, gambarte.grupos.json, arte/atlas-gambarte.png, arte/luz-gambarte.png y modelos/gambarte.blend.
    MUESTRAS=64 python herramientas/modelar_estadio.py          después: aligera.py y armar_malla.gd -- gambarte
    MUESTRAS=0 deja la luz como está: sirve si solo cambiaron los dibujos, no las formas.
@@ -119,7 +119,8 @@ def estadio():
     piso = tex(512, 128, lambda r, d: (r(0, 0, 512, 128, (150, 146, 138)), [r(x, 0, 1, 128, (132, 128, 122)) for x in range(0, 512, 32)], [r(0, y, 512, 1, (132, 128, 122)) for y in range(0, 128, 32)], [r(azar(0, 500), azar(0, 126), azar(3, 24), 2, (138, 132, 124)) for _ in range(90)]))
     P = lambda x0, x1, z0, z1, T=piso, y=G - .55: panel((x0, y, z1), (x1 - x0, 0, 0), (0, 0, z0 - z1), (0, -1, 0), T, (0, 0, 1, .2), (0, 0, min(T[2], x1 - x0), min(T[3], z1 - z0)))
     P(-130, -20, Z0, 366); [P(x, x + 340, 172, 366) for x in (-20, 320)]; P(660, 816, 172, 366)
-    for z in np.arange(-110, 365, 476 / 24): z1 = z + 476 / 24; a, b = corredor(z)[0], corredor(z1)[0]; cara((816, G - .55, z1), (b, G - .55, z1), (816, G - .55, z), (a, G - .55, z), (0, -1, 0), piso, (0, 0, 1, .2), (0, round((z + 110) / (476 / 24)) % 6 * 20, min(512, a - 816), 20)) # hasta la Costanera
+    for z in (-110, 9, 128, 247): P(816, 960, z, z + 119)
+    for z in (30, 142, 254): P(960, 1014, z, z + 112)
     # los arcos, con su red
     red = tex(18, 18, lambda r, d: [(r(i, 0, 1, 18, (214, 218, 224)), r(0, i, 18, 1, (214, 218, 224))) for i in range(0, 18, 3)], 0)
     for x, s in ((18, -1), (802, 1)):
@@ -154,8 +155,8 @@ def estadio():
     # la popular del oeste, que dobla en el codo hasta la platea
     A = [(-36, 84), (-36, 132), (-31, 154), (-17, 175), (4, 187), (14, 190)]
     tribuna(A, [(3.7, 6.6)] * 12, 6, lambda s, f: 'esc' if s % 17 < 3 else CEL if f % 6 == 5 else osc(AZ, 1.05), atras=1, corona=9, puntas=(1, 0))
-    # la popular de la banda: azul con listas blancas, las dos salidas grises y GODOY CRUZ cruzándola
-    B, FB = [(800, 190), (812, 184), (977, 47)], 16; Lb = int(corridas(B)[3][-1]); t = 'GODOY CRUZ'; ban = np.zeros((FB, Lb), 'u1')
+    # la popular de la banda: azul con listas blancas, las dos salidas grises y GODOY CRUZ cruzándola; recta, detrás del arco y de cara a la cancha
+    B, FB = [(836, 184), (836, -34)], 16; Lb = int(corridas(B)[3][-1]); t = 'GODOY CRUZ'; ban = np.zeros((FB, Lb), 'u1')
     sube = lambda s_: 2 + (s_ - 20) * 5 // (Lb - 34) # la banda va subiendo; cada letra, derecha
     for s_ in range(20, Lb - 12): ban[sube(s_):sube(s_) + 9, s_] = 1
     x = 20 + (Lb - 32 - largo(t, 3)) // 2
@@ -163,7 +164,7 @@ def estadio():
         b = sube(x + 5) + 1
         for j, f in enumerate(LETRAS[c]):
             for k, q in enumerate(f):
-                if q == '1': a = x + k * 3 + (j - 3) * 2; ban[b + 6 - j, a:a + 3] = 2 # volcadas, para que desde la cancha se lean derechas
+                if q == '1': a = x + k * 3; ban[b + 6 - j, a:a + 3] = 2
         x += (len(LETRAS[c][0]) + 1) * 3
     def popular(s, f):
         if ban[f, s]: return AZ2 if ban[f, s] == 2 else BL
@@ -172,7 +173,7 @@ def estadio():
     tribuna(B, [(3.7, 6.4)] * FB, 6, popular, atras=1, corona=9, puntas=(0, 1))
     # el alambrado delante de las populares
     al = tex(64, 10, lambda r, d: ([r(i, 0, 1, 10, (170, 180, 194)) for i in range(0, 64, 8)], r(0, 0, 64, 1, (190, 198, 210)), r(0, 5, 64, 1, (150, 160, 176))), 0)
-    for a, b in (((-28, 84), (-28, 150)), ((808, 172), (966, 41))):
+    for a, b in (((-28, 84), (-28, 150)), ((828, 184), (828, -34))):
         n = 3; a, b = np.array(a, float), np.array(b, float)
         for i in range(n): p, q = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; u = (q - p) / np.linalg.norm(q - p); cara((p[0], G - 13, p[1]), (q[0], G - 13, q[1]), (p[0], G - 3, p[1]), (q[0], G - 3, q[1]), (u[1], 0, -u[0]), al, (0, 0, 1, 0), (0, 0, min(64, np.linalg.norm(q - p)), 10))
     # las torres de luz, de hierro
@@ -272,19 +273,11 @@ def suave(P, n=4):
     return P
 MEDIA, EJE = 64., -34. # medio ancho de la Costanera con su canal, y por dónde va al lado de la avioneta
 IDA = suave([(X0, EJE), (-1100, EJE), (-880, -40), (-740, -68), (-600, -122), (-470, -190), (-380, -250)]) # va con el vuelo y dobla antes del club
-VUELTA = suave([(1240, -230), (1215, -110), (1180, 20), (1140, 180), (1090, 330), (1050, 500), (1045, 700), (1085, 930), (1160, 1200), (1260, 1500), (1400, 1900), (1520, 2300)])
-def corredor(z, aire=0.):
-    """Entre qué x pasa la Costanera a esa hondura, del lado de allá del estadio."""
-    x = lambda q: float(np.interp(q, VUELTA[:, 1], VUELTA[:, 0])); m = MEDIA * math.hypot(1, (x(z + 8) - x(z - 8)) / 16) + aire; return x(z) - m, x(z) + m
+SIGUE = suave([(900, -290), (990, -190), (1040, -100), (1110, -46), (1200, EJE), (1700, EJE)]) # pasado el estadio, sigue derecho al norte
 
 PX, PZ, MZ = 212, 112, 92 # una cuadra con su calle, a lo ancho y a lo hondo, y lo hondo de la manzana sola
 fin_x = lambda z: 800 + 290 * (1 + z / 400) + 80 # hasta dónde se llega a ver
-libre = lambda x0, x1, z0, z1: not any(x0 < b and x1 > a and z0 < d and z1 > c for a, b, c, d in ((-474, 1010, -200, 338),)) and not (x0 < max(corredor(z0, 4)[1], corredor(z1, 4)[1]) and x1 > min(corredor(z0, 4)[0], corredor(z1, 4)[0]))
-def piso_allende(piso, x, z, z1, T):
-    n = max(1, round((z1 - z) / 13)); Y = G - .55
-    for i in range(n):
-        a, b = z + (z1 - z) * i / n, z + (z1 - z) * (i + 1) / n; p0, p1 = min(x + PX, max(x, corredor(a)[1])), min(x + PX, max(x, corredor(b)[1]))
-        if max(x + PX - p0, x + PX - p1) > .5: q = min(p0, p1); cara((p1, Y, b), (x + PX, Y, b), (p0, Y, a), (x + PX, Y, a), (0, -1, 0), T, (0, 0, 1, .15), ((q - x), T[3] * (1 - (i + 1) / n), x + PX - q, T[3] / n))
+libre = lambda x0, x1, z0, z1: not any(x0 < b and x1 > a and z0 < d and z1 > c for a, b, c, d in ((-474, 1010, -200, 338),))
 def costanera(por, VER):
     """Avenida Costanera: vereda arbolada, una mano, la baranda, el canal Cacique Guaymallén en su cauce de hormigón, y del otro lado lo mismo."""
     ASF, HO, AG = (84, 86, 92), (164, 160, 150), (74, 112, 112)
@@ -297,20 +290,20 @@ def costanera(por, VER):
     pas = tira(30, lambda r, d: (r(0, 0, PX, 30, (98, 112, 62)), [r(azar(0, 206), azar(0, 29), azar(2, 8), 1, elige([(84, 100, 54), (122, 124, 74), (136, 124, 92)])) for _ in range(300)]))
     bar = tira(6, lambda r, d: (r(0, 0, PX, 3, (196, 200, 206)), r(0, 1, PX, 1, (150, 156, 166)), [r(a, 0, 2, 6, (142, 148, 158)) for a in range(0, PX, 12)]), .02)
     PERFIL = [(64, 0, 56, 0, ver, 0), (56, 0, 33, 0, asf, 0), (33, 0, 30, 0, bor, 0), (30, 0, 26, 5, cau, 0), (26, 5, -26, 5, agu, .7), (-26, 5, -30, 0, cau, 0), (-30, 0, -33, 0, bor, 0), (-33, 0, -56, 0, asf, 0), (-56, 0, -64, 0, ver, 0), (-64, 0, -94, 0, pas, 0), (31.5, -6, 31.5, 0, bar, 0), (-31.5, -2.5, -31.5, 0, bor, 0)] # del lado de la cámara, un cordón bajo: que se vea el agua
-    for P in (IDA, VUELTA):
+    for P, lo, hi in ((IDA, X0, -469), (SIGUE, 960, 1e9)):
         S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); L = S[-1]; en = lambda s: np.array([np.interp(s, S, P[:, i]) for i in (0, 1)])
         def marco(s): t = en(min(L, s + 6)) - en(max(0, s - 6)); t /= np.linalg.norm(t); return en(s), t, np.array([-t[1], t[0]])
         s = 0.
         while s < L - .5: # tramos largos en lo derecho, cortos en las curvas
             recto = abs(marco(s)[1] @ marco(min(L, s + 106))[1]) > .99995; q = min(L, s + (106 if recto else 26.5)); (A, ta, na), (Z, tz, nz) = marco(s), marco(q); por((A[0] + Z[0]) / 2, max(0, (A[1] + Z[1]) / 2)); p = lambda c, n, o, y: np.array((c[0] + n[0] * o, G - .55 + y, c[1] + n[1] * o))
             for o0, y0, o1, y1, T, bri in PERFIL:
-                if P is VUELTA and T is pas: continue
                 a, b, c_, d_ = p(A, na, o0, y0), p(Z, nz, o0, y0), p(A, na, o1, y1), p(Z, nz, o1, y1); n = np.cross(b - a, c_ - a); n = n / np.linalg.norm(n)
                 if abs(n[1]) > .05: n = n if n[1] < 0 else -n
                 elif n[2] > 0: n = -n
                 cara(a, b, c_, d_, n, T, (0, bri, 1, .2), (s % PX if s % PX + q - s <= PX else 0, 0, q - s, T[3]))
-            if P is IDA: # donde dobla queda un parque, hasta las casas
-                (x0, _, z0), (x1, _, z1) = p(A, na, 64, 0), p(Z, nz, 64, 0); f = 1. if x1 <= -469 else (-469 - x0) / max(1e-6, x1 - x0); z1 = z0 + (z1 - z0) * f; x1 = x0 + (x1 - x0) * f
+            (x0, _, z0), (x1, _, z1) = p(A, na, 64, 0), p(Z, nz, 64, 0) # donde dobla queda un parque, hasta las casas
+            if x1 > x0:
+                f0, f1 = (min(1, max(0, (v - x0) / (x1 - x0))) for v in (lo, hi)); (x0, z0), (x1, z1) = ((x0 + (x1 - x0) * f, z0 + (z1 - z0) * f) for f in (f0, f1))
                 if x1 > x0:
                     for t in np.arange(30, min(z0, z1), -30):
                         u0, u1 = max(z0, t - 30), max(z1, t - 30)
@@ -319,12 +312,10 @@ def costanera(por, VER):
             s = q
         for i, s in enumerate(np.arange(10, L - 8, 26)): # árboles, faroles y autos dejados
             C, t, n = marco(s); x, z = C + n * 60; g = math.atan2(t[1], t[0]); por(x, max(0, z)); lej = z > 700
-            if P is IDA and (z < -106 or x > -480): continue
-            if i % 5 and R.random() < .9 and not (P is VUELTA and z < 60): arbol(x, z, azar(.8, 1.02), int(R.integers(0, 4)))
+            if z < -106 or -480 < x < 1020: continue
+            if i % 5 and R.random() < .9: arbol(x, z, azar(.8, 1.02), int(R.integers(0, 4)))
             elif i % 5 == 0 and not lej and not (P is IDA and (-1510 < x < -1390 or -1140 < x < -1010)): # sin tapar los carteles
                 torre(x, z, G - 30, G, .5, .8, (120, 126, 134), 4, False); a, b = C + n * 48; caja(min(a, x) - 1, G - 31, abs(a - x) + 2, 1.4, min(b, z), max(b, z) + 1, (120, 126, 134))
-            x, z = C - n * 62
-            if P is VUELTA and z > 60 and R.random() < .8: arbol(x, z, azar(.8, 1.02), int(R.integers(0, 4)))
             if not lej and R.random() < .3: x, z = C + n * elige((50, 39, -39, -50)); auto(x, z, g + azar(-.08, .08) + (azar(-1.2, 1.2) if R.random() < .2 else 0))
     for x in range(-900, -480, 34): # los árboles del parque
         z1 = float(np.interp(x, IDA[:, 0], IDA[:, 1])) + 76
@@ -337,13 +328,11 @@ def costanera(por, VER):
         x = X0 + k * PX - 24; por(x, 0); panel((x, G - 1.4, EJE + 32), (24, 0, 0), (0, 0, -64), (0, -1, 0), cru)
         for z, n in ((EJE - 32, -1),): panel((x, G - 1.4, z), (24, 0, 0), (0, 3, 0), (0, 0, n), ho, sub=(0, 0, 16, 3))
         for a in (x, x + 24): panel((a, G - 7, EJE + 32), (0, 0, -64), (0, 9, 0), (-1 if a == x else 1, 0, 0), bar, (0, 0, 1, 0), (0, 0, 64, 6))
-    z = 30 + 3 * PZ + MZ; x = (corredor(z + 10)[0] + corredor(z + 10)[1]) / 2; por(x, z); caja(x - 35, G - 1.6, 70, 4, z, z + 20, osc(HO, 1.05), t=liso(ASF))
-    for b in (z, z + 20): panel((x - 35, G - 7, b), (70, 0, 0), (0, 6, 0), (0, 0, -1), bar, (0, 0, 1, 0), (0, 0, 70, 6))
     # los carteles verdes
     VE = (24, 104, 66)
-    for x, l in ((-1500, ('AV COSTANERA',)), (-1130, ('CANAL CACIQUE', 'GUAYMALLEN'))):
+    for x, l in ((-1500, ('AV COSTANERA', 'CIUDAD')), (-1130, ('CANAL CACIQUE', 'GUAYMALLEN'))):
         w = max(largo(t) for t in l) + 10; h = 4 + 10 * len(l); por(x, 0)
-        def p(r, d): r(0, 0, w, h, BL); r(1, 1, w - 2, h - 2, VE); [letrero(r, t, (w - largo(t)) / 2, 4 + i * 10, BL) for i, t in enumerate(l)]; r((w + largo('GUAYMALLEN')) / 2 - 9, 11, 2, 1, BL) if len(l) > 1 else None
+        def p(r, d): r(0, 0, w, h, BL); r(1, 1, w - 2, h - 2, VE); [letrero(r, t, (w - largo(t)) / 2, 4 + i * 10, BL) for i, t in enumerate(l)]; r((w + largo('GUAYMALLEN')) / 2 - 9, 11, 2, 1, BL) if 'GUAYMALLEN' in l else [r(w - 18 + a, 14 + b, h_, 1, BL) for a, b, h_ in ((0, 3, 9), (6, 1, 1), (7, 2, 1), (7, 4, 1), (6, 5, 1))] # el acento; o la flecha: la Ciudad está adelante
         caja(x, G - 22 - h, w, h, 30, 31, VE, f=tex(w, h, p, .01), m=(.12, 0, 1, 0)); [torre(a, 31, G - 22, G, .6, .7, (150, 156, 164), 4, False) for a in (x + 6, x + w - 6)]
 def ciudad():
     arma(); ASF, VER = (84, 86, 92), (160, 154, 144); por = lambda x, z: grupo(f'ciudad{int(max(0, x - X0) // 530)}-{0 if z < 420 else 1 if z < 1000 else 2}')
@@ -354,23 +343,14 @@ def ciudad():
     def calle(r, d): r(0, 0, PX, 20, ASF); r(0, 0, 188, 2, (62, 66, 60)); r(0, 18, 188, 2, (62, 66, 60)); [r(a, 9.5, 7, 1, (170, 168, 156)) for a in range(4, 186, 14)]; [r(azar(0, 200), azar(2, 17), 6, 2, osc(ASF, azar(.88, 1.12))) for _ in range(30)]
     CAL = tex(PX, 20, calle)
     Y = G - .55
-    def piso(x, x1, z, z1, T):
-        """El suelo de una cuadra, recortado por donde pasa la Costanera."""
-        n = 1 if x > max(corredor(q)[1] for q in (z, (z + z1) / 2, z1)) or x1 < min(corredor(q)[0] for q in (z, (z + z1) / 2, z1)) else max(1, round((z1 - z) / 13))
-        for i in range(n):
-            a, b = z + (z1 - z) * i / n, z + (z1 - z) * (i + 1) / n; (l0, r0), (l1, r1) = corredor(a), corredor(b); v0, dv = T[3] * (1 - (i + 1) / n), T[3] / n
-            for p0, q0, p1, q1 in ([(x, x1, x, x1)] if n == 1 else [(x, min(x1, max(x, l0)), x, min(x1, max(x, l1))), (max(x, min(x1, r0)), x1, max(x, min(x1, r1)), x1)]):
-                if max(q0 - p0, q1 - p1) > .5: u = lambda q: (q - x) / PX * T[2]; cara((p1, Y, b), (q1, Y, b), (p0, Y, a), (q0, Y, a), (0, -1, 0), T, (0, 0, 1, .15), (u(min(p0, p1)), v0, u(max(q0, q1)) - u(min(p0, p1)), dv))
+    piso = lambda x, z, z1, T: panel((x, Y, z1), (PX, 0, 0), (0, 0, z - z1), (0, -1, 0), T, (0, 0, 1, .15))
     costanera(por, VER)
-    for f in range(-2, 20):
-        z = 30 + f * PZ; x = X0 if f >= 0 else X0 + 13 * PX; lejos = z > 900; muy = z > 1500
+    for f in range(20):
+        z = 30 + f * PZ; x = X0; lejos = z > 900; muy = z > 1500
         while x < min(2900, max(1500, fin_x(z))):
             por(x, z)
-            if z > 330 or x + PX <= -469: piso(x, x + PX, z, z + MZ, MAN[int(R.integers(3))]); piso(x, x + PX, z + MZ, z + PZ, CAL)
-            elif x + PX > corredor(z)[1] or x + PX > corredor(z + PZ)[1]: # al lado del estadio, solo lo que queda del otro lado de la Costanera
-                for q0, q1, T in ((z, z + MZ, MAN[1]), (z + MZ, z + PZ, CAL)): piso_allende(piso, x, q0, q1, T)
-            if f < 0 and x < corredor(z)[1]: x += PX; continue
-            centro = 200 < x < 1900 and z > 1240; borde = min(1., .35 + (x - X0) / 900) # las primeras cuadras, más ralas
+            if z > 330 or not -471 < x < 1010: piso(x, z, z + MZ, MAN[int(R.integers(3))]); piso(x, z + MZ, z + PZ, CAL)
+            centro = x > 900 and z > 700; borde = min(1., .35 + (x - X0) / 900) # el centro, al norte (a la derecha); las primeras cuadras, más ralas
             plaza = R.random() < .06 and not centro
             if plaza:
                 for _ in range(22 if not muy else 9): a, b = x + azar(6, 180), z + azar(8, 84); libre(a - 9, a + 9, b, b + 4) and arbol(a, b, azar(.9, 1.3))
@@ -380,7 +360,7 @@ def ciudad():
                     while a < x + 176:
                         w = min(azar(20, 34) * (1.5 if lejos else 1) * (1.3 if muy else 1), x + 184 - a); d = azar(.74, 1) * dd
                         if w > 16 and libre(a, a + w, zz, zz + d) and R.random() < borde:
-                            if centro and R.random() < .07: edificio(a, zz, min(w, 34), min(d, 30), azar(30, 62))
+                            if centro and R.random() < .1: edificio(a, zz, min(w, 34), min(d, 30), azar(30, 62))
                             elif not centro and z > 480 and R.random() < .009: edificio(a, zz, 32, 26, azar(26, 46))
                             else: casa(a, zz, w - (0 if R.random() < .6 else 4), d, lejos)
                         elif R.random() < .7: arbol(a + w / 2, zz + 10, azar(.8, 1.2)) if libre(a, a + w, zz, zz + 20) else None
