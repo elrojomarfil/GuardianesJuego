@@ -37,10 +37,11 @@ var _ojo_x := 0.0
 var _ojo_y := 0.0
 var _sacudon := 0.0
 var _k := 1.0
-var pixel := false ## todo a un mismo tamaño de píxel y con la paleta de la escena (?pixel en la dirección, o -- pixel)
+var pixel := true ## todo a un mismo tamaño de píxel y con la paleta de la escena. Con ?suave en la dirección, o -- suave, se ve como antes
 var vp_pixel: SubViewport ## la imagen armada, a un píxel del juego
 var vp_paleta: SubViewport ## la misma, con los colores de la paleta
 var _pal: ShaderMaterial
+var _pal_puesta: Array = [null]
 var _final: ShaderMaterial ## el del armado (final.gdshader)
 var _negro := 1.0
 var _negro_meta := 0.0
@@ -112,7 +113,7 @@ func _ready() -> void:
 	$Edificio.add_child(espe)
 	_mats.append(espe.material_override)
 	_arma_imagen()
-	pixel = "pixel" in OS.get_cmdline_user_args() or OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]pixel/.test(location.search)"))
+	pixel = not ("suave" in OS.get_cmdline_user_args() or OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]suave/.test(location.search)")))
 	if pixel:
 		_arma_pixel()
 	for n: Object in [pieza, hud, hud.mochila]:
@@ -716,6 +717,9 @@ func _vp_plano(m: Material) -> SubViewport:
 ## La paleta de lo que se está viendo.
 func _con_paleta() -> void:
 	var p := Paletas.de(self)
+	if p == _pal_puesta:
+		return
+	_pal_puesta = p
 	_pal.set_shader_parameter("uHay", 0.0 if p.is_empty() else 1.0)
 	if not p.is_empty():
 		_pal.set_shader_parameter("uPalA", Paletas.cubo(p[0]))
@@ -1011,7 +1015,7 @@ func _calidad(dt: float) -> void: # si el teléfono no llega a unos 40 cuadros p
 	if _acum >= 2.0: # cuenta los cuadros lentos y no el promedio: una pausa por cargar algo no le baja la resolución al resto del juego
 		_flojo = _flojo + 1 if _lentos * 2 > _cuadros else 0
 		if _flojo >= 2 and escala > 1.0:
-			escala = 2.0 if escala > 2.0 else 1.5 if escala > 1.5 else 1.0
+			escala = 2.0 if escala > 2.0 else 1.5 if escala > 1.5 and not pixel else 1.0
 			_flojo = 0
 			_mide()
 		_acum = 0.0

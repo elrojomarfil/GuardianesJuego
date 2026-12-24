@@ -9,13 +9,28 @@ static func cubo(n: String) -> Texture2D:
 		_cubos[n] = load("res://arte/paleta-%s.png" % n)
 	return _cubos[n]
 
-## [de qué paleta, a cuál, cuánto pasó]. Vacío: la escena todavía no tiene la suya.
+const VUELOS := {
+	"N": ["vuelo-noche", "vuelo-alba", "vuelo-dia", 0.18, 0.34, 0.62, 0.8],
+	"S": ["vuelo-sur-noche", "vuelo-sur-alba", "vuelo-sur-dia", 0.16, 0.34, 0.5, 0.68],
+}
+const PORTADA := {"torre": "portada", "ventana": "portada", "finca": "valle", "pista": "pista", "hall": "hall"}
+const PISOS := {7: "piso7", 6: "piso6", 5: "piso5", 1: "piso1", 0: "hall", Valle.NUMERO: "valle"}
+
+## [de qué paleta, a cuál, cuánto pasó]. Vacío: sin paleta.
 static func de(j: Juego) -> Array:
 	if "sinpaleta" in OS.get_cmdline_user_args():
 		return []
-	if j.volando() and j.vuelo.destino == "N":
-		var a: float = j.vuelo.alba
-		return ["vuelo-noche", "vuelo-alba", smoothstep(0.18, 0.34, a)] if a < 0.5 else ["vuelo-alba", "vuelo-dia", smoothstep(0.62, 0.8, a)]
-	if j.planta is Valle and not j.volando() and not j.pieza.abierta():
-		return ["valle", "valle", 0.0]
-	return []
+	if j.volando():
+		var v: Array = VUELOS[j.vuelo.destino]
+		var a: float = j.vuelo.alba # de la noche al alba y del alba al día se pasa de a poco
+		return [v[0], v[1], smoothstep(v[3], v[4], a)] if a < v[4] else [v[1], v[2], smoothstep(v[5], v[6], a)]
+	var n := ""
+	if j.en_portada():
+		n = PORTADA.get(j.portada.puesta(), "portada")
+	elif j.pieza.abierta():
+		n = j.pieza.cual
+	elif j.escalera and j.escalera.visible or j.bajada and j.bajada.visible:
+		n = "escalera"
+	elif j.planta:
+		n = "pista" if j.planta is Valle and (j.planta as Valle).capitulo == 2 else PISOS.get(j.planta.numero, "")
+	return [n, n, 0.0] if n != "" else []

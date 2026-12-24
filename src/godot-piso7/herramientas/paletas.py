@@ -29,12 +29,23 @@ def cerca(p, pal):
     return np.argmin(((p[:, None] - pal[None]) ** 2).sum(-1), 1)
 
 
+def colores(todas, grupos):
+    """Los de una paleta, con los de las que suma en "con" (las que empiezan con _ son solo para eso)."""
+    q = [h for n, g in grupos.items() if n != 'con' for h in g.split()]
+    for otra in grupos.get('con', '').split():
+        q += [h for h in colores(todas, todas[otra]) if h not in q]
+    return q
+
+
 def armar():
-    for nombre, grupos in json.load(open(f'{AQUI}/datos/paletas.json')).items():
-        hexa = [h for g in grupos.values() for h in g.split()]
+    todas = json.load(open(f'{AQUI}/datos/paletas.json'))
+    for nombre, grupos in todas.items():
+        if nombre.startswith('_'):
+            continue
+        hexa = colores(todas, grupos)
         pal = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in hexa], np.uint8)
         g, b, r = np.meshgrid(np.arange(32), np.arange(32), np.arange(32), indexing='ij')  # x = r + b * 32, y = g
-        cubo = np.stack([r, g, b], -1).reshape(-1, 3) / 31
+        cubo = (np.stack([r, g, b], -1).reshape(-1, 3) / 31) ** 2  # con más detalle en lo oscuro
         Image.fromarray(pal[cerca(espacio(cubo), espacio(pal / 255))].reshape(32, 1024, 3)).save(f'{AQUI}/arte/paleta-{nombre}.png')
         print(nombre, len(pal), 'colores')
 
@@ -45,7 +56,7 @@ def proponer(n, fotos):
         i = Image.open(f).convert('RGB')
         k = i.height // 216
         a = np.asarray(i)[k // 2::k, k // 2::k]
-        todo.append(np.concatenate([a[30:180].reshape(-1, 3), a[180:, :-130].reshape(-1, 3)]))  # sin lo que está escrito encima
+        todo.append(np.concatenate([a[36:175].reshape(-1, 3), a[175:, 65:-130].reshape(-1, 3)]))  # sin lo que está escrito encima
     c, cuantos = np.unique(np.concatenate(todo) // 6 * 6 + 3, axis=0, return_counts=True)
     p, w = espacio(c / 255), cuantos ** .45  # lo que ocupa poco también cuenta: un farol, una boina
     pal = p[[int(np.argmax(w))]]
