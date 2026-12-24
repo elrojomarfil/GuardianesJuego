@@ -37,7 +37,8 @@ Siempre al final: `python3 herramientas/aligera.py`, `godot --headless --path . 
 
 ## Píxel único y paleta por escena
 
-Con `?suave` en la dirección, o `-- suave` en la línea de comandos, se ve como antes. La escena 3D se achica a 216 de alto (cada píxel promedia sus muestras, `final.gdshader`), pasa a la paleta de la escena (`paleta.gdshader`) y recién ahí se agranda (`agranda.gdshader`). Los personajes van sin trama.
+Con `?suave` en la dirección, o `-- suave` en la línea de comandos, se ve como antes. La escena 3D se achica a 216 de alto (cada píxel promedia sus muestras, `final.gdshader`) y pasa a la paleta de la escena (`paleta.gdshader`; `uFirme` dice cuánto manda la paleta).
+La luz NO se pixela (pedido de Cris): los haces, la niebla, los rayos y los resplandores (`velo.gdshader`) se suman después, a la resolución de la pantalla, en `luces.gdshader`, que también agranda el dibujo. Los degradés que la paleta aplana en paredes, pisos y cielo vuelven suaves desde `resto.gdshader`. El tono y el aire están una sola vez, en `revelado.gdshaderinc`, y dan lo mismo que con `suave`.
 Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con ellos `arte/paleta-*.png` (después, `--import`) y `scripts/paletas.gd` dice cuál va en cada lugar. Las que empiezan con `_` son colores compartidos, que otras suman en `con`. Con `sinpaleta` se ve sin colores limitados, para sacar las fotos de `paletas.py proponer`.
 
 ## Probar

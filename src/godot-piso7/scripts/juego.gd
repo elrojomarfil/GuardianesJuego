@@ -40,7 +40,11 @@ var _k := 1.0
 var pixel := true ## todo a un mismo tamaño de píxel y con la paleta de la escena. Con ?suave en la dirección, o -- suave, se ve como antes
 var vp_pixel: SubViewport ## la imagen armada, a un píxel del juego
 var vp_paleta: SubViewport ## la misma, con los colores de la paleta
+var vp_resto: SubViewport ## los degradés de luz que la paleta aplana, en chico
 var _pal: ShaderMaterial
+var vp_velo: SubViewport ## el aire y los resplandores, juntos
+var _velo: ShaderMaterial
+var _armado: ShaderMaterial ## lleva el dibujo a la pantalla y le suma la luz (luces.gdshader)
 var _pal_puesta: Array = [null]
 var _final: ShaderMaterial ## el del armado (final.gdshader)
 var _negro := 1.0
@@ -687,21 +691,39 @@ func _arma_imagen() -> void:
 	b1.set_shader_parameter("uHdr", 1.0 if completo else 0.0)
 	_prepara(_mats)
 
-## La imagen se arma en chico, se le pone la paleta y recién ahí se agranda.
+## El dibujo se arma en chico y se le pone la paleta. La luz (el aire, los haces, los resplandores y los degradés) se suma después, suave, a la resolución de la pantalla.
 func _arma_pixel() -> void:
-	vp_pixel = _vp_plano(pantalla.material)
-	brillos.reparent(vp_pixel)
-	(pantalla.material as ShaderMaterial).set_shader_parameter("uPixel", 1.0)
-	($Aire/Aire.material as ShaderMaterial).set_shader_parameter("uHalo", 0.05) # con pocos colores, un halo suave se vuelve una mancha
+	vp_pixel = _vp_plano(_final)
+	_final.set_shader_parameter("uPixel", 1.0)
 	_pal = ShaderMaterial.new()
 	_pal.shader = preload("res://shaders/paleta.gdshader")
 	_pal.set_shader_parameter("uImagen", vp_pixel.get_texture())
 	_pal.set_shader_parameter("uSil", vp_sil.get_texture())
 	vp_paleta = _vp_plano(_pal)
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/agranda.gdshader")
-	m.set_shader_parameter("uImagen", vp_paleta.get_texture())
-	pantalla.material = m
+	var r := ShaderMaterial.new()
+	r.shader = preload("res://shaders/resto.gdshader")
+	vp_resto = _vp_plano(r)
+	_armado = ShaderMaterial.new()
+	_armado.shader = preload("res://shaders/luces.gdshader")
+	for m: ShaderMaterial in [r, _armado]:
+		m.set_shader_parameter("uCruda", vp_pixel.get_texture())
+		m.set_shader_parameter("uImagen", vp_paleta.get_texture())
+	_velo = ShaderMaterial.new()
+	_velo.shader = preload("res://shaders/velo.gdshader")
+	for p: Array in [["uAire", vp_aire], ["uB1", vp_b1], ["uB2", vp_b2]]:
+		_velo.set_shader_parameter(p[0], (p[1] as SubViewport).get_texture())
+	vp_velo = _vp_plano(_velo)
+	_armado.set_shader_parameter("uResto", vp_resto.get_texture())
+	_armado.set_shader_parameter("uVelo", vp_velo.get_texture())
+	_mats.append(_velo)
+	_mats.append(_armado)
+	pantalla.material = _armado
+
+func _acerca(v: Vector3) -> void:
+	_final.set_shader_parameter("uCerca", v)
+	if pixel and _armado:
+		_velo.set_shader_parameter("uCerca", v)
+		_armado.set_shader_parameter("uCerca", v)
 
 func _vp_plano(m: Material) -> SubViewport:
 	var v := SubViewport.new()
@@ -754,9 +776,11 @@ func _mide() -> void:
 	var k := minf(escala, maxf(1.0, v.y / Datos.ALTO))
 	if pixel: # cada píxel junta un número justo de muestras
 		k = maxf(1.0, floorf(k))
-		for p: SubViewport in [vp_pixel, vp_paleta]:
+		for p: SubViewport in [vp_pixel, vp_paleta, vp_velo]:
 			p.size = chico
 			(p.get_node("Todo") as ColorRect).size = Vector2(chico)
+		vp_resto.size = chico / 4
+		(vp_resto.get_node("Todo") as ColorRect).size = Vector2(vp_resto.size)
 	vp_mundo.size = Vector2i(int(ancho * k), int(Datos.ALTO * k))
 	for p: SubViewport in [vp_guia, vp_sil, vp_aire]:
 		p.size = chico
@@ -923,7 +947,7 @@ func _sin_acercar() -> void:
 	_cerca_meta = 1.0
 	brillos.scale = Vector2.ONE
 	brillos.position = Vector2.ZERO
-	_final.set_shader_parameter("uCerca", Vector3(0.5, 0.5, 1.0))
+	_acerca(Vector3(0.5, 0.5, 1.0))
 
 func _en_escalera(dt: float, e: Dictionary, escalera: Escalera) -> void:
 	hud.escena = true
@@ -1041,7 +1065,7 @@ func _camara(dt: float) -> void:
 	_cerca = lerpf(_cerca, _cerca_meta, 1.0 - exp(-dt * (9.0 if _cerca_meta > _cerca else 5.0)))
 	if _cerca < 1.004 and _cerca_meta == 1.0:
 		_cerca = 1.0
-	_final.set_shader_parameter("uCerca", Vector3(_cerca_en.x / ancho, _cerca_en.y / Datos.ALTO, _cerca))
+	_acerca(Vector3(_cerca_en.x / ancho, _cerca_en.y / Datos.ALTO, _cerca))
 	brillos.scale = Vector2(_cerca, _cerca)
 	brillos.position = _cerca_en * (1.0 - _cerca) - tiembla * _cerca
 
