@@ -75,7 +75,7 @@ func _puebla() -> void:
 	pibe = _alguien("pibe", 2092, -1, 8.0, "PIBE")
 	soldado = _uno_que_pelea("soldado", 2064, -1, true, 5.0, "SOLDADO")
 	for i in 2:
-		guardias.append(_uno_que_pelea(["cabo", "soldado"][i], 2720, 1, true, [0.0, 9.0][i], ["CABO", ""][i], "carpa"))
+		guardias.append(_uno_que_pelea(["cabo", "soldado"][i], 2720, 1, true, [0.0, 18.0][i], ["CABO", ""][i], "carpa"))
 	en_el_piso = _cosa("carga_camilla", CAMILLA + 14.0)
 	carga = _cosa("carga_lona", 0)
 	_uno("tapado", "poseido", TAPADO, "carpa", -1, 900.0, "carpa", Vector2(2720, 3440))
