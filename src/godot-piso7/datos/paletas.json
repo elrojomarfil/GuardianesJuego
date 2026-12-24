@@ -1,0 +1,38 @@
+{
+"valle": {
+"noche": "04070d 090f1a 101929 18243b 23324f 2d3c62 3a4d7a 4f6798 7089bd a3b9de e9eef0",
+"portal": "0b201f 123a35 1e5f50 2f7f78 4a9c98 2fae78 5fdcb0 b4f8e0",
+"viña": "0e1812 192c1d 2b4829 4d6a39",
+"tierra": "17110f 30211a 50382a 7b583c a88259",
+"farol": "a8562a d78838 f1bb53 fbe189",
+"piedra": "252a30 3d3b3a 565049 6d6a68 8f97a8 b9bcc4",
+"rojo": "561d1c 7a2822 a53629 dc5940",
+"ropa": "432c86 7258bc 273a6c 2f52a8 d9a37c"
+},
+"vuelo-noche": {
+"cielo": "04050c 090d1e 10163a 181d4a 23285a 32386c 494e84 6a6ca2 8c8dbd bcaecb ecebf0",
+"viña": "0e1a17 17302a 254832 3d6540 5f8350",
+"tierra": "221a1c 47332c 6f5640 9c8462",
+"piedra": "2c3440 4d5966 7c8790",
+"avión": "0d1060 2438a0 6b4a14 8c6418 a87a1e e0ab36 ffe39a c08a24",
+"rojo": "5c2024 a53c34"
+},
+"vuelo-alba": {
+"cielo": "0f0c20 1a1440 271c5a 312366 3e2d78 58398a 7e4a9c a75dac d07cc0 eda2d4 f8d4e4",
+"viña": "14201c 21382a 3a5636 5f7544 8a9a5a",
+"tierra": "2c1e26 4a4030 6a5a3a 553a38 85604a b48a62 d9b98a",
+"piedra": "3c3646 655a6c 988a98",
+"avión": "221f74 2f3aa4 7c5418 b4841f eab13a ffe39a",
+"rojo": "6e2430 b84a38"
+},
+"vuelo-dia": {
+"cielo": "14144a 1c2a72 463c8c 6656a4 2a439e 4460c2 6d86da a3aeea b9b0d2 dcd8f4 fbf8f4",
+"cerro": "2e2848 4c4164 72607e 9a8298 c4a4aa",
+"árboles": "16241f 25402c 3d5e36 628244 93a558",
+"tierra": "33262a 5f4236 8f6848 bd9668 e2c698",
+"piedra": "33363f 4b4d59 5a6a68 7a8783 989896 c6c2be",
+"avión": "8a5c18 cc9020 f4bf3e",
+"rojo": "7c2c2a c44e36",
+"agua": "2f7f94 5f9496 79c0c0"
+}
+}

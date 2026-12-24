@@ -37,6 +37,11 @@ var _ojo_x := 0.0
 var _ojo_y := 0.0
 var _sacudon := 0.0
 var _k := 1.0
+var pixel := false ## todo a un mismo tamaño de píxel y con la paleta de la escena (?pixel en la dirección, o -- pixel)
+var vp_pixel: SubViewport ## la imagen armada, a un píxel del juego
+var vp_paleta: SubViewport ## la misma, con los colores de la paleta
+var _pal: ShaderMaterial
+var _final: ShaderMaterial ## el del armado (final.gdshader)
 var _negro := 1.0
 var _negro_meta := 0.0
 var _guarda_t := 0.0
@@ -107,6 +112,9 @@ func _ready() -> void:
 	$Edificio.add_child(espe)
 	_mats.append(espe.material_override)
 	_arma_imagen()
+	pixel = "pixel" in OS.get_cmdline_user_args() or OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]pixel/.test(location.search)"))
+	if pixel:
+		_arma_pixel()
 	for n: Object in [pieza, hud, hud.mochila]:
 		n.set("partida", partida)
 		n.set("ajustes", ajustes)
@@ -671,11 +679,48 @@ func _arma_imagen() -> void:
 	b2.set_shader_parameter("uA", vp_b1.get_texture())
 	b2.set_shader_parameter("uCorte", 0.0)
 	var f: ShaderMaterial = pantalla.material
+	_final = f
 	for p: Array in [["uE", vp_mundo], ["uGuia", vp_guia], ["uAire", vp_aire], ["uB1", vp_b1], ["uB2", vp_b2]]:
 		f.set_shader_parameter(p[0], (p[1] as SubViewport).get_texture())
 	_mats.append(f)
 	b1.set_shader_parameter("uHdr", 1.0 if completo else 0.0)
 	_prepara(_mats)
+
+## La imagen se arma en chico, se le pone la paleta y recién ahí se agranda.
+func _arma_pixel() -> void:
+	vp_pixel = _vp_plano(pantalla.material)
+	brillos.reparent(vp_pixel)
+	(pantalla.material as ShaderMaterial).set_shader_parameter("uPixel", 1.0)
+	($Aire/Aire.material as ShaderMaterial).set_shader_parameter("uHalo", 0.05) # con pocos colores, un halo suave se vuelve una mancha
+	_pal = ShaderMaterial.new()
+	_pal.shader = preload("res://shaders/paleta.gdshader")
+	_pal.set_shader_parameter("uImagen", vp_pixel.get_texture())
+	_pal.set_shader_parameter("uSil", vp_sil.get_texture())
+	vp_paleta = _vp_plano(_pal)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/agranda.gdshader")
+	m.set_shader_parameter("uImagen", vp_paleta.get_texture())
+	pantalla.material = m
+
+func _vp_plano(m: Material) -> SubViewport:
+	var v := SubViewport.new()
+	v.disable_3d = true
+	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var r := ColorRect.new()
+	r.name = "Todo"
+	r.material = m
+	v.add_child(r)
+	add_child(v)
+	return v
+
+## La paleta de lo que se está viendo.
+func _con_paleta() -> void:
+	var p := Paletas.de(self)
+	_pal.set_shader_parameter("uHay", 0.0 if p.is_empty() else 1.0)
+	if not p.is_empty():
+		_pal.set_shader_parameter("uPalA", Paletas.cubo(p[0]))
+		_pal.set_shader_parameter("uPalB", Paletas.cubo(p[1]))
+		_pal.set_shader_parameter("uPasa", p[2])
 
 ## Los materiales de un lugar: solo reciben la luz mientras se lo ve.
 func _suma_lugar(de: Node3D, mats: Array[ShaderMaterial]) -> void:
@@ -703,6 +748,11 @@ func _mide() -> void:
 	var chico := Vector2i(int(ancho), 216)
 	get_window().content_scale_size = chico
 	var k := minf(escala, maxf(1.0, v.y / Datos.ALTO))
+	if pixel: # cada píxel junta un número justo de muestras
+		k = maxf(1.0, floorf(k))
+		for p: SubViewport in [vp_pixel, vp_paleta]:
+			p.size = chico
+			(p.get_node("Todo") as ColorRect).size = Vector2(chico)
 	vp_mundo.size = Vector2i(int(ancho * k), int(Datos.ALTO * k))
 	for p: SubViewport in [vp_guia, vp_sil, vp_aire]:
 		p.size = chico
@@ -739,6 +789,8 @@ func _process(crudo: float) -> void:
 	var dt := minf(crudo, 0.05)
 	tiempo += dt
 	_calidad(crudo)
+	if pixel:
+		_con_paleta()
 	fogonazo = maxf(0.0, fogonazo - dt * 7.0)
 	_sacudon = maxf(0.0, _sacudon - dt)
 	_negro = move_toward(_negro, 0.55 if hud.titulo else _negro_meta, dt * 2.5)
@@ -867,7 +919,7 @@ func _sin_acercar() -> void:
 	_cerca_meta = 1.0
 	brillos.scale = Vector2.ONE
 	brillos.position = Vector2.ZERO
-	(pantalla.material as ShaderMaterial).set_shader_parameter("uCerca", Vector3(0.5, 0.5, 1.0))
+	_final.set_shader_parameter("uCerca", Vector3(0.5, 0.5, 1.0))
 
 func _en_escalera(dt: float, e: Dictionary, escalera: Escalera) -> void:
 	hud.escena = true
@@ -985,7 +1037,7 @@ func _camara(dt: float) -> void:
 	_cerca = lerpf(_cerca, _cerca_meta, 1.0 - exp(-dt * (9.0 if _cerca_meta > _cerca else 5.0)))
 	if _cerca < 1.004 and _cerca_meta == 1.0:
 		_cerca = 1.0
-	(pantalla.material as ShaderMaterial).set_shader_parameter("uCerca", Vector3(_cerca_en.x / ancho, _cerca_en.y / Datos.ALTO, _cerca))
+	_final.set_shader_parameter("uCerca", Vector3(_cerca_en.x / ancho, _cerca_en.y / Datos.ALTO, _cerca))
 	brillos.scale = Vector2(_cerca, _cerca)
 	brillos.position = _cerca_en * (1.0 - _cerca) - tiembla * _cerca
 
