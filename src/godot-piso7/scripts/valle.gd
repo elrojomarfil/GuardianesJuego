@@ -52,8 +52,8 @@ func topes() -> Array:
 func _puebla() -> void:
 	_cielo.shader = preload("res://shaders/cielo.gdshader")
 	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
-	_cielo.set_shader_parameter("uTorA", preload("res://arte/tormenta-a.png"))
-	_cielo.set_shader_parameter("uTorB", preload("res://arte/tormenta-b.png"))
+	_cielo.set_shader_parameter("uTorA", load("res://arte/tormenta-a.png"))
+	_cielo.set_shader_parameter("uTorB", load("res://arte/tormenta-b.png"))
 	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var q := QuadMesh.new()

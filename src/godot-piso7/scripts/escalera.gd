@@ -52,7 +52,7 @@ func armar(juego: Juego, malla: String) -> void:
 			eje.add_child(n)
 		d.nodo = eje
 		_grupos.append(d)
-	_mutado.preparar("mutado", preload("res://arte/mutado.png"), preload("res://arte/mutado-n.png"))
+	_mutado.preparar("mutado", load("res://arte/mutado.png"), load("res://arte/mutado-n.png"))
 	add_child(_mutado)
 	materiales.append(_mutado.material_override)
 

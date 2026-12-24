@@ -249,7 +249,8 @@ func eje_de(a: String) -> Node3D:
 	return _grupos[a + "/fijo"]
 
 func _ve(g: String, si: bool) -> void:
-	(_grupos[g] as Node3D).visible = si
+	if _grupos.has(g): # las casas del valle y las piezas del edificio se arman por separado
+		(_grupos[g] as Node3D).visible = si
 
 func ambiente() -> Vector3:
 	if cual == "cabina":

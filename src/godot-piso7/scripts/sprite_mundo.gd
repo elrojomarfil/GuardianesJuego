@@ -31,6 +31,12 @@ func preparar(nombre: String, textura: Texture2D, relieve: Texture2D, tinta: Col
 	silueta.material = s
 	vp_siluetas.add_child(silueta)
 
+## Le pone los dibujos a un personaje que se preparó sin ellos, porque todavía no se habían bajado.
+func viste(textura: Texture2D, relieve: Texture2D) -> void:
+	(material_override as ShaderMaterial).set_shader_parameter("uHoja", textura)
+	(material_override as ShaderMaterial).set_shader_parameter("uRelieve", relieve)
+	silueta.texture = textura
+
 ## Pone el cuadro con la esquina de arriba a la izquierda en (x, y) del piso.
 func poner(clave: String, x: float, y: float, da_vuelta: bool, golpe := 0.0) -> void:
 	var h := _hoja_de(clave)

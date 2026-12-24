@@ -51,8 +51,8 @@ var _charcos: Array[Dictionary] = []
 
 func armar(juego: Juego, malla: String) -> void:
 	super(juego, malla)
-	_vecinos.preparar("vecinos", preload("res://arte/vecinos.png"), preload("res://arte/vecinos-n.png"))
-	_zombis.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"))
+	_vecinos.preparar("vecinos", load("res://arte/vecinos.png"), load("res://arte/vecinos-n.png"))
+	_zombis.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"))
 	_gotas.piso = 1e9
 	for n: Node3D in [_zombis, _vecinos, _gotas]:
 		add_child(n)

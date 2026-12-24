@@ -196,6 +196,7 @@ func mostrar_afuera() -> void:
 	cero.resize(8)
 	cero.fill(Vector4.ZERO)
 	n.uLp = cero
+	j.olvida(v)
 	for m in v.materiales:
 		for k: String in n:
 			m.set_shader_parameter(k, n[k])
@@ -204,6 +205,7 @@ func mostrar_afuera() -> void:
 
 func dejar_de_mostrar() -> void:
 	if j.planta is Valle and j.planta.transform != Transform3D.IDENTITY:
+		j.olvida(j.planta)
 		j.planta.transform = Transform3D.IDENTITY
 		for m in j.planta.materiales:
 			m.set_shader_parameter("uNiebla", null)

@@ -5,6 +5,8 @@ extends Node
 
 const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd")}
 
+const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
+
 signal termino(capitulo: int)
 
 @export var ajustes: Ajustes
@@ -21,6 +23,7 @@ var bajada: Bajada ## la escalera larga, del 5 a la planta baja
 var vuelo: Vuelo ## los dos viajes del Cap. 2
 var portada: Portada ## el menú (solo si el juego entero corre acá)
 var menu := Menu.new()
+var paquetes := Paquetes.new()
 var desde_el_menu := false ## el capítulo se eligió en la lista: no trae nada del anterior
 var espe := Espe.new()
 var partida := Partida.new()
@@ -37,11 +40,16 @@ var _k := 1.0
 var _negro := 1.0
 var _negro_meta := 0.0
 var _guarda_t := 0.0
+var _mirando := 0 ## el capítulo marcado en la lista del menú
 var _dijo_tierra := false
 var _prox_ascensor := 5.0
-var _mats: Array[ShaderMaterial] = []
+var _mats: Array[ShaderMaterial] = [] ## los que están siempre: los protagonistas, el polvo, el aire
+var _luz_de := {} ## lugar -> {"mats": sus materiales, "puesto": lo último que se les puso}. La clave null son los de _mats
+var _vestidos := {} ## qué personajes y piezas ya tienen sus dibujos
 var _cuadros := 0
 var _acum := 0.0
+var _lentos := 0
+var _flojo := 0 ## cuántas veces seguidas dio lento
 var _por_pasar: Array = [] ## [segundos que faltan, qué pasa]
 var _clavado_t := 0.0 ## el instante en que todo se frena cuando un golpe pega fuerte
 var _cerca := 1.0 ## el acercamiento de la cámara
@@ -81,27 +89,20 @@ func _ready() -> void:
 	if completo:
 		_graficos_completos()
 	brillos.juego = self
+	_luz_de[null] = {"mats": _mats, "puesto": {}}
 	sonido.ajustes = ajustes
 	_arma_polvo()
-	for a: String in ["piezas", "casas"]:
-		var atlas: Texture2D = load("res://arte/atlas-%s.png" % a)
-		var m := material_de(atlas)
-		_mats.append(m)
-		pieza.armar(a, m, guia_de(atlas))
 	pieza.cabina = Cabina.new(self)
-	_mats.append_array(pieza.cabina.armar(pieza.eje_de("cabina")))
 	ella.preparar("josefa", preload("res://arte/personajes.png"), preload("res://arte/personajes-n.png"), Color(0, 1, 0), vp_sil)
-	ella.sumar_hoja("agarrada", preload("res://arte/agarrada.png"), preload("res://arte/agarrada-n.png"))
 	tomero.name = "Tomero"
-	tomero.preparar("tomero", preload("res://arte/tomero.png"), preload("res://arte/tomero-n.png"), Color(0, 1, 0), vp_sil)
-	tomero.sumar_hoja("tomero-agarrado", preload("res://arte/tomero-agarrado.png"), preload("res://arte/tomero-agarrado-n.png"))
+	tomero.preparar("tomero", null, null, Color(0, 1, 0), vp_sil)
 	$Edificio.add_child(tomero)
 	_une(ella)
 	_une(tomero)
 	con(ella)
 	espe.name = "Espe"
 	espe.j = self
-	espe.preparar("espe", preload("res://arte/espe.png"), preload("res://arte/espe-n.png"), Color(0, 1, 0), vp_sil)
+	espe.preparar("espe", null, null, Color(0, 1, 0), vp_sil)
 	espe.visible = false
 	$Edificio.add_child(espe)
 	_mats.append(espe.material_override)
@@ -120,7 +121,9 @@ func _ready() -> void:
 	hud.muestra_fps = false
 	get_window().size_changed.connect(_mide)
 	_mide()
-	poner_piso(7)
+	planta = Planta.new() # vacía: el primer piso se arma al empezar un capítulo
+	planta.j = self
+	$Edificio.add_child(planta)
 	josefa.reiniciar(18.0)
 	partida.vida = ajustes.vida
 	partida.vidas = ajustes.vidas
@@ -135,13 +138,21 @@ func _ready() -> void:
 	hud.menu = menu
 	add_child(menu)
 	menu.cerrar()
-	if not puente.unido:
-		termino.connect(_sigue)
-		menu.empezo.connect(_primer_toque)
-		menu.mira.connect(func(n: int) -> void: portada.muestra(n))
-		menu.eligio.connect(_eligio)
-		menu.salteo.connect(func() -> void: portada.salta())
-		abrir_portada()
+	paquetes.hud = hud
+	add_child(paquetes)
+	paquetes.llego.connect(_llego_paquete)
+	if puente.unido:
+		paquetes.cuando_este(3, puente.listo) # adentro de js.html se juega solo el piso 7
+		return
+	termino.connect(_sigue)
+	menu.empezo.connect(_primer_toque)
+	menu.mira.connect(_muestra)
+	menu.abre_lista.connect(func() -> void:
+		for n: int in Paquetes.DE_CADA:
+			paquetes.pide(n))
+	menu.eligio.connect(_eligio)
+	menu.salteo.connect(func() -> void: portada.salta())
+	abrir_portada()
 	puente.listo()
 
 ## Conecta lo que hace uno de los protagonistas.
@@ -180,14 +191,13 @@ func _empieza() -> void:
 func en_portada() -> bool:
 	return portada != null and menu.abierto
 
-## Muestra la portada. La primera vez, atrás de la pantalla negra del principio, se van armando los otros lugares: así los viajes no se traban.
+## Muestra la portada.
 func abrir_portada() -> void:
 	if portada == null:
 		portada = Portada.new()
 		$Edificio.add_child(portada)
 		portada.armar(self)
-		_prepara(portada.materiales)
-		_mats.append_array(portada.materiales)
+		_suma_lugar(portada, portada.materiales)
 	_limpia_todo()
 	hud.soltar()
 	hud.titulo = false
@@ -196,6 +206,8 @@ func abrir_portada() -> void:
 	if vuelo:
 		vuelo.visible = false
 	portada.empezar()
+	_mirando = 0
+	paquetes.pide(EMPIEZA_CON[int(_guardada().get("capitulo", 1))])
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
 	menu.abrir()
 	puente.jugando(false)
@@ -225,7 +237,34 @@ func _eligio(que: String, capitulo: int) -> void:
 		_negro_meta = 1.0
 		luego(0.6, _continua)
 	else:
-		portada.viajar(capitulo, _llego_al_capitulo.bind(capitulo), que == "nueva")
+		paquetes.cuando_este(EMPIEZA_CON[capitulo], func() -> void: # si falta bajar algo, espera en la torre
+			_arma_para_la_portada(capitulo)
+			portada.viajar(capitulo, _llego_al_capitulo.bind(capitulo), que == "nueva"))
+
+## Lleva la cámara al lugar de un capítulo de la lista (0: la torre). Si todavía no se bajó, va cuando llega.
+func _muestra(capitulo: int) -> void:
+	_mirando = capitulo
+	if capitulo == 0 or paquetes.esta(EMPIEZA_CON[capitulo]):
+		_arma_para_la_portada(capitulo)
+		portada.muestra(capitulo)
+
+## Los lugares por los que pasa la cámara se arman antes de salir, así el viaje no se traba.
+func _arma_para_la_portada(capitulo: int) -> void:
+	if capitulo in [1, 2]:
+		_planta(Valle.NUMERO)
+	elif capitulo == 4:
+		_planta(0)
+
+func _llego_paquete(_n: String) -> void:
+	sonido.trae()
+	if _mirando > 0 and en_portada() and not menu.eligiendo():
+		_muestra(_mirando)
+
+## Hace algo en cuanto se haya bajado lo que usa un capítulo. Si hay que esperar, se espera en negro.
+func con_lo_de(capitulo: int, que: Callable) -> void:
+	if not paquetes.esta(capitulo):
+		_negro_meta = 1.0
+	paquetes.cuando_este(capitulo, que)
 
 ## La cámara ya está en el lugar: el Cap. 1 empieza ahí mismo, sin corte; los demás, con un fundido a negro.
 func _llego_al_capitulo(capitulo: int) -> void:
@@ -263,7 +302,7 @@ func _sigue(n: int) -> void:
 	desde_el_menu = false
 	match n:
 		1: empezar_en_el_valle(2)
-		2: _cap3()
+		2: con_lo_de(3, _cap3)
 		4:
 			_borra_guardada()
 			_negro_meta = 0.0
@@ -292,6 +331,8 @@ const ARCHIVO := "user://partida.json"
 func _guarda(capitulo: int, piso: int, de: int) -> void:
 	if puente.unido:
 		return
+	paquetes.pide(EMPIEZA_CON[capitulo])
+	paquetes.pide(mini(capitulo + 1, 4)) # lo que viene se va bajando mientras se juega
 	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
@@ -309,6 +350,9 @@ func _borra_guardada() -> void:
 
 ## Sigue desde lo último guardado.
 func _continua() -> void:
+	con_lo_de(EMPIEZA_CON[int(_guardada().get("capitulo", 1))], _retoma)
+
+func _retoma() -> void:
 	var d := _guardada()
 	var n := int(d.get("capitulo", 1))
 	var piso := int(d.get("piso", 0))
@@ -382,14 +426,39 @@ func empezar_en_el_valle(capitulo: int, guardada := false) -> void:
 
 func _planta(n: int) -> Planta:
 	if not plantas.has(n):
+		_viste(n)
 		var p: Planta = PLANTAS[n].new()
 		$Edificio.add_child(p)
 		p.armar(self)
-		_prepara(p.materiales)
-		_mats.append_array(p.materiales)
+		_suma_lugar(p, p.materiales)
 		p.poner(false)
 		plantas[n] = p
 	return plantas[n]
+
+## Los dibujos y las piezas que se usan en un piso, la primera vez que hacen falta.
+func _viste(piso: int) -> void:
+	if piso == Valle.NUMERO:
+		tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
+		tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
+		_arma_piezas("casas")
+		_suma_lugar(pieza, pieza.cabina.armar(pieza.eje_de("cabina")))
+		return
+	_una_vez("agarrada", func() -> void: ella.sumar_hoja("agarrada", load("res://arte/agarrada.png"), load("res://arte/agarrada-n.png")))
+	if piso >= 5:
+		_una_vez("piezas", _arma_piezas.bind("piezas"))
+	if piso <= 5:
+		_una_vez("espe", func() -> void: espe.viste(load("res://arte/espe.png"), load("res://arte/espe-n.png")))
+
+func _una_vez(que: String, hace: Callable) -> void:
+	if not _vestidos.has(que):
+		_vestidos[que] = true
+		hace.call()
+
+func _arma_piezas(archivo: String) -> void:
+	var atlas: Texture2D = load("res://arte/atlas-%s.png" % archivo)
+	var m := material_de(atlas)
+	_suma_lugar(pieza, [m] as Array[ShaderMaterial])
+	pieza.armar(archivo, m, guia_de(atlas))
 
 ## Cambia el piso que está a la vista. El otro queda como estaba.
 func poner_piso(n: int) -> void:
@@ -425,7 +494,7 @@ func cambiar_piso(n: int) -> void:
 		return
 	por_la_escalera([_nombre(maxi(de, n)), _nombre(mini(de, n))], n > de, func() -> void:
 		if PLANTAS.has(n):
-			_llega_por_la_escalera(n, de)
+			con_lo_de(3 if n >= 6 else 4, _llega_por_la_escalera.bind(n, de))
 		else: # suelta, sin el resto del juego: hasta acá
 			hud.avisar("El piso %d sigue en el juego completo" % n)
 			_llega_por_la_escalera(de, n))
@@ -442,8 +511,7 @@ func por_la_escalera(pisos: Array, sube: bool, despues_de: Callable) -> void:
 			escalera = Escalera.new()
 			$Edificio.add_child(escalera)
 			escalera.armar(self, "esc1")
-			_prepara(escalera.materiales)
-			_mats.append_array(escalera.materiales)
+			_suma_lugar(escalera, escalera.materiales)
 		hud.soltar()
 		_ojo_x = 0.0
 		planta.poner(false)
@@ -464,8 +532,7 @@ func bajar_todo() -> void:
 			bajada = Bajada.new()
 			$Edificio.add_child(bajada)
 			bajada.armar(self, "esc5")
-			_prepara(bajada.materiales)
-			_mats.append_array(bajada.materiales)
+			_suma_lugar(bajada, bajada.materiales)
 			bajada.llego.connect(func() -> void:
 				_negro = 1.0
 				sonido.toca("puerta-cierra")
@@ -572,6 +639,7 @@ func sumar_material(q: SpriteMundo) -> void:
 	var m: ShaderMaterial = q.material_override
 	_prepara([m] as Array[ShaderMaterial])
 	_mats.append(m)
+	olvida(null)
 	q.tree_exited.connect(func() -> void: _mats.erase(m))
 
 func _graficos_completos() -> void:
@@ -609,6 +677,18 @@ func _arma_imagen() -> void:
 	b1.set_shader_parameter("uHdr", 1.0 if completo else 0.0)
 	_prepara(_mats)
 
+## Los materiales de un lugar: solo reciben la luz mientras se lo ve.
+func _suma_lugar(de: Node3D, mats: Array[ShaderMaterial]) -> void:
+	_prepara(mats)
+	var q: Dictionary = _luz_de.get_or_add(de, {"mats": [] as Array[ShaderMaterial], "puesto": {}})
+	(q.mats as Array[ShaderMaterial]).append_array(mats)
+	olvida(de)
+
+## Alguien más le cambió la luz a un lugar: hay que volver a ponérsela entera.
+func olvida(de: Node3D) -> void:
+	if _luz_de.has(de):
+		(_luz_de[de].puesto as Dictionary).clear()
+
 ## Lo que un material necesita una sola vez.
 func _prepara(mats: Array[ShaderMaterial]) -> void:
 	for m in mats:
@@ -634,11 +714,24 @@ func _mide() -> void:
 	($Brillo1/Brillo.material as ShaderMaterial).set_shader_parameter("uPaso", Vector2.ONE / Vector2(vp_b1.size))
 	($Brillo2/Brillo.material as ShaderMaterial).set_shader_parameter("uPaso", Vector2.ONE / Vector2(vp_b2.size))
 	_k = k
-	_todos("uK", k)
+	for q: Dictionary in _luz_de.values():
+		for m: ShaderMaterial in q.mats:
+			m.set_shader_parameter("uK", k)
 
-func _todos(nombre: String, valor: Variant) -> void:
-	for m in _mats:
-		m.set_shader_parameter(nombre, valor)
+## Reparte la luz de este cuadro: a los lugares que se ven, y solo lo que cambió desde el cuadro anterior.
+func _reparte(luz: Dictionary) -> void:
+	for de: Variant in _luz_de:
+		if de != null and not (de as Node3D).visible and not (de == planta and pieza.cual == "cabina"): # por el parabrisas se ve el valle
+			continue
+		var mats: Array[ShaderMaterial] = _luz_de[de].mats
+		var puesto: Dictionary = _luz_de[de].puesto
+		for k: StringName in luz:
+			var v: Variant = luz[k]
+			if puesto.has(k) and puesto[k] == v:
+				continue
+			puesto[k] = v
+			for m in mats:
+				m.set_shader_parameter(k, v)
 
 # ---------- un cuadro ----------
 
@@ -667,6 +760,8 @@ func _process(crudo: float) -> void:
 			puente.guarda(d)
 	if en_portada():
 		_en_portada(dt)
+	elif paquetes.esperando(): # todo en negro hasta que se baje lo que falta
+		_reparte({"uNegro": _negro})
 	elif pieza.abierta():
 		_en_pieza(dt, e)
 	elif volando():
@@ -688,6 +783,8 @@ func _en_portada(dt: float) -> void:
 			(q[1] as Callable).call()
 	if not en_portada():
 		return
+	if menu.tapado and paquetes.esta(1): # atrás de la pantalla negra del principio se va armando el valle
+		_planta(Valle.NUMERO)
 	portada.mouse = clampf(get_viewport().get_mouse_position().x / ancho * 2.0 - 1.0, -1.0, 1.0) if not hud.tactil else 0.0
 	portada.paso(dt)
 	if not en_portada(): # llegó, y empezó un capítulo
@@ -722,13 +819,12 @@ func volando() -> bool:
 ## Termina el despegue y sigue el viaje, de costado: "N" a la Ciudad, "S" a Tunuyán.
 func volar(a: String) -> void:
 	_negro_meta = 1.0
-	luego(0.45, func() -> void:
+	luego(0.45, con_lo_de.bind(2, func() -> void:
 		if vuelo == null:
 			vuelo = Vuelo.new()
 			$Edificio.add_child(vuelo)
 			vuelo.armar(self)
-			_prepara(vuelo.materiales)
-			_mats.append_array(vuelo.materiales)
+			_suma_lugar(vuelo, vuelo.materiales)
 			vuelo.llego.connect(func() -> void: fin_del_capitulo(2))
 		hud.soltar()
 		hud.limpiar()
@@ -736,7 +832,7 @@ func volar(a: String) -> void:
 		josefa.visible = false
 		josefa.silueta.visible = false
 		vuelo.empezar(a)
-		_negro_meta = 0.0)
+		_negro_meta = 0.0))
 
 func _en_vuelo(dt: float, e: Dictionary) -> void:
 	_sin_acercar()
@@ -859,12 +955,16 @@ func _calidad(dt: float) -> void: # si el teléfono no llega a unos 40 cuadros p
 		return
 	_acum += dt
 	_cuadros += 1
-	if _acum >= 2.0:
-		if _acum / _cuadros > 1.0 / 40.0 and escala > 1.0:
+	_lentos += 1 if dt > 1.0 / 40.0 else 0
+	if _acum >= 2.0: # cuenta los cuadros lentos y no el promedio: una pausa por cargar algo no le baja la resolución al resto del juego
+		_flojo = _flojo + 1 if _lentos * 2 > _cuadros else 0
+		if _flojo >= 2 and escala > 1.0:
 			escala = 2.0 if escala > 2.0 else 1.5 if escala > 1.5 else 1.0
+			_flojo = 0
 			_mide()
 		_acum = 0.0
 		_cuadros = 0
+		_lentos = 0
 
 func _camara(dt: float) -> void:
 	var r := planta.camara() - Vector2(0, ancho)
@@ -957,8 +1057,7 @@ func _luces() -> void:
 	if en_escalera: # el descanso corta la luna, que entra para el lado de los tramos
 		n.uLunaD = Escalera.LUNA_DIR
 		n.uSeg = escalera.losas(cam_x)
-	for k: String in n:
-		_todos(k, n[k])
+	_reparte(n)
 	($Aire/Aire.material as ShaderMaterial).set_shader_parameter("uLampK", Vector2(c.linterna_aire, c.hacia_fondo))
 
 ## Cuánto le da el haz de la linterna a un punto del plano de los personajes, de 0 a 1.
@@ -997,8 +1096,7 @@ func _luces_pieza() -> void:
 		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uExt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "PISO": Datos.PISO, "uNS": 0.0, "TECHO": Pieza.TECHO}
 	if pieza.cual == "cabina": # abierta: la luna entra por todos lados y no hay piso que refleje
 		n.merge({"uVol": Vector4.ZERO, "uLunaD": Vector3(-60, 80, -90), "uLunaC": c.luna_color * 1.1, "PISO": 9999.0, "TECHO": -400.0}, true)
-	for k: String in n:
-		_todos(k, n[k])
+	_reparte(n)
 
 # ---------- lo que pasa ----------
 

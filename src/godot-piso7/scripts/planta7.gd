@@ -24,7 +24,7 @@ func sueltos() -> Array:
 func _puebla() -> void:
 	manchas.huella_de_baba()
 	ramirez.name = "Ramirez"
-	ramirez.preparar("mutado", preload("res://arte/mutado.png"), preload("res://arte/mutado-n.png"), Color(1, 1, 0), j.vp_sil)
+	ramirez.preparar("mutado", load("res://arte/mutado.png"), load("res://arte/mutado-n.png"), Color(1, 1, 0), j.vp_sil)
 	_suma(ramirez)
 	ramirez.sangra.connect(manchas.salpica)
 	ramirez.revienta.connect(_revienta)

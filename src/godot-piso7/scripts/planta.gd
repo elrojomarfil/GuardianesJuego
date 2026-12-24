@@ -74,7 +74,7 @@ func _suma(e: Enemigo) -> void:
 func _pone_uno(nombre: String, tipo: String, donde: String, x: float, cara: int, entre: Vector2, ve: float) -> Poseido:
 	var z := Poseido.new()
 	z.nacer(nombre, tipo, donde, x, cara, entre, ve)
-	z.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
+	z.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
 	_suma(z)
 	z.sangra.connect(manchas.salpica.bind("poseido"))
 	z.perdio_pierna.connect(_vuela_pierna.bind(z))
@@ -86,7 +86,7 @@ func _pone_uno(nombre: String, tipo: String, donde: String, x: float, cara: int,
 
 func _vuela_pierna(donde: Vector2, hacia: int, z: Poseido) -> void:
 	var q := Pierna.new()
-	q.preparar("poseidos", preload("res://arte/poseidos.png"), preload("res://arte/poseidos-n.png"), Color(0, 1, 0), j.vp_sil)
+	q.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"), Color(0, 1, 0), j.vp_sil)
 	q.soltar(z.tipo, donde, hacia)
 	add_child(q)
 	j.sumar_material(q)
