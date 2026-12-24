@@ -35,6 +35,11 @@ Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz
 
 Siempre al final: `python3 herramientas/aligera.py`, `godot --headless --path . --import` y `godot --headless --path . -s herramientas/armar_malla.gd [-- valle casas ...]`.
 
+## Píxel único y paleta por escena
+
+Con `?suave` en la dirección, o `-- suave` en la línea de comandos, se ve como antes. La escena 3D se achica a 216 de alto (cada píxel promedia sus muestras, `final.gdshader`), pasa a la paleta de la escena (`paleta.gdshader`) y recién ahí se agranda (`agranda.gdshader`). Los personajes van sin trama.
+Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con ellos `arte/paleta-*.png` (después, `--import`) y `scripts/paletas.gd` dice cuál va en cada lugar. Las que empiezan con `_` son colores compartidos, que otras suman en `con`. Con `sinpaleta` se ve sin colores limitados, para sacar las fotos de `paletas.py proponer`.
+
 ## Probar
 
 Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`

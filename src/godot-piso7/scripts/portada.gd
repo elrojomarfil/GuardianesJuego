@@ -150,6 +150,10 @@ func empezar() -> void:
 	_puesta = ""
 	_t = 0.0
 
+## El lugar que se está viendo.
+func puesta() -> String:
+	return _puesta
+
 func viajando() -> bool:
 	return _fin.is_valid()
 

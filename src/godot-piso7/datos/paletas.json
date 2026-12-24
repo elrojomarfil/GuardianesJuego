@@ -1,0 +1,175 @@
+{
+"valle": {
+  "noche": "04070d 090f1a 101929 18243b 23324f 2d3c62 3a4d7a 4f6798 7089bd a3b9de e9eef0",
+  "portal": "0b201f 123a35 1e5f50 2f7f78 4a9c98 2fae78 5fdcb0 b4f8e0",
+  "viña": "0e1812 192c1d 2b4829 4d6a39",
+  "tierra": "17110f 30211a 50382a 7b583c a88259",
+  "farol": "a8562a d78838 f1bb53 fbe189",
+  "piedra": "252a30 3d3b3a 565049 6d6a68 8f97a8 b9bcc4",
+  "rojo": "561d1c 7a2822 a53629 dc5940",
+  "ropa": "432c86 7258bc 273a6c 2f52a8 d9a37c"
+},
+"vuelo-noche": {
+  "cielo": "04050c 090d1e 10163a 181d4a 23285a 32386c 494e84 6a6ca2 8c8dbd bcaecb ecebf0",
+  "viña": "0e1a17 17302a 254832 3d6540 5f8350",
+  "tierra": "221a1c 47332c 6f5640 9c8462",
+  "piedra": "2c3440 4d5966 7c8790",
+  "avión": "0d1060 2438a0 6b4a14 8c6418 a87a1e e0ab36 ffe39a c08a24",
+  "rojo": "5c2024 a53c34"
+},
+"vuelo-alba": {
+  "cielo": "0f0c20 1a1440 271c5a 312366 3e2d78 58398a 7e4a9c a75dac d07cc0 eda2d4 f8d4e4",
+  "viña": "14201c 21382a 3a5636 5f7544 8a9a5a",
+  "tierra": "2c1e26 4a4030 6a5a3a 553a38 85604a b48a62 d9b98a",
+  "piedra": "3c3646 655a6c 988a98",
+  "avión": "221f74 2f3aa4 7c5418 b4841f eab13a ffe39a",
+  "rojo": "6e2430 b84a38"
+},
+"vuelo-dia": {
+  "cielo": "14144a 1c2a72 463c8c 6656a4 2a439e 4460c2 6d86da a3aeea b9b0d2 dcd8f4 fbf8f4",
+  "cerro": "2e2848 4c4164 72607e 9a8298 c4a4aa",
+  "árboles": "16241f 25402c 3d5e36 628244 93a558",
+  "tierra": "33262a 5f4236 8f6848 bd9668 e2c698",
+  "piedra": "33363f 4b4d59 5a6a68 7a8783 989896 c6c2be",
+  "avión": "8a5c18 cc9020 f4bf3e",
+  "rojo": "7c2c2a c44e36",
+  "agua": "2f7f94 5f9496 79c0c0"
+},
+"pista": {
+  "con": "valle",
+  "avión": "4a4218 6e611c 9a8628 ccae3c ecd668"
+},
+"_avión": {
+  "avión": "0d1060 2438a0 6b4a14 a87a1e e0ab36 ffe39a",
+  "rojo": "5c2024 a53c34"
+},
+"_interior": {
+  "sombra": "040406 090b12 10131f 191d30",
+  "noche": "222a4a 35406a 4a5888 6f7aa4 a0a8c8",
+  "linterna": "14110f 24201d 38342f 504b44 6c665c 8d867a aea89a cfcabc efeade"
+},
+"_edificio": {
+  "con": "_interior",
+  "salida": "0a1813 12291f 17452e 22703f 37a862 5ee5a0 b0f4cf",
+  "gente": "2a1218 4c1f26 782a30 b04440 8a5a44 c48a68 e6b890 4a2038 762c50 a04a74 7a4a7e d0a83c",
+  "revoque": "2c3830 4a5a4a"
+},
+"portada": {
+  "noche": "060810 0c1120 141b34 1f294a 2c3a66 40548a 5c73ac 8298c8 b4c2de e8ecf2",
+  "ciudad": "1c1a1e 2e292a 453a34 64503e 8c6c4a bc925a e6bc78 fae6b0",
+  "hormigón": "2c2e44 454860 656a84 8a90a8",
+  "rojo": "5a141c b02428 f04038",
+  "árboles": "14241c 24402c 2e3a22 3e6038 5a6a30 8a7a2c",
+  "ropa": "3a2a48 c17e54"
+},
+"tomero": {
+  "farol": "0b0507 180b0a 2a120d 40190f 5c2613 7c3617 9e4a1e c0652a d98a44 ebb56c f6dfa6 fff6d8",
+  "piso": "5a1a10 8a2a16 b33c1c",
+  "cortina": "3a1a30 622a44",
+  "noche": "0b1024 18224a 34467c 7088bc",
+  "cosas": "3a2e26 5e4a38 8a6c4c b89468 3a4a2a"
+},
+"vecino": {
+  "pared": "08060a 120d10 1e1716 2e2420 44342a 5f4a38 7f654a a3835e c9a678 eed9a8 fff2c8",
+  "piso": "2a0f0c 4a1a12 74301c 9c4a2a c86c36",
+  "noche": "0c1126 1c2448 333f70 6a7aa4",
+  "ácido": "10241a 1c4a2a 2f7d3c 3cb860 8ae89a",
+  "cortina": "3c2038 63344e 8e5a6c"
+},
+"galpon": {
+  "chapa": "050507 0c0d10 16171a 242628 373838 4e4c48 6b665c 8c8472 b0a68e d8ceb4 f8f4e6",
+  "madera": "2a160e 442416 6a3c20 946038 c08c50 ffd98a",
+  "verde": "16301c 245030 3a7a40 3cb464 8ae89a",
+  "rojo": "3a0f10 641c18 96302a",
+  "azul": "16223a 26406e 4a6ca8 86a8d4"
+},
+"cabina": {
+  "noche": "04050b 0a0f1c 121a2e 1c2748 2c3a66 445488 667ab0 96a8cc e6ecee",
+  "azul": "162668 1f35a0",
+  "ala": "4a4420 7e7228 b4a632 e4cc48 f8ec9c",
+  "portal": "0b201f 123a35 1e5f50 2f7f78 2fae78 5fdcb0 b4f8e0",
+  "campo": "14241c 243a2a 3c5a3c",
+  "tablero": "22262c 3c4248 5e666c 8c949a",
+  "luces": "6e2028 c8402e e88a30"
+},
+"vuelo-sur-noche": {
+  "con": "_avi\u00f3n",
+  "cielo": "03040f 080c1e 0d1436 152052 1e2e6c 2e3f84 4a5a9c 8a94c4 e8ecf4",
+  "nubes": "1e1630 33264c 4c3a6a 6c5490 9a84b4",
+  "viña": "0e1a17 17302a 254832 3d6540 5f8350",
+  "tierra": "221a1c 47332c 6f5640 9c8462",
+  "piedra": "2c3440 4d5966"
+},
+"vuelo-sur-alba": {
+  "con": "_avi\u00f3n",
+  "cielo": "160d30 2a1644 481f54 6c2a62 96386c c04c6c e2645c f68a5c fbb878 fde0a8",
+  "nubes": "8a3c7c c05c8c e888a0",
+  "viña": "16201a 2a3a24 48522a 6e7038 94884a",
+  "tierra": "35161e 582a26 864a30 b47448 d8a068",
+  "piedra": "3c2c44 6a4c64"
+},
+"vuelo-sur-dia": {
+  "cielo": "2a1230 521c3c 84304a b84850 e06248 f58a4c fbac58 fdcc68 ffe88a fffbd8",
+  "nubes": "aa4d6b e9727c f8a898",
+  "campo": "302b15 4c4a1c 747426 a08e38 c8a848",
+  "tierra": "4e2018 7c3a1e a85c28 d08848",
+  "avión": "28285c 3c3a7c 6e4a1c 8a5a14 b88020 e0a02c",
+  "rojo": "8a2018 c93c24"
+},
+"piso7": {
+  "con": "_edificio",
+  "pared": "2a302a 465040 6b7258",
+  "madera": "5a3a24 94683f c48b4c",
+  "Ramírez": "c8857a e0b4a0 c83030"
+},
+"piso6": {
+  "con": "_edificio",
+  "pared": "33241c 4a2e2a 5c4230 8b6440",
+  "madera": "c78a4e f0c878"
+},
+"piso5": {
+  "con": "_edificio",
+  "madera": "4a3020 77583d b08048",
+  "juguetes": "4c7fb0 d9b04a 884da0"
+},
+"piso1": {
+  "con": "_edificio",
+  "madera": "3a2418 563520 805a38 c2935b",
+  "taller": "4c7090"
+},
+"hall": {
+  "con": "_edificio",
+  "azulejo": "1e2a24 344238 566250 7e8a6c",
+  "monstruo": "4c2a3c 7c4252 b06a78 584e6c 8a7c98 b4acc0",
+  "planta": "4a8040"
+},
+"escalera": {
+  "con": "_edificio",
+  "golpe": "200a0e 3a0c10 5c1216",
+  "madera": "864d42",
+  "cuadrúpedo": "c8857a e0b4a0 c83030"
+},
+"josefa": {
+  "con": "_interior",
+  "violeta": "0c0b28 191845 2a2670 2a1f3b 43305a 6e4a70",
+  "velador": "4a2a1c 8a5230 c98a4c f2cf86 fff3cc",
+  "rojo": "7a2a24 b04440",
+  "tele": "3c5aa1 7aa0dc b8dcf4"
+},
+"ramirez": {
+  "con": "_interior",
+  "madera": "3a2416 6a4428 a0703c d8a860",
+  "ácido": "12291f 1d5d36 2f9451 4bc97b"
+},
+"espe": {
+  "con": "_interior",
+  "violeta": "120f2c 221d44 3a2f5c 5f4a74 a55c76 d890a8",
+  "madera": "2a1a12 4a2c1c 7a4a28 b47a3e e0a85e",
+  "colores": "53703a 87a45a f0d060 3b5a9a"
+},
+"hernan": {
+  "con": "_interior",
+  "madera": "2e1c12 54341f 8e603c b57d4f",
+  "libros": "b13d23 d4a463 4d7a9a 3c7a4c"
+}
+}
