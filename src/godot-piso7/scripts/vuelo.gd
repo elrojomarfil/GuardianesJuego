@@ -399,7 +399,7 @@ func _acomoda(dt: float, aletas: bool) -> void:
 		var x0: float = (vuelta + t.i) * REPITE
 		t.nodo.position.x = x0
 		var desde: float = x0 + t.x0
-		t.nodo.visible = t.tipo == "suelo" or not (libre != Vector2.INF and desde + 300.0 > libre.x and desde < libre.y) and not (destino == "S" and desde + 300.0 > pueblo - 80.0 and desde < pueblo + 580.0)
+		t.nodo.visible = not (libre != Vector2.INF and desde + 300.0 > libre.x and desde < libre.y and (t.tipo != "suelo" or destino == "N")) and not (t.tipo != "suelo" and destino == "S" and desde + 300.0 > pueblo - 80.0 and desde < pueblo + 580.0)
 	(_nodo.ciudad as Node3D).visible = destino == "N"
 	(_nodo.ciudad as Node3D).position.x = est
 	(_nodo.huella as Node3D).visible = destino == "S" and pista != Vector2.INF
@@ -411,7 +411,7 @@ func _acomoda(dt: float, aletas: bool) -> void:
 func ojo_y() -> float:
 	if destino == "S":
 		return 130.0
-	return 148.0 - 90.0 * smoothstep(0.0, 1.0, 1.0 - (_estadio() - dist) / 1900.0)
+	return 148.0 - 90.0 * smoothstep(0.0, 1.0, 1.0 - (_estadio() - dist) / 2700.0)
 
 func _sol() -> Vector3:
 	return Vector3(34, 58, -62).lerp(Vector3(46, 44, 40), alba) if destino == "N" else Vector3(-8, 34, -80)
