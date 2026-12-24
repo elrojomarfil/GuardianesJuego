@@ -123,19 +123,34 @@ func _bajada(acierta: bool) -> void:
 	var b: Bajada = j.bajada
 	var t0 := reloj
 	var vistas := {}
-	while b.visible and reloj - t0 < 60 * 90:
+	var corrida := [0.0, 0] ## cuánto se aparta la mira del cuadrúpedo
+	while b.visible and reloj - t0 < 60 * 120:
 		if not b.barra.is_empty():
 			vistas[b.barra.tipo] = true
-			if (acierta or vistas.size() == 3 and reloj - t0 > 60 * 48) and b.barra.fin == "":
-				if b.barra.tipo == "forcejeo" or (b.barra.pausa <= 0.0 and b.barra.espera <= 0.0 and absf(b._marca() - 0.5) < 0.06):
+			if (acierta or b.barra.tipo == "final" and b.barra.t > 0.5 and p.vida < 4.0) and b.barra.fin == "":
+				if b.barra.tipo == "forcejeo":
 					await toca(h._accion_c())
+				elif b._blanco != Vector2.INF:
+					palanca((b._blanco - b._hombro()).normalized())
+					await espera(9)
+					if b._apunta() and b._blanco != Vector2.INF:
+						corrida[0] += absf(b._rumbo().angle_to(b._blanco - b._hombro()))
+						corrida[1] += 1
+					if h._dedo_accion < 0 and b._apunta():
+						dedo(1, h._accion_c(), true)
+						await espera(3)
+						dedo(1, h._accion_c(), false)
+			elif b.barra.tipo == "forcejeo":
+				palanca(Vector2.ZERO)
 		await espera(1)
+	palanca(Vector2.ZERO)
+	bien(corrida[1] > 0 and corrida[0] / corrida[1] < 0.2, "la pistola va adonde está el cuadrúpedo (se aparta %.2f rad)" % (corrida[0] / maxf(1.0, corrida[1])))
 	print("  la bajada dura %.0f s; le quedan %d corazones y %d balas" % [(reloj - t0) / 60.0, p.vida, p.balas])
 	bien(vistas.size() == 3 or not acierta and vistas.size() >= 2, "se jugaron: %s" % ", ".join(vistas.keys()))
 	if acierta:
-		bien(p.hecho.get("ramirezMuerto", false) and p.hecho.get("rubiaSalvada", false), "salva a la rubia y Ramírez revienta")
+		bien(p.hecho.get("ramirezMuerto", false) and p.hecho.get("rubiaSalvada", false), "salva a la rubia y el cuadrúpedo revienta")
 	else:
-		bien(not p.hecho.get("rubiaSalvada", false) and p.vida < 6.0 and p.vida >= 1.0, "si no hace nada, la rubia no se salva y Ramírez la lastima sin matarla")
+		bien(not p.hecho.get("rubiaSalvada", false) and p.vida < 6.0 and p.vida >= 1.0, "si no hace nada, la rubia no se salva y el cuadrúpedo la lastima sin matarla")
 	await oye("c4Lobby", 400)
 	bien(j.planta.numero == 0 and p.espe, "llega a la planta baja con Espe")
 	var faltan := ["acido", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "miedo-fx", "mutado-pasos", "mutado-ataca", "rubia", "solloza", "respira", "pasos-escalera"].filter(func(n: String) -> bool: return n not in sonaron)

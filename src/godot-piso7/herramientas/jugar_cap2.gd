@@ -176,8 +176,10 @@ func _el_viaje(a: String, cae := false) -> void:
 	var dijo := {}
 	var caidas := 0
 	var antes := 0.0
+	var sin_mandos := 0
 	while ultimo == "" and reloj - t0 < 60 * 300:
 		mas = maxf(mas, u.temp)
+		sin_mandos += int(h.tactil and u.visible and j._negro < 0.1 and not h.con_controles())
 		if not u._linea.is_empty():
 			dijo[u._linea[0]] = true
 		if u.fuego > 0.0:
@@ -215,6 +217,17 @@ func _el_viaje(a: String, cae := false) -> void:
 	_suelta()
 	print("   %.0f s, máximo %.0f°, %d caídas; dijo: %s" % [(reloj - t0) / 60.0, mas, caidas, " | ".join(dijo.keys())])
 	bien(ultimo == "cap2", "aterriza y termina el capítulo")
+	bien(sin_mandos == 0, "los controles se ven durante todo el viaje (faltaron %d veces)" % sin_mandos)
+	for i in 900: # sigue el Cap. 3: no tiene que quedar nada del viaje
+		if j.pieza.cual == "josefa" and h.capitulo_t < 0.0:
+			break
+		await espera(1)
+	await espera(120)
+	await lee()
+	bien(j.pieza.cual == "josefa" and not j.volando() and h.vuelo.is_empty() and h.rumbo.is_empty() and not h.limpio, "empieza el Cap. 3 sin restos del vuelo")
+	j.pieza.cual = ""
+	await espera(30)
+	bien(h.con_controles(), "y con los controles a la vista")
 
 func _suelta() -> void:
 	palanca(Vector2.ZERO)

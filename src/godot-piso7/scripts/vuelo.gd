@@ -44,6 +44,8 @@ var _linea_t := 0.0
 var _cola: Array = []
 var _t := 0.0
 var _palanca := Vector2.ZERO
+const NUBES_N := [[0.6, 0.012, 74.0, 360.0, 5.0], [1.2, 0.06, 104.0, 420.0, 14.0], [2.0, 0.1, 56.0, 560.0, 31.0]] ## como en el valle (valle.gd)
+const NUBES_S := [[0.6, 0.012, 108.0, 330.0, 7.0], [1.2, 0.03, 82.0, 400.0, 19.0], [2.0, 0.06, 48.0, 480.0, 28.0]]
 var _cielo := ShaderMaterial.new()
 var _tramos: Array[Dictionary] = []
 var _nodo := {}
@@ -76,6 +78,7 @@ func armar(juego: Juego) -> void:
 				_nodo[d.tipo] = eje
 	_cielo.shader = preload("res://shaders/cielo_vuelo.gdshader")
 	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
+	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var q := MeshInstance3D.new()
 	var cuadro := QuadMesh.new()
@@ -402,8 +405,13 @@ func _de_la_hora(k: String) -> Vector3:
 func luz() -> Dictionary:
 	var norte := destino == "N"
 	var hor := ojo_y() + (SUELO - ojo_y()) * 400.0 / 2800.0
-	return {"uExt": 1.0, "uAmb": _de_la_hora("amb"), "uCie": Vector3(0.06, 0.08, 0.14) if norte else Vector3(0.1, 0.07, 0.08), "uLunaD": _sol(), "uLunaC": _de_la_hora("sol"), "uVen": Vector4.ZERO, "uLamp": Vector4.ZERO,
-		"uNiebla": Vector4(0.0011 if norte else 0.0014, 120.0, 90.0, 0.0003), "uNieC": _de_la_hora("nie"), "uZF": 2300.0, "PISO": SUELO, "TECHO": -400.0, "uRincon": 1.0, "uAlba": alba, "uSur": 0.0 if norte else 1.0, "uDist": dist, "uHor": floorf(hor) + 1.0, "uFaro": Vector3.ZERO, "uVol": Vector4.ZERO, "uFlo": 0.0}
+	var u := float(floorf(hor) + 1.0)
+	var astro := Vector4(floorf(j.ancho * 0.3 - dist * 0.012), 32.0, j.ajustes.rayos_luna * maxf(0.0, 1.0 - alba * 2.0), 270.0)
+	if not norte:
+		astro = Vector4(floorf(j.ancho * 0.62), floorf(u + 13.0 - 52.0 * smoothstep(0.45, 1.0, alba)), j.ajustes.rayos_sol * smoothstep(0.42, 0.72, alba), 330.0)
+	return {"uAstro": astro, "uAstroC": Vector3(0.42, 0.56, 0.9) if norte else Vector3(1.0, 0.5, 0.22).lerp(Vector3(1.0, 0.72, 0.4), alba), "uBan": Tormenta.bancos(j.tiempo, dist, NUBES_N if norte else NUBES_S),
+		"uExt": 1.0, "uAmb": _de_la_hora("amb"), "uCie": Vector3(0.06, 0.08, 0.14) if norte else Vector3(0.1, 0.07, 0.08), "uLunaD": _sol(), "uLunaC": _de_la_hora("sol"), "uVen": Vector4.ZERO, "uLamp": Vector4.ZERO,
+		"uNiebla": Vector4(0.0011 if norte else 0.0014, 120.0, 90.0, 0.0003), "uNieC": _de_la_hora("nie"), "uZF": 2300.0, "PISO": SUELO, "TECHO": -400.0, "uRincon": 1.0, "uAlba": alba, "uSur": 0.0 if norte else 1.0, "uDist": dist, "uHor": u, "uFaro": Vector3.ZERO, "uVol": Vector4.ZERO, "uFlo": 0.0}
 
 func luces(pone: Callable) -> void:
 	if estalla > 0.0:

@@ -8,6 +8,7 @@ const LARGO := 3960.0
 const COMPUERTAS := [610.0, 980.0, 1460.0, 1900.0]
 const SUBE := 11.0 ## cuánto se levanta la hoja de una compuerta
 const LUNA := Vector3(34, 58, -62)
+const NUBES := [[0.5, 0.03, 70.0, 380.0, 3.0], [1.1, 0.06, 88.0, 430.0, 11.0], [1.9, 0.085, 112.0, 520.0, 24.0]] ## atrás de la cordillera, delante de los picos y más abajo
 const VOLANTE := Vector3(8, 161, -57) ## el volante, desde la x de su compuerta
 const ALCANZA := 18.0 ## a cuánto del volante se lo puede agarrar
 const CASA := 80.0
@@ -20,7 +21,6 @@ const CAJA := 1840.0 ## la caja de cartuchos
 var agua := -200.0 ## hasta qué x llegó el agua
 var ola := -9999.0 ## por dónde va la ola del final
 var abiertas: Array[float] = [0.0, 0.0, 0.0, 0.0] ## cuánto se levantó cada compuerta, de 0 a 1
-var alba := 0.0 ## de noche (0) a que amanece (1)
 var portal := 1.0
 var _datos: Dictionary = Datos.json("res://datos/valle.json")
 var _luces_fijas: Array = _datos.luces
@@ -52,6 +52,9 @@ func topes() -> Array:
 func _puebla() -> void:
 	_cielo.shader = preload("res://shaders/cielo.gdshader")
 	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
+	_cielo.set_shader_parameter("uTorA", preload("res://arte/tormenta-a.png"))
+	_cielo.set_shader_parameter("uTorB", preload("res://arte/tormenta-b.png"))
+	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
@@ -196,12 +199,21 @@ func luces(pone: Callable) -> void:
 			"farol": pone.call(Vector3(x, Datos.PISO - 59.0, -3), 200.0, Vector3(3.0, 1.85, 0.84) * k, 0.3)
 
 func luz() -> Dictionary:
-	var k := maxf(0.0, 1.0 - j.cam_x / 1700.0) * portal
-	return {"uExt": 1.0, "uAmb": Vector3(0.2, 0.25, 0.4), "uCie": Vector3(0.05, 0.07 + 0.09 * k, 0.13 + 0.03 * k), "uLunaD": LUNA, "uLunaC": Vector3(0.5, 0.66, 1.05), "uVen": Vector4.ZERO, "uLamp": Vector4.ZERO,
-		"uZF": 2000.0, "TECHO": -400.0, "uRincon": 1.0, "uFaro": Vector3(1.0, 0.6, 0.28) * _titila(0), "uHasta": agua, "uOla": ola, "uAbiertas": _donde_abiertas(), "uAlba": alba, "uPortal": portal}
+	var k := maxf(0.35, 1.0 - j.cam_x / 1700.0) * portal
+	var r := Tormenta.rayo(j.tiempo) * portal
+	var f := (r.x + r.y + r.z) * j.ajustes.relampago # los relámpagos llegan, apenas, hasta el valle
+	var pp := donde_el_portal()
+	return {"uPortalP": pp, "uRayo": r, "uNave": pista.nave(), "uBan": Tormenta.bancos(j.tiempo, j.cam_x, NUBES), "uClaro": Vector4(pp.x, pp.y + 4.0, 150.0, 66.0),
+		"uAstro": Vector4(floorf(j.ancho * 0.32 - j.cam_x * 0.02), 22.0, j.ajustes.rayos_luna, 270.0), "uAstroC": Vector3(0.42, 0.56, 0.9),
+		"uExt": 1.0, "uAmb": Vector3(0.2, 0.25 + 0.05 * f, 0.4 + 0.02 * f), "uCie": Vector3(0.05, 0.07 + 0.09 * k + 0.16 * f, 0.13 + 0.03 * k + 0.07 * f), "uLunaD": LUNA, "uLunaC": Vector3(0.5, 0.66, 1.05), "uVen": Vector4.ZERO, "uLamp": Vector4.ZERO,
+		"uZF": 2000.0, "TECHO": -400.0, "uRincon": 1.0, "uFaro": Vector3(1.0, 0.6, 0.28) * _titila(0), "uHasta": agua, "uOla": ola, "uAbiertas": _donde_abiertas(), "uPortal": portal}
+
+## Dónde se ve el portal: lejísimos, detrás de la cordillera, así que casi no se corre al caminar.
+func donde_el_portal() -> Vector2:
+	return Vector2(floorf(j.ancho * 0.8 - j.cam_x * 0.02), 44.0)
 
 func brillos() -> Array:
-	return ente.brillos() + pista.brillos()
+	return ente.brillos()
 
 func _donde_abiertas() -> Vector4:
 	var v := Vector4(-9999, -9999, -9999, -9999)
@@ -277,7 +289,6 @@ func _de_cero() -> void:
 	abiertas = [0.0, 0.0, 0.0, 0.0]
 	_vueltas = [0, 0, 0, 0]
 	_angulo = [0.0, 0.0, 0.0, 0.0]
-	alba = 0.0
 	portal = 1.0
 	_caja.visible = true
 	ente.reiniciar()

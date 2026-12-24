@@ -38,6 +38,8 @@ var jefe_nombre := "RAMÍREZ"
 var jefe_nota := ""
 var espe: Espe
 var susto := Vector2.INF ## dónde va el "!" de Espe
+var apunta := false ## en la bajada, la palanca y ACCIÓN andan como siempre
+var apuntando := false ## y se ven cuando hay a qué tirarle
 var barra := {} ## lo que se juega en la bajada (ver bajada.gd)
 var opciones: Array = [] ## un menú corto en medio del juego: [texto, qué hace]
 var _opcion := 0
@@ -319,7 +321,14 @@ func _input(e: InputEvent) -> void:
 		toco.emit()
 
 func _toca_juego(p: Vector2, dedo: int) -> void:
-	if pieza.abierta() or escena:
+	if escena and apunta:
+		if p.x > size.x * 0.55:
+			_dedo_accion = dedo
+			_accion_toco = true
+		else:
+			_dedo_palanca = dedo
+			_mueve_palanca(p)
+	elif pieza.abierta() or escena:
 		_toque = p
 	elif not vuelo.is_empty():
 		if p.x > size.x * 0.55:
@@ -416,8 +425,12 @@ func _draw() -> void:
 		_dibuja_capitulo()
 		return
 	if escena:
-		if not barra.is_empty():
+		if barra.has("ayuda"):
+			_centrado("apuntale con la palanca y dispará" if tactil else "flechas: apuntar · Z: disparar", 26, CREMA)
+		elif not barra.is_empty():
 			_dibuja_barra()
+		if apuntando and tactil:
+			_dibuja_palanca_y_accion()
 		if en_bajada:
 			_dibuja_vida()
 			return
@@ -453,8 +466,25 @@ func _draw() -> void:
 		_centrado("tocá para seguir" if tactil else "tocá una tecla para seguir", 110, Color8(200, 212, 228))
 	elif hablando():
 		_dibuja_dialogo()
-	elif tactil and not tapado() and not pieza.abierta() and not limpio and rumbo.is_empty():
+	elif con_controles():
 		_dibuja_controles() if vuelo.is_empty() else _dibuja_mandos()
+
+## Si se ven la palanca y los botones.
+func con_controles() -> bool:
+	return tactil and capitulo_t < 0.0 and not escena and not hablando() and not tapado() and not pieza.abierta() and not limpio and rumbo.is_empty()
+
+## Saca lo que haya quedado de la escena anterior.
+func limpiar() -> void:
+	limpio = false
+	rumbo = {}
+	_rumbo = 0
+	vuelo = {}
+	barra = {}
+	apunta = false
+	apuntando = false
+	jefe = -1.0
+	cartel = ""
+	puede = ""
 
 var en_bajada := false ## la escalera larga: se ven los corazones y no se puede saltear
 
@@ -506,36 +536,21 @@ func _dibuja_opciones() -> void:
 		if esta:
 			draw_rect(Rect2(c.position.x + 6, c.position.y + 10 + i * 18, 3, 3), CREMA)
 
-## La barra de la bajada: la de puntería (hay que tirar en el verde) o la de fuerza, y abajo el tiempo.
+## La barra de fuerza de la bajada, y abajo el tiempo.
 func _dibuja_barra() -> void:
 	var b := barra
 	var w := 120.0
 	var x := roundf((size.x - w) / 2.0)
 	var y := size.y - 34.0
 	ventana(self, Rect2(x - 6, y - 14, w + 12, 28))
-	_centrado(b.texto, y - 12, Color8(255, 138, 128) if b.mal else Color8(157, 255, 184) if b.get("bien", false) else CREMA)
+	_centrado(b.texto, y - 12, Color8(255, 138, 128) if b.mal else CREMA)
 	draw_rect(Rect2(x, y, w, 6), Color8(26, 30, 38))
-	if b.has("lleno"):
-		draw_rect(Rect2(x + 1, y + 1, w - 2, 4), Color8(42, 58, 46))
-		draw_rect(Rect2(x + 1, y + 1, floorf((w - 2) * b.lleno), 4), Color8(56, 208, 112))
-	else:
-		var g: float = b.verde * w
-		draw_rect(Rect2(x + 1, y + 1, w - 2, 4), Color8(106, 42, 42))
-		draw_rect(Rect2(x + w / 2 - g, y + 1, g * 2, 4), Color8(200, 160, 48))
-		draw_rect(Rect2(x + w / 2 - g / 2, y + 1, g, 4), Color8(56, 208, 112))
-		draw_rect(Rect2(floorf(x + 1 + b.marca * (w - 3)), y - 2, 2, 10), Color.WHITE)
+	draw_rect(Rect2(x + 1, y + 1, w - 2, 4), Color8(42, 58, 46))
+	draw_rect(Rect2(x + 1, y + 1, floorf((w - 2) * b.lleno), 4), Color8(56, 208, 112))
 	draw_rect(Rect2(x, y + 9, w, 3), Color8(26, 30, 38))
 	draw_rect(Rect2(x + 1, y + 10, floorf((w - 2) * b.tiempo), 1), Color8(232, 232, 232) if b.tiempo > 0.35 else Color8(255, 80, 80))
-	if not b.has("lleno") or fmod(_t, 0.33) < 0.17:
-		_texto("tocá" if tactil else "Z", x + w + 10, y - 3, CREMA if b.has("lleno") else Color8(127, 147, 168))
-	var m: Vector2 = b.get("mira", Vector2.INF)
-	if m != Vector2.INF:
-		var c := Color8(96, 255, 144) if b.acierta else Color8(255, 90, 90)
-		for s: Array in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
-			var e := (m + Vector2(s[0], s[1]) * 8.0).floor()
-			draw_rect(Rect2(e.x - (0 if s[0] < 0 else 2), e.y, 3, 1), c)
-			draw_rect(Rect2(e.x, e.y - (0 if s[1] < 0 else 2), 1, 3), c)
-		draw_rect(Rect2(m.floor(), Vector2.ONE), c)
+	if fmod(_t, 0.33) < 0.17:
+		_texto("tocá" if tactil else "Z", x + w + 10, y - 3, CREMA)
 
 func _dibuja_estado() -> void:
 	var p := partida
@@ -857,12 +872,19 @@ func _dibuja_dialogo() -> void:
 		_texto(filas[i].left(maxi(0, n)), x + 10, y + 15 + i * 11, Color8(255, 217, 168) if radio else Color8(230, 234, 244))
 		n -= filas[i].length()
 
-func _dibuja_controles() -> void:
+func _dibuja_palanca_y_accion() -> void:
 	var c := Color(0.8, 0.86, 1.0, 0.22)
-	var claro := Color(1, 0.9, 0.8, 0.7)
 	draw_arc(_palanca_c(), 30, 0, TAU, 40, c, 1.5)
 	draw_circle(_palanca_c() + _palanca * 25.0, 11, Color(0.8, 0.86, 1.0, 0.3))
 	draw_arc(_accion_c(), 25, 0, TAU, 40, c, 1.5)
+	if escena:
+		draw_circle(_accion_c(), 24, Color(1, 0.6, 0.4, 0.28 if _dedo_accion >= 0 else 0.1))
+		_texto("DISPARAR", _accion_c().x - mide("DISPARAR") / 2.0, _accion_c().y - 6, Color(1, 0.9, 0.8, 0.7))
+
+func _dibuja_controles() -> void:
+	var c := Color(0.8, 0.86, 1.0, 0.22)
+	var claro := Color(1, 0.9, 0.8, 0.7)
+	_dibuja_palanca_y_accion()
 	draw_circle(_accion_c(), 24, Color(1, 0.6, 0.4, 0.28 if _dedo_accion >= 0 else 0.1) if puede == "" and forcejeo != "toques" else Color(1, 0.75, 0.5, 0.3 + 0.15 * sin(_t * 14.0)))
 	var hace := puede if puede != "" else "ZAFATE" if forcejeo == "toques" else "ACCIÓN"
 	_texto(hace, _accion_c().x - mide(hace) / 2.0, _accion_c().y - 6, claro)
