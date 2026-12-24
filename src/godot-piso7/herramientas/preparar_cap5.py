@@ -25,8 +25,8 @@ def hoja(nombre):
 
 # cuántos cuadros por segundo va cada una; cuántos tiene se cuenta en la hoja
 FPS = {'quieto': 5, 'habla': 5, 'corre': 20, 'camina': 12, 'lleva': 12, 'llevaq': 5, 'atiende': 6, 'da': 5, 'maneja': 6, 'mira': 6, 'foto': 4, 'asustada': 8, 'agacha': 12, 'esconde': 6, 'forcejea': 12, 'tose': 8, 'mueve': 8, 'levanta': 9,
-       'camilla': 3, 'grune': 12, 'ladra': 12, 'miedo': 9, 'sentado': 5, 'huele': 8}
-PROPIO = {'clara_camina': 10, 'clara_corre': 16, 'perro_quieto': 6, 'perro_camina': 10, 'perro_corre': 16}
+       'camilla': 3, 'pega': 15, 'alerta': 7, 'avanza': 13, 'apunta': 4, 'dispara': 18, 'radio': 5, 'caja': 12, 'anota': 5, 'llevaat': 12, 'mazo': 9, 'sentada': 4, 'grune': 12, 'ladra': 12, 'miedo': 9, 'sentado': 5, 'huele': 8}
+PROPIO = {'clara_camina': 10, 'clara_corre': 16, 'perro_quieto': 6, 'perro_sentado': 5, 'vecino_sentado': 4} # el paso del perro sale de lo que avanza (perro.gd)
 def anims(fr):
     n = {}
     for k in fr:

@@ -45,9 +45,13 @@ Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con e
 
 ## Capítulo 5
 
-Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son tres plantas, `campamento.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja, `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
+Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son tres plantas, `campamento.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja (camina, corre, trabaja, hace rondas); `peleador.gd`, los que además pelean: los militares tiran, los demás pegan, y `_reparte_rivales()` de `cap5.gd` decide qué poseído va con cada uno (dos por persona como mucho). `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
 
 El Hospital Central de la calle (`central()` en `modelar_cap5.py`) está modelado sobre cinco fotos del edificio real que pasó Cris: no cambiarle los cuerpos (dos alas, torres curvas, cuerpo del medio con cuatro aletas, alero con las letras, rampa). Va al fondo del jardín y la cámara baja el ojo al llegar (`baja_ojo()` en `calle.gd`) para que entre entero; las letras miden un píxel de pantalla justo a esa distancia.
+
+El campamento no se infecta: el único que se levanta es el de la carpa, y lo bajan los militares (`_se_levanta_uno()` en `campamento.gd`). El perro elige el cuadro por lo que caminó (`ZANCADA` en `perro.gd`): si se cambia el largo del paso en `arte/cap5.px.js`, hay que cambiarlo ahí también.
+
+En la calle se mira al norte, así que de fondo va la ciudad (`arte/ciudad.png`, de `herramientas/ciudad.py`) y no la cordillera, que está al oeste. En el campamento se mira al oeste, y ahí sí se ve.
 
 ## Probar
 

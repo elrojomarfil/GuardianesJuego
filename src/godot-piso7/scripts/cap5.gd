@@ -8,6 +8,8 @@ const CALLE := 21
 const HOSPITAL := 22
 
 var gente: Array[Gente] = []
+var peleadores: Array[Peleador] = []
+var _rondas: Array[Gente] = [] ## los que van y vienen con lo suyo
 var _mira := INF ## la cámara va para ahí un rato, sin que Tomero desaparezca
 var _tiros := 0
 var _ruido_viene := -1.0
@@ -29,8 +31,9 @@ func _sigue(n: int) -> void:
 func mira() -> float:
 	return _mira
 
-func _alguien(quien: String, x: float, cara: int, lejos := 0.0, voz := "", en := "piso") -> Gente:
-	var g := Gente.new()
+func _alguien(quien: String, x: float, cara: int, lejos := 0.0, voz := "", en := "piso", g: Gente = null) -> Gente:
+	if g == null:
+		g = Gente.new()
 	g.name = quien.capitalize().replace(" ", "")
 	g.nacer(j, quien, x, cara, lejos, voz)
 	g.zona = en
@@ -38,6 +41,57 @@ func _alguien(quien: String, x: float, cara: int, lejos := 0.0, voz := "", en :=
 	gente.append(g)
 	materiales.append(g.material_override)
 	return g
+
+## Alguien que se defiende. con_fusil: tira; si no, pega con lo que tenga.
+func _uno_que_pelea(quien: String, x: float, cara: int, con_fusil: bool, lejos := 0.0, voz := "", en := "piso") -> Peleador:
+	var g := Peleador.new()
+	g.tira = con_fusil
+	_alguien(quien, x, cara, lejos, voz, en, g)
+	peleadores.append(g)
+	return g
+
+## Alguien que va y viene entre a y b. como: qué lleva cuando va; vuelve con las manos vacías. corre: apurado. para: cuánto se queda en cada punta.
+func _de_ronda(quien: String, a: float, b: float, lejos: float, como := "camina", corre := false, para := Vector2(0.6, 3.0), en := "piso") -> Gente:
+	var g := _alguien(quien, lerpf(a, b, randf()), 1, lejos, "", en)
+	g.set_meta("ronda", {"a": a, "b": b, "como": como, "corre": corre, "para": para, "falta": 0.0})
+	_rondas.append(g)
+	return g
+
+func _hace_rondas(dt: float) -> void:
+	for g in _rondas:
+		if not g.visible or g.yendo() or g.zona != j.zona:
+			continue
+		var r: Dictionary = g.get_meta("ronda")
+		r.falta -= dt
+		if r.falta > 0.0:
+			continue
+		r.falta = randf_range(r.para.x, r.para.y)
+		var va_a_b := absf(g.x - float(r.b)) > absf(g.x - float(r.a))
+		g.anda = r.como if va_a_b else "camina"
+		g.va(r.b if va_a_b else r.a, r.corre)
+
+## Cada poseído va por el que tiene más cerca: Tomero o uno que pelea, y nunca más de dos por el mismo.
+func _reparte_rivales() -> void:
+	var cuantos := {}
+	for e in enemigos:
+		var z := e as Poseido
+		if z == null or not z.vivo() or not z.visible:
+			if z:
+				z.rival = null
+			continue
+		if z.modo in ["tiene", "tieneE"]:
+			if z.rival:
+				cuantos[z.rival] = cuantos.get(z.rival, 0) + 1
+			continue
+		var mejor: Peleador = null
+		var d := INF if z.get_meta("solo_a_ellos", false) else absf(j.josefa.centro() - z.x) - 14.0
+		for p in peleadores:
+			if p.en_pie() and cuantos.get(p, 0) < 2 and absf(p.x - z.x) < d:
+				mejor = p
+				d = absf(p.x - z.x)
+		z.rival = mejor
+		if mejor:
+			cuantos[mejor] = cuantos.get(mejor, 0) + 1
 
 ## Un dibujo quieto: un catre, una sábana, la camilla en el piso.
 func _cosa(cual: String, x: float, lejos := 0.0, en := "piso", hace := "") -> Gente:
@@ -152,6 +206,8 @@ func paso(dt: float) -> void:
 		_ruido_viene -= dt
 		if _ruido_viene <= 0.0:
 			_llega_por_el_ruido()
+	_hace_rondas(dt)
+	_reparte_rivales()
 	_historia(dt)
 
 func _historia(_dt: float) -> void:
@@ -171,6 +227,13 @@ func _mostrar(x: float, segundos: float, despues := Callable()) -> void:
 		if despues.is_valid():
 			despues.call())
 
+## La luz de los tiros de los otros. Va antes que los faroles, que si sobran no entran.
+func _fogonazos(pone: Callable) -> void:
+	for p in peleadores:
+		if p.visible and p.destello > 0.0 and p.zona == j.zona:
+			var b := p.boca()
+			pone.call(Vector3(b.x, b.y, -12), 230.0, Vector3(5, 3.6, 2) * p.destello, 1.0)
+
 func _cerrada() -> void:
 	j.sonido.toca("puerta-cerrada")
 
@@ -178,10 +241,11 @@ func _cerrada() -> void:
 
 const NUBES := [[0.5, 0.012, 34.0, 380.0, 3.0], [0.9, 0.02, 46.0, 430.0, 11.0], [1.5, 0.03, 60.0, 520.0, 24.0]]
 
-func _pone_cielo() -> void:
+## Al oeste está la cordillera (arte/cielo.png); si se mira al norte, la ciudad (arte/ciudad.png).
+func _pone_cielo(capas := "cielo") -> void:
 	_cielo = ShaderMaterial.new()
 	_cielo.shader = load("res://shaders/cielo_vuelo.gdshader")
-	_cielo.set_shader_parameter("uCapas", load("res://arte/cielo.png"))
+	_cielo.set_shader_parameter("uCapas", load("res://arte/%s.png" % capas))
 	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var n := MeshInstance3D.new()

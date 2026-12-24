@@ -1,7 +1,7 @@
 class_name Calle
 extends Cap5
 ## Cap. 5, segunda parte: la calle hasta el Hospital Central, y después la que sigue para el Centro, con Clara. Lo modela
-## herramientas/modelar_cap5.py. En partida.c5: 10 van en el auto, 11 chocaron, 12 se separaron, 13 ya está con el perro; 30 sale del hospital
+## herramientas/modelar_cap5.py. En partida.c5: 10 van en el auto, 11 chocaron, 12 se separaron (se quedan peleando), 13 ya está con el perro; 30 sale del hospital
 ## con Clara, 31 se oye la campana.
 
 const CHOQUE := 1290.0
@@ -13,9 +13,12 @@ const FINAL := 5860.0
 const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0]
 const FUEGOS := [640.0, 1560.0, 2380.0, 3060.0, 4220.0, 5110.0]
 
-var chofer: Gente
-var pibe: Gente
-var voluntaria: Gente
+var chofer: Peleador
+var pibe: Peleador
+var voluntaria: Peleador
+var soldado: Peleador
+var vecino: Peleador ## el que pelea solo a la vuelta
+var vecina: Gente ## la que escapa
 var _auto := -340.0 ## por dónde va el auto
 var _trompeta := -1.0 ## hace cuánto suena
 var _choco := false
@@ -23,6 +26,7 @@ var _alba := 0.0
 var _escena := -1.0 ## con el perro
 var _fin := -1.0
 var _dobla := 0.0
+var _lejos_t := 0.0 ## los tiros que se siguen oyendo cuando los dejó
 var _fuegos: Array[MeshInstance3D] = []
 var _asientos: Array[Gente] = [] ## los que se ven por las ventanillas del auto
 
@@ -52,7 +56,7 @@ func limites() -> Vector2:
 	return Vector2(HOSPITAL_X - 60.0, 6200)
 
 func _puebla() -> void:
-	_pone_cielo()
+	_pone_cielo("ciudad") # la calle va de oeste a este: de frente se mira al norte
 	var fuego := ShaderMaterial.new()
 	fuego.shader = load("res://shaders/fuego.gdshader")
 	var llama := QuadMesh.new()
@@ -81,11 +85,16 @@ func _puebla() -> void:
 		g.alto = 27.0
 		g.set_meta("asiento", q[1])
 		_asientos.append(g)
-	chofer = _alguien("chofer", 1190, 1, 0.0, "CHOFER")
-	voluntaria = _alguien("voluntaria", 1240, 1, 6.0, "VOLUNTARIA")
-	pibe = _alguien("pibe", 1410, -1, 5.0, "PIBE")
-	for q: Array in [["poseido", 1700.0], ["mujer", 1770.0], ["poseido", 1830.0]]:
+	chofer = _uno_que_pelea("chofer", 1190, 1, false, 0.0, "CHOFER")
+	voluntaria = _uno_que_pelea("voluntaria", 1240, 1, false, 6.0, "VOLUNTARIA")
+	pibe = _uno_que_pelea("pibe", 1410, -1, false, 5.0, "PIBE")
+	soldado = _uno_que_pelea("soldado", 1480, 1, true, 3.0, "SOLDADO")
+	vecino = _uno_que_pelea("vecino", 4420, 1, false, 2.0, "VECINO")
+	vecina = _alguien("vecina", 4300, -1, 6.0)
+	for q: Array in [["poseido", 1700.0], ["mujer", 1770.0], ["poseido", 1830.0], ["gordo", 1880.0], ["mujer", 1930.0], ["mujer", 1300.0], ["poseido", 1250.0]]:
 		_uno("cruce%d" % enemigos.size(), q[0], q[1], "cruce", -1, 900.0)
+	for q: Array in [["poseido", 1270.0], ["mujer", 1230.0], ["poseido", 1190.0], ["gordo", 1130.0]]: # los que se quedan parando ellos
+		_uno("atras%d" % enemigos.size(), q[0], q[1], "atras", 1, 900.0).set_meta("solo_a_ellos", true)
 	_uno("solo0", "gordo", 2090, "ida")
 	_uno("solo1", "mujer", 2300, "ida", 1, 150.0)
 	for q: Array in [["poseido", PERRO - 44.0, 1], ["mujer", PERRO - 74.0, 1], ["poseido", PERRO + 46.0, -1]]:
@@ -128,14 +137,27 @@ func _acomoda() -> void:
 	_escena = -1.0
 	_fin = -1.0
 	_alba = 0.0 if n < 30 else 0.1
-	for g: Gente in [chofer, pibe, voluntaria]:
+	_lejos_t = 0.0
+	for g in _grupo():
 		g.visible = n == 11
+		g.en_guardia = true
+	soldado.planta_en(1486, 1)
+	var ya: bool = j.partida.visto.get("c5Vecino", false)
+	vecino.visible = n == 30 or n == 31 and ya
+	vecino.en_guardia = ya # hasta que se lo ve, no pelea
+	vecino.planta_en(float(punto()[1]) + 46.0 if ya else 4420.0, 1)
+	vecino.aguanta = 99
+	vecina.visible = false
 	chofer.planta_en(1366, 1)
 	voluntaria.planta_en(1440, -1)
 	pibe.planta_en(1466, -1)
 	var t := "vuelta" if n >= 30 else "ida"
 	for q: String in ([t, "perro"] if n < 13 else [t]):
 		_larga(q, false)
+	if n >= 12: # a esos los pararon ellos
+		for e: Enemigo in _de("atras"):
+			e.modo = "nada"
+			e.visible = false
 	for e in enemigos: # los de la ida no están a la vuelta
 		if n >= 30 and e.get_meta("tanda") in ["ida", "cruce", "perro"]:
 			e.modo = "nada"
@@ -160,6 +182,7 @@ func ocupado() -> bool:
 # ---------- la historia ----------
 
 func _historia(dt: float) -> void:
+	_los_que_quedaron(dt)
 	for g in _asientos:
 		g.visible = va_por == 10 and not _choco
 		g.x = _auto + float(g.get_meta("asiento"))
@@ -179,11 +202,13 @@ func _historia(dt: float) -> void:
 	var x := j.josefa.centro()
 	match va_por:
 		11:
-			for q: Array in [[voluntaria, -34.0], [pibe, 40.0], [chofer, -72.0]]:
-				var g: Gente = q[0]
-				if absf(x + q[1] - g.x) > 30.0 and x > 1420.0:
+			for q: Array in [[voluntaria, -34.0], [pibe, 40.0], [chofer, -72.0], [soldado, 66.0]]:
+				var g: Peleador = q[0]
+				if absf(x + q[1] - g.x) > 30.0 and x > 1420.0 and not g.ocupado():
 					g.va(x + q[1], absf(x + q[1] - g.x) > 60.0)
-			if x > 1590.0:
+			if x > 1590.0 and "cruce" not in _sueltas():
+				_salen_del_cruce()
+			elif "cruce" in _sueltas() and not _quedan("cruce"):
 				_se_separan()
 		12:
 			if not _quedan("perro") and x > PERRO - 150.0:
@@ -192,9 +217,11 @@ func _historia(dt: float) -> void:
 			if x > HOSPITAL_X + 150.0 and not j.partida.visto.get("c5ClaraAnda", false):
 				j.partida.visto.c5ClaraAnda = true
 				j.hud.decir("c5ClaraAnda")
+			_los_vecinos(x)
 			if x > CAMPANA:
 				_la_campana()
 		31:
+			_los_vecinos(x)
 			if x > FINAL and _fin < 0.0:
 				_fin = 0.0
 				j.fin_del_capitulo(5)
@@ -232,14 +259,80 @@ func _en_el_auto(dt: float) -> void:
 			j.sonido.musica(musica())
 			j.despues(1.2, _di("c5Choque")))
 
-func _se_separan() -> void:
+func _grupo() -> Array[Peleador]:
+	return [chofer, voluntaria, pibe, soldado]
+
+## Salen de la calle de costado, y los pelean entre todos.
+func _salen_del_cruce() -> void:
 	_larga("cruce")
+	for e: Enemigo in _de("cruce"):
+		if e.x > 1590.0:
+			e.hondo = 130.0 + randf() * 70.0
+		else: # dos les salen por la espalda
+			e.x = j.cam_x - 30.0 - randf() * 50.0
+	j.sonido.toca("grito-lejos")
+
+## Vienen más de atrás. Ellos se quedan a pararlos, y él sigue solo.
+func _se_separan() -> void:
+	_larga("atras")
 	_sigue(12)
-	for e: Enemigo in _de("cruce"): # salen de la calle de costado
-		e.hondo = 130.0 + randf() * 70.0
+	for e: Enemigo in _de("atras"):
+		e.x = minf(e.x, j.josefa.centro() - 230.0 - randf() * 120.0)
+	for g in _grupo(): # el que se había ido vuelve
+		g.visible = true
+		g.en_guardia = true
+		g.aguanta = Peleador.VIDA + 4
 	j.hud.decir("c5Sigan", func() -> void:
-		for g: Gente in [chofer, voluntaria, pibe]:
-			g.va(j.josefa.centro() - 420.0 - randf() * 60.0, true, func() -> void: g.visible = false))
+		for i in 4:
+			_grupo()[i].va(j.josefa.centro() - 74.0 - i * 20.0, true))
+
+## Mientras se los ve, pelean. Cuando los pierde de vista quedan los tiros, cada vez más lejos.
+func _los_que_quedaron(dt: float) -> void:
+	if va_por != 12 or not soldado.visible and _lejos_t <= 0.0:
+		return
+	var x := j.josefa.centro()
+	if soldado.visible and (x - soldado.x > j.ancho * 0.75 or not _quedan("atras")):
+		if x - soldado.x > j.ancho * 0.75:
+			for g in _grupo():
+				g.visible = false
+			for e: Enemigo in _de("atras"):
+				e.modo = "nada"
+				e.visible = false
+			_lejos_t = 11.0
+		elif not soldado.yendo() and not j.josefa.quieta: # los bajaron: se vuelven a buscar otra calle
+			for g in _grupo():
+				g.en_guardia = false
+				g.va(soldado.x - 460.0 - randf() * 60.0, true, func() -> void: g.visible = false)
+	elif _lejos_t > 0.0:
+		var antes := _lejos_t
+		_lejos_t -= dt
+		for s: float in [10.2, 9.7, 7.4, 5.1, 4.8, 1.2]:
+			if antes > s and _lejos_t <= s:
+				j.sonido.toca("fal", 0.05 + 0.02 * s)
+
+## Alguno despierto por ahí: no es momento de hablar.
+func _hay_cerca(x: float) -> bool:
+	return j.rivales().any(func(q: Enemigo) -> bool: return q.vivo() and q.visible and (q as Poseido).vio and absf(q.x - x) < 300.0)
+
+## A la vuelta no está solo: una mujer escapa de uno, y más allá un vecino pelea con lo que tiene, y sigue con ellos.
+func _los_vecinos(x: float) -> void:
+	if x > 3830.0 and not j.partida.visto.get("c5Vecina", false):
+		j.partida.visto.c5Vecina = true
+		vecina.visible = true
+		vecina.x = maxf(4180.0, j.cam_x + j.ancho + 30.0)
+		vecina.va(3560.0, true, func() -> void: vecina.visible = false, 16.0)
+		j.sonido.toca("grito-lejos")
+	if vecino.visible and not vecino.en_guardia and not vecino.yendo() and x > 4200.0 and not j.partida.visto.get("c5Vecino", false):
+		vecino.en_guardia = true
+		for e in enemigos: # los que tiene cerca van por él
+			if e.vivo() and e.visible and absf(e.x - vecino.x) < 160.0:
+				(e as Poseido).despertar()
+	if vecino.visible and vecino.en_guardia and not vecino.ocupado() and not j.partida.visto.get("c5Vecino", false) and absf(x - vecino.x) < 70.0 and not _hay_cerca(x):
+		j.partida.visto.c5Vecino = true
+		vecino.cara = 1 if x > vecino.x else -1
+		j.hud.decir("c5Vecino")
+	if j.partida.visto.get("c5Vecino", false) and not vecino.ocupado() and absf(x + 46.0 - vecino.x) > 34.0:
+		vecino.va(x + 46.0, absf(x + 46.0 - vecino.x) > 60.0)
 
 ## Los sacó de encima: el perro se acerca, y le pone nombre.
 func _con_el_perro(dt: float) -> void:
@@ -294,6 +387,7 @@ func _enciende(i: int) -> float: # uno de cada tres falla
 	return 1.0 if i % 3 != 1 or sin(j.tiempo * 9.0 + i) * sin(j.tiempo * 3.1) < 0.5 else 0.2
 
 func luces(pone: Callable) -> void:
+	_fogonazos(pone)
 	var medio := j.cam_x + j.ancho / 2.0
 	if va_por == 10 and not _choco:
 		pone.call(Vector3(_auto + 110.0, Datos.PISO - 20.0, 4), 150.0, Vector3(3.0, 2.6, 1.8), 0.9)

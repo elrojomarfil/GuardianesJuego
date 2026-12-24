@@ -52,7 +52,8 @@ func _campamento() -> void:
 	palanca(Vector2(0.95, 0))
 	await _hasta(func() -> bool: return h.hablando(), 300)
 	palanca(Vector2.ZERO)
-	await oye("c5Voluntaria")
+	await oye("c5Enfermera")
+	await oye("c5Voluntaria", 500)
 	bien(j.tomero.lleva == "lona" and p.c5 == 1, "llevan la lona entre los dos")
 	var x0 := j.josefa.centro()
 	await toca(h._salto_c())
@@ -85,25 +86,26 @@ func _campamento() -> void:
 	await _hasta(func() -> bool: return h.hablando(), 200)
 	palanca(Vector2.ZERO)
 	await oye("c5Medica")
-	await oye("c5MedicaSigue", 400)
-	print("— el brote —")
-	await ir(2940)
-	await _hasta(func() -> bool: return p.c5 == 6, 200)
-	bien(p.c5 == 6 and "lona" in sonaron, "se mueve una sábana")
-	await _hasta(func() -> bool: return j.planta.mira() == INF, 400)
-	await ir(2770)
-	await _hasta(func() -> bool: return (j.planta as Cap5)._sueltas().size() >= 3, 700)
-	bien((j.planta as Cap5)._sueltas().size() >= 3, "se levantan los tres")
-	await _pelea_con(["adentro0", "adentro1", "adentro2"], true)
-	await espera(30)
+	print("— el que se levanta —")
+	var camp := j.planta as Campamento
+	var z: Poseido = camp._de("carpa")[0]
+	var vida := p.vida
+	var cartuchos := p.cartuchos
+	await oye("c5Guardia", 500)
+	bien(z.vivo() and z.visible and "lona" in sonaron, "el que habían tapado se levanta")
+	palanca(Vector2(-0.95, 0))
+	await _hasta(func() -> bool: return "fal" in sonaron, 700)
+	palanca(Vector2.ZERO)
+	bien("fal" in sonaron and camp.guardias.all(func(g: Peleador) -> bool: return g.visible), "entran dos militares y le tiran")
+	await oye("c5Despejado", 600)
+	bien(not z.vivo() and p.vida == vida and p.cartuchos == cartuchos, "lo bajan ellos: Tomero no hizo nada")
+	bien(p.c5 == 8 and camp.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible).is_empty(), "y no queda ninguno en el campamento")
+	await espera(40)
 	await usa(2748, "SALIR")
 	await espera(110)
-	bien(j.zona == "piso" and p.c5 == 7, "sale, y afuera también")
-	await _pelea_con(_nombres("afuera"), false)
-	await espera(60)
-	bien(p.c5 == 8, "el campamento queda en silencio")
+	bien(j.zona == "piso" and camp.gente.filter(func(g: Gente) -> bool: return g.visible and g.zona == "piso").size() > 14, "afuera siguen todos en lo suyo")
 	palanca(Vector2(0.95, 0))
-	await _hasta(func() -> bool: return h.hablando(), 1500)
+	await _hasta(func() -> bool: return h.hablando(), 1800)
 	palanca(Vector2.ZERO)
 	await oye("c5Lista")
 	bien(p.fal and p.balas_fal == j.ajustes.fal_balas and h._tutorial, "le dan el fusil, con su tarjeta")
@@ -123,11 +125,21 @@ func _calle() -> void:
 	bien("choque" in sonaron, "chocan")
 	await oye("c5Choque", 500)
 	bien(p.c5 == 11 and not j.josefa.quieta, "siguen a pie")
+	var calle := j.planta as Calle
 	palanca(Vector2(0.95, 0))
-	await _hasta(func() -> bool: return h.hablando(), 900)
+	await _hasta(func() -> bool: return "cruce" in calle._sueltas(), 900)
 	palanca(Vector2.ZERO)
+	var golpes := {}
+	await _hasta(func() -> bool:
+		for g in calle.peleadores:
+			if g.haciendo in ["pega", "dispara", "forcejea"]:
+				golpes[g.quien + " " + g.haciendo] = 1
+		return h.hablando(), 4000)
+	print("    ", golpes.keys())
+	bien(golpes.size() >= 3 and not calle._quedan("cruce"), "los voluntarios y el militar pelean con los del cruce, y ganan")
 	await oye("c5Sigan")
-	await _pelea_con(_nombres("cruce"), false)
+	await espera(150)
+	bien(p.c5 == 12 and calle._de("atras").any(func(e: Enemigo) -> bool: return (e as Poseido).rival != null), "se quedan parando a los que vienen de atrás")
 	print("— el perro —")
 	await _pelea_con(["solo0", "solo1"], false)
 	await _pelea_con(_nombres("perro"), false)
@@ -141,7 +153,7 @@ func _calle() -> void:
 				await toca((t[0] as Rect2).get_center())
 	bien(h._nombre == "Moño", "se escribe tocando (%s)" % h._nombre)
 	await toca((h._teclas()[-1][0] as Rect2).get_center())
-	bien((j.planta as Calle).gente.slice(3, 6).all(func(g: Gente) -> bool: return not g.visible), "los voluntarios se pierden")
+	bien((j.planta as Calle)._grupo().all(func(g: Gente) -> bool: return not g.visible), "los voluntarios se pierden")
 	bien(p.perro and p.nombre_perro == "Moño" and p.c5 == 13, "va con él, y se llama %s" % p.nombre_perro)
 	await ir(2860)
 	await espera(60)
@@ -209,7 +221,14 @@ func _vuelta() -> void:
 	await _hasta(func() -> bool: return h.hablando(), 500)
 	palanca(Vector2.ZERO)
 	await oye("c5ClaraAnda")
-	await _pelea_con(_nombres("vuelta"), false)
+	await _pelea_con(_nombres("vuelta").slice(0, 3) + _nombres("ruido"), false)
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return j.josefa.centro() > 4230.0, 900)
+	palanca(Vector2.ZERO)
+	await _pelea_con(_nombres("vuelta").slice(0, 4) + _nombres("ruido"), false)
+	await _pelea_con(_nombres("vuelta") + _nombres("ruido"), false)
+	bien(j.partida.visto.get("c5Vecino", false) and (j.planta as Calle).vecino.visible, "el vecino que peleaba solo sigue con ellos")
+	bien(j.partida.visto.get("c5Vecina", false), "una mujer pasa escapando")
 	bien(j.clara.visible, "Clara llega (%d corazones)" % j.clara.vida)
 	palanca(Vector2(0.95, 0))
 	await _hasta(func() -> bool: return p.c5 == 31, 4000)
@@ -229,14 +248,12 @@ func _vuelta() -> void:
 ## Sin defenderse, en cada parte: vuelve cerca, con lo que tenía.
 func _morir() -> void:
 	var p := j.partida
-	for q: Array in [[Cap5.CAMPAMENTO, 7, {"visto": {"tandas20": ["afuera"]}}], [Cap5.CALLE, 12, FUSIL], [Cap5.HOSPITAL, 21, FUSIL.merged({"perro": true, "nombre_perro": "Moro"})], [Cap5.CALLE, 30, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true})]]:
+	for q: Array in [[Cap5.CALLE, 12, FUSIL], [Cap5.HOSPITAL, 21, FUSIL.merged({"perro": true, "nombre_perro": "Moro"})], [Cap5.CALLE, 30, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true})]]:
 		await _desde(q[0], q[1], q[2])
 		if q[0] == Cap5.HOSPITAL:
 			await ir(880)
-		elif q[0] != Cap5.CAMPAMENTO: # se mete solo donde están
+		else: # se mete solo donde están
 			palanca(Vector2(0.95, 0))
-		else:
-			(j.planta as Cap5)._larga("afuera")
 		var ok: bool = await _hasta(func() -> bool: return not j.josefa.viva() or j._cayo_t >= 0.0, 60 * 90)
 		palanca(Vector2.ZERO)
 		bien(ok, "cae en %d · %d (x %.0f, %s, %d corazones)" % [q[0], q[1], j.josefa.centro(), j.josefa.estado, p.vida])

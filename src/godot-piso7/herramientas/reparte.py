@@ -11,7 +11,7 @@ PARTES = {
     'miedo': ['musica/miedo'],
     'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado', 'agarrada', 'musica/ramirez'],
     'cap4': ['piso5', 'piso1', 'piso0', 'esc5', 'vecinos', 'espe', 'ascensor'],
-    'cap5': ['campamento', 'calle', 'hospital', 'cap5', 'fal', 'foto-espe'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-grune', 'fal', 'trompeta', 'campana', 'auto-motor', 'choque', 'arrastre', 'lona')],
+    'cap5': ['campamento', 'calle', 'hospital', 'cap5', 'ciudad', 'fal', 'foto-espe'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-grune', 'fal', 'trompeta', 'campana', 'auto-motor', 'choque', 'arrastre', 'lona')],
 }
 SONIDOS_DEL_MENU = ['elige', 'aire', 'fondo']
 DE_QUIEN = {n: parte for parte, l in PARTES.items() for n in l}

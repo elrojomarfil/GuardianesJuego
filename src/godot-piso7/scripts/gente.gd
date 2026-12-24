@@ -19,6 +19,7 @@ var _meta := INF
 var _vel := 44.0
 var _al_llegar := Callable()
 var _hondo := 0.0
+var anda := "camina" ## cómo va cuando no corre: con una caja, por ejemplo
 
 func nacer(juego: Juego, como: String, donde: float, mira: int, lejos := 0.0, su_voz := "") -> void:
 	j = juego
@@ -45,7 +46,7 @@ func va(donde: float, corre := false, al_llegar := Callable(), lejos := hondo) -
 	_vel = 92.0 if corre else 44.0
 	_al_llegar = al_llegar
 	_hondo = lejos
-	hace("corre" if corre else "camina")
+	hace("corre" if corre else anda)
 
 func yendo() -> bool:
 	return _meta != INF

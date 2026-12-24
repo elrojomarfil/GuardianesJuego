@@ -220,6 +220,12 @@ func _se_da_cuenta() -> void:
 		_grune()
 
 func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
+	if rival and not presa:
+		if rival.en_pie():
+			jx = rival.x
+			j_alto = 0.0
+		else:
+			rival = null
 	_golpe = maxf(0.0, _golpe - dt)
 	hondo = move_toward(hondo, 0.0, dt * 55.0) # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
@@ -266,7 +272,7 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				_a("camina")
 				_espera = 0.4
 				_se_da_cuenta()
-		"tieneE": # a Espe: el resto lo lleva espe.gd
+		"tieneE": # a Espe o a uno que pelea: el resto lo llevan espe.gd y peleador.gd
 			pass
 		"tiene":
 			x = lerpf(_de, _donde, minf(1.0, t / 0.16))
@@ -288,7 +294,12 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			if not _pego and t >= ajustes.p_pega:
 				_pego = true
 				if lejos < ajustes.p_alcance + 6.0 + float(ficha.get("alcanza", 0.0)) and dx * cara > -8.0 and j_alto < 14.0:
-					if piernas == 2 and _sin_agarrar <= 0.0 and ficha.agarre != "":
+					if rival and not presa:
+						if piernas == 2 and _sin_agarrar <= 0.0:
+							rival.lo_agarra(self)
+						else:
+							rival.le_pega(1)
+					elif piernas == 2 and _sin_agarrar <= 0.0 and ficha.agarre != "":
 						agarra_a_josefa.emit(ficha.agarre)
 					else:
 						pega_a_josefa.emit(2 if ficha.has("duro") else 1, x)

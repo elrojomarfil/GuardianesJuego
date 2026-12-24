@@ -304,7 +304,7 @@ func _corre() -> void:
 				palanca(Vector2.ZERO)
 			await espera(1)
 			continue
-		if not j.josefa.viva():
+		if not j.josefa.viva() or j.espe.esta() and j.espe.vida <= 0:
 			await espera(100)
 			await toca(Vector2(190, 120))
 			await espera(60)
@@ -457,6 +457,8 @@ func _piso_6(como: String) -> void:
 func _pelea_con(cuales: Array, punos: bool) -> void:
 	var t0 := reloj
 	while reloj - t0 < 60 * 120:
+		if h.hablando():
+			await lee()
 		var z: Poseido = null
 		for e: Enemigo in j.planta.enemigos:
 			var q := e as Poseido
@@ -464,13 +466,13 @@ func _pelea_con(cuales: Array, punos: bool) -> void:
 				z = q
 		if z == null:
 			break
-		if not j.josefa.viva():
+		if not j.josefa.viva() or j.espe.esta() and j.espe.vida <= 0:
 			await espera(100)
 			await toca(Vector2(190, 120))
 			await espera(60)
 			continue
 		var d := z.x - j.josefa.centro()
-		if "dbg" in OS.get_cmdline_user_args() and reloj % 60 < 4: print("   . %s x%.0f %s vida%d pies%d | J x%.0f %s cara%d bal%d %s arm%s" % [z.name, z.x, z.modo, z.vida, z.piernas, j.josefa.centro(), j.josefa.estado, j.josefa.mirando, j.partida.balas, h.hablando(), j.partida.armada])
+		if "dbg" in OS.get_cmdline_user_args() and reloj % 60 < 4: print("   . %s x%.0f %s vida%d pies%d | J x%.0f %s cara%d bal%d %s arm%s quieta%s clara%s neg%s" % [z.name, z.x, z.modo, z.vida, z.piernas, j.josefa.centro(), j.josefa.estado, j.josefa.mirando, j.partida.balas, h.hablando(), j.partida.armada, j.josefa.quieta, j.clara.vida, j._negro])
 		if j.josefa.estado == "agarrada":
 			if h._dedo_accion >= 0:
 				dedo(1, h._accion_c(), false)

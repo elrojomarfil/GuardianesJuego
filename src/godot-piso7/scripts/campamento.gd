@@ -1,8 +1,9 @@
 class_name Campamento
 extends Cap5
-## Cap. 5, primera parte: el campamento médico en la cancha del Gambarte. Tomero ayuda a levantarlo, entra a la carpa de los enfermos, y esa
-## noche los tapados se levantan. Lo modela herramientas/modelar_cap5.py. De 0 a 9 en partida.c5:
-## 0 llega, 1 lleva la lona, 2 va por la camilla, 3 la lleva, 4 la dejó, 5 habló con la médica, 6 el brote, 7 afuera, 8 al auto, 9 ya tiene el fusil.
+## Cap. 5, primera parte: el campamento médico en la cancha del Gambarte. Una enfermera le cuenta
+## qué saben, ayuda a levantarlo, y en la carpa de los enfermos uno que habían tapado se levanta: lo paran los militares. El campamento no cae.
+## Lo modela herramientas/modelar_cap5.py. De 0 a 9 en partida.c5: 0 llega, 1 lleva la lona, 2 va por la camilla, 3 la lleva, 4 la dejó,
+## 5 el que se levanta, 8 al auto, 9 ya tiene el fusil. (6 y 7 eran de antes: se retoman desde el 8.)
 
 const ARMAZON := 520.0
 const CAMILLA := 800.0
@@ -11,25 +12,30 @@ const ADENTRO := 2748.0
 const FRASCOS := 3032.0
 const BEBEDERO := 2889.0
 const AUTO := 2140.0
-const TAPADOS := [3196.0, 3320.0, 3420.0]
-const LEVANTA := [1.9, 6.4, 10.6] ## a los cuántos segundos se levanta cada uno
+const TAPADO := 3196.0
+const ALTO := [3118.0, 3036.0] ## dónde se paran a tirar: uno se le pone adelante a Tomero y el otro queda atrás
+const TIROS := [0.45, 0.85, 1.35] ## cuándo tira cada uno, desde que llegan
 const LAMPARAS := [2800.0, 2980.0, 3170.0, 3370.0]
 const FAROLES := [60, 170, 330, 470, 600, 760, 960, 1110, 1250, 1460, 1620, 1720, 1880, 2090]
 
+var enfermera: Gente
 var voluntaria: Gente
 var medica: Gente
 var chofer: Gente
 var pibe: Gente
+var soldado: Peleador ## el que le da el fusil
+var guardias: Array[Peleador] = [] ## los dos que entran a la carpa
 var carga: Gente ## lo que llevan entre los dos
 var en_el_piso: Gente ## la camilla, antes de levantarla
 var avioneta := Avioneta.new()
-var _tapados: Array[Gente] = []
-var _sabanas: Array[Gente] = []
-var _de_paso: Array[Gente] = [] ## los que trabajan de fondo
+var _tapado: Gente
+var _sabana: Gente
+var _camilleros: Array[Gente] = [] ## los que cruzan corriendo con una camilla: el de atrás, lo que llevan y el de adelante
+var _camilla_x := 1900.0
+var _camilla_espera := 0.0
 var _alba := 0.42 ## qué hora es: 0.42 el atardecer, 0 la noche
-var _espera := 0.0
-var _apagon := 0.0
-var _brote_t := 0.0
+var _escena := -1.0 ## el que se levanta: hace cuánto
+var _llegaron := -1.0
 
 func _init() -> void:
 	numero = CAMPAMENTO
@@ -55,34 +61,44 @@ func _puebla() -> void:
 	materiales.append_array(avioneta.materiales)
 	avioneta.poner(60, Datos.PISO, 92)
 	avioneta.luna = Vector3(60, 50, -34)
-	for x: float in [3088.0, 2935.0]:
-		_cosa("catre", x, 24.0, "carpa")
-	_cosa("enfermo0", 3088.0, 23.6, "carpa")
-	_cosa("enfermo_tose", 2935.0, 23.6, "carpa").haciendo = ""
-	for x: float in TAPADOS:
-		_cosa("catre", x, 24.0, "carpa")
-		_sabanas.append(_cosa("sabana_sola", x, 23.0, "carpa"))
-		_tapados.append(_cosa("tapado", x, 23.0, "carpa"))
-	_cosa("catre", 1480, 40.0)
-	_cosa("enfermo1", 1480, 39.6)
-	_cosa("catre", 1716, 44.0)
-	_cosa("enfermo2", 1716, 43.6)
-	for q: Array in [["doctor", 1440.0, 30.0, 1430.0, 1560.0], ["chofer", 700.0, 100.0, 660.0, 900.0], ["pibe", 1650.0, 58.0, 1600.0, 1980.0], ["doctor", 420.0, 96.0, 330.0, 640.0]]:
-		var g := _alguien(q[0], q[1], 1, q[2])
-		g.set_meta("ronda", Vector2(q[3], q[4]))
-		_de_paso.append(g)
-	voluntaria = _alguien("voluntaria", 262, -1, 0.0, "VOLUNTARIA")
+	for q: Array in [[3088.0, "enfermo0", "carpa", 24.0], [2935.0, "enfermo_tose", "carpa", 24.0], [3320.0, "enfermo2", "carpa", 24.0], [3420.0, "enfermo1", "carpa", 24.0], [1480.0, "enfermo1", "piso", 40.0], [1716.0, "enfermo2", "piso", 44.0]]:
+		_cosa("catre", q[0], q[3], q[2])
+		_cosa(q[1], q[0], q[3] - 0.4, q[2])
+	_cosa("catre", TAPADO, 24.0, "carpa")
+	_sabana = _cosa("sabana_sola", TAPADO, 23.0, "carpa")
+	_tapado = _cosa("tapado", TAPADO, 23.0, "carpa")
+	_puebla_de_gente()
+	enfermera = _alguien("enfermera", 262, -1, 0.0, "ENFERMERA")
+	voluntaria = _alguien("voluntaria", 420, -1, 0.0, "VOLUNTARIA")
 	medica = _alguien("medica", 3124, -1, 0.0, "MÉDICA", "carpa")
 	chofer = _alguien("chofer", 2010, -1, 0.0, "CHOFER")
 	pibe = _alguien("pibe", 2092, -1, 8.0, "PIBE")
+	soldado = _uno_que_pelea("soldado", 2064, -1, true, 5.0, "SOLDADO")
+	for i in 2:
+		guardias.append(_uno_que_pelea(["cabo", "soldado"][i], 2720, 1, true, [0.0, 9.0][i], ["CABO", ""][i], "carpa"))
 	en_el_piso = _cosa("carga_camilla", CAMILLA + 14.0)
 	carga = _cosa("carga_lona", 0)
-	for i in 3:
-		_uno("adentro%d" % i, ["poseido", "mujer", "gordo"][i], TAPADOS[i], "carpa%d" % i, -1, 900.0, "carpa", Vector2(2720, 3440))
-	for q: Array in [["poseido", 860], ["mujer", 1420], ["poseido", 1560], ["gordo", 640], ["mujer", 1800]]:
-		_uno("afuera%d" % enemigos.size(), q[0], q[1], "afuera", 1 if q[1] < PUERTA else -1, 900.0, "piso", Vector2(20, 2060))
-	for i in 4:
-		_uno("ruido%d" % i, ["poseido", "mujer"][i % 2], 0, "ruido", 1, 900.0, "piso", Vector2(-60, 2400))
+	_uno("tapado", "poseido", TAPADO, "carpa", -1, 900.0, "carpa", Vector2(2720, 3440))
+
+## Los que están en lo suyo: nadie espera a Tomero para trabajar.
+func _puebla_de_gente() -> void:
+	_de_ronda("soldado", 1010, 1950, 16.0, "camina", false, Vector2(2, 6))
+	_de_ronda("cabo", 60, 900, 88.0, "camina", false, Vector2(2, 6))
+	_de_ronda("enfermera", 1210, 1690, 54.0, "camina", true, Vector2(3, 8))
+	_de_ronda("enfermera", 700, 1130, 66.0, "caja")
+	_de_ronda("pibe", 1590, 2000, 60.0, "caja")
+	_de_ronda("doctor", 1430, 1570, 30.0, "camina", false, Vector2(3, 9))
+	_de_ronda("doctor", 330, 640, 96.0)
+	_de_ronda("chofer", 620, 880, 104.0, "caja")
+	_de_ronda("vecina", 180, 520, 78.0, "camina", true, Vector2(4, 9))
+	_cosa("vecino_mazo", 640, 30.0).pie = 2.0
+	for q: Array in [["enfermera", 1512, -1, 38.0, "atiende"], ["enfermera", 1690, 1, 46.0, "anota"], ["vecina", 960, 1, 58.0, "sentada"], ["vecino", 1046, -1, 62.0, "sentado"], ["cabo", 1836, -1, 40.0, "radio"], ["vecina", 1290, 1, 84.0, "habla"], ["vecino", 1318, -1, 84.0, "quieto"]]:
+		_alguien(q[0], q[1], q[2], q[3]).hace(q[4])
+	_alguien("enfermera", 3284, 1, 14.0, "", "carpa").hace("atiende")
+	_alguien("enfermera", 2966, -1, 14.0, "", "carpa").hace("anota")
+	for q: String in ["pibe", "carga_camilla", "vecino"]:
+		_camilleros.append(_alguien(q, 0, 1, 74.0))
+	_camilleros[1].haciendo = ""
 
 func se_ve(tipo: String) -> bool:
 	match tipo:
@@ -92,34 +108,31 @@ func se_ve(tipo: String) -> bool:
 	return j.zona == "piso"
 
 func _acomoda() -> void:
+	if va_por in [5, 6, 7]: # a mitad de la carpa: se retoma antes de hablar con la médica
+		va_por = 4 if va_por == 5 else 8
 	var n := va_por
-	_alba = 0.42 if n < 3 else 0.3 if n < 5 else 0.0
-	_espera = 0.0
-	_apagon = 0.0
-	_brote_t = 0.0
+	_alba = 0.42 if n < 3 else 0.3 if n < 5 else 0.06
+	_escena = -1.0
+	_llegaron = -1.0
 	avioneta.visible = true
-	for g in _de_paso:
-		g.visible = n < 6
-		g.va((g.get_meta("ronda") as Vector2).y)
-	voluntaria.visible = n < 5 or n >= 8
-	voluntaria.planta_en([262.0, 0.0, CAMILLA + 52.0, 0.0, PUERTA + 40.0][n] if n < 5 else 2050.0, -1)
+	enfermera.visible = n < 2
+	enfermera.planta_en(262, -1)
+	voluntaria.planta_en([420.0, 0.0, CAMILLA + 52.0, 0.0, PUERTA + 40.0][n] if n < 5 else 2044.0, -1)
 	if n in [1, 3]:
 		_levanta("lona" if n == 1 else "camilla")
 	else:
 		carga.visible = false
 	en_el_piso.visible = n < 3
-	chofer.visible = n >= 8 or n < 5
 	chofer.planta_en(2010, -1)
-	pibe.visible = n >= 8
 	pibe.planta_en(2096, -1)
-	medica.visible = n < 6
-	medica.x = 3124.0
-	medica.cara = -1
+	soldado.planta_en(2070, -1)
+	medica.planta_en(3124, -1)
 	medica.hace("atiende")
-	for i in 3:
-		_tapados[i].visible = n < 6 or "carpa%d" % i not in _sueltas()
-		_tapados[i].haciendo = ""
-		_sabanas[i].visible = not _tapados[i].visible
+	for g in guardias:
+		g.visible = false
+	_tapado.visible = n < 5
+	_tapado.haciendo = ""
+	_sabana.visible = n >= 5
 
 func punto() -> Array:
 	match va_por:
@@ -128,12 +141,11 @@ func punto() -> Array:
 		2: return ["piso", ARMAZON, 1]
 		3: return ["piso", CAMILLA - 20.0, 1]
 		4: return ["piso", PUERTA - 60.0, 1]
-		5, 6: return ["carpa", 2800.0, 1]
-		7: return ["piso", PUERTA, 1]
+		8: return ["piso", PUERTA, 1]
 	return ["piso", 1900.0, 1]
 
 func musica() -> String:
-	return "" if va_por == 5 else "ente" if va_por in [6, 7] else "camino"
+	return "" if va_por == 5 else "camino"
 
 ## Empieza el capítulo.
 func empezar() -> void:
@@ -172,26 +184,19 @@ func _deja() -> void:
 # ---------- la historia ----------
 
 func _historia(dt: float) -> void:
-	var meta := 0.42 if va_por < 2 else 0.34 if va_por == 2 else 0.22 if va_por < 5 else 0.0
+	var meta := 0.42 if va_por < 2 else 0.34 if va_por == 2 else 0.22 if va_por < 5 else 0.06
 	_alba = move_toward(_alba, meta, dt * 0.02)
-	_apagon = maxf(0.0, _apagon - dt)
 	avioneta.paso(dt)
-	for g in _de_paso:
-		if g.visible and not g.yendo():
-			var r: Vector2 = g.get_meta("ronda")
-			g.va(r.x if absf(g.x - r.y) < 2.0 else r.y)
+	_cruzan_con_la_camilla(dt)
+	if _escena >= 0.0:
+		_se_levanta_uno(dt)
 	var x := j.josefa.centro()
-	if va_por == 6 and j.josefa.viva():
-		_se_van_levantando(dt)
 	if j.josefa.quieta or not j.josefa.viva():
 		return
 	match va_por:
 		0:
 			if x > 206.0:
-				j.hud.decir("c5Voluntaria", func() -> void:
-					_levanta("lona")
-					j.sonido.toca_en("lona", x)
-					_sigue(1))
+				j.hud.decir("c5Enfermera", _viene_la_voluntaria)
 		1:
 			_lleva()
 			if x > ARMAZON - 36.0:
@@ -202,34 +207,49 @@ func _historia(dt: float) -> void:
 			_lleva()
 			if x > PUERTA - 92.0:
 				_entran_la_camilla()
-		5:
-			_espera += dt
-			if x < 2960.0 or _espera > 26.0:
-				_brote()
-		6:
-			if _sueltas().size() >= 3 and not _quedan("carpa0") and not _quedan("carpa1") and not _quedan("carpa2") and _espera == 0.0:
-				_espera = 1.0
-				j.hud.avisar("SE OYEN GRITOS AFUERA")
-				j.sonido.toca("grito-lejos")
-		7:
-			if not _quedan("afuera"):
-				_sigue(8)
-				j.sonido.musica("camino")
-				for g: Gente in [voluntaria, chofer, pibe]:
-					g.visible = true
-				j.hud.avisar("TE HACEN SEÑAS DESDE EL AUTO")
 		8:
-			if x > 1960.0:
+			if x > 1960.0 and j.zona == "piso":
 				_la_lista()
 	if j.zona == "carpa" and va_por == 4 and x > 3074.0:
 		medica.hace("quieto")
-		medica.cara = 1
+		medica.cara = -1
 		j.hud.decir("c5Medica", func() -> void:
-			medica.cara = -1
-			_mostrar(TAPADOS[0], 1.6, _di("c5MedicaSigue"))
-			_espera = 0.0
 			_sigue(5)
+			_escena = 0.0
+			_mira = TAPADO - 60.0
 			j.sonido.musica(""))
+
+## La enfermera se va corriendo, que la llaman, y viene la que lo hace trabajar.
+func _viene_la_voluntaria() -> void:
+	va_por = 1 # sin guardar todavía: si se corta acá, se empieza de nuevo
+	j.josefa.quieta = true
+	_mira = 300.0
+	enfermera.va(860.0, true, func() -> void: enfermera.visible = false, 20.0)
+	voluntaria.va(j.josefa.centro() + 72.0, true, func() -> void:
+		voluntaria.cara = -1
+		_mira = INF
+		j.hud.decir("c5Voluntaria", func() -> void:
+			_levanta("lona")
+			j.sonido.toca_en("lona", j.josefa.centro())
+			_sigue(1)))
+
+## De fondo, cada tanto pasan dos corriendo con una camilla.
+func _cruzan_con_la_camilla(dt: float) -> void:
+	_camilla_espera -= dt
+	if _camilla_espera > 0.0:
+		return
+	_camilla_x -= dt * 62.0
+	if _camilla_x < 1240.0:
+		_camilla_x = 2040.0
+		_camilla_espera = 7.0
+	for i in 3:
+		var g := _camilleros[i]
+		g.visible = _camilla_espera <= 0.0
+		g.x = _camilla_x + 36.0 - i * 36.0
+		g.cara = -1
+		if i != 1:
+			g.hace("llevaat" if i == 0 else "lleva")
+	_camilleros[1].alto = 17.0 + (1.0 if fmod(j.tiempo * 12.0, 6.0) < 3.0 else 0.0)
 
 func _entran_la_camilla() -> void:
 	j._negro_meta = 1.0
@@ -241,46 +261,59 @@ func _entran_la_camilla() -> void:
 		j._negro_meta = 0.0
 		j.despues(0.6, _di("c5Llegan")))
 
-## Se corta la luz un instante, y uno de los tapados se mueve. Nadie habla.
-func _brote() -> void:
-	_sigue(6)
-	_espera = 0.0
-	_apagon = 1.4
-	j.sonido.toca("clic")
-	_mira = TAPADOS[0]
-	_brote_t = 0.0
-	_tapados[0].hace("mueve")
-	j.despues(3.4, func() -> void:
-		_mira = INF
-		j.sonido.musica("ente")
-		medica.va(2720.0, true, func() -> void: medica.visible = false))
-
-## Los tres se levantan de a uno. Si se retoma por la mitad, siguen los que faltaban.
-func _se_van_levantando(dt: float) -> void:
-	var antes := _brote_t
-	_brote_t += dt
-	for i in 3:
-		if "carpa%d" % i in _sueltas():
-			continue
-		if antes < LEVANTA[i] - 1.7 and _brote_t >= LEVANTA[i] - 1.7:
-			_tapados[i].hace("mueve")
-		if antes < LEVANTA[i] and _brote_t >= LEVANTA[i]:
-			_se_levanta(i)
-
-func _se_levanta(i: int) -> void:
-	j.sonido.toca_en("lona", TAPADOS[i])
-	_tapados[i].hace("levanta", true, func() -> void:
-		_tapados[i].visible = false
-		_sabanas[i].visible = true
-		var z: Poseido = _de("carpa%d" % i)[0]
-		_larga("carpa%d" % i)
-		z.hondo = 22.0)
+## El que habían tapado se levanta. La médica grita, entran dos militares y lo bajan. Tomero mira: no llega a hacer nada.
+func _se_levanta_uno(dt: float) -> void:
+	var z: Poseido = _de("carpa")[0]
+	var antes := _escena
+	if not j.hud.hablando():
+		_escena += dt
+	var pasa := func(s: float) -> bool: return antes < s and _escena >= s
+	if pasa.call(0.5):
+		_tapado.hace("mueve")
+		j.sonido.toca_en("lona", TAPADO)
+	if pasa.call(1.9):
+		j.sonido.toca_en("lona", TAPADO)
+		_tapado.hace("levanta", true, func() -> void:
+			_tapado.visible = false
+			_sabana.visible = true
+			_larga("carpa")
+			z.hondo = 22.0
+			j.sonido.musica("ente"))
+	if pasa.call(3.3):
+		medica.hace("quieto")
+		medica.cara = 1
+		j.hud.decir("c5Guardia", func() -> void:
+			medica.va(3000.0, true, func() -> void: medica.cara = 1)
+			for i in 2:
+				guardias[i].visible = true
+				guardias[i].planta_en(j.cam_x - 20.0 - i * 26.0, 1)
+				guardias[i].va(ALTO[i], true, func() -> void: guardias[i].hace("apunta")))
+	if _llegaron < 0.0 and _escena > 3.3 and guardias.all(func(g: Peleador) -> bool: return g.visible and not g.yendo()):
+		_llegaron = _escena
+	if _llegaron >= 0.0:
+		for i in 3:
+			if pasa.call(_llegaron + TIROS[i]):
+				guardias[i % 2].dispara(z, i == 2, 1 if i < 2 else 9)
+				j.sacudir(0.2)
+		if pasa.call(_llegaron + 3.0):
+			for g in guardias:
+				g.hace("quieto")
+			medica.cara = 1
+			j.sonido.musica("")
+			j.hud.decir("c5Despejado", func() -> void:
+				_escena = -1.0
+				_mira = INF
+				_sigue(8)
+				guardias[1].va(2780.0)
+				j.sonido.musica("camino"))
+	if z.visible: # el juego está en la escena: a él lo mueve ella
+		z.paso(dt, 3020.0, 0.0, z.x > TAPADO - 34.0 or z.modo != "camina")
 
 func _la_lista() -> void:
 	voluntaria.cara = -1
-	chofer.hace("da")
+	soldado.hace("da")
 	j.hud.decir("c5Lista", func() -> void:
-		chofer.hace("quieto")
+		soldado.hace("quieto")
 		var p := j.partida
 		p.fal = true
 		p.con_fal = true
@@ -292,8 +325,8 @@ func _la_lista() -> void:
 
 func lugares() -> Array:
 	if j.zona == "carpa":
-		var l := [[BEBEDERO, "BEBEDERO", _di("c5NoTomar") if va_por < 6 else _nada], [FRASCOS, "FRASCOS", _di("c5Frascos") if va_por < 6 else _nada]]
-		if va_por == 6:
+		var l := [[BEBEDERO, "BEBEDERO", _di("c5NoTomar")], [FRASCOS, "FRASCOS", _di("c5Frascos")]]
+		if va_por == 8:
 			l.append([ADENTRO, "SALIR", _sale])
 		return l
 	match va_por:
@@ -302,9 +335,6 @@ func lugares() -> Array:
 		9: return [[2036.0, "SUBIR", func() -> void: j.va_a_cap5(CALLE, 10)]]
 	return []
 
-func _nada() -> void:
-	pass
-
 func _agarra_la_camilla() -> void:
 	en_el_piso.visible = false
 	j.hud.decir("c5Camilla", func() -> void:
@@ -312,14 +342,7 @@ func _agarra_la_camilla() -> void:
 		_sigue(3))
 
 func _sale() -> void:
-	if _sueltas().size() < 3 or _quedan("carpa0") or _quedan("carpa1") or _quedan("carpa2"):
-		j.hud.avisar("SI SALÍS, SALEN CON VOS")
-		return
-	j.cambiar_zona("piso", PUERTA, 1, func() -> void:
-		_sueltas().append("afuera")
-		_sigue(7)
-		acomodar()
-		_larga("afuera"))
+	j.cambiar_zona("piso", PUERTA, 1)
 
 # ---------- la luz ----------
 
@@ -327,10 +350,11 @@ func _prendido(i: int) -> float:
 	return clampf(1.0 - _alba * 1.6, 0.25, 1.0) * (0.94 + 0.06 * sin(j.tiempo * 6.0 + i * 5.0))
 
 func _de_adentro(i: int) -> float:
-	return 0.0 if _apagon > 0.0 and sin(j.tiempo * 31.0) < 0.55 else 1.0 if va_por < 6 or i % 2 == 0 else 0.9 if sin(j.tiempo * 11.0 + i) * sin(j.tiempo * 4.3) < 0.4 else 0.15
+	return 1.0 if _escena < 0.0 or i != 2 else 0.75 + 0.25 * signf(sin(j.tiempo * 13.0)) * float(_escena < 3.0)
 
 func luces(pone: Callable) -> void:
 	var medio := j.cam_x + j.ancho / 2.0
+	_fogonazos(pone)
 	if j.zona == "carpa":
 		for i in LAMPARAS.size():
 			if absf(LAMPARAS[i] - medio) < j.ancho / 2.0 + 150.0:

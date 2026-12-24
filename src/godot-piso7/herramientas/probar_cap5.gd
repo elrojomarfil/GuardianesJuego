@@ -12,16 +12,38 @@ func _corre(cual: String) -> void:
 		"campamento":
 			await _va(20, 0, "piso", [150])
 			await _va(20, 2, "piso", [560])
-			await _va(20, 4, "piso", [900, 1300, 1700, 2100])
-			await _va(20, 3, "piso", [840])
-			await _va(20, 7, "piso", [1000, 1700])
-			await _va(20, 9, "piso", [2000])
+			await _va(20, 4, "piso", [900, 1300, 1700])
+			await _va(20, 8, "piso", [1200, 1700, 1940])
 		"carpa":
-			await _va(20, 4, "carpa", [2800, 3100, 3380])
-			j.planta._brote()
+			await _va(20, 4, "carpa", [2800, 3100])
+			j.hud.callar()
+			j.planta._sigue(5)
+			j.planta._escena = 0.0
+			j.planta._mira = 3136.0
+			for i in 14:
+				for k in 30:
+					await cuadros(1)
+					if j.planta.guardias.any(func(g: Peleador) -> bool: return g.destello > 0.8):
+						await foto("tiro%d" % i)
+				if j.hud.hablando():
+					await foto("tapado%d-habla" % i)
+					j.hud._dialogo = []
+					j.hud._al_terminar.call()
+				else:
+					await foto("tapado%d" % i)
+		"cruce":
+			await _va(21, 11, "piso", [1560])
+			j.planta._salen_del_cruce()
+			for i in 12:
+				await cuadros(45)
+				await foto("cruce%d" % i)
+		"perro":
+			await _va(21, 13, "piso", [2700])
 			for i in 8:
-				await cuadros(70)
-				await foto("brote%d" % i)
+				j.perro.muestra("trota", j.perro.x + 0.9, 1, 1.0 / 60.0)
+				j.josefa.px += 60.0
+				await cuadros(9)
+				await foto("perro%d" % i)
 		"calle":
 			await _va(21, 10, "piso", [])
 			for i in 9:

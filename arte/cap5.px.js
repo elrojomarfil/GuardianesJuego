@@ -99,49 +99,141 @@ g5("sabana_sola", { w: 40, h: 8, outline: "k", frames: 1 }, (c) => { c.poly([1, 
 g5("carga_lona", { w: 66, h: 14, outline: "k", frames: 1 }, (c) => { c.hline(0, 9, 66, "#6b4f32"); c.hline(0, 10, 66, "#46331f"); c.ellipse(33, 6, 22, 5, "#c8c4b4"); c.hline(14, 3, 38, "#e6e2d2"); c.hline(14, 9, 38, "#8e8b80"); for (const x of [20, 33, 46]) { c.vline(x, 1, 10, "#8c5a30") } })
 g5("carga_camilla", { w: 66, h: 16, outline: "k", frames: 6, fps: 3 }, (c) => { c.hline(0, 11, 66, "#6b4f32"); c.hline(0, 12, 66, "#46331f"); c.rect(7, 11, 52, 3, "#4e5c42"); c.hline(7, 11, 52, "#6c7c5a"); acostado(c, 9 - RESPIRA(c.frame), ...ENF[1]) })
 
-// ---------------- el perro ----------------
-// Como lo pidió Cris: color chocolate, grande, callejero y de pelo largo. 54x40, pisa en y = 36.
-const DOG = { m: "#74462a", s: "#4c2c1a", l: "#98623c", n: "#53301d", N: "#6a3f27", f: "#b07a4c" } // chocolate: n y N son el lomo, las orejas y la cola, un tono más oscuros
-// ps: cx, cy (el medio del lomo), alza (cuánto más alto el pecho que la cadera), cab [dx, dy] de la cabeza, nariz (ángulo del hocico), cola, pat: [adelante cerca, adelante lejos, atrás cerca, atrás lejos] como [ángulo, rodilla], boca, orejas, erizo
-function perro(c, ps) {
-  const cx = 24 + (ps.x || 0), cy = 19 + (ps.y || 0), al = ps.alza || 0, D = DOG, on = ps.onda || 0
-  const ch = [cx + 8, cy - al], ca = [cx - 8, cy + al * 0.6]
-  const pata = (o, [a, k], atras, lejos) => { const L = atras ? [7, 8] : [7.5, 7.5], m = P(o[0], o[1], a, L[0]), e = P(m[0], m[1], a + k, L[1]), M = lejos ? D.s : D.m
-    c.line(R(o[0]), R(o[1]), R(m[0]), R(m[1]), lejos ? D.s : D.m, atras ? 5 : 4); c.line(R(m[0]), R(m[1]), R(e[0]), R(e[1]), M, 3)
-    if (!lejos) { c.line(R(m[0]) + 1, R(m[1]), R(e[0]) + 1, R(e[1]), D.l, 1); c.px(R(m[0]) - 2, R(m[1]) + 1, D.s); c.px(R(m[0]) - 2, R(m[1]) + 3, D.m) } // los flecos de atrás de la pata
-    c.rect(R(e[0]) - 1, R(e[1]) - 1, 4, 2, lejos ? D.s : D.f); c.px(R(e[0]) + 2, R(e[1]), D.s) }
-  pata([ca[0] - 1, ca[1] + 3], ps.pat[3], true, true); pata([ch[0], ch[1] + 4], ps.pat[1], false, true)
-  // la cola: un plumero largo y negro
-  { let a = ps.cola ?? 0.4; let x = ca[0] - 5, y = ca[1] - 2; for (let i = 0; i < 13; i++) { const w = i < 2 ? 3 : i < 10 ? 5 : 3; c.rect(R(x) - (w >> 1), R(y) - 1, w, 3, i % 4 === 2 ? D.N : D.n); if (i > 1 && i < 12) c.vline(R(x), R(y) + 2, 2 + i % 3, i % 2 ? D.s : D.n); x -= Math.cos(a); y -= Math.sin(a); a += (ps.riza ?? 0.09) } }
-  // el cuerpo: pecho hondo, panza recogida y el lomo negro
-  c.ellipse(R(ca[0]), R(ca[1]) + 1, 6, 6, D.m); c.ellipse(R(ch[0]), R(ch[1]) + 2, 6, 7, D.m)
-  c.poly([R(ca[0]), R(ca[1]) - 5, R(ch[0]), R(ch[1]) - 5, R(ch[0]), R(ch[1]) + 8, R(ca[0]), R(ca[1]) + 6], D.m)
-  c.poly([R(ca[0]) - 5, R(ca[1]) - 2, R(ca[0]) - 1, R(ca[1]) - 6, R(ch[0]) + 1, R(ch[1]) - 6, R(ch[0]) + 5, R(ch[1]) - 2, R(ch[0]) - 2, R(ch[1]) + 1, R(ca[0]) + 2, R(ca[1])], D.n) // la montura
-  for (let i = 0; i < 8; i++) { const t = i / 7, x = R(ca[0] - 3 + (ch[0] - ca[0] + 7) * t), y = R(ca[1] + (ch[1] - ca[1]) * t); c.line(x, y - 1, x - 2, y + 2 + (i % 2), i % 2 ? D.N : D.n); c.px(x + 1, y + 4, D.l); c.vline(x, y + 7 + (t > 0.55 ? 1 : 0), 3 + ((i + (Math.sin(on + i) > 0 ? 1 : 0)) % 3), i % 2 ? D.s : D.m) } // mechones: del lomo y de la panza
-  if (ps.erizo) for (let i = 0; i < 9; i++) { const t = i / 8; c.vline(R(ca[0] - 2 + (ch[0] - ca[0] + 6) * t), R(ca[1] - 8 + (ch[1] - ca[1]) * t) - (i % 2), 3, D.n) }
-  pata([ca[0], ca[1] + 3], ps.pat[2], true, false); pata([ch[0] + 1, ch[1] + 4], ps.pat[0], false, false)
-  // cuello con melena, y la cabeza
-  const [dx, dy] = ps.cab || [9, -7], h = [ch[0] + dx, ch[1] + dy], na = ps.nariz || 0, v = [Math.cos(na), Math.sin(na)], F = (a, b) => [R(h[0] + v[0] * a - v[1] * b), R(h[1] + v[1] * a + v[0] * b)]
-  c.line(R(ch[0]) + 2, R(ch[1]) - 1, R(h[0]) - 1, R(h[1]) + 1, D.n, 8); c.line(R(ch[0]) + 5, R(ch[1]) + 3, R(h[0]), R(h[1]) + 4, D.m, 4)
-  for (let i = 0; i < 4; i++) c.vline(R(ch[0]) + 3 + i, R(ch[1]) + 4 + i % 2, 7 - i - (i >> 1), i % 2 ? D.l : D.f) // la pechera de pelo más claro
-  c.ellipse(R(h[0]), R(h[1]), 4, 4, D.m); { const a = F(-2, -3), b = F(3, -3); c.line(a[0], a[1], b[0], b[1], D.n, 2) }
-  { const a = F(3, 1), b = F(8, 1); c.line(a[0], a[1], b[0], b[1], D.n, 3); const n = F(9, 0); c.rect(n[0], n[1] - 1, 1, 2, "#0a0808"); const q = F(5, -1); c.px(q[0], q[1], D.N)
-    if (ps.boca) { const p = F(4, 3), r = F(7, 3 + ps.boca); c.line(p[0], p[1], r[0], r[1], D.s, 2); const t = F(5, 2.6), u = F(8, 2.4); c.px(t[0], t[1], "#e8e0cc"); c.px(u[0], u[1], "#e8e0cc"); if (ps.lengua) { const l = F(7, 4); c.rect(l[0], l[1], 2, 3, "#b85a5e") } }
-    if (ps.dientes) { for (const i of [4, 6, 8]) { const p = F(i, 2.4); c.px(p[0], p[1], "#ece4d0") } } }
-  { const e = F(2, -1); c.px(e[0], e[1], "#d89a3a"); c.px(e[0], e[1] - 1, D.f) } // el ojo y la mancha fuego de la ceja
-  { const a = F(-1, -3), o = ps.orejas ?? 0, b = F(-2 - o * 5, 4 - o * 6), m = F(1, 0), q = F(0, 3); if (!o) { c.line(m[0], m[1], q[0], q[1], D.l, 1) } c.line(a[0], a[1], b[0], b[1], D.n, 3); c.line(a[0], a[1], b[0], b[1], D.N, 1) } // la oreja caída
+// ---------------- los que se sumaron: la enfermera, los militares, los vecinos y el de seguridad ----------------
+const VERDE = ["#5c6642", "#3c452c", "#78825a"]
+const casco = (c, hx, hy) => { c.rect(hx - 4, hy - 8, 9, 4, "#56603c"); c.hline(hx - 3, hy - 9, 7, "#6e784e"); c.hline(hx - 4, hy - 5, 10, "#363e26"); c.px(hx - 1, hy - 7, "#3e472c"); c.px(hx + 2, hy - 8, "#3e472c"); c.vline(hx, hy - 3, 5, "#2c3020") } // con el barbijo
+const camuflado = (c, { hip, Q }) => { for (const [a, b, k] of [[2, 1, 1], [4, -1, 2], [6, 2, 1], [8, 0, 1], [9, -2, 2]]) { const q = Q(hip, a, b); c.rect(q[0], q[1], 2, 1, VERDE[k]) }
+  const q = [[1, 3], [9, 3], [9, -3], [1, -3]].map(([a, b]) => Q(hip, a, b)); c.line(...q[0], ...q[3], "#2e3322", 2); c.line(...Q(hip, 10, 2), ...Q(hip, 2, -2), "#2e3322"); const b = Q(hip, 2, -2); c.rect(b[0] - 1, b[1] - 1, 3, 3, "#454c34") }
+Object.assign(G5, {
+  enfermera: { piel: ["#b87f5c", "#85563c", "#d49c78"], top: ["#dfe5e6", "#9aa8ae", "#f6f8f6"], bot: ["#c9d4d8", "#8a9aa2", "#e6ecec"], pie: ["#e8e8e2", "#a4a49e"], pelo: ["#1e1614", "#100a0a", "#3e302a"], wB: 3, wF: 3, legW: 3, armW: 3, mujer: true,
+    encima: (c, { hip, Q }) => { const q = Q(hip, 8, -1); c.hline(q[0] - 1, q[1], 3, "#b8322e"); c.vline(q[0], q[1] - 1, 3, "#b8322e"); c.line(...Q(hip, 3, 2), ...Q(hip, 3, -3), "#8a9aa2") } },
+  soldado: { piel: ["#b98660", "#875a40", "#d6a47e"], top: VERDE, bot: ["#525b3c", "#363e28", "#6a7350"], pie: ["#211e1c", "#121010"], pelo: ["#2a2320", "#181210", "#443a34"], wB: 4, wF: 3, legW: 4, armW: 3, encima: camuflado, cara: casco },
+  cabo: { piel: ["#8f5f42", "#643f2a", "#ab7856"], top: VERDE, bot: ["#525b3c", "#363e28", "#6a7350"], pie: ["#211e1c", "#121010"], pelo: ["#1c1614", "#0e0a0a", "#382e2a"], wB: 4, wF: 4, legW: 4, armW: 4, barba: true, encima: camuflado, cara: casco },
+  vecino: { piel: ["#c8906a", "#94644a", "#e0ac86"], top: ["#3e6a86", "#284a60", "#5a88a4"], bot: ["#5a5044", "#3c342c", "#76695a"], pie: ["#403026", "#281c16"], pelo: ["#5a5450", "#3c3836", "#827a74"], wB: 4, wF: 5, legW: 4, armW: 4, panza: true, entradas: true },
+  vecina: { piel: ["#dcaa86", "#a87858", "#f0c6a4"], top: ["#a4823a", "#705824", "#c4a256"], bot: ["#38405a", "#242a3e", "#505a78"], pie: ["#7a3a34", "#4e2420"], pelo: ["#4a2c1c", "#2e1a10", "#6e4630"], wB: 3, wF: 3, legW: 3, armW: 3, largo: 11, mujer: true },
+  guardia: { piel: ["#a8734e", "#764c32", "#c48e68"], top: ["#2c3240", "#1a1e2a", "#464e60"], bot: ["#24262e", "#15161c", "#3a3d48"], pie: ["#1c1a1a", "#0e0d0d"], pelo: ["#201a18", "#120e0c", "#3a302c"], wB: 4, wF: 4, legW: 4, armW: 4, encima: (c, { hip, Q }) => { const q = Q(hip, 8, -2); c.rect(q[0], q[1], 2, 2, "#d8b84a"); c.line(...Q(hip, 1, 3), ...Q(hip, 1, -4), "#0e0e12") }, cara: gorra(["#20242e", "#12141c", "#3a4150"]) },
+})
+G5.enfermera.cara = (c, hx, hy, ps) => { colita(G5.enfermera.pelo)(c, hx, hy, ps); if (!ps.baja) { c.rect(hx + 1, hy, 4, 3, "#9cc8cc"); c.px(hx, hy, "#9cc8cc") } } // con el barbijo puesto
+
+for (const n of ["enfermera", "vecino", "vecina", "guardia"]) {
+  const k = G5[n]
+  g5(n + "_quieto", { frames: 6, fps: 5 }, (c) => persona(c, parado(c.frame, 6), k))
+  g5(n + "_habla", { frames: 6, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); persona(c, parado(c.frame, 6, { arms: [[0.6 + 0.25 * s, 1.2 + 0.25 * s], [0.25 - 0.1 * s, 0.9]], boca: c.frame % 3 === 1 ? 1 : 0, baja: true }), k) })
+  g5(n + "_corre", { frames: 16, fps: 20 }, (c) => persona(c, { ...corre(c.frame, k), boca: 1 }, k))
+  g5(n + "_camina", { frames: 12, fps: 12 }, (c) => persona(c, camina(c.frame), k))
 }
-const DV = { w: 54, h: 40, outline: "k" }
-const QP = [[-0.06, 0], [0.3, -0.12], [-0.42, 0.62], [-0.02, 0.42]] // parado
-const paso4 = (p, amp) => [0, Math.PI, Math.PI * 1.5, Math.PI / 2].map((d, i) => { const s = Math.sin(p + d), sube = Math.max(0, Math.cos(p + d)); return i < 2 ? [0.42 * amp * s + 0.35 * sube * amp, -1.0 * sube * amp] : [-0.32 + 0.42 * amp * s, 0.55 + 0.75 * sube * amp] })
-g5("perro_quieto", { ...DV, frames: 8, fps: 6 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); perro(c, { pat: QP, cab: [8, -8 + (s > 0.4 ? 1 : 0)], cola: 0.35 + 0.35 * Math.sin(c.phase * Math.PI * 4), boca: 2, lengua: true, onda: c.phase * 6.28 }) })
-g5("perro_camina", { ...DV, frames: 8, fps: 10 }, (c) => { const p = c.phase * Math.PI * 2; perro(c, { y: Math.abs(Math.sin(p)) > 0.7 ? 0 : 1, pat: paso4(p, 1), cab: [9, -6 + (Math.sin(p * 2) > 0 ? 1 : 0)], cola: 0.25 + 0.2 * Math.sin(p), onda: p }) })
-g5("perro_corre", { ...DV, frames: 8, fps: 16 }, (c) => { const p = c.phase * Math.PI * 2, e = Math.sin(p), r = Math.cos(p) // galope: se estira y se junta
-  perro(c, { y: R(-1 - 2 * Math.max(0, r)), alza: 1.6 * r, x: 0, pat: [[0.15 + 0.85 * e, -0.9 * Math.max(0, -r)], [0.35 + 0.85 * e, -1.1 * Math.max(0, -r)], [-0.25 - 0.85 * e, 0.5 + 0.5 * Math.max(0, r)], [-0.05 - 0.85 * e, 0.5 + 0.6 * Math.max(0, r)]], cab: [11, -4], nariz: 0.05, cola: 0.05 + 0.15 * e, riza: 0.02, boca: 2, lengua: true, orejas: 0.6 + 0.3 * e, onda: p * 2 }) })
-const TENSO = [[0.12, -0.1], [0.3, -0.2], [-0.55, 0.85], [-0.35, 0.8]]
-g5("perro_grune", { ...DV, frames: 4, fps: 12 }, (c) => { const j = c.frame % 2; perro(c, { y: 2, alza: -1, x: 1 + j * 0, pat: TENSO, cab: [11, 0 + j * 0.6], nariz: 0.06, cola: -0.1, riza: 0.02, dientes: true, orejas: 0.8, erizo: true, onda: c.frame }) })
-g5("perro_ladra", { ...DV, frames: 6, fps: 12 }, (c) => { const f = c.frame, k = [0, 1, 1, 0.4, 0, 0][f]; perro(c, { y: 1 - R(k), x: R(k * 2), alza: 1 + k, pat: TENSO, cab: [9 + k, -5 - 2 * k], nariz: -0.12 - 0.3 * k, cola: 0.35, boca: k > 0 ? 3 : 0, dientes: k === 0, orejas: 0.6 + 0.3 * k, erizo: true, onda: f }) })
-g5("perro_miedo", { ...DV, frames: 4, fps: 9 }, (c) => { const j = [0, 1, 0, 1][c.frame]; perro(c, { y: 6, x: -2, alza: -1.5, pat: [[0.9, -1.6], [1.0, -1.6], [0.3, -0.1], [0.4, -0.1]].map(([a, k], i) => i < 2 ? [0.5, -1.35] : [-0.95, 1.95]), cab: [8, 1 + j], nariz: 0.3, cola: -1.2, riza: -0.16, orejas: 0.9, onda: c.frame }) })
-g5("perro_sentado", { ...DV, frames: 8, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); perro(c, { y: 1, alza: 5, pat: [[0.05, 0], [0.18, -0.08], [1.0, -2.3 + 3.6], [0.9, 1.3]].map((q, i) => i < 2 ? q : [0.95, -1.9]), cab: [6, -9 + (s > 0.4 ? 1 : 0)], cola: -0.25 + 0.3 * Math.sin(c.phase * Math.PI * 4), riza: 0.05, boca: 2, lengua: true, onda: 0 }) })
-g5("perro_huele", { ...DV, frames: 6, fps: 8 }, (c) => { const j = c.frame % 2; perro(c, { y: 1, alza: -1.5, pat: QP, cab: [10, 5 + j], nariz: 0.75, cola: 0.2, onda: c.frame }) })
+// ---- con el fusil
+// (x, y): dónde va la mano de atrás; a: hacia dónde apunta (0 derecho, + arriba); flash: el fogonazo
+const fusil = (c, x, y, a, flash) => { const F = (u, v) => [R(x + Math.cos(a) * u + Math.sin(a) * v), R(y - Math.sin(a) * u + Math.cos(a) * v)], L = (u0, v0, u1, v1, k, w = 1) => c.line(...F(u0, v0), ...F(u1, v1), k, w)
+  L(-9, 0, -3, -1, "#6b4426", 3); L(-9, 1, -8, 1, "#46301c", 1); L(-3, -1, 6, -1, "#262326", 3); L(-2, -2, 5, -2, "#4a4650"); L(3, 1, 3, 4, "#262326", 2); L(6, -1, 12, -1, "#6b4426", 2); L(12, -1, 19, -1, "#262326"); L(17, -2, 17, -2, "#262326")
+  if (flash) { const q = F(21, -1); c.ellipse(q[0] + 1, q[1], 4, 2, "#ffcf6a"); c.ellipse(q[0], q[1], 2, 1, "#fff6d8"); const e = F(28, -1); c.line(q[0], q[1], e[0], e[1], "#ffe49a"); const u = F(24, -5), d = F(24, 3); c.px(u[0], u[1], "#ffb648"); c.px(d[0], d[1], "#ffb648") } }
+const AN = { w: 92, h: 56 }, an = (p) => ({ ...p, ox: 24, oy: 6 }) // el cuadro ancho, con el cuerpo en el mismo lugar respecto del medio
+const cruzado = (a, dx = 0) => (c, wf, wb) => { const x = R((wf[0] + wb[0]) / 2) + dx, y = R((wf[1] + wb[1]) / 2); fusil(c, x, y, a); c.rect(R(wf[0]) - 1, R(wf[1]) - 1, 3, 3, "#4a3a2c") }
+const PORTA = [[0.42, 1.25], [0.2, 1.1]]
+for (const n of ["soldado", "cabo"]) {
+  const k = G5[n]
+  g5(n + "_quieto", { ...AN, frames: 6, fps: 4 }, (c) => persona(c, an(parado(c.frame, 6, { arms: PORTA, mano: cruzado(-0.55) })), k))
+  g5(n + "_habla", { ...AN, frames: 6, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); persona(c, an(parado(c.frame, 6, { arms: [[0.9 + 0.2 * s, 0.9], [0.2, 1.1]], boca: c.frame % 3 === 1 ? 1 : 0, mano: (c, a, b) => fusil(c, b[0], b[1], -0.9) })), k) })
+  g5(n + "_camina", { ...AN, frames: 12, fps: 12 }, (c) => persona(c, an(camina(c.frame, { arms: PORTA, mano: cruzado(-0.45 + 0.05 * Math.sin(c.phase * 12.56)) })), k))
+  g5(n + "_corre", { ...AN, frames: 16, fps: 20 }, (c) => persona(c, an({ ...corre(c.frame, k), arms: [[0.75, 1.0], [0.35, 1.3]], mano: cruzado(0.35 + 0.08 * Math.sin(c.phase * 12.56)) }), k))
+  const tira = (o = {}) => an({ lean: 0.12, hy: 2, legs: [[0.42, 0.3], [-0.42, 0.18]], arms: [[1.42, 0.2], [0.95, 1.05]], head: 1, mano: (c, a, b) => fusil(c, b[0] + 2, b[1] - 3, o.a ?? 0, o.flash), ...o })
+  g5(n + "_apunta", { ...AN, frames: 4, fps: 4 }, (c) => persona(c, tira({ hy: 2 + (c.frame > 2 ? 1 : 0) }), k))
+  g5(n + "_dispara", { ...AN, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame; persona(c, tira({ flash: f === 0, hx: [-1, -2, -1, 0, 0][f], a: [0, 0.1, 0.06, 0.02, 0][f], lean: [0.1, 0.02, 0.06, 0.1, 0.12][f] }), k) })
+}
+g5("soldado_da", { ...AN, frames: 6, fps: 5 }, (c) => persona(c, an(parado(c.frame, 6, { arms: [[1.05, 0.5], [0.8, 0.6]], mano: (c, a, b) => fusil(c, b[0] + 1, b[1] - 1, 0.08) })), G5.soldado))
+g5("cabo_radio", { ...AN, frames: 6, fps: 5 }, (c) => persona(c, an(parado(c.frame, 6, { arms: [[1.7, 1.55], [0.1, 0.9]], boca: c.frame % 3 === 1 ? 1 : 0, mano: (c, a, b) => { c.rect(R(a[0]) - 1, R(a[1]) - 4, 3, 6, "#1c1e1a"); c.vline(R(a[0]), R(a[1]) - 10, 6, "#1c1e1a"); fusil(c, b[0], b[1], -1.25) } })), G5.cabo))
+
+// ---- los que pelean con lo que encontraron: el arma sigue la línea del brazo
+const ARMAS = {
+  pibe: (c, L) => { L(-2, 17, "#8a8e94", 2); L(1, 15, "#b8bcc2", 1) }, // un caño
+  chofer: (c, L) => { L(-5, 16, "#7a5632", 2); L(15, 22, "#6c7278", 5); L(16, 21, "#969ca2", 2) }, // la pala
+  vecino: (c, L) => { L(-2, 9, "#7a5632", 2); L(9, 18, "#8c6438", 3) }, // un palo
+  voluntaria: (c, L) => { L(-3, 15, "#8a6a40", 2); L(14, 16, "#5a5e64", 5) }, // la maza de las estacas
+  guardia: (c, L) => { L(-3, 14, "#17171c", 2); L(0, 12, "#3a3c46", 1) }, // la tonfa
+}
+const arma = (n, ang) => (c, a) => { const L = (d0, d1, k, w) => { const p = P(a[0], a[1], ang, d0), q = P(a[0], a[1], ang, d1); c.line(R(p[0]), R(p[1]), R(q[0]), R(q[1]), k, w) }; ARMAS[n](c, L); c.rect(R(a[0]) - 1, R(a[1]) - 1, 3, 3, G5[n].piel[0]) }
+const GOLPE = [[1.5, 1.1, 2.6, -0.05], [2.2, 1.0, 3.3, -0.12], [2.7, 0.9, 3.9, -0.2], [2.75, 0.9, 4.1, -0.22], [1.75, 0.3, 1.8, 0.3], [1.1, 0.15, 1.0, 0.42], [0.95, 0.2, 0.8, 0.4], [1.15, 0.8, 1.9, 0.15]] // hombro, codo, hacia dónde va el arma, cuerpo. Pega en el 4
+for (const n of Object.keys(ARMAS)) {
+  const k = G5[n]
+  g5(n + "_pega", { ...AN, h: 66, frames: 8, fps: 15, loop: false }, (c) => { const [s, e, w, l] = GOLPE[c.frame], q = c.frame > 3 && c.frame < 7; persona(c, { ...an({ lean: l, hx: q ? 3 : -1, hy: 2, legs: q ? [[0.75, 0.5], [-0.6, 0.2]] : [[0.35, 0.3], [-0.45, 0.35]], arms: [[s, e], [s - 0.2, e + 0.1]], boca: q ? 2 : 1, pelo: q ? 0.9 : -0.2, mano: arma(n, w) }), oy: 16 }, k) })
+  g5(n + "_alerta", { ...AN, h: 66, frames: 6, fps: 7 }, (c) => { const s = Math.sin(c.phase * 6.283); persona(c, { ...an({ lean: 0.16, hy: 2, legs: [[0.45, 0.45], [-0.4, 0.3]], arms: [[1.25 + 0.06 * s, 1.15], [0.95, 1.3]], head: s > 0 ? 1 : 0, pelo: 0.15, mano: arma(n, 2.75 + 0.08 * s) }), oy: 16 }, k) })
+  g5(n + "_avanza", { ...AN, h: 66, frames: 12, fps: 13 }, (c) => persona(c, { ...an(camina(c.frame, { lean: 0.18, arms: [[1.15, 1.2], [0.85, 1.35]], mano: arma(n, 2.7 + 0.08 * Math.sin(c.phase * 12.56)) })), oy: 16 }, k))
+}
+for (const n of ["pibe", "chofer", "vecino", "voluntaria", "guardia", "soldado", "cabo"]) g5(n + "_forcejea", { frames: 8, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, j = Math.sin(p), q = Math.sin(p * 2)
+  persona(c, { lean: -0.1 + 0.16 * j, hx: R(-1 + j), hy: 2, legs: [[0.5 + 0.12 * q, 0.4], [-0.55, 0.3 + 0.15 * j]], arms: [[1.5 + 0.16 * j, 0.35], [1.35 - 0.2 * q, 0.5]], boca: c.frame % 4 < 3 ? 2 : 1, ojos: c.frame % 4 === 3 ? 0 : 1, pelo: -0.2 + 0.3 * j, onda: p * 2 }, G5[n]) })
+
+// ---- lo que hacen en el campamento
+const caja5 = (k, cruz) => (c, a, b) => { const x = R(Math.max(a[0], b[0])) - 3, y = R(a[1]) - 8; c.rect(x, y, 13, 10, k[0]); c.hline(x, y, 13, k[2]); c.hline(x, y + 9, 13, k[1]); c.vline(x + 12, y, 10, k[1]); if (cruz) { c.hline(x + 4, y + 4, 5, "#b8322e"); c.vline(x + 6, y + 2, 5, "#b8322e") } else c.hline(x + 1, y + 4, 11, k[1]) }
+g5("pibe_caja", { frames: 12, fps: 12 }, (c) => persona(c, camina(c.frame, { lean: -0.05, arms: [[0.95, 0.75], [0.85, 0.8]], mano: caja5(["#a87c4c", "#74522e", "#c69a66"]) }), G5.pibe))
+g5("enfermera_caja", { frames: 12, fps: 12 }, (c) => persona(c, camina(c.frame, { lean: -0.05, arms: [[0.95, 0.75], [0.85, 0.8]], mano: caja5(["#d8dad4", "#9a9e9a", "#f2f2ec"], true) }), G5.enfermera))
+g5("enfermera_atiende", { frames: 6, fps: 6 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); persona(c, { lean: 0.55, hy: 2, legs: [[0.35, 0.5], [-0.25, 0.3]], arms: [[1.0 + 0.14 * s, 0.4], [0.8 - 0.16 * s, 0.6]], head: 1 }, G5.enfermera) })
+g5("enfermera_anota", { frames: 6, fps: 5 }, (c) => { const s = c.frame % 2; persona(c, parado(c.frame, 6, { arms: [[0.55 + 0.05 * s, 1.5], [0.6, 1.2]], head: 1, mano: (c, a, b) => { c.rect(R(b[0]) - 1, R(b[1]) - 4, 6, 7, "#8c6438"); c.rect(R(b[0]), R(b[1]) - 3, 5, 5, "#ece8da"); c.px(R(a[0]), R(a[1]) - 2, "#2a3a6a") } }), G5.enfermera) })
+g5("pibe_llevaat", { frames: 12, fps: 12 }, (c) => persona(c, camina(c.frame, { arms: [[0.72, 0.1], [0.6, 0.12]] }), G5.pibe)) // la otra punta de la camilla
+g5("vecino_lleva", { frames: 12, fps: 12 }, (c) => persona(c, camina(c.frame, { lean: 0.16, arms: [[-0.62, 0.12], [-0.5, 0.12]] }), G5.vecino))
+g5("chofer_caja", { frames: 12, fps: 12 }, (c) => persona(c, camina(c.frame, { lean: -0.05, arms: [[0.95, 0.75], [0.85, 0.8]], mano: caja5(["#7c8a94", "#56626c", "#a0aeb8"]) }), G5.chofer))
+g5("vecino_mazo", { ...AN, h: 66, frames: 12, fps: 9 }, (c) => { const i = [0, 0, 1, 2, 3, 3, 4, 5, 6, 6, 7, 7][c.frame], [s, e, w, l] = GOLPE[i]; persona(c, { ...an({ lean: l + 0.12, hy: 2, legs: [[0.5, 0.45], [-0.5, 0.35]], arms: [[s, e], [s - 0.2, e + 0.1]], head: 1, mano: (c, a) => { const L = (d0, d1, k, wi) => { const p = P(a[0], a[1], w, d0), q = P(a[0], a[1], w, d1); c.line(R(p[0]), R(p[1]), R(q[0]), R(q[1]), k, wi) }; ARMAS.voluntaria(c, L) } }), oy: 16 }, G5.vecino) }) // clava estacas
+const cajon = (c) => { c.rect(10, 36, 15, 11, "#7a5a38"); c.hline(10, 36, 15, "#9a7850"); c.hline(10, 41, 15, "#573e24"); c.vline(14, 36, 11, "#573e24"); c.vline(21, 36, 11, "#573e24") }
+g5("vecina_sentada", { frames: 8, fps: 4 }, (c) => { const s = Math.sin(c.phase * 6.283); cajon(c); persona(c, { lean: 0.28 + 0.05 * s, hy: 5, legs: [[1.35, 1.35], [1.2, 1.3]], arms: [[0.75, 1.5 + 0.1 * s], [0.6, 1.6]], ojos: c.frame === 5 ? 0 : 1, head: s > 0 ? 1 : 0, pelo: 0.1 }, { ...G5.vecina, top: ["#7a4038", "#542a26", "#98584c"], wB: 5, wF: 4 }) }) // con una frazada en los hombros
+g5("vecino_sentado", { frames: 8, fps: 4 }, (c) => { const s = Math.sin(c.phase * 6.283); cajon(c); persona(c, { lean: 0.5, hy: 5, legs: [[1.35, 1.35], [1.2, 1.3]], arms: [[0.9, 1.75 + 0.05 * s], [0.8, 1.8]], ojos: s > 0.6 ? 0 : 1, head: 2 }, G5.vecino) })
+
+// ---------------- el perro ----------------
+// Como lo pidió Cris: color chocolate, callejero y de pelo largo; del tamaño de un perro grande al lado de una persona:
+// el lomo le llega al muslo y la cabeza a la cadera.
+// 50x34, pisa en y = 29. Las patas se resuelven desde dónde apoya cada una: la que está en el piso retrocede pareja y la otra vuelve por el aire,
+// así no patina. El juego elige el cuadro por lo que avanzó (perro.gd, ZANCADA), no por el tiempo.
+const DOG = { m: "#74462a", s: "#4a2b1a", l: "#98623c", n: "#573420", N: "#6a3f27", f: "#a8714a" } // n y N: el lomo, las orejas y la cola, más oscuros
+// dos huesos de a a b; lado: para dónde se dobla (1 adelante, -1 atrás)
+const dobla = (a, b, l1, l2, lado) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(0.5, Math.min(l1 + l2 - 0.05, Math.hypot(dx, dy))), u = Math.atan2(dy, dx), q = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); return [a[0] + Math.cos(u - lado * q) * l1, a[1] + Math.sin(u - lado * q) * l1] }
+const CHICO = 0.84 // las poses se pensaron para uno más grande: así quedan del tamaño que va
+// ps: ca y ch [dx, dy] corren la cadera y el pecho; pies: [adelante cerca, adelante lejos, atrás cerca, atrás lejos], cada uno [dx desde su lugar, cuánto lo levanta, cuánto dobla el garrón];
+// cab, nariz, cola, riza, boca, lengua, dientes, orejas, erizo; sentado
+function perro(c, ps) {
+  const D = DOG, K = CHICO, [cx, cy] = [17.5 + (ps.ca?.[0] || 0) * K, 18.2 + (ps.ca?.[1] || 0) * K], [px, py] = [28.5 + (ps.ch?.[0] || 0) * K, 17.4 + (ps.ch?.[1] || 0) * K], on = ps.onda || 0, X = ps.x || 0
+  const seg = (a, b, k, w) => c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), k, w)
+  const delante = ([dx, up, q = 0], lejos) => { const a = [px - 0.5 + (lejos ? 1 : 0), py + 2.5], e = [28.5 + X + dx * K + (lejos ? 1.5 : 0), 28 - up * K], mu = [e[0] - 0.5 - q * 1.7, e[1] - 2 + q * 0.7], co = dobla(a, mu, 3.4, 3.8, -1), M = lejos ? D.s : D.m
+    seg(a, co, M, 3); seg(co, mu, M, 2); seg(mu, e, M, 2); if (!lejos) { seg([co[0] + 1, co[1]], [mu[0] + 1, mu[1]], D.l, 1); c.px(R(co[0]) - 2, R(co[1]) + 1, D.s); c.px(R(co[0]) - 1, R(co[1]) + 2, D.s) } // el fleco del codo
+    c.rect(R(e[0]) - 1, R(e[1]), 3, 2, lejos ? D.s : D.f); c.px(R(e[0]) + 2, R(e[1]) + 1, lejos ? D.s : D.N) }
+  const detras = ([dx, up, q = 0], lejos) => { const a = [cx + (lejos ? 1 : 0), cy + 1], e = [16.2 + X + dx * K + (lejos ? 1.5 : 0), 28 - up * K], g = [e[0] - 1.4 - q * 1.9, e[1] - 3.7 + q * 1.5], ro = dobla(a, g, 4, 3.7, 1), M = lejos ? D.s : D.m
+    seg(a, ro, M, 4); seg(ro, g, M, 2); seg(g, e, M, 2); if (!lejos) { seg([ro[0] + 1, ro[1] - 2], [ro[0] + 1, ro[1]], D.l, 1); c.px(R(g[0]) - 1, R(g[1]) - 1, D.s); c.px(R(ro[0]) - 3, R(ro[1]) + 1, D.s); c.px(R(ro[0]) - 4, R(ro[1]), D.n) }
+    c.rect(R(e[0]) - 1, R(e[1]), 3, 2, lejos ? D.s : D.f); c.px(R(e[0]) + 2, R(e[1]) + 1, lejos ? D.s : D.N) }
+  const pi = ps.pies || [[-0.5, 0], [1.5, 0], [-1.5, 0], [1, 0]]
+  if (!ps.sentado) detras(pi[3], true); delante(pi[1], true)
+  // la cola: un plumero largo
+  { let a = ps.cola ?? 0.4, x = cx - 3, y = cy - 2; for (let i = 0; i < 9; i++) { const w = i < 2 ? 2 : i < 7 ? 3 : 2; c.rect(R(x) - (w >> 1), R(y), w, 2, i % 4 === 2 ? D.N : D.n); y = Math.min(y, 27); if (i > 1 && i < 8 && y < 25) c.vline(R(x), R(y) + 2, 1 + (i + (Math.sin(on + i) > 0.3 ? 1 : 0)) % 3, i % 2 ? D.s : D.n); x -= Math.cos(a); y -= Math.sin(a); a += (ps.riza ?? 0.08) } }
+  if (ps.sentado) { c.ellipse(R(cx), R(cy) + 1, 4, 4, D.m); c.ellipse(R(cx) + 2, R(cy) + 2, 3, 3, D.m); c.hline(R(cx) + 1, 27, 6, D.s); c.rect(R(cx) + 2, 28, 7, 2, D.f); c.px(R(cx) + 5, R(cy), D.l); c.px(R(cx) + 6, R(cy) + 1, D.l) }
+  // el cuerpo: pecho hondo, panza recogida, el lomo más oscuro
+  c.ellipse(R(cx), R(cy), 3, 3, D.m); c.ellipse(R(px), R(py) + 1, 3, 3, D.m)
+  c.poly([R(cx), R(cy) - 3, R(px), R(py) - 3, R(px) + 1, R(py) + 4, R((cx + px) / 2) - 1, R((cy + py) / 2) + 2, R(cx), R(cy) + 2], D.m)
+  c.poly([R(cx) - 3, R(cy) - 1, R(cx) - 1, R(cy) - 3, R(px) + 1, R(py) - 3, R(px) + 3, R(py) - 1, R(px) - 2, R(py) - 1, R(cx) + 1, R(cy) - 1], D.n)
+  for (let i = 0; i < 6; i++) { const t = i / 5, x = R(cx - 1 + (px - cx + 3) * t), y = cy + (py - cy) * t, m = Math.sin(on + i * 1.3) > 0 ? 1 : 0; c.line(x, R(y) - 1, x - 1, R(y) + 1 + i % 2, i % 2 ? D.N : D.n); c.px(x + 1, R(y) + 2, D.l); c.vline(x, R(y + 2 + t * 2), 2 + (i + m) % 2, i % 2 ? D.s : D.m) } // mechones del lomo y la panza
+  if (ps.erizo) for (let i = 0; i < 9; i++) c.vline(R(cx + 2 + (px - cx) * i / 8), R(cy - 4 + (py - cy) * i / 8) - (i % 3 ? 0 : 1), 2, D.n) // el pelo del lomo, parado
+  if (!ps.sentado) detras(pi[2], false); else c.line(R(px) - 2, R(py) + 4, R(px) - 3, 27, D.s); delante(pi[0], false)
+  // cuello con melena y cabeza
+  const [dx, dy] = ps.cab || [8, -7], h = [px + dx * K, py + dy * K], na = ps.nariz || 0, v = [Math.cos(na), Math.sin(na)], F = (a, b) => [R(h[0] + v[0] * a - v[1] * b), R(h[1] + v[1] * a + v[0] * b)]
+  seg([px + 1, py - 1], [h[0] - 1, h[1] + 1], D.n, 5); seg([px + 2, py + 2], [h[0], h[1] + 2], D.m, 3); for (let i = 0; i < 3; i++) c.vline(R(px) + 2 + i, R(py) + 3 + i % 2, 3 - (i >> 1), i % 2 ? D.l : D.f)
+  c.ellipse(R(h[0]), R(h[1]), 2, 2, D.m); c.px(R(h[0]) - 2, R(h[1]) + 2, D.m); { const a = F(-2, -2), b = F(2, -2); seg(a, b, D.n, 2) }
+  { seg(F(2, 1), F(5, 1), D.n, 2); const n = F(6, 0); c.rect(n[0], n[1], 1, 2, "#0a0808"); const q = F(4, 0); c.px(q[0], q[1], D.N)
+    if (ps.boca) { seg(F(3, 2), F(5, 2 + ps.boca), D.s, 1); const l = F(5, 3); if (ps.lengua) c.rect(l[0], l[1], 1, 2, "#b85a5e"); else { const u = F(5, 2); c.px(u[0], u[1], "#e8e0cc") } }
+    if (ps.dientes) for (const i of [3, 5]) { const p = F(i, 2); c.px(p[0], p[1], "#ece4d0") } }
+  { const e = F(1, -1); c.px(e[0], e[1], "#d89a3a") } // el ojo
+  { const o = ps.orejas ?? 0, a = F(-1, -2), b = F(-1 - o * 4, 3 - o * 4); seg(a, b, D.n, 2); const q = F(-1 - o * 2, 1 - o * 2); c.px(q[0], q[1], D.N) }
+}
+const DV = { w: 50, h: 34, outline: "k" }
+// dónde está una pata: u, por dónde va su vuelta; d, qué parte pasa en el piso; A, cuánto recorre para cada lado; sube, cuánto la levanta
+const pata = (u, d, A, sube) => { u = ((u % 1) + 1) % 1; if (u < d) return [A - 2 * A * u / d, 0, 0]; const v = (u - d) / (1 - d), e = v * v * (3 - 2 * v); return [-A + 2 * A * e, sube * Math.sin(Math.PI * Math.min(1, v * 1.15)), Math.max(0, Math.sin(Math.PI * v)) * (1 - v * 0.6)] }
+const mezcla = (f, n, fases, d, A, sube) => fases.map((q, i) => pata(f / n + q, d, A, i < 2 ? sube : sube * 0.85))
+g5("perro_quieto", { ...DV, frames: 8, fps: 6 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); perro(c, { cab: [7, -7 + (s > 0.4 ? 1 : 0)], cola: 0.35 + 0.35 * Math.sin(c.phase * Math.PI * 4), boca: 1, lengua: true, onda: c.phase * 6.28 }) })
+// al paso, los cuatro tiempos: atrás, adelante del mismo lado, y después los otros dos. 12 píxeles por vuelta
+g5("perro_camina", { ...DV, frames: 12, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2; perro(c, { pies: mezcla(c.frame, 12, [0.75, 0.25, 0, 0.5], 0.62, 4.4, 2.2), ch: [0, 0.4 * Math.sin(p * 2)], ca: [0, -0.4 * Math.sin(p * 2)], cab: [8, -5 + (Math.sin(p * 2 + 0.8) > 0.2 ? 1 : 0)], cola: 0.1 + 0.12 * Math.sin(p), riza: 0.05, onda: p }) })
+// al trote, las patas en diagonal de a dos y el cuerpo que rebota. 18 píxeles por vuelta
+g5("perro_trota", { ...DV, frames: 12, fps: 24 }, (c) => { const p = c.phase * Math.PI * 2, y = -0.9 * Math.abs(Math.sin(p)); perro(c, { pies: mezcla(c.frame, 12, [0, 0.5, 0.5, 0], 0.5, 5.4, 3), ch: [0, y], ca: [0, y], cab: [8, -6 + (Math.abs(Math.sin(p)) > 0.6 ? 0 : 1)], cola: 0.2 + 0.1 * Math.sin(p * 2), riza: 0.05, boca: 1, lengua: true, onda: p * 2 }) })
+// al galope: empujan las de atrás, se estira en el aire, caen las de adelante y se junta. 46 píxeles por vuelta
+g5("perro_corre", { ...DV, frames: 12, fps: 32 }, (c) => { const u = c.phase, p = u * Math.PI * 2, e = Math.cos(p - 0.25 * 6.283), vuela = Math.max(0, Math.cos(p - 0.36 * 6.283)) + 0.7 * Math.max(0, Math.cos(p - 0.9 * 6.283)) ** 2
+  perro(c, { x: 0, pies: [pata(u - 0.48, 0.27, 7.4, 4), pata(u - 0.58, 0.27, 7.4, 4), pata(u, 0.27, 7.4, 3.6), pata(u - 0.1, 0.27, 7.4, 3.6)], ca: [-0.8 * e, -1.3 * vuela + 0.9 * Math.sin(p)], ch: [1 * e, -1.3 * vuela - 1.1 * Math.sin(p)], cab: [8.5 + 0.5 * e, -4 + 0.7 * Math.sin(p)], nariz: 0.05, cola: 0.02 + 0.16 * Math.sin(p), riza: 0.015, boca: 1, lengua: true, orejas: 0.55 + 0.3 * e, onda: p * 2 }) })
+const TENSO = [[2, 0], [3.5, 0], [-2.5, 0], [0, 0]]
+g5("perro_grune", { ...DV, frames: 4, fps: 12 }, (c) => { const j = c.frame % 2; perro(c, { ch: [0.5, 2], ca: [-0.5, 0.5], pies: TENSO, cab: [9, -2 + j * 0.6], nariz: 0.06, cola: 0, riza: 0.02, dientes: true, orejas: 0.8, erizo: true, onda: c.frame }) })
+g5("perro_ladra", { ...DV, frames: 6, fps: 12 }, (c) => { const k = [0, 1, 1, 0.4, 0, 0][c.frame]; perro(c, { ch: [k, 1 - 1.6 * k], ca: [-0.5, 0.5], pies: [[2, k > 0.9 ? 1 : 0], [3.5, k > 0.9 ? 1 : 0], [-2.5, 0], [0, 0]], cab: [8 + k * 0.6, -5 - 1.6 * k], nariz: -0.1 - 0.28 * k, cola: 0.4, boca: k > 0 ? 2 : 0, dientes: k === 0, orejas: 0.5 + 0.3 * k, erizo: true, onda: c.frame }) })
+g5("perro_miedo", { ...DV, frames: 4, fps: 9 }, (c) => { const j = c.frame % 2; perro(c, { ch: [0, 4], ca: [0, 3.5], pies: [[2, 0], [3.5, 0], [0, 0], [2, 0]], cab: [8.5, 0 + j], nariz: 0.3, cola: -1.2, riza: -0.2, orejas: 0.9, onda: c.frame }) })
+g5("perro_sentado", { ...DV, frames: 8, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); perro(c, { sentado: true, ca: [3, 6], ch: [-2.5, -0.5], pies: [[-2, 0], [-0.5, 0]], cab: [6, -7 + (s > 0.4 ? 1 : 0)], cola: -0.75 + 0.16 * Math.sin(c.phase * Math.PI * 4), riza: 0.11, boca: 1, lengua: true }) })
+g5("perro_huele", { ...DV, frames: 6, fps: 8 }, (c) => { const j = c.frame % 2; perro(c, { ch: [0, 1.5], cab: [8, 4 + j], nariz: 0.8, cola: 0.25, onda: c.frame }) })
 sheet("cap5", N5, { pad: 1 })

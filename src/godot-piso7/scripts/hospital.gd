@@ -17,6 +17,8 @@ const FAROLES := {"piso": [[272.0, 58.0], [640.0, 14.0], [1100.0, 14.0], [1380.0
 const PARTES := {"piso": Vector2(0, 1560), "farmacia": Vector2(1800, 2160), "morgue": Vector2(2400, 3240)}
 
 var medico: Gente
+var seguridad: Peleador
+var enfermera: Gente
 var clara: Gente ## antes de que vaya con él
 var _escena := false
 var _arriba := -1.0
@@ -41,6 +43,12 @@ func topes() -> Array:
 func _puebla() -> void:
 	medico = _alguien("doctor", MEDICO, -1, 6.0, "MÉDICO")
 	clara = _alguien("clara", 500, -1, 0.0, "CLARA")
+	seguridad = _uno_que_pelea("guardia", 474, 1, false, 12.0)
+	seguridad.entre = Vector2(420, 900)
+	enfermera = _alguien("enfermera", 520, 1, 34.0)
+	_de_ronda("enfermera", 130, 440, 30.0, "caja", false, Vector2(3, 8))
+	_alguien("vecina", 196, 1, 26.0).hace("sentada")
+	_alguien("vecino", 240, 1, 28.0).hace("sentado")
 	_cosa("catre", 548, 40.0)
 	_cosa("enfermo1", 548, 39.6)
 	_uno("pasillo0", "poseido", 905, "pasillo", 1, 140.0, "piso", Vector2(560, 1540))
@@ -57,6 +65,10 @@ func se_ve(tipo: String) -> bool:
 func _acomoda() -> void:
 	_escena = false
 	_arriba = -1.0
+	seguridad.planta_en(474, 1)
+	seguridad.en_guardia = true
+	enfermera.planta_en(520, 1)
+	enfermera.hace("atiende")
 	medico.visible = va_por < 30
 	medico.planta_en(MEDICO, -1)
 	clara.visible = va_por == 22
@@ -159,6 +171,7 @@ func _sale() -> void:
 # ---------- la luz ----------
 
 func luces(pone: Callable) -> void:
+	_fogonazos(pone)
 	var medio := j.cam_x + j.ancho / 2.0
 	var l: Array = FAROLES[j.zona]
 	for i in l.size():
