@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 2.  godot --path . -s herramientas/probar_cap2.gd -- carpeta [pista|cabina|vueloN|vueloS]
+## Fotos del Cap. 2.  godot --path . -s herramientas/probar_cap2.gd -- carpeta [pista|cabina|vueloN|vueloS|estadio]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -116,5 +116,29 @@ func _vuela(a: String) -> void:
 	for i in 4:
 		await cuadros(22)
 		await foto("%s-cae%d" % [a, i])
+
+## La llegada a la Ciudad y a la cancha, y el aterrizaje hasta que para.
+func estadio() -> void:
+	j.volar("N")
+	await cuadros(60)
+	var u: Vuelo = j.vuelo
+	for d: float in [-2600.0, -2000.0, -1500.0, -1100.0, -800.0, -500.0, -300.0, -150.0]:
+		u.dist = u._estadio() + d
+		u.y = 70.0
+		u.temp = 40.0
+		u.x = 90.0
+		await cuadros(8)
+		await foto("E%d" % int(-d))
+	u.y = 150.0
+	u.v = 55.0
+	u.dist = u._estadio() + 60.0
+	for i in 6:
+		await cuadros(45)
+		await foto("E-tierra%d" % i)
+	u.dist = u._estadio() + 500.0
+	u.x = 60.0
+	u.y = 150.0
+	await cuadros(4)
+	await foto("E-tierra6")
 
 const RUEDAS_ := 150.0

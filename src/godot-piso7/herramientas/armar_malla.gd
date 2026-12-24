@@ -7,7 +7,7 @@ func _initialize() -> void:
 	for n: String in ["piso7", "piso6", "piso5", "piso1", "piso0", "valle"]:
 		if pide.is_empty() or n in pide:
 			_guarda(n, Datos.sueltos())
-	for n: String in ["piezas", "casas", "esc1", "esc5", "avioneta", "vuelo", "portada"]:
+	for n: String in ["piezas", "casas", "esc1", "esc5", "avioneta", "vuelo", "gambarte", "portada"]:
 		if pide.is_empty() or n in pide:
 			_guarda(n, {})
 	quit()

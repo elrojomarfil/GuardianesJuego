@@ -3,11 +3,11 @@ extends Node3D
 ## Los dos vuelos del Cap. 2, de costado y vistos de lejos: al norte, con la cordillera al fondo, hasta la cancha de Gambarte; al sur, mirando
 ## al llano del este, hasta la huella al lado de Tunuyán. En el camino amanece. No hay enemigos: hay que cuidar el motor y no volar bajo.
 ## Adelante acelera y calienta, atrás frena, arriba trepa y calienta, abajo pica y enfría; ACCIÓN abre las aletas del capó: enfría mucho, pero frena y baja.
-## El paisaje lo exporta herramientas/exportar_vuelo.js; los números están en ajustes.gd (los del juego de siempre).
+## El valle lo exporta herramientas/exportar_vuelo.js; el estadio y la Ciudad los modela herramientas/modelar_estadio.py. Los números están en ajustes.gd (los del juego de siempre).
 
 const SUELO := 200.0 ## la altura del suelo en la pantalla
 const REPITE := 1800.0
-const ESTADIO := 820.0
+const CIUDAD := 1742.0 ## cuánto antes de la cancha empieza la Ciudad (X0 en herramientas/modelar_estadio.py)
 const CERCA_X := 2800.0 ## desde dónde se cuenta el paisaje: la pista de donde salió
 const RUEDAS := 58.0 ## las ruedas, desde la x del vuelo
 const URGENTES := ["fuego", "bajo", "humo", "lento", "llego"]
@@ -76,6 +76,7 @@ func armar(juego: Juego) -> void:
 				_tramos.append({"nodo": eje, "i": i, "x0": float(d.pieza), "tipo": d.tipo})
 			else:
 				_nodo[d.tipo] = eje
+	_armar_ciudad()
 	_cielo.shader = preload("res://shaders/cielo_vuelo.gdshader")
 	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
 	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
@@ -104,6 +105,24 @@ func armar(juego: Juego) -> void:
 	add_child(_aves)
 	materiales.append(_aves.material_override)
 	visible = false
+
+## El estadio Feliciano Gambarte con el club y la Ciudad alrededor. Va por pedazos, para dibujar solo los que se ven.
+func _armar_ciudad() -> void:
+	var atlas: Texture2D = preload("res://arte/atlas-gambarte.png")
+	var m := j.material_de(atlas)
+	m.set_shader_parameter("uLuz", preload("res://arte/luz-gambarte.png"))
+	var g := j.guia_de(atlas)
+	materiales.append(m)
+	var eje := Node3D.new()
+	add_child(eje)
+	for d: Dictionary in Piso.trae("gambarte").grupos:
+		for par: Array in [[m, 1], [g, 2]]:
+			var n := MeshInstance3D.new()
+			n.mesh = d.malla
+			n.material_override = par[0]
+			n.layers = par[1]
+			eje.add_child(n)
+	_nodo.ciudad = eje
 
 ## Sale para el norte o para el sur, desde el principio o desde el último tercio pasado.
 func empezar(a: String, desde := 0.0) -> void:
@@ -374,25 +393,25 @@ func _acomoda(dt: float, aletas: bool) -> void:
 	a.paso(dt)
 	var vuelta := floorf((dist - REPITE) / REPITE)
 	var est := _estadio()
-	var libre := Vector2(est - 60.0, est + ESTADIO + 60.0) if destino == "N" else Vector2(pista.x - 30.0, pista.y + 60.0) if pista != Vector2.INF else Vector2.INF
+	var libre := Vector2(est - CIUDAD, INF) if destino == "N" else Vector2(pista.x - 30.0, pista.y + 60.0) if pista != Vector2.INF else Vector2.INF
 	var pueblo := largo * 0.94 + j.ancho + j.ajustes.vuelo_huella + 100.0
 	for t in _tramos:
 		var x0: float = (vuelta + t.i) * REPITE
 		t.nodo.position.x = x0
 		var desde: float = x0 + t.x0
 		t.nodo.visible = t.tipo == "suelo" or not (libre != Vector2.INF and desde + 300.0 > libre.x and desde < libre.y) and not (destino == "S" and desde + 300.0 > pueblo - 80.0 and desde < pueblo + 580.0)
-	(_nodo.estadio as Node3D).visible = destino == "N"
-	(_nodo.estadio as Node3D).position.x = est
+	(_nodo.ciudad as Node3D).visible = destino == "N"
+	(_nodo.ciudad as Node3D).position.x = est
 	(_nodo.huella as Node3D).visible = destino == "S" and pista != Vector2.INF
 	(_nodo.huella as Node3D).position.x = pista.x if pista != Vector2.INF else 0.0
 	(_nodo.pueblo as Node3D).visible = destino == "S"
 	(_nodo.pueblo as Node3D).position.x = pueblo
 
-## A qué altura va la vista: cerca del estadio baja, para verlo de frente.
+## A qué altura va la vista: al entrar a la Ciudad sube de a poco, para que detrás de la platea se vean las casas y el centro.
 func ojo_y() -> float:
 	if destino == "S":
 		return 130.0
-	return 148.0 - 34.0 * smoothstep(0.0, 1.0, 1.0 - (_estadio() - dist - 60.0) / 620.0)
+	return 148.0 - 90.0 * smoothstep(0.0, 1.0, 1.0 - (_estadio() - dist) / 1900.0)
 
 func _sol() -> Vector3:
 	return Vector3(34, 58, -62).lerp(Vector3(46, 44, 40), alba) if destino == "N" else Vector3(-8, 34, -80)
