@@ -1,0 +1,119 @@
+extends "res://herramientas/probar.gd"
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|hospital|cartas] [sinpaleta]
+
+func _corre(cual: String) -> void:
+	await cuadros(5)
+	j.hud.tactil = "tactil" in OS.get_cmdline_user_args()
+	j.empezar_capitulo(5)
+	await cuadros(10)
+	j.hud.callar()
+	j.hud.capitulo_t = -1.0
+	match cual:
+		"campamento":
+			await _va(20, 0, "piso", [150])
+			await _va(20, 2, "piso", [560])
+			await _va(20, 4, "piso", [900, 1300, 1700, 2100])
+			await _va(20, 3, "piso", [840])
+			await _va(20, 7, "piso", [1000, 1700])
+			await _va(20, 9, "piso", [2000])
+		"carpa":
+			await _va(20, 4, "carpa", [2800, 3100, 3380])
+			j.planta._brote()
+			for i in 8:
+				await cuadros(70)
+				await foto("brote%d" % i)
+		"calle":
+			await _va(21, 10, "piso", [])
+			for i in 9:
+				await cuadros(70)
+				await foto("auto%d" % i)
+			await _va(21, 11, "piso", [1376])
+			await _va(21, 12, "piso", [1700, 2300, 2560])
+			await _va(21, 13, "piso", [2700, 3100, 3500])
+		"vuelta":
+			await _va(21, 30, "piso", [3560, 4640])
+			await _va(21, 31, "piso", [5400, 5800])
+		"hospital":
+			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
+			await _va(22, 22, "piso", [620])
+			await _va(22, 21, "farmacia", [1900])
+			await _va(22, 21, "morgue", [2500, 2800, 3140])
+		"pelea":
+			await _va(20, 6, "carpa", [2900])
+			for i in 5:
+				await cuadros(60)
+				await foto("sube%d" % i)
+			await _va(21, 13, "piso", [2000])
+			j.planta._larga("ida")
+			for i in 5:
+				j.tomero.estado = "apunta"
+				j.tomero.angulo = i * 0.3
+				j.tomero.t = 0.0
+				j.set_process(false)
+				j.tomero.estado = "dispara" if i % 2 else "apunta"
+				j.tomero._dibuja() if j.tomero.has_method("_dibuja") else j.tomero.dibuja()
+				await cuadros(3)
+				await foto("fal%d" % i)
+				j.set_process(true)
+			await _va(21, 10, "piso", [])
+			j.planta._auto = 880.0
+			j.planta._trompeta = 0.8
+			await cuadros(20)
+			j.hud.callar()
+			await cuadros(2)
+			await foto("mira")
+		"cartas":
+			await _va(21, 12, "piso", [])
+			j.hud.nombrar(func(_n: String) -> void: pass)
+			await cuadros(5)
+			await foto("nombre")
+			for l in "Moro":
+				j.hud._pone_letra(l)
+			await cuadros(5)
+			await foto("nombre2")
+			j.hud.nombra = Callable()
+			j.hud.mostrar_foto(func() -> void: pass)
+			await cuadros(70)
+			await foto("foto")
+			j.hud.foto = false
+			j.hud.tutorial("fal")
+			await cuadros(40)
+			await foto("tutorial")
+			j.hud._tutorial = false
+			j.abrir_portada()
+			await cuadros(20)
+			j.menu.tapado = false
+			j.menu.empezo.emit()
+			await cuadros(20)
+			j.menu._elige(j.menu.items().size() - 1)
+			await cuadros(5)
+			j.menu._marca(4)
+			j.portada.muestra(5)
+			await cuadros(260)
+			await foto("portada")
+	quit()
+
+func _va(piso: int, n: int, zona: String, xs: Array) -> void:
+	j.partida.fal = n > 8
+	j.partida.con_fal = n > 8
+	j.partida.balas_fal = 12 if n > 8 else 0
+	j.partida.perro = n > 12
+	j.partida.nombre_perro = "Moro"
+	j.partida.clara = n > 22
+	j.partida.c5 = n
+	j._llega_al_cap5(piso)
+	j._negro = 0.0
+	j._negro_meta = 0.0
+	j.zona = zona
+	for x: int in xs:
+		j.josefa.px = x - 22.0
+		j.partida.vida = 6.0
+		j.espe.venir(true)
+		j.perro.venir()
+		j._ojo_x = 0.0
+		j.cam_x = x - 170.0
+		await cuadros(26)
+		j.hud.callar()
+		j._negro = 0.0
+		await cuadros(2)
+		await foto("%s-%d-%s-%d" % [piso, n, zona, x])

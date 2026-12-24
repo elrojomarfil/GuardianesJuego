@@ -123,6 +123,14 @@ func mover_puertas(dt: float) -> void:
 func foco() -> float:
 	return INF
 
+## Algo que la cámara muestra un momento, con el que se maneja quieto pero a la vista, o INF.
+func mira() -> float:
+	return INF
+
+## Se oyó un tiro del fusil.
+func ruido(_x: float) -> void:
+	pass
+
 func camara() -> Vector2:
 	return PASILLO if j.zona == "piso" else DEPTO_A
 

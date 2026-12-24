@@ -23,7 +23,7 @@ func _corre(cual: String) -> void:
 			await foto("viaje%d" % i)
 		quit()
 		return
-	for n in 4:
+	for n in 5:
 		j.menu._marca(n)
 		j.portada.muestra(n + 1)
 		await cuadros(20)

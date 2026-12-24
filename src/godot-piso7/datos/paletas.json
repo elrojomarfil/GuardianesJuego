@@ -93,7 +93,7 @@
   "luces": "6e2028 c8402e e88a30"
 },
 "vuelo-sur-noche": {
-  "con": "_avi\u00f3n",
+  "con": "_avión",
   "cielo": "03040f 080c1e 0d1436 152052 1e2e6c 2e3f84 4a5a9c 8a94c4 e8ecf4",
   "nubes": "1e1630 33264c 4c3a6a 6c5490 9a84b4",
   "viña": "0e1a17 17302a 254832 3d6540 5f8350",
@@ -101,7 +101,7 @@
   "piedra": "2c3440 4d5966"
 },
 "vuelo-sur-alba": {
-  "con": "_avi\u00f3n",
+  "con": "_avión",
   "cielo": "160d30 2a1644 481f54 6c2a62 96386c c04c6c e2645c f68a5c fbb878 fde0a8",
   "nubes": "8a3c7c c05c8c e888a0",
   "viña": "16201a 2a3a24 48522a 6e7038 94884a",
@@ -171,5 +171,68 @@
   "con": "_interior",
   "madera": "2e1c12 54341f 8e603c b57d4f",
   "libros": "b13d23 d4a463 4d7a9a 3c7a4c"
+},
+"campamento": {
+  "noche": "04070d 090f1a 101929 18243b 23324f 2d3c62 4f6798 7089bd a3b9de e9eef0",
+  "gradas": "10173a 1a2a63 2a429a 4a6fc4",
+  "pasto": "0b1a14 12291c 1e4028 33592f 4f7a3a 7a9a4a",
+  "lona": "24242c 383842 4e4e5a 666674 80808e 9c9caa babac4 dcdadc",
+  "verde": "20281c 343c28 505a36",
+  "tierra": "17110f 30211a 50382a 7b583c a88259",
+  "farol": "a8562a d78838 f1bb53 fbe189 fff6d8",
+  "rojo": "4a1418 7a2024 b02c2c d8502f",
+  "avioneta": "1c2c78 2f52a8 b4841f eab13a",
+  "ropa": "d9a37c c8622a",
+  "portal": "123a35 2f7f78 2fae78 5fdcb0"
+},
+"campamento-tarde": {
+  "cielo": "0f0c20 1c1838 2e2452 463264 6a4478 94587e c0707e e09a84 f4c49c fbe6c8",
+  "gradas": "12163c 1e2560 303a8a 4c5cb4 7a88cc",
+  "pasto": "101a14 1c2c1c 2e4426 4a6032 6e8040 98a058",
+  "lona": "2a2630 403a48 585062 72687c 8e8296 aca0b0 ccc0c8 e8dcd8",
+  "verde": "24261c 3a3c28 585a38",
+  "tierra": "1a1010 34201c 543a2c 7e5a40 ac8460",
+  "farol": "a8562a d78838 f1bb53 fbe189 fff6d8",
+  "rojo": "4a1418 7a2024 b02c2c d8502f",
+  "avioneta": "1c2c78 2f52a8 b4841f eab13a",
+  "ropa": "d9a37c c8622a 3a4a7a"
+},
+"carpa": {
+  "lona": "0a0806 14100a 221a10 34281a 4a3a22 644e2c 806438 a07e46 c09c5c dcbc7c f2dca4 fff6d8",
+  "verde": "1a1e14 2c3422 46503a 64705a 8a9a7c",
+  "piso": "2a140c 44220f 603416 7c4a22",
+  "agua": "2a4a48 4a7a74 86b4a6",
+  "ropa": "141830 26345e 40568a 7088a8 d9a37c b4684a 6a2a4a 8a4a6a",
+  "rojo": "5a1814 902820 c84030",
+  "piel": "3a5a3a 6a8a5a",
+  "blanco": "6c665c aea89a e4decc"
+},
+"calle": {
+  "noche": "04070d 090f1a 101929 18243b 23324f 2d3c62 3a4d7a 4f6798 7089bd a3b9de e9eef0",
+  "asfalto": "14162a 20243e 303656 484e72",
+  "alba": "2a2046 463264 6a5488 a07cac d4a8c4",
+  "muro": "1a1418 30262a 4a3a3a 6a5450 8c7266 b09480",
+  "hoja": "0a1812 14281c 24402a 3a5a34 5a6a30 7a6428",
+  "farol": "7a3a1c a8562a d78838 f1bb53 fbe189 fff6d8",
+  "rojo": "3a1016 6a1c1e a02c26 d8442e",
+  "carteles": "2c2060 1c4a3a 2a7a5a 1c3c8a 3068c0",
+  "amarillo": "8a6420 c89828",
+  "piel": "d9a37c a8683c 5a2c18 7a4426",
+  "poseido": "3a5a4a 5e8a62 94b47c",
+  "ropa": "5a3a6a a04a74 e8a0a8"
+},
+"hospital": {
+  "sombra": "030406 080a10 0e121c 161c2a 202a3c 2e3a52",
+  "azulejo": "0e1812 18281c 2a3c26 405432 5c6e3e 7e8a4c a4a864",
+  "revoque": "14100c 241c14 3a2e1e 564428 766038 98804c bca468",
+  "luz": "a8562a d78838 f1bb53 fbe189 fff6d8",
+  "madera": "2a140a 4a2210 743818 a05424",
+  "metal": "46505e 6a7684 98a2a8 c8ccc4",
+  "frío": "103038 1e5a64 3a94a0 84d0d0 dcf0ec",
+  "cartel": "14245a 28488c",
+  "sangre": "240a0a 481212 7a201a b03a28",
+  "piel": "d9a37c a8683c",
+  "poseido": "2e4e3e 5a865a 90b078",
+  "ropa": "34467c 5a3a6a 8a4a78 d090a8 e8b0b8"
 }
 }

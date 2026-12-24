@@ -43,11 +43,19 @@ var campera := false
 var bidon := false ## lleva uno a la espalda
 var bidones := 0 ## los que ya sacó del galpón
 var cargados := 0 ## los que ya volcó en la avioneta
+# el Cap. 5
+var fal := false
+var con_fal := false ## lo tiene en la mano, y no la escopeta
+var balas_fal := 0
+var perro := false ## va con él
+var nombre_perro := "" ## el que le puso cada uno
+var clara := false ## la mamá de Espe va con él
+var c5 := 0 ## por dónde va (ver campamento.gd, calle.gd y hospital.gd)
 var hecho := {} ## lo que se usa una sola vez o pasa una sola vez: botiquin, agua, pilas, pilasHn, aguaHn, botiquin6, entro6A, entro6B
 var tomado := {} ## lo que se sacó de las piezas: vgPistola, vgCargador, vgPilas
 var visto := {} ## textos que salen una sola vez, y muertos6: qué poseídos del 6 ya no están
 
-const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "piso5", "puerta_5b", "espe", "ramirez5", "hall", "ascensor", "piso1", "puerta_1b", "revolver", "con_revolver", "balas38", "llaves_servicio", "etapa", "escopeta", "con_escopeta", "cartuchos", "mochila", "mapa", "campera", "bidon", "bidones", "cargados", "hecho", "tomado", "visto"]
+const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "piso5", "puerta_5b", "espe", "ramirez5", "hall", "ascensor", "piso1", "puerta_1b", "revolver", "con_revolver", "balas38", "llaves_servicio", "etapa", "escopeta", "con_escopeta", "cartuchos", "mochila", "mapa", "campera", "bidon", "bidones", "cargados", "fal", "con_fal", "balas_fal", "perro", "nombre_perro", "clara", "c5", "hecho", "tomado", "visto"]
 
 func a_dic() -> Dictionary:
 	var d := {}

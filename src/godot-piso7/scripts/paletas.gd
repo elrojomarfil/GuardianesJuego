@@ -13,8 +13,8 @@ const VUELOS := {
 	"N": ["vuelo-noche", "vuelo-alba", "vuelo-dia", 0.18, 0.34, 0.62, 0.8],
 	"S": ["vuelo-sur-noche", "vuelo-sur-alba", "vuelo-sur-dia", 0.16, 0.34, 0.5, 0.68],
 }
-const PORTADA := {"torre": "portada", "ventana": "portada", "finca": "valle", "pista": "pista", "hall": "hall"}
-const PISOS := {7: "piso7", 6: "piso6", 5: "piso5", 1: "piso1", 0: "hall", Valle.NUMERO: "valle"}
+const PORTADA := {"torre": "portada", "ventana": "portada", "finca": "valle", "pista": "pista", "hall": "hall", "cancha": "campamento"}
+const PISOS := {7: "piso7", 6: "piso6", 5: "piso5", 1: "piso1", 0: "hall", Valle.NUMERO: "valle", Cap5.CALLE: "calle", Cap5.HOSPITAL: "hospital"}
 
 ## [de qué paleta, a cuál, cuánto pasó]. Vacío: sin paleta.
 static func de(j: Juego) -> Array:
@@ -31,6 +31,10 @@ static func de(j: Juego) -> Array:
 		n = j.pieza.cual
 	elif j.escalera and j.escalera.visible or j.bajada and j.bajada.visible:
 		n = "escalera"
+	elif j.planta is Campamento:
+		if j.zona == "carpa":
+			return ["carpa", "carpa", 0.0]
+		return ["campamento-tarde", "campamento", smoothstep(0.34, 0.16, (j.planta as Campamento)._alba)]
 	elif j.planta:
 		n = "pista" if j.planta is Valle and (j.planta as Valle).capitulo == 2 else PISOS.get(j.planta.numero, "")
 	return [n, n, 0.0] if n != "" else []

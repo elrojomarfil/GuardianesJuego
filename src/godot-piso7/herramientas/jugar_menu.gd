@@ -29,11 +29,14 @@ func _corre() -> void:
 	bien(m.items().size() == 2, "sin nada guardado no hay CONTINUAR")
 	await _tecla(KEY_DOWN)
 	await _tecla(KEY_ENTER)
-	bien(m.items().size() == 5, "CAPÍTULOS abre la lista")
+	bien(m.items().size() == 6, "CAPÍTULOS abre la lista")
 	for i in 3:
 		await _tecla(KEY_DOWN)
 	await espera(400)
-	bien(j.portada._en == "hall", "la cámara queda en el hall (el último elegido)")
+	bien(j.portada._en == "hall", "la cámara queda en el hall")
+	await _tecla(KEY_DOWN)
+	await espera(400)
+	bien(j.portada._en == "cancha" and j.planta is Campamento, "y la del 5, en el campamento (el último elegido)")
 	await _tecla(KEY_ESCAPE)
 	await espera(150)
 	bien(j.portada._en == "torre" and m.items().size() == 2, "Esc vuelve a la torre")
@@ -78,6 +81,10 @@ func _corre() -> void:
 	bien(j.planta.numero == 5 and j.partida.balas == 12, "en el 5")
 	h._dialogo = []
 	j.fin_del_capitulo(4)
+	await _titulo(5, "del 4 pasa al 5")
+	bien(j.planta is Campamento and j.josefa == j.tomero and j.partida.escopeta and not j.partida.fal, "con el Tomero en el campamento")
+	h._dialogo = []
+	j.fin_del_capitulo(5)
 	await espera(120)
 	bien(m.abierto and not m.tapado and m.items().size() == 2, "al terminar vuelve a la portada, sin partida guardada")
 	await _tecla(KEY_2)
@@ -91,6 +98,12 @@ func _corre() -> void:
 	h._dialogo = []
 	j.abrir_portada()
 	await espera(30)
+	await _tecla(KEY_5)
+	await _titulo(5, "el Cap. 5 desde la lista")
+	h._dialogo = []
+	j.abrir_portada()
+	await espera(30)
+	bien(m.puede_continuar == "CAPÍTULO 5 · CAMPAMENTO", "queda guardado: " + m.puede_continuar)
 	await _tecla(KEY_3)
 	await _titulo(3, "el Cap. 3 desde la lista")
 	h._dialogo = []

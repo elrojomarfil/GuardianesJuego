@@ -9,7 +9,7 @@ signal mira(capitulo: int) ## el que está elegido en la lista, o 0
 signal abre_lista ## se abrió CAPÍTULOS
 signal salteo ## un toque mientras la cámara viaja
 
-const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA"]
+const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "VOLUNTARIOS"]
 const ROJO := Color8(176, 18, 26)
 const VIVO := Color8(255, 42, 42)
 
@@ -51,7 +51,7 @@ func items() -> Array:
 			l.push_front(["CONTINUAR", puede_continuar, "continuar", 0])
 		return l
 	var c := []
-	for i in 4:
+	for i in CAPITULOS.size():
 		c.append([CAPITULOS[i], "CAPÍTULO %d" % (i + 1), "capitulo", i + 1])
 	c.append(["‹ VOLVER", "", "volver", 0])
 	return c
@@ -133,9 +133,9 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and not hud.tactil:
 		if _en(e.position) >= 0:
 			_marca(_en(e.position))
-	elif tecla in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4]:
+	elif tecla in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]:
 		_lista = "caps"
-		_elige(tecla - (KEY_1 if tecla <= KEY_4 else KEY_KP_1))
+		_elige(tecla - (KEY_1 if tecla <= KEY_5 else KEY_KP_1))
 	elif tecla in [KEY_UP, KEY_W]:
 		_marca(posmod(_sel - 1, items().size()))
 	elif tecla in [KEY_DOWN, KEY_S]:
@@ -191,7 +191,10 @@ func _draw() -> void:
 	var entra := clampf((_t - 0.2) / 1.6, 0.0, 1.0)
 	var tic := fmod(_t, 7.0) # titila como un cartel
 	var luz := 0.6 if _t > 2.0 and (tic > 6.62 and tic < 6.67 or tic > 6.76 and tic < 6.81) else 1.0
-	_bloque("TEOREMA", size.x * 0.04, size.y * 0.03 + titulo * 0.98, titulo, Color(0.89, 0.086, 0.118, entra * ve * luz), 1.0, aire)
+	if _lista != "main": # se achica para que entren todos los capítulos
+		titulo *= 0.36
+		aire *= 0.36
+	_bloque("TEOREMA", size.x * (0.04 if _lista == "main" else 0.052), size.y * 0.03 + titulo * 0.98, titulo, Color(0.89, 0.086, 0.118, entra * ve * luz), 1.0, aire)
 	var l := items()
 	var r := cajas()
 	for i in l.size():
@@ -204,4 +207,4 @@ func _draw() -> void:
 		if l[i][1] != "":
 			hud.texto(self, l[i][1], x + alto * 0.6 + 1.0, r[i].position.y - 1.0, Color(0.94, 0.85, 0.78, a))
 		_bloque(l[i][0], x + alto * 0.6, r[i].end.y - alto * 0.16, alto, Color(VIVO if on else ROJO, a), 1.0 if on else 0.0, alto * 0.03)
-	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 2 3 4", size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))
+	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 a 5", size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))

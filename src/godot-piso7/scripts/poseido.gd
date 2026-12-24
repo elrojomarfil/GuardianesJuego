@@ -31,6 +31,7 @@ var piernas := 2
 var despierta := true ## doña Nélida no: está quieta, de cara a la pared, hasta que Josefa se acerca
 var vio := false
 var se_levanta := 50.0 ## a qué distancia de Josefa se para el que estaba en el suelo
+var llama := INF ## lo que oye y va a buscar, aunque tenga a alguien al lado
 var _cara0 := -1
 var _pego := false
 var _espera := 0.0 ## hasta poder atacar de nuevo
@@ -220,6 +221,7 @@ func _se_da_cuenta() -> void:
 
 func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 	_golpe = maxf(0.0, _golpe - dt)
+	hondo = move_toward(hondo, 0.0, dt * 55.0) # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
 	visible = modo != "nada"
 	if not visible:
@@ -228,7 +230,10 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		t += dt
 		_espera -= dt
 		_sin_agarrar = maxf(0.0, _sin_agarrar - dt)
-		_actua(dt, jx, j_alto)
+		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado"]:
+			_va_a_lo_que_oye(dt)
+		else:
+			_actua(dt, jx, j_alto)
 		if modo != "tiene":
 			x = clampf(x, entre.x, entre.y)
 	if visible:
@@ -315,6 +320,12 @@ func _busca(dt: float, dx: float, lejos: float) -> void:
 		_espera = ajustes.p_pausa
 	elif modo != "quieto":
 		_a("quieto")
+
+func _va_a_lo_que_oye(dt: float) -> void:
+	if en_el_suelo():
+		levantarse()
+		return
+	_camina(dt, 1 if llama > x else -1, 1.6)
 
 func _camina(dt: float, hacia: int, cuanto: float) -> void:
 	if modo != "camina":

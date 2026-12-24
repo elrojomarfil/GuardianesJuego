@@ -101,6 +101,12 @@ function drawLinterna(c, G, L) {
 }
 function drawAimedGun(c, G, flash) {
   const L = (s0, s1, o, col, w) => { const a = G.at(s0, o), b = G.at(s1, o); c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), col, w) }
+  if (FAL) { // Cap. 5: el fusil FAL. Culata y guardamano de madera, cajón largo, manija de transporte y el cargador que asoma abajo
+    L(-4, 0, 0.8, "w", 2); L(-4, -3, 2.4, "w", 1); L(1, 7, 0, "e", 3); L(1, 7, -1, "E", 1); L(3, 4, 3, "e", 2); L(4, 5, 4.6, "e", 1); L(2, 2, 2.6, "w", 1) // culata, cajón, cargador y empuñadura
+    L(8, 14, 0.4, "w", 2); L(8, 14, -0.8, "e", 1); L(14, 22, 0, "e", 1); L(20, 22, 0, "E", 1); L(17, 17, -1.6, "e", 1); L(4, 6, -2.6, "E", 1) // guardamano, caño, apagallamas, mira y manija
+    if (flash) { const m = G.at(24); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); for (const [s, o] of [[27, 0], [29, 0], [25, 3], [25, -3], [26, 1.5]]) { const q = G.at(s, o); c.px(R(q[0]), R(q[1]), "F") } }
+    return
+  }
   L(-4, 1, 0.5, "w", 2); L(1, 5, 0, "E", 2); L(5, 18, 0, "e", 1); L(8, 12, 1.4, "w", 1)
   if (flash) { const m = G.at(20); c.rect(R(m[0]) - 1, R(m[1]) - 1, 3, 3, "f"); const m2 = G.at(23); c.px(R(m2[0]), R(m2[1]), "F"); const m3 = G.at(21, 2); c.px(R(m3[0]), R(m3[1]), "F"); const m4 = G.at(21, -2); c.px(R(m4[0]), R(m4[1]), "F") }
 }
@@ -109,7 +115,7 @@ function drawAimedGun(c, G, flash) {
 // Cap. 2: con la campera de cuero del piloto puesta salen "tomerocuero_*" y "tomerocuerosin_*".
 // Josefa usa el mismo esqueleto y las mismas poses: cada animación sale también como "josefa_*".
 // Cap. 3: Josefa con la linterna en la mano (sin arma) sale como "josefal_*": la mano de adelante alumbra.
-let REV = false, BAR = false, SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
+let FAL = false, REV = false, BAR = false, SINMOCHILA = false, CUERO = false, JOSEFA = false, LINT = false, ANIM = { name: "", full: "", c: { frame: 0, phase: 0 } }
 const SOLO_TOMERO = /volante|escopeta|carry|carga|apunta|_tierra$|_repta$/ // cosas que Josefa no hace (o hace con la pistola)
 const LAMPREG = [] // animaciones con linterna: se recorren al final para sacar dónde está la linterna en cada cuadro
 const animT = (name, o, fn) => {
@@ -320,7 +326,9 @@ function tomero(c, ps) {
   if (LINT && !ps.prone && LAMP_ARM[ANIM.name.replace("tomero_", "")]) a0 = LAMP_ARM[ANIM.name.replace("tomero_", "")](ANIM.c, a0)
   const wr = arm(a0[0], a0[1], false)
   if (LINT) { linternaMano(c, a0, wr); return }
-  if (ps.gunHand) { const gx = R(wr[0]), gy = R(wr[1]) - 1; c.hline(gx - 7, gy, 5, "w"); c.hline(gx - 2, gy, 4, "E"); c.hline(gx + 2, gy, 9, "e"); c.hline(gx + 3, gy + 1, 4, "w") }
+  if (ps.gunHand && FAL) { const gx = R(wr[0]), gy = R(wr[1]) - 1; c.hline(gx - 8, gy, 5, "w"); c.rect(gx - 3, gy - 1, 7, 2, "e"); c.hline(gx - 3, gy - 1, 6, "E"); c.rect(gx, gy + 1, 2, 2, "e"); c.hline(gx + 4, gy, 5, "w"); c.hline(gx + 9, gy, 6, "e") }
+  else if (ps.gunHand) { const gx = R(wr[0]), gy = R(wr[1]) - 1; c.hline(gx - 7, gy, 5, "w"); c.hline(gx - 2, gy, 4, "E"); c.hline(gx + 2, gy, 9, "e"); c.hline(gx + 3, gy + 1, 4, "w") }
+  if (ps.gun && FAL) { drawAimedGun(c, aimGeom([sh[0], sh[1] + 2], 0), ps.flash); return }
   if (ps.gun) { // escopeta apoyada en el hombro, apuntando adelante
     const gx = R(sh[0]) - 3, gy = R(sh[1]) + 3 + (ps.gunY || 0)
     c.rect(gx, gy, 5, 3, "w"); c.px(gx, gy + 3, "w")                         // culata

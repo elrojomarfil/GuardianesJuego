@@ -269,6 +269,17 @@ extends Resource
 @export var acido_cada := 0.7
 @export var acido_quema := 1.6
 
+@export_group("Capítulo 5")
+@export var fal_balas := 12 ## con las que se lo dan
+@export var fal_hospital := 8 ## las que hay en la farmacia
+@export var fal_minimas := 5 ## con las que vuelve si lo alcanzan
+@export var fal_espera := 0.5
+@export var fal_saca := 3 ## casi todos caen de un tiro
+@export var fal_alcance := 420.0
+@export var fal_ruido := 2 ## cada cuántos tiros aparece otro, por el ruido
+@export var lleva_vel := 0.8 ## qué tan rápido camina llevando algo entre dos
+@export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
+
 @export_group("Portada")
 @export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
 @export var portada_mouse := 46.0 ## y cuánto sigue al mouse

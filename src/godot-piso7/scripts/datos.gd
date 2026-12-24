@@ -9,8 +9,15 @@ const ALTO := 216.0
 const FORMATO := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 
 static var ente: Dictionary = json("res://datos/ente.json") ## lo arma herramientas/ente.py: los cuadros y dónde quedan el ojo y la boca
-static var cuadros: Dictionary = (json("res://datos/cuadros.json") as Dictionary).merged({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros})
-static var textos: Dictionary = json("res://datos/textos.json")
+static var cap5: Dictionary = json("res://datos/cap5.json") ## lo arma herramientas/preparar_cap5.py: los cuadros y los diálogos del Cap. 5
+static var cuadros: Dictionary = _junta(json("res://datos/cuadros.json"))
+static var textos: Dictionary = (json("res://datos/textos.json") as Dictionary).merged(cap5.textos)
+
+static func _junta(c: Dictionary) -> Dictionary:
+	c.merge({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros, "cap5": cap5.cap5, "fal": cap5.fal})
+	(c.anims as Dictionary).merge(cap5.anims)
+	(c.boca as Dictionary).merge(cap5.boca)
+	return c
 
 static func json(ruta: String) -> Variant:
 	return JSON.parse_string(FileAccess.get_file_as_string(ruta))

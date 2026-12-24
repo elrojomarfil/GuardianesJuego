@@ -1,0 +1,234 @@
+{
+ "c5Llega": [
+  {
+   "who": "TOMERO",
+   "text": "Hay luces. Hay gente."
+  }
+ ],
+ "c5LlegaRadio": [
+  {
+   "who": "TOMERO",
+   "text": "En la radio dijeron que acá juntaban voluntarios."
+  }
+ ],
+ "c5Voluntaria": [
+  {
+   "who": "VOLUNTARIA",
+   "text": "¿Estás herido?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "No."
+  },
+  {
+   "who": "VOLUNTARIA",
+   "text": "Entonces agarrá de la otra punta."
+  }
+ ],
+ "c5Lona": [
+  {
+   "who": "VOLUNTARIA",
+   "text": "Una carpa más. Vení, recién trajeron a uno."
+  }
+ ],
+ "c5Camilla": [
+  {
+   "who": "VOLUNTARIA",
+   "text": "A la carpa grande. Despacio."
+  }
+ ],
+ "c5Llegan": [
+  {
+   "who": "VOLUNTARIA",
+   "text": "Entrá. La médica necesita manos."
+  }
+ ],
+ "c5Medica": [
+  {
+   "who": "MÉDICA",
+   "text": "A este lo tapé ayer. Está igual."
+  }
+ ],
+ "c5MedicaSigue": [
+  {
+   "who": "MÉDICA",
+   "text": "Quedate esta noche, si podés."
+  }
+ ],
+ "c5Frascos": [
+  {
+   "who": "TOMERO",
+   "text": "Canilla. Acequia. Sachet."
+  },
+  {
+   "who": "MÉDICA",
+   "text": "Las tres dan bien."
+  }
+ ],
+ "c5NoTomar": [
+  {
+   "who": "TOMERO",
+   "text": "¿Quién lo puso?"
+  },
+  {
+   "who": "MÉDICA",
+   "text": "Nadie sabe."
+  }
+ ],
+ "c5Lista": [
+  {
+   "who": "CHOFER",
+   "text": "Los remedios quedaron abajo de la carpa. No se salvó casi nada."
+  },
+  {
+   "who": "VOLUNTARIA",
+   "text": "En el Hospital Central tiene que haber. ¿Venís?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Voy."
+  },
+  {
+   "who": "CHOFER",
+   "text": "¿Sabés usarlo?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Tengo la escopeta de mi abuelo."
+  },
+  {
+   "who": "CHOFER",
+   "text": "Este patea más."
+  }
+ ],
+ "c5Auto": [
+  {
+   "who": "VOLUNTARIA",
+   "text": "Gasas, suero y antibióticos. Con eso tiramos una semana."
+  },
+  {
+   "who": "PIBE",
+   "text": "¿Y después?"
+  },
+  {
+   "who": "VOLUNTARIA",
+   "text": "Después vemos."
+  }
+ ],
+ "c5Choque": [
+  {
+   "who": "CHOFER",
+   "text": "¿Están todos?"
+  },
+  {
+   "who": "PIBE",
+   "text": "Estamos."
+  },
+  {
+   "who": "VOLUNTARIA",
+   "text": "A pie, entonces. Son ocho cuadras."
+  }
+ ],
+ "c5Sigan": [
+  {
+   "who": "CHOFER",
+   "text": "¡Sigan! ¡Nos vemos en el Central!"
+  }
+ ],
+ "c5Perro": [
+  {
+   "who": "TOMERO",
+   "text": "Bueno. Vení, entonces."
+  }
+ ],
+ "c5Medico": [
+  {
+   "who": "MÉDICO",
+   "text": "¿Del Gambarte? Acá queda poco. Lo que encuentres, llevátelo."
+  },
+  {
+   "who": "MÉDICO",
+   "text": "Hay algo en el armario, en la farmacia y en el subsuelo."
+  }
+ ],
+ "c5MedicoOtra": [
+  {
+   "who": "MÉDICO",
+   "text": "El armario, la farmacia y el subsuelo."
+  }
+ ],
+ "c5Armario": [
+  {
+   "who": "TOMERO",
+   "text": "Gasas y suero."
+  }
+ ],
+ "c5Estante": [
+  {
+   "who": "TOMERO",
+   "text": "Antibióticos. Quedaban dos cajas."
+  }
+ ],
+ "c5Heladera": [
+  {
+   "who": "TOMERO",
+   "text": "Insulina. Todavía está fría."
+  }
+ ],
+ "c5Vacio": [
+  {
+   "who": "TOMERO",
+   "text": "No queda nada."
+  }
+ ],
+ "c5Falta": [
+  {
+   "who": "TOMERO",
+   "text": "Todavía me faltan cosas de la lista."
+  }
+ ],
+ "c5Reloj": [
+  {
+   "who": "TOMERO",
+   "text": "Las 2:47."
+  }
+ ],
+ "c5Clara": [
+  {
+   "who": "CLARA",
+   "text": "¡Soltame! ¡Tengo que ir a buscar a mi hija!"
+  },
+  {
+   "who": "MÉDICO",
+   "text": "Señora, con esa herida no llega ni a la esquina."
+  },
+  {
+   "who": "CLARA",
+   "text": "Le dije que no saliera hasta que yo volviera."
+  }
+ ],
+ "c5ClaraSigue": [
+  {
+   "who": "TOMERO",
+   "text": "¿Es lejos?"
+  },
+  {
+   "who": "CLARA",
+   "text": "En el Centro."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Vamos."
+  },
+  {
+   "who": "MÉDICO",
+   "text": "Dejame la bolsa a mí. Si vienen los del Gambarte, se la doy."
+  }
+ ],
+ "c5ClaraAnda": [
+  {
+   "who": "CLARA",
+   "text": "No puedo ir más rápido. Perdoname."
+  }
+ ]
+}
