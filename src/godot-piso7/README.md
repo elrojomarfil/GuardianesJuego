@@ -47,6 +47,8 @@ Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con e
 
 Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son tres plantas, `campamento.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja, `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
 
+El Hospital Central de la calle (`central()` en `modelar_cap5.py`) está modelado sobre cinco fotos del edificio real que pasó Cris: no cambiarle los cuerpos (dos alas, torres curvas, cuerpo del medio con cuatro aletas, alero con las letras, rampa). Va al fondo del jardín y la cámara baja el ojo al llegar (`baja_ojo()` en `calle.gd`) para que entre entero; las letras miden un píxel de pantalla justo a esa distancia.
+
 ## Probar
 
 Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`

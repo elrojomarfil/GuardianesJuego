@@ -131,6 +131,10 @@ func mira() -> float:
 func ruido(_x: float) -> void:
 	pass
 
+## Cuánto baja el ojo de la cámara: con más cielo a la vista entra algo alto que está lejos. El plano de los personajes no se mueve.
+func baja_ojo() -> float:
+	return 0.0
+
 func camara() -> Vector2:
 	return PASILLO if j.zona == "piso" else DEPTO_A
 

@@ -10,7 +10,7 @@ const PERRO := 2640.0
 const HOSPITAL_X := 3500.0
 const CAMPANA := 5330.0
 const FINAL := 5860.0
-const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3480.0, 4080.0, 4680.0, 5580.0]
+const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0]
 const FUEGOS := [640.0, 1560.0, 2380.0, 3060.0, 4220.0, 5110.0]
 
 var chofer: Gente
@@ -34,6 +34,13 @@ func exterior() -> bool:
 
 func camara() -> Vector2:
 	return Vector2(-480, 6260)
+
+## Frente al Hospital Central: 1 adentro del jardín, 0 en el resto de la calle.
+func _frente() -> float:
+	return smoothstep(820.0, 420.0, absf(j.cam_x + j.ancho / 2.0 - HOSPITAL_X))
+
+func baja_ojo() -> float: # para que el edificio entre entero
+	return 59.0 * _frente()
 
 func paredes() -> Vector2:
 	return Vector2(-900, 6800)
@@ -297,7 +304,8 @@ func luces(pone: Callable) -> void:
 		if absf(FAROLES[i] - medio) < j.ancho / 2.0 + 100.0:
 			pone.call(Vector3(FAROLES[i], Datos.PISO - 112.0, 48), 220.0, Vector3(2.2, 1.6, 0.85) * _enciende(i), 0.3)
 	if absf(HOSPITAL_X - medio) < j.ancho / 2.0 + 120.0:
-		pone.call(Vector3(HOSPITAL_X, Datos.PISO - 80.0, 100), 170.0, Vector3(1.8, 1.3, 0.7), 0.3)
+		for lado: float in [-115.0, 115.0]: # los faroles de los pilares
+			pone.call(Vector3(HOSPITAL_X + lado, Datos.PISO - 48.0, 110), 150.0, Vector3(1.6, 1.15, 0.62), 0.3)
 
 func brillos() -> Array:
 	var l := []
@@ -307,6 +315,7 @@ func brillos() -> Array:
 
 func luz() -> Dictionary:
 	var d := _luz_de_afuera(_alba, Vector3(46, 50, -40), Vector3(1.0, 0.72, 0.38), 96.0)
+	d.uNiebla.x = lerpf(d.uNiebla.x, 0.00025, _frente()) # que la bruma no borre el edificio
 	if _trompeta >= 0.0: # el cielo se aclara mientras suena
 		var k := sin(PI * clampf(_trompeta / 4.0, 0.0, 1.0)) * 0.5
 		d.uAmb += Vector3(0.1, 0.3, 0.22) * k

@@ -29,9 +29,9 @@ func _corre(cual: String) -> void:
 				await foto("auto%d" % i)
 			await _va(21, 11, "piso", [1376])
 			await _va(21, 12, "piso", [1700, 2300, 2560])
-			await _va(21, 13, "piso", [2700, 3100, 3500])
+			await _va(21, 13, "piso", [2700, 2950, 3300, 3500])
 		"vuelta":
-			await _va(21, 30, "piso", [3560, 4640])
+			await _va(21, 30, "piso", [3560, 4180, 4640])
 			await _va(21, 31, "piso", [5400, 5800])
 		"hospital":
 			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])

@@ -1150,7 +1150,7 @@ func _camara(dt: float) -> void:
 	var c := ajustes
 	var meta := ((josefa.centro() - cam_x - ancho / 2.0) * c.sigue + josefa.mirando * c.mira if f == INF else 0.0) + sin(tiempo * 0.35) * c.deriva
 	_ojo_x = lerpf(_ojo_x, meta, minf(1.0, dt * 2.2))
-	_ojo_y = lerpf(_ojo_y, -josefa.alto * 0.12, minf(1.0, dt * 5.0))
+	_ojo_y = lerpf(_ojo_y, planta.baja_ojo() - josefa.alto * 0.12, minf(1.0, dt * 5.0))
 	_ojo = Vector3(ancho / 2.0 + _ojo_x, c.ojo_y + _ojo_y + sin(tiempo * 0.27) * 1.2, -400.0)
 	var tiembla := Vector2(randf_range(-1, 1), randf_range(-0.6, 0.6)) * 7.0 * _sacudon
 	_pone_camaras(tiembla)
