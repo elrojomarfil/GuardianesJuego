@@ -33,7 +33,6 @@ var _fin := Callable() ## lo que se hace al llegar
 var _despues := "" ## a dónde ir cuando termine este viaje
 var _puesta := "" ## la escena que está armada
 var _corre := Vector3.ZERO
-var _listo := 0
 
 func armar(juego: Juego) -> void:
 	j = juego
@@ -167,6 +166,8 @@ func viajar(capitulo: int, fin: Callable, largo := false) -> void:
 
 ## Corta el viaje: se llega ya.
 func salta() -> void:
+	if not viajando(): # todavía no salió
+		return
 	var f := _fin
 	_fin = Callable()
 	f.call()

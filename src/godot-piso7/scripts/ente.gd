@@ -59,7 +59,7 @@ var _anterior := ""
 
 func armar(juego: Juego) -> void:
 	j = juego
-	_dib.preparar("ente", preload("res://arte/ente.png"), preload("res://arte/ente-n.png"))
+	_dib.preparar("ente", load("res://arte/ente.png"), load("res://arte/ente-n.png"))
 	add_child(_dib)
 	_zarpa.ente = self
 	_zarpa.visible = false
@@ -787,8 +787,12 @@ func _que_cuadro() -> void:
 	_cuadro = c
 	_sitio = Datos.ente.sitio[c]
 
+const LARGO := 320.0 ## hasta dónde llega estirado, y un poco más
+
 func _dibuja() -> void:
 	visible = modo != "muerto" or not _pedazos.is_empty() or not _charcos.is_empty()
+	if _acido.is_empty() and _charcos.is_empty() and _pedazos.is_empty() and (x - LARGO > j.cam_x + j.ancho or x + LARGO < j.cam_x): # no entra en la pantalla
+		return
 	_dib.empezar()
 	var e := Vector2(x - CUADRO.x, Datos.PISO - CUADRO.y)
 	if modo != "muerto":

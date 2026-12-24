@@ -18,7 +18,7 @@ func _puebla() -> void:
 	add_child(monstruo)
 	materiales.append(monstruo.material())
 	monstruo.estado.connect(_paso_algo)
-	_claudio.preparar("vecinos", preload("res://arte/vecinos.png"), preload("res://arte/vecinos-n.png"))
+	_claudio.preparar("vecinos", load("res://arte/vecinos.png"), load("res://arte/vecinos-n.png"))
 	add_child(_claudio)
 	materiales.append(_claudio.material_override)
 	var m := _claudio.medida("cuarenton_muerto_0")

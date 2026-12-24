@@ -36,9 +36,23 @@ func pone(clave: String, x: float, y: float, z := 0.0, vuelta := false, golpe :=
 	var u0: float = c[0] + (c[2] if vuelta else 0.0)
 	var u1: float = c[0] + (0.0 if vuelta else c[2])
 	var k := Color(1.0 if vuelta else 0.0, golpe, brilla, se_ve)
-	for q: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
-		_p.append(Vector3(x + q[0] * c[2], -(y + q[1] * c[3]), -z))
-		_uv.append(Vector2(u1 if q[0] else u0, c[1] + q[1] * c[3]))
+	var v0: float = c[1]
+	var v1: float = v0 + c[3]
+	var a := Vector3(x, -y, -z)
+	var b := Vector3(x + c[2], -(y + c[3]), -z)
+	_p.append(a) # las seis esquinas, a mano: hay cientos por cuadro
+	_p.append(Vector3(b.x, a.y, a.z))
+	_p.append(b)
+	_p.append(a)
+	_p.append(b)
+	_p.append(Vector3(a.x, b.y, a.z))
+	_uv.append(Vector2(u0, v0))
+	_uv.append(Vector2(u1, v0))
+	_uv.append(Vector2(u1, v1))
+	_uv.append(Vector2(u0, v0))
+	_uv.append(Vector2(u1, v1))
+	_uv.append(Vector2(u0, v1))
+	for i in 6:
 		_c.append(k)
 
 ## El cuadro centrado en c, girado y dado vuelta de costado o de cabeza.

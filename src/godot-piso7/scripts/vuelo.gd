@@ -57,7 +57,7 @@ var _termino := false
 func armar(juego: Juego) -> void:
 	j = juego
 	name = "Vuelo"
-	var atlas: Texture2D = preload("res://arte/atlas-vuelo.png")
+	var atlas: Texture2D = load("res://arte/atlas-vuelo.png")
 	var m := j.material_de(atlas)
 	var g := j.guia_de(atlas)
 	materiales.append(m)
@@ -99,7 +99,7 @@ func armar(juego: Juego) -> void:
 	manchas.piso = SUELO
 	add_child(manchas)
 	materiales.append(manchas.material)
-	_aves.preparar("volantes", preload("res://arte/volantes.png"), preload("res://arte/volantes-n.png"))
+	_aves.preparar("volantes", load("res://arte/volantes.png"), load("res://arte/volantes-n.png"))
 	_aves.custom_aabb = q.custom_aabb
 	(_aves.material_override as ShaderMaterial).set_shader_parameter("uTinta", Vector4(0.012, 0.012, 0.02, 0.96))
 	add_child(_aves)
@@ -108,9 +108,9 @@ func armar(juego: Juego) -> void:
 
 ## El estadio Feliciano Gambarte con el club y la Ciudad alrededor. Va por pedazos, para dibujar solo los que se ven.
 func _armar_ciudad() -> void:
-	var atlas: Texture2D = preload("res://arte/atlas-gambarte.png")
+	var atlas: Texture2D = load("res://arte/atlas-gambarte.png")
 	var m := j.material_de(atlas)
-	m.set_shader_parameter("uLuz", preload("res://arte/luz-gambarte.png"))
+	m.set_shader_parameter("uLuz", load("res://arte/luz-gambarte.png"))
 	var g := j.guia_de(atlas)
 	materiales.append(m)
 	var eje := Node3D.new()

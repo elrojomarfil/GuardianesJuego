@@ -2,6 +2,9 @@ extends "res://herramientas/jugar.gd"
 ## Juega el Cap. 4 con toques simulados, por partes:  godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap4.gd -- cinco | bajada | bajadamal | hall | solaespe
 const BASE := {"entra": "escalera", "vidas": 3, "vida": 6, "balas": 60, "armada": true, "pistola": true, "linterna": true, "apagado": true, "bateria": 300.0, "puerta_b": true, "puerta_a": true, "banio": true, "etapa": "muerto", "llaves": true, "barreta": true, "piso6": true}
 
+func _capitulo() -> int:
+	return 4
+
 func _corre() -> void:
 	await espera(20)
 	j.josefa.lastimada.connect(func() -> void: hizo["heridas"] += 1)

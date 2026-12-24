@@ -31,6 +31,12 @@ pointing/emulate_touch_from_mouse=true
 
 3d/default_gravity=540.0
 
+[compression]
+
+formats/zstd/long_distance_matching=true
+formats/zstd/compression_level=22
+formats/zstd/window_log_size=27
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
@@ -38,3 +44,5 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=false
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+textures/webp_compression/compression_method=6
+textures/webp_compression/lossless_compression_factor=100.0

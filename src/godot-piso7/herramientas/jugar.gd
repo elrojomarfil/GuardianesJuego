@@ -23,7 +23,14 @@ func _initialize() -> void:
 		q[0] += 1
 		q[1] = minf(q[1], lado)
 		q[2] = maxf(q[2], lado))
+	j.ready.connect(func() -> void: # con PAQUETES=carpeta juega con lo que se baja en la web, y nada más
+		for n: String in Paquetes.DE_CADA[_capitulo()]:
+			j.paquetes._baja(n))
 	_corre()
+
+## Con las partes de qué capítulo se juega (ver scripts/paquetes.gd).
+func _capitulo() -> int:
+	return 3
 
 var fogonazos: Array[String] = []
 

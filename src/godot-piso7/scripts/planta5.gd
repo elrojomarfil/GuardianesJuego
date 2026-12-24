@@ -39,11 +39,11 @@ func _puebla() -> void:
 	ramirez.w0 = 474.0
 	ramirez.w1 = 920.0
 	ramirez.se_va = true
-	ramirez.preparar("mutado", preload("res://arte/mutado.png"), preload("res://arte/mutado-n.png"), Color(1, 1, 0), j.vp_sil)
+	ramirez.preparar("mutado", load("res://arte/mutado.png"), load("res://arte/mutado-n.png"), Color(1, 1, 0), j.vp_sil)
 	_suma(ramirez)
 	ramirez.sangra.connect(manchas.salpica)
 	ramirez.se_escapa.connect(_por_el_ducto)
-	_asoma.preparar("ascensor", preload("res://arte/ascensor.png"), preload("res://arte/ascensor-n.png"))
+	_asoma.preparar("ascensor", load("res://arte/ascensor.png"), load("res://arte/ascensor-n.png"))
 	add_child(_asoma)
 	materiales.append(_asoma.material_override)
 

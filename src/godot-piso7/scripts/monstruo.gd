@@ -29,7 +29,7 @@ var _cayo := false
 
 func armar(juego: Juego) -> void:
 	j = juego
-	_dib.preparar("ascensor", preload("res://arte/ascensor.png"), preload("res://arte/ascensor-n.png"))
+	_dib.preparar("ascensor", load("res://arte/ascensor.png"), load("res://arte/ascensor-n.png"))
 	add_child(_dib)
 
 func material() -> ShaderMaterial:

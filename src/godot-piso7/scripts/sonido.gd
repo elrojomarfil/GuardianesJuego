@@ -17,6 +17,7 @@ var ancho := 384.0
 var _voces: Array[AudioStreamPlayer] = []
 var _voces_lado: Array[AudioStreamPlayer2D] = []
 var _tomas := {}
+var _traidos := {}
 var _siguen := {} ## nombre -> [quien lo toca, cuánto falta para callarlo]
 var _ultima := {}
 var _por_cargar: Array[AudioStream] = []
@@ -42,7 +43,21 @@ func _ready() -> void:
 		v.panning_strength = 2.0 # así, en el borde de la pantalla llega del todo a un lado
 		add_child(v)
 		_voces_lado.append(v)
+	trae()
+	var fondo := AudioStreamPlayer.new() # el viento de la noche, bajito, siempre
+	fondo.stream = _tomas.fondo[0]
+	(fondo.stream as AudioStreamOggVorbis).loop = true
+	add_child(fondo)
+	fondo.play()
+	if OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]prueba/.test(location.search)")):
+		_para_pruebas()
+
+## Suma los sonidos que ya se bajaron: al principio, los del menú; después, todos.
+func trae() -> void:
 	for f in ResourceLoader.list_directory("res://sonidos"):
+		if _traidos.has(f):
+			continue
+		_traidos[f] = true
 		var s: AudioStream = load("res://sonidos/" + f)
 		var n := f.get_basename()
 		var toma := n.get_slice("-", n.get_slice_count("-") - 1)
@@ -52,13 +67,8 @@ func _ready() -> void:
 			_tomas[n] = []
 		_tomas[n].append(s)
 		_por_cargar.append(s)
-	var fondo := AudioStreamPlayer.new() # el viento de la noche, bajito, siempre
-	fondo.stream = _tomas.fondo[0]
-	(fondo.stream as AudioStreamOggVorbis).loop = true
-	add_child(fondo)
-	fondo.play()
-	if OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]prueba/.test(location.search)")):
-		_para_pruebas()
+	set_process(true)
+	_pone_musica()
 
 ## Con ?prueba en la dirección, herramientas/probar_sonidos.js hace sonar cada cosa desde el navegador.
 func _para_pruebas() -> void:
@@ -158,14 +168,18 @@ func musica(tema: String) -> void:
 		var b := create_tween()
 		b.tween_property(vieja, "volume_linear", 0.0, 1.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
 		b.tween_callback(vieja.queue_free)
-	if tema == "":
+	_pone_musica()
+
+func _pone_musica() -> void:
+	var ruta := "res://musica/%s.mp3" % _tema
+	if _tema == "" or _musica or not ResourceLoader.exists(ruta): # si todavía no se bajó, entra cuando llega
 		return
-	var s: AudioStreamMP3 = load("res://musica/%s.mp3" % tema)
+	var s: AudioStreamMP3 = load(ruta)
 	s.loop = true
 	_musica = AudioStreamPlayer.new()
 	_musica.stream = s
 	_musica.volume_linear = 0.0
-	_musica.set_meta("entra", 0.4 if tema == "ramirez" else 3.0)
+	_musica.set_meta("entra", 0.4 if _tema == "ramirez" else 3.0)
 	add_child(_musica)
 	_musica.play()
 

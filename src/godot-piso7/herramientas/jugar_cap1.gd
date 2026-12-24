@@ -3,6 +3,9 @@ extends "res://herramientas/jugar.gd"
 
 var ultimo := ""
 
+func _capitulo() -> int:
+	return 1
+
 func _corre() -> void:
 	await espera(20)
 	j.con(j.tomero)

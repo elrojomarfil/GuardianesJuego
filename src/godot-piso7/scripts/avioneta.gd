@@ -24,7 +24,7 @@ var _disco := MeshInstance3D.new()
 var _sombra := MeshInstance3D.new()
 
 func armar(j: Juego) -> void:
-	var atlas: Texture2D = preload("res://arte/atlas-avioneta.png")
+	var atlas: Texture2D = load("res://arte/atlas-avioneta.png")
 	_m.shader = preload("res://shaders/avioneta.gdshader")
 	_m.set_shader_parameter("uAt", atlas)
 	var vidrio := ShaderMaterial.new()
@@ -54,7 +54,7 @@ func armar(j: Juego) -> void:
 	add_child(_disco)
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/sombra.gdshader")
-	sm.set_shader_parameter("uDibujo", preload("res://arte/sombra-avioneta.png"))
+	sm.set_shader_parameter("uDibujo", load("res://arte/sombra-avioneta.png"))
 	var p := PlaneMesh.new()
 	p.size = Vector2(256, 256)
 	p.center_offset = Vector3(-24, 0, 0)

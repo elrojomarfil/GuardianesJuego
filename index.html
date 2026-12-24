@@ -72,7 +72,7 @@ $('canvas').addEventListener('webglcontextlost', () => falla('EL TELÉFONO CORT�
 const reloj = setInterval(() => { if (document.hidden) avanzo = performance.now(); if (performance.now() - avanzo > TRABADO * 1000) falla('LA CARGA SE TRABÓ.'); }, 1000);
 if (PUEDE && typeof Engine === 'undefined') falla('NO SE PUDO CARGAR EL JUEGO.');
 else if (PUEDE) new Engine({ args: [], canvasResizePolicy: 2, executable: 'godot/index', mainPack: 'godot/datos.wasm', focusCanvas: true, gdextensionLibs: [], canvas: $('canvas') }).startGame({
-  onProgress(va, total) { if (va > bajado) { bajado = va; avanzo = performance.now(); } const a = total > 0 ? va / total : Math.min(.97, va / 84e6); if (a <= avance) return; avance = a; $('carga').querySelector('i').style.width = a * 100 + '%'; $('carga').querySelector('.d').textContent = a >= .97 ? 'PREPARANDO' : `CARGANDO ${Math.round(a * 100)} %`; }
+  onProgress(va, total) { if (va > bajado) { bajado = va; avanzo = performance.now(); } const a = total > 0 ? va / total : Math.min(.97, va / 40e6); if (a <= avance) return; avance = a; $('carga').querySelector('i').style.width = a * 100 + '%'; $('carga').querySelector('.d').textContent = a >= .97 ? 'PREPARANDO' : `CARGANDO ${Math.round(a * 100)} %`; }
 }).catch(e => { console.error(e); falla('NO SE PUDO CARGAR EL JUEGO.'); });
 </script>
 </body>

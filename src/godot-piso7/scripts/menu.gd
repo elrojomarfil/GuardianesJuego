@@ -6,6 +6,7 @@ extends Control
 signal empezo ## el primer toque
 signal eligio(que: String, capitulo: int) ## "nueva", "continuar" o "capitulo"
 signal mira(capitulo: int) ## el que está elegido en la lista, o 0
+signal abre_lista ## se abrió CAPÍTULOS
 signal salteo ## un toque mientras la cámara viaja
 
 const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA"]
@@ -37,6 +38,10 @@ func abrir() -> void:
 func cerrar() -> void:
 	abierto = false
 	visible = false
+
+## Ya eligió: las letras se van.
+func eligiendo() -> bool:
+	return _sale >= 0.0
 
 ## [texto, renglón chico de arriba, acción, capítulo]
 func items() -> Array:
@@ -79,6 +84,7 @@ func _elige(i: int) -> void:
 			_lista = "caps"
 			_sel = 0
 			_abre = _t
+			abre_lista.emit()
 		"volver":
 			_vuelve()
 		_:
