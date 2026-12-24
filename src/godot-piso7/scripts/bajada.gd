@@ -3,7 +3,8 @@ extends Escalera
 ## La bajada del 5 a la planta baja de un tirón: se abren puertas y salen vecinos corriendo, el cuadrúpedo baja por las paredes y dos veces la
 ## acorrala en un descanso, a la rubia del 2º hay que arrancársela a los poseídos, y en el 1º el cuadrúpedo sube por la escalera hasta que revienta.
 ## Acorralada, Josefa se frena y se juega de verdad: la palanca apunta (la linterna y la pistola van juntas) y ACCIÓN dispara. El cuadrúpedo corre
-## por las paredes y el techo del descanso; antes de tirarse encima se agazapa y sisea: ahí hay que pegarle. Con la rubia, apretar rápido para tirar.
+## por las paredes y el techo del descanso; antes de tirarse encima se agazapa y sisea: ahí hay que pegarle. Si no, salta, la voltea y la muerde
+## (b_muerde corazones). Si se muere, sigue desde esa misma frenada. Con la rubia, apretar rápido para tirar.
 
 const CIUDAD := 100.0 ## alto de un piso
 const ALTO_2 := ARRIBA + 300.0 ## el palier del 2º, donde está la rubia
@@ -11,6 +12,12 @@ const JO := 44.0 ## dónde se para Josefa en ese palier
 const RINCON := [Vector2(-16, -58), Vector2(32, -86), Vector2(108, -88), Vector2(113, -80), Vector2(113, -22)] ## por dónde corre el cuadrúpedo en un descanso, desde el
 ## medio del hueco y el piso: la panza del tramo de arriba, el techo y la pared. En los descansos de la izquierda va espejado
 const ANGULOS := [-0.45, -0.2, 0.0, 0.3, 0.6, 0.9, 1.2, 1.5] ## los de los dibujos de apuntar
+
+const REVIENTA := 8.0 / 12.0 ## cuánto se hincha antes de reventar
+const CAE := 0.3 ## cuándo termina de voltearla, desde que le salta encima
+const PATEA := 1.65 ## cuándo se lo saca de una patada
+const SUELTA := PATEA + 0.21
+const PARADA := PATEA + 0.42 + 0.75 ## cuándo está otra vez de pie
 
 var barra := {} ## lo que se está jugando: tipo ("caza", "forcejeo", "final"), t, fin...
 var _vecinos := Dibujos.new()
@@ -34,6 +41,8 @@ var _mira_cara := 1
 var _palanca := Vector2.ZERO
 var _bala: Array = [] ## el trazo del último tiro
 var _tiro_ya := false ## ya disparó alguna vez: no hace falta decirle cómo
+var _ataque := {} ## la tiene en el piso: t, s (para qué lado queda la pared), x (dónde estaba parada), y, de (de dónde salta él), van (mordidas), muerta
+var _frenada := {} ## desde dónde sigue si la mata
 var _rubia := {}
 var _rubia_t := 0.0
 var _final_t := 0.0
@@ -62,6 +71,9 @@ func empezar(cuales: Array, para_arriba: bool) -> void:
 	_r = {}
 	_palanca = Vector2.ZERO
 	_bala = []
+	_ataque = {}
+	_frenada = {}
+	_espe_cerca = 0.0
 	_tiro_ya = false
 	j.hud.apunta = true
 	_rubia = {}
@@ -216,14 +228,20 @@ func _pone_vecino(clave: String, x: float, y: float, vuelta: bool, se_ve := 1.0)
 func _pone_a_las_dos(p: Dictionary) -> void:
 	var o := {"clave": p.clave, "x": p.x - (23.0 if p.cara > 0 else 22.0), "y": p.y - p.oy, "cara": p.cara}
 	if not barra.is_empty():
-		if barra.tipo == "forcejeo":
+		if not _ataque.is_empty():
+			o = _en_el_suelo()
+		elif barra.tipo == "forcejeo":
 			o = _tironeando(p)
 		else:
 			o = _apuntando(p.x, p.y)
 	j.josefa.visible = true
 	j.josefa.poner_en(o.clave, LUGAR + o.x, o.y - cam_y, o.cara)
 	var l := j.josefa.lampara
-	if _apunta(): # la linterna va adonde apunta
+	if not _ataque.is_empty() and _ataque.t < PARADA: # la mano se sacude, pero el haz no se le va del todo de encima
+		var a := lerpf(0.3, PI - l.z if o.cara < 0 else l.z, 0.2)
+		j.josefa.lampara.z = PI - a if o.cara < 0 else a
+		j.josefa.lampara.y = minf(l.y, _ataque.y - cam_y - 5.0)
+	elif _apunta(): # la linterna va adonde apunta
 		j.josefa.lampara.z = -_rumbo().angle()
 	elif _blanco != Vector2.INF:
 		j.josefa.lampara.z = -(Vector2(LUGAR + _blanco.x, _blanco.y - cam_y) - Vector2(l.x, l.y)).angle()
@@ -241,6 +259,14 @@ func _pone_a_las_dos(p: Dictionary) -> void:
 			j.espe.visible = true
 			j.espe.poner(k, LUGAR + q.x + barra.get("s", 1) * 21.0 * _espe_cerca - m[2] / 2.0, q.y - cam_y - m[3] + 4.0, barra.get("s", 1) > 0)
 			return
+	if not _ataque.is_empty() and j.partida.espe: # se aparta contra la pared, y vuelve cuando Josefa se levanta
+		var k := smoothstep(0.0, 0.3, _ataque.t) * (1.0 - smoothstep(PARADA, PARADA + 0.25, _ataque.t))
+		var corre := k > 0.0 and k < 1.0
+		var clave := "espe_corre_%d" % (int(t * 18.0) % 12) if corre else "espe_asustada_%d" % (int(t * 6.0) % 4)
+		var m := j.espe.medida(clave)
+		j.espe.visible = true
+		j.espe.poner(clave, LUGAR + lerpf(_ataque.x + _ataque.s * 21.0, _ataque.s * 105.0, k) - m[2] / 2.0, _ataque.y - cam_y - m[3] + 4.0, (_ataque.s > 0) != (corre and _ataque.t < 1.0))
+		return
 	_espe_cerca = 0.0
 	_pone_a_espe(j.ajustes.b_espe, not barra.is_empty())
 
@@ -248,7 +274,7 @@ var _espe_cerca := 0.0
 
 ## Si se la maneja: apunta y dispara cuando quiere.
 func _apunta() -> bool:
-	return barra.get("tipo", "") in ["caza", "final"]
+	return barra.get("tipo", "") in ["caza", "final"] and _ataque.is_empty()
 
 ## Para dónde sale el tiro.
 func _rumbo() -> Vector2:
@@ -319,6 +345,10 @@ func _empieza_barra(tipo: String) -> void:
 	_aprieta = false
 
 func _juega(dt: float) -> void:
+	if not _ataque.is_empty():
+		_juega_ataque(dt)
+		_aprieta = false
+		return
 	match barra.tipo:
 		"caza": _juega_caza(dt)
 		"forcejeo": _juega_forcejeo(dt)
@@ -356,15 +386,125 @@ func _corre_barra(dt: float) -> void:
 	barra.t += dt
 	barra.pausa -= dt
 
-func _la_alcanza() -> void:
-	var p := j.partida
-	p.vida = maxf(1.0, p.vida - 1.0) # la lastima, pero acá no la mata
-	j.josefa.inmune = 1.1
-	j.sacudir(0.5)
-	j.sonido.toca("herida")
+# ---------- la agarra ----------
+
+## No le pegó a tiempo: le cae encima desde el lado del hueco, la voltea contra la pared, la muerde y ella se lo saca de una patada.
+func _la_agarra(de: Vector2) -> void:
+	var p := en(_tramos, va)
+	_ataque = {"t": 0.0, "s": barra.get("s", 1), "x": p.x, "y": p.y, "de": de, "van": 0, "muerta": false, "patea": false, "suelta": false}
+	j.sacudir(0.6)
+	j.sonido.toca("golpe")
+	j.sonido.toca("agarra")
+
+## Dónde está el medio de ella mientras la tiene.
+func _donde_cae() -> float:
+	var q := _ataque
+	return lerpf(lerpf(q.x, q.s * 72.0, 1.0 - pow(1.0 - minf(1.0, q.t / CAE), 2.0)), q.x, smoothstep(PARADA, PARADA + 0.25, q.t))
+
+func _juega_ataque(dt: float) -> void:
+	var q := _ataque
+	q.t += dt
+	var a := j.ajustes
+	if q.van < a.b_muerde and q.t >= CAE + 0.2 + 0.4 * q.van:
+		q.van += 1
+		j.partida.vida -= 1
+		j.josefa.inmune = 1.1
+		j.sacudir(0.35)
+		j.sonido.toca("muerde")
+		if q.van == 1 or j.partida.vida <= 0:
+			j.sonido.toca("herida")
+		var c := Vector2(_donde_cae() + q.s * 8.0, q.y - 11.0)
+		for i in 9:
+			_gotas.suelta(Vector3(c.x, c.y, -3.0), Vector3(randf_range(-60, 60), randf_range(-80, -10), randf_range(-10, 10)), 1.1, Color(randf_range(0.5, 0.7), 0.06, 0.1), 0.6, 0.7)
+		if j.partida.vida <= 0:
+			q.muerta = true
+			j.cayo_en_la_escalera()
+	if q.muerta:
+		q.t = minf(q.t, PATEA - 0.01)
+		return
+	if q.t >= PATEA and not q.patea:
+		q.patea = true
+		j.sonido.toca("aire", 1.0, 0.8)
+	if q.t >= SUELTA and not q.suelta:
+		q.suelta = true
+		j.sacudir(0.25)
+		j.sonido.toca("golpe")
+		j.sonido.toca("mutado-chilla")
+		var c := _encima()
+		if _r.fase == "caza": # va a parar al techo del hueco y se escapa
+			_r.de = c
+			_r.u = 40.0
+			_r.a = _cuerpo(_r.u)
+			_hace("cae", 0.4)
+		else: # rueda escaleras abajo, y vuelve
+			_r.de = c
+			_r.salta = true
+			_r.tirado = true
+			_r.ft = 0.0
+			_r.u = 0.5
+			_r.uv = 0.5
+	if q.t >= PARADA + 0.25:
+		_ataque = {}
+		if barra.tipo == "final":
+			_empieza_barra("final")
+			_r.u0 = _r.u
+			_mira_cara = -1
+		else:
+			barra = {}
+
+func _en_el_suelo() -> Dictionary:
+	var q := _ataque
+	var cara: int = -q.s
+	var x := _donde_cae()
+	var clave := ""
+	if q.t < CAE:
+		clave = "josefal_ptumba_%d" % mini(5, int(q.t * 20.0))
+	elif q.t < PATEA:
+		clave = "josefal_pabajo0_0" if q.muerta and q.t > PATEA - 0.1 else "josefal_pabajo0_%d" % (int(q.t * 10.0) % 6)
+	elif q.t < PATEA + 0.42:
+		clave = "josefal_ppatea_%d" % mini(9, int((q.t - PATEA) * 24.0))
+	elif q.t < PARADA:
+		clave = "josefal_plevanta_%d" % mini(14, int((q.t - PATEA - 0.42) * 20.0))
+	else:
+		clave = _cuadro("corre", 16, 20.0, q.t)
+	var m := j.josefa.medida(clave)
+	return {"clave": clave, "cara": cara, "x": x - m[2] / 2.0, "y": q.y - (m[3] - 5.0)}
+
+## El medio del cuerpo de él mientras la tiene.
+func _encima() -> Vector2:
+	return Vector2(_donde_cae() - _ataque.s * 17.0, _ataque.y - 24.0)
+
+func _dibuja_encima() -> void:
+	var q := _ataque
+	var clave := "mutado_pagarra_%d" % mini(13, 10 + int(q.t / CAE * 4.0)) if q.t < CAE else "mutado_pencima0_%d" % (int((q.t - CAE) * 10.0) % 6)
+	var m := _mutado.medida(clave)
+	var c := _encima()
+	c = Vector2(c.x, q.y + 4.0 - m.y / 2.0)
+	if q.t < CAE:
+		var k: float = q.t / CAE
+		c = (q.de as Vector2).lerp(c, 1.0 - (1.0 - k) * (1.0 - k))
+	_mutado.pone(clave, roundf(c.x - m.x / 2.0), roundf(c.y - m.y / 2.0), -1.0, q.s < 0)
+	_r.c = c
+	_brilla(c + Vector2(q.s * 16.0, 2.0), 5.0, Color(0.16, 0.55, 0.3))
+	_brilla(c + Vector2(-q.s * 4.0, -8.0), 6.0, Color(0.1, 0.42, 0.22))
+
+## Vuelve a la frenada donde la mató, o al principio de la escalera si no le quedan vidas.
+func retoma(de_cero: bool) -> void:
+	if de_cero or _frenada.is_empty():
+		j.partida.hecho.erase("rubiaSalvada")
+		empezar(pisos, sube)
+		return
+	barra = {}
+	_ataque = {}
+	_acido.clear()
+	_tiro = 0.0
+	_espe_cerca = 0.0
+	va = _frenada.va
+	var p := en(_tramos, va)
+	_r.merge({"fase": "pared", "ft": 0.0, "y": p.y - 140.0, "lado": -1 if p.x > 0.0 else 1, "van": _frenada.van, "corre": true, "mt": 0.0, "md": 1.0, "retro": -99.0, "escupe": t + 4.0, "saltos": []}, true)
 
 func _que_muestra() -> Dictionary:
-	if barra.is_empty() or barra.espera > 0.0 or barra.fin == "muerto" or (barra.tipo == "forcejeo" and barra.fin == "bien"):
+	if barra.is_empty() or not _ataque.is_empty() or barra.espera > 0.0 or barra.fin == "muerto" or (barra.tipo == "forcejeo" and barra.fin == "bien"):
 		return {}
 	var a := j.ajustes
 	if barra.tipo == "forcejeo":
@@ -399,6 +539,9 @@ func _paso_bicho(dt: float, p: Dictionary) -> void:
 		j.sonido.musica("ramirez")
 	_r.ft += dt
 	_r.mt += dt
+	if not _ataque.is_empty() and not _ataque.suelta:
+		_dibuja_encima()
+		return
 	if _r.fase == "final":
 		_paso_final(dt)
 		return
@@ -491,11 +634,12 @@ static func _largo_del_rincon() -> float:
 
 func _empieza_caza() -> void:
 	var p := en(_tramos, va)
+	_frenada = {"va": maxf(0.0, va - 1.0), "van": _r.van}
 	_r.van += 1
 	_r.fase = "caza"
 	_r.piso = p.y
 	_empieza_barra("caza")
-	barra.merge({"s": 1 if p.x > 0.0 else -1, "aguanta": j.ajustes.b_aguanta[_r.van - 1], "zarpazos": 0, "golpe": -9.0}, true)
+	barra.merge({"s": 1 if p.x > 0.0 else -1, "aguanta": j.ajustes.b_aguanta[_r.van - 1], "golpe": -9.0}, true)
 	_r.u = _largo_del_rincon() * (0.85 if _r.lado == barra.s else 0.1)
 	var c := _cuerpo(_r.u)
 	_r.de = Vector2(_r.lado * 102.0, _r.y)
@@ -518,11 +662,13 @@ func _cuerpo(u: float) -> Vector2:
 	var q := _en_el_rincon(u)
 	return q[0] + q[1] * 18.0
 
-## A otro lado del rincón, lejos de donde está.
+## A otro lado del rincón, lejos de donde está. Antes de tirarse va siempre al techo del hueco: de ahí le salta encima.
 func _se_muda() -> void:
 	var l := _largo_del_rincon()
 	_r.meta = randf_range(0.02, 0.98) * l
-	if absf(_r.meta - _r.u) < l * 0.3:
+	if _r.moves <= 1:
+		_r.meta = randf_range(6.0, 72.0)
+	elif absf(_r.meta - _r.u) < l * 0.3:
 		_r.meta = fposmod(_r.u + l * 0.5, l)
 	_hace("anda", 9.0)
 
@@ -536,7 +682,9 @@ func _paso_caza(dt: float) -> void:
 			if k >= 1.0:
 				j.sonido.toca("golpe")
 				j.sacudir(0.12)
-				if _r.modo == "cae":
+				if not _ataque.is_empty():
+					_escapa()
+				elif _r.modo == "cae":
 					_se_muda()
 				else:
 					_hace("quieto", 0.4)
@@ -568,9 +716,9 @@ func _paso_caza(dt: float) -> void:
 			var k := minf(1.0, _r.mt / _r.md)
 			_r.c = (_r.de as Vector2).lerp(ella, k * k)
 			if k >= 1.0:
-				barra.zarpazos += 1
-				_la_alcanza()
-				_rebota()
+				_la_agarra(_r.c)
+				_dibuja_encima()
+				return
 		"herido":
 			if _r.mt > _r.md:
 				_se_muda()
@@ -587,7 +735,8 @@ func _paso_caza(dt: float) -> void:
 				_r.md = 1.0
 				_r.escupe = maxf(_r.escupe, t + 1.6)
 				_r.saltos = _r.saltos.filter(func(q: float) -> bool: return q > t)
-				barra = {}
+				if _ataque.is_empty():
+					barra = {}
 				return
 	if _r.modo not in ["entra", "cae", "salta"]:
 		_r.c = _cuerpo(_r.u)
@@ -600,8 +749,6 @@ func _rebota() -> void:
 	_r.a = _cuerpo(_r.u)
 	_r.moves = randi_range(1, 2)
 	_hace("cae", 0.4)
-	if barra.zarpazos >= 2:
-		_escapa()
 
 func _escapa() -> void:
 	_r.sentido = 1.0
@@ -905,7 +1052,9 @@ func _sube(u: float) -> Array:
 	return [b.lerp(c, (d - 30.0) / b.distance_to(c)), (c - b).angle()]
 
 func _empieza_final() -> void:
+	_frenada = {"va": maxf(0.0, va - 1.0), "van": _r.van}
 	_r.fase = "final"
+	_r.tirado = false
 	_r.ft = 0.0
 	_r.de = Vector2(_r.lado * 102.0, _r.y)
 	_r.salta = true
@@ -914,7 +1063,6 @@ func _empieza_final() -> void:
 	_r.u0 = 0.5
 	_r.vida = j.ajustes.b_final_vida
 	_r.golpe = -9.0
-	_r.zarpa = -9.0
 	_r.muere = -1.0
 	_empieza_barra("final")
 	barra.espera = 1.0
@@ -939,8 +1087,9 @@ func _paso_final(dt: float) -> void:
 		if absf(_r.uv - antes) > 0.001 and _r.paso <= 0.0:
 			_r.paso = 0.22
 			j.sonido.toca("mutado-pasos")
-	if _r.muere >= 0.0:
+	if _r.muere >= 0.0: # se tambalea hasta donde revienta
 		_r.muere += dt
+		_r.uv = lerpf(_r.murio_en, 0.74, smoothstep(0.0, 0.5, _r.muere))
 	_dibuja_final()
 
 func _dibuja_final() -> void:
@@ -951,25 +1100,26 @@ func _dibuja_final() -> void:
 	if _r.salta: # de la pared a la escalera
 		var k := minf(1.0, _r.ft / 0.7)
 		var a: Vector2 = _sube(0.5)[0]
-		donde = Vector2(lerpf(_r.de.x, a.x, k), _r.de.y + (a.y - _r.de.y) * k * k - sin(PI * k) * 40.0)
-		vuelta = a.x < _r.de.x
-		clave = "mutado_salto_%d" % mini(5, int(k * 6.0))
+		donde = Vector2(lerpf(_r.de.x, a.x, k), _r.de.y + (a.y - _r.de.y) * k * k - sin(PI * k) * (12.0 if _r.tirado else 40.0))
+		vuelta = a.x < _r.de.x and not _r.tirado
+		clave = "mutado_pempujado_%d" % mini(11, int(k * 12.0)) if _r.tirado else "mutado_salto_%d" % mini(5, int(k * 6.0))
 	else:
 		var q := _sube(_r.uv)
 		donde = q[0]
 		ang = q[1]
-		if _r.muere >= 1.65:
+		if _r.muere >= REVIENTA: # desde acá lo dibuja _mutado_tirado, acomodado a los escalones
+			if _r.muere < 0.8 + REVIENTA:
+				_brilla(donde + Vector2(0, -18), 42.0, Color(0.59, 1.0, 0.63) * (0.85 * (1.0 - (_r.muere - REVIENTA) / 0.8)))
 			return
-		clave = "mutado_muere_%d" % mini(19, int(_r.muere * 12.0)) if _r.muere >= 0.0 else "mutado_ataca_%d" % mini(8, int((t - _r.zarpa) * 16.0)) if t - _r.zarpa < 0.56 else "mutado_golpeado_%d" % mini(2, int((t - _r.golpe) * 12.0)) if t - _r.golpe < 0.3 else "mutado_corre_%d" % (int(_r.uv * 60.0) % 16)
+		clave = "mutado_muere_%d" % mini(7, int(_r.muere * 12.0)) if _r.muere >= 0.0 else "mutado_golpeado_%d" % mini(2, int((t - _r.golpe) * 12.0)) if t - _r.golpe < 0.3 else "mutado_corre_%d" % (int(_r.uv * 60.0) % 16)
 	var m := _mutado.medida(clave)
-	var se_ve := 1.0 if _r.muere < 0.0 else 1.0 - clampf((_r.muere - 1.25) / 0.4, 0.0, 1.0)
 	var medio := donde + Vector2(0, 4.0 - m.y / 2.0).rotated(ang)
-	_mutado.pone_girado(clave, medio, ang, vuelta, false, 0.3 if t - _r.golpe < 0.12 else 0.0, se_ve)
+	_mutado.pone_girado(clave, medio, ang, vuelta, false, 0.3 if t - _r.golpe < 0.12 else 0.0)
 	if _r.muere < 0.0:
 		_brilla(medio + Vector2(-19.0 if vuelta else 19.0, -4).rotated(ang), 5.0, Color(0.1, 0.5, 0.25))
 		_brilla(medio + Vector2(0, -12).rotated(ang), 6.0, Color(0.1, 0.45, 0.22))
-	elif _r.muere < 0.8:
-		_brilla(donde + Vector2(0, -18), 42.0, Color(0.59, 1.0, 0.63) * (0.85 * (1.0 - _r.muere / 0.8)))
+	else: # la luz verde que le crece adentro
+		_brilla(medio + Vector2(-1, 5).rotated(ang), 8.0 + 22.0 * _r.muere, Color(0.4, 0.9, 0.5) * (0.25 + _r.muere))
 	if not barra.is_empty() and _r.muere < 0.0:
 		_blanco = medio
 	_r.c = medio
@@ -988,7 +1138,7 @@ func _juega_final(dt: float) -> void:
 		if barra.fin == "muerto":
 			if barra.ft >= a.b_final_sigue:
 				barra = {}
-		elif barra.ft > (0.55 if barra.fin == "mal" or _r.vida <= 0 else 0.3):
+		elif barra.ft > (0.55 if _r.vida <= 0 else 0.3):
 			if _r.vida <= 0:
 				barra.fin = "muerto"
 			else:
@@ -999,12 +1149,9 @@ func _juega_final(dt: float) -> void:
 	if _tira(_r.get("c", Vector2.INF), a.b_bicho_radio + 3.0):
 		barra.fin = "bien"
 		_le_da_final()
-	elif barra.t >= a.b_final_dura: # la alcanza: un zarpazo, y lo empuja
-		barra.fin = "mal"
-		_r.zarpa = t
-		_r.u = 0.45
-		_la_alcanza()
-		j.sonido.toca("mutado-ataca", 0.8)
+	elif barra.t >= a.b_final_dura: # llegó arriba: se le tira encima
+		j.sonido.toca("mutado-ataca")
+		_la_agarra(_r.c)
 
 func _le_da_final() -> void:
 	var donde: Vector2 = _sube(_r.uv)[0] + Vector2(4, -14)
@@ -1017,7 +1164,7 @@ func _le_da_final() -> void:
 		j.sonido.toca("mutado-chilla")
 		return
 	_r.muere = 0.0
-	_r.uv = 0.74
+	_r.murio_en = _r.uv
 	j.partida.hecho.ramirezMuerto = true
 	j.sonido.musica("miedo")
 	j.sacudir(0.9)
@@ -1025,6 +1172,6 @@ func _le_da_final() -> void:
 		j.sonido.toca(q)
 	_sangra(donde, 160, true)
 
-## El cuerpo aparece cuando termina de reventar.
+## El cuerpo queda en el mismo lugar donde reventó.
 func _desde_que_murio() -> float:
-	return _r.muere - 1.25 if _r.has("muere") else 99.0
+	return _r.muere - REVIENTA if _r.has("muere") else 99.0

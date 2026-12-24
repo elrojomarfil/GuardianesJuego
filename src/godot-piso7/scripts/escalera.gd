@@ -209,13 +209,13 @@ func toque(_e: Dictionary) -> void:
 func _desde_que_murio() -> float:
 	return 99.0
 
-## Su cuerpo queda tirado en el tramo del 1º, con un brazo colgando.
+## Su cuerpo queda tirado en el tramo del 1º, donde reventó.
 func _mutado_tirado() -> void:
 	var i := pisos.find("1")
 	var s := _desde_que_murio()
 	if not j.partida.hecho.get("ramirezMuerto", false) or i < 0 or i + 1 >= pisos.size() or s < 0.0:
 		return
-	_mutado.pone("mutado_escalera_%d" % mini(13, int(s * 10.0)), 36.0 - 85.0, palier(i) - 12.0, 2.0, false, 0.0, 0.0, minf(1.0, s / 0.4))
+	_mutado.pone("mutado_yace_%d" % mini(23, int(s * 12.0)), -71.0, palier(i) - 46.0, 2.0)
 
 func cuanta_luz() -> float:
 	return 1.0

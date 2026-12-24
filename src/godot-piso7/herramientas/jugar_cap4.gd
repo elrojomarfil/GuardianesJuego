@@ -10,6 +10,7 @@ func _corre() -> void:
 	match como:
 		"cinco": await _cinco()
 		"bajada", "bajadamal": await _bajada(como == "bajada")
+		"bajadamuere": await _bajada_muere()
 		"hall": await _hall()
 		"solaespe": await _sola_espe()
 
@@ -124,10 +125,16 @@ func _bajada(acierta: bool) -> void:
 	var t0 := reloj
 	var vistas := {}
 	var corrida := [0.0, 0] ## cuánto se aparta la mira del cuadrúpedo
+	var cayo := false
 	while b.visible and reloj - t0 < 60 * 120:
+		if j._cayo_t > 1.5: # toca para volver
+			cayo = true
+			await toca(Vector2(190, 120))
+			await espera(40)
+			bien(p.vida == j.ajustes.vida and b.barra.is_empty(), "vuelve con los corazones llenos, un poco antes de la frenada")
 		if not b.barra.is_empty():
 			vistas[b.barra.tipo] = true
-			if (acierta or b.barra.tipo == "final" and b.barra.t > 0.5 and p.vida < 4.0) and b.barra.fin == "":
+			if (acierta or b.barra.tipo == "final") and b.barra.fin == "":
 				if b.barra.tipo == "forcejeo":
 					await toca(h._accion_c())
 				elif b._blanco != Vector2.INF:
@@ -150,11 +157,44 @@ func _bajada(acierta: bool) -> void:
 	if acierta:
 		bien(p.hecho.get("ramirezMuerto", false) and p.hecho.get("rubiaSalvada", false), "salva a la rubia y el cuadrúpedo revienta")
 	else:
-		bien(not p.hecho.get("rubiaSalvada", false) and p.vida < 6.0 and p.vida >= 1.0, "si no hace nada, la rubia no se salva y el cuadrúpedo la lastima sin matarla")
+		bien(not p.hecho.get("rubiaSalvada", false) and cayo and p.vidas == 2, "si no hace nada, la rubia no se salva y el cuadrúpedo la mata a la segunda vez (quedan %d vidas)" % p.vidas)
 	await oye("c4Lobby", 400)
 	bien(j.planta.numero == 0 and p.espe, "llega a la planta baja con Espe")
 	var faltan := ["acido", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "miedo-fx", "mutado-pasos", "mutado-ataca", "rubia", "solloza", "respira", "pasos-escalera"].filter(func(n: String) -> bool: return n not in sonaron)
 	bien(faltan.is_empty(), "suenan los audios de la bajada (faltan %s)" % ", ".join(faltan))
+	_fin()
+
+## Sin disparar nunca: cada salto le saca tres corazones; con la última vida, vuelve a empezar la escalera.
+func _bajada_muere() -> void:
+	var p := j.partida
+	j._entra(BASE.merged({"piso": 5, "de": 6, "piso5": true, "cap4": true, "espe": true, "ramirez5": "huyo", "hecho": {"entro5A": true, "tras5A": true, "placard": true}}))
+	await espera(60)
+	p.vidas = 2
+	j.bajar_todo()
+	await espera(30)
+	var b: Bajada = j.bajada
+	var t0 := reloj
+	var ataques: Array[int] = []
+	var muertes: Array[float] = []
+	var antes := false
+	var vida := p.vida
+	while muertes.size() < 2 and reloj - t0 < 60 * 150:
+		var ahora := not b._ataque.is_empty()
+		if ahora and not antes:
+			vida = p.vida
+		elif antes and not ahora or j._cayo_t == 0.0:
+			ataques.append(int(vida - p.vida))
+		antes = ahora
+		if j._cayo_t > 1.5:
+			muertes.append(b.va)
+			await toca(Vector2(190, 120))
+			await espera(40)
+			antes = false
+			if muertes.size() == 1:
+				bien(p.vidas == 1 and p.vida == j.ajustes.vida and b.va > 3.0 and b.va < muertes[0], "sigue un poco antes de la frenada donde cayó (%d vidas, %d corazones, a los %.1f de %.1f s)" % [p.vidas, p.vida, b.va, muertes[0]])
+		await espera(1)
+	bien(ataques.size() >= 4 and ataques.all(func(n: int) -> bool: return n == j.ajustes.b_muerde), "cada ataque saca %d corazones: %s" % [j.ajustes.b_muerde, ataques])
+	bien(muertes.size() == 2 and p.vidas == j.ajustes.vidas and b.va < 3.0, "sin vidas, empieza la escalera otra vez con todas (%d vidas, a los %.1f s)" % [p.vidas, b.va])
 	_fin()
 
 func _hall() -> void:
