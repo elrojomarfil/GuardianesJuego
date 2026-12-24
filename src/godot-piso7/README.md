@@ -26,6 +26,7 @@ Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz
 | Piezas en primera persona | `modelar_piezas.py` (edificio) y `modelar_piezas.py casas` (valle y cabina); cada una en su `pieza_*.py` |
 | Valle | `exportar_valle.js` → `modelar_valle.py` → `cielo.py` |
 | Vuelo | `exportar_vuelo.js`; las aves, `volantes.py` |
+| Estadio Gambarte y la Ciudad alrededor (llegada del vuelo al norte) | `modelar_estadio.py`, sin nada exportado de JS (`MUESTRAS=0` si solo cambian los dibujos) |
 | Nubes de todo el juego, tormenta del portal y nave nodriza | `tormenta.py` (Blender; cada luz en un canal, las prende `scripts/tormenta.gd`) |
 | Avioneta | `avioneta.py` |
 | Portada | `exportar_portada.js` → `modelar_portada.py` (usa `horno.py`) |
