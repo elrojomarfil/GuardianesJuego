@@ -655,6 +655,7 @@ func _process(crudo: float) -> void:
 	hud.puede = ""
 	hud.pelea = false
 	hud.escena = false
+	hud.negro = _negro
 	hud.vuelo = {} # lo llena el vuelo, si se está volando
 	if puente.unido:
 		_guarda_t += crudo
@@ -781,6 +782,8 @@ func _en_escalera(dt: float, e: Dictionary, escalera: Escalera) -> void:
 	if hud.tapado():
 		return
 	josefa.inmune = maxf(0.0, josefa.inmune - dt)
+	if _cayo_t >= 0.0:
+		_cayo_t += dt
 	escalera.toque(e)
 	escalera.paso(dt, e.accion_toco or e.salto or (e.toque as Vector2).x >= 0.0)
 	if not escalera.visible: # llegó
@@ -1293,12 +1296,26 @@ func _cayo(como := "TE ALCANZARON") -> void:
 	var v := partida.vidas
 	hud.avisar(como + " · " + ("sin vidas · tocá para empezar de nuevo" if v <= 0 else ("queda 1 vida" if v == 1 else "quedan %d vidas" % v) + " · tocá para volver"), true)
 
+func cayo_en_la_escalera() -> void:
+	_cayo()
+
 ## Vuelve en la entrada de la parte del piso donde cayó. Sin vidas, arranca otra vez con las tres.
 func _vuelve() -> void:
 	_cayo_t = -1.0
 	_por_pasar.clear()
 	_negro_meta = 1.0
 	luego(0.45, func() -> void:
+		if _escalera(): # la mató el cuadrúpedo: sigue desde esa frenada, o desde arriba si no le quedan vidas
+			var otra := partida.vidas <= 0
+			if otra:
+				partida.vidas = ajustes.vidas
+				sonido.musica(planta.musica())
+			partida.vida = ajustes.vida
+			hud.avisar("")
+			hud.soltar()
+			bajada.retoma(otra)
+			_negro_meta = 0.0
+			return
 		if planta.vuelve_a_su_modo():
 			hud.avisar("")
 			hud.soltar()

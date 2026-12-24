@@ -433,6 +433,7 @@ func _draw() -> void:
 			_dibuja_palanca_y_accion()
 		if en_bajada:
 			_dibuja_vida()
+			_dibuja_aviso()
 			return
 		if not hablando() and sin(_t * 4.0) > -0.3:
 			var s := "tocá para seguir" if tactil else "Z para seguir"
@@ -448,14 +449,11 @@ func _draw() -> void:
 		_dibuja_vuelo()
 	elif not rumbo.is_empty() and not hablando():
 		_dibuja_rumbo()
-	elif not mochila.abierta and not limpio:
+	elif not mochila.abierta and not limpio and negro < NEGRO:
 		_dibuja_estado()
 		if not opciones.is_empty() and not hablando():
 			_dibuja_opciones()
-	if aviso != "" and (aviso_fijo or aviso_t < 3.5):
-		var a := minf(1.0, aviso_t * 3.0) if aviso_fijo else minf(minf(1.0, aviso_t * 3.0), (3.5 - aviso_t) * 2.0)
-		draw_rect(Rect2(0, 50, size.x, 16), Color(0, 0, 0, 0.45 * a))
-		_centrado(aviso, 53, Color(0.9, 0.94, 1.0, a))
+	_dibuja_aviso()
 	if mapa:
 		_dibuja_mapa()
 	if _tutorial and not hablando() and not mapa:
@@ -466,8 +464,14 @@ func _draw() -> void:
 		_centrado("tocá para seguir" if tactil else "tocá una tecla para seguir", 110, Color8(200, 212, 228))
 	elif hablando():
 		_dibuja_dialogo()
-	elif con_controles():
+	elif con_controles() and negro < NEGRO:
 		_dibuja_controles() if vuelo.is_empty() else _dibuja_mandos()
+
+func _dibuja_aviso() -> void:
+	if aviso != "" and (aviso_fijo or aviso_t < 3.5):
+		var a := minf(1.0, aviso_t * 3.0) if aviso_fijo else minf(minf(1.0, aviso_t * 3.0), (3.5 - aviso_t) * 2.0)
+		draw_rect(Rect2(0, 50, size.x, 16), Color(0, 0, 0, 0.45 * a))
+		_centrado(aviso, 53, Color(0.9, 0.94, 1.0, a))
 
 ## Si se ven la palanca y los botones.
 func con_controles() -> bool:
@@ -486,6 +490,8 @@ func limpiar() -> void:
 	cartel = ""
 	puede = ""
 
+const NEGRO := 0.6 ## con la pantalla más negra que esto no se dibujan los corazones ni los botones: aparecen con la escena
+var negro := 0.0 ## cuánto tapa el fundido, de 0 a 1
 var en_bajada := false ## la escalera larga: se ven los corazones y no se puede saltear
 
 func _dibuja_vida() -> void:

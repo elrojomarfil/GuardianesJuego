@@ -243,15 +243,15 @@ func _corre(cual: String) -> void:
 				await foto("escalera-%s%d" % ["s" if sube else "b", i])
 			j.escalera.va = 100.0
 			await cuadros(20)
-	if cual.begins_with("cap4"): # cap4-5, cap4-1, cap4-0, cap4-bajada y cap4-final
+	if cual.begins_with("cap4"): # cap4-5, cap4-1, cap4-0, cap4-bajada, cap4-final y cap4-ataque
 		var que := cual.trim_prefix("cap4-")
 		j.pieza.cual = ""
-		j._entra({"entra": "escalera", "piso": 5 if que in ["bajada", "final"] else int(que), "de": 6, "vidas": 3, "vida": 6, "balas": 60, "armada": true, "pistola": true, "linterna": true, "apagado": true, "bateria": 300.0, "etapa": "muerto", "llaves": true, "piso6": true,
+		j._entra({"entra": "escalera", "piso": 5 if que in ["bajada", "final", "ataque"] else int(que), "de": 6, "vidas": 3, "vida": 6, "balas": 60, "armada": true, "pistola": true, "linterna": true, "apagado": true, "bateria": 300.0, "etapa": "muerto", "llaves": true, "piso6": true,
 			"piso5": true, "cap4": true, "espe": true, "ramirez5": "huyo", "puerta_5b": true, "puerta_1b": true, "piso1": true, "hall": true, "hecho": {"entro5A": true, "tras5A": true, "placard": true}})
 		await cuadros(60)
 		j.hud._dialogo = []
 		match que:
-			"bajada", "final":
+			"bajada", "final", "ataque":
 				j.bajar_todo()
 				await cuadros(40)
 				var b: Bajada = j.bajada
@@ -265,17 +265,28 @@ func _corre(cual: String) -> void:
 					b._musica_t = -1.0
 					b.va = b._final_t - 1.0
 				j.hud.tactil = true
+				if que == "ataque": # sin disparar: cómo la agarra, dos veces, hasta que la mata
+					b.va = b._cuando(Escalera.ARRIBA + 200.0) - 0.6
+					b.t = 10.0
+					for i in 1500:
+						await cuadros(1)
+						if not b._ataque.is_empty() and i % 4 == 0:
+							await foto("ataque%04d" % i)
+						if j._cayo_t > 0.8:
+							break
+					await foto("ataque9999")
+					return
 				var n := 0
 				for i in 1800: # una foto cada tanto, y más seguido cuando se juega
 					var tipo: String = b.barra.get("tipo", "")
 					if b._apunta() and b._blanco != Vector2.INF and b.barra.t > 1.0:
 						j.hud._dedo_palanca = 5
 						j.hud._palanca = (b._blanco - b._hombro()).normalized()
-						j.hud._accion_toco = b.barra.t > 3.0 and i % 20 == 0
+						j.hud._accion_toco = b.barra.t > (1.2 if tipo == "final" else 3.0) and i % 20 == 0
 					elif tipo == "forcejeo":
 						j.hud._accion_toco = i % 4 == 0
 					await cuadros(1)
-					if i % (9 if tipo in ["caza", "final"] else 45) == 0 or b._tiro > 0.05 and tipo != "forcejeo":
+					if i % (4 if b._r.get("muere", -1.0) >= 0.0 and b._r.muere < 3.0 else 9 if tipo in ["caza", "final"] else 45) == 0 or b._tiro > 0.05 and tipo != "forcejeo":
 						await foto("bajada%03d" % n)
 						n += 1
 					if not b.visible:

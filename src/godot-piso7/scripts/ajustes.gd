@@ -148,6 +148,7 @@ extends Resource
 @export var b_aguanta: Array[int] = [2, 3] ## los tiros que hacen falta para que se vaya, cada vez
 @export var b_bicho_vel := 175.0 ## píxeles por segundo, por las paredes
 @export var b_bicho_radio := 19.0 ## qué tan grande es para los tiros
+@export var b_muerde := 3 ## los corazones que le saca si no le pega antes de que salte
 @export var b_avisa := 0.85 ## lo que se queda agazapado antes de saltar
 @export var b_ayuda := 0.55 ## a cuántos radianes la mano se va sola para el lado del cuadrúpedo
 @export var b_mira_vel := 13.0
