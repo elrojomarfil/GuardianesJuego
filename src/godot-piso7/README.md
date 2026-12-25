@@ -65,7 +65,7 @@ También piensa por su cuenta (pedido de Cris). A quién ataca sale de `_elige()
 
 ## Capítulo 6
 
-"Mateo 27:52": Josefa y Espe. Son dos plantas, `centro.gd` y `basilica.gd`, que heredan de `cap6.gd`, y este de `cap5.gd` (tandas, gente, guardado); `partida.c6` dice por dónde va la historia. Las modela `herramientas/modelar_cap6.py`; los personajes salen de `arte/cap6.px.js` y `arte/josefa6.px.js` (`tools/arte/cap6.sh`); los diálogos están en `datos/dialogos-cap6.json` y pasan a `datos/cap6.json` con `herramientas/preparar_cap6.py`. La basílica se modeló con descripciones escritas (ladrillo sin revocar, vitrales, mausoleo de Merceditas): la campana del patio y el cuadro de 1861 son inventados.
+"Mateo 27:52": Josefa y Espe. Son dos plantas, `centro.gd` y `basilica.gd`, que heredan de `cap6.gd`, y este de `cap5.gd` (tandas, gente, guardado); `partida.c6` dice por dónde va la historia. Las modela `herramientas/modelar_cap6.py`; los personajes salen de `arte/cap6.px.js` y `arte/josefa6.px.js` (`tools/arte/cap6.sh`); los diálogos están en `datos/dialogos-cap6.json` y pasan a `datos/cap6.json` con `herramientas/preparar_cap6.py`. La basílica está copiada de las fotos de Cris: la fachada rosada en su esquina (`fachada()`) y la nave con los pilares, el púlpito y el retablo (`basilica()`). La cámara baja (`baja_ojo()`) para que entre entera y para que se vea el retablo. Licencias: el retablo mira a la cámara (en la iglesia está al fondo de la nave), las ventanas van más bajas y hay una puerta al costado, porque por ahí entra la horda. La sacristía, el patio con su campana y el cuadro de 1861 son inventados.
 
 El Centro mira al oeste: atrás está la cordillera. En la nave la luz entra por los vitrales (`ventana()`) y se va con las horas (`_noche`).
 

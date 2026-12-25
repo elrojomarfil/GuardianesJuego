@@ -247,7 +247,7 @@ func luces(pone: Callable) -> void:
 		if absf(FAROLES[i] - medio) < j.ancho / 2.0 + 110.0:
 			var f := 0.86 + 0.1 * sin(j.tiempo * 7.0 + i * 5.0) if i % 3 != 1 or sin(j.tiempo * 9.0 + i) * sin(j.tiempo * 3.1) < 0.5 else 0.2
 			pone.call(Vector3(FAROLES[i], Datos.PISO - 116.0, 50), 220.0, Vector3(2.2, 1.6, 0.85) * f * de_noche, 0.35)
-	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [986.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 36.0, 94.0, 104.0, 90.0, Vector3(1.8, 1.1, 0.5)], [IGLESIA, 70.0, 330.0, 260.0, Vector3(2.4, 1.6, 0.8)]]:
+	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [986.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 36.0, 94.0, 104.0, 90.0, Vector3(1.8, 1.1, 0.5)], [IGLESIA, 96.0, 400.0, 280.0, Vector3(2.4, 1.6, 0.8)]]:
 		if absf(q[0] - medio) < j.ancho / 2.0 + 140.0:
 			pone.call(Vector3(q[0], Datos.PISO - q[1], q[2]), q[3], q[4], 0.4)
 

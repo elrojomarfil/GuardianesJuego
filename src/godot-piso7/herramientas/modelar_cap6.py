@@ -1,13 +1,15 @@
 """Los dos lugares del Cap. 6, "Mateo 27:52": el Centro con lluvia (la vereda del edificio Gómez, el toldo del café, la acequia crecida, la Basílica de San
 Francisco de afuera y el paredón del convento) y la basílica por dentro (la nave, la sacristía y el patio de la campana).
    MUESTRAS=48 python herramientas/modelar_cap6.py centro | basilica      después: aligera.py y armar_malla.gd -- NOMBRE
-La basílica está hecha con descripciones, no con fotos: dos torres truncadas, cuatro columnas anchas que enmarcan el atrio, techo a dos aguas, tres naves,
-columnas corintias con arcos y el mausoleo de Merceditas. La campana en el patio y el cuadro de 1861 son inventados.
+La basílica está copiada de las fotos que mandó Cris (25/12/2026): por fuera, en la esquina, rosada con molduras crema, los tres arcos, el rosetón y la escalinata
+que da la vuelta; por dentro, los pilares, el púlpito y el retablo dorado. En las fotos el retablo está al fondo de la nave; acá se lo ve de frente, a la
+derecha, porque la cámara va de costado. La sacristía, el patio con la campana y el cuadro de 1861 son inventados.
 Las x son las de scripts/centro.gd y scripts/basilica.gd; todo lo que se juega va en z = 0."""
 import sys
 from modelar_cap5 import *
 from formas import _g # en qué grupo se está
 
+SALMON, CREMA, ACEITUNA, LILA = (204, 138, 118), (212, 200, 176), (170, 168, 126), (170, 160, 168)
 PIEDRA, LADR, MARMOL, ORO, NOGAL = (196, 178, 148), (146, 92, 72), (206, 204, 198), (198, 154, 70), (84, 56, 38)
 
 def ladrillos(w, h, k, manchas=6):
@@ -79,7 +81,7 @@ def centro():
         for a, b in ([(x, x + w)] if not x < AC1 < x + w + 480 and not x < AC0 < x + w else [(x, min(x + w, AC0)), (max(x, AC1), x + w)]):
             if b <= a: continue
             for z, T, l, yy in ((-146, AS[i % 2], 150, 0), (4, AS[(i + 1) % 2], 46, 80), (-206, AS[(i + 1) % 2], 60, 0)): panel((a, G, z + l), (b - a, 0, 0), (0, 0, -l), (0, -1, 0), T, MOJA, (a - x, yy, b - a, l))
-            panel((a, G - 1, 70), (b - a, 0, 0), (0, 0, -20), (0, -1, 0), cuneta, (0, .5, 1, .3), (a - x, 0, b - a, 20)); panel((a, G - 3, 50), (b - a, 0, 0), (0, 3, 0), (0, 0, -1), cuneta, (0, 0, 1, .3), (a - x, 0, b - a, 2)); panel((a, G - 3, 124), (b - a, 0, 0), (0, 0, -54), (0, -1, 0), vereda, (0, .35, 1, .3), (a - x, 0, b - a, 54))
+            panel((a, G - 1, 70), (b - a, 0, 0), (0, 0, -20), (0, -1, 0), cuneta, (0, .5, 1, .3), (a - x, 0, b - a, 20)); panel((a, G - 3, 70), (b - a, 0, 0), (0, 3, 0), (0, 0, -1), cuneta, (0, 0, 1, .3), (a - x, 0, b - a, 2)); panel((a, G - 3, 124), (b - a, 0, 0), (0, 0, -54), (0, -1, 0), vereda, (0, .35, 1, .3), (a - x, 0, b - a, 54))
     # la acequia crecida: el agua marrón a ras de la calle (encima, en el juego, va la corriente), los bordes de piedra y el puentecito
     corta(AC0); agua = tex(AC1 - AC0, 200, lambda r, d: (r(0, 0, 72, 200, (64, 58, 46)), [r(azar(0, 66), azar(0, 198), 2, azar(6, 26), osc((86, 80, 64), azar(.7, 1.3))) for _ in range(120)]))
     for z in (400, 124, -76): panel((AC0, G + 4, z), (AC1 - AC0, 0, 0), (0, 0, -200 if z < 400 else -276), (0, -1, 0), agua, (0, .7, 1, .2))
@@ -108,17 +110,17 @@ def centro():
     for x in (930, 1044): caja(x, G - 25, 26, 2, 82, 104, (150, 146, 138)); torre(x + 13, 93, G - 23, G - 3, 1.4, 5, (70, 70, 74), 6)
     # las bocacalles
     lejos = tex(300, 190, lambda r, d: [(r(a, 190 - h, w, h, k), [r(a + 3 + i * 9, 190 - h + 5 + j * 11, 5, 6, elige([(34, 40, 52), (34, 40, 52), (62, 68, 80)])) for i in range(int((w - 4) // 9)) for j in range(int((h - 6) // 11))]) for a, w, h, k in ((0, 62, 80, (84, 82, 84)), (58, 40, 104, (94, 92, 92)), (96, 70, 62, (78, 74, 72)), (160, 52, 116, (88, 86, 92)), (208, 48, 70, (80, 74, 70)), (252, 48, 92, (96, 90, 84)))], .04)
-    for a, b, ac in ((520, 704, 0), (1486, 1780, 1), (2390, 2560, 0), (3240, 3400, 0), (4400, 4580, 0)):
+    for a, b, ac in ((520, 704, 0), (1486, 1780, 1), (2390, 2650, 0), (3240, 3400, 0), (4400, 4580, 0)):
         corta(a); w = b - a
         if ac: panel((a, G - .6, 620), (AC0 - a, 0, 0), (0, 0, -550), (0, -1, 0), AS[0], MOJA, (0, 0, AC0 - a, 150)); panel((AC1, G - .6, 620), (b - AC1, 0, 0), (0, 0, -550), (0, -1, 0), AS[0], MOJA, (0, 0, b - AC1, 150))
         else: panel((a, G - .6, 620), (w, 0, 0), (0, 0, -550), (0, -1, 0), AS[0], MOJA, (0, 0, w, 150)); panel((a, G - 1.2, 122), (w, 0, 0), (0, 0, -26), (0, -1, 0), tex(w, 26, lambda r, d: [r(q, 0, 11, 26, (150, 148, 140)) for q in range(6, w, 24)], .1), (0, .3, 1, .2))
         if a != 2390 and a != 3240: panel((a - 40, G - 150, 900), (260 + w - 160, 0, 0), (0, 150, 0), (0, 0, -1), lejos, (0, 0, 1, .2), (0, 40, 300, 150))
         for s, q in ((1, a), (-1, b)):
-            if q in (2560, 3240): continue
+            if q in (2650, 3240): continue
             for i in range(3): h = (130, 160, 104)[i]; panel((q, G - h, 214 + i * 130 if s > 0 else 344 + i * 130), (0, 0, 130 * s), (0, h, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 130, h))
     fachada(corta)
     # el paredón del convento, con la puertita de la sacristía
-    corta(3410); lad = ladrillos(210, 118, LADR, 12)
+    corta(3410); lad = tex(210, 118, lambda r, d: rosado(r, 210, 118))
     for x in (3400, 3610): panel((x, G - 121, 124), (210, 0, 0), (0, 118, 0), (0, 0, -1), lad, (0, .05, 1, .6)); caja(x, G - 126, 210, 6, 118, 130, osc(PIEDRA, .8))
     pu = tex(46, 80, lambda r, d: (r(0, 0, 46, 80, osc(PIEDRA, .8)), r(5, 6, 36, 74, NOGAL), [r(a, 6, 1, 74, osc(NOGAL, .6)) for a in range(5, 41, 7)], r(5, 22, 36, 3, HIERRO), r(5, 60, 36, 3, HIERRO), r(34, 42, 3, 5, (150, 146, 130)))); panel((3497, G - 83, 123), (46, 0, 0), (0, 80, 0), (0, 0, -1), pu, (0, .05, 1, .3))
     caja(3480, G - 100, 8, 9, 116, 123, (255, 206, 128), m=(1.2, 0, 0, 0))
@@ -134,154 +136,271 @@ def centro():
     for x, z, k, g, ru in ((-60, 30, (146, 150, 154), .05, 0), (420, 30, (62, 80, 112), 0, 0), (1390, 28, (138, 52, 46), -.2, 1), (2110, 30, (190, 186, 172), .05, 0), (3960, 28, (74, 96, 78), -.4, 1), (4700, 30, (120, 116, 124), 0, 0)): corta(x); auto(x, z, k, roto=bool(ru), giro=g, m=(0, .4, 1, .3))
     con = tex(74, 44, lambda r, d: (r(0, 0, 74, 44, (52, 96, 66)), r(0, 0, 74, 6, (72, 122, 84)), [r(a, 8, 2, 34, (38, 72, 50)) for a in range(8, 74, 14)], r(26, 18, 22, 10, (206, 206, 190)), r(0, 41, 74, 3, (30, 36, 34)))); bol = tex(30, 18, lambda r, d: (d.ellipse((0, 4, 18, 20), fill=(34, 34, 40)), d.ellipse((12, 2, 29, 20), fill=(44, 44, 52)), d.line([(6, 7), (4, 14)], fill=(84, 84, 96)), d.line([(20, 5), (18, 13)], fill=(96, 96, 108))), 0)
     for x in (1240, 4240): corta(x); caja(x, G - 46, 74, 44, 20, 46, (52, 96, 66), f=con, m=(0, .3, 1, .3)); planta(bol, x + 92, 24, 1.1); planta(bol, x - 14, 32, 1.1)
-    F = [((x, G - 120, 50), 24000) for x in LUCES_C] + [((156, G - 88, 104), 5000), ((986, G - 60, 100), 20000), ((3484, G - 96, 104), 5000), ((2900, G - 90, 330), 42000)]
+    F = [((x, G - 120, 50), 24000) for x in LUCES_C] + [((156, G - 88, 104), 5000), ((986, G - 60, 100), 20000), ((3484, G - 96, 104), 5000), ((2900, G - 118, 446), 26000), ((2812, G - 100, 446), 9000), ((2988, G - 100, 446), 9000), ((2900, G - 120, 300), 26000)]
     guarda('centro', [('', (44, 60, 40), F, None, True)], 2048, 2048, lambda k, p: .34 if p[:, 2].min() < 300 else .2, MUESTRAS)
 LUCES_C = (230, 1150, 1740, 2520, 3330, 4060)
 
+def rosado(r, w, h, k=SALMON):
+    """El revoque pintado de rosa, lavado por la lluvia y con el zócalo crema."""
+    r(0, 0, w, h, k); [r(azar(0, w), azar(0, h), azar(8, 40), azar(2, 8), osc(k, azar(.95, 1.05))) for _ in range(w * h // 420)]
+    for _ in range(w // 16): x = azar(0, w); [r(x + azar(-1, 1), i * 4, azar(1, 4), 4, osc(k, .86)) for i in range(int(azar(3, max(4, h / 7))))]
+    r(0, h - 16, w, 16, osc(CREMA, .88)); r(0, h - 17, w, 2, CREMA); r(0, 0, w, 3, CREMA); r(0, 3, w, 1, osc(k, .6))
+def platano(w, h):
+    """Un plátano como los de esa esquina: el tronco claro y manchado, que se abre en ramas largas, y las hojas arriba."""
+    def p(r, d):
+        cx = w / 2; T = (168, 158, 132); ramas = [((cx, h * .62), (cx - w * .2, h * .2), 5), ((cx, h * .56), (cx + w * .24, h * .16), 5), ((cx, h * .6), (cx + w * .04, h * .08), 4), ((cx - w * .1, h * .4), (cx - w * .36, h * .24), 3), ((cx + w * .12, h * .36), (cx + w * .4, h * .3), 3)]
+        for a, b, g in ramas: d.line([a, b], fill=osc(T, .86), width=g)
+        [r(cx - 5 + (y - h * .6) * .02, y, 10 if y > h * .9 else 8, 1, T) for y in range(int(h * .55), h)]; [r(cx - 4 + azar(0, 6), azar(h * .56, h - 4), azar(1, 4), azar(3, 9), osc(T, elige([.62, .74, 1.14]))) for _ in range(34)]
+        for f, n in ((.6, 1.), (.85, .9), (1.12, .7)):
+            for _, b, _g in ramas:
+                for _ in range(int(w / 7 * n)): x, y, q = b[0] + azar(-1, 1) * w * .17, b[1] + azar(-1, 1) * h * .11, azar(4, 9); d.ellipse((x - q, y - q * .6, x + q, y + q * .6), fill=osc((112, 128, 62), f * azar(.86, 1.12)))
+    return tex(w, h, p)
 def fachada(corta):
-    """La Basílica de San Francisco, de frente, al fondo de su atrio. Las medidas del dibujo van en píxeles de pantalla (U: lo que mide uno a esa distancia)."""
-    CX, ZF, U = 2900, 420, 2.05; REV, MOL, OSC_, VEN = (192, 170, 134), (218, 200, 166), (120, 100, 80), (30, 32, 46); mate = (0, .05, 1, .2); LUZ = (240, 176, 96)
-    corta(2700); X = lambda a: CX + a * U; Y = lambda b: G - 14 - b * U
+    """La Basílica de San Francisco como en las fotos, en su esquina. Las medidas del dibujo van en píxeles (U: lo que mide uno); a: desde el medio, b: desde el piso del atrio."""
+    CX, ZF, U, ALTO = 2900, 420, 1.8, 24; OS, VEN, PU_ = osc(SALMON, .62), (30, 30, 40), (58, 36, 28); mate = (0, .05, 1, .25); LUZ = (240, 176, 96)
+    corta(2700); X = lambda a: CX + a * U; Y = lambda b: G - ALTO - b * U
     def pone(a, b, T, z, m=mate): panel((X(a), Y(b + T[3]), z), (T[2] * U, 0, 0), (0, T[3] * U, 0), (0, 0, -1), T, m)
-    def arcoven(r, d, x, y, w, h, k=VEN, borde=MOL): d.pieslice((x - 3, y - 3, x + w + 2, y + w + 2), 180, 360, fill=borde); r(x - 3, y + w / 2, w + 6, h - w / 2, borde); d.pieslice((x, y, x + w - 1, y + w - 1), 180, 360, fill=k); r(x, y + w / 2, w, h - w / 2, k)
-    def desgaste(r, w, h):
-        for _ in range(w // 9): x = azar(0, w); [r(x + azar(-1, 1), 8 + i * 4, azar(1, 3), 4, osc(REV, .82)) for i in range(int(azar(3, h / 12)))]
-        for _ in range(3): x, y = azar(0, w - 14), azar(h * .4, h - 24); [r(x + azar(0, 6), y + j * 3, azar(6, 13), 3, osc(LADR, azar(.9, 1.1))) for j in range(4)] # donde se cayó el revoque se ve el ladrillo
-    # las dos torres truncadas
-    TW, TH = 58, 172
-    def torre_(r, d):
-        r(0, 0, TW, TH, REV); desgaste(r, TW, TH); r(0, 0, TW, 4, MOL); r(0, 4, TW, 2, OSC_); r(2, 6, TW - 4, 3, MOL); [r(a, 10, 3, 4, osc(REV, .74)) for a in range(3, TW - 4, 7)]
-        for a in (0, TW - 9): r(a, 14, 9, TH - 14, osc(MOL, .96)); r(a + 8 if a == 0 else a, 14, 1, TH - 14, OSC_); [r(a, y, 9, 1, osc(MOL, .8)) for y in range(20, TH, 9)]
-        for y in (58, 112): r(0, y, TW, 3, MOL); r(0, y + 3, TW, 2, OSC_)
-        arcoven(r, d, 15, 22, 11, 32); arcoven(r, d, 32, 22, 11, 32); [r(x, y, 11, 1, (72, 66, 60)) for x in (15, 32) for y in range(30, 54, 4)] # las ventanas gemelas, con celosías
-        d.ellipse((19, 70, 39, 90), fill=MOL); d.ellipse((22, 73, 36, 87), fill=VEN); d.line((29, 73, 29, 87), fill=MOL); d.line((22, 80, 36, 80), fill=MOL)
-        arcoven(r, d, 20, 122, 18, 36, (74, 48, 34)); r(28, 124, 1, 34, (40, 26, 20)); r(0, TH - 9, TW, 9, osc(REV, .6))
-    for s in (-1, 1):
-        a = -76 - TW if s < 0 else 76; pone(a, 0, tex(TW, TH, torre_, .03), ZF - 26)
-        for e, n in ((a, -1), (a + TW, 1)): plano((X(e), Y(TH), ZF + 110 if n < 0 else ZF - 26), (0, 0, -136 if n < 0 else 136), (0, TH * U, 0), (n, 0, 0), osc(REV, .82), mate)
-        plano((X(a), Y(TH), ZF + 110), (TW * U, 0, 0), (0, 0, -136), (0, -1, 0), (120, 100, 88), mate)
-    # el cuerpo del medio: el frontis con el rosetón, y abajo el atrio detrás de las cuatro columnas
-    CW, CH = 152, 184; AL = 92
-    def medio(r, d):
-        d.polygon([(0, 34), (76, 2), (152, 34), (152, CH), (0, CH)], fill=REV); desgaste(r, CW, 80); d.line([(0, 34), (76, 2), (151, 34)], fill=MOL, width=4); d.line([(0, 39), (76, 7), (151, 39)], fill=OSC_, width=2)
-        for i in range(9): x = 14 + i * 15.5; q = abs(x - 76) * .42; d.pieslice((x - 5, 26 + q * .7, x + 5, 36 + q * .7), 180, 360, fill=OSC_) # los arquitos ciegos bajo la cornisa
-        d.ellipse((52, 34, 100, 82), fill=MOL); d.ellipse((56, 38, 96, 78), fill=OSC_); d.ellipse((58, 40, 94, 76), fill=VEN)
-        for i in range(12): q = i / 12 * math.tau; d.line([(76, 58), (76 + math.cos(q) * 18, 58 + math.sin(q) * 18)], fill=MOL); d.ellipse((76 + math.cos(q + .26) * 13 - 2, 58 + math.sin(q + .26) * 13 - 2, 76 + math.cos(q + .26) * 13 + 2, 58 + math.sin(q + .26) * 13 + 2), fill=elige([(150, 66, 52), (74, 96, 150), (176, 138, 62)]))
-        d.ellipse((71, 53, 81, 63), fill=(168, 122, 60)); [arcoven(r, d, x, 52, 10, 26) for x in (16, 32, 110, 126)]
-    pone(-76, 0, tex(CW, CH, medio, .03), ZF); pone(-76, AL - 3, tex(CW, 10, lambda r, d: (r(0, 0, CW, 10, MOL), r(0, 7, CW, 3, OSC_), [r(a, 3, 3, 3, osc(MOL, .8)) for a in range(2, CW, 6)]), .02), ZF - 34)
-    plano((X(-76), Y(AL + 7), ZF), (CW * U, 0, 0), (0, 0, -34), (0, -1, 0), osc(MOL, .9), mate)
-    # adentro del atrio: la pared oscura y las tres puertas; la del medio, con luz
+    def bulto(a, b, w, h, z0, z1, k, T=None): caja(X(a), Y(b + h), w * U, h * U, z0, z1, k, f=T, m=mate)
+    def arcoven(r, d, x, y, w, h, k=VEN, borde=CREMA, g=3): d.pieslice((x - g, y - g, x + w + g - 1, y + w + g - 1), 180, 360, fill=borde); r(x - g, y + w / 2, w + g * 2, h - w / 2, borde); d.pieslice((x, y, x + w - 1, y + w - 1), 180, 360, fill=k); r(x, y + w / 2, w, h - w / 2, k)
+    def liso_(r, w, h, f=1.): r(0, 0, w, h, osc(SALMON, f)); [r(azar(0, w), azar(0, h), azar(4, 18), azar(1, 5), osc(SALMON, f * azar(.94, 1.06))) for _ in range(w * h // 160)]
+    # abajo: los tres arcos entre los cuatro pilares. Los huecos son huecos: atrás están las puertas
+    ARCOS = ((-49, 13, 62), (0, 16.5, 68), (49, 13, 62)); PIL = ((-78, 16), (-36, 19.5), (16.5, 19.5), (62, 16))
+    def frente(r, d):
+        liso_(r, 156, 72)
+        for c, q, al in ARCOS:
+            x, y = 78 + c - q, 72 - al; arcoven(r, d, x, y, q * 2, al, (0, 0, 0, 0)); [r(e, y + q, 4, 2, osc(CREMA, .8)) for e in (x - 4, x + q * 2)]; d.arc((x - 1, y - 1, x + q * 2, y + q * 2), 180, 360, fill=osc(CREMA, .72)); r(78 + c - 1.5, y - 4, 3, 5, osc(CREMA, 1.1))
+    pone(-78, 0, tex(156, 72, frente, .03), ZF)
+    for c, q, al in ARCOS:
+        intrados(X(c - q), X(c + q), Y(al - q), ZF, ZF + 26, osc(CREMA, .74))
+        for e, n in ((c - q, 1), (c + q, -1)): plano((X(e), Y(al - q), ZF if n > 0 else ZF + 26), (0, 0, 26 * n), (0, (al - q) * U, 0), (n, 0, 0), osc(SALMON, .8), mate)
+    for a, w in PIL: # el pedestal crema, la hornacina con su frontón y las aristas
+        def pilar(r, d, w=round(w)):
+            liso_(r, w, 47, 1.04); r(0, 0, 1, 47, OS); r(w - 1, 0, 1, 47, OS); c = w / 2; arcoven(r, d, c - 3, 14, 6, 26, osc(CREMA, .78), CREMA, 2); d.polygon([(c - 6, 11), (c, 6), (c + 5, 11)], fill=CREMA); r(c - 6, 11, 12, 1, osc(CREMA, .66)); r(c - 6, 40, 12, 2, CREMA); r(c - 6, 42, 12, 1, osc(CREMA, .6))
+        bulto(a, 25, w, 47, ZF - 9, ZF, SALMON, tex(w, 47, pilar, .03)); bulto(a - 1.5, 0, w + 3, 12, ZF - 18, ZF + 6, osc(CREMA, .92)); bulto(a - 1, 12, w + 2, 12, ZF - 14, ZF + 4, CREMA); bulto(a - 2, 23, w + 4, 3, ZF - 18, ZF + 6, osc(CREMA, 1.06))
+    # adentro del pórtico: la pared en sombra y las tres puertas; la del medio, con luz
     def puertas(r, d):
-        r(0, 0, 144, AL - 3, osc(REV, .55))
-        for x, w, h in ((14, 26, 58), (54, 36, 74), (104, 26, 58)):
-            y = AL - 3 - h; arcoven(r, d, x, y, w, h, NOGAL, osc(MOL, .7)); r(x + w / 2, y + 2, 1, h, osc(NOGAL, .5)); [r(x + a, y + b, w / 2 - 6, 11, osc(NOGAL, 1.25)) for a in (3, w / 2 + 3) for b in range(int(w / 2) + 4, h - 8, 16)]
-        y = AL - 3 - 74; d.pieslice((58, y + 4, 85, y + 31), 180, 360, fill=LUZ); [d.line([(72, y + 18), (72 + math.cos(q) * 14, y + 18 - math.sin(q) * 14)], fill=NOGAL) for q in (.5, 1.05, 1.57, 2.1, 2.6)]; r(70, y + 20, 4, 54, LUZ); r(66, AL - 6, 12, 3, LUZ)
-    pone(-72, 0, tex(144, AL - 3, puertas, .03), ZF - 1.5, (.22, 0, 1, .1))
-    for a in (-71, -27, 27, 71): # las cuatro columnas anchas
-        x = X(a); torre(x, ZF - 30, Y(AL - 14), Y(5), 10.5, 12, MOL, 10, False, tex(40, 74, lambda r, d: (r(0, 0, 40, 74, MOL), [r(i, 0, 1, 74, osc(MOL, .84)) for i in range(0, 40, 4)], [r(azar(0, 38), azar(30, 70), 2, azar(4, 14), osc(MOL, .8)) for _ in range(6)])), mate)
-        caja(x - 15, Y(AL - 3), 30, 11 * U, ZF - 45, ZF - 15, osc(MOL, 1.04), m=mate); caja(x - 13, Y(AL - 10), 26, 3, ZF - 44, ZF - 16, OSC_, m=mate); caja(x - 15, Y(5), 30, 5 * U, ZF - 45, ZF - 15, osc(MOL, .88), m=mate)
-    # el techo a dos aguas y la nave que se va para atrás, y una cruz donde estuvo el campanario
-    for s in (-1, 1): cara((X(0), Y(CH - 3), ZF + 460), (X(0), Y(CH - 3), ZF), (X(76 * s), Y(CH - 34), ZF + 460), (X(76 * s), Y(CH - 34), ZF), (s * .39, -.92, 0), liso((116, 74, 62)), mate, (0, 0, 16, 16))
-    tubo((X(0), Y(CH + 16), ZF + 4), (X(0), Y(CH - 2), ZF + 4), 1.6, (60, 56, 56)); tubo((X(-5), Y(CH + 10), ZF + 4), (X(5), Y(CH + 10), ZF + 4), 1.6, (60, 56, 56))
-    # el atrio, sus escalones y la reja baja de la vereda
-    la = tex(320, 150, lambda r, d: (r(0, 0, 320, 150, (140, 128, 112)), [r(a, b, 15, 15, osc((140, 128, 112), azar(.86, 1.1))) for a in range(0, 320, 16) for b in range(0, 150, 16)], [r(azar(0, 280), azar(0, 146), azar(14, 50), 2, (78, 84, 92)) for _ in range(16)])); panel((2560, G - 3, 350), (680, 0, 0), (0, 0, -226), (0, -1, 0), la, (0, .45, 1, .2))
-    for i in range(4): caja(X(-90) + i * 3, G - 6 - i * 3.2, 180 * U - i * 6, 3.2, 340 + i * 12, ZF - 24, osc((166, 152, 132), 1 - i * .03), m=(0, .2, 1, .2))
-    plano((X(-90), G - 15.6, ZF), (180 * U, 0, 0), (0, 0, -50), (0, -1, 0), (150, 138, 120), (0, .1, 1, .2)); plano((2400, G - 2, 900), (1000, 0, 0), (0, 0, -560), (0, -1, 0), (70, 70, 74), mate)
-    for x0, x1 in ((2566, 2800), (3000, 3234)):
-        caja(x0, G - 15, x1 - x0, 12, 116, 126, osc(PIEDRA, .86)); [caja(x, G - 46, 1.6, 31, 120, 121.6, (34, 36, 42)) for x in np.arange(x0 + 3, x1, 9)]; [caja(x0, G - y, x1 - x0, 1.6, 119, 122, (34, 36, 42)) for y in (40, 22)]
-    for x in (2796, 2994): caja(x, G - 56, 13, 53, 114, 128, PIEDRA); caja(x - 2, G - 60, 17, 4, 112, 130, osc(PIEDRA, 1.1))
-    c = tex(64, 30, lambda r, d: (r(0, 0, 64, 30, (70, 78, 74)), r(1, 1, 62, 28, (92, 102, 96)), letrero(r, 'BASILICA', 7, 5, (232, 226, 204)), letrero(r, 'S FRANCISCO'[:9], 6, 17, (206, 200, 180)))); panel((2700, G - 40, 115), (58, 0, 0), (0, 25, 0), (0, 0, -1), c, (.1, 0, 1, 0))
-    for x in (2620, 3180): planta(copa(120, 190, (46, 66, 42)), x, 260, 1.5) # dos árboles del atrio
+        liso_(r, 156, 72, .7); r(0, 58, 156, 14, osc(CREMA, .6))
+        for c, w, h in ((-49, 18, 48), (0, 26, 58), (49, 18, 48)):
+            x, y = 78 + c - w / 2, 72 - h; arcoven(r, d, x, y, w, h, PU_, osc(CREMA, .66)); r(x + w / 2, y + 1, 1, h, osc(PU_, .5)); [r(x + e, y + b, w / 2 - 5, 9, osc(PU_, 1.35)) for e in (2, w / 2 + 3) for b in range(int(w / 2) + 3, h - 6, 13)]
+        d.pieslice((67, 16, 88, 37), 180, 360, fill=LUZ); [d.line([(78, 27), (78 + math.cos(q) * 11, 27 - math.sin(q) * 11)], fill=PU_) for q in (.5, 1.05, 1.57, 2.1, 2.6)]; r(76, 28, 4, 44, LUZ); r(73, 70, 10, 2, LUZ)
+    pone(-78, 0, tex(156, 72, puertas, .03), ZF + 48, (.2, 0, 1, .15)); plano((X(-78), Y(72), ZF + 48), (156 * U, 0, 0), (0, 0, -48), (0, 1, 0), osc(CREMA, .5), mate); tubo((CX, Y(72), ZF + 20), (CX, Y(58), ZF + 20), .7, (40, 34, 30)); caja(CX - 4, Y(58), 8, 9, ZF + 16, ZF + 24, LUZ, m=(1.4, 0, 0, 0))
+    # la cornisa con dentículos, que sale un poco más arriba de cada pilar, y la baranda de arquitos
+    def cornisa(w):
+        def p(r, d): r(0, 0, w, 13, CREMA); r(0, 2, w, 1, osc(CREMA, .66)); [r(e, 4, 2, 2, osc(CREMA, .6)) for e in range(1, w, 4)]; r(0, 6, w, 5, SALMON); r(0, 11, w, 2, osc(CREMA, .9))
+        return tex(w, 13, p, .02)
+    bulto(-79, 71, 158, 13, ZF - 11, ZF + 30, osc(CREMA, .9), cornisa(158)); [bulto(a - 1.5, 71, w + 3, 13, ZF - 19, ZF - 10, osc(CREMA, .9), cornisa(round(w + 3))) for a, w in PIL]
+    def baranda(r, d):
+        liso_(r, 156, 15); r(0, 0, 156, 2, CREMA); r(0, 13, 156, 2, osc(CREMA, .8))
+        for x0, x1 in ((17, 41), (63, 93), (115, 139)): [arcoven(r, d, e, 4, 3, 9, osc(SALMON, .5), CREMA, 1) for e in range(x0, x1 - 2, 6)]
+    pone(-78, 84, tex(156, 15, baranda, .02), ZF - 3); [bulto(a, 84, w, 15, ZF - 9, ZF - 3, osc(SALMON, 1.03), tex(round(w), 15, lambda r, d: (liso_(r, round(w), 15, 1.03), r(0, 0, 40, 2, CREMA), r(0, 13, 40, 2, osc(CREMA, .8))), .02)) for a, w in PIL]
+    plano((X(-78), Y(99), ZF + 6), (156 * U, 0, 0), (0, 0, -9), (0, -1, 0), CREMA, mate)
+    # arriba: las dos ventanas gemelas y el rosetón en el medio
+    H2 = 73
+    def alto(r, d):
+        liso_(r, 156, H2); r(0, 0, 156, 3, CREMA); r(0, 3, 156, 2, osc(CREMA, .62)); r(0, 7, 156, 2, CREMA); [r(e, 5, 2, 2, osc(CREMA, .7)) for e in range(1, 156, 4)]
+        for c in (-49, 49): # las gemelas: dos arcos finos, un ojo de buey y un arco grande que las junta
+            x = 78 + c; arcoven(r, d, x - 12, 23, 24, 50, osc(SALMON, 1.08), CREMA, 3)
+            for e in (x - 10, x + 2): arcoven(r, d, e, 38, 8, 34, VEN, CREMA, 1); [r(e, y, 8, 1, (74, 70, 72)) for y in range(44, 72, 6)]; r(e + 3.5, 40, 1, 32, (74, 70, 72))
+            d.ellipse((x - 4, 27, x + 3, 34), fill=CREMA); d.ellipse((x - 2, 29, x + 1, 32), fill=VEN)
+        d.rectangle((56, 17, 99, 60), outline=osc(CREMA, .9), width=2); d.ellipse((56, 16, 100, 60), fill=CREMA); d.ellipse((59, 19, 97, 57), fill=osc(CREMA, .7)); d.ellipse((61, 21, 95, 55), fill=osc(CREMA, .92)) # el rosetón: una rueda de yeso calada
+        for i in range(8): q = i / 8 * math.tau; a, b = 78 + math.cos(q) * 11.5, 38 + math.sin(q) * 11.5; d.ellipse((a - 4, b - 4, a + 4, b + 4), fill=VEN); d.ellipse((78 + math.cos(q + .39) * 15 - 1, 38 + math.sin(q + .39) * 15 - 1, 78 + math.cos(q + .39) * 15 + 1, 38 + math.sin(q + .39) * 15 + 1), fill=VEN)
+        d.ellipse((72, 32, 84, 44), fill=osc(CREMA, 1.05)); d.ellipse((74, 34, 82, 42), fill=VEN); d.line((78, 34, 78, 42), fill=CREMA); d.line((74, 38, 82, 38), fill=CREMA)
+    pone(-78, 99, tex(156, H2, alto, .03), ZF + 6)
+    for a, w in PIL: bulto(a + w / 2 - 5, 99, 10, H2 - 9, ZF, ZF + 6, osc(SALMON, 1.05)); bulto(a + w / 2 - 6, 99 + H2 - 13, 12, 4, ZF - 3, ZF + 6, CREMA); bulto(a + w / 2 - 6, 99, 12, 3, ZF - 3, ZF + 6, CREMA)
+    bulto(-80, 99 + H2 - 5, 160, 6, ZF - 6, ZF + 60, CREMA)
+    # los cuerpos de los costados, más atrás: abajo salen, arriba se meten; en el de la izquierda, el cartel
+    for a, w, e in ((-99, 21, -88), (78, 15, 78)):
+        def ala(r, d, w=w):
+            rosado(r, w, 84); r(0, 66, w, 18, osc(CREMA, .9)); r(0, 65, w, 2, osc(CREMA, 1.08)); r(0, 6, w, 1, osc(CREMA, .7))
+            if w == 21: r(3, 20, 15, 34, (196, 184, 150)); r(4, 21, 13, 28, (70, 112, 156)); [d.line([(10, 36), (10 + math.cos(q) * 11, 36 - math.sin(q) * 15)], fill=(150, 190, 214)) for q in np.arange(.2, 3.1, .42)]; r(4, 41, 13, 8, (210, 200, 176)); r(8, 32, 5, 10, (222, 214, 200)); r(4, 50, 13, 1, (80, 60, 40)); r(6, 52, 9, 1, (80, 60, 40))
+        bulto(a, 0, w, 84, ZF + 24, ZF + 90, osc(SALMON, .92), tex(w, 84, ala, .03)); bulto(a - 1.5, 83, w + 3, 5, ZF + 18, ZF + 92, osc(CREMA, .94)); bulto(e, 88, 10, 76, ZF + 36, ZF + 150, osc(SALMON, .88)); bulto(e - 1, 163, 12, 4, ZF + 32, ZF + 152, osc(CREMA, .9))
+    # el costado que se va por Necochea: paños rosados entre contrafuertes crema
+    fl = tex(80, 76, lambda r, d: (rosado(r, 80, 76), r(26, 12, 26, 1, OS)), .03); x = X(-97)
+    for i in range(7):
+        z = ZF + 90 + i * 84; panel((x, G - 142, z + 84), (0, 0, -84), (0, 142, 0), (-1, 0, 0), fl, mate); caja(x - 12, G - 130, 14, 130, z + 62, z + 84, osc(CREMA, .9), m=mate); caja(x - 9, G - 148, 14, 18, z + 64, z + 82, osc(CREMA, .84), m=mate); caja(x - 16, G - 34, 20, 34, z + 60, z + 86, osc(CREMA, .8), m=mate)
+    # a la derecha: la capillita con la Virgen en su nicho y la puerta oscura, y la tapia que baja
+    def capilla(r, d):
+        d.polygon([(0, 16), (16, 0), (33, 16), (33, 78), (0, 78)], fill=SALMON); d.line([(0, 16), (16, 0), (33, 16)], fill=CREMA, width=2); d.polygon([(11, 12), (16, 6), (22, 12)], fill=CREMA); r(0, 66, 34, 12, osc(CREMA, .84)); r(0, 65, 34, 1, CREMA)
+        arcoven(r, d, 11, 17, 11, 17, (62, 48, 50), CREMA, 2); d.polygon([(16, 21), (20, 34), (13, 34)], fill=(226, 224, 218)); d.ellipse((15, 19, 18, 22), fill=(226, 224, 218)); arcoven(r, d, 10, 42, 13, 36, (34, 26, 28), osc(CREMA, .92), 2)
+    pone(93, -8, tex(34, 78, capilla, .03), ZF + 20)
+    ta = tex(64, 60, lambda r, d: (d.polygon([(0, 0), (63, 10), (63, 59), (0, 59)], fill=SALMON), d.line([(0, 0), (63, 10)], fill=CREMA, width=3), r(0, 48, 64, 12, osc(CREMA, .84)), [r(azar(0, 54), azar(14, 44), azar(5, 14), 2, osc(SALMON, azar(.9, 1.08))) for _ in range(24)]), .03); pone(127, -12, ta, ZF + 14)
+    # la escalinata de piedra, que da la vuelta en la esquina, y el atrio de arriba
+    N = 5
+    for i in range(N):
+        r_ = 34 + i * 3; x0, x1, z0 = X(-84) - i * 14, X(90) + i * 2, ZF - 32 - i * 14; y0, h = G - ALTO + i * ALTO / N, ALTO / N; k = osc((138, 128, 120), azar(.96, 1.03)); kt = liso(osc((206, 196, 180), azar(.96, 1.03))); ms = (0, .1, 1, .1); kc = liso(k)
+        caja(x0 + r_, y0, x1 - x0 - r_, h, z0, ZF + (50 if i == 0 else -20 - i * 8), k, f=kc, t=kt, m=ms); caja(x0, y0, r_, h, z0 + r_, ZF + 30, k, f=kc, s=kc, t=kt, m=ms); torre(x0 + r_, z0 + r_, y0, y0 + h, r_, r_, k, 24, True, None, ms)
+    la = tex(320, 150, lambda r, d: (r(0, 0, 320, 150, (170, 148, 110)), [r(a, b, 15, 7, osc((170, 148, 110), azar(.88, 1.1))) for a in range(0, 320, 16) for b in range(0, 150, 8)], [r(a, 0, 22, 150, osc((120, 118, 114), azar(.94, 1.06))) for a in (40, 200)], [r(azar(0, 280), azar(0, 146), azar(14, 50), 2, (84, 86, 90)) for _ in range(16)])); panel((2650, G - 3, 420), (590, 0, 0), (0, 0, -296), (0, -1, 0), la, (0, .45, 1, .2))
+    plano((2650, G - 2, 1000), (590, 0, 0), (0, 0, -580), (0, -1, 0), (84, 80, 78), mate)
+    # lo que se ve al fondo de Necochea y atrás del convento: casas bajas y arboleda
+    def fondo(r, d):
+        r(0, 40, 300, 60, (44, 54, 46))
+        for x in range(0, 300, 6): [d.ellipse((a - q, b_ - q * .7, a + q, b_ + q * .7), fill=osc((58, 72, 58), azar(.8, 1.05))) for a, b_, q in ((x + azar(-6, 6), azar(12, 70), azar(5, 9)) for _ in range(9))]
+        for x in range(0, 300, 50): h = azar(38, 54); k = osc(elige([(112, 98, 96), (96, 84, 90), (120, 104, 92)]), 1); r(x, 130 - h, 50, h, k); r(x, 130 - h, 50, 2, osc(k, 1.25)); r(x + 49, 130 - h, 1, h, osc(k, .6)); [r(x + a, 130 - h + 9, 6, 11, osc(k, .5)) for a in (7, 34)]; r(x + 20, 112, 8, 18, osc(k, .45))
+        for x in range(10, 300, 34):
+            r(x, 76, 3, 54, (74, 66, 62)); [d.ellipse((a - q, b_ - q * .7, a + q, b_ + q * .7), fill=osc((78, 94, 64), azar(.75, 1.15))) for a, b_, q in ((x + azar(-13, 16), azar(48, 78), azar(4, 8)) for _ in range(16))]
+    LE = tex(300, 130, fondo); [panel((x, G - 262, 890), (640, 0, 0), (0, 262, 0), (0, 0, -1), LE, mate) or plano((x, G, 890), (640, 0, 0), (0, 40, 0), (0, 0, -1), (84, 80, 78), mate) for x in (2100, 2740, 3380)]
+    # la esquina: el semáforo, el cartel de la calle, los bolardos y los plátanos
+    x = 2668; torre(x, 66, G - 128, G, 1.6, 2.4, (176, 176, 170), 6, False); caja(x - 5, G - 128, 10, 27, 60, 64, (214, 164, 40)); [caja(x - 2.5, G - 125 + i * 8, 5, 5, 58.5, 60, k, m=(m_, 0, 1, 0)) for i, (k, m_) in enumerate((((90, 26, 24), 0), ((255, 190, 70), 1.2), ((24, 70, 44), 0)))]
+    c = tex(58, 13, lambda r, d: (r(0, 0, 58, 13, (34, 76, 130)), d.rectangle((0, 0, 57, 12), outline=(206, 212, 220)), letrero(r, 'NECOCHEA', 5, 3, (232, 234, 236)))); panel((x + 3, G - 92, 65), (58, 0, 0), (0, 13, 0), (0, 0, -1), c, (.12, 0, 1, 0))
+    for i in range(5): torre(2708 + i * 34, 62, G - 14, G - 3, 3.4, 4, (52, 52, 56), 8)
+    P1, P2 = platano(150, 200), platano(150, 200); planta(P1, 2690, 250, 1.4); planta(P2, 3196, 190, 1.35)
+    pal = tex(90, 150, lambda r, d: ([r(42 + math.sin(y * .03) * 2, y, 6, 1, osc((104, 84, 62), .8 + .3 * (y // 4 % 2))) for y in range(44, 150)], [d.line([(45, 44), (45 + math.cos(q) * 26, 34 - math.sin(q) * 24), (45 + math.cos(q) * 42, 44 - math.sin(q) * 20 + 14)], fill=osc((72, 104, 62), azar(.7, 1.2)), width=3) for q in np.arange(-.3, 3.5, .24)])); planta(pal, 3150, 560, 2.) # la palmera de atrás
 
 # ---------- la basílica por dentro ----------
 NAVE, SACR, PATIO = (0, 1700), (1900, 2340), (2500, 3340)
-COLS = [130 + i * 200 for i in range(7)]
+COLS = [130 + i * 200 for i in range(6)] + [1300]
 def basilica():
-    nuevo(1893); REV, REV2, OSC_ = (190, 172, 142), (160, 118, 88), (104, 86, 70); X0, X1 = NAVE; ZP, ZC = 230, 92; grupo('piso')
-    # ----- el piso de mosaico, con el corredor del medio más gastado
-    def mosaico(r, d): [(r(x, y, 20, 20, osc((150, 138, 120) if (x // 20 + y // 20) % 2 else (112, 84, 72), azar(.92, 1.05))), r(x, y, 20, 1, (92, 80, 70)), r(x, y, 1, 20, (92, 80, 70)), d.polygon([(x + 10, y + 5), (x + 15, y + 10), (x + 10, y + 15), (x + 5, y + 10)], fill=osc((176, 160, 134) if (x // 20 + y // 20) % 2 else (134, 104, 84), azar(.94, 1.05)))) for x in range(0, 240, 20) for y in range(0, 200, 20)]; [r(azar(0, 230), azar(0, 196), azar(3, 22), azar(1, 3), osc((112, 100, 84), azar(.8, 1.2))) for _ in range(30)]
-    MO = tex(240, 200, mosaico, .04); tile(MO, X0, X1, -146, ZP, m=(0, .3, 1, .25))
-    # ----- la pared de la nave de costado, con zócalo, humedad y grafitis
+    nuevo(1893); REV, REV2, OSC_ = (190, 172, 142), (160, 118, 88), (104, 86, 70); X0, X1 = NAVE; ZP, ZC, ZR = 230, 92, 120; PRES = 1390; BANCO_ = (112, 58, 38); grupo('piso')
+    # ----- el piso de baldosas grandes color arena, lustradas
+    def baldosas(r, d): [(r(x, y, 40, 40, osc((198, 170, 130), azar(.93, 1.05))), r(x, y, 40, 1, (156, 130, 98)), r(x, y, 1, 40, (156, 130, 98)), [r(x + azar(2, 30), y + azar(2, 38), azar(3, 9), 1, osc((198, 170, 130), azar(.88, 1.1))) for _ in range(5)]) for x in range(0, 240, 40) for y in range(0, 200, 40)]
+    MO = tex(240, 200, baldosas, .04); tile(MO, X0, X1, -236, ZP, m=(0, .5, 1, .2))
+    # ----- la pared de la nave de costado, verde oliva clara, con el zócalo y las molduras crema
     def muro(r, d):
-        r(0, 0, 200, 300, REV); r(0, 238, 200, 62, REV2); r(0, 236, 200, 3, osc(REV, 1.16)); r(0, 239, 200, 2, OSC_); r(0, 292, 200, 8, (70, 62, 58)); [r(a, 246, 1, 44, osc(REV2, .8)) for a in range(20, 200, 40)]
-        for _ in range(5): x, y = azar(10, 180), azar(0, 60); [d.ellipse((q - 10, y + azar(0, 50), q + 10, y + azar(50, 70)), fill=osc(REV, azar(.84, .95))) for q in (x + azar(-16, 16) for _ in range(5))]
-        for _ in range(7): x = azar(0, 196); [r(x + azar(-1, 1), i * 5, azar(1, 4), 5, osc(REV, .84)) for i in range(int(azar(5, 40)))]
+        r(0, 0, 200, 300, ACEITUNA); r(0, 250, 200, 50, osc(CREMA, .84)); r(0, 247, 200, 3, CREMA); r(0, 250, 200, 1, OSC_); r(0, 290, 200, 10, osc(CREMA, .66)); r(0, 70, 200, 4, CREMA); r(0, 74, 200, 1, OSC_)
+        for _ in range(5): x = azar(0, 196); [r(x + azar(-1, 1), 76 + i * 5, azar(1, 4), 5, osc(ACEITUNA, .9)) for i in range(int(azar(3, 18)))]
     MU = [tex(200, 300, muro, .03) for _ in range(2)]
-    for i, x in enumerate(range(X0, X1, 200)): w = min(200, X1 - x); panel((x, G - 300, ZP), (w, 0, 0), (0, 300, 0), (0, 0, -1), MU[i % 2], (0, .03, 1, .4), (0, 0, w, 300))
-    plano((X0, G - 300, ZP), (X1 - X0, 0, 0), (0, 0, -(ZP - ZC)), (0, 1, 0), (120, 108, 92))
-    lat = tex(200, 300, lambda r, d: (r(0, 0, 200, 300, osc(REV, .92)), r(0, 238, 200, 62, osc(REV2, .9)), r(0, 236, 200, 3, osc(REV, 1.1)))); costado(lat, X0, G - 300, -146, ZP, 1); costado(lat, X1, G - 300, -146, ZP, -1)
-    # ----- la arcada: las columnas corintias y los arcos, una de cada lado; la de este lado no se dibuja
-    fus = tex(48, 96, lambda r, d: (r(0, 0, 48, 96, (186, 168, 140)), [(r(a, 0, 1, 96, (150, 132, 108)), r(a + 1, 0, 1, 96, (212, 196, 168))) for a in range(0, 48, 6)], r(0, 0, 48, 3, (206, 190, 160)), [r(azar(0, 44), azar(40, 90), 3, azar(3, 12), (164, 146, 120)) for _ in range(8)]), .03)
-    def capitel(r, d): r(0, 0, 40, 26, (196, 178, 146)); r(0, 0, 40, 4, (222, 206, 176)); r(0, 4, 40, 2, OSC_); [(d.pieslice((a - 5, y, a + 5, y + 14), 180, 360, fill=osc((206, 180, 128), f)), d.line([(a, y), (a, y + 10)], fill=OSC_)) for y, f, o in ((7, 1.08, 0), (14, .94, 5)) for a in range(4 + o, 44, 10)]; r(0, 23, 40, 3, (212, 194, 160)); [d.ellipse((a, 4, a + 6, 10), outline=OSC_, fill=(218, 196, 150)) for a in (0, 33)]
-    CA = tex(40, 26, capitel, .02); YB = G - 142
+    for i, x in enumerate(range(X0, 1500, 200)): w = min(200, 1500 - x); panel((x, G - 300, ZP), (w, 0, 0), (0, 300, 0), (0, 0, -1), MU[i % 2], (0, .03, 1, .4), (0, 0, w, 300))
+    plano((X0, G - 300, ZP), (PRES - X0, 0, 0), (0, 0, -(ZP - ZC)), (0, 1, 0), osc(CREMA, .7))
+    costado(MU[0], X0, G - 300, -146, ZP, 1); costado(MU[1], X1, G - 300, -146, ZR, -1)
+    # ----- la arcada: pilares con su pilastra corintia adelante, arcos con moldura y, arriba, la cornisa que corre
+    YB, CAP = G - 112, G - 202
+    def capitel(r, d): r(0, 0, 32, 24, osc(CREMA, .84)); r(0, 0, 32, 3, osc(CREMA, 1.08)); r(0, 3, 32, 1, OSC_); [(d.pieslice((a - 4, y, a + 4, y + 13), 180, 360, fill=osc(CREMA, f)), d.line([(a, y + 1), (a, y + 9)], fill=OSC_)) for y, f, o in ((6, 1.04, 0), (13, .9, 4)) for a in range(4 + o, 34, 8)]; r(0, 22, 32, 2, CREMA); [d.ellipse((a, 4, a + 5, 9), outline=OSC_, fill=CREMA) for a in (0, 26)]
+    def responsion(r, d): r(0, 0, 60, 112, ACEITUNA); r(0, 0, 60, 3, CREMA); r(0, 3, 60, 1, OSC_); r(0, 4, 60, 6, (134, 112, 92)); [r(a, 5, 2, 3, (176, 154, 124)) for a in range(1, 60, 4)]; r(0, 10, 60, 2, CREMA); r(0, 12, 60, 1, osc(ACEITUNA, .7)); [r(azar(0, 54), azar(16, 90), 3, azar(4, 14), osc(ACEITUNA, .93)) for _ in range(8)]; r(0, 100, 60, 12, osc(CREMA, .8)); r(0, 99, 60, 1, CREMA)
+    def fuste(r, d): r(0, 0, 24, 146, CREMA); r(0, 0, 2, 146, osc(CREMA, 1.1)); r(22, 0, 2, 146, osc(CREMA, .74)); [r(azar(3, 20), azar(20, 140), 2, azar(4, 14), osc(CREMA, .92)) for _ in range(7)]
+    CA, RE, FU = tex(32, 24, capitel, .02), tex(60, 112, responsion, .03), tex(24, 146, fuste, .03)
+    bron = tex(18, 14, lambda r, d: (r(0, 0, 18, 14, (92, 66, 40)), r(1, 1, 16, 12, (64, 46, 32)), [r(3, y, azar(8, 12), 1, (150, 112, 66)) for y in (3, 5, 7, 9)]))
+    esta = tex(18, 30, lambda r, d: (d.polygon([(9, 0), (13, 6), (17, 7), (17, 25), (9, 29), (0, 25), (0, 7), (4, 6)], fill=ORO), r(3, 9, 12, 14, (62, 48, 42)), r(5, 12, 3, 10, (140, 60, 48)), r(9, 11, 3, 11, (176, 150, 116)), r(8, 9, 1, 13, (100, 70, 40)), r(5, 11, 8, 1, (100, 70, 40))), .02) # una estación del vía crucis
     for x in COLS:
-        torre(x, ZC, G - 120, G - 14, 9.5, 11, REV, 12, False, fus, (0, .08, 1, .3)); caja(x - 14, G - 14, 28, 14, ZC - 14, ZC + 14, (132, 116, 98)); caja(x - 12.5, G - 17, 25, 3, ZC - 12.5, ZC + 12.5, (186, 168, 140)); caja(x - 14, G - 142, 28, 23, ZC - 14, ZC + 14, REV, f=CA, s=CA, fs=(0, 0, 40, 26), ss=(0, 0, 40, 26))
-    enj = tex(200, 150, lambda r, d: (r(0, 0, 200, 150, REV), r(0, 26, 200, 4, (214, 196, 164)), r(0, 30, 200, 2, OSC_), [r(a, 18, 5, 6, osc(REV, .78)) for a in range(3, 200, 12)], [d.arc((-1 - q, 57 - q, 200 + q, 258 + q), 180, 360, fill=((214, 196, 164), (176, 148, 112), (214, 196, 164))[q // 4], width=4) for q in (0, 4, 8)], [d.ellipse((a - 11, 40, a + 11, 62), fill=(150, 108, 74), outline=(214, 196, 164)) for a in (0, 199)]), .03)
-    for a, b in zip([COLS[0] - 200] + COLS, COLS): # termina en la última columna: el altar queda despejado
-        a0, b0 = max(a, X0), min(b, X1); A, B_ = a + 11, b - 11
-        if a < X0: arco(A, B_, G - 292, YB, ZC, enj); continue
-        arco(A, B_, G - 292, YB, ZC, enj); intrados(A, B_, YB, ZC, ZC + 14, osc(REV, .9)); plano((a - 11, G - 292, ZC), (22, 0, 0), (0, 150, 0), (0, 0, -1), REV)
-    plano((COLS[-1] - 11, G - 292, ZC), (25, 0, 0), (0, 150, 0), (0, 0, -1), REV); plano((COLS[-1] + 14, G - 292, ZC), (0, 0, 14), (0, 150, 0), (1, 0, 0), osc(REV, .85))
-    # ----- los vitrales: de día prendidos, de noche apagados; el del medio es el que cede
-    TON = [(172, 48, 44), (38, 84, 160), (206, 160, 56), (54, 122, 80), (132, 64, 132), (196, 110, 50)]
+        caja(x - 30, G - 112, 60, 112, ZC, ZC + 28, ACEITUNA, f=RE, s=RE, ss=(0, 0, 28, 112), m=(0, .06, 1, .35))
+        panel((x - 12, G - 180, ZC - 7), (24, 0, 0), (0, 146, 0), (0, 0, -1), FU, (0, .06, 1, .35)); [plano((x + s * 12, G - 180, ZC - 7 if s > 0 else ZC), (0, 0, 7 * s), (0, 146, 0), (s, 0, 0), osc(CREMA, .84)) for s in (-1, 1)]
+        caja(x - 16, G - 34, 32, 34, ZC - 12, ZC, osc(CREMA, .9)); caja(x - 18, G - 37, 36, 4, ZC - 14, ZC, osc(CREMA, 1.06)); caja(x - 18, G - 5, 36, 5, ZC - 14, ZC, osc(CREMA, .74)); caja(x - 14, G - 40, 28, 3, ZC - 10, ZC, CREMA)
+        caja(x - 16, CAP, 32, 24, ZC - 12, ZC, CREMA, f=CA, s=CA, ss=(0, 0, 12, 24)); panel((x - 9, G - 27, ZC - 12.4), (18, 0, 0), (0, 14, 0), (0, 0, -1), bron, (0, .4, 1, .3))
+        if x in (130, 530): panel((x - 9, G - 92, ZC - 7.6), (18, 0, 0), (0, 30, 0), (0, 0, -1), esta, (.03, .25, 1, .2))
+    def enjuta(r, d):
+        r(0, 0, 200, 180, LILA)
+    LISO = tex(100, 180, enjuta, .03); EN = tex(200, 180, enjuta, .03); MOLD = tex(120, 6, lambda r, d: (r(0, 0, 120, 6, CREMA), r(0, 0, 120, 1, osc(CREMA, 1.12)), r(0, 3, 120, 1, osc(CREMA, .66)), r(0, 5, 120, 1, osc(CREMA, .72))), .02)
+    for a, b in zip([COLS[0] - 200] + COLS, COLS):
+        A, B_ = a + 30, b - 30; arco(A, B_, G - 292, YB, ZC, EN, 14); intrados(A, B_, YB, ZC, ZC + 28, osc(CREMA, .84), 14); panel((a - 30, G - 292, ZC), (60, 0, 0), (0, 180, 0), (0, 0, -1), LISO)
+        c, R_ = (A + B_) / 2, (B_ - A) / 2 # la moldura crema del arco, la clave y los triángulos de yeso
+        for i in range(16):
+            q0, q1 = math.pi * (1 - i / 16), math.pi * (1 - (i + 1) / 16); f = lambda q, r: (c + math.cos(q) * r, YB - math.sin(q) * r, ZC - 1.5); cara(f(q0, R_ + 8), f(q1, R_ + 8), f(q0, R_), f(q1, R_), (0, 0, -1), MOLD, (0, .05, 1, .3), (i * 7, 0, 7, 6))
+        caja(c - 5, YB - R_ - 13, 10, 17, ZC - 7, ZC, CREMA); caja(c - 6, YB - R_ - 15, 12, 3, ZC - 8, ZC, osc(CREMA, 1.1))
+    panel((COLS[-1] - 30, G - 292, ZC), (PRES - COLS[-1] + 30, 0, 0), (0, 180, 0), (0, 0, -1), LISO); caja(COLS[-1] + 30, G - 112, PRES - COLS[-1] - 30, 5, ZC - 2, ZC + 28, CREMA)
+    cor = tex(200, 14, lambda r, d: (r(0, 0, 200, 14, CREMA), r(0, 3, 200, 1, osc(CREMA, .6)), [r(a, 5, 3, 3, osc(CREMA, .66)) for a in range(0, 200, 6)], r(0, 9, 200, 1, osc(CREMA, 1.12)), r(0, 12, 200, 2, osc(CREMA, .7))), .02)
+    for x in range(X0, PRES, 200): w = min(200, PRES - x); caja(x, G - 216, w, 14, ZC - 14, ZC, CREMA, f=cor, fs=(0, 0, w, 14))
+    caja(X0, G - 240, PRES - X0, 8, ZC - 18, ZC, osc(CREMA, 1.05))
+    # ----- las ventanas de vidrio amarillo: de día prendidas, de noche apagadas; la del medio es la que cede
+    TON = [(238, 196, 92), (250, 226, 150), (226, 166, 66), (244, 236, 200), (206, 190, 110)]
     def vitral(noche, tema=0, roto=False):
         def p(r, d):
-            f = .3 if noche else 1.25; PL = (24, 22, 26); r(0, 0, 64, 118, (0, 0, 0, 0)); d.pieslice((0, 0, 63, 63), 180, 360, fill=(206, 188, 154)); r(0, 32, 64, 86, (206, 188, 154)); d.pieslice((4, 4, 59, 59), 180, 360, fill=PL); r(4, 32, 56, 82, PL); est = np.random.default_rng(40 + tema)
+            f = .3 if noche else 1.12; PL = (58, 50, 44); r(0, 0, 64, 96, (0, 0, 0, 0)); d.pieslice((0, 0, 63, 63), 180, 360, fill=CREMA); r(0, 32, 64, 64, CREMA); d.pieslice((4, 4, 59, 59), 180, 360, fill=PL); r(4, 32, 56, 60, PL); est = np.random.default_rng(40 + tema)
             if roto:
-                for q in ((5, 100, 14, 113), (46, 92, 59, 113), (6, 40, 12, 60), (50, 30, 58, 50)): d.polygon([(q[0], q[1]), (q[2], q[1] + 8), (q[0] + 3, q[3])], fill=osc(TON[tema % 6], f))
+                for q in ((5, 78, 14, 91), (46, 70, 59, 91), (6, 40, 12, 56), (50, 30, 58, 48)): d.polygon([(q[0], q[1]), (q[2], q[1] + 8), (q[0] + 3, q[3])], fill=osc(TON[tema % 5], f))
                 return
-            for y in range(6, 113, 9):
-                for x in range(5, 59, 9):
-                    if y < 32 and (x + 4 - 32) ** 2 + (y + 4 - 32) ** 2 > 25 ** 2: continue
-                    r(x, y, 8, 8, osc(TON[int(est.integers(6))], f * est.uniform(.7, 1.1)))
-            c = [(230, 222, 200), (120, 86, 60), (222, 190, 150)][tema % 3]; d.ellipse((21, 34, 42, 55), fill=osc((236, 196, 92), f)); d.ellipse((26, 39, 37, 51), fill=osc((222, 180, 144), f)); d.polygon([(32, 50), (46, 104), (18, 104)], fill=osc(c, f)); d.line([(32, 52), (32, 104)], fill=PL); d.line([(20, 72), (44, 72)], fill=PL); d.line([(4, 72), (18, 66)], fill=PL); d.line([(46, 66), (59, 72)], fill=PL)
-        return tex(64, 118, p, .02)
-    VENT = (230, 430, 630, 830, 1030, 1430)
+            for x, w, k in ((6, 7, 2), (14, 16, 0), (31, 2, 3), (34, 16, 1), (51, 7, 2)): # paños largos, como en la nave
+                for y in range(5, 92, 12):
+                    for yy in range(y, min(y + 11, 92)):
+                        for xx in range(x, x + w):
+                            if yy >= 32 or (xx + .5 - 32) ** 2 + (yy + .5 - 32) ** 2 < 27 ** 2: d.point((xx, yy), fill=osc(TON[k], f * (1.04 if (y // 12 + x) % 2 else .92)))
+        return tex(64, 96, p, .02)
+    VENT = (230, 430, 630, 1030); SIL = G - 92
     for i, x in enumerate(VENT):
-        medio = x == 630; n = 'vidrio' if medio else 'ventana'; grupo(n + 'dia'); panel((x - 38, G - 206, ZP - 1), (76, 0, 0), (0, 142, 0), (0, 0, -1), vitral(False, i), (.95, 0, 1, 0)); grupo(n + 'noche'); panel((x - 38, G - 206, ZP - 1), (76, 0, 0), (0, 142, 0), (0, 0, -1), vitral(True, i), (.12, .2, 1, 0))
-        if medio: grupo('vidrioroto'); panel((x - 38, G - 206, ZP - 1), (76, 0, 0), (0, 142, 0), (0, 0, -1), vitral(True, i, True), (.05, .1, 1, 0)); ast = tex(90, 12, lambda r, d: [r(azar(0, 86), azar(0, 11), azar(1, 4), 1, osc(elige(TON), azar(.7, 1.3))) for _ in range(70)], 0); panel((x - 60, G - .6, ZP - 4), (120, 0, 0), (0, 0, -40), (0, -1, 0), ast, (.05, .4, 1, 0))
-        grupo('piso'); caja(x - 42, G - 65, 84, 5, ZP - 9, ZP, (206, 188, 154))
+        medio = x == 630; n = 'vidrio' if medio else 'ventana'; q = ((x - 38, G - 206, ZP - 1), (76, 0, 0), (0, 114, 0), (0, 0, -1)); grupo(n + 'dia'); panel(*q, vitral(False, i), (.95, 0, 1, 0)); grupo(n + 'noche'); panel(*q, vitral(True, i), (.12, .2, 1, 0))
+        if medio: grupo('vidrioroto'); panel(*q, vitral(True, i, True), (.05, .1, 1, 0)); ast = tex(90, 12, lambda r, d: [r(azar(0, 86), azar(0, 11), azar(1, 4), 1, osc(elige(TON), azar(.7, 1.3))) for _ in range(70)], 0); panel((x - 60, G - .6, ZP - 4), (120, 0, 0), (0, 0, -40), (0, -1, 0), ast, (.05, .4, 1, 0))
+        grupo('piso'); caja(x - 42, SIL - 1, 84, 5, ZP - 9, ZP, CREMA)
     # ----- la puerta principal, a la izquierda, y la del costado: cerradas y vencidas
     def hoja(r, d, x, y, w, h): r(x, y, w, h, NOGAL); [(r(x + 4, y + b, w - 8, 22, osc(NOGAL, 1.3)), r(x + 5, y + b + 1, w - 10, 20, osc(NOGAL, .86))) for b in range(6, h - 20, 28)]; r(x, y + h // 2 - 2, w, 3, HIERRO); [r(x + a, y + h // 2 - 1, 1, 1, (170, 166, 156)) for a in range(3, w, 7)]
     def portal(ab):
         def p(r, d):
-            r(0, 0, 110, 132, (206, 188, 154)); r(5, 6, 100, 126, OSC_)
+            r(0, 0, 110, 132, CREMA); r(5, 6, 100, 126, OSC_)
             if ab: r(9, 10, 92, 122, (12, 14, 22)); d.polygon([(9, 10), (24, 22), (20, 126), (9, 132)], fill=osc(NOGAL, .8)); d.polygon([(101, 40), (84, 52), (92, 132), (101, 132)], fill=osc(NOGAL, .7)); [r(azar(20, 90), azar(110, 130), azar(6, 22), 2, NOGAL) for _ in range(12)]
             else: hoja(r, d, 9, 10, 45, 122); hoja(r, d, 56, 10, 45, 122); r(54, 10, 2, 122, (30, 20, 16)); r(48, 74, 3, 8, ORO); r(59, 74, 3, 8, ORO)
         return tex(110, 132, p, .03)
     for ab, n in ((0, 'puerta'), (1, 'vencida')):
         T = portal(ab); grupo(n + '0'); panel((1, G - 132, -48), (0, 0, 118), (0, 132, 0), (1, 0, 0), T, (0, .05, 1, .3)); grupo(n + '2'); panel((1175, G - 118, ZP - 1.2), (98, 0, 0), (0, 118, 0), (0, 0, -1), T, (0, .05, 1, .3))
     grupo('piso'); s = 'NECOCHEA'; a = largo(s) + 8; panel((1224 - a / 2, G - 134, ZP - 2), (a, 0, 0), (0, 11, 0), (0, 0, -1), tex(a, 11, lambda r, d: (r(0, 0, a, 11, NOGAL), letrero(r, s, 4, 2, ORO))), (.05, 0, 1, 0))
+    # el coro arriba de la entrada, con su baranda, la columna que lo sostiene y el órgano
+    ba = tex(120, 26, lambda r, d: (r(0, 0, 120, 26, CREMA), r(0, 4, 120, 1, OSC_), [r(a, 7, 4, 14, osc(CREMA, .56)) for a in range(3, 120, 8)], r(0, 22, 120, 1, OSC_)), .02)
+    for z in range(-26, 90, 120): panel((34, G - 172, z), (0, 0, 120), (0, 26, 0), (1, 0, 0), ba, (0, .05, 1, .3))
+    caja(0, G - 150, 36, 6, -30, ZC, osc(CREMA, .9)); torre(26, 82, G - 144, G - 6, 6, 7, CREMA, 10, False); caja(17, G - 6, 18, 6, 73, 91, osc(CREMA, .8)); caja(17, G - 150, 18, 7, 73, 91, osc(CREMA, 1.06))
+    ORG = tex(80, 70, lambda r, d: (r(0, 10, 80, 60, (92, 44, 32)), [(r(4 + i * 5, 12 + abs(i - 7) * 2, 4, 50 - abs(i - 7) * 2, (150, 148, 146)), r(4 + i * 5, 12 + abs(i - 7) * 2, 1, 50, (206, 204, 200)), r(4 + i * 5, 50, 4, 3, (60, 56, 56))) for i in range(15)], r(0, 62, 80, 8, (70, 34, 26)), [d.polygon([(a, 10), (a + 8, 0), (a + 16, 10)], fill=(112, 56, 38)) for a in (0, 32, 64)]), .02); panel((3, G - 226, 0), (0, 0, 80), (0, 70, 0), (1, 0, 0), ORG, (0, .2, 1, .3))
     # ----- los bancos de la nave, de punta: se ve el costado tallado y el largo que se va para atrás
-    cb = tex(28, 38, lambda r, d: (d.polygon([(0, 2), (4, 0), (8, 3), (9, 18), (27, 18), (27, 37), (22, 37), (20, 26), (8, 26), (7, 37), (0, 37)], fill=NOGAL), d.line([(4, 2), (6, 18)], fill=osc(NOGAL, 1.4)), r(9, 18, 18, 2, osc(NOGAL, 1.5)), r(2, 8, 4, 4, osc(NOGAL, .7)), r(1, 22, 5, 9, osc(NOGAL, .8))), .03)
-    def banco(x, z0, z1, y=0, k=NOGAL):
-        for z, n in ((z0, -1), (z1, 1)): panel((x, G - 38 - y, z), (28, 0, 0), (0, 38, 0), (0, 0, n), cb, (0, .1, 1, .3))
-        caja(x + 8, G - 20 - y, 19, 2.6, z0 + 1, z1 - 1, osc(k, 1.2), m=(0, .12, 1, .3)); caja(x + 2, G - 36 - y, 3, 20, z0 + 1, z1 - 1, k); caja(x + 24, G - 7 - y, 6, 2, z0 + 1, z1 - 1, osc(k, .8))
+    cb = tex(28, 38, lambda r, d: (d.polygon([(1, 4), (0, 1), (4, 0), (7, 3), (8, 12), (10, 20), (27, 21), (27, 25), (23, 27), (25, 37), (18, 37), (17, 30), (9, 28), (8, 37), (0, 37), (3, 24), (1, 12)], fill=BANCO_), d.line([(5, 3), (8, 19)], fill=osc(BANCO_, 1.5)), r(10, 20, 17, 2, osc(BANCO_, 1.5)), r(2, 1, 4, 2, osc(BANCO_, 1.6))), .03)
+    def banco(x, z0, z1, y=0, k=BANCO_):
+        for z, n in ((z0, -1), (z1, 1)): panel((x, G - 38 - y, z), (28, 0, 0), (0, 38, 0), (0, 0, n), cb, (0, .14, 1, .3))
+        caja(x + 8, G - 20 - y, 19, 2.6, z0 + 1, z1 - 1, osc(k, 1.2), m=(0, .16, 1, .3)); caja(x + 2, G - 36 - y, 3, 20, z0 + 1, z1 - 1, k); caja(x + 24, G - 7 - y, 6, 2, z0 + 1, z1 - 1, osc(k, .8))
     for x in BANCOS: banco(x, 30, 76)
-    # ----- el altar mayor, los escalones, el retablo con la Virgen y el camarín
-    alf = tex(150, 60, lambda r, d: (r(0, 0, 150, 60, (126, 34, 36)), r(0, 4, 150, 2, ORO), r(0, 54, 150, 2, ORO), [d.polygon([(a, 30), (a + 8, 22), (a + 16, 30), (a + 8, 38)], outline=ORO) for a in range(6, 150, 24)])); panel((1400, G - .5, 30), (240, 0, 0), (0, 0, -60), (0, -1, 0), alf, (0, 0, 1, .4))
-    caja(1420, G - 5, 270, 5, 34, 210, (190, 184, 172), m=(0, .3, 1, .2)); caja(1450, G - 10, 240, 5, 44, 200, (200, 194, 182), m=(0, .3, 1, .2))
-    def frontal(r, d): r(0, 0, 90, 34, MARMOL); [d.line([(azar(0, 90), 0), (azar(0, 90), 34)], fill=osc(MARMOL, .86)) for _ in range(9)]; r(0, 0, 90, 9, (238, 234, 222)); [r(a, 9, 1, 3, (238, 234, 222)) for a in range(0, 90, 2)]; r(0, 9, 90, 1, ORO); d.rectangle((8, 14, 81, 31), outline=ORO); r(43, 16, 3, 13, ORO); r(39, 20, 11, 3, ORO)
-    FT = tex(90, 34, frontal, .02); caja(1500, G - 44, 90, 34, 56, 92, MARMOL, f=FT, m=(0, .2, 1, .2))
-    caja(1534, G - 58, 22, 14, 70, 86, ORO, m=(.12, .5, 1, .2))
+    # ----- el presbiterio: los escalones con alfombra, el altar con su mantel, y el retablo dorado adentro del arco
+    alf = tex(150, 60, lambda r, d: (r(0, 0, 150, 60, (126, 34, 36)), r(0, 4, 150, 2, ORO), r(0, 54, 150, 2, ORO), [r(azar(0, 140), azar(8, 50), azar(4, 16), 1, (104, 26, 30)) for _ in range(30)])); panel((1400, G - .5, 30), (280, 0, 0), (0, 0, -60), (0, -1, 0), alf, (0, 0, 1, .4))
+    ROJO, MB = (128, 32, 36), liso((206, 196, 176)); caja(1416, G - 5, X1 - 1416, 5, 34, ZR, ROJO, f=MB, s=MB, m=(0, .15, 1, .3)); caja(1440, G - 10, X1 - 1440, 5, 44, ZR, ROJO, f=MB, s=MB, m=(0, .15, 1, .3))
+    # la pared del presbiterio: oliva abajo, crema arriba del arco, con una pilastra de cada lado
+    def pres(r, d): r(0, 0, 310, 300, ACEITUNA); r(0, 0, 310, 150, osc(CREMA, 1.02)); r(0, 148, 310, 3, CREMA); r(0, 151, 310, 2, OSC_); r(0, 154, 310, 6, CREMA); r(0, 160, 310, 1, OSC_); r(0, 270, 310, 30, osc(CREMA, .8)); r(0, 268, 310, 2, CREMA)
+    panel((PRES, G - 300, ZR), (X1 - PRES, 0, 0), (0, 300, 0), (0, 0, -1), tex(310, 300, pres, .02), (0, .05, 1, .3)); plano((PRES, G - 300, ZP), (0, 0, ZR - ZP), (0, 300, 0), (-1, 0, 0), osc(ACEITUNA, .84)); plano((PRES, G - 300, ZR), (0, 0, ZC - ZR), (0, 180, 0), (1, 0, 0), osc(LILA, .8))
+    for x in (1396, 1672): caja(x, G - 146, 24, 146, ZR - 8, ZR, CREMA, f=FU); caja(x - 4, G - 170, 32, 24, ZR - 13, ZR, CREMA, f=CA, s=CA, ss=(0, 0, 12, 24)); caja(x - 4, G - 32, 32, 32, ZR - 13, ZR, osc(CREMA, .88))
+    W_, H_, RX, BASE = 200, 214, 1455, G - 10; C1, C2, C3, HU = (150, 106, 50), (116, 78, 38), (214, 170, 88), (40, 32, 34)
     def retablo(r, d):
-        r(0, 0, 170, 210, (112, 74, 44)); [(r(a, 30, 12, 160, (170, 124, 58)), [r(a + 2 + j % 2 * 4, y, 5, 3, (214, 172, 88)) for j, y in enumerate(range(34, 186, 7))], r(a - 2, 24, 16, 7, ORO), r(a - 2, 188, 16, 7, ORO)) for a in (6, 44, 114, 152)]; r(0, 10, 170, 12, ORO); r(0, 20, 170, 3, (92, 60, 36)); r(0, 196, 170, 14, (92, 60, 36))
-        d.pieslice((60, 40, 110, 90), 180, 360, fill=(52, 70, 110)); r(60, 65, 50, 90, (52, 70, 110)); d.arc((58, 38, 112, 92), 180, 360, fill=ORO, width=3); r(58, 154, 54, 4, ORO)
-        d.polygon([(85, 74), (106, 152), (64, 152)], fill=(222, 210, 184)); d.polygon([(85, 80), (96, 152), (74, 152)], fill=(122, 82, 56)); d.ellipse((79, 64, 91, 78), fill=(206, 164, 130)); d.pieslice((74, 56, 96, 74), 180, 360, fill=ORO); [d.line([(85, 62), (85 + math.cos(q) * 22, 62 - math.sin(q) * 18)], fill=ORO) for q in np.arange(.2, 3.1, .3)]; r(92, 100, 6, 9, (232, 224, 200)); r(80, 0, 10, 10, ORO)
-        for a in (24, 132): d.pieslice((a, 60, a + 16, 76), 180, 360, fill=(70, 46, 30)); r(a, 68, 16, 48, (70, 46, 30)); d.polygon([(a + 8, 80), (a + 14, 114), (a + 2, 114)], fill=(120, 90, 62)); d.ellipse((a + 5, 72, a + 11, 80), fill=(196, 150, 116))
-    RT = tex(170, 210, retablo, .02); panel((1660, G - 220, 40), (0, 0, 170), (0, 210, 0), (-1, 0, 0), RT, (.07, .25, 1, .3)); plano((1660, G - 220, 40), (40, 0, 0), (0, 210, 0), (0, 0, -1), (92, 60, 36)); panel((1500, G - 226, ZP - 2), (170, 0, 0), (0, 210, 0), (0, 0, -1), RT, (.1, .25, 1, .3))
-    # la baranda del comulgatorio y la puerta de la sacristía
-    for x in (1392, 1398): pass
-    panel((1326, G - 92, ZP - 1.4), (52, 0, 0), (0, 92, 0), (0, 0, -1), tex(52, 92, lambda r, d: (r(0, 0, 52, 92, (206, 188, 154)), hoja(r, d, 5, 6, 42, 86), r(38, 48, 3, 6, ORO))), (0, .04, 1, .3))
-    # ----- el mausoleo de Merceditas, los confesionarios, el atril con la Biblia, la pila, los santos
-    def mau(r, d): r(0, 0, 100, 128, MARMOL); [d.line([(azar(0, 100), 0), (azar(0, 100), 128)], fill=osc(MARMOL, .88)) for _ in range(12)]; d.polygon([(0, 24), (50, 0), (99, 24)], fill=osc(MARMOL, 1.08)); d.line([(0, 24), (50, 0), (99, 24)], fill=osc(MARMOL, .7)); r(0, 24, 100, 3, osc(MARMOL, .7)); [r(a, 27, 9, 84, osc(MARMOL, 1.08)) or r(a + 8, 27, 1, 84, osc(MARMOL, .7)) for a in (4, 87)]; r(22, 36, 56, 40, (62, 66, 66)); r(24, 38, 52, 36, (82, 88, 86)); letrero(r, 'MERCEDES', 28, 43, ORO); letrero(r, 'TOMASA', 33, 53, ORO); r(30, 66, 40, 1, ORO); r(16, 84, 68, 26, (126, 92, 52)); r(16, 84, 68, 3, (176, 134, 76)); [r(a, 90, 8, 14, (104, 74, 42)) for a in range(20, 80, 12)]; r(0, 112, 100, 16, osc(MARMOL, .9)); r(47, 8, 6, 11, (150, 116, 60))
-    caja(280, G - 128, 100, 128, 196, ZP - 1, MARMOL, f=tex(100, 128, mau, .02), m=(0, .25, 1, .2)); caja(272, G - 6, 116, 6, 186, ZP - 1, osc(MARMOL, .92))
-    conf = tex(84, 112, lambda r, d: (r(0, 0, 84, 112, NOGAL), r(0, 0, 84, 6, osc(NOGAL, 1.4)), d.polygon([(30, 0), (42, -8), (54, 0)], fill=osc(NOGAL, 1.4)), r(28, 14, 28, 92, (96, 28, 34)), [r(a, 14, 1, 92, (66, 18, 24)) for a in range(30, 56, 5)], [(r(a, 16, 18, 90, osc(NOGAL, .7)), [r(a + 3 + i * 3, 40 + j * 3, 1, 1, (190, 150, 90)) for i in range(5) for j in range(6)]) for a in (5, 61)])); [caja(x, G - 112, 84, 112, 190, ZP - 1, NOGAL, f=conf, m=(0, .06, 1, .3)) for x in (888, 1076)]
+        e = lambda a, b, k: d.pieslice((100 - a, 84 - b, 99 + a, 84 + b), 180, 360, fill=k)
+        r(0, 0, W_, H_, (0, 0, 0, 0)); e(100, 84, osc(CREMA, 1.1)); e(98, 82, C3); e(96, 80, (142, 104, 80)); e(74, 62, C3); e(72, 60, C1); r(0, 84, W_, 6, CREMA)
+        tinta, x = (82, 50, 38), 0; frase = 'VADE FRANCISCE REPARA DOMUM MEAM QUAE LABITUR'; an = [3 if c == ' ' else len(LETRAS[c][0]) + 1 for c in frase]
+        for c, w in zip(frase, an): # la frase del arco, letra por letra: derecha arriba, acostada a los costados
+            q = math.pi * (.985 - .97 * (x + w / 2) / sum(an)); x += w
+            if c == ' ': continue
+            g = 90 - math.degrees(q); g = 0 if abs(g) < 32 else math.copysign(90, g) if abs(g) > 66 else g; n = 8; L = Image.new('L', (11 * n, 11 * n)); f = LETRAS[c]
+            [L.paste(255, ((2 + a) * n, (2 + b) * n, (3 + a) * n, (3 + b) * n)) for b, l in enumerate(f) for a, e in enumerate(l) if e == '1']
+            L = L.rotate(-g, Image.BICUBIC).resize((11, 11), Image.BOX).point(lambda v: 255 if v > 105 else 0); d._image.paste((*tinta, 255), (round(100 + math.cos(q) * 85 - 5), round(84 - math.sin(q) * 72 - 5)), L)
+        r(14, 90, 172, H_ - 90, C1); [r(14, y, 172, 1, osc(C1, .8)) for y in (100, 158, 166)]; [r(a, 90, 1, 124, C2) for a in (22, 36, 56, 84, 115, 135, 150, 171)]
+        [d.line([(100, 34), (100 + math.cos(q) * 34, 34 - math.sin(q) * 24)], fill=C3) for q in np.arange(0, 3.2, .16)]; d.ellipse((91, 28, 108, 40), fill=C3); d.ellipse((96, 30, 103, 38), fill=(98, 66, 44)) # el sol de arriba
+        for x in (36, 146): # los santos de arriba, en sus hornacinas
+            d.pieslice((x, 42, x + 17, 60), 180, 360, fill=C3); r(x, 51, 18, 28, C3); d.pieslice((x + 2, 44, x + 15, 59), 180, 360, fill=HU); r(x + 2, 51, 14, 26, HU); d.polygon([(x + 9, 54), (x + 13, 76), (x + 5, 76)], fill=(84, 64, 54)); d.ellipse((x + 7, 50, x + 11, 55), fill=(190, 146, 112))
+        d.polygon([(84, 60), (100, 50), (116, 60), (118, 92), (82, 92)], fill=C3); r(90, 48, 20, 8, C1); [r(a, 45, 3, 6, C3) for a in (90, 95, 100, 105)]; [r(azar(84, 114), azar(58, 88), 3, 2, elige([C1, (240, 204, 120)])) for _ in range(40)] # la corona y los follajes
+        d.pieslice((86, 72, 113, 99), 180, 360, fill=(240, 204, 120)); r(86, 85, 28, 34, (240, 204, 120)); d.pieslice((88, 74, 111, 97), 180, 360, fill=(34, 34, 48)); r(88, 85, 24, 33, (34, 34, 48)) # el camarín de la Virgen
+        d.polygon([(100, 88), (110, 118), (90, 118)], fill=(222, 206, 172)); d.polygon([(100, 92), (105, 118), (95, 118)], fill=(120, 78, 44)); d.ellipse((97, 82, 103, 90), fill=(212, 170, 134)); r(96, 79, 8, 4, C3); d.polygon([(104, 106), (112, 118), (100, 118)], fill=(176, 34, 48)); r(90, 96, 3, 22, (150, 176, 206)); r(103, 96, 3, 5, (232, 218, 196))
+        for a, b, w in ((78, 117, 18), (90, 120, 20), (104, 117, 18), (84, 126, 16), (100, 127, 18)): d.ellipse((a, b, a + w, b + w * .5), fill=(214, 214, 212)); d.arc((a, b, a + w, b + w * .5), 20, 160, fill=(160, 164, 172)) # las nubes
+        [d.line([(100, 134), (100 + math.cos(q) * 16, 134 + math.sin(q) * 18)], fill=C3) for q in np.arange(.4, 2.8, .2)]
+        for x in (40, 146): # los santos de abajo, sobre repisas con forma de concha
+            r(x, 112, 14, 32, C3); r(x + 2, 116, 10, 28, C2); d.polygon([(x + 7, 116), (x + 12, 144), (x + 2, 144)], fill=(92, 70, 56)); d.ellipse((x + 4, 113, x + 9, 119), fill=(196, 152, 118)); d.pieslice((x - 1, 138, x + 14, 156), 0, 180, fill=C3); [d.line([(x + 7, 147), (x + 7 + a, 154)], fill=C2) for a in (-5, 0, 5)]
+        for x in (22, 56, 70, 121, 135, 170): r(x, 166, 13, 24, C3); d.ellipse((x + 2, 168, x + 10, 178), outline=C2); d.ellipse((x + 3, 177, x + 9, 187), outline=C2); r(x, 190, 13, 22, C1) # las hojas talladas debajo de cada columna
+        d.pieslice((34, 172, 55, 190), 180, 360, fill=CREMA); r(35, 182, 20, 32, (190, 170, 120)); r(44, 184, 7, 30, HU); r(35, 182, 20, 1, C2) # la puertita de la izquierda
+        r(147, 166, 26, 48, (118, 22, 32)); r(147, 166, 26, 5, (150, 32, 40)); [r(a, 171, 1, 43, (76, 14, 24)) for a in (151, 156, 164, 169)]; r(157, 184, 6, 8, (220, 214, 200)) # y la del cortinado
+        r(84, 150, 32, 64, (200, 186, 150)); d.polygon([(82, 158), (100, 146), (118, 158)], fill=C3); d.pieslice((92, 158, 107, 173), 180, 360, fill=HU); r(92, 165, 16, 26, HU); r(99, 162, 2, 26, C3); r(95, 170, 10, 2, C3); [r(a, 160, 3, 54, C3) for a in (85, 112)] # el sagrario
+    RT = tex(W_, H_, retablo, .02); panel((RX, BASE - H_, ZR - 1), (W_, 0, 0), (0, H_, 0), (0, 0, -1), RT, (.07, .3, 1, .3))
+    # las columnas salomónicas: cilindros con la vuelta pintada
+    sal = tex(24, 60, lambda r, d: (r(0, 0, 24, 60, C1), [(d.line([(-2, y + 8), (26, y)], fill=(250, 214, 130), width=3), d.line([(-2, y + 12), (26, y + 4)], fill=C2, width=1)) for y in range(-14, 64, 10)]), .02); br = (.06, .5, 1, .25)
+    def salomon(x, y0, y1, g): torre(RX + x, ZR - 3 - g, BASE - H_ + y0, BASE - H_ + y1, g, g, C3, 10, False, sal, br); [caja(RX + x - g - 1.5, BASE - H_ + y, g * 2 + 3, 3, ZR - 5 - g * 2, ZR - 1, C3, m=br) for y in (y0 - 3, y1)]
+    [salomon(x, 103, 163, 4.6) for x in (28, 62, 77, 127, 142, 176)]; [salomon(x, 47, 80, 2.6) for x in (62, 72, 128, 138)]
+    for a, w in ((20, 16), (54, 31), (119, 31), (168, 16)): caja(RX + a, BASE - H_ + 90, w, 10, ZR - 17, ZR - 1, C3, f=tex(w, 10, lambda r, d: (r(0, 0, w, 10, C3), r(0, 2, w, 1, C2), r(2, 4, w - 4, 4, (206, 206, 200)), r(0, 9, w, 1, C2))), m=br)
+    caja(RX + 58, BASE - H_ + 82, 84, 3, ZR - 6, ZR - 1, C3, m=br)
+    # las arañas de cristal, prendidas
+    for x, y, z in ((1500, 60, 90), (1610, 60, 90), (1527, 82, 104), (1583, 82, 104)): tubo((x, G - y, z), (x, BASE, z), .8, C3) if y == 60 else None; [caja(x - 7 + i * 3, G - y - 5 - (2 - abs(i - 2)) * 2, 1.6, 5, z - 1, z + 1, (255, 232, 176), m=(1.5, 0, 0, 0)) for i in range(5)]; caja(x - 8, G - y, 16, 2, z - 2, z + 2, C3, m=br)
+    def mantel(r, d): r(0, 0, 90, 34, (190, 170, 124)); r(12, 14, 66, 20, (170, 146, 98)); [r(a, 12, 3, 22, (214, 190, 140)) for a in (6, 28, 58, 80)]; r(0, 0, 90, 10, (236, 232, 222)); [d.ellipse((a, 7, a + 6, 13), fill=(236, 232, 222)) for a in range(-2, 90, 6)]; [r(a + 1, 9, 1, 1, (170, 164, 150)) for a in range(0, 90, 6)]; r(42, 18, 6, 12, ORO)
+    caja(1500, G - 44, 90, 34, 56, 86, (236, 232, 222), f=tex(90, 34, mantel, .02), m=(0, .2, 1, .2)); caja(1540, G - 58, 10, 14, 68, 78, ORO, m=(.12, .5, 1, .2)); torre(1545, 73, G - 63, G - 58, 1, 6, ORO, 8, False)
+    # las banderas y el cortinado rojo
+    for x, k in ((1430, ((120, 170, 210), (232, 232, 228), (120, 170, 210))), (1444, ((226, 196, 80), (226, 196, 80), (232, 232, 228)))): tubo((x, G - 86, 104), (x, G - 10, 104), .9, C3); panel((x, G - 82, 103), (13, 0, 0), (0, 44, 0), (0, 0, -1), tex(13, 44, lambda r, d: ([r(i * 4.4, 0, 5, 44, c) for i, c in enumerate(k)], [d.line([(a, 0), (a + 3, 44)], fill=osc(k[1], .7)) for a in (3, 8)])), (0, .05, 1, .3))
+    cu = tex(60, 130, lambda r, d: (r(0, 0, 60, 130, (134, 24, 36)), [r(a, 0, 2, 130, osc((134, 24, 36), f)) for a, f in zip(range(0, 60, 5), (.6, 1.2, .7, 1.3) * 3)], r(0, 0, 60, 3, ORO))); panel((X1 - 2, G - 140, 100), (0, 0, -60), (0, 130, 0), (-1, 0, 0), cu, (0, .05, 1, .4))
+    panel((1326, G - 92, ZP - 1.4), (52, 0, 0), (0, 92, 0), (0, 0, -1), tex(52, 92, lambda r, d: (r(0, 0, 52, 92, CREMA), hoja(r, d, 5, 6, 42, 86), r(38, 48, 3, 6, ORO))), (0, .04, 1, .3)) # la puerta de la sacristía
+    # ----- el mausoleo de Merceditas, el confesionario, el atril con la Biblia, la pila
+    def mau(r, d):
+        cl, os_ = osc(MARMOL, 1.08), osc(MARMOL, .7); r(0, 0, 100, 90, MARMOL); [d.line([(azar(0, 100), 0), (azar(0, 100), 90)], fill=osc(MARMOL, .88)) for _ in range(10)]; d.polygon([(0, 17), (50, 0), (99, 17)], fill=cl); d.line([(0, 17), (50, 0), (99, 17)], fill=os_); r(0, 17, 100, 2, os_)
+        for a in (4, 87): r(a, 19, 9, 60, cl); r(a + 8, 19, 1, 60, os_)
+        r(18, 24, 64, 31, (62, 66, 66)); r(20, 26, 60, 27, (52, 56, 56)); letrero(r, 'MERCEDES', 50 - largo('MERCEDES') / 2, 29, ORO); letrero(r, 'TOMASA', 50 - largo('TOMASA') / 2, 41, ORO); r(16, 60, 68, 18, (126, 92, 52)); r(16, 60, 68, 2, (176, 134, 76)); [r(a, 64, 8, 10, (104, 74, 42)) for a in range(20, 80, 12)]; r(0, 79, 100, 11, osc(MARMOL, .9)); r(47, 6, 6, 8, (150, 116, 60))
+    caja(380, G - 90, 100, 90, 196, ZP - 1, MARMOL, f=tex(100, 90, mau, .02), m=(0, .25, 1, .2)); caja(372, G - 6, 116, 6, 186, ZP - 1, osc(MARMOL, .92))
+    conf = tex(84, 88, lambda r, d: (r(0, 0, 84, 88, NOGAL), r(0, 0, 84, 5, osc(NOGAL, 1.4)), r(28, 12, 28, 70, (96, 28, 34)), [r(a, 12, 1, 70, (66, 18, 24)) for a in range(30, 56, 5)], [(r(a, 14, 18, 68, osc(NOGAL, .7)), [r(a + 3 + i * 3, 30 + j * 3, 1, 1, (190, 150, 90)) for i in range(5) for j in range(6)]) for a in (5, 61)])); caja(966, G - 88, 84, 88, 190, ZP - 1, NOGAL, f=conf, m=(0, .06, 1, .3))
+    # el altar del costado, crema y dorado, con sus columnitas y su santo
+    def lateral(r, d):
+        r(0, 0, 110, 170, (204, 196, 172)); [(r(a, 40, 13, 96, (222, 214, 190)), [d.polygon([(a + 6, y), (a + 11, y + 5), (a + 6, y + 10), (a + 1, y + 5)], outline=C3) for y in range(44, 130, 12)], r(a - 2, 34, 17, 6, C3), r(a - 2, 136, 17, 5, C3)) for a in (6, 24, 73, 91)]; r(0, 24, 110, 9, (222, 214, 190)); r(0, 32, 110, 2, C3); r(0, 22, 110, 2, C3); d.polygon([(20, 22), (55, 2), (90, 22)], fill=(222, 214, 190), outline=C3)
+        d.pieslice((40, 40, 69, 70), 180, 360, fill=C3); r(40, 55, 30, 74, C3); d.pieslice((42, 42, 67, 68), 180, 360, fill=(74, 76, 88)); r(42, 55, 26, 72, (74, 76, 88)); d.polygon([(55, 66), (65, 126), (45, 126)], fill=(98, 70, 52)); d.ellipse((50, 54, 60, 67), fill=(200, 154, 118)); r(53, 82, 2, 44, (222, 208, 180)); r(48, 84, 6, 6, (200, 154, 118)); r(0, 141, 110, 29, (190, 182, 158)); r(0, 141, 110, 2, C3); [d.rectangle((a, 147, a + 28, 165), outline=C3) for a in (6, 41, 76)]
+    caja(775, G - 170, 110, 170, 204, ZP - 1, CREMA, f=tex(110, 170, lateral, .02), m=(.02, .2, 1, .3)); caja(768, G - 34, 124, 34, 184, 206, (214, 206, 184), m=(0, .15, 1, .2)); caja(768, G - 36, 124, 3, 182, 206, (236, 232, 222))
+    # el púlpito, en el último pilar: blanco y dorado, con su techito
+    pu = tex(96, 34, lambda r, d: [(r(i * 12, 0, 12, 34, (226, 214, 190)), r(i * 12, 0, 12, 2, C3), r(i * 12, 30, 12, 4, C3), d.rectangle((i * 12 + 2, 5, i * 12 + 9, 26), outline=C3), (r(i * 12 + 5, 9, 2, 12, C3), r(i * 12 + 3, 12, 6, 2, C3)) if i % 2 else (d.ellipse((i * 12 + 4, 9, i * 12 + 7, 13), fill=(196, 150, 116)), r(i * 12 + 4, 13, 4, 10, (104, 78, 60)))) for i in range(8)], .02); x, z = 1300, 66
+    torre(x, z, G - 94, G - 60, 17, 17, CREMA, 8, False, pu, (.03, .25, 1, .25)); torre(x, z, G - 60, G - 56, 18.5, 18, C3, 8, False, None, br); torre(x, z, G - 56, G - 44, 15, 5, (214, 196, 152), 8, False); torre(x, z, G - 44, G - 38, 3, 1.4, C3, 8, False, None, br); torre(x, z, G - 97, G - 94, 18.5, 18, C3, 8, False, None, br)
+    torre(x, z, G - 150, G - 142, 14, 21, (214, 196, 152), 8); torre(x, z, G - 142, G - 138, 21, 21, C3, 8, False, None, br); caja(x - 8, G - 140, 16, 46, ZC - 10, ZC - 6, (222, 208, 180))
+    # el crucifijo de un pilar, con su repisa
+    x, z = 930, ZC - 12; caja(x - 2, G - 142, 4, 74, z - 2, z + 2, NOGAL); caja(x - 17, G - 126, 34, 4, z - 2, z + 2, NOGAL); panel((x - 16, G - 128, z - 3), (32, 0, 0), (0, 48, 0), (0, 0, -1), tex(32, 48, lambda r, d: (r(0, 0, 32, 48, (0, 0, 0, 0)), d.line([(1, 3), (13, 8)], fill=(214, 178, 146), width=2), d.line([(30, 3), (18, 8)], fill=(214, 178, 146), width=2), d.ellipse((13, 1, 18, 7), fill=(150, 104, 76)), d.polygon([(12, 8), (19, 8), (18, 24), (13, 24)], fill=(214, 178, 146)), r(12, 22, 8, 5, (232, 226, 212)), d.line([(15, 27), (14, 44)], fill=(200, 162, 130), width=3), d.line([(17, 27), (16, 44)], fill=(214, 178, 146), width=2)), .02), (.02, .1, 1, .2)); caja(x - 22, G - 62, 44, 4, ZC - 22, ZC, osc(CREMA, 1.06)); caja(x - 18, G - 58, 36, 5, ZC - 16, ZC, osc(CREMA, .8))
     caja(568, G - 31, 5, 31, 34, 39, NOGAL); caja(560, G - 3, 21, 3, 28, 46, NOGAL); bib = tex(28, 18, lambda r, d: (r(0, 0, 28, 18, (66, 30, 26)), r(1, 1, 12, 15, (232, 224, 200)), r(15, 1, 12, 15, (232, 224, 200)), [r(x, y, 10, 1, (120, 112, 100)) for x in (2, 16) for y in range(3, 15, 2)], r(16, 9, 10, 1, (176, 40, 36)))); cara((557, G - 44, 44), (585, G - 44, 44), (557, G - 32, 30), (585, G - 32, 30), (0, -.75, -.66), bib, (.06, 0, 1, .1)); plano((557, G - 32, 30), (28, 0, 0), (0, 3, 0), (0, 0, -1), osc(NOGAL, .8))
     torre(118, 40, G - 32, G - 28, 12, 9, MARMOL, 10); torre(118, 40, G - 28, G - 4, 3.6, 5, MARMOL, 8, False); torre(118, 40, G - 4, G, 9, 10, MARMOL, 8)
-    # los candelabros de pie y las lámparas que cuelgan
+    # los apliques de bronce de los pilares, con sus lamparitas
     LAM = (330, 730, 1130)
-    for x in LAM: tubo((x, -80, 40), (x, 22, 40), .8, (60, 50, 40)); torre(x, 40, 22, 26, 15, 17, ORO, 10, False, None, (0, .4, 1, .2)); [caja(x + math.cos(q) * 15 - 1, 14, 2, 8, 40 + math.sin(q) * 15 - 1, 40 + math.sin(q) * 15 + 1, (255, 226, 160), m=(1.5, 0, 0, 0)) for q in np.arange(0, 6.2, 1.05)]
+    for x in LAM: caja(x - 2, G - 110, 4, 24, ZC - 9, ZC - 7, C3, m=br); [(tubo((x, G - 96, ZC - 8), (x + a, G - 100, ZC - 18), .8, C3), caja(x + a - 2, G - 109 - (3 if a == 0 else 0), 4, 8, ZC - 20, ZC - 16, (255, 232, 176), m=(1.6, 0, 0, 0))) for a in (-10, -5, 0, 5, 10)]
     # ----- lo que se apila contra cada entrada: se ve de a uno
     def tirado(x, y, z0, z1, g): # un banco parado o cruzado contra algo
         q = GRUPOS.get(_g[0], []); n = len(q); banco(x, z0, z1); c, s = math.cos(g), math.sin(g)
@@ -342,7 +461,7 @@ def basilica():
     for q in ('campana', 'soga'): GRUPOS[q] = [np.concatenate([t[:, :3] + np.array(MOV[q], 'f'), t[:, 3:]], 1) for t in GRUPOS[q]] # se modelan en el origen; Godot les resta el pivote
     f = lambda x, y, z, e: ((x, y, z), e)
     guarda('basilica', [('sacristia', None, [f(2080, 78, 14, 17000), f(2250, G - 60, 30, 6000)], (1., .7, .4), False), ('patio', (40, 62, -30), [f(2562, G - 40, 170, 20000)], None, True), ('campana', None, [], None, True), ('soga', None, [], None, True),
-        ('', None, [f(x, 34, 40, 34000) for x in LAM] + [f(840, G - 30, 40, 9000), f(1545, G - 66, 60, 26000), f(330, G - 40, 180, 9000), f(1224, G - 60, 180, 9000), f(1600, G - 90, 120, 16000)], (1., .7, .42), False)], 2048, 2048, lambda k, p: .3 if np.ptp(p, axis=0).max() > 500 else .4, MUESTRAS, tuple(MOV), MOV)
+        ('', None, [f(x, G - 106, 58, 30000) for x in LAM] + [f(830, G - 90, 170, 9000), f(1545, G - 66, 40, 22000), f(430, G - 40, 170, 9000), f(1224, G - 60, 180, 9000), f(1555, G - 150, 62, 26000)], (1., .7, .42), False)], 2048, 2048, lambda k, p: .3 if np.ptp(p, axis=0).max() > 500 else .4, MUESTRAS, tuple(MOV), MOV)
 BANCOS = [180 + i * 62 for i in range(5)] + [672 + i * 62 for i in range(8)]
 
 if __name__ == '__main__': {'centro': centro, 'basilica': basilica}[sys.argv[1]]()

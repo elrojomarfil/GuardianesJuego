@@ -9,7 +9,7 @@ const ENTRADAS := [[62.0, "PUERTA", 0.0, 14.0], [630.0, "VITRAL", 88.0, 630.0], 
 const A_LA_SACRISTIA := 1352.0
 const ALTAR := 1532.0
 const BIBLIA := 571.0
-const MAUSOLEO := 330.0
+const MAUSOLEO := 430.0
 const CONFESIONARIO := 982.0
 const CUADRO := 2160.0
 const CAJONERA := 2112.0
@@ -20,8 +20,9 @@ const DEL_PATIO := 2562.0
 const SOGA := 3100.0
 const PREGUNTA := [[704.0, "c6oficinista", "OFICINISTA"], [880.0, "c6joven", "CHICA"], [1030.0, "c6obrero", "OBRERO"]]
 const LAMPARAS := [330.0, 730.0, 1130.0]
-const VITRALES := [230.0, 430.0, 630.0, 830.0, 1030.0, 1430.0]
-const VELAS := [[1524.0, 60.0, 34.0], [1566.0, 60.0, 34.0], [330.0, 176.0, 0.0], [150.0, 60.0, 0.0], [810.0, 90.0, 0.0]] ## x, al fondo y a qué altura
+const VITRALES := [230.0, 430.0, 630.0, 1030.0]
+const BAJA := [34.0, 59.0] ## cuánto baja el ojo de la cámara para que entren los arcos y, frente al altar, el retablo
+const VELAS := [[1524.0, 60.0, 34.0], [1566.0, 60.0, 34.0], [430.0, 176.0, 0.0], [150.0, 60.0, 0.0], [830.0, 194.0, 36.0]] ## x, al fondo y a qué altura
 
 var fraile: Gente
 var senora: Gente
@@ -70,7 +71,10 @@ func _vitral() -> float:
 	return VITRALES.reduce(func(a: float, b: float) -> float: return b if absf(b - medio) < absf(a - medio) else a)
 
 func ventana() -> Vector4:
-	return Vector4(_vitral() - 38.0, Datos.PISO - 206.0, 76.0, 142.0) if j.zona == "piso" else Vector4.ZERO
+	return Vector4(_vitral() - 38.0, Datos.PISO - 206.0, 76.0, 114.0) if j.zona == "piso" else Vector4.ZERO
+
+func baja_ojo() -> float:
+	return lerpf(BAJA[0], BAJA[1], smoothstep(1330.0, 1480.0, j.josefa.centro())) if j.zona == "piso" else 0.0
 
 func musica() -> String:
 	return "miedo" if va_por >= 12 else ""
@@ -638,9 +642,9 @@ func luces(pone: Callable) -> void:
 	var gasta := 1.0 if va_por < 11 else 0.86 if va_por < 12 else 0.72
 	for i in LAMPARAS.size():
 		if absf(LAMPARAS[i] - medio) < j.ancho / 2.0 + 150.0:
-			pone.call(Vector3(LAMPARAS[i], 30, 40), 250.0, Vector3(2.0, 1.3, 0.62) * _llama(i) * gasta, 0.5)
+			pone.call(Vector3(LAMPARAS[i], Datos.PISO - 106.0, 58), 230.0, Vector3(2.0, 1.3, 0.62) * _llama(i) * gasta, 0.5)
 	if medio > 1280.0:
-		pone.call(Vector3(1545, Datos.PISO - 66.0, 50), 190.0, Vector3(2.3, 1.35, 0.55) * _llama(7) * gasta, 0.7)
+		pone.call(Vector3(1555, Datos.PISO - 96.0, 60), 240.0, Vector3(2.3, 1.35, 0.55) * _llama(7) * gasta, 0.7)
 	for i in range(2, VELAS.size()):
 		if absf(VELAS[i][0] - medio) < j.ancho / 2.0 + 90.0:
 			pone.call(Vector3(VELAS[i][0], Datos.PISO - 26.0, float(VELAS[i][1]) - 10.0), 110.0, Vector3(1.7, 0.95, 0.36) * _llama(i + 9) * gasta, 0.6)
@@ -651,5 +655,5 @@ func luz() -> Dictionary:
 	if j.zona == "sacristia":
 		return {"uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
 	var entra := smoothstep(100.0, 56.0, absf(_vitral() - j.cam_x - j.ancho / 2.0)) # al pasar de un vitral a otro se apaga, así no salta
-	return {"uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.15, 0.8, 0.56).lerp(Vector3(0.3, 0.42, 0.8), _noche) * entra, "uVol": Vector4(lerpf(0.0036, 0.0024, _noche) * entra, 0, 0, 0.1),
-		"uAmb": Vector3(0.31, 0.27, 0.28).lerp(Vector3(0.1, 0.105, 0.15), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}
+	return {"uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.2, 0.9, 0.52).lerp(Vector3(0.3, 0.42, 0.8), _noche) * entra, "uVol": Vector4(lerpf(0.0036, 0.0024, _noche) * entra, 0, 0, 0.1),
+		"uAmb": Vector3(0.46, 0.41, 0.4).lerp(Vector3(0.1, 0.105, 0.15), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}
