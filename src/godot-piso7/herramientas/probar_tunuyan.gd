@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos de Tunuyán.  xvfb-run godot --path . -s herramientas/probar_tunuyan.gd -- carpeta [baja|camino|galope|doma|puerta|tarde|patio|ocaso|cena|noche|radio|vuelta|portada|menu] [sinpaleta]
+## Fotos de Tunuyán.  xvfb-run godot --path . -s herramientas/probar_tunuyan.gd -- carpeta [baja|camino|galope|doma|salto|puerta|tarde|patio|ocaso|cena|noche|radio|vuelta|portada|menu] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -44,7 +44,7 @@ func _corre(cual: String) -> void:
 			j.planta._v = 200.0
 			for i in 12:
 				if i == 2:
-					j.planta._vy = 232.0
+					j.planta._vy = j.ajustes.caballo_salta
 					j.planta._y = 0.1
 				if i == 6:
 					j.planta._tira()
@@ -68,6 +68,21 @@ func _corre(cual: String) -> void:
 					else:
 						await cuadros(1)
 					n += 1
+		"salto": # cada estorbo, al galope y desde parado
+			j.partida.c8 = 1
+			j.planta.acomodar()
+			for q in j.planta._van:
+				q.x = -5000.0
+			for q: Array in [["cerco", 1980.0], ["fardos", 2330.0], ["carro", 2960.0]]:
+				for v: float in [200.0, 0.0]:
+					j.planta._x = q[1] - (95.0 if v > 0.0 else 55.0)
+					j.planta._v = v
+					j.cam_x = j.planta._x - 120.0
+					j.planta._salta()
+					for i in 5:
+						await cuadros(7)
+						await foto("salto-%s-%d-%d" % [q[0], v, i])
+					await cuadros(20)
 		"puerta":
 			await _momento(27, 2)
 			await foto("puerta")

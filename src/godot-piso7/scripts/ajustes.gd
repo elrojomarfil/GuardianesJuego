@@ -353,8 +353,8 @@ extends Resource
 @export var caballo_vuelta := 0.62 ## lo que tarda en dar la media vuelta
 @export var caballo_vuelta_ancho := 15.0 ## cuánto se abre hacia la cámara o hacia el fondo
 @export var caballo_manos := 46.0 ## hasta dónde llega cuando se levanta de manos
-@export var caballo_salta := 232.0
-@export var caballo_pesa := 520.0
+@export var caballo_salta := 177.0 ## con el peso de abajo sube 32 píxeles: un metro treinta
+@export var caballo_pesa := 490.0
 @export var caballo_pisa := 128.0 ## desde qué velocidad se los lleva puestos
 @export var caballo_espera := 0.9 ## entre un tiro y otro
 @export var caballo_muerden := 1.3 ## cada cuánto muerden si lo alcanzan
