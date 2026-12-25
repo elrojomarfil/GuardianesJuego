@@ -5,7 +5,7 @@ extends SceneTree
 const DEL_4 := ["acido", "chapoteo", "comiendo", "gordo", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "marido", "miedo-fx", "monstruo", "mutado-pasos", "rejilla", "rejilla-tira", "revolver", "revolver-equipa", "rubia", "solloza"]
 const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-grita", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
 const DEL_5 := ["arrastre", "auto-motor", "campana", "choque", "estatica", "fal", "lona", "perro-grune", "perro-ladra", "perro-torea", "tictac", "trompeta", "portazos", "silbido",
-	"banco", "lluvia", "madera", "murmullo", "vidrio", "chispa", "dron", "dron-cae", "dron-ve", "mec-abre", "mec-golpe", "mec-grita", "mec-pisa", "nave", "bufido", "casco", "fuego", "martillo", "relincho"] ## y los que siguen
+	"banco", "lluvia", "madera", "murmullo", "vidrio", "chispa", "dron", "dron-cae", "dron-ve", "mec-abre", "mec-golpe", "mec-grita", "mec-pisa", "nave", "bufido", "casco-camina", "casco-trota", "casco-galopa", "caballo-asustado", "fuego", "martillo", "relincho"] ## y los que siguen
 var j: Juego
 var h: Hud
 var fallas := 0
