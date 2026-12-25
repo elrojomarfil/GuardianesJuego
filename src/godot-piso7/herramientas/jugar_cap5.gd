@@ -20,6 +20,7 @@ func _corre() -> void:
 		"ruido": await _ruido()
 		"negocios": await _negocios()
 		"perro": await _perro()
+		"pasea": await _pasea()
 	print("  corazones %d, vidas %d, cartuchos %d, balas del fusil %d" % [j.partida.vida, j.partida.vidas, j.partida.cartuchos, j.partida.balas_fal])
 	_fin()
 
@@ -519,3 +520,53 @@ func _perro() -> void:
 	bien(ok, "si agarran a Tomero, lo muerde y lo ayuda a zafarse")
 	await _hasta(func() -> bool: return j.josefa.estado != "agarrada", 600)
 	bien(j.josefa.viva(), "se lo sacan de encima")
+
+## El perro cuando no pasa nada: Tomero va y viene, corre y se queda parado un rato. No salta de un lugar a otro ni se pierde.
+func _pasea() -> void:
+	var p := j.partida
+	await _desde(Cap5.CALLE, 13, FUSIL.merged({"perro": true, "nombre_perro": "Moro"}))
+	for e in (j.planta as Calle).enemigos:
+		e.modo = "nada"
+		e.visible = false
+		e.zona = "nada"
+	var q := j.perro
+	var de := j.josefa.centro()
+	var modos := {}
+	var planes := {}
+	var vistas := {}
+	var salto := 0.0
+	var brusco := 0.0
+	var lejos := 0.0
+	var hondo := Vector2(99, -99)
+	var ronda := Vector2.ZERO ## cuánto se fue para cada lado de Tomero mientras daba vueltas
+	var x := q.x
+	var v := 0.0
+	var t := 0
+	for tramo: Array in [[0.7, 420], [0.0, 1500], [-0.7, 420], [0.95, 300], [0.0, 300], [-0.95, 420], [0.7, 420], [0.0, 1500]]:
+		palanca(Vector2(tramo[0], 0) if tramo[0] != 0.0 else Vector2.ZERO)
+		for i: int in tramo[1]:
+			if i % 200 == 0 and tramo[0] != 0.0 and absf(j.josefa.centro() - de) > 900.0:
+				break
+			await espera(1)
+			t += 1
+			var ahora := q.x - x
+			salto = maxf(salto, absf(ahora))
+			brusco = maxf(brusco, absf(ahora - v))
+			v = ahora
+			x = q.x
+			modos[q.modo] = true
+			planes[q._plan] = true
+			vistas[q._vista()] = true
+			lejos = maxf(lejos, absf(q.x - j.josefa.centro()))
+			hondo = Vector2(minf(hondo.x, q._h), maxf(hondo.y, q._h))
+			if q._plan == "vuelta":
+				ronda = Vector2(minf(ronda.x, q.x - j.josefa.centro()), maxf(ronda.y, q.x - j.josefa.centro()))
+		palanca(Vector2.ZERO)
+	bien(salto < 4.2, "nunca avanza de golpe (lo más, %.1f px por cuadro; cambia hasta %.1f)" % [salto, brusco])
+	bien(lejos < 300.0, "no se pierde (se alejó hasta %.0f)" % lejos)
+	bien(ronda.x < -20.0 and ronda.y > 20.0 and hondo.x < -4.0 and hondo.y > 6.0, "da vueltas alrededor: de %.0f a %.0f, y de %.0f a %.0f de hondo" % [ronda.x, ronda.y, hondo.x, hondo.y])
+	for m: String in ["camina", "trota", "corre", "quieto", "sentado"]:
+		bien(modos.has(m), "hace: " + m)
+	for m: String in ["f", "b", "tf", "tb"]:
+		bien(vistas.has(m), "se lo ve doblar: " + m)
+	print("  en %d s se le antojó %s, y se lo vio %s" % [t / 60, planes.keys(), modos.keys()])

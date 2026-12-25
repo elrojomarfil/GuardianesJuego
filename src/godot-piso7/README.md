@@ -59,13 +59,15 @@ Los negocios (`negocios.gd`, modelados por `modelar_negocios.py`) son zonas de l
 
 El perro pelea solo (`_ataca()` en `perro.gd`): se tira, agarra de una pierna o del brazo, tironea y los suelta. Mientras lo tiene, el otro no camina ni agarra, y si es el que agarró a Tomero lo ayuda a zafarse. Los dibujos del perro están en `arte/cap5.px.js` y los de los mordidos en `arte/fal.px.js` (`*_perropierna`, `*_perrobrazo`). Sus ladridos y gruñidos son grabaciones de Cris, cortadas en `sonidos/perro-*.ogg`: `ladra` son los normales, `torea` los de gruñido y ladrido, y `grune` el gruñido solo.
 
+Cuando no hay zombies el perro se porta como un perro (pedido de Cris). Para dónde va es un ángulo (`_rumbo`), no solo izquierda o derecha: por eso para volver dobla, y se lo ve de frente (`perro_f`), de atrás (`perro_b`) o medio de costado (`perro_tf`, `perro_tb`). Al llegar afloja del galope al trote y al paso. Cada `perro_antojo` segundos se le ocurre algo: dar vueltas alrededor de Tomero (`_ronda()`), adelantarse y esperarlo, rastrear, sacudirse o invitar a jugar. Las tiras de `probar_cap5.gd` (`ronda`, `adelante`, `vuelve`, `rastrea`, `festeja`) lo muestran cuadro por cuadro.
+
 ## Probar
 
 Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`
 
 - `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
 - `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
-- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `hospital`, `vuelta`, `morir`, `ruido`.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `hospital`, `vuelta`, `morir`, `ruido`.
 
 Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cielo.gd`, `probar.gd`).
 
