@@ -9,7 +9,7 @@ signal mira(capitulo: int) ## el que está elegido en la lista, o 0
 signal abre_lista ## se abrió CAPÍTULOS
 signal salteo ## un toque mientras la cámara viaja
 
-const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "VOLUNTARIOS"]
+const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52"]
 const ROJO := Color8(176, 18, 26)
 const VIVO := Color8(255, 42, 42)
 
@@ -43,7 +43,7 @@ func cerrar() -> void:
 func eligiendo() -> bool:
 	return _sale >= 0.0
 
-## [texto, renglón chico de arriba, acción, capítulo]
+## [texto, renglón chico de arriba (en la lista, el número que va adelante), acción, capítulo]
 func items() -> Array:
 	if _lista == "main":
 		var l := [["NUEVA PARTIDA", "", "nueva", 1], ["CAPÍTULOS", "", "caps", 0]]
@@ -52,15 +52,22 @@ func items() -> Array:
 		return l
 	var c := []
 	for i in CAPITULOS.size():
-		c.append([CAPITULOS[i], "CAPÍTULO %d" % (i + 1), "capitulo", i + 1])
+		c.append([CAPITULOS[i], str(i + 1), "capitulo", i + 1])
 	c.append(["‹ VOLVER", "", "volver", 0])
 	return c
 
 func _letra(q: Array) -> float:
-	return minf(size.x * 0.07, size.y * 0.12) if _lista == "main" else minf(size.x * 0.034, size.y * 0.06) if q[2] == "volver" else minf(size.x * 0.046, size.y * 0.076)
+	if _lista == "main":
+		return minf(size.x * 0.07, size.y * 0.12)
+	var entra := minf(0.08, 0.6 / CAPITULOS.size()) # que entren todos debajo del título
+	return minf(size.x * 0.034, size.y * 0.06) if q[2] == "volver" else minf(size.x * 0.05, size.y * entra)
 
 func _alto(q: Array) -> float:
-	return _letra(q) * 1.18 + (9.0 if q[1] != "" else 0.0)
+	return _letra(q) * 1.18 + (9.0 if q[1] != "" and _lista == "main" else 0.0)
+
+## Cuánto se corre el nombre para dejarle lugar al número.
+func _sangria(q: Array) -> float:
+	return 12.0 if q[2] == "capitulo" else 0.0
 
 ## Dónde va cada renglón, de abajo para arriba.
 func cajas() -> Array[Rect2]:
@@ -71,7 +78,7 @@ func cajas() -> Array[Rect2]:
 		var h := _alto(l[i])
 		y -= h
 		var w := Hud.BLOQUE.get_string_size(l[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(_letra(l[i]))).x
-		r.push_front(Rect2(size.x * 0.04, y, w + _letra(l[i]) * 1.4, h))
+		r.push_front(Rect2(size.x * 0.04, y, w + _letra(l[i]) * 1.4 + _sangria(l[i]), h))
 		y -= size.y * 0.012
 	return r
 
@@ -133,9 +140,9 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and not hud.tactil:
 		if _en(e.position) >= 0:
 			_marca(_en(e.position))
-	elif tecla in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]:
+	elif tecla in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6]:
 		_lista = "caps"
-		_elige(tecla - (KEY_1 if tecla <= KEY_5 else KEY_KP_1))
+		_elige(tecla - (KEY_1 if tecla <= KEY_6 else KEY_KP_1))
 	elif tecla in [KEY_UP, KEY_W]:
 		_marca(posmod(_sel - 1, items().size()))
 	elif tecla in [KEY_DOWN, KEY_S]:
@@ -205,6 +212,6 @@ func _draw() -> void:
 		if on:
 			draw_rect(Rect2(x, r[i].position.y, maxf(1.5, alto * 0.12), r[i].size.y), Color(VIVO, a))
 		if l[i][1] != "":
-			hud.texto(self, l[i][1], x + alto * 0.6 + 1.0, r[i].position.y - 1.0, Color(0.94, 0.85, 0.78, a))
-		_bloque(l[i][0], x + alto * 0.6, r[i].end.y - alto * 0.16, alto, Color(VIVO if on else ROJO, a), 1.0 if on else 0.0, alto * 0.03)
-	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 a 5", size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))
+			hud.texto(self, l[i][1], x + alto * 0.6 + 1.0, r[i].position.y - 1.0 if _lista == "main" else r[i].get_center().y - 7.0, Color(0.94, 0.85, 0.78, a))
+		_bloque(l[i][0], x + alto * 0.6 + _sangria(l[i]), r[i].end.y - alto * 0.16, alto, Color(VIVO if on else ROJO, a), 1.0 if on else 0.0, alto * 0.03)
+	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 a 6", size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))

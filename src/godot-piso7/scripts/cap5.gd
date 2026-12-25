@@ -17,9 +17,12 @@ var _ruido_viene := -1.0
 var _cielo: ShaderMaterial
 var _fondo: MeshInstance3D ## el cielo
 
+var cual := "c5" ## en qué campo de la partida está por dónde va
+var hoja_gente := "cap5"
+
 var va_por: int: ## por dónde va el capítulo
-	get: return j.partida.c5
-	set(v): j.partida.c5 = v
+	get: return j.partida.get(cual)
+	set(v): j.partida.set(cual, v)
 
 func archivo() -> String:
 	return ["campamento", "calle", "hospital", "viaje"][numero - CAMPAMENTO]
@@ -35,6 +38,7 @@ func mira() -> float:
 func _alguien(quien: String, x: float, cara: int, lejos := 0.0, voz := "", en := "piso", g: Gente = null) -> Gente:
 	if g == null:
 		g = Gente.new()
+	g.de_hoja = hoja_gente
 	g.name = quien.capitalize().replace(" ", "")
 	g.nacer(j, quien, x, cara, lejos, voz)
 	g.zona = en

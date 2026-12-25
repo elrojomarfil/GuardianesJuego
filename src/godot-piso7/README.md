@@ -63,21 +63,29 @@ Cuando no hay zombies el perro se porta como un perro (pedido de Cris). Para dó
 
 También piensa por su cuenta (pedido de Cris). A quién ataca sale de `_elige()`: primero el que agarró a Tomero o a Clara, después el que viene por la espalda; al que Tomero ya apunta se lo deja a él. Si lo voltean tres veces queda rengo, se queda atrás y no ataca salvo para salvar a alguien; se repone con el tiempo o si lo acarician. Lo que puede mostrar sale de `tesoros()` de cada planta (cosas, puertas y lo que hay entre las bolsas de `ESCONDITES`, que solo encuentra él). El botón del perro (`F` en la compu) cambia según lo que pasa: `orden()`. `partida.confianza` va de 0 a 1 y hace que obedezca antes, ataque más seguido y se anime a más.
 
+## Capítulo 6
+
+"Mateo 27:52": Josefa y Espe. Son dos plantas, `centro.gd` y `basilica.gd`, que heredan de `cap6.gd`, y este de `cap5.gd` (tandas, gente, guardado); `partida.c6` dice por dónde va la historia. Las modela `herramientas/modelar_cap6.py`; los personajes salen de `arte/cap6.px.js` y `arte/josefa6.px.js` (`tools/arte/cap6.sh`); los diálogos están en `datos/dialogos-cap6.json` y pasan a `datos/cap6.json` con `herramientas/preparar_cap6.py`. La basílica se modeló con descripciones escritas (ladrillo sin revocar, vitrales, mausoleo de Merceditas): la campana del patio y el cuadro de 1861 son inventados.
+
+El Centro mira al oeste: atrás está la cordillera. En la nave la luz entra por los vitrales (`ventana()`) y se va con las horas (`_noche`).
+
+La horda (`_resisten()` en `basilica.gd`): cinco bancos para tres entradas; cada una tiene su aguante (`_aguanta`, las barras de la derecha), que baja cuando le dan. Con el cuerpo se la sostiene (`_sostiene()`), pero cada vez rinde menos. Lo que cede queda abierto y por ahí van entrando. Los números están en "Capítulo 6" de `scripts/ajustes.gd`. La lluvia, el vidrio, los golpes, la madera, el banco y el murmullo son provisorios, hechos por código.
+
 ## Probar
 
 Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`
 
 - `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
 - `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
-- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`. `jugar_cap6.gd`: `centro6`, `iglesia6`, `horda6`, `quieta6`, `campana6`, `salida6`, `morir6`.
 
-Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cielo.gd`, `probar.gd`).
+Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cap6.gd`, `probar_cielo.gd`, `probar.gd`).
 
 ## Exportar
 
 `GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
 
-Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 5) y `cap1.wasm` a `cap5.wasm`; `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
+Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 6), `josefa.wasm` (lo de Josefa que usan el 3, el 4 y el 6) y `cap1.wasm` a `cap6.wasm`; `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
 
 - Lo que está en una de esas partes se trae con `load()` recién al armar el lugar, nunca con `preload()`: el programa se abre antes de que llegue. Un dibujo o una música nueva se anota en `PARTES`, en `reparte.py`; si no, queda en `datos.wasm`.
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.

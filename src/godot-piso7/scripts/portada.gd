@@ -11,7 +11,7 @@ const PUNTA := -129.0 ## la antena, en las medidas de la torre
 const VENTANA_X := 0.0 ## la ventana prendida
 const VENTANA_Z := 40.0
 const PIEZA_PISO := 187.0
-const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall", 5: "cancha"}
+const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall", 5: "cancha", 6: "iglesia"}
 const OJOS := [Vector2(10, 12), Vector2(33, 9), Vector2(26, 20), Vector2(8, 31), Vector2(37, 34), Vector2(12, 50)] ## los del ascensor
 
 var j: Juego
@@ -62,7 +62,7 @@ func armar(juego: Juego) -> void:
 	var agua := ShaderMaterial.new()
 	agua.shader = preload("res://shaders/lluvia.gdshader")
 	agua.set_shader_parameter("uViento", j.ajustes.portada_viento)
-	_suelto(_gotas(j.ajustes.portada_lluvia), agua)
+	_suelto(gotas(j.ajustes.portada_lluvia), agua)
 	_arma_autos()
 	_ella.preparar("josefa", preload("res://arte/personajes.png"), preload("res://arte/personajes-n.png"))
 	add_child(_ella)
@@ -87,7 +87,7 @@ func _suelto(malla: Mesh, mat: ShaderMaterial) -> MeshInstance3D:
 	return n
 
 ## Una tirita de un píxel por gota; lo demás lo hace el shader con cuatro números al azar.
-func _gotas(cuantas: int) -> ArrayMesh:
+static func gotas(cuantas: int) -> ArrayMesh:
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 7
 	var pts := PackedVector3Array()
@@ -245,6 +245,9 @@ func _escena(n: String, e: float, otra: String) -> void:
 	if n == "cancha":
 		_cancha(e)
 		return
+	if n == "iglesia":
+		_iglesia(e)
+		return
 	if _puesta != n:
 		_pone(n)
 		j.planta.poner(false)
@@ -322,13 +325,24 @@ func _cancha(e: float) -> void:
 	j.planta.paso(j.get_process_delta_time())
 	j.planta.mover_puertas(j.get_process_delta_time())
 
+func _iglesia(e: float) -> void:
+	if _puesta != "iglesia":
+		_pone("iglesia")
+		visible = false
+		j.poner_piso(Cap6.CENTRO)
+		j.zona = "piso"
+		(j.planta as Centro).de_adorno()
+	j.cam_x = Centro.IGLESIA - j.ancho * 0.64 - 420.0 * e
+	_corre = Vector3.ZERO
+	j.planta.paso(j.get_process_delta_time())
+
 func ojo() -> Vector3:
 	var t := j.tiempo
 	if _puesta == "hall":
 		return Vector3(j.ancho / 2.0 + _vaiven() * 0.35, j.ajustes.ojo_y + sin(t * 0.27) * 1.2, -400.0 + _corre.z)
 	if _puesta == "finca":
 		return Vector3(j.ancho / 2.0 + (j.tomero.centro() - j.ancho / 2.0) * 0.22, j.ajustes.ojo_y, -400.0)
-	return Vector3(j.ancho / 2.0 + _vaiven(), (j.ajustes.ojo_y if _puesta in ["pista", "cancha"] else OJO) + sin(t * 0.27) * 1.2, -400.0)
+	return Vector3(j.ancho / 2.0 + _vaiven(), (j.ajustes.ojo_y if _puesta in ["pista", "cancha"] else j.ajustes.ojo_y + Centro.BAJA if _puesta == "iglesia" else OJO) + sin(t * 0.27) * 1.2, -400.0)
 
 func _vaiven() -> float:
 	return sin(j.tiempo * 0.13) * j.ajustes.portada_vaiven + sin(j.tiempo * 0.047 + 1.0) * j.ajustes.portada_vaiven * 0.5 + mouse * j.ajustes.portada_mouse

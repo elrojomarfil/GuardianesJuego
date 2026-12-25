@@ -303,6 +303,23 @@ extends Resource
 @export var viaje_premio := 4 ## balas del FAL, si llega con más de la mitad
 @export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
 
+@export_group("Capítulo 6")
+@export var cap6_balas := Vector2i(10, 24) ## entre cuántas balas de pistola se llega
+@export var cap6_minimas := 10 ## con las que vuelve si la alcanzan
+@export var cap6_rubia := 14 ## las que da la rubia, si se la salvó
+@export var cap6_cajonera := 6 ## las del .38 que hay en la sacristía
+@export var bancos := 5 ## los que hay para repartir entre las tres entradas
+@export var banco_tarda := 1.7 ## lo que lleva arrimar uno
+@export var entrada_aguanta := 10.0 ## segundos que aguanta una entrada sin nada, y cuántos suma cada banco
+@export var entrada_banco := 11.0
+@export var entrada_sostiene := 0.3 ## cuánto se recupera al sostenerla con el cuerpo
+@export var entrada_cede := 0.1 ## y cuánto se gasta para siempre cada vez
+@export var horda_dura := 95.0 ## cuándo no se puede más
+@export var horda_rompe := 0.42 ## a esta parte de la horda, si no cedió ninguna entrada, cede la más floja
+@export var horda_cada := Vector2(6.5, 4.2) ## cada cuánto entra uno por una entrada vencida, al principio y al final
+@export var horda_juntos := 5 ## cuántos hay adentro a la vez, como mucho
+@export var campanadas := 5 ## las veces que hay que tirar de la soga
+
 @export_group("Portada")
 @export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
 @export var portada_mouse := 46.0 ## y cuánto sigue al mouse

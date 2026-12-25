@@ -18,6 +18,10 @@ var vida := 3
 var golpe := 0.0
 var quien: Enemigo ## el que la tiene agarrada
 var en_el_aire := false ## la tiene el tentáculo: la mueve la planta baja
+var pose := "" ## un dibujo suelto, en las escenas: va al lado de Josefa, a junto
+var junto := 14.0
+var refugio := INF ## se queda escondida ahí
+var queda := "" ## en qué parte la dejó Josefa
 var _donde := "" ## en qué piso y parte está
 var _miedo := 0.0
 var _escondite := INF
@@ -52,6 +56,7 @@ func venir(entera := false) -> void:
 	alto = 0.0
 	_vy = 0.0
 	en_el_aire = false
+	pose = ""
 	_miedo = 0.0
 	_escondite = INF
 	_susto = 0.0
@@ -116,6 +121,15 @@ func paso(dt: float) -> void:
 	visible = esta() and (_donde == _lugar() or not en_el_aire)
 	if not visible:
 		return
+	if queda != "" and _lugar() != queda:
+		visible = false
+		return
+	if pose != "":
+		t += dt
+		_susto = 0.0
+		x = j.josefa.centro() + junto
+		_dibuja()
+		return
 	if _donde != _lugar():
 		venir()
 	t += dt
@@ -158,6 +172,14 @@ func _actua(dt: float) -> void:
 		return
 	var lim := j.planta.limites() + Vector2(18, 26)
 	var jx := j.josefa.centro()
+	if refugio != INF:
+		if absf(refugio - x) < 2.0:
+			_de_verdad = true
+			cara = 1 if jx > x else -1
+			_a("esconde")
+		else:
+			_va(dt, signf(refugio - x), minf(absf(refugio - x), c.e_corre * ritmo * dt), true)
+		return
 	var malo := _peligro()
 	if malo != INF:
 		if _miedo <= 0.0:
@@ -242,10 +264,11 @@ func _dibuja() -> void:
 	if en_el_aire: # enroscada en el tentáculo: la dibuja la planta baja
 		visible = false
 		return
-	var a: Array = Datos.cuadros.anims[prefijo + modo]
+	var que := pose if pose != "" else prefijo + modo
+	var a: Array = Datos.cuadros.anims[que]
 	var i := int(t * a[1])
 	i = mini(int(a[0]) - 1, i) if modo == "agacha" else i % int(a[0])
-	var k := "%s%s_%d" % [prefijo, modo, i]
+	var k := "%s_%d" % [que, i]
 	var c := medida(k)
 	poner(k, x - c[2] / 2.0, Datos.PISO + 2.0 - c[3] - alto, cara < 0, golpe)
 	j.hud.susto = Vector2(x - j.cam_x, esquina.y - 6.0) if _susto > 0.0 else Vector2.INF

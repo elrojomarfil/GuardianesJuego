@@ -746,7 +746,25 @@ func _bolso(nombre: String) -> void:
 	draw_rect(Rect2(11, 36, 3, 1), Color8(190, 150, 96))
 	_texto(nombre, 21, 28, Color8(184, 196, 208))
 
+var entradas: Array = [] ## lo que hay que aguantar en la basílica: [cómo se llama, cuánto aguanta de 0 a 1, si le están dando, para qué lado queda]
+
+func _dibuja_entradas() -> void:
+	var y := 5.0
+	for q: Array in entradas:
+		var b := size.x - 62.0
+		var rota: bool = q[1] <= 0.0
+		var c := Color8(120, 70, 66) if rota else Color8(255, 150, 120) if q[2] and sin(_t * 14.0) > 0.0 else Color8(214, 202, 184)
+		_texto(q[0], b - mide(q[0]) - 6.0, y - 5.0, c)
+		draw_rect(Rect2(b - 1, y - 1, 48, 5), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(b, y, 46, 3), Color8(52, 38, 30))
+		draw_rect(Rect2(b, y, floorf(46 * q[1]), 3), Color8(206, 150, 84) if q[1] > 0.35 else Color8(224, 80, 58))
+		if q[3] != 0: # no se la ve: para qué lado está
+			for i in 3:
+				draw_rect(Rect2(b + 51 + (i if q[3] < 0 else 2 - i), y + 1 - i, 1, 1 + i * 2), c)
+		y += 11.0
+
 func _dibuja_resto() -> void:
+	_dibuja_entradas()
 	var p := partida
 	var x := 8.0 + ajustes.vida * 9.0 + 4.0
 	_texto("×%d" % maxi(0, p.vidas), x, 5, Color8(200, 184, 184))

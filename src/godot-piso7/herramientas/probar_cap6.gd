@@ -1,0 +1,127 @@
+extends "res://herramientas/probar.gd"
+## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [centro|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
+
+func _corre(cual: String) -> void:
+	await cuadros(5)
+	j.hud.tactil = "tactil" in OS.get_cmdline_user_args()
+	if cual == "portada":
+		j.menu.tapado = false
+		j._muestra(6)
+		await cuadros(180)
+		await foto("portada")
+		quit()
+		return
+	j.empezar_capitulo(6)
+	if cual == "titulo":
+		await cuadros(150)
+		await foto("titulo")
+		quit()
+		return
+	await cuadros(10)
+	j.hud.callar()
+	j.hud.capitulo_t = -1.0
+	match cual:
+		"centro":
+			await _va(24, 2, "piso", [240, 700, 1000, 1500, 1640, 1900, 2300, 2600, 2900])
+		"vecinos":
+			await _va(24, 0, "piso", [])
+			await _habla("vecinos", 250)
+			j.partida.c6 = 1
+			await _habla("rubia", 430)
+			await _habla("grupo", 910)
+			await _habla("acequia", 1560)
+			await cuadros(20)
+			await foto("acequia-hombros")
+		"iglesia":
+			await _va(25, 10, "piso", [90, 330, 600, 900, 1224, 1352, 1500])
+		"horas":
+			await _va(25, 11, "piso", [560, 900])
+			j.planta._horas = 50.0
+			await _va(25, 11, "piso", [1200], 50.0)
+		"bancos":
+			await _va(25, 12, "piso", [])
+			await _tapia()
+		"horda":
+			await _va(25, 12, "piso", [])
+			j.planta._tapas = [1, 2, 2]
+			j.planta._empieza_la_horda()
+			for i in 16:
+				await _sano(150)
+				await foto("horda%02d" % i)
+		"sacristia":
+			await _va(25, 11, "sacristia", [2060, 2160, 2280])
+			await _va(25, 15, "sacristia", [2010, 2160])
+		"patio":
+			await _va(25, 15, "patio", [2600, 2860, 3070])
+			j.hud.callar()
+			j.josefa.px = 3078.0
+			for i in 5:
+				j.planta._toca_la_campana()
+				await cuadros(24)
+				await foto("campana%d" % i)
+				await _sano(50)
+			await _sano(120)
+			await foto("campana-vienen")
+		"salida":
+			await _va(24, 20, "piso", [3520, 3900])
+			j.josefa.px = 4230.0
+			await cuadros(20)
+			for i in 9:
+				await cuadros(24)
+				await foto("final%d" % i)
+				if j.hud.hablando():
+					j.hud._dialogo = []
+					j.hud._al_terminar.call()
+	quit()
+
+func _sano(n: int) -> void:
+	for i in n:
+		j.partida.vida = 6.0
+		await cuadros(1)
+
+func _habla(n: String, x: float) -> void:
+	j.josefa.px = x - 22.0
+	j.cam_x = x - 170.0
+	await cuadros(40)
+	j.josefa.px += 30.0
+	await cuadros(30)
+	j.hud._letras = 999.0
+	await cuadros(3)
+	await foto(n)
+	var f: Callable = j.hud._al_terminar
+	j.hud.callar()
+	if f.is_valid():
+		f.call()
+
+func _tapia() -> void:
+	for i in 3:
+		j.josefa.px = float(Basilica.ENTRADAS[i][0]) - 22.0
+		j.cam_x = j.josefa.px - 180.0
+		await cuadros(50)
+		j.planta._tapia(i)
+		await cuadros(22)
+		await foto("tapia%d-a" % i)
+		j.planta._tapas = [3, 3, 3]
+		await cuadros(60)
+		await foto("tapia%d-b" % i)
+		j.planta._tapas = [0, 0, 0]
+
+func _va(piso: int, n: int, zona: String, xs: Array, horas := 0.0) -> void:
+	j.partida.c6 = n
+	j._llega_al_cap5(piso)
+	j._negro = 0.0
+	j._negro_meta = 0.0
+	j.zona = zona
+	for x: int in xs:
+		j.josefa.px = x - 22.0
+		j.partida.vida = 6.0
+		j.nena.venir(true)
+		j._ojo_x = 0.0
+		j.cam_x = x - 170.0
+		if horas > 0.0:
+			j.planta._horas = horas
+		await cuadros(26)
+		j.hud.callar()
+		j._negro = 0.0
+		await cuadros(2)
+		await foto("%s-%d-%s-%d" % [piso, n, zona, x])

@@ -304,8 +304,9 @@ func _vuelta() -> void:
 	bien((j.planta as Calle)._fin >= 0.0, "termina el capítulo")
 	await espera(500)
 	await lee()
-	await _hasta(func() -> bool: return j.en_portada(), 900)
-	bien(j.en_portada(), "vuelve a la portada")
+	await _hasta(func() -> bool: return j.planta is Centro, 900)
+	await espera(30)
+	bien(j.planta is Centro and p.c6 == 0 and j.nena.visible and not j.en_portada(), "sigue el 6, con Josefa y Espe")
 
 ## Sin defenderse, en cada parte: vuelve cerca, con lo que tenía.
 func _morir() -> void:

@@ -38,7 +38,7 @@ func _draw() -> void:
 	var j := juego.josefa
 	var t := juego.tiempo
 	var l := Vector2(j.lampara.x, j.lampara.y) + o
-	if j.alumbra_al_andar() and not juego.volando():
+	if j.alumbra_al_andar() and not j.de_la_mano() and not juego.volando() and juego._negro < 0.6:
 		punto(l - Vector2(1, 1), Color(1, 0.94, 0.82, 0.8), 2)
 		halo(l, 7, Color(0.5, 0.45, 0.36))
 	if j.apunta:

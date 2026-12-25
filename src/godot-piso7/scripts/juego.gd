@@ -4,9 +4,10 @@ extends Node
 ## Lo que Josefa tiene y lo que ya pasó está en partida; los diálogos salen de js.html (ver README.md).
 
 const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd"),
-	Cap5.CAMPAMENTO: preload("res://scripts/campamento.gd"), Cap5.CALLE: preload("res://scripts/calle.gd"), Cap5.HOSPITAL: preload("res://scripts/hospital.gd"), Cap5.VIAJE: preload("res://scripts/viaje.gd")}
+	Cap5.CAMPAMENTO: preload("res://scripts/campamento.gd"), Cap5.CALLE: preload("res://scripts/calle.gd"), Cap5.HOSPITAL: preload("res://scripts/hospital.gd"), Cap5.VIAJE: preload("res://scripts/viaje.gd"),
+	Cap6.CENTRO: preload("res://scripts/centro.gd"), Cap6.BASILICA: preload("res://scripts/basilica.gd")}
 
-const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
+const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
 
 signal termino(capitulo: int)
 
@@ -281,6 +282,8 @@ func _arma_para_la_portada(capitulo: int) -> void:
 		_planta(0)
 	elif capitulo == 5:
 		_planta(Cap5.CAMPAMENTO)
+	elif capitulo == 6:
+		_planta(Cap6.CENTRO)
 
 func _llego_paquete(_n: String) -> void:
 	sonido.trae()
@@ -321,6 +324,8 @@ func empezar_capitulo(n: int) -> void:
 			_llega_por_la_escalera(5, 6)
 		5:
 			_cap5()
+		6:
+			_cap6()
 
 func _cap3() -> void:
 	partida.de_cero()
@@ -334,8 +339,12 @@ func _sigue(n: int) -> void:
 		2:
 			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera})
 			con_lo_de(3, _cap3)
-		4: con_lo_de(5, _cap5)
-		5:
+		4:
+			var p := partida
+			_anota({"rubia": p.hecho.get("rubiaSalvada", false), "balas": p.balas, "balas38": p.balas38, "revolver": p.revolver, "barreta": p.barreta, "pilas": p.pilas, "vendas": p.botiquines})
+			con_lo_de(5, _cap5)
+		5: con_lo_de(6, _cap6)
+		6:
 			_borra_guardada()
 			_negro_meta = 0.0
 			sonido.musica("")
@@ -367,11 +376,11 @@ func _guarda(capitulo: int, piso: int, de: int) -> void:
 	if puente.unido:
 		return
 	paquetes.pide(EMPIEZA_CON[capitulo])
-	paquetes.pide(mini(capitulo + 1, 5)) # lo que viene se va bajando mientras se juega
+	paquetes.pide(mini(capitulo + 1, 6)) # lo que viene se va bajando mientras se juega
 	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
-			"nombre": "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA"][piso - Cap5.CAMPAMENTO] if capitulo == 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
+			"nombre": "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
 
 func _guardada() -> Dictionary:
 	if not FileAccess.file_exists(ARCHIVO):
@@ -398,11 +407,14 @@ func _retoma() -> void:
 		partida.de_cero()
 		partida.de_dic(d.partida)
 		empezar_en_el_valle(2, true)
-	elif n == 5:
+	elif n >= 5:
 		partida.de_cero()
 		partida.de_dic(d.partida)
 		partida.vida = maxf(partida.vida, ajustes.vida * 0.5)
-		_al_cap5(piso)
+		if n == 5:
+			_al_cap5(piso)
+		else:
+			_al_cap6(piso)
 	elif n == 3 and int(d.de) == piso: # el principio del Cap. 3
 		empezar_capitulo(3)
 	else:
@@ -509,18 +521,40 @@ func _llega_al_cap5(n: int) -> void:
 	sonido.musica(planta.musica())
 	guardar_cap5(n)
 
-## Pasa a otro de los tres lugares, en ese momento de la historia (partida.c5).
+## Pasa a otro lugar del capítulo, en ese momento de la historia (partida.c5 o c6).
 func va_a_cap5(n: int, momento: int) -> void:
 	_negro_meta = 1.0
 	sonido.toca("puerta-abre")
 	luego(0.6, func() -> void:
-		partida.c5 = momento
+		if n >= Cap6.CENTRO:
+			partida.c6 = momento
+		else:
+			partida.c5 = momento
 		hud.soltar()
 		_ojo_x = 0.0
 		_llega_al_cap5(n))
 
 func guardar_cap5(n: int) -> void:
-	_guarda(5, n, n)
+	_guarda(6 if n >= Cap6.CENTRO else 5, n, n)
+
+# ---------- el Cap. 6 ----------
+
+## El Cap. 6 desde el principio, con lo que a Josefa le quedó del 4. Si no se jugó, lo de siempre, y la rubia está a salvo.
+func _cap6() -> void:
+	var h := historia()
+	partida.de_cero()
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "linterna": true, "pistola": true, "armada": true, "espe": true, "barreta": bool(h.get("barreta", true)), "revolver": bool(h.get("revolver", true)),
+		"balas": clampi(int(h.get("balas", 12)), ajustes.cap6_balas.x, ajustes.cap6_balas.y), "balas38": clampi(int(h.get("balas38", 4)), 0, 12), "pilas": clampi(int(h.get("pilas", 1)), 0, 3), "botiquines": clampi(int(h.get("vendas", 0)), 0, 3), "hecho": {"rubiaSalvada": bool(h.get("rubia", true))}})
+	_al_cap6(Cap6.CENTRO)
+	(planta as Centro).empezar()
+
+func _al_cap6(n: int) -> void:
+	_cierra_portada()
+	_limpia_todo()
+	if vuelo:
+		vuelo.visible = false
+	con(ella)
+	_llega_al_cap5(n)
 
 # ---------- los pisos ----------
 
@@ -543,6 +577,13 @@ func _viste(piso: int) -> void:
 		_arma_piezas("casas")
 		_suma_lugar(pieza, pieza.cabina.armar(pieza.eje_de("cabina")))
 		return
+	if piso >= Cap6.CENTRO:
+		_viste_a_josefa()
+		_viste_a_espe()
+		_una_vez("josefa6", func() -> void:
+			for q: SpriteMundo in [ella, nena]:
+				q.sumar_hoja("josefa6", load("res://arte/josefa6.png"), load("res://arte/josefa6-n.png")))
+		return
 	if piso >= Cap5.CAMPAMENTO:
 		_una_vez("cap5", func() -> void:
 			tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
@@ -551,11 +592,17 @@ func _viste(piso: int) -> void:
 			for q: SpriteMundo in [clara, perro]:
 				q.viste(load("res://arte/cap5.png"), load("res://arte/cap5-n.png")))
 		return
-	_una_vez("agarrada", func() -> void: ella.sumar_hoja("agarrada", load("res://arte/agarrada.png"), load("res://arte/agarrada-n.png")))
+	_viste_a_josefa()
 	if piso >= 5:
 		_una_vez("piezas", _arma_piezas.bind("piezas"))
 	if piso <= 5:
-		_una_vez("espe", func() -> void: nena.viste(load("res://arte/espe.png"), load("res://arte/espe-n.png")))
+		_viste_a_espe()
+
+func _viste_a_josefa() -> void:
+	_una_vez("agarrada", func() -> void: ella.sumar_hoja("agarrada", load("res://arte/agarrada.png"), load("res://arte/agarrada-n.png")))
+
+func _viste_a_espe() -> void:
+	_una_vez("espe", func() -> void: nena.viste(load("res://arte/espe.png"), load("res://arte/espe-n.png")))
 
 func _una_vez(que: String, hace: Callable) -> void:
 	if not _vestidos.has(que):
@@ -924,6 +971,7 @@ func _process(crudo: float) -> void:
 	hud.pelea = false
 	hud.escena = false
 	hud.negro = _negro
+	hud.entradas = []
 	hud.vuelo = {} # lo llena el vuelo, si se está volando
 	if puente.unido:
 		_guarda_t += crudo
@@ -1249,7 +1297,7 @@ func alumbra(p: Vector2) -> float:
 
 ## Cuánto alumbra la linterna: con poca pila titila y se va apagando, pero nunca del todo.
 func _pila() -> float:
-	if not partida.linterna:
+	if not partida.linterna or josefa.de_la_mano():
 		return 0.0
 	var f := partida.bateria / ajustes.bateria
 	if f > ajustes.bateria_baja:
@@ -1287,7 +1335,7 @@ func al_plano(p: Vector4) -> Vector2:
 
 ## Lo que se puede usar parada donde está.
 func _cosa() -> Dictionary:
-	if josefa.alto > 0.0 or not josefa.viva() or josefa.tirada() or josefa.estado in ["agarrada", "zafa"] or planta.ocupado():
+	if josefa.alto > 0.0 or not josefa.viva() or josefa.tirada() or josefa.estado in ["agarrada", "zafa", "hace"] or planta.ocupado():
 		return {}
 	var mejor := {}
 	var cerca := 11.0

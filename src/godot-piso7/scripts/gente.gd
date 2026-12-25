@@ -9,6 +9,7 @@ var voz := "" ## con qué nombre habla en los diálogos
 var x := 0.0
 var cara := 1
 var zona := "piso"
+var de_hoja := "cap5" ## en qué hoja están sus dibujos
 var haciendo := "quieto" ## "": un dibujo solo, sin animación propia
 var pie := 2.0 ## cuánto baja el dibujo desde la línea del piso
 var alto := 0.0
@@ -29,7 +30,7 @@ func nacer(juego: Juego, como: String, donde: float, mira: int, lejos := 0.0, su
 	cara = mira
 	hondo = lejos
 	_hondo = lejos
-	preparar("cap5", load("res://arte/cap5.png"), load("res://arte/cap5-n.png"), Color(0, 1, 0), j.vp_sil)
+	preparar(de_hoja, load("res://arte/%s.png" % de_hoja), load("res://arte/%s-n.png" % de_hoja), Color(0, 1, 0), j.vp_sil)
 
 ## Cambia lo que hace. una_vez: se queda en el último cuadro y después sigue con al_terminar.
 func hace(que: String, una_vez := false, al_terminar := Callable()) -> void:
