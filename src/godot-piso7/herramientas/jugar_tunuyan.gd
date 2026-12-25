@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar_cap5.gd"
 ## Juega Tunuyán, la misión escondida, con toques simulados, por partes:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_tunuyan.gd -- caballo8 | vuelve8 | cabalga8 | parado8 | tarde8 | nada8 | noche8 | quieto8 | alba8 | guarda8 | menu8
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_tunuyan.gd -- caballo8 | vuelve8 | campo8 | directo8 | manada8 | parado8 | tarde8 | nada8 | noche8 | quieto8 | alba8 | guarda8 | menu8
 const BAJA := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": true, "mochila": true, "mapa": true, "cartuchos": 8, "botiquines": 1}
 
 func _capitulo() -> int:
@@ -11,8 +11,10 @@ func _corre() -> void:
 	match OS.get_cmdline_user_args()[0]:
 		"caballo8": await _el_caballo()
 		"vuelve8": await _va_y_viene()
-		"cabalga8": await _cabalga(true)
-		"parado8": await _cabalga(false)
+		"campo8": await _el_campo()
+		"directo8": await _directo()
+		"manada8": await _la_manada()
+		"parado8": await _parado()
 		"tarde8": await _tarde()
 		"nada8": await _nada()
 		"noche8": await _noche()
@@ -72,7 +74,7 @@ func _va_y_viene() -> void:
 	var c := j.ajustes
 	for q in u._van: # sin nadie en el camino
 		q.x = -5000.0
-	u._estorbos = []
+	u._estorbos.clear()
 	var vistos := {}
 	var mira := func(n: int) -> void:
 		for i in n:
@@ -103,95 +105,201 @@ func _va_y_viene() -> void:
 	bien(vistos.has("mgiratras") and u._cara == 1 and u._v > 150.0, "y otra vez para adelante, por el otro lado del círculo")
 	palanca(Vector2.ZERO)
 	await espera(240)
-	palanca(Vector2(0, -1))
-	await mira.call(4)
-	palanca(Vector2.ZERO)
+	await toca(h._salto_c())
 	await mira.call(20)
 	bien(u._alza >= 0.0 and u.caballo.haciendo == "mencabrita", "parado, se levanta de manos")
 	await espera(60)
 	u._van[0].x = u._x + 40.0
-	palanca(Vector2(0, -1))
-	await espera(4)
-	palanca(Vector2.ZERO)
+	u._van[0].z = u._z
+	await toca(h._salto_c())
 	await espera(60)
 	bien(u._van[0].modo == "vuela", "y voltea al que tiene adelante")
 	j.partida.vida = c.vida # mientras se levantaba, lo pudo morder
-	# el cerco: al paso se para delante, parado lo salta, y de vuelta también
-	u._estorbos = [{"x": 2600.0, "que": "cerco"}]
-	u._x = 2520.0
-	palanca(Vector2(0.3, 0))
-	await espera(150)
-	bien(u._x < 2580.0 and u._x > 2555.0 and u._para <= 0.0, "al paso, se para delante del cerco (%.0f)" % u._x)
+	# a lo ancho del camino: para arriba se va al fondo, para abajo vuelve, y lo tirado lo esquiva solo
 	palanca(Vector2(0, -1))
-	await espera(4)
-	palanca(Vector2.ZERO)
-	await espera(70)
-	bien(u._x > 2630.0 and u._y <= 0.0, "y lo salta desde parado (%.0f)" % u._x)
-	palanca(Vector2(-0.3, 0))
-	await espera(260)
-	bien(u._cara == -1 and u._x > 2620.0 and u._x < 2645.0, "de vuelta también lo para (%.0f)" % u._x)
-	palanca(Vector2(0, -1))
-	await espera(4)
-	palanca(Vector2.ZERO)
-	await espera(70)
-	bien(u._x < 2570.0, "y también lo salta (%.0f)" % u._x)
+	await mira.call(200)
+	bien(u._z > 50.0 and u._y <= 0.0 and u.caballo.hondo == u._z, "para arriba se va para el fondo, sin saltar (%.0f)" % u._z)
+	palanca(Vector2(0, 1))
+	await mira.call(260)
+	bien(u._z == Pueblo.CERCA, "y para abajo, para acá (%.0f)" % u._z)
+	u._estorbos.append({"x": u._x + 420.0, "que": "carro", "largo": 40.0, "desde": 30.0})
+	u._z = 60.0
+	var cerca := 99.0
+	palanca(Vector2(1, 0))
+	for i in 200:
+		await espera(1)
+		if absf(u._x - u._estorbos[0].x) < 40.0:
+			cerca = minf(cerca, 30.0 - u._z)
+	bien(cerca > 0.0 and cerca < 99.0 and u._v > 200.0, "al galope esquiva el carro sin frenar (le pasa a %.0f)" % cerca)
 	palanca(Vector2(-1, 0))
-	await espera(900)
+	await espera(1500)
 	bien(u._x == Pueblo.DESDE and j.partida.vida == c.vida, "para atrás llega hasta la avioneta, sin un rasguño (%.0f, %d)" % [u._x, j.partida.vida])
+	palanca(Vector2(1, 0))
+	await espera(200)
 	palanca(Vector2.ZERO)
+	await espera(240)
+	var donde := u._x
+	await toca(h._arma_c())
+	await espera(20)
+	bien(not u._monta and j.josefa.visible and h.vuelo.is_empty() and j.partida.c8 == 1, "se baja donde quiere")
+	await ir(donde + 420.0)
+	bien(j.josefa.centro() > donde + 400.0 and h.al_perro == "SILBAR", "camina por el campo, y el caballo queda ahí (%.0f)" % (u.caballo.x - donde))
+	await toca(h._perro_c())
+	await _hasta(func() -> bool: return not u.caballo.yendo() and absf(u.caballo.x - j.josefa.centro()) < 40.0, 400)
+	bien("silbido" in sonaron and absf(u.caballo.x - j.josefa.centro()) < 40.0, "le silba y viene")
+	await espera(20)
+	await usa(u.caballo.x, "MONTAR")
+	await espera(30)
+	bien(u._monta and not h._tutorial, "y vuelve a montar, sin la tarjeta")
 
-## juega: galopa, salta lo que haya que saltar y tira si vienen muchos. Si no, va al paso.
-func _cabalga(juega: bool) -> void:
+## Va al paso o al galope hasta ahí y se para. z: por qué parte del camino.
+func _hasta_ahi(u: Pueblo, x: float, corre: float, z := 0.0) -> void:
+	for i in 60 * 120:
+		var d := x - u._x
+		if j._cayo_t >= 0.0 or absf(d) < 14.0 and u._v < 60.0:
+			break
+		palanca(Vector2(signf(d) * (corre if absf(d) > 170.0 else 0.3), clampf((u._z - z) * 0.1, -0.7, 0.7)))
+		await espera(1)
+	palanca(Vector2.ZERO)
+	await _hasta(func() -> bool: return u._v <= 0.0, 200)
+
+func _baja_y_usa(u: Pueblo, x: float, que: String, clave: String) -> void:
+	await toca(h._arma_c())
+	await espera(10)
+	bien(not u._monta, "se baja en %.0f" % u._x)
+	await usa(x, que, clave)
+
+func _monta_de_nuevo(u: Pueblo) -> void:
+	await espera(20)
+	await _usa_en(u.caballo, "MONTAR")
+	await espera(20)
+	bien(u._monta, "monta de nuevo")
+
+func _usa_en(g: Gente, que: String) -> void:
+	for i in 6:
+		await ir(g.x)
+		if h.cartel == que:
+			await toca(h._salto_c())
+			return
+		await espera(30)
+
+## Recorre todo: la ermita, el bebedero, el puesto, el almacén, los cajones, la plaza al paso, la tropilla y la casa.
+func _el_campo() -> void:
+	var p := j.partida
+	await _parte(Tunuyan.PUEBLO, 1, {"vida": 3.0})
+	var u := j.planta as Pueblo
+	var t0 := reloj
+	await _hasta_ahi(u, Pueblo.ERMITA - 26.0, 1.0)
+	await _baja_y_usa(u, Pueblo.ERMITA, "MIRAR", "tuErmita")
+	bien(p.vida == 5.0, "la botella sana lo cura (%d)" % p.vida)
+	await _monta_de_nuevo(u)
+	await _hasta_ahi(u, Pueblo.BEBEDERO - 40.0, 0.55, 20.0)
+	await _hasta(func() -> bool: return h.hablando(), 300)
+	await oye("tuHuele")
+	p.vida = j.ajustes.vida
+	await _hasta_ahi(u, 2310.0, 0.55)
+	bien(u.puestero.haciendo == "agita" and p.hecho.get("tuArriba", false), "el del techo pide ayuda")
+	for i in 5: # los pasa por encima, ida y vuelta
+		if not u._hay_en_el_puesto():
+			break
+		var q: Dictionary = u._van.filter(func(o: Dictionary) -> bool: return o.de == "puesto" and o.modo == "camina")[0]
+		print("    %d corazones en %.0f" % [p.vida, u._x])
+		await _hasta_ahi(u, 2560.0 + (480.0 if i % 2 == 0 else -480.0), 1.0, minf(q.z, 40.0))
+	bien(not u._hay_en_el_puesto(), "le saca los de abajo a caballo (%d corazones)" % p.vida)
+	await _hasta_ahi(u, u.puestero.x - 26.0, 0.55)
+	var antes := p.cartuchos
+	await _baja_y_usa(u, u.puestero.x, "HABLAR", "tuPuestero")
+	bien(p.cartuchos == antes + j.ajustes.tunuyan_puestero and p.hecho.get("tuManso", false), "le da cartuchos y le dice cómo se llama")
+	await _monta_de_nuevo(u)
+	p.vida = j.ajustes.vida
+	for q in u._van: # los otros no vienen al caso
+		if q.de == "":
+			q.modo = "muerto"
+	await _hasta_ahi(u, Pueblo.ALMACEN - 26.0, 1.0)
+	await _baja_y_usa(u, Pueblo.ALMACEN, "GOLPEAR", "tuAlmacen")
+	p.vida = 4.0
+	await ir(Pueblo.CAJONES)
+	await lee() # "Despacio."
+	await usa(Pueblo.CAJONES, "REVISAR", "tuCajones")
+	bien(p.vida == 5.0, "come algo")
+	await toca(h._perro_c())
+	await _hasta(func() -> bool: return not u.caballo.yendo() and absf(u.caballo.x - j.josefa.centro()) < 40.0, 400)
+	await _monta_de_nuevo(u)
+	await _hasta_ahi(u, Pueblo.CARRO - 26.0, 0.3, -20.0)
+	bien(not u._vienen and p.vida == 5.0, "al paso, la manada ni se entera (%.2f)" % u._oyen)
+	antes = p.cartuchos
+	await _baja_y_usa(u, Pueblo.CARRO, "REVISAR", "tuCajones")
+	bien(p.cartuchos == antes + j.ajustes.tunuyan_carro and p.botiquines == 2 and not u._vienen, "saca lo del carro delante de la manada")
+	await _monta_de_nuevo(u)
+	await _hasta_ahi(u, 5400.0, 0.3, -20.0)
+	await _hasta_ahi(u, 5950.0, 1.0)
+	palanca(Vector2(1, 0))
+	await espera(200)
+	bien(u._tropilla.any(func(q: Dictionary) -> bool: return q.v > 120.0 and q.dib.haciendo == "galopa"), "la tropilla corre con él")
+	await _hasta_ahi(u, Pueblo.PUERTA - 30.0, 1.0)
+	bien(Pueblo.LUGARES.all(func(q: Array) -> bool: return u._conoce(q[1])), "encontró todos los lugares, en %d s" % ((reloj - t0) / 60))
+	await _baja_y_usa(u, Pueblo.PUERTA, "GOLPEAR", "tuPuerta")
+	await espera(120)
+	bien(j.planta is Casa and p.c8 == 10, "lo hacen pasar")
+
+## De punta a punta sin mirar nada ni saltar: se puede.
+func _directo() -> void:
 	var p := j.partida
 	await _parte(Tunuyan.PUEBLO, 1)
 	var u := j.planta as Pueblo
-	var saltos := 0
 	var t0 := reloj
-	var plantadas := 0
-	var vida: float = p.vida
-	var antes := 0.0
-	while p.c8 == 1 and j._cayo_t < 0.0 and reloj - t0 < 60 * 150:
-		if juega:
-			var salta := false
-			for o in u._estorbos:
-				var d: float = o.x - u._x
-				salta = salta or d > 30.0 and d < 44.0 + u._v * 0.24
-			if salta and u._y <= 0.0 and u._para <= 0.0:
-				saltos += 1
-				palanca(Vector2(0.7, -0.7))
-				await espera(3)
-			palanca(Vector2(1, 0))
-			if u._van.any(func(q: Dictionary) -> bool: return q.modo == "camina" and q.tipo == "gordo" and q.x > u._x + 60.0 and q.x < u._x + 160.0) and u._tiro <= 0.0:
-				dedo(1, h._accion_c(), true)
-				await espera(2)
-				dedo(1, h._accion_c(), false)
-		else: # al paso, por el medio
-			palanca(Vector2(0.3, 0))
-		if u._para > 0.0 and antes <= 0.0:
-			plantadas += 1
-			print("    se plantó en %.0f" % u._x)
-		if p.vida != vida:
-			print("    en %.0f le quedan %d (v %.0f, manada %.0f, agarrado %s)" % [u._x, p.vida, u._v, u._manada, u._agarrado])
-			vida = p.vida
-		antes = u._para
-		await espera(1)
-	palanca(Vector2.ZERO)
-	print("    %d s, %d saltos, se plantó %d veces, bajó a %d" % [(reloj - t0) / 60, saltos, plantadas, u._van.filter(func(q: Dictionary) -> bool: return q.modo != "camina").size()])
-	if not juega:
-		bien(j._cayo_t >= 0.0, "al paso, lo alcanzan")
-		await espera(100)
-		await toca(Vector2(190, 120))
-		await espera(90)
-		bien(p.vidas == 2 and u._monta and u._x < 1100.0 and p.vida == 6.0, "y vuelve a empezar arriba del caballo")
-		return
-	bien(p.c8 == 2 and p.vida > 0.0, "llega a la casa con %d corazones" % p.vida)
-	bien(plantadas <= 1, "saltando a tiempo, no se planta")
-	bien("escopeta" in sonaron and "casco" in sonaron, "tiró y se oyeron los cascos")
-	await espera(30)
-	bien(j.josefa.visible and h.vuelo.is_empty(), "se baja")
+	await _hasta_ahi(u, Pueblo.PUERTA - 30.0, 1.0)
+	print("    %d s, manada %s" % [(reloj - t0) / 60, u._vienen])
+	bien(j._cayo_t < 0.0 and p.vida > 0.0 and u._x > Pueblo.LLEGA, "al galope llega a la casa sin saltar nada, con %d corazones" % p.vida)
+	bien("casco" in sonaron and "grito-lejos" in sonaron, "y al pasar por la plaza al galope lo oyeron")
+	await toca(h._arma_c())
 	await usa(Pueblo.PUERTA, "GOLPEAR", "tuPuerta")
 	await espera(120)
 	bien(j.planta is Casa and p.c8 == 10, "lo hacen pasar")
+
+## La manada: un tiro la trae, corriendo se la deja atrás, y si se vuelve sigue ahí.
+func _la_manada() -> void:
+	await _parte(Tunuyan.PUEBLO, 1)
+	var u := j.planta as Pueblo
+	for q in u._van:
+		if q.de != "manada":
+			q.modo = "muerto"
+	u._x = 4120.0
+	palanca(Vector2(0.3, 0))
+	await espera(60)
+	bien(not u._vienen, "al paso, no")
+	palanca(Vector2.ZERO)
+	await toca(h._accion_c())
+	await espera(20)
+	bien(u._vienen and "grito-lejos" in sonaron, "un tiro, y se vienen")
+	palanca(Vector2(-1, 0))
+	await _hasta(func() -> bool: return not u._vienen, 60 * 40)
+	bien(not u._vienen and u._x > Pueblo.DESDE and u._cara == -1 and j._cayo_t < 0.0, "para el otro lado, los deja atrás en %.0f con %d corazones" % [u._x, j.partida.vida])
+	palanca(Vector2.ZERO)
+	await espera(260)
+	bien(u._van.filter(func(q: Dictionary) -> bool: return q.de == "manada" and q.modo == "camina").all(func(q: Dictionary) -> bool: return not q.vio), "y se quedan por ahí")
+	await toca(h._arma_c())
+	await espera(20)
+	u._oyen = 1.0
+	j.josefa.px = u._van.filter(func(q: Dictionary) -> bool: return q.de == "manada" and q.modo == "camina")[0].real.x - 200.0
+	await espera(30)
+	bien(u._vienen and u.enemigos.filter(func(e: Enemigo) -> bool: return e.visible and e.vio).size() >= 5, "a pie, si lo oyen, vienen todos y pelean de verdad")
+
+## Quieto con la manada encima: lo alcanzan, y sigue desde el último lugar que encontró.
+func _parado() -> void:
+	var p := j.partida
+	await _parte(Tunuyan.PUEBLO, 1)
+	var u := j.planta as Pueblo
+	u._x = Pueblo.ALMACEN
+	await espera(10)
+	u._x = 4300.0
+	u._oyen = 1.0
+	await _hasta(func() -> bool: return j._cayo_t >= 0.0, 60 * 40)
+	bien(j._cayo_t >= 0.0, "quieto, lo alcanzan")
+	await espera(100)
+	await toca(Vector2(190, 120))
+	await espera(90)
+	bien(p.vidas == 2 and u._monta and u._x > 3700.0 and u._x < 4300.0 and p.vida == j.ajustes.vida and not u._vienen, "y sigue desde el almacén, a caballo (%.0f)" % u._x)
 
 ## Va a buscar algo afuera y lo deja adentro.
 func _trae(que: String, de: float, cartel: String, deja: float, dice: String) -> void:

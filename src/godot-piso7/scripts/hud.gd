@@ -24,8 +24,8 @@ const TUTORIALES := {"pistola": ["PISTOLA Y LINTERNA",
 		["Palanca arriba y abajo: cambiás de carril.", "Palanca adelante y atrás: acelerás y frenás.", "TIRAR: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."],
 		["▲ y ▼: cambiás de carril.", "▶ y ◀: acelerás y frenás.", "Z o X: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."]],
 	"cabalgata": ["A CABALLO",
-		["Cuanto más llevás la palanca, más corre: paso, trote y galope. Si la soltás, se para solo.", "Para el otro lado frena, y después pega la vuelta.", "▲ salta. Parado, se levanta de manos y voltea al que tenga adelante.", "Al galope te los llevás puestos. Si vas despacio, te agarran."],
-		["▶ y ◀: galopa. Con Shift va al paso. Si soltás, se para solo.", "La flecha para el otro lado frena, y después pega la vuelta.", "▲ salta. Parado, se levanta de manos y voltea al que tenga adelante.", "Z o X: la escopeta. Al galope te los llevás puestos; despacio, te agarran."]],
+		["Cuanto más llevás la palanca, más corre: paso, trote y galope. Para el otro lado frena y pega la vuelta.", "Arriba y abajo: a lo ancho del camino.", "BAJAR te deja donde quieras. Después, SILBAR lo llama.", "Al galope te los llevás puestos, pero se oye de lejos."],
+		["▶ y ◀: galopa. Con Shift va al paso. Para el otro lado frena y pega la vuelta.", "▲ y ▼: a lo ancho del camino. Espacio salta. Z o X: la escopeta.", "Q te baja donde quieras. Después, F le silba y viene.", "Al galope te los llevás puestos, pero se oye de lejos."]],
 	"tarde": ["ANTES DE QUE OSCUREZCA",
 		["Afuera hay tablas, leña, agua envasada y comida. Se lleva una cosa por vez.", "Las tablas se clavan en las ventanas o se dejan en la puerta. La leña es la luz de la noche.", "ACCIÓN suelta lo que llevás. Con las manos ocupadas no se pelea.", "No alcanza el tiempo para todo."],
 		["Afuera hay tablas, leña, agua envasada y comida. Se lleva una cosa por vez.", "Las tablas se clavan en las ventanas o se dejan en la puerta. La leña es la luz de la noche.", "Z suelta lo que llevás. Con las manos ocupadas no se pelea.", "No alcanza el tiempo para todo."]],
@@ -73,6 +73,7 @@ var _dedo_palanca := -1
 var _dedo_accion := -1
 var _palanca := Vector2.ZERO
 var _salto := false
+var _baja := false ## bajarse del caballo
 var _empuja := false
 var pelea := false ## con un enemigo cerca aparece EMPUJAR
 var atras := false ## la palanca va para el otro lado: el botón es un paso atrás
@@ -349,14 +350,17 @@ func _input(e: InputEvent) -> void:
 					_accion_toco = true
 			elif k == KEY_C:
 				_empuja = true
-			elif k in [KEY_UP, KEY_W, KEY_SPACE, KEY_E]:
+			elif k in [KEY_UP, KEY_W, KEY_SPACE, KEY_E] and not (vuelo.has("salta") and k in [KEY_UP, KEY_W]): # a caballo, arriba es para el fondo
 				_salto = true
 			elif k == KEY_BACKSPACE or (k == KEY_ESCAPE and pieza.abierta()):
 				_atras = true
 			elif k in [KEY_P, KEY_ESCAPE]:
 				pausar()
 			elif k == KEY_Q:
-				cambia_arma.emit()
+				if vuelo.has("baja"):
+					_baja = true
+				else:
+					cambia_arma.emit()
 			elif k == KEY_F and al_perro != "" and vuelo.is_empty():
 				llama_al_perro.emit()
 			elif k == KEY_I and _lleva_bolso() and vuelo.is_empty():
@@ -376,6 +380,8 @@ func _toca_juego(p: Vector2, dedo: int) -> void:
 	elif not vuelo.is_empty():
 		if vuelo.has("salta") and p.distance_to(_salto_c()) < 21.0:
 			_salto = true
+		elif vuelo.get("baja", false) and p.distance_to(_arma_c()) < 19.0:
+			_baja = true
 		elif p.x > size.x * 0.55:
 			_dedo_accion = dedo
 			_accion_toco = true
@@ -406,9 +412,10 @@ func _mueve_palanca(p: Vector2) -> void:
 func entrada() -> Dictionary:
 	var k := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
 	var tecla := Vector2((k.call(KEY_RIGHT, KEY_D) - k.call(KEY_LEFT, KEY_A)) * 0.7, k.call(KEY_DOWN, KEY_S) - k.call(KEY_UP, KEY_W))
-	var r := {"palanca": _palanca if _dedo_palanca >= 0 else tecla, "accion": _dedo_accion >= 0 or k.call(KEY_X, KEY_Z) > 0.0, "accion_toco": _accion_toco, "salto": _salto, "empuja": _empuja,
+	var r := {"palanca": _palanca if _dedo_palanca >= 0 else tecla, "accion": _dedo_accion >= 0 or k.call(KEY_X, KEY_Z) > 0.0, "accion_toco": _accion_toco, "salto": _salto, "baja": _baja, "empuja": _empuja,
 		"corre": Input.is_physical_key_pressed(KEY_SHIFT), "toque": _toque, "atras": _atras}
 	_salto = false
+	_baja = false
 	_empuja = false
 	_accion_toco = false
 	_atras = false
@@ -979,7 +986,14 @@ func _dibuja_ruta() -> void:
 	_texto(meta, a - mide(meta) - 6, 5, CREMA)
 	draw_rect(Rect2(a - 1, 9, w + 2, 5), Color8(16, 18, 26))
 	draw_rect(Rect2(a, 10, w, 3), Color8(50, 56, 80))
-	draw_rect(Rect2(a, 10, floorf(w * u.va), 3), CREMA)
+	if u.has("lugares"): # el campo: lo que ya encontró, lo que falta y dónde está
+		for q: Array in u.lugares:
+			draw_rect(Rect2(a + roundf((w - 3.0) * q[0]), 10, 3, 3), CREMA if q[1] else Color8(104, 110, 136))
+		var yo := a + roundf((w - 1.0) * u.va)
+		draw_rect(Rect2(yo, 6, 1, 9), Color8(255, 150, 90))
+		draw_rect(Rect2(yo - 1, 5, 3, 2), Color8(255, 150, 90))
+	else:
+		draw_rect(Rect2(a, 10, floorf(w * u.va), 3), CREMA)
 	if u.dice != "" and u.seve > 0.0 and not _tutorial:
 		var p := roundf((size.x - mide(u.dice)) / 2.0)
 		draw_rect(Rect2(p - 6, 24, mide(u.dice) + 12, 13), Color(0.02, 0.03, 0.07, 0.78 * u.seve))
@@ -1040,6 +1054,9 @@ func _dibuja_mandos() -> void:
 	if vuelo.has("salta"):
 		draw_arc(_salto_c(), 16, 0, TAU, 30, c, 1.5)
 		_flecha(_salto_c().x, _salto_c().y - 1, Color(1, 0.95, 0.88, 0.85))
+	if vuelo.get("baja", false):
+		draw_arc(_arma_c(), 15, 0, TAU, 30, c, 1.5)
+		_texto("BAJAR", _arma_c().x - mide("BAJAR") / 2.0, _arma_c().y - 6, Color(1, 0.95, 0.88, 0.85))
 
 ## Los dos caminos: al sur por los vecinos o al norte a la Ciudad.
 func _dibuja_rumbo() -> void:

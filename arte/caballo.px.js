@@ -16,6 +16,9 @@ const PELO = {
   lona: ["#a09c66", "#8a8656", "#6d6a43", "#4a4930", "#38371f"], campera: ["#8a6656", "#6b4e43", "#3a2a25", "#2a1e1a", "#1c1412"], jean: ["#6c88b2", "#56719a", "#3d5577", "#2a3a55", "#1e2a40"],
   piel: ["#e8b088", "#d79a72", "#c08660", "#a86a4c", "#7c4c36"], bota: ["#6a4a36", "#4b3324", "#3c281c", "#2f2017", "#201510"], mochila: ["#b8885a", "#9c7246", "#7b5634", "#55391f", "#3c2814"],
 }
+// Los de la tropilla: zainos, como el de la otra foto, y sin recado.
+const ZAINO = { cuero: ["#9a6a48", "#744a30", "#52321f", "#382114", "#24140d"], lejos: ["#4a2e1e", "#3e2618", "#301c12", "#24140d", "#1a0e09"], media: ["#3a2a22", "#2e201a", "#241812", "#1a110d", "#120b08"], crin: ["#4a3a34", "#322622", "#241a18", "#181110", "#0e0a0a"], morro: ["#5a4238", "#46322a", "#34241e", "#261a16", "#1a110e"] }
+let PELAJE = null // si no, el del bayo ensillado
 const MANO = [10.6, 9.6], PATA = [9.6, 11, 9.4] // largo de los huesos: antebrazo y caña; muslo, pierna y caña
 
 // La pata de atrás: la babilla y el garrón se doblan juntos, como en el animal. Devuelve los ángulos para llegar a esa distancia.
@@ -70,11 +73,13 @@ function volumen(p) {
   const co = p.cola || 0, ab = p.abre || 0; let q = [...W(-21.6, 5.4), 0], an = -0.25 - co
   for (let i = 0; i < 24; i++) { const k = i / 24, a = mezc(-0.75 - co * 1.25, p.colap ?? -co * 0.75, suave(Math.min(1, k * 1.7))) + (p.onda || 0) * Math.sin((p.t || 0) * TAU - k * 3.2) * k; q = [q[0] + Math.sin(a) * 0.98, q[1] - Math.cos(a) * 0.98, q[2] + ab * 0.5 * k]
     bola(q, 1.2 + 1.7 * Math.sin(Math.min(1, k * 1.15) * 2.75), "crin", { g: 7, k, a }) }
-  // el recado: bastos de suela con cabezada y arzón, y el estribo
   const S = (a, b, ra, rb, m, o) => T(a, b, ra, rb, m, { g: 8, s: 1, l: null, ...o })
+  if (!PELAJE) {
+  // el recado: bastos de suela con cabezada y arzón, y el estribo
   for (const z of [-3, 0, 3]) S([-6, 8.6 - Math.abs(z) * 0.25, z], [4.5, 8.8 - Math.abs(z) * 0.25, z], 1.6, 1.6, "suela")
   S([-6.6, 9.4], [-7.4, 11.6], 1.7, 1.3, "suela", { s: 2.4 }); S([4.6, 9.4], [5.6, 12.4], 1.6, 1.1, "suela", { s: 1.7 }); if (!p.jinete) S([5.4, 12.6], [6.2, 13], 1.2, 1.1, "suela")
   const es = p.estribo || 0; for (const z of [-7.6, 7.6]) { if (!p.jinete) { S([1, 5, z * 0.93], [1.5 + es, -7, z], 1.1, 0.9, "correa"); S([0.4 + es, -9.6, z], [2.8 + es, -9.6, z], 0.9, 0.9, "fierro"); S([0.2 + es, -9.2, z], [1.4 + es, -7, z], 0.5, 0.5, "fierro"); S([3 + es, -9.2, z], [1.9 + es, -7, z], 0.5, 0.5, "fierro") } }
+  }
   return { B, W, H, nuca, boca: H(11.5, -1.4, 1.6), boca2: H(11.5, -1.4, -1.6), ojo: [H(4.6, 1.4, 2.3), H(4.6, 1.4, -2.3)], pies, T, S, tramo, bola, bx, by, ci, si }
 }
 
@@ -96,7 +101,7 @@ function pintar(c, V, gira, alza) {
     // dónde cae en el cuerpo, para el mandil, la cincha y la lista blanca de la frente
     const wx = (x + 0.5 - MEDIO), wy = SUE - alza - (y + 0.5) + hon[i] * 0.1 * Math.abs(sg), px = wx * cg + hon[i] * sg, pz = -wx * sg + hon[i] * cg, dx = px - V.bx, dy = wy - V.by, lx = dx * V.ci + dy * V.si, ly = -dx * V.si + dy * V.ci
     let m = b.m, t = luz > 0.9 ? 0 : luz > 0.62 ? 1 : luz > 0.24 ? 2 : luz > -0.2 ? 3 : 4
-    const tr = b.g < 5 && !b.h; if (tr && lx > -9.5 && lx < 6.6 && ly > -3.4 + (lx < -1 ? 0.6 : 0)) { m = "mandil"; const f = Math.floor(lx + 20) % 5, gg = Math.floor(ly + 20) % 6; if (ly < -2.2 || lx < -8.4 || lx > 5.6) m = "hueso"; else if (gg === 2 && f !== 1 || gg === 3 && f === 3) m = "hueso"; if (m === "hueso") t = Math.min(4, t + 1) }
+    const tr = b.g < 5 && !b.h && !PELAJE; if (tr && lx > -9.5 && lx < 6.6 && ly > -3.4 + (lx < -1 ? 0.6 : 0)) { m = "mandil"; const f = Math.floor(lx + 20) % 5, gg = Math.floor(ly + 20) % 6; if (ly < -2.2 || lx < -8.4 || lx > 5.6) m = "hueso"; else if (gg === 2 && f !== 1 || gg === 3 && f === 3) m = "hueso"; if (m === "hueso") t = Math.min(4, t + 1) }
     else if (tr && lx > 4.2 && lx < 6.4 && ly <= -3.4) m = "correa"
     if (tr && lx > -1.6 && lx < 3.8 && ly > -6.6 + Math.abs(lx - 1) * 0.6 && Math.abs(pz) > 2) { m = "suela"; t = Math.min(4, t + (lx < -0.8 || lx > 3 || ly < -5.4 ? 1 : 0)) }
     if (b.g === 7) { t = Math.min(4, t + (b.k > 0.45 ? 1 : 0) + ([0, 1, 0, 0, 1][Math.floor((x - b.X) * Math.cos(b.a) + (y - b.Y) * Math.sin(b.a) * -1 + 20) % 5])) }
@@ -104,7 +109,7 @@ function pintar(c, V, gira, alza) {
   for (let y = 0; y < TC.h; y++) for (let x = 0; x < TC.w; x++) { const i = y * TC.w + x; if (tono[i] < 0) continue
     // el borde de lo que está adelante tapa: una línea oscura en lo que queda atrás
     let t = tono[i]; for (const j of [i - 1, i + 1, i - TC.w, i + TC.w]) if (cual[j] && cual[j].g !== cual[i].g && hon[j] - hon[i] > 2.2 && !(cual[i].g === 0 && hon[j] - hon[i] < 3)) { t = Math.min(4, t + 1); break }
-    c.px(x, y, PELO[mat[i]][t]) }
+    c.px(x, y, ((PELAJE && PELAJE[mat[i]]) || PELO[mat[i]])[t]) }
   return { ve, hon, tapa: (q) => { const [X, Y, H] = ve(q), i = Math.floor(Y) * TC.w + Math.floor(X); return hon[i] - H > 1.6 } }
 }
 
@@ -129,8 +134,9 @@ function caballo(c, p) {
   const raya = (a, b, k) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); for (let i = 0; i <= n; i++) { const r = a.map((v, j) => mezc(v, b[j], i / n)); if (!tapa(r)) c.px(...at(r), k) } }
   // el cabezal de soga, el ojo y la lista
   const { H } = V; for (const l of [1, -1]) { const z = l * 2.4, ojo = H(4.6, 1.5, z), o = at(ojo); if (!tapa(ojo) && Math.cos(g + (p.ladea || 0)) * l > -0.75) { c.px(...o, "#140e0a"); const b = at(H(5.4, 1.5, z)); if (p.ojo) c.px(...b, "#f4eee0"); else c.px(o[0], o[1] - 1, PELO.cuero[4]) }
-    raya(H(9, 2.4, l * 1.5), H(9, -2.4, l * 1.5), "#6e3a20"); raya(H(0.4, 2.6, l * 2), H(9, -1.8, l * 1.9), "#6e3a20"); raya(H(1, -3.4, l * 2), H(1, 2.4, l * 2), "#6e3a20"); const na = H(14.4, 0.4, l * 1.6); if (!tapa(na)) c.px(...at(na), "#1c120e") }
+    if (!PELAJE) { raya(H(9, 2.4, l * 1.5), H(9, -2.4, l * 1.5), "#6e3a20"); raya(H(0.4, 2.6, l * 2), H(9, -1.8, l * 1.9), "#6e3a20"); raya(H(1, -3.4, l * 2), H(1, 2.4, l * 2), "#6e3a20") } const na = H(14.4, 0.4, l * 1.6); if (!tapa(na)) c.px(...at(na), "#1c120e") }
   if (de) { for (let u = 5; u < 12; u++) { const f = H(u, 2.4 - u * 0.05, 0); if (!tapa(f)) c.px(...at(f), PELO.media[u < 7 ? 0 : 1]) } }
+  if (PELAJE) return
   if (!q) { for (const [b, z] of [[V.boca, 1.6], [V.boca2, -1.6]]) raya(b, [...V.W(5.8, 11.4), z], "#4a2a1a"); return }
   if (de) { for (const [b, z] of [[V.boca, 1.2], [V.boca2, -1.2]]) { const s = V.W(-1, 12.4); raya(b, [s[0] + 8 + (q.lean || 0) * 4, s[1] + 4, z], "#4a2a1a") }
     const [hx, hy] = at(cab), a = Math.abs(g), fr = g > 0; if (fr) (a < 1.25 ? CARA.tres(c, hx, hy, 1) : a < 1.9 ? CARA.frente(c, hx, hy) : CARA.tres(c, hx, hy, -1)); else CARA.atras(c, hx, hy, a < 1.25 ? 1 : a < 1.9 ? 0 : -1)
@@ -141,7 +147,7 @@ function caballo(c, p) {
 }
 
 // ---------------- los pasos ----------------
-// Solo, el caballo usa nueve; con jinete, todos (menos come).
+// Solo, el caballo usa diez; con jinete, todos (menos come); los de la tropilla, cinco.
 // Cada pata pisa una parte de la vuelta (pisa) y va para atrás a la velocidad del suelo, sin patinar; el resto vuelve por el aire, doblada.
 const marcha = (t, { fase, pisa, largo, alza, corre = [0, 0], cuelga = 1 }) => fase.map((f, i) => { const u = (t - f + 4) % 1, m = i < 2, x0 = (m ? 11 : -13.5) + corre[m ? 0 : 1], A = largo / 2
   if (u < pisa) { const k = u / pisa; return [x0 + A - largo * k, 0, k > 0.82 ? (k - 0.82) * 2.6 : 0] }
@@ -173,7 +179,8 @@ const ANDA = {
   giratras: [10, 16, (t, f) => vuelta(t, f, -1)],
 }
 const vuelta = (t, f, l) => { const k = (f + 1) / 11, u = t * 2; return { t: u, gira: l * Math.PI * (k * 0.75 + 0.25 * suave(k)), ladea: l * 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.05)), pie: marcha(u % 1, { ...PASO, largo: 11, alza: [8, 4], pisa: 0.55 }).map(([x, y, c], i) => [x + (i < 2 ? 1 : 3), y, c]), inc: 0.07 * Math.sin(Math.PI * k), sube: 0.4 * S1(u, 2), cuello: 0.88, cabeza: 1.0, cola: 0.25, onda: 0.45, viento: 0.35, oreja: 0.3 } }
-for (const n of ["quieto", "agacha", "cabecea", "mira", "camina", "trota", "encabrita", "come", "gira"]) { const [frames, fps, fn] = ANDA[n]; g8("caballo_" + n, { ...TC, frames, fps }, (c) => caballo(c, fn(c.frame / frames, c.frame))) }
+for (const n of ["quieto", "agacha", "cabecea", "mira", "camina", "trota", "galopa", "encabrita", "come", "gira"]) { const [frames, fps, fn] = ANDA[n]; g8("caballo_" + n, { ...TC, frames, fps }, (c) => caballo(c, fn(c.frame / frames, c.frame))) }
+for (const n of ["quieto", "come", "trota", "galopa", "gira"]) { const [frames, fps, fn] = ANDA[n]; g8("zaino_" + n, { ...TC, frames, fps }, (c) => { PELAJE = ZAINO; try { return caballo(c, fn(c.frame / frames, c.frame)) } finally { PELAJE = null } }) }
 const MONTADO = (pre, cuero, n, de, jinete) => { const [frames, fps, fn] = ANDA[de], full = pre + n
   g8(full, { ...TC, frames, fps }, (c) => { CUERO = cuero; ANIM = { name: "tomero_" + n, full, c }; try { return caballo(c, { ...fn(c.frame / frames, c.frame), jinete: jinete(c.frame / frames, c.frame) }) } finally { CUERO = false } }) }
 const BRAZOS = [[0.75, 0.75], [0.6, 0.9]] // con algo pesado contra el pecho

@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos de Tunuyán.  xvfb-run godot --path . -s herramientas/probar_tunuyan.gd -- carpeta [baja|camino|galope|doma|salto|puerta|tarde|patio|ocaso|cena|noche|radio|vuelta|portada|menu] [sinpaleta]
+## Fotos de Tunuyán.  xvfb-run godot --path . -s herramientas/probar_tunuyan.gd -- carpeta [baja|camino|galope|doma|lugares|apie|tropilla|manada|puerta|tarde|patio|ocaso|cena|noche|radio|vuelta|portada|menu] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -27,16 +27,56 @@ func _corre(cual: String) -> void:
 				await cuadros(70)
 				await foto("baja-%d" % x)
 				j.hud.callar()
-		"camino":
+		"camino": # entero, de a caballo
 			j.partida.c8 = 1
 			j.planta.acomodar()
-			for i in 17:
-				j.planta._x = 700.0 + i * 430.0
-				j.planta._v = 200.0
-				j.partida.vida = 6.0
-				j.cam_x = j.planta.foco() - j.ancho / 2.0
-				await cuadros(14)
+			for i in 18:
+				await _de_a_caballo(700.0 + i * 430.0, 100.0, 14)
 				await foto("camino-%02d" % i)
+		"lugares": # cada uno, al paso
+			j.partida.c8 = 1
+			j.planta.acomodar()
+			j.hud.tactil = true
+			for q: Array in Pueblo.LUGARES:
+				await _de_a_caballo(q[0] - 60.0, 30.0, 50)
+				await foto("lugar-%d" % q[0])
+		"apie": # y lo mismo, bajándose
+			j.partida.c8 = 1
+			j.partida.escopeta = true
+			j.planta.acomodar()
+			j.hud.tactil = true
+			for x: float in [Pueblo.ERMITA, Pueblo.BEBEDERO, Pueblo.PUESTO, Pueblo.ALMACEN, Pueblo.CAJONES, 4500.0, Pueblo.CARRO]:
+				await _de_a_caballo(x - 30.0, 0.0, 3)
+				j.planta._baja()
+				j.josefa.px = x - 22.0
+				await cuadros(60)
+				_sigue_dialogo()
+				await foto("apie-%d" % x)
+				j.planta._montar()
+				j.hud.callar()
+				j.hud._tutorial = false
+		"tropilla":
+			j.partida.c8 = 1
+			j.planta.acomodar()
+			await _de_a_caballo(5900.0, 200.0, 1)
+			j.hud.tactil = true
+			j.hud._dedo_palanca = 5
+			j.hud._palanca = Vector2(1, 0.1)
+			for i in 10:
+				await cuadros(22)
+				await foto("tropilla-%02d" % i)
+		"manada": # la despierta de un tiro y sale para el otro lado
+			j.partida.c8 = 1
+			j.planta.acomodar()
+			j.partida.visto["lugar LA PLAZA"] = true
+			await _de_a_caballo(4330.0, 0.0, 20)
+			j.planta._tira()
+			j.hud.tactil = true
+			j.hud._dedo_palanca = 5
+			j.hud._palanca = Vector2(-1, 0)
+			for i in 8:
+				await cuadros(26)
+				await foto("manada-%02d" % i)
 		"galope":
 			j.partida.c8 = 1
 			j.planta.acomodar()
@@ -59,30 +99,15 @@ func _corre(cual: String) -> void:
 			for q in j.planta._van:
 				q.x = -5000.0
 			var n := 0
-			for q: Array in [[0.0, 0.0, 170], [0.3, 0.0, 110], [0.55, 0.0, 90], [1.0, 0.0, 175], [-1.0, 0.0, 215], [1.0, 0.0, 170], [0.0, 0.0, 150], [0.0, -1.0, 6], [0.0, 0.0, 100]]:
+			for q: Array in [[0.0, 0.0, 170], [0.3, 0.0, 110], [0.55, 0.0, 90], [1.0, 0.0, 175], [-1.0, 0.0, 215], [1.0, 0.0, 170], [0.0, 0.0, 150], [0.0, 0.0, 6], [0.0, 0.0, 100]]:
 				j.hud._palanca = Vector2(q[0], q[1])
 				for i: int in q[2]:
-					j.hud._salto = j.planta._v > 60.0 and j.planta._tiene_adelante()
+					j.hud._salto = false
 					if n % 3 == 0:
 						await foto("doma-%04d" % n)
 					else:
 						await cuadros(1)
 					n += 1
-		"salto": # cada estorbo, al galope y desde parado
-			j.partida.c8 = 1
-			j.planta.acomodar()
-			for q in j.planta._van:
-				q.x = -5000.0
-			for q: Array in [["cerco", 1980.0], ["fardos", 2330.0], ["carro", 2960.0]]:
-				for v: float in [200.0, 0.0]:
-					j.planta._x = q[1] - (95.0 if v > 0.0 else 55.0)
-					j.planta._v = v
-					j.cam_x = j.planta._x - 120.0
-					j.planta._salta()
-					for i in 5:
-						await cuadros(7)
-						await foto("salto-%s-%d-%d" % [q[0], v, i])
-					await cuadros(20)
 		"puerta":
 			await _momento(27, 2)
 			await foto("puerta")
@@ -164,3 +189,11 @@ func _serie(n: String, cuantas: int, cada: int) -> void:
 		await foto("%s-%02d" % [n, i])
 		if j.hud._letras > 10.0:
 			_sigue_dialogo()
+
+func _de_a_caballo(x: float, v: float, cuantos: int) -> void:
+	var u := j.planta as Pueblo
+	u._x = x
+	u._v = v
+	j.partida.vida = 6.0
+	j.cam_x = u.foco() - j.ancho / 2.0
+	await cuadros(cuantos)

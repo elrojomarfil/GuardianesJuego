@@ -29,6 +29,14 @@ ARMAS.vecinotu = (c, L) => { L(-6, 15, "#8a6840", 2); L(15, 21, "#7d8692", 5); L
   g8("tuvecino_avanza", { ...AN, h: 66, frames: 12, fps: 13 }, (c) => persona(c, { ...an(camina(c.frame, { lean: 0.18, arms: [[1.15, 1.2], [0.85, 1.35]], mano: arma(n, 2.7 + 0.08 * Math.sin(c.phase * 12.56)) })), oy: 16 }, k))
   g8("tuvecino_forcejea", { frames: 8, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, j = Math.sin(p), q = Math.sin(p * 2); persona(c, { lean: -0.1 + 0.16 * j, hx: R(-1 + j), hy: 2, legs: [[0.5 + 0.12 * q, 0.4], [-0.55, 0.3 + 0.15 * j]], arms: [[1.5 + 0.16 * j, 0.35], [1.35 - 0.2 * q, 0.5]], boca: c.frame % 4 < 3 ? 2 : 1, ojos: c.frame % 4 === 3 ? 0 : 1 }, k) }) }
 
+// el puestero, arriba del techo: chambergo, pañuelo y bombacha. Hace señas, habla y mira lejos
+{ const ala = (c, hx, hy) => { c.hline(hx - 6, hy - 5, 13, "#3a3028"); c.hline(hx - 5, hy - 4, 11, "#241d18"); c.rect(hx - 3, hy - 9, 7, 4, "#4a3e34"); c.hline(hx - 2, hy - 10, 5, "#5e5044"); c.hline(hx - 3, hy - 6, 7, "#8a3a2c"); c.rect(hx - 2, hy + 3, 5, 2, "#b03a30") }
+  const k = { piel: ["#a86a48", "#7c4a30", "#c68a62"], top: ["#c8bea4", "#978c74", "#e2dac4"], bot: ["#5a5248", "#3e382f", "#746a5c"], pie: ["#3a2a20", "#241a14"], pelo: ["#8a847a", "#5e5850", "#b0a89c"], wB: 4, wF: 4, legW: 6, armW: 4, barba: true, cara: ala }
+  g8("tupuestero_quieto", { frames: 6, fps: 5 }, (c) => persona(c, parado(c.frame, 6), k))
+  g8("tupuestero_habla", { frames: 6, fps: 5 }, (c) => { const s = SEN(c); persona(c, parado(c.frame, 6, { arms: [[0.6 + 0.2 * s, 1.2 + 0.25 * s], [0.2 - 0.08 * s, 0.7]], boca: c.frame % 3 === 1 ? 1 : 0 }), k) })
+  g8("tupuestero_agita", { frames: 8, fps: 10 }, (c) => { const s = SEN(c); persona(c, parado(c.frame, 8, { arms: [[2.7 + 0.35 * s, 0.3], [2.6 - 0.35 * s, 0.3]], boca: c.frame % 4 < 2 ? 2 : 1 }), k) })
+  g8("tupuestero_mira", { frames: 6, fps: 4 }, (c) => persona(c, parado(c.frame, 6, { lean: 0.1, arms: [[1.5, 1.9], [0.1, 0.3]], head: 0 }), k)) }
+
 // ---------------- el nene: seis años, remera a rayas y pantalón corto ----------------
 const PN = ["#d49a74", "#a46c4c", "#ecbc98"], RN = ["#c8443a", "#8a2a26", "#e8e0cc"]
 function nene(c, ps) {

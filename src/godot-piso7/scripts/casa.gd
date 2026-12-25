@@ -381,7 +381,7 @@ func _cenan(dt: float) -> void:
 		return
 	if _t < 17.0 and fmod(_t, 5.6) < dt and _t > 1.0: # todavía se lo oye, afuera
 		j.sonido.toca_en("bufido", 700.0, 0.28)
-	var pasos := [[1.4, "tuCena" if junto().comida > 0 else "tuCenaPoca"], [7.0, "tuMesa"], [13.0, "tuDuerme"], [20.0, "tuCallo"]]
+	var pasos := [[1.4, "tuCenaManso" if j.partida.hecho.get("tuManso", false) else "tuCena" if junto().comida > 0 else "tuCenaPoca"], [7.0, "tuMesa"], [13.0, "tuDuerme"], [20.0, "tuCallo"]]
 	if _cena_paso < pasos.size() and _t > float(pasos[_cena_paso][0]):
 		var k: String = pasos[_cena_paso][1]
 		_cena_paso += 1

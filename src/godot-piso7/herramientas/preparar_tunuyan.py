@@ -6,10 +6,10 @@ import numpy as np
 from PIL import Image
 from preparar_cap5 import D, F, R, hoja, pasa, ruido, t_
 
-FPS = {'quieto': 5, 'habla': 6, 'camina': 11, 'corre': 16, 'come': 6, 'martilla': 12, 'mira': 5, 'tapa': 9, 'da': 5, 'senala': 5, 'pega': 15, 'alerta': 7, 'avanza': 13, 'forcejea': 12, 'caballito': 5, 'duerme': 3}
+FPS = {'quieto': 5, 'habla': 6, 'camina': 11, 'corre': 16, 'come': 6, 'martilla': 12, 'mira': 5, 'agita': 10, 'tapa': 9, 'da': 5, 'senala': 5, 'pega': 15, 'alerta': 7, 'avanza': 13, 'forcejea': 12, 'caballito': 5, 'duerme': 3}
 # lo del caballo; arriba del caballo, el paso, el salto y la vuelta los marca pueblo.gd según lo que avanza
 FPS |= {p + k: v for p in ('', 'm') for k, v in {'quieto': 6, 'agacha': 7, 'cabecea': 11, 'mira': 6, 'trota': 16, 'galopa': 18, 'encabrita': 10, 'gira': 16}.items() if p or k not in ('quieto', 'mira')}
-PROPIO = {'caballo_quieto': 6, 'caballo_mira': 6, 'caballo_come': 5, 'tunene_corre': 18}
+PROPIO = {'zaino_quieto': 6, 'zaino_come': 5, 'caballo_quieto': 6, 'caballo_mira': 6, 'caballo_come': 5, 'tunene_corre': 18}
 
 
 def hoja_caballo():
@@ -20,7 +20,7 @@ def hoja_caballo():
     for k, (fx, fy, w, hh) in fr.items():
         a, b, d, e = A.crop((fx, fy, fx + w, fy + hh)).getchannel('A').getbbox()
         a -= (a + d - w) % 2 # que el medio caiga en un píxel entero
-        c[k] = (fx + a, fy + b, d - a, e - b, (a + d - w) // 2, hh - e) if 'caballo_' in k or '_m' in k else (fx, fy, w, hh)
+        c[k] = (fx + a, fy + b, d - a, e - b, (a + d - w) // 2, hh - e) if 'caballo_' in k or 'zaino_' in k or '_m' in k else (fx, fy, w, hh)
     for k in sorted(c, key=lambda k: (-c[k][3], k)):
         fx, fy, w, hh = c[k][:4]
         b = (w, hh, A.crop((fx, fy, fx + w, fy + hh)).tobytes())

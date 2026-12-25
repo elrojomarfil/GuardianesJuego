@@ -351,6 +351,7 @@ extends Resource
 @export var caballo_afloja := 85.0 ## si se suelta la palanca, se va parando
 @export var caballo_frena := 300.0 ## la palanca para el otro lado: se sienta y resbala
 @export var caballo_vuelta := 0.62 ## lo que tarda en dar la media vuelta
+@export var caballo_ancho := 62.0 ## para arriba y para abajo de la palanca: a lo ancho del camino
 @export var caballo_vuelta_ancho := 15.0 ## cuánto se abre hacia la cámara o hacia el fondo
 @export var caballo_manos := 46.0 ## hasta dónde llega cuando se levanta de manos
 @export var caballo_salta := 177.0 ## con el peso de abajo sube 32 píxeles: un metro treinta
@@ -358,7 +359,11 @@ extends Resource
 @export var caballo_pisa := 128.0 ## desde qué velocidad se los lleva puestos
 @export var caballo_espera := 0.9 ## entre un tiro y otro
 @export var caballo_muerden := 1.3 ## cada cuánto muerden si lo alcanzan
-@export var manada_vel := 168.0 ## la que corre atrás: más que el paso, menos que el galope
+@export var manada_vel := 168.0 ## la de la plaza, si se despierta: más que el trote, menos que el galope
+@export var manada_pierde := 620.0 ## a qué distancia la deja atrás
+@export var manada_tiro := 700.0 ## desde dónde oye un tiro
+@export var tunuyan_puestero := 6 ## los cartuchos que le tira el del techo
+@export var tunuyan_carro := 6 ## y los del carro de la plaza
 @export var tarde_dura := 175.0 ## segundos de luz para juntar todo
 @export var brazos_vel := 1.15 ## cuánto camina con algo en brazos
 @export var tabla_tarda := 1.9
