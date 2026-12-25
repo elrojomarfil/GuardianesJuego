@@ -21,6 +21,7 @@ func _corre() -> void:
 		"negocios": await _negocios()
 		"perro": await _perro()
 		"pasea": await _pasea()
+		"companero": await _companero()
 	print("  corazones %d, vidas %d, cartuchos %d, balas del fusil %d" % [j.partida.vida, j.partida.vidas, j.partida.cartuchos, j.partida.balas_fal])
 	_fin()
 
@@ -530,6 +531,8 @@ func _pasea() -> void:
 		e.visible = false
 		e.zona = "nada"
 	var q := j.perro
+	for c: Dictionary in j.planta.tesoros(): # lo que encuentra se prueba en companero
+		q._mostrados[c.clave] = true
 	var de := j.josefa.centro()
 	var modos := {}
 	var planes := {}
@@ -570,3 +573,119 @@ func _pasea() -> void:
 	for m: String in ["f", "b", "tf", "tb"]:
 		bien(vistas.has(m), "se lo ve doblar: " + m)
 	print("  en %d s se le antojó %s, y se lo vio %s" % [t / 60, planes.keys(), modos.keys()])
+
+## Toca el botón del perro, que tiene que decir eso.
+func _manda(que: String) -> void:
+	await _hasta(func() -> bool: return h.al_perro == que, 400)
+	bien(h.al_perro == que, "el botón del perro dice %s (dice '%s')" % [que, h.al_perro])
+	await toca(h._perro_c())
+
+func _llama_a(z: Poseido, x: float) -> void:
+	z.volver(true)
+	z.entre = Vector2(1300, 6000)
+	z.visible = true
+	z.x = x
+	z.despertar()
+
+## Lo que piensa el perro, y si hace caso.
+func _companero() -> void:
+	var p := j.partida
+	await _desde(Cap5.CALLE, 13, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "botiquines": 0}))
+	var calle := j.planta as Calle
+	var q := j.perro
+	var todos := {}
+	for e in calle.enemigos:
+		if e.zona != "piso":
+			continue
+		e.modo = "nada"
+		e.visible = false
+		if e.get_meta("tanda") == "cruce" and not todos.has(e.tipo):
+			todos[e.tipo] = e
+	print("— encuentra cosas —")
+	await ir(2700)
+	var ok: bool = await _hasta(func() -> bool: return p.visto.get("cavoc5Chapita", false), 1500)
+	bien(ok, "encuentra solo lo que hay entre las bolsas, y escarba")
+	await usa(2626, "BOLSAS")
+	await espera(10)
+	bien(h.hablando() and h._dialogo[-1].text == "Dice Moro.", "la chapita tiene el nombre que le pusieron")
+	await lee()
+	await espera(30)
+	var antes := p.confianza
+	bien(antes > 0.2, "toma confianza al encontrar algo juntos (%.2f)" % antes)
+	print("— hace caso —")
+	q.aguante = 1
+	q._plan = ""
+	q._antojo = 99.0
+	q._mimo = 0.0
+	await _manda("MIMO")
+	await _hasta(func() -> bool: return j.josefa.estado == "acaricia", 200)
+	bien(j.josefa.estado == "acaricia", "Tomero se agacha a acariciarlo")
+	await _hasta(func() -> bool: return j.josefa.estado != "acaricia", 400)
+	bien(p.confianza > antes + 0.1 and q.aguante == Perro.AGUANTA, "acariciarlo le da confianza y lo cura (%.2f)" % p.confianza)
+	await ir(2900)
+	await _manda("BUSCÁ")
+	ok = await _hasta(func() -> bool: return q._plan == "muestra", 200)
+	bien(ok, "busca cuando se lo piden (%s)" % q._busca.get("clave", "nada"))
+	await _hasta(func() -> bool: return q._cavo > 0.5, 500)
+	bien(q._cavo > 0.5, "y lo señala: " + q.modo)
+	await _manda("VENÍ")
+	await _hasta(func() -> bool: return absf(q.x - j.josefa.centro()) < 45.0, 400)
+	bien(absf(q.x - j.josefa.centro()) < 45.0, "viene cuando lo llaman")
+	print("— pelea con cabeza —")
+	var c := j.josefa.centro()
+	q._descansa = 99.0
+	j.josefa.mirando = 1
+	_llama_a(todos.poseido, c + 130.0)
+	_llama_a(todos.mujer, c - 160.0)
+	await espera(4)
+	bien(q._a_quien() == todos.poseido, "la orden de atacar va para donde mira Tomero")
+	await _manda("ATACÁ")
+	await _hasta(func() -> bool: return q.presa != null, 100)
+	bien(q.presa == todos.poseido, "ataca al que le señalan")
+	await _hasta(func() -> bool: return q.presa == null, 900)
+	p.vida = 6.0
+	todos.poseido.modo = "nada"
+	todos.mujer.modo = "nada"
+	await _hasta(func() -> bool: return j.josefa.estado == "quieto", 300)
+	c = j.josefa.centro()
+	j.josefa.mirando = 1
+	_llama_a(todos.mujer, c)
+	todos.mujer.x = c - 150.0
+	_llama_a(todos.gordo, c + 90.0)
+	q.presa = null
+	q._elige()
+	bien(q.presa == todos.mujer, "elige al que viene por la espalda antes que al que Tomero ve")
+	q._suelta()
+	q.aguante = 0
+	q._descansa = 0.0
+	todos.mujer.modo = "nada"
+	todos.gordo.x = c + 170.0
+	todos.gordo.modo = "sigue"
+	await espera(170)
+	bien(q.presa == null and q.x < j.josefa.centro(), "rengo no ataca solo: se queda atrás de Tomero")
+	await _hasta(func() -> bool: return j.josefa.estado == "agarrada", 1500)
+	bien(j.josefa.estado == "agarrada", "el gordo agarra a Tomero")
+	p.vida = 6.0
+	ok = await _hasta(func() -> bool: return q._hace == "tiene" and q.presa == todos.gordo, 900)
+	bien(ok, "pero si agarran a Tomero va igual")
+	await _hasta(func() -> bool: return j.josefa.estado != "agarrada", 600)
+	bien(j.josefa.viva(), "y se lo saca de encima")
+	await _hasta(func() -> bool: return j.josefa.estado == "quieto", 200)
+	todos.gordo.zona = "nada"
+	q._suelta()
+	q.aguante = 3
+	q._lo_voltean(-1)
+	bien(q.aguante == 2 and q.modo == "cae", "lo pueden voltear")
+	await espera(120)
+	bien(q.modo != "cae", "y se para")
+	print("— avisa —")
+	q._descansa = 99.0
+	q._antojo = 99.0
+	q._plan = ""
+	q._avisados.clear()
+	sonaron.clear()
+	await _hasta(func() -> bool: return absf(q.x - j.josefa.centro()) < 45.0, 400)
+	_llama_a(todos.poseido, j.josefa.centro() + 350.0)
+	todos.poseido.ve = 900.0
+	await _hasta(func() -> bool: return q.modo == "alerta", 200)
+	bien(q.modo == "alerta" and "perro-grune" in sonaron and q.cara == 1, "avisa del que viene antes de que se vea")

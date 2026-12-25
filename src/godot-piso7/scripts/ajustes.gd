@@ -283,7 +283,9 @@ extends Resource
 @export var perro_descansa := Vector2(3.4, 5.6) ## y cuánto pasa hasta que ataca de nuevo
 @export var perro_antojo := Vector2(4.5, 9.0) ## cada cuánto se le antoja algo: dar vueltas, adelantarse, rastrear
 @export var perro_ronda := 105.0 ## a cuánto va cuando da vueltas alrededor de Tomero
-@export var perro_ayuda := 2.6 ## lo que suma por segundo al forcejeo, si muerde al que agarró a Tomero
+@export var perro_cura := 16.0 ## tranquilo, cada cuánto se repone de una
+@export var perro_mimo := 35.0 ## cada cuánto se lo puede acariciar
+@export var perro_ayuda := Vector2(2.6, 1.7) ## en cuántos segundos zafa él solo a Tomero, sin confianza y con toda
 
 @export var negocio_cartuchos := 3 ## los que hay en la relojería y en el de televisores
 @export var negocio_balas := 4 ## las del cargador que quedó en la casa de fotos

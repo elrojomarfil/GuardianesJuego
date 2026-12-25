@@ -137,6 +137,7 @@ func _ready() -> void:
 	pieza.sale.connect(_sale_de_pieza)
 	hud.toco.connect(_empieza)
 	hud.cambia_arma.connect(_cambia_arma)
+	hud.llama_al_perro.connect(perro.manda)
 	hud.muestra_fps = false
 	get_window().size_changed.connect(_mide)
 	_mide()
@@ -1114,6 +1115,8 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 	if not josefa.quieta:
 		hud.cartel = usa.get("cartel", "")
 	hud.cartel_x = float(usa.get("x", 0.0)) - cam_x
+	hud.al_perro = "" if josefa.quieta or josefa != tomero or not josefa.viva() else perro.orden()
+	hud.perro_aguante = perro.aguante
 
 ## El ruido del ascensor sube por el hueco cada tanto, en todos los pisos.
 func _ascensor(dt: float) -> void:

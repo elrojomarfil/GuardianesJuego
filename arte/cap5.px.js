@@ -289,4 +289,19 @@ g5("perro_rastrea", { ...DV, frames: 12, fps: 12 }, (c) => { const p = c.phase *
 g5("perro_alerta", { ...DV, frames: 6, fps: 5 }, (c) => perro(c, { ch: [0.8, -0.5], ca: [0, 0], pies: [[5.4, 5.6, 1], [0.4, 0], [-2.6, 0], [0, 0]], cab: [8.6, -7.4], nariz: c.frame > 3 ? 0.03 : -0.06, cola: 0.12, riza: 0.02, orejas: -0.35, onda: c.frame > 3 ? 1 : 0 }))
 // echado: la panza en el piso, la cabeza levantada, jadea
 g5("perro_echado", { ...DV, frames: 8, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); perro(c, { ca: [0, 7.6], ch: [0, 6.2 - (s > 0.3 ? 0.6 : 0)], pies: [[6, 0], [7.5, 0], [2.5, 0], [4.5, 0]], cab: [6.6, -6.6 + (s > 0.4 ? 1 : 0)], cola: -0.15 + 0.12 * Math.sin(c.phase * Math.PI * 4), riza: 0.02, boca: 1, lengua: true, onda: c.phase * 3 }) })
+// ---- lo que hace un compañero (pedido de Cris): escarba para mostrar algo, lo voltean, renguea y se deja acariciar
+g5("perro_escarba", { ...DV, frames: 8, fps: 16 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p); perro(c, { ca: [0, -0.6], ch: [0.4, 3.2 + 0.5 * Math.abs(s)], pies: [[4.4 + 2.8 * s, Math.max(0, Math.cos(p)) * 2.6], [5 - 2.8 * s, Math.max(0, -Math.cos(p)) * 2.6], [-2.4, 0], [0.4, 0]], cab: [8.4, 1.6 + 0.6 * s], nariz: 0.6, cola: 0.7 + 0.35 * s, riza: 0.06, orejas: 0.15, onda: p })
+  for (let i = 0; i < 4; i++) { const u = (c.phase * 2 + i / 4) % 1; c.px(R(22 - u * 12 - i), R(27 - 26 * u * (1 - u) * (0.7 + 0.15 * i)), i % 2 ? "#4a4640" : "#6a6458") } }) // lo que tira para atrás
+// se lo sacan de encima: sale despedido, cae de costado, y se para
+const VUELA = [
+  { ca: [1, -3.4], ch: [-1, -6], cab: [7, -5], pies: [[6, 9], [8, 8], [3, 3], [5, 4]], nariz: -0.5, cola: -0.4, orejas: -0.4, boca: 2 },
+  { ca: [0, 2], ch: [0, -2], cab: [7.4, -3], pies: [[6, 6], [7, 5], [6, 4], [7, 5]], nariz: -0.2, cola: -0.7, orejas: 0.8, boca: 2 },
+  { ca: [0, 7.4], ch: [0, 7.2], cab: [8, 0.6], pies: [[6, 1], [7.5, 2], [5, 1], [6.5, 2]], nariz: 0.2, cola: -0.1, orejas: 0.7, boca: 1 },
+  { ca: [0, 7], ch: [0, 5.4], cab: [7.6, -2.4], pies: [[4, 0], [6, 0], [3, 0], [5, 0]], nariz: 0.15, cola: -0.4, orejas: 0.7 },
+  { ca: [0, 3.4], ch: [0, 3], cab: [7.8, -2.6], pies: [[2, 0], [3.5, 0], [0, 0], [2, 0]], nariz: 0.2, cola: -1.0, riza: -0.1, orejas: 0.8 }]
+g5("perro_cae", { ...DV, frames: 5, fps: 9 }, (c) => perro(c, { ...VUELA[c.frame], onda: c.frame }))
+// rengo: la mano de adelante no la apoya, y la cabeza sube en cada paso
+g5("perro_renguea", { ...DV, frames: 12, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, k = Math.max(0, Math.sin(p)), m = mezcla(c.frame, 12, [0.75, 0.25, 0, 0.5], 0.62, 4, 2); m[0] = [2.6 + 0.6 * Math.sin(p), 3.6 + 0.8 * k, 1]; perro(c, { pies: m, ch: [0, 1.6 - 1.4 * k], ca: [0, 0.8], cab: [8, -2.6 - 1.4 * k], nariz: 0.2, cola: -0.75 + 0.06 * Math.sin(p), riza: -0.05, orejas: 0.6, onda: p }) })
+// lo acarician: sentado, apoya la cabeza para arriba, cierra la boca y barre el piso con la cola
+g5("perro_mimo", { ...DV, frames: 8, fps: 9 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p); perro(c, { sentado: true, ca: [3, 6], ch: [-2 + 0.3 * s, -0.8], pies: [[-2, 0], [-0.5, 0]], cab: [5.6, -7 + 0.5 * s], nariz: -0.2 + 0.08 * s, cola: 0.1 + 0.42 * Math.sin(p * 2), riza: 0.05, orejas: 0.75, boca: 1, lengua: c.frame > 3, onda: p }) })
 sheet("cap5", N5, { pad: 1 })

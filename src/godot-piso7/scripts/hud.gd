@@ -4,6 +4,7 @@ extends Control
 
 signal toco ## cualquier toque o tecla
 signal cambia_arma
+signal llama_al_perro
 
 const LETRA := preload("res://arte/letra.fnt")
 const BLOQUE := preload("res://fuentes/anton.woff2")
@@ -43,6 +44,8 @@ var jefe := -1.0
 var jefe_nombre := "RAMÍREZ"
 var jefe_nota := ""
 var espe: Espe
+var perro_aguante := 3 ## cómo está el perro
+var al_perro := "" ## lo que se le puede pedir al perro (perro.gd, orden()); vacío, nada
 var susto := Vector2.INF ## dónde va el "!" de Espe
 var apunta := false ## en la bajada, la palanca y ACCIÓN andan como siempre
 var apuntando := false ## y se ven cuando hay a qué tirarle
@@ -113,6 +116,7 @@ func _palanca_c() -> Vector2: return Vector2(46, size.y - 44)
 func _accion_c() -> Vector2: return Vector2(size.x - 34, size.y - 36)
 func _salto_c() -> Vector2: return Vector2(size.x - 78, size.y - 28)
 func _arma_c() -> Vector2: return Vector2(size.x - 40, size.y - 82)
+func _perro_c() -> Vector2: return Vector2(size.x - 40, size.y - 118)
 func _empuja_c() -> Vector2: return Vector2(size.x - 86, size.y - 68)
 func _bandolera_c() -> Rect2: return Rect2(4, 27.0 + _renglones() * 10.0, 66, 18) if _lleva_bolso() else Rect2()
 func _es_tomero() -> bool: return quien == "TOMERO"
@@ -139,6 +143,8 @@ func callar() -> void:
 
 func decir(clave: String, al_terminar := Callable()) -> void:
 	_dialogo = (Datos.textos[clave] as Array).map(func(r: Variant) -> Dictionary: return {"who": quien, "text": r} if r is String else r)
+	if partida and partida.nombre_perro != "": # algunos lo nombran
+		_dialogo = _dialogo.map(func(r: Dictionary) -> Dictionary: return r.merged({"text": String(r.text).replace("{perro}", partida.nombre_perro)}, true))
 	if (_dialogo[0].who as String).begins_with("RADIO"):
 		mochila.sonido.toca("radio")
 	_al_terminar = al_terminar
@@ -345,6 +351,8 @@ func _input(e: InputEvent) -> void:
 				pausar()
 			elif k == KEY_Q:
 				cambia_arma.emit()
+			elif k == KEY_F and al_perro != "" and vuelo.is_empty():
+				llama_al_perro.emit()
 			elif k == KEY_I and _lleva_bolso() and vuelo.is_empty():
 				mochila.abrir()
 		toco.emit()
@@ -370,6 +378,8 @@ func _toca_juego(p: Vector2, dedo: int) -> void:
 		mochila.abrir()
 	elif _tiene_arma() and p.distance_to(_arma_c()) < 17.0:
 		cambia_arma.emit()
+	elif al_perro != "" and p.distance_to(_perro_c()) < 18.0:
+		llama_al_perro.emit()
 	elif pelea and p.distance_to(_empuja_c()) < 22.0:
 		_empuja = true
 	elif p.distance_to(_accion_c()) < 32.0:
@@ -700,7 +710,13 @@ func _dibuja_estado() -> void:
 		for i in ajustes.e_vida:
 			_corazon(8 + mide(espe.nombre) + 6 + i * 9, 18, Color8(150, 200, 90) if i < espe.vida else Color8(46, 52, 38))
 	if p.perro and _es_tomero():
-		_texto(p.nombre_perro.to_upper(), 8, 15 + abajo, Color8(214, 176, 138))
+		var como: String = {0: "RENGO", 1: "LASTIMADO"}.get(perro_aguante, "")
+		_texto(p.nombre_perro.to_upper(), 8, 15 + abajo, Color8(214, 176, 138) if como == "" else Color8(226, 110, 84))
+		var va := 8.0 + mide(p.nombre_perro.to_upper()) + 7.0
+		if como != "":
+			_texto(como, va, 15 + abajo, Color8(150, 96, 84))
+		elif al_perro != "" and not tactil:
+			_texto("F " + al_perro, va, 15 + abajo, Color8(127, 147, 168))
 		abajo += 10.0
 	if susto != Vector2.INF:
 		_texto("!", susto.x - 1, susto.y - 10, CREMA)
@@ -1065,6 +1081,9 @@ func _dibuja_controles() -> void:
 		_texto(b, _empuja_c().x - mide(b) / 2.0, _empuja_c().y - 6, claro)
 	draw_arc(_salto_c(), 16, 0, TAU, 30, c, 1.5)
 	_flecha(_salto_c().x, _salto_c().y - 1, Color(1, 0.9, 0.8, 0.8 if cartel != "" else 0.4))
+	if al_perro != "":
+		draw_arc(_perro_c(), 15, 0, TAU, 30, Color8(214, 176, 138, 110), 1.5)
+		_texto(al_perro, _perro_c().x - mide(al_perro) / 2.0, _perro_c().y - 6, Color(1, 0.88, 0.74, 0.85))
 	if _tiene_arma():
 		draw_arc(_arma_c(), 14, 0, TAU, 30, c, 1.5)
 		_texto("ARMA", _arma_c().x - mide("ARMA") / 2.0, _arma_c().y - 6, claro)

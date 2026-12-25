@@ -140,6 +140,14 @@ func _saca(i: int) -> void:
 	elif i == 1:
 		j.partida.balas_fal += j.ajustes.fal_hospital
 
+func tesoros() -> Array:
+	var falta := func(i: int) -> bool: return va_por == 21 and not j.partida.hecho.get(INSUMOS[i], false)
+	var l := []
+	for q: Array in [["piso", ARMARIO, 0], ["piso", FARMACIA, 1], ["piso", SUBSUELO, 2], ["farmacia", ESTANTE, 1], ["morgue", HELADERA, 2]]:
+		if q[0] == j.zona and falta.call(q[2]):
+			l.append({"x": float(q[1]), "clave": "%s-%s" % [q[0], INSUMOS[q[2]]], "como": "mira"})
+	return l
+
 func lugares() -> Array:
 	var ir := func(a: String, x: float, cara: int) -> Callable: return func() -> void: j.cambiar_zona(a, x, cara, _al_cambiar)
 	match j.zona:

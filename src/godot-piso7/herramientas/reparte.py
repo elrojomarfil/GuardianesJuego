@@ -11,7 +11,7 @@ PARTES = {
     'miedo': ['musica/miedo'],
     'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado', 'agarrada', 'musica/ramirez'],
     'cap4': ['piso5', 'piso1', 'piso0', 'esc5', 'vecinos', 'espe', 'ascensor'],
-    'cap5': ['campamento', 'viaje', 'calle', 'hospital', 'negocios', 'cap5', 'ciudad', 'fal', 'foto-espe', 'foto-manana', 'tele-cap5'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'trompeta', 'campana', 'auto-motor', 'choque', 'arrastre', 'lona', 'tictac', 'estatica')],
+    'cap5': ['campamento', 'viaje', 'calle', 'hospital', 'negocios', 'cap5', 'ciudad', 'fal', 'foto-espe', 'foto-manana', 'tele-cap5'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'trompeta', 'campana', 'auto-motor', 'choque', 'arrastre', 'lona', 'tictac', 'estatica', 'silbido')],
 }
 SONIDOS_DEL_MENU = ['elige', 'aire', 'fondo']
 DE_QUIEN = {n: parte for parte, l in PARTES.items() for n in l}

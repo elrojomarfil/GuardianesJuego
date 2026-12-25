@@ -67,6 +67,29 @@ func _corre(cual: String) -> void:
 					_tecla(KEY_LEFT, false)
 				await cuadros(4)
 				await foto("%s-%02d" % [cual, i])
+		"mimo", "escarba", "mira", "voltean": # lo que hace de compañero, en tira
+			var escarba := cual == "escarba"
+			await _va(21, 13, "piso", [2600 if escarba else 2720 if cual == "mira" else 2500])
+			j.planta.enemigos.clear()
+			await cuadros(40)
+			var q: Perro = j.perro
+			q._antojo = 99.0
+			j.hud.tactil = cual == "mimo"
+			await cuadros(2)
+			await foto("%s-boton" % cual)
+			match cual:
+				"mimo":
+					q._pide = "MIMO"
+				"escarba", "mira":
+					q._mostrados.clear()
+					q._pide = "BUSCÁ"
+				"voltean":
+					q.aguante = 1
+					q._lo_voltean(-1)
+					_tecla(KEY_RIGHT, true)
+			for i in 48:
+				await cuadros(4)
+				await foto("%s-%02d" % [cual, i])
 		"viaje":
 			await _va(23, 10, "piso", [])
 			for x: float in [300.0, 700.0, 1700.0, 2900.0, 4600.0, 5700.0, 8400.0]:
