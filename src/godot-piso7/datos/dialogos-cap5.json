@@ -356,5 +356,27 @@
    "who": "TOMERO",
    "text": "Un cargador de FAL. Pasó un militar por acá."
   }
+ ],
+ "c5Chapita": [
+  {
+   "who": "TOMERO",
+   "text": "Una chapita de collar. Está toda oxidada."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Dice {perro}."
+  }
+ ],
+ "c5Escarba": [
+  {
+   "who": "TOMERO",
+   "text": "Cartuchos. Alguien los escondió acá."
+  }
+ ],
+ "c5EscarbaVenda": [
+  {
+   "who": "TOMERO",
+   "text": "Un botiquín. Bien ahí, {perro}."
+  }
  ]
 }

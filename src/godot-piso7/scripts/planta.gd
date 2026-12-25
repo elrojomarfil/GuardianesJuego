@@ -245,6 +245,10 @@ func luces(_pone: Callable) -> void:
 func lugares() -> Array:
 	return []
 
+## Lo que el perro puede mostrar: {x, clave, como: "escarba", o "mira" si está al fondo, aparece: lo que pasa cuando escarbó}.
+func tesoros() -> Array:
+	return []
+
 ## Está pasando algo que no deja usar nada.
 func ocupado() -> bool:
 	return false

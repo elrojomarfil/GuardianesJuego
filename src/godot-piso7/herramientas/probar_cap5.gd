@@ -44,6 +44,52 @@ func _corre(cual: String) -> void:
 				j.josefa.px += 60.0
 				await cuadros(9)
 				await foto("perro%d" % i)
+		"ronda", "adelante", "vuelve", "rastrea", "festeja": # lo que se le antoja, en tira: camina Tomero y cada foto son 4 cuadros
+			await _va(21, 13, "piso", [2500])
+			j.planta.enemigos.clear()
+			await cuadros(30)
+			var q: Perro = j.perro
+			_tecla(KEY_RIGHT, true)
+			await cuadros(40)
+			q._antojo = 99.0
+			match cual:
+				"ronda": q._empieza("vuelta")
+				"adelante":
+					q._meta = j.josefa.centro() + 190.0
+					q._empieza("adelante", 3.5)
+				"rastrea": q._empieza("rastrea", 1.4, "huele")
+				"festeja": q._empieza("sacude", 0.9, "vuelta")
+				"vuelve":
+					_tecla(KEY_RIGHT, false)
+					_tecla(KEY_LEFT, true)
+			for i in 48:
+				if cual == "vuelve" and i == 16:
+					_tecla(KEY_LEFT, false)
+				await cuadros(4)
+				await foto("%s-%02d" % [cual, i])
+		"mimo", "escarba", "mira", "voltean": # lo que hace de compañero, en tira
+			var escarba := cual == "escarba"
+			await _va(21, 13, "piso", [2600 if escarba else 2720 if cual == "mira" else 2500])
+			j.planta.enemigos.clear()
+			await cuadros(40)
+			var q: Perro = j.perro
+			q._antojo = 99.0
+			j.hud.tactil = cual == "mimo"
+			await cuadros(2)
+			await foto("%s-boton" % cual)
+			match cual:
+				"mimo":
+					q._pide = "MIMO"
+				"escarba", "mira":
+					q._mostrados.clear()
+					q._pide = "BUSCÁ"
+				"voltean":
+					q.aguante = 1
+					q._lo_voltean(-1)
+					_tecla(KEY_RIGHT, true)
+			for i in 48:
+				await cuadros(4)
+				await foto("%s-%02d" % [cual, i])
 		"viaje":
 			await _va(23, 10, "piso", [])
 			for x: float in [300.0, 700.0, 1700.0, 2900.0, 4600.0, 5700.0, 8400.0]:
@@ -159,6 +205,13 @@ func _corre(cual: String) -> void:
 			await cuadros(260)
 			await foto("portada")
 	quit()
+
+func _tecla(cual: Key, abajo: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = cual
+	e.physical_keycode = cual
+	e.pressed = abajo
+	Input.parse_input_event(e)
 
 func _va(piso: int, n: int, zona: String, xs: Array) -> void:
 	j.partida.fal = n > 8

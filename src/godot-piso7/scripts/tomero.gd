@@ -9,7 +9,7 @@ signal sin_cartuchos
 signal cargo ## terminó de volcar el bidón en la avioneta
 
 const SUYAS := {"salta": [6, 10.0], "tierra": [4, 12.0], "repta": [8, 9.0], "volante_toma": [4, 12.0], "volante": [8, 16.0], "volante_suelta": [6, 9.0], "carry": [12, 11.0], "carryq": [4, 3.0],
-	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0]}
+	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0], "acaricia": [8, 9.0]}
 const EN_EL_VOLANTE := ["vtoma", "volante", "vsuelta"]
 
 var lleva := "" ## lo que lleva entre dos en el Cap. 5: "lona" o "camilla". Con eso solo se camina, y para adelante
@@ -56,6 +56,14 @@ func paso(dt: float, e: Dictionary) -> void:
 			cargo.emit()
 		_dibuja()
 		return
+	if estado == "acaricia":
+		t += dt
+		inmune = maxf(0.0, inmune - dt)
+		_libre = maxf(0.0, _libre - dt)
+		if t > 2.8 or t > 0.4 and (absf((e.palanca as Vector2).x) > 0.4 or e.accion_toco or e.salto): # si hay apuro, lo deja
+			_pasa("quieto")
+		_dibuja()
+		return
 	if al_volante:
 		t += dt
 		inmune = maxf(0.0, inmune - dt)
@@ -92,6 +100,12 @@ func cargar() -> void:
 	apunta = false
 	_combo = -1
 	_pasa("carga")
+
+## Se agacha y acaricia al perro.
+func acaricia() -> void:
+	apunta = false
+	_combo = -1
+	_pasa("acaricia")
 
 func soltar_volante() -> void:
 	_pasa("vsuelta")
@@ -204,6 +218,7 @@ func clave() -> String:
 		"carga": # lo levanta y después lo tiene volcado
 			var i := int(t * 6.0)
 			return "%scarga_%d" % [yo, i if i < 2 else 2 + (i - 2) % 4]
+		"acaricia": return _suelta("acaricia")
 		"vtoma": return _suelta("volante_toma", false)
 		"volante": return _suelta("volante", false) if _girando else yo + "volante_0"
 		"vsuelta": return _suelta("volante_suelta", false)

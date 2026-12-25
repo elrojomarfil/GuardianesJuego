@@ -186,20 +186,20 @@ const DOG = { m: "#74462a", s: "#4a2b1a", l: "#98623c", n: "#573420", N: "#6a3f2
 const dobla = (a, b, l1, l2, lado) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(0.5, Math.min(l1 + l2 - 0.05, Math.hypot(dx, dy))), u = Math.atan2(dy, dx), q = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); return [a[0] + Math.cos(u - lado * q) * l1, a[1] + Math.sin(u - lado * q) * l1] }
 const CHICO = 0.84 // las poses se pensaron para uno más grande: así quedan del tamaño que va
 // ps: ca y ch [dx, dy] corren la cadera y el pecho; pies: [adelante cerca, adelante lejos, atrás cerca, atrás lejos], cada uno [dx desde su lugar, cuánto lo levanta, cuánto dobla el garrón];
-// cab, nariz, cola, riza, boca, lengua, dientes, orejas, erizo; sentado
+// cab, nariz, cola, riza, boca, lengua, dientes, orejas, erizo; sentado; largo: menos de 1 es visto medio de frente, cuando dobla
 function perro(c, ps) {
-  const D = DOG, K = CHICO, [cx, cy] = [17.5 + (ps.ca?.[0] || 0) * K, 18.2 + (ps.ca?.[1] || 0) * K], [px, py] = [28.5 + (ps.ch?.[0] || 0) * K, 17.4 + (ps.ch?.[1] || 0) * K], on = ps.onda || 0, X = ps.x || 0
+  const D = DOG, K = CHICO, L = ps.largo ?? 1, aL = (x) => 23 + (x - 23) * L, [cx, cy] = [aL(17.5 + (ps.ca?.[0] || 0) * K), 18.2 + (ps.ca?.[1] || 0) * K], [px, py] = [aL(28.5 + (ps.ch?.[0] || 0) * K), 17.4 + (ps.ch?.[1] || 0) * K], on = ps.onda || 0, X = ps.x || 0
   const seg = (a, b, k, w) => c.line(R(a[0]), R(a[1]), R(b[0]), R(b[1]), k, w)
-  const delante = ([dx, up, q = 0], lejos) => { const a = [px - 0.5 + (lejos ? 1 : 0), py + 2.5], e = [28.5 + X + dx * K + (lejos ? 1.5 : 0), 28 - up * K], mu = [e[0] - 0.5 - q * 1.7, e[1] - 2 + q * 0.7], co = dobla(a, mu, 3.4, 3.8, -1), M = lejos ? D.s : D.m
+  const delante = ([dx, up, q = 0], lejos) => { const a = [px - 0.5 + (lejos ? 1 : 0), py + 2.5], e = [aL(28.5 + X + dx * K) + (lejos ? 1.5 : 0), 28 - up * K], mu = [e[0] - 0.5 - q * 1.7, e[1] - 2 + q * 0.7], co = dobla(a, mu, 3.4, 3.8, -1), M = lejos ? D.s : D.m
     seg(a, co, M, 3); seg(co, mu, M, 2); seg(mu, e, M, 2); if (!lejos) { seg([co[0] + 1, co[1]], [mu[0] + 1, mu[1]], D.l, 1); c.px(R(co[0]) - 2, R(co[1]) + 1, D.s); c.px(R(co[0]) - 1, R(co[1]) + 2, D.s) } // el fleco del codo
     c.rect(R(e[0]) - 1, R(e[1]), 3, 2, lejos ? D.s : D.f); c.px(R(e[0]) + 2, R(e[1]) + 1, lejos ? D.s : D.N) }
-  const detras = ([dx, up, q = 0], lejos) => { const a = [cx + (lejos ? 1 : 0), cy + 1], e = [16.2 + X + dx * K + (lejos ? 1.5 : 0), 28 - up * K], g = [e[0] - 1.4 - q * 1.9, e[1] - 3.7 + q * 1.5], ro = dobla(a, g, 4, 3.7, 1), M = lejos ? D.s : D.m
+  const detras = ([dx, up, q = 0], lejos) => { const a = [cx + (lejos ? 1 : 0), cy + 1], e = [aL(16.2 + X + dx * K) + (lejos ? 1.5 : 0), 28 - up * K], g = [e[0] - 1.4 - q * 1.9, e[1] - 3.7 + q * 1.5], ro = dobla(a, g, 4, 3.7, 1), M = lejos ? D.s : D.m
     seg(a, ro, M, 4); seg(ro, g, M, 2); seg(g, e, M, 2); if (!lejos) { seg([ro[0] + 1, ro[1] - 2], [ro[0] + 1, ro[1]], D.l, 1); c.px(R(g[0]) - 1, R(g[1]) - 1, D.s); c.px(R(ro[0]) - 3, R(ro[1]) + 1, D.s); c.px(R(ro[0]) - 4, R(ro[1]), D.n) }
     c.rect(R(e[0]) - 1, R(e[1]), 3, 2, lejos ? D.s : D.f); c.px(R(e[0]) + 2, R(e[1]) + 1, lejos ? D.s : D.N) }
   const pi = ps.pies || [[-0.5, 0], [1.5, 0], [-1.5, 0], [1, 0]]
   if (!ps.sentado) detras(pi[3], true); delante(pi[1], true)
   // la cola: un plumero largo
-  { let a = ps.cola ?? 0.4, x = cx - 3, y = cy - 2; for (let i = 0; i < 9; i++) { const w = i < 2 ? 2 : i < 7 ? 3 : 2; c.rect(R(x) - (w >> 1), R(y), w, 2, i % 4 === 2 ? D.N : D.n); y = Math.min(y, 27); if (i > 1 && i < 8 && y < 25) c.vline(R(x), R(y) + 2, 1 + (i + (Math.sin(on + i) > 0.3 ? 1 : 0)) % 3, i % 2 ? D.s : D.n); x -= Math.cos(a); y -= Math.sin(a); a += (ps.riza ?? 0.08) } }
+  { let a = ps.cola ?? 0.4, x = cx - 3, y = cy - 2; for (let i = 0; i < 9; i++) { const w = i < 2 ? 2 : i < 7 ? 3 : 2; c.rect(R(x) - (w >> 1), R(y), w, 2, i % 4 === 2 ? D.N : D.n); y = Math.min(y, 27); if (i > 1 && i < 8 && y < 25) c.vline(R(x), R(y) + 2, 1 + (i + (Math.sin(on + i) > 0.3 ? 1 : 0)) % 3, i % 2 ? D.s : D.n); x -= Math.cos(a) * L; y -= Math.sin(a); a += (ps.riza ?? 0.08) } }
   if (ps.sentado) { c.ellipse(R(cx), R(cy) + 1, 4, 4, D.m); c.ellipse(R(cx) + 2, R(cy) + 2, 3, 3, D.m); c.hline(R(cx) + 1, 27, 6, D.s); c.rect(R(cx) + 2, 28, 7, 2, D.f); c.px(R(cx) + 5, R(cy), D.l); c.px(R(cx) + 6, R(cy) + 1, D.l) }
   // el cuerpo: pecho hondo, panza recogida, el lomo más oscuro
   c.ellipse(R(cx), R(cy), 3, 3, D.m); c.ellipse(R(px), R(py) + 1, 3, 3, D.m)
@@ -209,7 +209,7 @@ function perro(c, ps) {
   if (ps.erizo) for (let i = 0; i < 9; i++) c.vline(R(cx + 2 + (px - cx) * i / 8), R(cy - 4 + (py - cy) * i / 8) - (i % 3 ? 0 : 1), 2, D.n) // el pelo del lomo, parado
   if (!ps.sentado) detras(pi[2], false); else c.line(R(px) - 2, R(py) + 4, R(px) - 3, 27, D.s); delante(pi[0], false)
   // cuello con melena y cabeza
-  const [dx, dy] = ps.cab || [8, -7], h = [px + dx * K, py + dy * K], na = ps.nariz || 0, v = [Math.cos(na), Math.sin(na)], F = (a, b) => [R(h[0] + v[0] * a - v[1] * b), R(h[1] + v[1] * a + v[0] * b)]
+  const [dx, dy] = ps.cab || [8, -7], h = [px + dx * K * (0.35 + 0.65 * L), py + dy * K], na = ps.nariz || 0, v = [Math.cos(na), Math.sin(na)], F = (a, b) => [R(h[0] + (v[0] * a - v[1] * b) * (0.3 + 0.7 * L)), R(h[1] + v[1] * a + v[0] * b)]
   seg([px + 1, py - 1], [h[0] - 1, h[1] + 1], D.n, 5); seg([px + 2, py + 2], [h[0], h[1] + 2], D.m, 3); for (let i = 0; i < 3; i++) c.vline(R(px) + 2 + i, R(py) + 3 + i % 2, 3 - (i >> 1), i % 2 ? D.l : D.f)
   c.ellipse(R(h[0]), R(h[1]), 2, 2, D.m); c.px(R(h[0]) - 2, R(h[1]) + 2, D.m); { const a = F(-2, -2), b = F(2, -2); seg(a, b, D.n, 2) }
   { seg(F(2, 1), F(5, 1), D.n, 2); const n = F(6, 0); c.rect(n[0], n[1], 1, 2, "#0a0808"); const q = F(4, 0); c.px(q[0], q[1], D.N)
@@ -251,4 +251,57 @@ const MASALTO = 16, corrido = (c, d) => ({ frame: c.frame, phase: c.phase, line:
   vline: (x, y, ...r) => c.vline(x, y + d, ...r), ellipse: (x, y, ...r) => c.ellipse(x, y + d, ...r), poly: (q, k) => c.poly(q.map((v, i) => i % 2 ? v + d : v), k) })
 g5("perro_cuelga", { ...DV, h: 34 + MASALTO, frames: 8, fps: 13 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p * 2), k = Math.max(0, Math.sin(p))
   perro(corrido(c, MASALTO), { ca: [2.5 - k, 0.5 + 1.4 * k], ch: [-3.5 - 0.6 * k, -10 + 1.6 * k], pies: [[2.5 + s, 17 + 1.5 * s], [5 - s, 15 - 1.5 * s], [2.5, 0], [6, 0]], cab: [8.2, -5 + 0.9 * s], nariz: -0.2 + 0.18 * s, cola: -0.9 + 0.2 * s, riza: 0.12, dientes: true, orejas: 0.5 - 0.3 * s, erizo: true, onda: p * 2 }) })
+// ---- cosas de perro (pedido de Cris): da vueltas alrededor de Tomero, frena, dobla, se sacude, invita a jugar, rastrea y se echa
+// medio de costado, doblando: "tf" viene hacia la cámara, "tb" se va para el fondo. Van al trote, con el cuadro según lo que caminó
+const DOBLA = (p, y, f) => ({ largo: 0.62, pies: mezcla(f, 8, [0, 0.5, 0.5, 0], 0.5, 5, 3), ch: [0, y], ca: [0, y], onda: p * 2 })
+g5("perro_tf", { ...DV, frames: 8, fps: 16 }, (c) => { const p = c.phase * Math.PI * 2, y = -0.9 * Math.abs(Math.sin(p)); perro(c, { ...DOBLA(p, y + 0.4, c.frame), cab: [7.5, -4.6], cola: 0.75 + 0.3 * Math.sin(p * 2), boca: 1, lengua: true, orejas: 0.2 }) })
+g5("perro_tb", { ...DV, frames: 8, fps: 16 }, (c) => { const p = c.phase * Math.PI * 2, y = -0.9 * Math.abs(Math.sin(p)); perro(c, { ...DOBLA(p, y, c.frame), cab: [6.5, -7], cola: 0.3 + 0.3 * Math.sin(p * 2), riza: 0.13, orejas: 0.1 }) })
+// de frente y de atrás: el cuerpo tapa lo que tiene detrás; las patas van en diagonal
+function defrente(c, atras) {
+  const D = DOG, p = c.phase * Math.PI * 2, s = Math.sin(p), y = R(-0.9 * Math.abs(s)), w = Math.sin(p * 2), X = 25
+  const pat = (x, sube, lejos) => { const u = R(Math.max(0, sube) * 3); c.vline(x, 21 + y, 7 - u - y, lejos ? D.s : D.m); c.vline(x + 1, 21 + y, 7 - u - y, lejos ? D.s : D.l); c.rect(x, 28 - u, 2, 2, lejos ? D.s : D.f) }
+  const plumero = (y0, alto, k) => { for (let i = 0; i < alto; i++) { const g = i < 2 || i > alto - 3 ? 2 : 3; c.rect(R(X + w * i * 0.6) - 1, y0 - i, g, 1, i % 3 === 1 ? D.N : k) } }
+  if (!atras) plumero(14 + y, 9, D.n)
+  pat(X - 4, -s, true); pat(X + 3, s, true)
+  if (atras) { // la cabeza, del otro lado del lomo
+    c.rect(X - 2, 9 + y, 5, 5, D.n); c.vline(X - 3, 10 + y, 4, D.s); c.vline(X + 3, 10 + y, 4, D.s) }
+  c.ellipse(X, 18 + y, 3, 4, D.m); c.rect(X - 4, 17 + y, 9, 4, D.m); c.hline(X - 2, 14 + y, 5, D.n); c.hline(X - 3, 15 + y, 7, D.n); c.vline(X - 4, 18 + y, 4, D.s); c.vline(X + 4, 18 + y, 4, D.s)
+  pat(X - 3, s, false); pat(X + 2, -s, false)
+  if (atras) { c.hline(X - 2, 16 + y, 5, D.N); c.vline(X, 20 + y, 4, D.s); c.vline(X - 2, 19 + y, 3, D.l); c.vline(X + 2, 19 + y, 3, D.l)
+    for (let i = 0; i < 10; i++) c.rect(R(X + w * i * 0.5) - 2, 18 + y - i, 5, 1, D.s) // la sombra del plumero, así se despega del lomo
+    plumero(18 + y, 11, D.l); return }
+  for (let i = 0; i < 3; i++) c.vline(X - 2 + i * 2, 18 + y, 3 + i % 2, i % 2 ? D.f : D.l) // la pechera
+  const h = 11 + y + (s > 0.3 ? 1 : 0); c.hline(X - 3, h + 4, 7, D.s); c.hline(X - 2, h + 5, 5, D.s) // la sombra de la cabeza en el cuello
+  c.rect(X - 2, h - 3, 5, 6, D.m); c.hline(X - 2, h - 3, 5, D.n); c.vline(X, h - 2, 2, D.l); c.rect(X - 1, h, 3, 4, D.f)
+  c.rect(X - 4, h - 2, 2, 5, D.n); c.rect(X + 3, h - 2, 2, 5, D.n); c.px(X - 4, h + 2, D.s); c.px(X + 4, h + 2, D.s)
+  c.px(X - 2, h - 1, "#e8a83e"); c.px(X + 2, h - 1, "#e8a83e"); c.hline(X - 1, h + 1, 3, "#0a0808"); c.px(X, h + 2, "#0a0808"); c.rect(X, h + 3, 1, 3, "#b85a5e") }
+g5("perro_f", { ...DV, frames: 8, fps: 16 }, (c) => defrente(c, false))
+g5("perro_b", { ...DV, frames: 8, fps: 16 }, (c) => defrente(c, true))
+// frena de golpe: clava las de adelante, la cola del cuerpo baja y las orejas se le van para adelante
+g5("perro_frena", { ...DV, frames: 3, fps: 16 }, (c) => { const k = [0.6, 1, 0.8][c.frame]; perro(c, { ca: [-0.5 - k, 4 * k], ch: [-1.5 * k, 1.2 * k], pies: [[4.6 * k, 0], [6.4 * k, 0], [3.4 * k, 0], [5.4 * k, 0]], cab: [7, -7.2], nariz: -0.12, cola: 0.7 * k, riza: 0.1, orejas: -0.3, boca: 1, onda: c.frame * 2 }) })
+// se sacude: el temblor empieza en la cabeza y termina en la cola
+g5("perro_sacude", { ...DV, frames: 10, fps: 20 }, (c) => { const p = c.frame * 2.2, a = Math.sin(p), b = Math.sin(p - 1), d = Math.sin(p - 2); perro(c, { ch: [0.7 * a, 0.8], ca: [0.6 * b, 0.9], pies: [[1.2, 0], [3.2, 0], [-2.6, 0], [0.6, 0]], cab: [7.6, -4.6 + 1.5 * a], nariz: 0.25 + 0.3 * a, cola: 0.25 + 0.75 * d, riza: 0.04, orejas: a > 0 ? 1.1 : -0.35, erizo: c.frame % 2 === 0, onda: p * 2 }) })
+// invita a jugar: el pecho al piso, la cola del cuerpo arriba y el plumero que no para
+g5("perro_juega", { ...DV, frames: 8, fps: 14 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p * 2), k = Math.max(0, Math.sin(p)); perro(c, { ca: [0.4 * s, -0.8 - 0.6 * k], ch: [-0.5, 5.6 - 0.8 * k], pies: [[6.2, 0], [8, 0], [-0.5, 0], [1.8, 0]], cab: [7.6, -4.6 - 0.8 * k], nariz: -0.18, cola: 1.05 + 0.55 * s, riza: 0.06, boca: 1, lengua: true, orejas: 0.3 * k, onda: p }) })
+// rastrea: al paso, con la nariz pegada al piso
+g5("perro_rastrea", { ...DV, frames: 12, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2; perro(c, { pies: mezcla(c.frame, 12, [0.75, 0.25, 0, 0.5], 0.62, 4.4, 2), ch: [0, 1.4 + 0.3 * Math.sin(p * 2)], ca: [0, -0.3 * Math.sin(p * 2)], cab: [8 + 0.7 * Math.sin(p), 4.4 + (Math.sin(p * 3) > 0 ? 0.8 : 0)], nariz: 0.75, cola: 0.35 + 0.25 * Math.sin(p * 2), riza: 0.07, onda: p }) })
+// alerta: quieto como una estatua, una mano en el aire, la cola dura y las orejas paradas
+g5("perro_alerta", { ...DV, frames: 6, fps: 5 }, (c) => perro(c, { ch: [0.8, -0.5], ca: [0, 0], pies: [[5.4, 5.6, 1], [0.4, 0], [-2.6, 0], [0, 0]], cab: [8.6, -7.4], nariz: c.frame > 3 ? 0.03 : -0.06, cola: 0.12, riza: 0.02, orejas: -0.35, onda: c.frame > 3 ? 1 : 0 }))
+// echado: la panza en el piso, la cabeza levantada, jadea
+g5("perro_echado", { ...DV, frames: 8, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); perro(c, { ca: [0, 7.6], ch: [0, 6.2 - (s > 0.3 ? 0.6 : 0)], pies: [[6, 0], [7.5, 0], [2.5, 0], [4.5, 0]], cab: [6.6, -6.6 + (s > 0.4 ? 1 : 0)], cola: -0.15 + 0.12 * Math.sin(c.phase * Math.PI * 4), riza: 0.02, boca: 1, lengua: true, onda: c.phase * 3 }) })
+// ---- lo que hace un compañero (pedido de Cris): escarba para mostrar algo, lo voltean, renguea y se deja acariciar
+g5("perro_escarba", { ...DV, frames: 8, fps: 16 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p); perro(c, { ca: [0, -0.6], ch: [0.4, 3.2 + 0.5 * Math.abs(s)], pies: [[4.4 + 2.8 * s, Math.max(0, Math.cos(p)) * 2.6], [5 - 2.8 * s, Math.max(0, -Math.cos(p)) * 2.6], [-2.4, 0], [0.4, 0]], cab: [8.4, 1.6 + 0.6 * s], nariz: 0.6, cola: 0.7 + 0.35 * s, riza: 0.06, orejas: 0.15, onda: p })
+  for (let i = 0; i < 4; i++) { const u = (c.phase * 2 + i / 4) % 1; c.px(R(22 - u * 12 - i), R(27 - 26 * u * (1 - u) * (0.7 + 0.15 * i)), i % 2 ? "#4a4640" : "#6a6458") } }) // lo que tira para atrás
+// se lo sacan de encima: sale despedido, cae de costado, y se para
+const VUELA = [
+  { ca: [1, -3.4], ch: [-1, -6], cab: [7, -5], pies: [[6, 9], [8, 8], [3, 3], [5, 4]], nariz: -0.5, cola: -0.4, orejas: -0.4, boca: 2 },
+  { ca: [0, 2], ch: [0, -2], cab: [7.4, -3], pies: [[6, 6], [7, 5], [6, 4], [7, 5]], nariz: -0.2, cola: -0.7, orejas: 0.8, boca: 2 },
+  { ca: [0, 7.4], ch: [0, 7.2], cab: [8, 0.6], pies: [[6, 1], [7.5, 2], [5, 1], [6.5, 2]], nariz: 0.2, cola: -0.1, orejas: 0.7, boca: 1 },
+  { ca: [0, 7], ch: [0, 5.4], cab: [7.6, -2.4], pies: [[4, 0], [6, 0], [3, 0], [5, 0]], nariz: 0.15, cola: -0.4, orejas: 0.7 },
+  { ca: [0, 3.4], ch: [0, 3], cab: [7.8, -2.6], pies: [[2, 0], [3.5, 0], [0, 0], [2, 0]], nariz: 0.2, cola: -1.0, riza: -0.1, orejas: 0.8 }]
+g5("perro_cae", { ...DV, frames: 5, fps: 9 }, (c) => perro(c, { ...VUELA[c.frame], onda: c.frame }))
+// rengo: la mano de adelante no la apoya, y la cabeza sube en cada paso
+g5("perro_renguea", { ...DV, frames: 12, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, k = Math.max(0, Math.sin(p)), m = mezcla(c.frame, 12, [0.75, 0.25, 0, 0.5], 0.62, 4, 2); m[0] = [2.6 + 0.6 * Math.sin(p), 3.6 + 0.8 * k, 1]; perro(c, { pies: m, ch: [0, 1.6 - 1.4 * k], ca: [0, 0.8], cab: [8, -2.6 - 1.4 * k], nariz: 0.2, cola: -0.75 + 0.06 * Math.sin(p), riza: -0.05, orejas: 0.6, onda: p }) })
+// lo acarician: sentado, apoya la cabeza para arriba, cierra la boca y barre el piso con la cola
+g5("perro_mimo", { ...DV, frames: 8, fps: 9 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p); perro(c, { sentado: true, ca: [3, 6], ch: [-2 + 0.3 * s, -0.8], pies: [[-2, 0], [-0.5, 0]], cab: [5.6, -7 + 0.5 * s], nariz: -0.2 + 0.08 * s, cola: 0.1 + 0.42 * Math.sin(p * 2), riza: 0.05, orejas: 0.75, boca: 1, lengua: c.frame > 3, onda: p }) })
 sheet("cap5", N5, { pad: 1 })

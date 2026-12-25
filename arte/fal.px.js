@@ -18,6 +18,8 @@ CON("fal_repta", { ...TF, frames: 8, fps: 9 }, (c) => { const f = c.frame, ph = 
 const PALOS = [[0.72, 0.1], [0.6, 0.12]]
 CON("_lleva", { ...T, frames: 12, fps: 12 }, (c) => tomero(c, { ...walkPose12(c.frame), lean: 0.06, arms: PALOS }))
 CON("_llevaq", { ...T, frames: 6, fps: 5 }, (c) => tomero(c, { lean: 0.04, hy: 1, legs: [[0.14, 0.08], [-0.14, 0.06]], arms: PALOS, head: c.frame > 2 ? 1 : 0 }))
+// se agacha y acaricia al perro: una rodilla al piso y la mano que va y viene por el lomo
+CON("_acaricia", { ...T, frames: 8, fps: 9 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); tomero(c, { hy: 6, lean: 0.34 + 0.03 * s, legs: [[1.3, 1.3], [0.0, 1.57]], arms: [[1.12 + 0.16 * s, 0.12 - 0.1 * s], [0.5, 0.9]], head: 1 }) })
 {
   const out = {}, geo = (p) => { const ps = M(p), hx = 18 + (ps.hx || 0) + ps.ox, hy = groundHip(ps) + ps.oy, sh = P(hx, hy, Math.PI - (ps.lean || 0), 11), m = aimGeom(sh, ps.aim).at(23); return [Math.round(m[0]) + 1, Math.round(m[1]) + 1] }
   AIM_STAND.forEach((a, i) => out["fal_apunta" + i] = geo(standAim(a)))

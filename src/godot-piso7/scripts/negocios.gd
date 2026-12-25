@@ -110,6 +110,16 @@ func lugares() -> Array:
 		"foto": l += [_cosa(9540, "MOSTRADOR", "c5FotoCargador", func() -> void: j.partida.balas_fal += j.ajustes.negocio_balas), [9752.0, "FOTOS", _foto]]
 	return l
 
+## Lo que queda por agarrar en cada uno: [x, clave].
+const HAY := {"reloj": [[7180.0, "c5RelojCartuchos"]], "ferre": [[8972.0, "c5Barreta"], [9110.0, "c5Cajones"]], "kiosco": [[8306.0, "c5Alfajores"], [8442.0, "c5Botella"]], "tele": [[7770.0, "c5Caja"]], "foto": [[9540.0, "c5FotoCargador"]]}
+
+## Lo que muestra el perro: adentro, las cosas; desde la calle, las puertas de los que todavía tienen algo.
+func tesoros() -> Array:
+	var falta := func(k: String) -> Array: return HAY[k].filter(func(q: Array) -> bool: return not _hecho(q[1]))
+	if j.zona != "piso":
+		return falta.call(j.zona).map(func(q: Array) -> Dictionary: return {"x": q[0], "clave": q[1], "como": "mira"})
+	return HAY.keys().filter(func(k: String) -> bool: return not falta.call(k).is_empty()).map(func(k: String) -> Dictionary: return {"x": PUERTAS[k][0], "clave": "puerta-" + k, "como": "mira"})
+
 ## Algo que se agarra una sola vez. Después no queda nada.
 func _cosa(x: float, cartel: String, clave: String, da: Callable) -> Array:
 	return [x, cartel, func() -> void:

@@ -387,7 +387,8 @@ func _con_el_perro(dt: float) -> void:
 				j.partida.perro = true
 				_escena = -1.0
 				_sigue(13)
-				j.hud.avisar("%s VA CON VOS" % n.to_upper())))
+				j.hud.avisar("%s VA CON VOS" % n.to_upper())
+				j.despues(3.2, func() -> void: j.hud.avisar("TE HACE CASO: PROBÁ EL BOTÓN DE ARRIBA DE ARMA" if j.hud.tactil else "TE HACE CASO: PROBÁ CON LA F"))))
 
 ## Una campana, lejos: los de la cuadra dejan todo y van para ahí.
 func _la_campana() -> void:
@@ -403,13 +404,36 @@ func _la_campana() -> void:
 			if e.vivo() and e.visible:
 				(e as Poseido).llama = 9000.0)
 
+## Entre las bolsas de basura hay cosas que solo encuentra el perro: [x, clave]. Están hechas en modelar_cap5.py.
+const ESCONDITES := [[2626.0, "c5Chapita"], [3090.0, "c5Escarba"], [4724.0, "c5EscarbaVenda"]]
+
+func _escondidos() -> Array:
+	return ESCONDITES.filter(func(q: Array) -> bool: return not j.partida.hecho.get(q[1], false) and (q[0] < HOSPITAL_X) == (va_por < 30))
+
+func tesoros() -> Array:
+	if j.zona != "piso":
+		return negocios.tesoros()
+	return negocios.tesoros() + _escondidos().map(func(q: Array) -> Dictionary: return {"x": q[0], "clave": q[1], "como": "escarba", "aparece": func() -> void: j.partida.visto["cavo" + q[1]] = true})
+
+## Lo que ya desenterró.
+func _desenterrados() -> Array:
+	return _escondidos().filter(func(q: Array) -> bool: return j.partida.visto.get("cavo" + q[1], false)).map(func(q: Array) -> Array: return [q[0], "BOLSAS", _revisa.bind(q[1])])
+
+func _revisa(clave: String) -> void:
+	_una_vez(clave, clave, "c5Vacio", func() -> void:
+		if clave == "c5Escarba":
+			j.partida.cartuchos += j.ajustes.negocio_cartuchos
+		elif clave == "c5EscarbaVenda":
+			j.partida.botiquines += 1)
+	j.guardar_cap5(numero)
+
 func lugares() -> Array:
 	if j.zona != "piso":
 		return negocios.lugares()
 	match va_por:
 		12: return negocios.puertas()
-		13: return negocios.puertas() + [[HOSPITAL_X, "ENTRAR", func() -> void: j.va_a_cap5(HOSPITAL, 20)]]
-		30: return negocios.puertas() + [[HOSPITAL_X, "GUARDIA", _cerrada]]
+		13: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", func() -> void: j.va_a_cap5(HOSPITAL, 20)]]
+		30: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "GUARDIA", _cerrada]]
 	return []
 
 # ---------- la luz ----------

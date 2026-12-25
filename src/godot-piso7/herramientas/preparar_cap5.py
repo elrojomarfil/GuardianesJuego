@@ -26,7 +26,7 @@ def hoja(nombre):
 # cuántos cuadros por segundo va cada una; cuántos tiene se cuenta en la hoja
 FPS = {'quieto': 5, 'habla': 5, 'corre': 20, 'camina': 12, 'lleva': 12, 'llevaq': 5, 'atiende': 6, 'da': 5, 'maneja': 6, 'mira': 6, 'foto': 4, 'asustada': 8, 'agacha': 12, 'esconde': 6, 'forcejea': 12, 'tose': 8, 'mueve': 8, 'levanta': 9,
        'camilla': 3, 'pega': 15, 'alerta': 7, 'avanza': 13, 'apunta': 4, 'dispara': 18, 'radio': 5, 'caja': 12, 'anota': 5, 'llevaat': 12, 'mazo': 9, 'sentada': 4, 'grune': 12, 'ladra': 12, 'miedo': 9, 'sentado': 5, 'huele': 8, 'muerde': 13, 'cuelga': 13, 'salta': 14, 'perropierna': 13, 'perrobrazo': 13}
-PROPIO = {'clara_camina': 10, 'clara_corre': 16, 'perro_quieto': 6, 'perro_sentado': 5, 'vecino_sentado': 4} # el paso del perro sale de lo que avanza (perro.gd)
+PROPIO = {'clara_camina': 10, 'clara_corre': 16, 'perro_quieto': 6, 'perro_frena': 16, 'perro_sacude': 20, 'perro_juega': 14, 'perro_echado': 5, 'perro_escarba': 16, 'perro_cae': 9, 'perro_mimo': 9, 'perro_sentado': 5, 'vecino_sentado': 4} # el paso del perro sale de lo que avanza (perro.gd)
 def anims(fr):
     n = {}
     for k in fr:
@@ -145,6 +145,8 @@ def pasa(x, lo, hi):
 def sierra(f, n): p = np.cumsum(np.broadcast_to(f, n)) / F; return 2 * (p % 1) - 1
 def fal():
     t = t_(1.5); n = len(t); return np.tanh((ruido(n) * np.exp(-t * 42) * 1.7 + pasa(ruido(n), 40, 260) * np.exp(-t * 13) * 5 + np.sin(2 * np.pi * (95 * np.exp(-t * 9) + 38) * t) * np.exp(-t * 15) * 1.3 + pasa(ruido(n), 150, 1700) * np.exp(-t * 4.2) * .55) * 1.6)
+def silbido(): # Tomero le silba al perro: dos notas, la segunda sube
+    t = t_(.42); f = np.where(t < .15, 1900 - 500 * t, np.where(t < .2, 0, 1750 + 3200 * (t - .2))); return (np.sin(2 * np.pi * np.cumsum(f) / F) + .06 * pasa(ruido(len(t)), 1500, 5000)) * np.where(t < .15, np.sin(np.pi * np.clip(t / .15, 0, 1)), np.sin(np.pi * np.clip((t - .2) / .22, 0, 1))) ** .5
 def trompeta():
     t = t_(8.5); n = len(t); x = np.zeros(n)
     for f, a in ((49, 1), (73.4, .8), (98, .75), (98.7, .5), (146.8, .4), (196, .18)): x += a * sierra(f * (1 + .035 * np.exp(-t * 1.1) + .004 * np.sin(t * (1.1 + a))), n)
@@ -167,9 +169,10 @@ def tictac():
     for a, f, v in ((0., 2100, 1.), (.5, 1500, .8)): i = int(a * F); u = t[:len(t) - i]; x[i:] += v * (np.sin(2 * np.pi * f * u) * np.exp(-u * 160) + np.sin(2 * np.pi * f * .23 * u) * np.exp(-u * 60) * .7)
     return x
 def estatica(): t = t_(2.); return pasa(ruido(len(t)), 900, 7000) * (.8 + .2 * np.sign(np.sin(2 * np.pi * 7 * t))) + .25 * sierra(50, len(t))
-SONIDOS = {'fal': (fal, .85), 'trompeta': (trompeta, .7), 'campana': (lambda: campana(196, 5.5), .5), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4), 'tictac': (tictac, .5), 'estatica': (estatica, .3)}
+SONIDOS = {'fal': (fal, .85), 'trompeta': (trompeta, .7), 'campana': (lambda: campana(196, 5.5), .5), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4), 'tictac': (tictac, .5), 'estatica': (estatica, .3), 'silbido': (silbido, .4)}
 def sonidos():
     for n, (f, pico) in SONIDOS.items():
+        if sys.argv[2:] and n not in sys.argv[2:]: continue # sonidos silbido: solo ese
         x = f(); x = (x / np.abs(x).max() * pico * 32767).astype('<i2'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(F), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '3', f'{D}/sonidos/{n}.ogg'], input=x.tobytes(), check=True); print(n, round(len(x) / F, 2), 's')
 
 if __name__ == '__main__':
