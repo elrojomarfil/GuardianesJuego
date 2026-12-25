@@ -6,6 +6,9 @@ extends SpriteMundo
 const ESCONDITES := {"0piso": [300.0], "1piso": [230.0, 460.0], "5piso": [230.0, 460.0, 804.0], "5A": [1090.0, 1280.0], "6piso": [238.0, 570.0], "6A": [1260.0]}
 
 var j: Juego
+var prefijo := "espe_" ## cómo empiezan sus dibujos (Clara, en clara.gd, usa los suyos)
+var nombre := "ESPE"
+var ritmo := 1.0 ## qué tan rápido anda
 var x := 0.0 ## el medio del cuerpo, en x del piso
 var alto := 0.0 ## a cuánto está del piso: la levanta el tentáculo
 var modo := "quieto"
@@ -75,7 +78,7 @@ func agarrada(q: Enemigo) -> void:
 	cara = -q.cara
 	_a("forcejea")
 	j.sacudir(0.25)
-	j.hud.avisar("¡AGARRARON A ESPE!")
+	j.hud.avisar("¡AGARRARON A %s!" % nombre)
 
 func herir(danio: int) -> void:
 	if vida <= 0 or _libre > 0.0:
@@ -179,7 +182,7 @@ func _actua(dt: float) -> void:
 			cara = 1 if jx > x else -1
 			_a("esconde")
 			return
-		_va(dt, signf(falta), minf(absf(falta), c.e_corre * dt), true)
+		_va(dt, signf(falta), minf(absf(falta), c.e_corre * ritmo * dt), true)
 		return
 	var meta := clampf(jx - j.josefa.mirando * c.e_detras, lim.x, lim.y)
 	var d := meta - x
@@ -189,7 +192,7 @@ func _actua(dt: float) -> void:
 		_anda = false
 	if _anda:
 		var corre := absf(d) > c.e_lejos or j.josefa.estado == "corre"
-		_va(dt, signf(d), minf(absf(d), (c.e_corre if corre else c.e_camina) * dt), corre)
+		_va(dt, signf(d), minf(absf(d), (c.e_corre if corre else c.e_camina) * ritmo * dt), corre)
 		return
 	cara = 1 if jx > x else -1
 	if j.josefa.estado == "agachado" or j.josefa.tirada():
@@ -239,10 +242,10 @@ func _dibuja() -> void:
 	if en_el_aire: # enroscada en el tentáculo: la dibuja la planta baja
 		visible = false
 		return
-	var a: Array = Datos.cuadros.anims["espe_" + modo]
+	var a: Array = Datos.cuadros.anims[prefijo + modo]
 	var i := int(t * a[1])
 	i = mini(int(a[0]) - 1, i) if modo == "agacha" else i % int(a[0])
-	var k := "espe_%s_%d" % [modo, i]
+	var k := "%s%s_%d" % [prefijo, modo, i]
 	var c := medida(k)
 	poner(k, x - c[2] / 2.0, Datos.PISO + 2.0 - c[3] - alto, cara < 0, golpe)
 	j.hud.susto = Vector2(x - j.cam_x, esquina.y - 6.0) if _susto > 0.0 else Vector2.INF

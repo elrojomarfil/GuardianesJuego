@@ -13,7 +13,7 @@ const pose = (o) => ({ ...GU, ...o })
 // sale con la linterna en la mano ("josefal_*") y con la barreta de Hernán ("josefab_*")
 // la coleta sale para el lado contrario del que se mueve el cuerpo, un cuadro más tarde
 const conColeta = (fn, f, ...r) => { const p = fn(f, ...r), q = fn(Math.max(0, f - 2), ...r), v = (p.hx - q.hx) * 0.22 + (p.lean - q.lean) * 0.9; return { ...p, coleta: { a: Math.max(-0.7, Math.min(2, 0.2 + v + p.lean * 0.45)), m: 0.3, k: 1 } } }
-const golpeJ = (n, frames, fps, fn) => { if (typeof PARA_TOMERO !== "undefined") return golpeT(n, frames, fps, fn); for (const [pre, bar] of [["josefal_", false], ["josefab_", true]]) {
+const MOVIDAS = {}, golpeJ = (n, frames, fps, fn) => { MOVIDAS[n] = [frames, fps, fn]; if (typeof PARA_TOMERO !== "undefined") return golpeT(n, frames, fps, fn); for (const [pre, bar] of [["josefal_", false], ["josefab_", true]]) {
   const full = pre + n, run = (c) => { SINMOCHILA = JOSEFA = LINT = true; BAR = bar; ANIM = { name: "tomero_" + n, full, c }; try { return tomero(c, conColeta(fn, c.frame, bar)) } finally { SINMOCHILA = JOSEFA = LINT = BAR = false } }
   anim(full, { ...TW, frames, fps, loop: false }, run); LAMPREG.push([full, frames, run]) } }
 // el Tomero pelea con los mismos movimientos: con o sin la mochila, con la campera de lona o la de cuero (hoja aparte, pelea-tomero)

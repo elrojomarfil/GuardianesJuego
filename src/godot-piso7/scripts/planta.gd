@@ -23,11 +23,6 @@ func armar(juego: Juego) -> void:
 	var n_ := archivo()
 	name = n_.capitalize().replace(" ", "")
 	var piso: Piso = Piso.trae(n_)
-	var atlas: Texture2D = load("res://arte/atlas-%s.png" % n_)
-	var m := j.material_de(atlas)
-	m.set_shader_parameter("uLuz", load("res://arte/luz-%s.png" % n_))
-	materiales.append(m)
-	var g := j.guia_de(atlas)
 	objetos.sonido = j.sonido
 	objetos.mallas = piso.sueltos
 	objetos.sueltos = sueltos()
@@ -37,6 +32,18 @@ func armar(juego: Juego) -> void:
 	casa.name = "Habitaciones"
 	for n: Node3D in [casa, manchas, objetos]:
 		add_child(n)
+	_pone_malla(n_, piso, casa)
+	materiales.append(manchas.material)
+	materiales.append_array(objetos.materiales)
+	_puebla()
+
+## Cuelga de casa los grupos de una malla, con su atlas y la luz que calculó Blender.
+func _pone_malla(n_: String, piso: Piso, casa: Node3D) -> void:
+	var atlas: Texture2D = load("res://arte/atlas-%s.png" % n_)
+	var m := j.material_de(atlas)
+	m.set_shader_parameter("uLuz", load("res://arte/luz-%s.png" % n_))
+	materiales.append(m)
+	var g := j.guia_de(atlas)
 	for d: Dictionary in piso.grupos:
 		d = d.duplicate()
 		var eje := Node3D.new()
@@ -54,9 +61,6 @@ func armar(juego: Juego) -> void:
 		if d.tipo == "lampara":
 			objetos.lampara(eje, d.pivote)
 		_grupos.append(d)
-	materiales.append(manchas.material)
-	materiales.append_array(objetos.materiales)
-	_puebla()
 
 ## Suma un enemigo al piso.
 func _suma(e: Enemigo) -> void:
@@ -122,6 +126,18 @@ func mover_puertas(dt: float) -> void:
 ## Hacia dónde mira la cámara cuando no sigue al que se maneja, o INF.
 func foco() -> float:
 	return INF
+
+## Algo que la cámara muestra un momento, con el que se maneja quieto pero a la vista, o INF.
+func mira() -> float:
+	return INF
+
+## Se oyó un tiro del fusil.
+func ruido(_x: float) -> void:
+	pass
+
+## Cuánto baja el ojo de la cámara: con más cielo a la vista entra algo alto que está lejos. El plano de los personajes no se mueve.
+func baja_ojo() -> float:
+	return 0.0
 
 func camara() -> Vector2:
 	return PASILLO if j.zona == "piso" else DEPTO_A

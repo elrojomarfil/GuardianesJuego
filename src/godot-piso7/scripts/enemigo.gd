@@ -20,6 +20,7 @@ var x := 0.0 ## el medio del cuerpo, en x del piso
 var t := 0.0
 var cara := -1
 var vida := 1
+var rival: Peleador ## otro que pelea y que tiene más a mano que a Josefa (Cap. 5; lo decide cap5.gd)
 var presa: Espe ## va por Espe y no por Josefa; lo decide el juego en cada cuadro
 var forcejeo := "" ## qué dibujo va mientras la tiene; lo pone el juego según cómo viene el forcejeo
 

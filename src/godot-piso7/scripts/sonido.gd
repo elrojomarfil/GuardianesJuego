@@ -166,7 +166,7 @@ func musica(tema: String) -> void:
 		var vieja := _musica
 		_musica = null
 		var b := create_tween()
-		b.tween_property(vieja, "volume_linear", 0.0, 1.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+		b.tween_method(func(v: float) -> void: vieja.volume_linear = maxf(0.0, v), vieja.volume_linear, 0.0, 1.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
 		b.tween_callback(vieja.queue_free)
 	_pone_musica()
 

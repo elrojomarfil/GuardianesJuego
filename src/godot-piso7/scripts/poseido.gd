@@ -31,6 +31,8 @@ var piernas := 2
 var despierta := true ## doña Nélida no: está quieta, de cara a la pared, hasta que Josefa se acerca
 var vio := false
 var se_levanta := 50.0 ## a qué distancia de Josefa se para el que estaba en el suelo
+var llama := INF ## lo que oye y va a buscar, aunque tenga a alguien al lado
+var mordido := "perropierna" ## de dónde lo tiene el perro
 var _cara0 := -1
 var _pego := false
 var _espera := 0.0 ## hasta poder atacar de nuevo
@@ -77,7 +79,7 @@ func en_el_piso() -> bool:
 	return vivo() and piernas > 0
 
 func mal_parado() -> bool:
-	return modo == "empujado"
+	return modo in ["empujado", "mordido"]
 
 func por_pegar() -> bool:
 	return modo == "ataca" and t > 0.1 and not _pego
@@ -154,7 +156,7 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 	if vida <= 0:
 		_vx = hacia * (150.0 if tiro or voltea else 0.0)
 		_muere("repta_cae" if piernas == 0 else "vuela" if tiro or voltea else "cae", hacia)
-	elif piernas == 2 and modo != "tiene":
+	elif piernas == 2 and modo not in ["tiene", "mordido"]:
 		_a("golpeado")
 
 func _muere(como: String, hacia: int) -> void:
@@ -184,6 +186,13 @@ func tiene(donde: float, hacia: int) -> void:
 	_a("tiene")
 	_ultima_voz = -9.0
 	_grune()
+
+## El perro lo agarró de la pierna o del brazo: mientras lo tenga no camina ni agarra a nadie.
+func lo_muerde(de: String, hacia: int) -> void:
+	_se_da_cuenta()
+	mordido = de
+	cara = hacia
+	_a("mordido")
 
 func suelta() -> void:
 	if modo == "tiene":
@@ -219,7 +228,14 @@ func _se_da_cuenta() -> void:
 		_grune()
 
 func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
+	if rival and not presa:
+		if rival.en_pie():
+			jx = rival.x
+			j_alto = 0.0
+		else:
+			rival = null
 	_golpe = maxf(0.0, _golpe - dt)
+	hondo = move_toward(hondo, 0.0, dt * 55.0) # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
 	visible = modo != "nada"
 	if not visible:
@@ -228,7 +244,10 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		t += dt
 		_espera -= dt
 		_sin_agarrar = maxf(0.0, _sin_agarrar - dt)
-		_actua(dt, jx, j_alto)
+		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado", "mordido"]:
+			_va_a_lo_que_oye(dt)
+		else:
+			_actua(dt, jx, j_alto)
 		if modo != "tiene":
 			x = clampf(x, entre.x, entre.y)
 	if visible:
@@ -261,7 +280,9 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				_a("camina")
 				_espera = 0.4
 				_se_da_cuenta()
-		"tieneE": # a Espe: el resto lo lleva espe.gd
+		"mordido": # lo tiene el perro (perro.gd)
+			pass
+		"tieneE": # a Espe o a uno que pelea: el resto lo llevan espe.gd y peleador.gd
 			pass
 		"tiene":
 			x = lerpf(_de, _donde, minf(1.0, t / 0.16))
@@ -283,7 +304,12 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			if not _pego and t >= ajustes.p_pega:
 				_pego = true
 				if lejos < ajustes.p_alcance + 6.0 + float(ficha.get("alcanza", 0.0)) and dx * cara > -8.0 and j_alto < 14.0:
-					if piernas == 2 and _sin_agarrar <= 0.0 and ficha.agarre != "":
+					if rival and not presa:
+						if piernas == 2 and _sin_agarrar <= 0.0:
+							rival.lo_agarra(self)
+						else:
+							rival.le_pega(1)
+					elif piernas == 2 and _sin_agarrar <= 0.0 and ficha.agarre != "":
 						agarra_a_josefa.emit(ficha.agarre)
 					else:
 						pega_a_josefa.emit(2 if ficha.has("duro") else 1, x)
@@ -316,6 +342,12 @@ func _busca(dt: float, dx: float, lejos: float) -> void:
 	elif modo != "quieto":
 		_a("quieto")
 
+func _va_a_lo_que_oye(dt: float) -> void:
+	if en_el_suelo():
+		levantarse()
+		return
+	_camina(dt, 1 if llama > x else -1, 1.6)
+
 func _camina(dt: float, hacia: int, cuanto: float) -> void:
 	if modo != "camina":
 		_a("camina")
@@ -345,6 +377,8 @@ func _dibuja() -> void:
 		n = _muerte
 	elif modo == "tiene":
 		n = forcejeo
+	elif modo == "mordido":
+		n = mordido
 	elif modo == "tieneE":
 		n = "muerde"
 	elif piernas == 1:
@@ -357,5 +391,5 @@ func _dibuja() -> void:
 	if modo == "quieto" and piernas < 2:
 		i = 0
 	var k := "%s_%s_%d" % [tipo, n, i]
-	var c: Array = Datos.cuadros.poseidos[k]
+	var c := medida(k)
 	poner(k, x - c[2] / 2.0, Datos.PISO + 2.0 - c[3], cara < 0, _golpe)

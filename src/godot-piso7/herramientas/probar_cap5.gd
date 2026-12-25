@@ -1,0 +1,186 @@
+extends "res://herramientas/probar.gd"
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|hospital|cartas] [sinpaleta]
+
+func _corre(cual: String) -> void:
+	await cuadros(5)
+	j.hud.tactil = "tactil" in OS.get_cmdline_user_args()
+	j.empezar_capitulo(5)
+	await cuadros(10)
+	j.hud.callar()
+	j.hud.capitulo_t = -1.0
+	match cual:
+		"campamento":
+			await _va(20, 0, "piso", [150])
+			await _va(20, 2, "piso", [560])
+			await _va(20, 4, "piso", [900, 1300, 1700])
+			await _va(20, 8, "piso", [1200, 1700, 1940])
+		"carpa":
+			await _va(20, 4, "carpa", [2800, 3100])
+			j.hud.callar()
+			j.planta._sigue(5)
+			j.planta._escena = 0.0
+			j.planta._mira = 3136.0
+			for i in 14:
+				for k in 30:
+					await cuadros(1)
+					if j.planta.guardias.any(func(g: Peleador) -> bool: return g.destello > 0.8):
+						await foto("tiro%d" % i)
+				if j.hud.hablando():
+					await foto("tapado%d-habla" % i)
+					j.hud._dialogo = []
+					j.hud._al_terminar.call()
+				else:
+					await foto("tapado%d" % i)
+		"cruce":
+			await _va(21, 11, "piso", [1560])
+			j.planta._salen_del_cruce()
+			for i in 12:
+				await cuadros(45)
+				await foto("cruce%d" % i)
+		"perro":
+			await _va(21, 13, "piso", [2700])
+			for i in 8:
+				j.perro.muestra("trota", j.perro.x + 0.9, 1, 1.0 / 60.0)
+				j.josefa.px += 60.0
+				await cuadros(9)
+				await foto("perro%d" % i)
+		"viaje":
+			await _va(23, 10, "piso", [])
+			for x: float in [300.0, 700.0, 1700.0, 2900.0, 4600.0, 5700.0, 8400.0]:
+				j.planta._x = x
+				j.partida.visto.c5Manejo = true
+				j.cam_x = x - 100.0
+				j.planta._golpe = 9.0
+				await cuadros(50)
+				await foto("viaje%d" % x)
+				j.planta._tira()
+				await cuadros(2)
+				await foto("viaje%d-tira" % x)
+				j.planta._aguante = maxf(3.0, j.planta._aguante - 1.0)
+		"calle":
+			await _va(21, 10, "piso", [])
+			for i in 9:
+				await cuadros(70)
+				await foto("auto%d" % i)
+			await _va(21, 11, "piso", [1376])
+			await _va(21, 12, "piso", [1700, 2300, 2560])
+			await _va(21, 13, "piso", [2700, 2950, 3300, 3500])
+		"mordidas":
+			await _va(21, 13, "piso", [2300])
+			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:
+				for e in j.planta.enemigos:
+					e.modo = "nada"
+				var z: Poseido = j.planta.enemigos.filter(func(e: Enemigo) -> bool: return e.tipo == q[0] and e.zona == "piso")[0]
+				z.volver(true)
+				z.entre = Vector2(1300, 6000)
+				z.x = 2390.0
+				z.hondo = 0.0
+				z.despertar()
+				j.perro.venir()
+				j.perro._descansa = 0.0
+				j.hud.callar()
+				for i in 90:
+					if j.perro._hace == "salta":
+						j.perro._de = q[1]
+					await cuadros(1)
+					if i % 3 == 0:
+						await foto("mordida-%s-%s-%02d" % [q[0], q[1], i])
+		"negocios":
+			await _va(21, 13, "piso", [1892, 2092, 2744])
+			await _va(21, 30, "piso", [4340, 4506])
+			for q: Array in [["reloj", 7110], ["reloj", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
+				await _va(21, 13, q[0], [q[1]])
+			for i in 6:
+				j.planta.negocios._mira_tele = 3.0 + i * 1.15
+				await cuadros(3)
+				await foto("tele-cerca%d" % i)
+			j.hud.mostrar_foto(func() -> void: pass, "foto-manana")
+			await cuadros(70)
+			await foto("foto-manana")
+		"vuelta":
+			await _va(21, 30, "piso", [3560, 4180, 4640])
+			await _va(21, 31, "piso", [5400, 5800])
+		"hospital":
+			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
+			await _va(22, 22, "piso", [620])
+			await _va(22, 21, "farmacia", [1900])
+			await _va(22, 21, "morgue", [2500, 2800, 3140])
+		"pelea":
+			await _va(20, 6, "carpa", [2900])
+			for i in 5:
+				await cuadros(60)
+				await foto("sube%d" % i)
+			await _va(21, 13, "piso", [2000])
+			j.planta._larga("ida")
+			for i in 5:
+				j.tomero.estado = "apunta"
+				j.tomero.angulo = i * 0.3
+				j.tomero.t = 0.0
+				j.set_process(false)
+				j.tomero.estado = "dispara" if i % 2 else "apunta"
+				j.tomero._dibuja() if j.tomero.has_method("_dibuja") else j.tomero.dibuja()
+				await cuadros(3)
+				await foto("fal%d" % i)
+				j.set_process(true)
+			await _va(21, 10, "piso", [])
+			j.planta._auto = 880.0
+			j.planta._trompeta = 0.8
+			await cuadros(20)
+			j.hud.callar()
+			await cuadros(2)
+			await foto("mira")
+		"cartas":
+			await _va(21, 12, "piso", [])
+			j.hud.nombrar(func(_n: String) -> void: pass)
+			await cuadros(5)
+			await foto("nombre")
+			for l in "Moro":
+				j.hud._pone_letra(l)
+			await cuadros(5)
+			await foto("nombre2")
+			j.hud.nombra = Callable()
+			j.hud.mostrar_foto(func() -> void: pass)
+			await cuadros(70)
+			await foto("foto")
+			j.hud.foto = false
+			j.hud.tutorial("fal")
+			await cuadros(40)
+			await foto("tutorial")
+			j.hud._tutorial = false
+			j.abrir_portada()
+			await cuadros(20)
+			j.menu.tapado = false
+			j.menu.empezo.emit()
+			await cuadros(20)
+			j.menu._elige(j.menu.items().size() - 1)
+			await cuadros(5)
+			j.menu._marca(4)
+			j.portada.muestra(5)
+			await cuadros(260)
+			await foto("portada")
+	quit()
+
+func _va(piso: int, n: int, zona: String, xs: Array) -> void:
+	j.partida.fal = n > 8
+	j.partida.con_fal = n > 8
+	j.partida.balas_fal = 12 if n > 8 else 0
+	j.partida.perro = n > 12
+	j.partida.nombre_perro = "Moro"
+	j.partida.clara = n > 22
+	j.partida.c5 = n
+	j._llega_al_cap5(piso)
+	j._negro = 0.0
+	j._negro_meta = 0.0
+	j.zona = zona
+	for x: int in xs:
+		j.josefa.px = x - 22.0
+		j.partida.vida = 6.0
+		j.espe.venir(true)
+		j.perro.venir()
+		j._ojo_x = 0.0
+		j.cam_x = x - 170.0
+		await cuadros(26)
+		j.hud.callar()
+		j._negro = 0.0
+		await cuadros(2)
+		await foto("%s-%d-%s-%d" % [piso, n, zona, x])

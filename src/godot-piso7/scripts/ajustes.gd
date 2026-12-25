@@ -269,6 +269,36 @@ extends Resource
 @export var acido_cada := 0.7
 @export var acido_quema := 1.6
 
+@export_group("Capítulo 5")
+@export var fal_balas := 12 ## con las que se lo dan
+@export var fal_hospital := 8 ## las que hay en la farmacia
+@export var fal_minimas := 5 ## con las que vuelve si lo alcanzan
+@export var fal_espera := 0.5
+@export var fal_saca := 3 ## casi todos caen de un tiro
+@export var fal_alcance := 420.0
+@export var fal_ruido := 2 ## cada cuántos tiros aparece otro, por el ruido
+@export var lleva_vel := 0.8 ## qué tan rápido camina llevando algo entre dos
+@export var perro_saca := 1 ## lo que saca el perro en cada mordida
+@export var perro_tiene := Vector2(1.5, 2.2) ## cuánto tiempo lo tiene agarrado
+@export var perro_descansa := Vector2(3.4, 5.6) ## y cuánto pasa hasta que ataca de nuevo
+@export var perro_ayuda := 2.6 ## lo que suma por segundo al forcejeo, si muerde al que agarró a Tomero
+
+@export var negocio_cartuchos := 3 ## los que hay en la relojería y en el de televisores
+@export var negocio_balas := 4 ## las del cargador que quedó en la casa de fotos
+@export var negocio_comida := 1 ## los corazones que devuelve lo del kiosco
+
+@export var viaje_aguante := 10.0 ## los golpes que aguanta la camioneta
+@export var viaje_vel := 205.0 ## a cuánto va sola, y entre cuánto y cuánto se la puede llevar
+@export var viaje_min := 105.0
+@export var viaje_max := 300.0
+@export var viaje_acelera := 130.0
+@export var viaje_frena := 240.0
+@export var viaje_dobla := 170.0 ## qué tan rápido cambia de carril
+@export var viaje_espera := 0.5 ## entre tiro y tiro del Tomero
+@export var viaje_arregla := 3.0 ## lo que recupera con una caja
+@export var viaje_premio := 4 ## balas del FAL, si llega con más de la mitad
+@export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
+
 @export_group("Portada")
 @export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
 @export var portada_mouse := 46.0 ## y cuánto sigue al mouse

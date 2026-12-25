@@ -1,0 +1,1 @@
+{"ancho": 18, "luz": [2048, 1024], "grupos": [{"i": 0, "n": 2568, "hx": 0, "hz": 0, "hy": 0, "vel": 5, "tipo": "piso"}, {"i": 2568, "n": 378, "hx": 0, "hz": 0, "hy": 0, "vel": 5, "tipo": "farmacia"}, {"i": 2946, "n": 804, "hx": 0, "hz": 0, "hy": 0, "vel": 5, "tipo": "morgue"}]}

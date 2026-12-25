@@ -124,18 +124,22 @@ function persona(c, ps, k) {
   if (k.musculosa) { const a = Q(hip, 11, k.wB - 1), b = Q(hip, 7, k.wB - 2); c.line(...a, ...b, k.piel[1]); const d = Q(hip, 8, -k.wF + 2); c.px(d[0], d[1], "#b8a070"); const d2 = Q(hip, 5, -1); c.px(d2[0], d2[1], "#b8a070") } // sisa y manchas
   if (k.capucha) { const a = Q(sh, 0, k.wB - 1), b = Q(sh, -3, k.wB + 1); c.rect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), 3, 3, T[1]); const z1 = Q(hip, 10, -k.wF + 2), z2 = Q(hip, 0, -k.wF + 2); c.line(...z1, ...z2, T[1]); const bo = Q(hip, 2, -k.wF + 2); c.hline(bo[0] - 1, bo[1], 3, T[1]) } // capucha, cierre y bolsillo
   if (k.banda) { const b = Q(hip, 7, -1); c.rect(b[0] - 1, b[1] - 1, 3, 2, k.banda); c.px(b[0], b[1] + 1, "#e8e0d0") } // el estampado de la remera
+  if (k.encima) k.encima(c, { hip, sh, Q, ps }) // lo que lleva sobre la ropa (arte/cap5.px.js): pechera, vendas
   // la cintura
   if (!k.musculosa || k.short) c.line(...Q(hip, 0, k.wB), ...Q(hip, 0, -k.wF), k.bot[1])
   leg(ps.legs[0][0], ps.legs[0][1], false)
+  if (k.falda) k.falda(c, { hip, sh, Q, ps, P }) // guardapolvo o camisón, por encima de las piernas
   // el bebé: un bollito en una mantita amarilla contra el pecho, la cabecita asoma y llora
   if (k.bebe) { const b = Q(hip, 7, -k.wF - 2)
     c.ellipse(b[0], b[1], 4, 3, "#e8d48a"); c.hline(b[0] - 3, b[1] + 2, 6, "#b8a462"); c.px(b[0] - 2, b[1] - 1, "#f6ecb8"); c.px(b[0] + 1, b[1] + 1, "#b8a462") // la manta
     c.rect(b[0] + 1, b[1] - 4, 3, 3, "#ecbc98"); c.px(b[0] + 1, b[1] - 4, "#e8d48a"); c.px(b[0] + 3, b[1] - 3, ps.boca ? "#7a2a2a" : "#a8714f"); c.px(b[0] + 2, b[1] - 2, "#e8a0a0") } // la carita
   cabeza(c, hx, hy, ps, k)
+  if (k.cara) k.cara(c, hx, hy, ps) // gorra, barbijo, rodete
   // adelante: el brazo; con el celular, alumbrando hacia adelante y abajo
   const wf = arm(ps.arms[0][0], ps.arms[0][1], false)
   if (ps.cel) { const x = R(wf[0]), y = R(wf[1]); c.rect(x - 1, y - 3, 2, 4, "#1c1c22"); c.px(x, y - 3, "#2a2a32"); c.px(x + 1, y - 2, "#fffbe8"); c.rect(x - 1, y - 1, 3, 2, k.piel[0])
     if (ANIM) CEL[ANIM.key] = [x + 2, y - 1] }
+  if (ps.mano) ps.mano(c, wf, wb)
 }
 
 // ---------------- animaciones ----------------

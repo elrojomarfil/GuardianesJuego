@@ -4,6 +4,7 @@ extends SceneTree
 ##   morir: no se defiende. empuje: empuja o retrocede ante cada ataque y pega cuando él queda mal parado. solo: no lo remata.
 const DEL_4 := ["acido", "chapoteo", "comiendo", "gordo", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "marido", "miedo-fx", "monstruo", "mutado-pasos", "rejilla", "rejilla-tira", "revolver", "revolver-equipa", "rubia", "solloza"]
 const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-grita", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
+const DEL_5 := ["arrastre", "auto-motor", "campana", "choque", "estatica", "fal", "lona", "perro-grune", "perro-ladra", "perro-torea", "tictac", "trompeta"]
 var j: Juego
 var h: Hud
 var fallas := 0
@@ -303,7 +304,7 @@ func _corre() -> void:
 				palanca(Vector2.ZERO)
 			await espera(1)
 			continue
-		if not j.josefa.viva():
+		if not j.josefa.viva() or j.espe.esta() and j.espe.vida <= 0:
 			await espera(100)
 			await toca(Vector2(190, 120))
 			await espera(60)
@@ -359,7 +360,7 @@ func _corre() -> void:
 	await usa(755, "ENTRAR")
 	await espera(60)
 	bien(j.ramirez.modo == "cadaver", "el cadáver sigue donde cayó")
-	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in DEL_4 and n not in DEL_VALLE and n not in ["nelida", "nelida-lejos", "deshace", "muere", "grune", "fondo", "cosa", "herida", "mutado-sisea", "respira", "muerde"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
+	var faltan: Array = j.sonido._tomas.keys().filter(func(n: String) -> bool: return n not in sonaron and n not in DEL_4 and n not in DEL_VALLE and n not in DEL_5 and n not in ["nelida", "nelida-lejos", "deshace", "muere", "grune", "fondo", "cosa", "herida", "mutado-sisea", "respira", "muerde"] and (not como.ends_with("punos") or n not in ["pistola", "casquillo"]))
 	bien(faltan.is_empty(), "suenan todos los sonidos del piso %s" % ("" if faltan.is_empty() else "(faltan %s)" % ", ".join(faltan)))
 	_fin()
 
@@ -456,6 +457,8 @@ func _piso_6(como: String) -> void:
 func _pelea_con(cuales: Array, punos: bool) -> void:
 	var t0 := reloj
 	while reloj - t0 < 60 * 120:
+		if h.hablando():
+			await lee()
 		var z: Poseido = null
 		for e: Enemigo in j.planta.enemigos:
 			var q := e as Poseido
@@ -463,13 +466,13 @@ func _pelea_con(cuales: Array, punos: bool) -> void:
 				z = q
 		if z == null:
 			break
-		if not j.josefa.viva():
+		if not j.josefa.viva() or j.espe.esta() and j.espe.vida <= 0:
 			await espera(100)
 			await toca(Vector2(190, 120))
 			await espera(60)
 			continue
 		var d := z.x - j.josefa.centro()
-		if "dbg" in OS.get_cmdline_user_args() and reloj % 60 < 4: print("   . %s x%.0f %s vida%d pies%d | J x%.0f %s cara%d bal%d %s arm%s" % [z.name, z.x, z.modo, z.vida, z.piernas, j.josefa.centro(), j.josefa.estado, j.josefa.mirando, j.partida.balas, h.hablando(), j.partida.armada])
+		if "dbg" in OS.get_cmdline_user_args() and reloj % 60 < 4: print("   . %s x%.0f %s vida%d pies%d | J x%.0f %s cara%d bal%d %s arm%s quieta%s clara%s neg%s" % [z.name, z.x, z.modo, z.vida, z.piernas, j.josefa.centro(), j.josefa.estado, j.josefa.mirando, j.partida.balas, h.hablando(), j.partida.armada, j.josefa.quieta, j.clara.vida, j._negro])
 		if j.josefa.estado == "agarrada":
 			if h._dedo_accion >= 0:
 				dedo(1, h._accion_c(), false)

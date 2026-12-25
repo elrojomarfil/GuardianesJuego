@@ -27,6 +27,7 @@ func cosas() -> Array:
 		if p.mapa: l.append(["mapa", "Mapa del Valle de Uco", "ver"])
 		if p.botiquines > 0: l.append(["botiquin", "Botiquín", "×%d · usar" % p.botiquines])
 		if p.campera: l.append(["campera", "Campera de cuero", "puesta · -%d %%" % roundi(ajustes.campera * 100.0)])
+		if p.barreta: l.append(["barreta", "Barreta", ""])
 		if p.bidon: l.append(["bidon", "Bidón de nafta", "20 L"])
 		return l
 	if p.linterna: l.append(["linterna", "Linterna", "%d %%" % _carga()])
@@ -81,7 +82,7 @@ func usar() -> void:
 			return
 		"linterna": dice = "La linterna de Potrerillos. Pila al %d %%." % _carga()
 		"pistola": dice = "La pistola de Ramírez. Me quedan %d balas." % p.balas
-		"barreta": dice = "La barreta de Hernán. Pesa lo justo."
+		"barreta": dice = "La barreta de la ferretería. No hace ruido." if hud.quien == "TOMERO" else "La barreta de Hernán. Pesa lo justo."
 		"revolver": dice = "El revólver del taller. Me quedan %d balas." % p.balas38
 		"llaves": dice = "Las llaves de servicio del edificio." if l[_i][1] != "Llaves del 7 B" else "Las llaves de mi departamento."
 		"pilas":

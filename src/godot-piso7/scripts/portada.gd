@@ -11,7 +11,7 @@ const PUNTA := -129.0 ## la antena, en las medidas de la torre
 const VENTANA_X := 0.0 ## la ventana prendida
 const VENTANA_Z := 40.0
 const PIEZA_PISO := 187.0
-const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall"}
+const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall", 5: "cancha"}
 const OJOS := [Vector2(10, 12), Vector2(33, 9), Vector2(26, 20), Vector2(8, 31), Vector2(37, 34), Vector2(12, 50)] ## los del ascensor
 
 var j: Juego
@@ -242,6 +242,9 @@ func _escena(n: String, e: float, otra: String) -> void:
 	if n == "hall":
 		_hall(e)
 		return
+	if n == "cancha":
+		_cancha(e)
+		return
 	if _puesta != n:
 		_pone(n)
 		j.planta.poner(false)
@@ -307,13 +310,25 @@ func _hall(e: float) -> void:
 	j.cam_x = 580.0 - j.ancho * 0.7
 	_corre = Vector3(0, 0, -150.0 * e)
 
+func _cancha(e: float) -> void:
+	if _puesta != "cancha":
+		_pone("cancha")
+		visible = false
+		j.poner_piso(Cap5.CAMPAMENTO)
+		j.zona = "piso"
+		(j.planta as Campamento).de_adorno()
+	j.cam_x = 1166.0 - j.ancho * 0.72 + 420.0 * e
+	_corre = Vector3.ZERO
+	j.planta.paso(j.get_process_delta_time())
+	j.planta.mover_puertas(j.get_process_delta_time())
+
 func ojo() -> Vector3:
 	var t := j.tiempo
 	if _puesta == "hall":
 		return Vector3(j.ancho / 2.0 + _vaiven() * 0.35, j.ajustes.ojo_y + sin(t * 0.27) * 1.2, -400.0 + _corre.z)
 	if _puesta == "finca":
 		return Vector3(j.ancho / 2.0 + (j.tomero.centro() - j.ancho / 2.0) * 0.22, j.ajustes.ojo_y, -400.0)
-	return Vector3(j.ancho / 2.0 + _vaiven(), (j.ajustes.ojo_y if _puesta == "pista" else OJO) + sin(t * 0.27) * 1.2, -400.0)
+	return Vector3(j.ancho / 2.0 + _vaiven(), (j.ajustes.ojo_y if _puesta in ["pista", "cancha"] else OJO) + sin(t * 0.27) * 1.2, -400.0)
 
 func _vaiven() -> float:
 	return sin(j.tiempo * 0.13) * j.ajustes.portada_vaiven + sin(j.tiempo * 0.047 + 1.0) * j.ajustes.portada_vaiven * 0.5 + mouse * j.ajustes.portada_mouse

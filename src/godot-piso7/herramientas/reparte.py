@@ -1,6 +1,6 @@
 """Reparte el paquete que exporta Godot: datos.wasm queda con el programa y la portada, y lo de cada capítulo va aparte, para bajarlo recién
 cuando hace falta (scripts/paquetes.gd). No cambia ni un byte de lo que hay adentro.
-   python3 herramientas/reparte.py salida/web/datos.wasm      deja comun.wasm y cap1.wasm a cap4.wasm al lado"""
+   python3 herramientas/reparte.py salida/web/datos.wasm      deja las partes (comun.wasm, cap1.wasm...) al lado"""
 import hashlib, json, os, re, struct, sys
 
 # lo que no está acá queda en datos.wasm
@@ -8,8 +8,10 @@ PARTES = {
     'comun': ['poseidos'],
     'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'ente', 'tormenta-a', 'tormenta-b', 'musica/camino', 'musica/ente'],
     'cap2': ['vuelo', 'gambarte', 'volantes', 'musica/vuelo'],
-    'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado', 'agarrada', 'musica/miedo', 'musica/ramirez'],
+    'miedo': ['musica/miedo'],
+    'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado', 'agarrada', 'musica/ramirez'],
     'cap4': ['piso5', 'piso1', 'piso0', 'esc5', 'vecinos', 'espe', 'ascensor'],
+    'cap5': ['campamento', 'viaje', 'calle', 'hospital', 'negocios', 'cap5', 'ciudad', 'fal', 'foto-espe', 'foto-manana', 'tele-cap5'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'trompeta', 'campana', 'auto-motor', 'choque', 'arrastre', 'lona', 'tictac', 'estatica')],
 }
 SONIDOS_DEL_MENU = ['elige', 'aire', 'fondo']
 DE_QUIEN = {n: parte for parte, l in PARTES.items() for n in l}
@@ -56,7 +58,7 @@ def parte_de(nombre):
     f = re.sub(r'-[0-9a-f]{32}\.\w+$', '', f)  # lo importado: cielo.png-<md5>.ctex
     n = os.path.basename(f).split('.')[0]
     if f.endswith('.ogg'):
-        return None if n in SONIDOS_DEL_MENU else 'comun'
+        return None if n in SONIDOS_DEL_MENU else DE_QUIEN.get('sonidos/' + n, 'comun')
     if f.endswith('.mp3'):
         return DE_QUIEN.get('musica/' + n)
     if f.endswith('.malla'):

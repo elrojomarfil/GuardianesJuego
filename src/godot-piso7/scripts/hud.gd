@@ -16,6 +16,12 @@ const TUTORIALES := {"pistola": ["PISTOLA Y LINTERNA",
 	"escopeta": ["ESCOPETA DEL ABUELO",
 		["Mantené ACCIÓN apretado para apuntar.", "Mové la palanca en media luna: arriba sube el caño, abajo lo baja.", "Soltá ACCIÓN para disparar.", "Agachado o cuerpo a tierra también se apunta. ARMA vuelve a los puños.", "EMPUJAR te lo saca de adelante. Si te agarra, forcejeá hasta zafarte."],
 		["Mantené X para apuntar.", "▲ y ▼ suben y bajan el caño.", "Soltá X para disparar.", "Agachado o cuerpo a tierra también se apunta. Q vuelve a los puños.", "C lo empuja. Si te agarra, forcejeá hasta zafarte."]],
+	"fal": ["FAL",
+		["Se apunta y se dispara como la escopeta: ACCIÓN y la palanca.", "Llega mucho más lejos y casi siempre alcanza con un tiro.", "Hay pocas balas, y el ruido trae más poseídos. Usalo cuando haga falta.", "ARMA cambia entre los puños, la escopeta y el FAL."],
+		["Se apunta y se dispara como la escopeta: X, ▲ y ▼.", "Llega mucho más lejos y casi siempre alcanza con un tiro.", "Hay pocas balas, y el ruido trae más poseídos. Usalo cuando haga falta.", "Q cambia entre los puños, la escopeta y el FAL."]],
+	"manejo": ["LA CAMIONETA",
+		["Palanca arriba y abajo: cambiás de carril.", "Palanca adelante y atrás: acelerás y frenás.", "TIRAR: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."],
+		["▲ y ▼: cambiás de carril.", "▶ y ◀: acelerás y frenás.", "Z o X: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."]],
 	"compuerta": ["COMPUERTA",
 		["Parate frente al volante y tocá ACCIÓN.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."],
 		["Parate frente al volante y tocá Z.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."]]}
@@ -108,8 +114,10 @@ func _accion_c() -> Vector2: return Vector2(size.x - 34, size.y - 36)
 func _salto_c() -> Vector2: return Vector2(size.x - 78, size.y - 28)
 func _arma_c() -> Vector2: return Vector2(size.x - 40, size.y - 82)
 func _empuja_c() -> Vector2: return Vector2(size.x - 86, size.y - 68)
-func _bandolera_c() -> Rect2: return Rect2(4, 37 if partida.espe else 27, 66, 18) if _lleva_bolso() else Rect2()
+func _bandolera_c() -> Rect2: return Rect2(4, 27.0 + _renglones() * 10.0, 66, 18) if _lleva_bolso() else Rect2()
 func _es_tomero() -> bool: return quien == "TOMERO"
+## Cuántos van con el que se maneja: cada uno ocupa un renglón bajo los corazones.
+func _renglones() -> int: return int(espe.esta()) + int(partida.perro and _es_tomero())
 func _lleva_bolso() -> bool: return partida.mochila or not _es_tomero()
 func _tiene_arma() -> bool: return partida.escopeta if _es_tomero() else partida.pistola
 
@@ -118,7 +126,16 @@ func hablando() -> bool:
 
 ## Hay algo abierto que deja el juego esperando.
 func tapado() -> bool:
-	return mochila.abierta or _tutorial or _pausa or pizarra or mapa
+	return mochila.abierta or _tutorial or _pausa or pizarra or mapa or foto or nombra.is_valid()
+
+## Quién está hablando, o nadie.
+func habla() -> String:
+	return _dialogo[0].who if hablando() and _letras < (_dialogo[0].text as String).length() else ""
+
+## Corta el diálogo: pasó algo.
+func callar() -> void:
+	_dialogo = []
+	_al_terminar = Callable()
 
 func decir(clave: String, al_terminar := Callable()) -> void:
 	_dialogo = (Datos.textos[clave] as Array).map(func(r: Variant) -> Dictionary: return {"who": quien, "text": r} if r is String else r)
@@ -241,6 +258,16 @@ func _atiende(p: Vector2, tecla: int) -> bool:
 		elif tecla in [KEY_Z, KEY_X, KEY_ENTER, KEY_SPACE] and _rumbo != 0:
 			_va_para(_rumbo)
 		return true
+	if nombra.is_valid():
+		if p.x >= 0.0:
+			_toca_nombre(p)
+		return true
+	if foto:
+		if _foto_t > 0.8:
+			foto = false
+			soltar()
+			_al_cerrar.call()
+		return true
 	if mapa:
 		mapa = false
 		soltar()
@@ -298,6 +325,8 @@ func _input(e: InputEvent) -> void:
 			elif _bandolera_c().has_point(e.position) and vuelo.is_empty():
 				mochila.abrir()
 		toco.emit()
+	elif e is InputEventKey and e.pressed and nombra.is_valid():
+		_escribe(e)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		var k: Key = e.physical_keycode
 		if not _atiende(Vector2(-1, -1), k):
@@ -372,9 +401,108 @@ func _process(dt: float) -> void:
 	_t += dt
 	aviso_t += dt
 	_tutorial_t += dt
+	_foto_t += dt
 	_letras += dt * 48.0
 	_pasa_capitulo(dt)
 	queue_redraw()
+
+# ---------- la foto y el nombre del perro ----------
+
+const LARGO_NOMBRE := 10
+const TECLAS := ["ABCDEFGHI", "JKLMNÑOPQ", "RSTUVWXYZ"]
+const TECLA := Vector2(21, 18)
+var foto := false ## la que muestra Clara
+var nombra := Callable() ## la tarjeta para ponerle nombre al perro: qué hacer con lo que se escriba
+var _nombre := ""
+var _foto_t := 0.0
+var _foto_de: Texture2D
+var _al_cerrar := Callable()
+
+func mostrar_foto(al_cerrar: Callable, cual := "foto-espe") -> void:
+	_foto_de = load("res://arte/%s.png" % cual)
+	foto = true
+	_foto_t = 0.0
+	_al_cerrar = al_cerrar
+
+func nombrar(que: Callable) -> void:
+	soltar()
+	_nombre = ""
+	nombra = que
+
+func _termina_nombre() -> void:
+	var f := nombra
+	var n := _nombre.strip_edges()
+	nombra = Callable()
+	mochila.sonido.toca("elige")
+	soltar()
+	f.call(n if n != "" else "Perro")
+
+func _pone_letra(l: String) -> void:
+	if l == " " and (_nombre == "" or _nombre.ends_with(" ")) or _nombre.length() >= LARGO_NOMBRE:
+		return
+	_nombre += l.to_upper() if _nombre == "" or _nombre.ends_with(" ") else l.to_lower()
+	mochila.sonido.toca("clic")
+
+func _escribe(e: InputEventKey) -> void:
+	if e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		if not e.echo:
+			_termina_nombre()
+	elif e.keycode == KEY_BACKSPACE:
+		_nombre = _nombre.left(-1)
+	elif e.unicode > 0 and String.chr(e.unicode).to_upper() in "ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚÜ ":
+		_pone_letra(String.chr(e.unicode))
+
+func _caja_nombre() -> Rect2:
+	return Rect2(roundf(size.x / 2.0 - 104.0), 30, 208, 146)
+
+## Las teclas de la tarjeta: [recuadro, lo que dice, lo que hace].
+func _teclas() -> Array:
+	var c := _caja_nombre()
+	var o := c.position + Vector2(9.5, 58)
+	var l := []
+	for f in TECLAS.size():
+		for i in (TECLAS[f] as String).length():
+			var s: String = TECLAS[f][i]
+			l.append([Rect2(o + Vector2(i, f) * TECLA, TECLA - Vector2(2, 2)), s, _pone_letra.bind(s)])
+	var y := o.y + 3.0 * TECLA.y + 4.0
+	l.append([Rect2(o.x, y, 58, 20), "BORRAR", func() -> void: _nombre = _nombre.left(-1)])
+	l.append([Rect2(o.x + 62.0, y, 62, 20), "ESPACIO", _pone_letra.bind(" ")])
+	l.append([Rect2(o.x + 128.0, y, 59, 20), "LISTO", _termina_nombre])
+	return l
+
+func _toca_nombre(p: Vector2) -> void:
+	for t: Array in _teclas():
+		if (t[0] as Rect2).grow(1.0).has_point(p):
+			(t[2] as Callable).call()
+			return
+
+func _dibuja_nombre() -> void:
+	var c := _caja_nombre()
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
+	ventana(self, c)
+	_centrado("¿CÓMO SE LLAMA?", c.position.y + 7, CREMA)
+	draw_rect(Rect2(size.x / 2.0 - 60, c.position.y + 43, 120, 1), Color8(110, 120, 160))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(2, 2))
+	draw_string(LETRA, Vector2(roundf((size.x / 2.0 - mide(_nombre if _nombre != "" else "Perro")) / 2.0), roundf((c.position.y + 22.0) / 2.0) + 9), _nombre if _nombre != "" else "Perro", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color.WHITE if _nombre != "" else Color8(92, 100, 124))
+	draw_set_transform(Vector2.ZERO)
+	if fmod(_t, 0.9) < 0.5 and _nombre.length() < LARGO_NOMBRE:
+		draw_rect(Rect2(roundf(size.x / 2.0 + mide(_nombre)) + 2, c.position.y + 24, 2, 16) if _nombre != "" else Rect2(size.x / 2.0 - mide("Perro") - 5, c.position.y + 24, 2, 16), CREMA)
+	for t: Array in _teclas():
+		var q: Rect2 = t[0]
+		draw_rect(q, Color8(30, 36, 56) if t[1] != "LISTO" else Color8(74, 58, 34))
+		draw_rect(Rect2(q.position.x, q.end.y - 1, q.size.x, 1), Color8(62, 70, 98))
+		_texto(t[1], q.position.x + (q.size.x - mide(t[1])) / 2.0, q.position.y + (q.size.y - 14.0) / 2.0, Color8(230, 234, 244) if t[1] != "LISTO" else CREMA)
+
+## Espe, en el papel que saca Clara.
+func _dibuja_foto() -> void:
+	var a := minf(1.0, _foto_t * 2.0)
+	var f := _foto_de
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.72 * a))
+	var m := f.get_size() * 2.0
+	draw_texture_rect(f, Rect2(((size - m) / 2.0 + Vector2(0, 6.0 * (1.0 - a))).floor(), m), false, Color(1, 1, 1, a))
+	if _foto_t > 0.8 and sin(_t * 4.0) > -0.3:
+		var s := "tocá para seguir" if tactil else "Z para seguir"
+		_texto(s, size.x - mide(s) - 8, size.y - 14, Color8(127, 147, 168))
 
 # ---------- dibujo ----------
 
@@ -456,6 +584,10 @@ func _draw() -> void:
 	_dibuja_aviso()
 	if mapa:
 		_dibuja_mapa()
+	if foto:
+		_dibuja_foto()
+	if nombra.is_valid():
+		_dibuja_nombre()
 	if _tutorial and not hablando() and not mapa:
 		_dibuja_tutorial()
 	if _pausa:
@@ -562,11 +694,14 @@ func _dibuja_estado() -> void:
 	var p := partida
 	_dibuja_vida()
 	var abajo := 0.0
-	if p.espe: # los que acompañan a Josefa van de su lado
+	if espe.esta(): # los que acompañan van de su lado
 		abajo = 10.0
-		_texto("ESPE", 8, 15, Color8(190, 214, 170))
+		_texto(espe.nombre, 8, 15, Color8(190, 214, 170))
 		for i in ajustes.e_vida:
-			_corazon(8 + mide("ESPE") + 6 + i * 9, 18, Color8(150, 200, 90) if i < espe.vida else Color8(46, 52, 38))
+			_corazon(8 + mide(espe.nombre) + 6 + i * 9, 18, Color8(150, 200, 90) if i < espe.vida else Color8(46, 52, 38))
+	if p.perro and _es_tomero():
+		_texto(p.nombre_perro.to_upper(), 8, 15 + abajo, Color8(214, 176, 138))
+		abajo += 10.0
 	if susto != Vector2.INF:
 		_texto("!", susto.x - 1, susto.y - 10, CREMA)
 	susto = Vector2.INF
@@ -579,7 +714,9 @@ func _dibuja_arma() -> void:
 	var p := partida
 	if _es_tomero():
 		var en_mano := p.escopeta and p.con_escopeta and not p.bidon
-		_texto("BIDÓN · 20 L" if p.bidon else "ESCOPETA · %d" % p.cartuchos if en_mano else "PUÑOS · escopeta %d" % p.cartuchos if p.escopeta else "PUÑOS", 8, 15, Color8(255, 216, 144) if en_mano else Color8(184, 196, 208))
+		var fusil := p.fal and p.con_fal
+		en_mano = en_mano or fusil
+		_texto("BIDÓN · 20 L" if p.bidon else "FAL · %d" % p.balas_fal if fusil else "ESCOPETA · %d" % p.cartuchos if en_mano else "PUÑOS · escopeta %d" % p.cartuchos if p.escopeta else "PUÑOS", 8, 15, Color8(255, 216, 144) if en_mano else Color8(184, 196, 208))
 		if p.mochila:
 			_bolso("MOCHILA")
 		return
@@ -779,8 +916,33 @@ func _dibuja_cabina() -> void:
 	draw_rect(Rect2(x, 43, roundf(120.0 * minf(1.0, c.derecha)), 1), Color8(90, 210, 122))
 
 ## El viaje: cuánto falta, el motor, la altura y lo que va pensando.
+## La camioneta del Cap. 5: por dónde va y cuánto aguanta.
+func _dibuja_ruta() -> void:
+	var u := vuelo
+	_texto("CAMIONETA", 8, 5, Color8(200, 212, 228))
+	var x := 14.0 + mide("CAMIONETA")
+	for i in int(u.de):
+		var esta: bool = i < ceili(u.aguante)
+		var k := Color8(240, 160, 60) if u.aguante > 4.0 else Color8(255, 80, 56) if fmod(_t, 0.4) < 0.26 else Color8(150, 50, 40)
+		draw_rect(Rect2(x + i * 7, 8, 6, 7), Color8(16, 18, 26))
+		draw_rect(Rect2(x + i * 7 + 1, 9, 4, 5), k if esta else Color8(46, 50, 62))
+	var w := 90.0
+	var a := size.x - w - 10.0
+	_texto("HOSPITAL", a - mide("HOSPITAL") - 6, 5, CREMA)
+	draw_rect(Rect2(a - 1, 9, w + 2, 5), Color8(16, 18, 26))
+	draw_rect(Rect2(a, 10, w, 3), Color8(50, 56, 80))
+	draw_rect(Rect2(a, 10, floorf(w * u.va), 3), CREMA)
+	if u.dice != "" and u.seve > 0.0 and not _tutorial:
+		var p := roundf((size.x - mide(u.dice)) / 2.0)
+		draw_rect(Rect2(p - 6, 24, mide(u.dice) + 12, 13), Color(0.02, 0.03, 0.07, 0.78 * u.seve))
+		_texto(u.dice, p, 25, Color(0.92, 0.94, 0.98, u.seve))
+
 func _dibuja_vuelo() -> void:
 	var u := vuelo
+	if u.has("ruta"):
+		if negro < NEGRO:
+			_dibuja_ruta()
+		return
 	var a := 64.0
 	var b := size.x - 64.0 - mide(u.destino) + 34.0
 	_texto("PISTA", a - mide("PISTA") - 6, 5, Color8(200, 212, 228))
@@ -825,7 +987,8 @@ func _dibuja_mandos() -> void:
 	draw_circle(_palanca_c() + _palanca * 25.0, 11, Color(0.8, 0.86, 1.0, 0.35))
 	draw_arc(_accion_c(), 25, 0, TAU, 40, c, 1.5)
 	draw_circle(_accion_c(), 24, Color(0.5, 0.8, 1.0, 0.4 if _dedo_accion >= 0 else 0.14))
-	_texto("ALETAS", _accion_c().x - mide("ALETAS") / 2.0, _accion_c().y - 6, Color(1, 0.95, 0.88, 0.85))
+	var hace: String = vuelo.get("boton", "ALETAS")
+	_texto(hace, _accion_c().x - mide(hace) / 2.0, _accion_c().y - 6, Color(1, 0.95, 0.88, 0.85))
 
 ## Los dos caminos: al sur por los vecinos o al norte a la Ciudad.
 func _dibuja_rumbo() -> void:

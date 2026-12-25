@@ -1,0 +1,521 @@
+extends "res://herramientas/jugar.gd"
+## Juega el Cap. 5 con toques simulados, por partes:
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | vuelta | morir | ruido | negocios | perro
+const CON := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": false, "mochila": true, "cartuchos": 8, "botiquines": 1}
+const FUSIL := {"fal": true, "con_fal": true, "balas_fal": 12}
+
+func _capitulo() -> int:
+	return 5
+
+func _corre() -> void:
+	await espera(20)
+	match OS.get_cmdline_user_args()[0]:
+		"campamento": await _campamento()
+		"viaje": await _viaje(true)
+		"viajemal": await _viaje(false)
+		"calle": await _calle()
+		"hospital": await _hospital()
+		"vuelta": await _vuelta()
+		"morir": await _morir()
+		"ruido": await _ruido()
+		"negocios": await _negocios()
+		"perro": await _perro()
+	print("  corazones %d, vidas %d, cartuchos %d, balas del fusil %d" % [j.partida.vida, j.partida.vidas, j.partida.cartuchos, j.partida.balas_fal])
+	_fin()
+
+## Entra al capítulo por la mitad, como si se hubiera guardado ahí.
+func _desde(piso: int, momento: int, mas := {}) -> void:
+	j.partida.de_cero()
+	j.partida.de_dic(CON.merged(mas, true).merged({"c5": momento}, true))
+	j._al_cap5(piso)
+	await espera(50)
+
+func _nombres(tanda: String) -> Array:
+	return (j.planta as Cap5)._de(tanda).map(func(e: Enemigo) -> String: return String(e.name))
+
+func _hasta(que: Callable, cuadros: int) -> bool:
+	for i in cuadros:
+		if que.call():
+			return true
+		if h.hablando():
+			await lee()
+		else:
+			await espera(1)
+	return que.call()
+
+func _campamento() -> void:
+	var p := j.partida
+	j.empezar_capitulo(5)
+	await _hasta(func() -> bool: return h.capitulo_t >= 0.0, 400)
+	bien(h.capitulo_t >= 0.0, "sale el título del capítulo")
+	await espera(100)
+	await toca(Vector2(190, 120))
+	await oye("c5Llega")
+	bien(p.escopeta and p.mochila and not p.fal, "Tomero llega con la escopeta y la mochila")
+	print("— ayuda —")
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return h.hablando(), 300)
+	palanca(Vector2.ZERO)
+	await oye("c5Enfermera")
+	await oye("c5Voluntaria", 500)
+	bien(j.tomero.lleva == "lona" and p.c5 == 1, "llevan la lona entre los dos")
+	var x0 := j.josefa.centro()
+	await toca(h._salto_c())
+	await espera(20)
+	bien(j.josefa.alto < 1.0 and "lleva" in j.josefa.clave(), "con las manos ocupadas no salta (%s)" % j.josefa.clave())
+	palanca(Vector2(-0.95, 0))
+	await espera(40)
+	bien(absf(j.josefa.centro() - x0) < 4.0, "ni vuelve para atrás")
+	palanca(Vector2.ZERO)
+	await espera(3)
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return p.c5 == 2, 900)
+	palanca(Vector2.ZERO)
+	bien(p.c5 == 2 and j.tomero.lleva == "", "la dejan en el armazón")
+	await oye("c5Lona")
+	await espera(200)
+	await usa(776, "LEVANTAR", "c5Camilla")
+	bien(j.tomero.lleva == "camilla", "llevan la camilla")
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return p.c5 == 4, 900)
+	palanca(Vector2.ZERO)
+	await oye("c5Llegan")
+	print("— la carpa —")
+	await usa(1166, "ENTRAR")
+	await espera(110)
+	bien(j.zona == "carpa", "entra a la carpa")
+	await usa(2889, "BEBEDERO", "c5NoTomar")
+	await usa(3032, "FRASCOS", "c5Frascos")
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return h.hablando(), 200)
+	palanca(Vector2.ZERO)
+	await oye("c5Medica")
+	print("— el que se levanta —")
+	var camp := j.planta as Campamento
+	var z: Poseido = camp._de("carpa")[0]
+	var vida := p.vida
+	var cartuchos := p.cartuchos
+	await oye("c5Guardia", 500)
+	bien(z.vivo() and z.visible and "lona" in sonaron, "el que habían tapado se levanta")
+	palanca(Vector2(-0.95, 0))
+	await _hasta(func() -> bool: return "fal" in sonaron, 700)
+	palanca(Vector2.ZERO)
+	bien("fal" in sonaron and camp.guardias.all(func(g: Peleador) -> bool: return g.visible), "entran dos militares y le tiran")
+	await oye("c5Despejado", 600)
+	bien(not z.vivo() and p.vida == vida and p.cartuchos == cartuchos, "lo bajan ellos: Tomero no hizo nada")
+	bien(p.c5 == 8 and camp.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible).is_empty(), "y no queda ninguno en el campamento")
+	await espera(40)
+	await usa(2748, "SALIR")
+	await espera(110)
+	bien(j.zona == "piso" and camp.gente.filter(func(g: Gente) -> bool: return g.visible and g.zona == "piso").size() > 14, "afuera siguen todos en lo suyo")
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return h.hablando(), 1800)
+	palanca(Vector2.ZERO)
+	await oye("c5Lista")
+	bien(p.fal and p.balas_fal == j.ajustes.fal_balas and h._tutorial, "le dan el fusil, con su tarjeta")
+	await espera(50)
+	await toca(Vector2(190, 120))
+	await usa(2036, "SUBIR")
+	await espera(120)
+	bien(j.planta is Viaje and p.c5 == 10, "suben a la camioneta")
+
+## maneja: esquiva y tira. Si no, deja que la camioneta vaya sola.
+func _viaje(maneja: bool) -> void:
+	var p := j.partida
+	await _desde(Cap5.VIAJE, 10, FUSIL)
+	var v := j.planta as Viaje
+	await _hasta(func() -> bool: return h._tutorial, 600)
+	bien(h._tutorial and h._tarjeta[0] == "LA CAMIONETA", "sale la tarjeta de los controles")
+	var x0 := v._x
+	await espera(50)
+	bien(v._x == x0, "y mientras se lee, no avanza")
+	await toca(Vector2(190, 120))
+	var cambios := 0
+	var minimo := v._aguante
+	var t := 0
+	while j.planta == v and v._fin < 0.0 and t < 9000:
+		t += 1
+		if maneja:
+			var cerca := [INF, INF] # a cuánto está lo primero que hay en cada carril
+			var otro := 1 - v._carril
+			var libre := true
+			for o in v._estorbos:
+				var medio: float = 0.0 if o.que == "caja" else float(Viaje.FICHA[o.que][1])
+				var d: float = o.x - v._x
+				var c := 0 if o.z < 0.0 else 1
+				if o.ya or medio == 0.0 or d < -medio - 70.0:
+					continue
+				cerca[c] = minf(cerca[c], d - medio - 60.0)
+				if c == otro and d - medio < 140.0:
+					libre = false
+			if cerca[v._carril] < 260.0 and cerca[otro] > cerca[v._carril] and libre:
+				cambios += 1
+				palanca(Vector2(0, -0.95 if otro == 1 else 0.95))
+				await espera(3)
+				palanca(Vector2.ZERO)
+			elif cerca[v._carril] < 200.0 and not libre: # todavía no se puede: frena
+				palanca(Vector2(-0.9, 0))
+			else:
+				palanca(Vector2.ZERO)
+			if not v._blanco(40.0, 330.0, v._z, 26.0).is_empty() and v._tiro <= 0.0:
+				dedo(1, h._accion_c(), true)
+				await espera(2)
+				dedo(1, h._accion_c(), false)
+		minimo = minf(minimo, v._aguante)
+		await espera(1)
+	palanca(Vector2.ZERO)
+	print("    %d segundos, %d cambios de carril, aguante al final %.0f (mínimo %.0f), %d poseídos menos" % [t / 60, cambios, v._aguante, minimo, v._van.filter(func(q: Dictionary) -> bool: return q.modo != "camina").size()])
+	if maneja:
+		bien(v._aguante > 0.0 and p.visto.get("c5Rota", false) == false, "llega con la camioneta entera")
+		bien("fal" in sonaron, "tiran desde las ventanillas")
+	else:
+		bien(v._aguante <= 0.0 and p.visto.get("c5Rota", false), "sin manejar se rompe antes de llegar")
+	await espera(260)
+	bien(j.planta is Calle and p.c5 == 10 and p.vida >= 2.0, "y sigue en la calle del choque")
+	await _hasta(func() -> bool: return p.c5 == 11, 1500)
+	bien(p.c5 == 11, "chocan igual")
+
+func _calle() -> void:
+	var p := j.partida
+	await _desde(Cap5.CALLE, 10, FUSIL)
+	await oye("c5Auto", 400)
+	await _hasta(func() -> bool: return "trompeta" in sonaron, 900)
+	bien("trompeta" in sonaron and not h.hablando(), "suena la trompeta y nadie dice nada")
+	await _hasta(func() -> bool: return "choque" in sonaron, 600)
+	bien("choque" in sonaron, "chocan")
+	await oye("c5Choque", 500)
+	bien(p.c5 == 11 and not j.josefa.quieta, "siguen a pie")
+	var calle := j.planta as Calle
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return "cruce" in calle._sueltas(), 900)
+	palanca(Vector2.ZERO)
+	var golpes := {}
+	await _hasta(func() -> bool:
+		for g in calle.peleadores:
+			if g.haciendo in ["pega", "dispara", "forcejea"]:
+				golpes[g.quien + " " + g.haciendo] = 1
+		return h.hablando(), 4000)
+	print("    ", golpes.keys())
+	bien(golpes.size() >= 3 and not calle._quedan("cruce"), "los voluntarios y el militar pelean con los del cruce, y ganan")
+	await oye("c5Sigan")
+	await espera(150)
+	bien(p.c5 == 12 and calle._de("atras").any(func(e: Enemigo) -> bool: return (e as Poseido).rival != null), "se quedan parando a los que vienen de atrás")
+	print("— el perro —")
+	await _pelea_con(["solo0", "solo1"], false)
+	await _pelea_con(_nombres("perro"), false)
+	if j.josefa.centro() < 2490.0:
+		await ir(2520)
+	await _hasta(func() -> bool: return h.nombra.is_valid(), 900)
+	bien(h.nombra.is_valid() and salio[-1] == Datos.textos.c5Perro[0].text, "se acerca, y sale la tarjeta del nombre")
+	for l: String in ["M", "O", "Ñ", "O"]:
+		for t: Array in h._teclas():
+			if t[1] == l:
+				await toca((t[0] as Rect2).get_center())
+	bien(h._nombre == "Moño", "se escribe tocando (%s)" % h._nombre)
+	await toca((h._teclas()[-1][0] as Rect2).get_center())
+	bien((j.planta as Calle)._grupo().all(func(g: Gente) -> bool: return not g.visible), "los voluntarios se pierden")
+	bien(p.perro and p.nombre_perro == "Moño" and p.c5 == 13, "va con él, y se llama %s" % p.nombre_perro)
+	await ir(2860)
+	await espera(60)
+	bien(j.perro.visible and absf(j.perro.x - j.josefa.centro()) < 200.0, "lo sigue")
+	await _hasta(func() -> bool: return "perro-grune" in sonaron, 200)
+	bien("perro-grune" in sonaron, "le gruñe al que todavía no se levantó")
+	await _pelea_con(_nombres("ida"), false)
+	await usa(3500, "ENTRAR")
+	await espera(120)
+	bien(j.planta is Hospital and p.c5 == 20 and j.perro.visible, "entran al hospital")
+
+func _hospital() -> void:
+	var p := j.partida
+	await _desde(Cap5.HOSPITAL, 20, FUSIL.merged({"perro": true, "nombre_perro": "Moro"}))
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return h.hablando(), 500)
+	palanca(Vector2.ZERO)
+	await oye("c5Medico")
+	await usa(372, "HABLAR", "c5MedicoOtra")
+	await usa(400, "RELOJ", "c5Reloj")
+	await usa(70, "SALIR", "c5Falta")
+	await usa(723, "ARMARIO", "c5Armario")
+	await usa(723, "ARMARIO", "c5Vacio")
+	await _pelea_con(_nombres("pasillo").filter(func(n: String) -> bool: return n != "farmacia"), false)
+	await usa(1010, "FARMACIA")
+	await espera(110)
+	bien(j.zona == "farmacia" and j.perro.visible, "entra a la farmacia, con el perro")
+	await _pelea_con(["farmacia"], false)
+	var b := p.balas_fal
+	await usa(1935, "ESTANTE", "c5Estante")
+	bien(p.balas_fal > b, "hay balas para el fusil")
+	await usa(1846, "SALIR")
+	await espera(110)
+	await usa(1450, "SUBSUELO")
+	await espera(110)
+	bien(j.zona == "morgue", "baja a la morgue")
+	await usa(2640, "MIRAR")
+	await usa(2955, "HELADERA", "c5Heladera")
+	var antes := salio.size()
+	await usa(3140, "MIRAR")
+	await espera(260)
+	bien("arrastre" in sonaron and salio.size() == antes, "las marcas suben. Mira y no dice nada")
+	await usa(2446, "SUBIR")
+	await espera(110)
+	await _pelea_con(_nombres("sube"), false)
+	palanca(Vector2(-0.95, 0))
+	await _hasta(func() -> bool: return h.hablando(), 1200)
+	palanca(Vector2.ZERO)
+	print("— Clara —")
+	await oye("c5Clara")
+	await espera(70)
+	bien(h.foto, "muestra la foto")
+	await toca(Vector2(190, 120))
+	await oye("c5ClaraSigue")
+	bien(p.clara and j.espe == j.clara and j.clara.visible, "Clara va con él")
+	await usa(70, "SALIR")
+	await espera(120)
+	bien(j.planta is Calle and p.c5 == 30 and j.clara.visible and j.perro.visible, "salen los tres")
+
+func _vuelta() -> void:
+	var p := j.partida
+	var mas := FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true, "balas_fal": 14, "cartuchos": 10})
+	await _desde(Cap5.CALLE, 30, mas)
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return h.hablando(), 500)
+	palanca(Vector2.ZERO)
+	await oye("c5ClaraAnda")
+	await _pelea_con(_nombres("vuelta").slice(0, 3) + _nombres("ruido"), false)
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return j.josefa.centro() > 4230.0, 900)
+	palanca(Vector2.ZERO)
+	await _pelea_con(_nombres("vuelta").slice(0, 4) + _nombres("ruido"), false)
+	await _pelea_con(_nombres("vuelta") + _nombres("ruido"), false)
+	bien(j.partida.visto.get("c5Vecino", false) and (j.planta as Calle).vecino.visible, "el vecino que peleaba solo sigue con ellos")
+	bien(j.partida.visto.get("c5Vecina", false), "una mujer pasa escapando")
+	bien(j.clara.visible, "Clara llega (%d corazones)" % j.clara.vida)
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return p.c5 == 31, 4000)
+	palanca(Vector2.ZERO)
+	bien(p.c5 == 31, "se oye una campana")
+	await espera(200)
+	bien("campana" in sonaron and (j.planta as Cap5)._de("campana").all(func(e: Enemigo) -> bool: return (e as Poseido).llama != INF), "los de la cuadra van para ese lado")
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return (j.planta as Calle)._fin >= 0.0, 1800)
+	palanca(Vector2.ZERO)
+	bien((j.planta as Calle)._fin >= 0.0, "termina el capítulo")
+	await espera(500)
+	await lee()
+	await _hasta(func() -> bool: return j.en_portada(), 900)
+	bien(j.en_portada(), "vuelve a la portada")
+
+## Sin defenderse, en cada parte: vuelve cerca, con lo que tenía.
+func _morir() -> void:
+	var p := j.partida
+	for q: Array in [[Cap5.CALLE, 12, FUSIL], [Cap5.HOSPITAL, 21, FUSIL], [Cap5.CALLE, 30, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true})]]:
+		await _desde(q[0], q[1], q[2])
+		if q[0] == Cap5.HOSPITAL:
+			await ir(880)
+		else: # se mete solo donde están
+			palanca(Vector2(0.95, 0))
+		var ok: bool = await _hasta(func() -> bool: return not j.josefa.viva() or j._cayo_t >= 0.0, 60 * 90)
+		palanca(Vector2.ZERO)
+		bien(ok, "cae en %d · %d (x %.0f, %s, %d corazones)" % [q[0], q[1], j.josefa.centro(), j.josefa.estado, p.vida])
+		await espera(110)
+		await toca(Vector2(190, 120))
+		await espera(80)
+		await lee()
+		bien(j.josefa.viva() and p.vida >= 3.0 and p.c5 == q[1] and p.vidas == 2 and j.planta.numero == q[0], "vuelve ahí mismo, con %d vidas y %d corazones" % [p.vidas, p.vida])
+	var d := {}
+	d = JSON.parse_string(JSON.stringify(p.a_dic()))
+	j.abrir_portada()
+	await espera(200)
+	j._continua()
+	await espera(120)
+	bien(j.planta is Calle and p.c5 == 30 and p.clara and p.nombre_perro == d.nombre_perro and j.clara.visible and j.perro.visible, "CONTINUAR lo retoma en la calle, con Clara y %s" % p.nombre_perro)
+
+func _ruido() -> void:
+	await _desde(Cap5.HOSPITAL, 21, FUSIL.merged({"perro": true, "nombre_perro": "Moro"}))
+	await ir(600)
+	var b := j.partida.balas_fal
+	for i in 2:
+		palanca(Vector2(1, 0))
+		dedo(1, h._accion_c(), true)
+		await espera(14)
+		dedo(1, h._accion_c(), false)
+		palanca(Vector2.ZERO)
+		await espera(50)
+	bien(j.partida.balas_fal == b - 2 and "fal" in sonaron, "dispara el fusil")
+	await espera(120)
+	bien((j.planta as Cap5)._de("ruido").any(func(e: Enemigo) -> bool: return e.vivo()), "el ruido trae a otro")
+	for q in ["PUÑOS", "ESCOPETA", "FAL"]:
+		await toca(h._arma_c())
+		await espera(6)
+		print("    ARMA: escopeta %s, fusil %s" % [j.partida.con_escopeta, j.partida.con_fal])
+
+## Los negocios: entrar, agarrar lo que hay, lo raro de cada uno, y salir.
+func _negocios() -> void:
+	var p := j.partida
+	var calle: Calle
+	await _desde(Cap5.CALLE, 13, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "cartuchos": 4, "balas_fal": 6}))
+	calle = j.planta as Calle
+	for e in calle.enemigos: # la calle vacía: acá se prueban los negocios
+		if e.zona == "piso":
+			e.modo = "nada"
+	print("— la ferretería —")
+	await usa(2092, "FERRETERÍA")
+	await espera(110)
+	bien(j.zona == "ferre" and j.perro.visible and absf(j.perro.x - j.josefa.centro()) < 120.0, "entra a la ferretería, y el perro con él")
+	await _pelea_con(["ferretero", "ferretera"], false)
+	await usa(8972, "TABLERO", "c5Barreta")
+	bien(p.barreta, "se lleva la barreta")
+	await usa(8972, "TABLERO", "c5Vacio")
+	var b := p.botiquines
+	await usa(9110, "CAJONES", "c5Cajones")
+	bien(p.botiquines == b + 1, "y un botiquín")
+	p.con_fal = false
+	p.con_escopeta = false
+	await espera(30)
+	calle.enemigos[0].zona = "ferre"
+	(calle.enemigos[0] as Poseido).entre = Vector2(8810, 9210)
+	calle.enemigos[0].volver(true)
+	calle.enemigos[0].x = j.josefa.centro() - 40.0
+	(calle.enemigos[0] as Poseido).despertar()
+	await espera(6)
+	var vio := {}
+	for i in 90:
+		if i % 25 == 0:
+			await toca(h._accion_c())
+		await espera(1)
+		vio[j.josefa.clave().get_slice("_", 1) + j.josefa.clave().get_slice("_", 2)] = 1
+	bien(vio.keys().any(func(k: String) -> bool: return k.begins_with("bar")), "pelea con la barreta en la mano (%s)" % [vio.keys()])
+	calle.enemigos[0].modo = "nada"
+	if j.josefa.estado == "agarrada":
+		j.se_solto()
+		j.josefa.estado = "quieto"
+	p.vida = 2.0
+	await usa(8846, "SALIR")
+	await espera(110)
+	bien(j.zona == "piso" and absf(j.josefa.centro() - 2092.0) < 30.0, "sale por la misma puerta (x %.0f)" % j.josefa.centro())
+	print("— la relojería —")
+	await usa(1892, "RELOJERÍA")
+	await espera(110)
+	var antes := _aguja(calle, "reloj-min")
+	await _hasta(func() -> bool: return "tictac" in sonaron, 100)
+	await espera(150)
+	bien("tictac" in sonaron and _aguja(calle, "reloj-min") > antes, "un reloj hace tictac, y va para atrás")
+	var c := p.cartuchos
+	await usa(7180, "MOSTRADOR", "c5RelojCartuchos")
+	bien(p.cartuchos == c + j.ajustes.negocio_cartuchos, "hay cartuchos abajo de la caja")
+	await ir(7282)
+	await _pelea_con(["relojero"], false)
+	await usa(7296, "RELOJ", "c5RelojAnda")
+	await usa(7046, "SALIR")
+	await espera(110)
+	print("— el kiosco —")
+	p.vida = 2.0
+	await usa(2744, "KIOSCO")
+	await espera(110)
+	await usa(8306, "GOLOSINAS", "c5Alfajores")
+	bien(p.vida == 3.0, "los alfajores devuelven un corazón")
+	await usa(8356, "DIARIO", "c5Diario")
+	await usa(8442, "HELADERA", "c5Botella")
+	bien(p.vida == 4.0, "y el agua, otro")
+	await usa(8246, "SALIR")
+	await espera(110)
+	print("— a la vuelta, con Clara —")
+	var mas := p.a_dic()
+	await _desde(Cap5.CALLE, 30, mas.merged({"clara": true, "c5": 30}, true))
+	calle = j.planta as Calle
+	for e in calle.enemigos:
+		if e.zona == "piso":
+			e.modo = "nada"
+	calle.vecino.visible = false
+	p.visto.c5Vecino = true
+	p.visto.c5Vecina = true
+	p.visto.c5ClaraAnda = true
+	await usa(4340, "AUDIO TV")
+	await espera(110)
+	bien(j.zona == "tele" and j.clara.visible and p.barreta, "entra al de televisores con Clara")
+	await _pelea_con(["cliente"], false)
+	await usa(7770, "CAJA", "c5Caja")
+	await usa(7838, "TELE", "c5Tele")
+	sonaron.clear()
+	await espera(330)
+	bien(calle.negocios._mira_tele > 3.5 and "perro-grune" in sonaron, "si se queda quieto, en la pantalla se le acerca alguien y el perro gruñe")
+	await ir(7780)
+	bien(calle.negocios._mira_tele == 0.0 and not p.hecho.get("c5TeleNada", false), "se mueve, y no hay nadie")
+	await ir(7838)
+	await _hasta(func() -> bool: return p.hecho.get("c5TeleNada", false), 700)
+	bien(p.hecho.get("c5TeleNada", false), "si espera, llega y la tele se apaga")
+	await usa(7838, "TELE", "c5TeleNada")
+	await usa(7646, "SALIR")
+	await espera(110)
+	await usa(4506, "FOTO")
+	await espera(110)
+	var bf := p.balas_fal
+	await usa(9540, "MOSTRADOR", "c5FotoCargador")
+	bien(p.balas_fal == bf + j.ajustes.negocio_balas, "quedó un cargador")
+	await usa(9752, "FOTOS")
+	await espera(80)
+	bien(h.foto, "aparece la foto")
+	await toca(Vector2(190, 120))
+	await oye("c5Fotos")
+	await usa(9446, "SALIR")
+	await espera(110)
+	bien(j.zona == "piso" and j.clara.visible and absf(j.josefa.centro() - 4506.0) < 30.0, "vuelve a la calle con Clara y el perro")
+	bien(calle.va_por == 30, "y el capítulo sigue donde estaba")
+
+func _aguja(calle: Calle, cual: String) -> float:
+	for g in calle._grupos:
+		if g.tipo == cual:
+			return (g.nodo as Node3D).rotation.z
+	return 0.0
+
+## El perro pelea solo: Tomero no hace nada.
+func _perro() -> void:
+	var p := j.partida
+	await _desde(Cap5.CALLE, 13, FUSIL.merged({"perro": true, "nombre_perro": "Moro"}))
+	var calle := j.planta as Calle
+	for e in calle.enemigos:
+		e.modo = "nada"
+	for tipo: String in ["poseido", "mujer", "gordo", "marido"]:
+		var z: Poseido = null
+		for e in calle.enemigos:
+			if (e as Poseido).tipo == tipo and e.zona == "piso":
+				z = e
+				break
+		z.volver(true)
+		z.entre = Vector2(1300, 6000)
+		z.visible = true
+		z.modo = "quieto"
+		z.x = j.josefa.centro() + 150.0
+		z.despertar()
+		p.vida = 6.0
+		sonaron.clear()
+		var hizo := {}
+		var vida := z.vida
+		var t := 0
+		while t < 1500 and z.vida == vida and z.vivo():
+			t += 1
+			hizo[j.perro.modo] = 1
+			p.vida = 6.0
+			await espera(1)
+		bien((hizo.has("muerde") or hizo.has("cuelga")) and z.vida < vida, "le muerde a %s (%s) en %.1f s" % [tipo, hizo.keys().filter(func(m: String) -> bool: return m in ["muerde", "cuelga", "salta"]), t / 60.0])
+		bien("perro-torea" in sonaron and "perro-grune" in sonaron, "ladra y gruñe")
+		z.modo = "nada"
+		if j.josefa.estado == "agarrada":
+			j.se_solto()
+			j.josefa.estado = "quieto"
+		await espera(30)
+	print("— agarraron a Tomero —")
+	var q: Poseido = calle._de("cruce")[0]
+	q.visible = true
+	q.volver(true)
+	q.entre = Vector2(1300, 6000)
+	q.x = j.josefa.centro() + 30.0
+	q.despertar()
+	j.perro._descansa = 5.0
+	await _hasta(func() -> bool: return j.josefa.estado == "agarrada", 600)
+	p.vida = 6.0
+	j.perro._descansa = 0.0
+	var ok: bool = await _hasta(func() -> bool: return j.perro._hace == "tiene" and j.josefa.agarre != null and j.josefa.agarre.lleva > 1.0, 300)
+	bien(ok, "si agarran a Tomero, lo muerde y lo ayuda a zafarse")
+	await _hasta(func() -> bool: return j.josefa.estado != "agarrada", 600)
+	bien(j.josefa.viva(), "se lo sacan de encima")
