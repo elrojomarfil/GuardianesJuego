@@ -9,12 +9,15 @@ signal sin_cartuchos
 signal cargo ## terminó de volcar el bidón en la avioneta
 
 const SUYAS := {"salta": [6, 10.0], "tierra": [4, 12.0], "repta": [8, 9.0], "volante_toma": [4, 12.0], "volante": [8, 16.0], "volante_suelta": [6, 9.0], "carry": [12, 11.0], "carryq": [4, 3.0],
-	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0], "acaricia": [8, 9.0], "clava": [8, 13.0], "aguanta": [8, 10.0], "cena": [12, 5.0], "trae": [12, 9.0], "traeq": [6, 5.0]}
+	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0], "acaricia": [8, 9.0], "clava": [8, 13.0], "aguanta": [8, 10.0], "cena": [12, 5.0], "trae": [12, 9.0], "traeq": [6, 5.0],
+	"sujeto": [8, 11.0], "pisa": [24, 24.0]}
 const EN_EL_VOLANTE := ["vtoma", "volante", "vsuelta"]
 
 var lleva := "" ## lo que lleva entre dos en el Cap. 5, "lona" o "camilla": con eso solo se camina, y para adelante. O en brazos, en Tunuyán: "cosa_lena"
 var compuerta := -1 ## en cuál está
 var quema := 0.0 ## cuánto falta para que deje de humear por el ácido
+var fresco := false ## no se cansa: en la pelea contra varios (rodeo.gd) lo difícil son ellos
+var _pisado: Poseido
 var _desde := 0.0
 var _hasta := 0.0
 var _girando := false
@@ -68,6 +71,13 @@ func paso(dt: float, e: Dictionary) -> void:
 			_pasa("quieto")
 		_dibuja()
 		return
+	if estado == "pisa":
+		t += dt
+		inmune = maxf(0.0, inmune - dt)
+		_libre = maxf(0.0, _libre - dt)
+		_pisando()
+		_dibuja()
+		return
 	if al_volante:
 		t += dt
 		inmune = maxf(0.0, inmune - dt)
@@ -83,6 +93,39 @@ func paso(dt: float, e: Dictionary) -> void:
 		if not en_brazos():
 			mirando = 1
 	super(dt, e)
+
+# ---------- la pelea contra varios (rodeo.gd) ----------
+
+func _cansa(cuanto: float) -> void:
+	if not fresco:
+		super(cuanto)
+
+## Le pisa la cabeza a uno que está en el piso. Tarda, y mientras tanto no se cubre.
+func pisar(z: Poseido) -> void:
+	_pisado = z
+	_acerto = false
+	mirando = 1 if z.x > centro() else -1
+	_va = Vector2(px, z.x - mirando * 15.0 - 22.0)
+	_pasa("pisa")
+
+func _pisando() -> void:
+	px = clampf(lerpf(_va.x, _va.y, smoothstep(0.0, 0.35, t)), minf(limites.x, px), maxf(limites.y, px))
+	if not _acerto and t >= 0.52:
+		_acerto = true
+		if _pisado.pisable() and absf(_pisado.x - centro()) < 34.0:
+			_pisado.herir(ajustes.rodeo_pisa_saca, Vector2(_pisado.x, Datos.PISO - 6.0), mirando)
+			sonido.toca_en("impacto", _pisado.x, 1.0, 0.8)
+		sonido.toca_en("golpe", centro() + mirando * 14.0, 0.7)
+	if t >= 0.95:
+		_pasa("guardia")
+
+## Otro lo muerde mientras lo tienen agarrado.
+func lo_muerden(danio: int) -> void:
+	if not viva():
+		return
+	sonido.toca_en("muerde", centro())
+	mordida.emit()
+	_pierde(danio)
 
 # ---------- el volante de las compuertas ----------
 
@@ -212,6 +255,7 @@ func clave() -> String:
 		"zafa": return _suelta(agarre.ficha.suelta, false)
 		"selevanta": return _suelta("plevanta", false)
 		"corre": return _suelta("corre")
+		"pisa": return _suelta("pisa", false)
 		"guardia": return _suelta("fal_guardia") if con_fal() else yo + "escopeta_5" if con_pistola() else yo + _con_barreta("pguardia_%d" % _cuadro("pguardia", t)) # la 5 es firme, sin fogonazo
 		"ataque": return yo + _con_barreta("%s_%d" % [ajustes.combo[_combo].pose, _cuadro(ajustes.combo[_combo].pose, t / _lerdo, false)])
 		"tierra": return _suelta("tierra" if _con_escopeta() else "tierrasin", false)

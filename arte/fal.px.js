@@ -38,4 +38,18 @@ for (const pre of ["poseido", "mujer", "gordo", "marido"]) { const K = TYPES[pre
   const ani = (n, fn) => { MORDIDOS.push(pre + n); anim(pre + n, { ...Z0, ...SW, frames: 8, fps: 13 }, (c) => { const p = c.phase * Math.PI * 2; poseido(c, fn(c.frame, Math.sin(p), Math.sin(p * 2), Math.max(0, Math.sin(p))), K) }) }
   ani("_perropierna", (f, s, s2, k) => ({ lean: 0.5 + 0.16 * g * s, hx: R(-1 + 1.6 * k), hy: 2 + R(k), legs: [[0.86 + 0.08 * k, 0.18 + 0.12 * s2], [-0.5 + 0.05 * s, 0.35 + 0.15 * k]], arms: [[1.0 + 0.35 * s2, 0.35], [1.7 + 0.5 * s, 0.4]], head: 2, bite: f % 4 === 1 ? 1 : 0 }))
   ani("_perrobrazo", (f, s, s2, k) => ({ lean: 0.42 + 0.14 * g * k, hx: R(1.4 * k), hy: 1 + R(k), legs: [[0.5, 0.42 + 0.12 * k], [-0.5 - 0.04 * s, 0.2 + 0.08 * k]], arms: [[1.12 - 0.14 * k + 0.07 * s2, 0.12], [-0.5 - 0.45 * s, 0.6]], head: 1 + R(k), bite: f % 4 === 2 ? 2 : 0 })) }
-sheet("fal", [...CON_FAL, ...MORDIDOS], { pad: 1 })
+// ---- la pelea con zombies que rodean (pedido de Cris, 2026-12-25; scripts/rodeo.gd) ----
+// lo tienen de atrás, con los brazos trabados: hace fuerza para los dos lados y patea para no caerse
+CON("_sujeto", { ...TW, frames: 8, fps: 11 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2), k = Math.max(0, Math.sin(c.phase * Math.PI * 4 + 0.6))
+  return tomero(c, pose({ hx: R(2.2 * s), lean: -0.12 + 0.42 * s, head: [0, 1, 1, 0, 0, -1, -1, 0][c.frame], legs: [[0.6 + 0.3 * k, 0.5 + 0.55 * k], [-0.42 + 0.12 * s, 0.45 - 0.12 * s]], arms: [[-0.35 + 0.22 * s, 1.35 + 0.2 * k], [-0.6 - 0.2 * s, 1.15 + 0.2 * k]] })) })
+{ const [frames, fps, fn] = MOVIDAS.remate; CON("_pisa", { ...TW, frames, fps, loop: false }, (c) => tomero(c, fn(c.frame))) } // el pisotón al que quedó en el piso
+// los poseídos: agarran de atrás, y se levantan después de caerse de espaldas (el último cuadro de "_cae")
+const DEL_GRUPO = []
+for (const pre of ["poseido", "gordo", "marido", "mujer"]) { const K = TYPES[pre], SW = K.swap ? { swap: K.swap } : {}, g = K.belly ? 0.7 : 1
+  const ani = (n, o, fn) => { DEL_GRUPO.push(pre + n); anim(pre + n, { ...o, ...SW }, (c) => poseido(c, fn(c.frame, Math.sin(c.phase * Math.PI * 2)), K)) }
+  if (pre !== "mujer") ani("_sujeta", { w: 60, h: 50, outline: "k", frames: 8, fps: 11 }, (f, s) => ({ ox: 8, ground: true, lean: 0.16 + 0.22 * s * g, hx: R(1 + 2 * s * g), legs: [[0.5 + 0.08 * s, 0.4], [-0.55 + 0.08 * s, 0.25]], arms: [[1.32 + 0.12 * s, 0.75 - 0.1 * s], [1.5 - 0.1 * s, 0.6]], head: [0, 1, 2, 2, 1, 0, 0, 0][f], bite: [1, 2, 2, 1, 0, 0, 1, 1][f] }))
+  // rueda sobre un brazo, junta las rodillas, se empuja con las manos y sube de a tirones, la cabeza a lo último
+  ani("_para", { ...ZW0, frames: 14, fps: 11, loop: false }, (f) => ({ ox: ZO, ...CLAVES([[0, { lean: -1.5, hx: -3, hy: 16, legs: [[1.4, 0.5], [1.1, 0.4]], arms: [[-2.7, 0.3], [-3.1, 0.2]], head: 2 }],
+    [3, { lean: -1.15, hx: -3, hy: 15, legs: [[1.75, 1.3], [1.3, 0.9]], arms: [[-0.5, 0.4], [-0.9, 0.1]], head: 2 }, "s"], [6, { lean: -0.35, hx: -2, hy: 13, legs: [[1.95, 2.0], [1.45, 1.7]], arms: [[0.6, 0.4], [-0.8, 0.1]], head: 3 }],
+    [9, { lean: 0.95, hx: -1, hy: 9, legs: [[1.4, 1.9], [0.15, 1.5]], arms: [[0.35, 0.1], [0.1, 0.1]], head: 3 }], [11, { lean: 0.85, hx: 0, hy: 4, legs: [[0.9, 1.2], [-0.3, 0.6]], arms: [[0.5, 0.2], [0.1, 0.2]], head: 2 }], [13, { lean: 0.45, hx: 0, hy: 1, legs: [[0.25, 0.25], [-0.3, 0.25]], arms: [[0.4, 0.25], [0.15, 0.2]], head: 0 }]], f) })) }
+sheet("fal", [...CON_FAL, ...MORDIDOS, ...DEL_GRUPO], { pad: 1 })

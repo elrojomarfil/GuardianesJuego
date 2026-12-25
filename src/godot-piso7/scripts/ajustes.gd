@@ -52,6 +52,7 @@ extends Resource
 	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "cuanto": 4.0, "afloja": 0.7, "primera": 1.1, "cada": 1.2, "danio": 1, "lejos": 10.0, "ella": "colgado", "el": "cuelga", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 34.0, "levanta": false, "viene": true, "espalda": true},
 	"abrazo": {"grito": "¡TE ESTÁ APRETANDO!", "pide": "toques", "cuanto": 6.0, "afloja": 1.2, "primera": 1.5, "cada": 1.5, "quita": 0.4, "danio": 1, "lejos": 9.0, "ella": "abrazado", "el": "abraza", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 22.0, "levanta": false, "viene": true, "atras": 8.0, "duele": "golpe"},
 	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0},
+	"sujeta": {"grito": "¡TE AGARRÓ DE ATRÁS! ¡SACUDITE!", "pide": "lados", "cuanto": 4.0, "afloja": 0.8, "primera": 1.9, "cada": 1.5, "danio": 1, "lejos": 9.0, "ella": "sujeto", "el": "sujeta", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 52.0, "levanta": false, "viene": true, "espalda": true},
 	"tentaculo_piso": {"grito": "¡TE ARRASTRA! ¡SACÁTELO DEL PIE!", "pide": "toques", "cuanto": 6.0, "afloja": 1.0, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "parrastra", "el": "", "niveles": false, "cae": "", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 0.0, "levanta": true, "viene": true, "espalda": true},
 	"tentaculo_alza": {"grito": "¡TE LEVANTA! ¡SACUDITE!", "pide": "lados", "cuanto": 5.0, "afloja": 0.8, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "palza", "el": "", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 0.0, "levanta": false, "viene": true}}
 
@@ -302,6 +303,23 @@ extends Resource
 @export var viaje_arregla := 3.0 ## lo que recupera con una caja
 @export var viaje_premio := 4 ## balas del FAL, si llega con más de la mitad
 @export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
+
+@export_subgroup("Rodeo: la pelea contra varios (prueba en la calle, rodeo.gd)")
+@export var rodeo_vida := 6 ## cuánta vida de más tienen ahí: a piñas solas no alcanza a matarlos antes de que se tiren
+@export var rodeo_aguanta := 2 ## a la cuántas piñas seguidas se tira encima igual
+@export var rodeo_pisa_saca := 12 ## lo que saca pisar al que está en el piso: casi siempre lo mata
+@export var rodeo_espera := 29.0 ## a qué distancia espera el turno el primero de cada lado
+@export var rodeo_fila := 25.0 ## y cuánto más atrás cada uno de los que siguen
+@export var rodeo_vel := 32.0 ## a cuánto se mueve el que da la vuelta o se le va encima
+@export var rodeo_cruza := 3.2 ## segundos entre uno que da la vuelta y otro
+@export var rodeo_turno := Vector2(1.7, 1.3) ## entre un ataque y otro: si son dos, y si son más
+@export var rodeo_pega := 0.74 ## lo que tarda en llegar el manotazo desde que levanta los brazos
+@export var rodeo_se_tira := 42.0 ## y a cuánto se le va encima mientras tanto
+@export var rodeo_aprovecha := 0.9 ## cuánto tarda otro en morderlo cuando ya lo tienen
+@export var rodeo_respiro := 1.6 ## y cuánto lo dejan en paz cuando se suelta
+@export var rodeo_voltea := 55.0 ## a qué velocidad tiene que ir el empujado para voltear al que choca
+@export var rodeo_choque_saca := 1 ## lo que se lastiman los dos al chocar
+@export var rodeo_caido := Vector2(2.0, 3.0) ## segundos en el piso
 
 @export_group("Capítulo 6")
 @export var cap6_balas := Vector2i(10, 24) ## entre cuántas balas de pistola se llega

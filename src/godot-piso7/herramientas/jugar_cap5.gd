@@ -203,7 +203,14 @@ func _calle() -> void:
 	await espera(150)
 	bien(p.c5 == 12 and calle._de("atras").any(func(e: Enemigo) -> bool: return (e as Poseido).rival != null), "se quedan parando a los que vienen de atrás")
 	print("— el perro —")
-	await _pelea_con(["solo0", "solo1"], false)
+	palanca(Vector2(0.95, 0))
+	await _hasta(func() -> bool: return h._tutorial, 900)
+	palanca(Vector2.ZERO)
+	bien(h._tutorial and h._tarjeta[0] == "VAN A RODEARTE", "antes de los que rodean sale la tarjeta")
+	await espera(50)
+	await toca(Vector2(190, 120))
+	bien(calle.rodeo.activo and not h._tutorial, "y empieza la pelea contra varios")
+	await _pelea_con(_nombres("pelea") + ["solo0", "solo1"], false)
 	await _pelea_con(_nombres("perro"), false)
 	if j.josefa.centro() < 2490.0:
 		await ir(2520)
@@ -220,7 +227,7 @@ func _calle() -> void:
 	await ir(2860)
 	await espera(60)
 	bien(j.perro.visible and absf(j.perro.x - j.josefa.centro()) < 200.0, "lo sigue")
-	await _hasta(func() -> bool: return "perro-grune" in sonaron, 200)
+	await _hasta(func() -> bool: return "perro-grune" in sonaron, 1200) # a veces antes le muestra algo escondido
 	bien("perro-grune" in sonaron, "le gruñe al que todavía no se levantó")
 	await _pelea_con(_nombres("ida"), false)
 	await usa(3500, "ENTRAR")
@@ -311,7 +318,7 @@ func _vuelta() -> void:
 ## Sin defenderse, en cada parte: vuelve cerca, con lo que tenía.
 func _morir() -> void:
 	var p := j.partida
-	for q: Array in [[Cap5.CALLE, 12, FUSIL], [Cap5.HOSPITAL, 21, FUSIL], [Cap5.CALLE, 30, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true})]]:
+	for q: Array in [[Cap5.CALLE, 12, FUSIL.merged({"visto": {"c5Pelea": true}})], [Cap5.HOSPITAL, 21, FUSIL], [Cap5.CALLE, 30, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true})]]:
 		await _desde(q[0], q[1], q[2])
 		if q[0] == Cap5.HOSPITAL:
 			await ir(880)
