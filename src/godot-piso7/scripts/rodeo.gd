@@ -27,22 +27,23 @@ func _init(juego: Juego) -> void:
 ## Prende o apaga la pelea nueva para los que hay en la calle.
 func prender(si: bool) -> void:
 	si = si and anda
-	j.tomero.cansa = si
+	j.tomero.fresco = si
+	if si:
+		j.tomero.aliento = 1.0
 	if si == activo:
 		return
 	activo = si
 	todos.clear()
 	_turno = 0.6
-	if not si:
-		j.hud.aire = -1.0
 	for e in j.planta.enemigos:
 		var z := e as Poseido
 		if z:
 			z.deja_el_grupo()
 			z.grupo = self if si and z.zona == "piso" and not z.get_meta("solo_a_ellos", false) else null
+			if z.grupo and z.vida == int(z.ficha.vida):
+				z.vida += j.ajustes.rodeo_vida
 
 func paso(dt: float) -> void:
-	j.hud.aire = j.tomero.aliento
 	if j.josefa.quieta or not j.josefa.viva():
 		return
 	var el := j.josefa.centro()
@@ -145,7 +146,7 @@ func _por_la_espalda(z: Poseido) -> bool:
 	return (z.x - j.josefa.centro()) * j.josefa.mirando < 0.0
 
 func _distraido() -> bool:
-	return j.josefa.estado in ["ataque", "empuja", "apunta", "dispara", "jadea", "pisa", "agarrada", "golpeado"]
+	return j.josefa.estado in ["ataque", "empuja", "apunta", "dispara", "pisa", "agarrada", "golpeado"]
 
 ## Si está solo ataca como siempre; si son varios, espera el turno.
 func le_toca(z: Poseido) -> bool:
@@ -158,6 +159,11 @@ func espera_a(z: Poseido) -> float:
 ## Cómo lo agarra: de atrás le traba los brazos (la mujer se le cuelga, como siempre).
 func agarre_de(z: Poseido) -> String:
 	return "sujeta" if _por_la_espalda(z) and z.ficha.agarre in ["cuello", "abrazo"] else z.ficha.agarre
+
+## Lo agarra a mitad de un golpe: ya entra mordiendo. Por eso no conviene seguir pegando cuando uno se tira.
+func lo_sorprende() -> void:
+	if j.josefa.estado == "ataque" and j.josefa.inmune <= 0.0:
+		j.tomero.lo_muerden(1)
 
 ## Llega el manotazo de z. Si otro ya lo tiene agarrado, aprovecha y lo muerde. Devuelve si pasó eso.
 func golpea(z: Poseido) -> bool:

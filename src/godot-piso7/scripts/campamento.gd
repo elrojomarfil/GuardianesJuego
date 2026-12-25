@@ -149,7 +149,7 @@ func musica() -> String:
 
 ## Empieza el capítulo.
 func empezar() -> void:
-	j.titulo_de_capitulo(5, "VOLUNTARIOS", _di("c5LlegaRadio" if j.historia().get("destino", "N") == "S" else "c5Llega"), false)
+	j.titulo_de_capitulo(5, "CAMPAMENTO GAMBARTE", _di("tuPromesa" if j.historia().get("tunuyan", false) else "c5LlegaRadio" if j.historia().get("destino", "N") == "S" else "c5Llega"), false)
 
 ## De fondo en la portada: el campamento de noche.
 func de_adorno() -> void:

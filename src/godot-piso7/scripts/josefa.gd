@@ -95,6 +95,29 @@ func aguanta() -> float:
 
 var _pose := "parada" ## cómo está apuntando: parada, agachada o tierra
 
+var _obra := "" ## lo que está haciendo con las manos, y qué pasa al terminar
+var _obra_dura := 0.0
+var _obra_fin := Callable()
+
+## Hace algo que lleva su tiempo (empujar un banco, tirar de la soga) y al terminar sigue. Si en el medio la golpean o la agarran, no lo termina.
+func hacer(dibujo: String, dura: float, al_terminar := Callable(), hacia := 0) -> void:
+	apunta = false
+	_obra = dibujo
+	_obra_dura = dura
+	_obra_fin = al_terminar
+	if hacia != 0:
+		mirando = hacia
+	_pasa("hace")
+
+func _sigue_obra() -> void:
+	if t < _obra_dura:
+		return
+	_pasa("quieto")
+	if _obra_fin.is_valid():
+		var f := _obra_fin
+		_obra_fin = Callable()
+		f.call()
+
 func paso(dt: float, e: Dictionary) -> void:
 	t += dt
 	espera -= dt
@@ -103,6 +126,10 @@ func paso(dt: float, e: Dictionary) -> void:
 	_descansa = maxf(0.0, _descansa - dt)
 	_respira(dt)
 	if not viva():
+		_dibuja()
+		return
+	if estado == "hace":
+		_sigue_obra()
 		_dibuja()
 		return
 	if estado in ["vaarematar", "remate"]:
@@ -240,10 +267,6 @@ func _pisadas() -> void:
 func _cansa(cuanto: float) -> void:
 	aliento = maxf(0.0, aliento - cuanto)
 
-## Cuánto aire se lleva un golpe ("pega"), un empujón ("empuja") o un paso atrás ("atras").
-func cuesta(que: String) -> float:
-	return ajustes.get("aire_" + que)
-
 func agitada() -> bool:
 	return aliento < ajustes.aire_poco
 
@@ -267,7 +290,7 @@ func _empuja_o_atras(e: Dictionary, dir: int) -> void:
 	if rival != INF and dir == -mirando:
 		_libre = ajustes.atras_libre
 		_va = Vector2(px, px - mirando * ajustes.atras)
-		_cansa(cuesta("atras"))
+		_cansa(ajustes.aire_atras)
 		_pasa("atras")
 		sonido.toca_en("paso-corre", centro())
 		retrocede.emit()
@@ -276,7 +299,7 @@ func _empuja_o_atras(e: Dictionary, dir: int) -> void:
 		mirando = dir
 	_con_fuerza = 0.55 if agitada() else 1.0
 	_acerto = false
-	_cansa(cuesta("empuja"))
+	_cansa(ajustes.aire_empuja)
 	_pasa("empuja")
 	sonido.toca_en("aire", centro(), 0.8, 0.8)
 
@@ -329,7 +352,7 @@ func _forcejea(dt: float, e: Dictionary) -> void:
 				"zafa":
 					_acerto = false
 					_va.x = px
-					_cansa(cuesta("empuja"))
+					_cansa(ajustes.aire_empuja)
 					_pasa("zafa")
 					sonido.toca_en("aire", centro(), 1.0, 0.8)
 				"muerde":
@@ -432,15 +455,11 @@ func _pega(i: int) -> void:
 	_sigue = false
 	_acerto = false
 	_lerdo = 1.2 if agitada() else 1.0
-	_por_pegar = golpe_de(i).pega * _lerdo
-	_cansa(cuesta("pega"))
+	_por_pegar = ajustes.combo[i].pega * _lerdo
+	_cansa(ajustes.aire_pega)
 	espera = 0.05
 	_pasa("ataque")
 	sonido.toca_en("aire", centro())
-
-## El golpe número i de los que se encadenan.
-func golpe_de(i: int) -> Dictionary:
-	return ajustes.combo[i]
 
 var _lerdo := 1.0 ## sin aire, todo le sale más lento
 
@@ -456,8 +475,8 @@ func _sigue_combo(dt: float, e: Dictionary, aire: bool) -> void:
 		if not aire and (rival - centro()) * mirando > 26.0: # pone el cuerpo en el golpe
 			px += mirando * 42.0 * dt
 		if _por_pegar < 0.0:
-			golpea.emit(centro(), mirando, golpe_de(_combo))
-	if t >= golpe_de(_combo).dura * _lerdo:
+			golpea.emit(centro(), mirando, ajustes.combo[_combo])
+	if t >= ajustes.combo[_combo].dura * _lerdo:
 		if _sigue and not aire and not quieta:
 			_pega(_combo + 1 if _acerto and _combo < ajustes.combo.size() - 1 else 0)
 		else:
@@ -514,9 +533,16 @@ func clave() -> String:
 		return "josefar_" + k.substr(7)
 	return k
 
+## Va de la mano con Espe: guardó la linterna.
+func de_la_mano() -> bool:
+	return estado == "hace" and _obra.begins_with("josefa6_mano")
+
 func _clave_pistola() -> String:
 	var mira := absf(angulo) > 0.15
 	match estado:
+		"hace":
+			var a: Array = Datos.cuadros.anims.get(_obra, ANIM.get(_obra.get_slice("_", 1), [1, 1.0]))
+			return "%s_%d" % [_obra, int(t * a[1]) % int(a[0])]
 		"cae": return _suelta("pabajo0", false) if _en_el_piso else _suelta("cae", false)
 		"golpeado": return _suelta("pgolpeado", false)
 		"atras": return _suelta("atras", false)

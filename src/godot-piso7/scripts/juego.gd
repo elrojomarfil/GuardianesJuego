@@ -4,9 +4,11 @@ extends Node
 ## Lo que Josefa tiene y lo que ya pasó está en partida; los diálogos salen de js.html (ver README.md).
 
 const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd"),
-	Cap5.CAMPAMENTO: preload("res://scripts/campamento.gd"), Cap5.CALLE: preload("res://scripts/calle.gd"), Cap5.HOSPITAL: preload("res://scripts/hospital.gd"), Cap5.VIAJE: preload("res://scripts/viaje.gd")}
+	Cap5.CAMPAMENTO: preload("res://scripts/campamento.gd"), Cap5.CALLE: preload("res://scripts/calle.gd"), Cap5.HOSPITAL: preload("res://scripts/hospital.gd"), Cap5.VIAJE: preload("res://scripts/viaje.gd"),
+	Cap6.CENTRO: preload("res://scripts/centro.gd"), Cap6.BASILICA: preload("res://scripts/basilica.gd"), Encuentro.NUMERO: preload("res://scripts/encuentro.gd"),
+	Tunuyan.PUEBLO: preload("res://scripts/pueblo.gd"), Tunuyan.CASA: preload("res://scripts/casa.gd")}
 
-const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
+const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
 
 signal termino(capitulo: int)
 
@@ -137,7 +139,7 @@ func _ready() -> void:
 	pieza.sale.connect(_sale_de_pieza)
 	hud.toco.connect(_empieza)
 	hud.cambia_arma.connect(_cambia_arma)
-	hud.llama_al_perro.connect(perro.manda)
+	hud.llama_al_perro.connect(func() -> void: planta.llama() if planta.llamado() != "" else perro.manda())
 	hud.muestra_fps = false
 	get_window().size_changed.connect(_mide)
 	_mide()
@@ -195,6 +197,7 @@ func _une(q: Josefa) -> void:
 func con(q: Josefa) -> void:
 	josefa = q
 	for otro: Josefa in [ella, tomero]:
+		otro.partida = partida # el que acompaña en el Cap. 7 lleva la suya
 		if otro != q:
 			otro.visible = false
 			otro.silueta.visible = false
@@ -228,11 +231,14 @@ func abrir_portada() -> void:
 	hud.titulo = false
 	partida.de_cero()
 	partida.vida = ajustes.vida
+	for q: Josefa in [ella, tomero]:
+		q.partida = partida
 	if vuelo:
 		vuelo.visible = false
 	portada.empezar()
 	_mirando = 0
 	paquetes.pide(EMPIEZA_CON[int(_guardada().get("capitulo", 1))])
+	menu.descubierta = bool(historia().get("tunuyan_visto", false)) or "tunuyan" in OS.get_cmdline_user_args()
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
 	menu.abrir()
 	puente.jugando(false)
@@ -284,6 +290,12 @@ func _arma_para_la_portada(capitulo: int) -> void:
 		_planta(0)
 	elif capitulo == 5:
 		_planta(Cap5.CAMPAMENTO)
+	elif capitulo == 6:
+		_planta(Cap6.CENTRO)
+	elif capitulo == 7:
+		_planta(Encuentro.NUMERO)
+	elif capitulo == Tunuyan.CAPITULO:
+		_planta(Tunuyan.PUEBLO)
 
 func _llego_paquete(_n: String) -> void:
 	sonido.trae()
@@ -324,6 +336,12 @@ func empezar_capitulo(n: int) -> void:
 			_llega_por_la_escalera(5, 6)
 		5:
 			_cap5()
+		6:
+			_cap6()
+		7:
+			_cap7()
+		Tunuyan.CAPITULO:
+			_tunuyan()
 
 func _cap3() -> void:
 	partida.de_cero()
@@ -333,12 +351,29 @@ func _cap3() -> void:
 func _sigue(n: int) -> void:
 	desde_el_menu = false
 	match n:
-		1: empezar_en_el_valle(2)
+		1:
+			_anota({"mapaVecinos": partida.tomado.get("mapa", false), "caballito": partida.hecho.get("juguete", false)})
+			empezar_en_el_valle(2)
 		2:
-			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera})
+			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera, "tunuyan": false})
+			if historia().destino == "S":
+				con_lo_de(Tunuyan.CAPITULO, _tunuyan)
+			else:
+				con_lo_de(3, _cap3)
+		Tunuyan.CAPITULO: # vuelve a la Ciudad, y la historia sigue donde estaba
+			_anota({"destino": "S", "tunuyan": true, "cartuchos": partida.cartuchos, "botiquines": partida.botiquines})
 			con_lo_de(3, _cap3)
-		4: con_lo_de(5, _cap5)
+		4:
+			var p := partida
+			_anota({"rubia": p.hecho.get("rubiaSalvada", false), "balas": p.balas, "balas38": p.balas38, "revolver": p.revolver, "barreta": p.barreta, "pilas": p.pilas, "vendas": p.botiquines})
+			con_lo_de(5, _cap5)
 		5:
+			_anota({"balasFal": partida.balas_fal, "cartuchos5": partida.cartuchos, "perro": partida.nombre_perro, "confianza": partida.confianza})
+			con_lo_de(6, _cap6)
+		6:
+			_anota({"balas6": partida.balas, "balas386": partida.balas38, "pilas6": partida.pilas})
+			con_lo_de(7, _cap7)
+		7:
 			_borra_guardada()
 			_negro_meta = 0.0
 			sonido.musica("")
@@ -370,11 +405,13 @@ func _guarda(capitulo: int, piso: int, de: int) -> void:
 	if puente.unido or "pelea" in OS.get_cmdline_user_args(): # la prueba de pelea no pisa la partida guardada
 		return
 	paquetes.pide(EMPIEZA_CON[capitulo])
-	paquetes.pide(mini(capitulo + 1, 5)) # lo que viene se va bajando mientras se juega
+	if capitulo == 2 and partida.tomado.get("mapa", false):
+		paquetes.pide(Tunuyan.CAPITULO)
+	paquetes.pide(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, 7)) # lo que viene se va bajando mientras se juega
 	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
-			"nombre": "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA"][piso - Cap5.CAMPAMENTO] if capitulo == 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
+			"nombre": "TUNUYÁN · " + ("LA CASA" if piso == Tunuyan.CASA else "EL PUEBLO") if capitulo == Tunuyan.CAPITULO else "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA", "SAN MARTÍN"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
 
 func _guardada() -> Dictionary:
 	if not FileAccess.file_exists(ARCHIVO):
@@ -401,11 +438,18 @@ func _retoma() -> void:
 		partida.de_cero()
 		partida.de_dic(d.partida)
 		empezar_en_el_valle(2, true)
-	elif n == 5:
+	elif n >= 5:
 		partida.de_cero()
 		partida.de_dic(d.partida)
 		partida.vida = maxf(partida.vida, ajustes.vida * 0.5)
-		_al_cap5(piso)
+		if n == 5:
+			_al_cap5(piso)
+		elif n == 6:
+			_al_cap6(piso)
+		elif n == Tunuyan.CAPITULO:
+			_al_cap5(piso)
+		else:
+			_al_cap7()
 	elif n == 3 and int(d.de) == piso: # el principio del Cap. 3
 		empezar_capitulo(3)
 	else:
@@ -476,6 +520,10 @@ func historia() -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(HISTORIA)) if FileAccess.file_exists(HISTORIA) else null
 	return d if d is Dictionary else {}
 
+## Si se llevó el mapa de los vecinos cuando pasó por el Cap. 1. Si nunca lo jugó, no.
+func con_mapa() -> bool:
+	return bool(historia().get("mapaVecinos", historia().get("destino", "N") == "S"))
+
 func _anota(d: Dictionary) -> void:
 	var todo := historia().merged(d, true) # se lee antes de abrirlo: al abrirlo para escribir queda vacío
 	var f := FileAccess.open(HISTORIA, FileAccess.WRITE)
@@ -520,18 +568,95 @@ func _llega_al_cap5(n: int) -> void:
 	sonido.musica(planta.musica())
 	guardar_cap5(n)
 
-## Pasa a otro de los tres lugares, en ese momento de la historia (partida.c5).
+## Pasa a otro lugar del capítulo, en ese momento de la historia (partida.c5 o c6).
 func va_a_cap5(n: int, momento: int) -> void:
 	_negro_meta = 1.0
 	sonido.toca("puerta-abre")
 	luego(0.6, func() -> void:
-		partida.c5 = momento
+		if n >= Tunuyan.PUEBLO:
+			partida.c8 = momento
+		elif n >= Encuentro.NUMERO:
+			partida.c7 = momento
+		elif n >= Cap6.CENTRO:
+			partida.c6 = momento
+		else:
+			partida.c5 = momento
 		hud.soltar()
 		_ojo_x = 0.0
 		_llega_al_cap5(n))
 
 func guardar_cap5(n: int) -> void:
-	_guarda(5, n, n)
+	_guarda(Tunuyan.CAPITULO if n >= Tunuyan.PUEBLO else 7 if n >= Encuentro.NUMERO else 6 if n >= Cap6.CENTRO else 5, n, n)
+
+# ---------- el Cap. 6 ----------
+
+## El Cap. 6 desde el principio, con lo que a Josefa le quedó del 4. Si no se jugó, lo de siempre, y la rubia está a salvo.
+func _cap6() -> void:
+	var h := historia()
+	partida.de_cero()
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "linterna": true, "pistola": true, "armada": true, "espe": true, "barreta": bool(h.get("barreta", true)), "revolver": bool(h.get("revolver", true)),
+		"balas": clampi(int(h.get("balas", 12)), ajustes.cap6_balas.x, ajustes.cap6_balas.y), "balas38": clampi(int(h.get("balas38", 4)), 0, 12), "pilas": clampi(int(h.get("pilas", 1)), 0, 3), "botiquines": clampi(int(h.get("vendas", 0)), 0, 3), "hecho": {"rubiaSalvada": bool(h.get("rubia", true))}})
+	_al_cap6(Cap6.CENTRO)
+	(planta as Centro).empezar()
+
+func _al_cap6(n: int) -> void:
+	_cierra_portada()
+	_limpia_todo()
+	if vuelo:
+		vuelo.visible = false
+	con(ella)
+	_llega_al_cap5(n)
+
+# ---------- el Cap. 7 ----------
+
+## El Cap. 7: primero se elige con quién. Cada uno trae lo que le quedó del suyo (el 5 o el 6); si no se jugaron, lo de siempre.
+func _cap7() -> void:
+	partida.de_cero()
+	partida.c7 = Encuentro.ELIGE
+	_cierra_portada()
+	_limpia_todo()
+	con(tomero)
+	poner_piso(Encuentro.NUMERO)
+	zona = "piso"
+	josefa.reiniciar(Encuentro.ESQUINA)
+	cam_x = Encuentro.ESQUINA - ancho / 2.0
+	sonido.musica("")
+	hud.avisar("¿CON QUIÉN SEGUÍS?", true)
+	hud.elegir([["TOMERO", _elige_con.bind("tomero")], ["JOSEFA", _elige_con.bind("josefa")]])
+
+func _elige_con(quien: String) -> void:
+	hud.avisar("")
+	_negro_meta = 1.0
+	luego(0.5, func() -> void:
+		var h := historia()
+		var a := ajustes
+		partida.de_cero()
+		partida.de_dic({"con_quien": quien, "vida": a.vida, "vidas": a.vidas, "bateria": a.bateria, "linterna": quien == "josefa", "mochila": true, "botiquines": 2, "espe": true, "clara": true, "barreta": true,
+			"nombre_perro": h.get("perro", "") if h.get("perro", "") else "Perro", "confianza": maxf(0.5, float(h.get("confianza", 0.6))), "campera": bool(h.get("campera", false)),
+			"escopeta": quien == "tomero", "cartuchos": clampi(int(h.get("cartuchos5", a.cap7_cartuchos)), 3, 10), "fal": quien == "tomero", "con_fal": quien == "tomero", "balas_fal": clampi(int(h.get("balasFal", a.cap7_fal)), a.cap7_fal, 24),
+			"pistola": quien == "josefa", "armada": quien == "josefa", "revolver": bool(h.get("revolver", true)), "balas": clampi(int(h.get("balas6", a.cap7_balas)), a.cap7_balas, 40), "balas38": clampi(int(h.get("balas386", 4)), 0, 12), "pilas": clampi(int(h.get("pilas6", 1)), 0, 3)})
+		_al_cap7()
+		(planta as Encuentro).empezar())
+
+func _al_cap7() -> void:
+	_cierra_portada()
+	_limpia_todo()
+	if vuelo:
+		vuelo.visible = false
+	con(tomero if partida.con_quien == "tomero" else ella)
+	_llega_al_cap5(Encuentro.NUMERO)
+
+# ---------- Tunuyán ----------
+
+## La misión escondida, entre el 2 y el 3, con lo que traía en la avioneta. Se llega volando al sur, y al sur se vuela solo con el mapa de los vecinos.
+func _tunuyan() -> void:
+	var h := historia()
+	_anota({"tunuyan_visto": true})
+	partida.de_cero()
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "con_escopeta": true, "mochila": true, "mapa": true, "campera": bool(h.get("campera", false)),
+		"cartuchos": clampi(int(h.get("cartuchos", ajustes.tunuyan_llega)), ajustes.tunuyan_llega, ajustes.tunuyan_llega + 6), "botiquines": maxi(1, int(h.get("botiquines", 1)))})
+	_al_cap5(Tunuyan.PUEBLO)
+	(planta as Pueblo).empezar()
 
 # ---------- los pisos ----------
 
@@ -554,19 +679,50 @@ func _viste(piso: int) -> void:
 		_arma_piezas("casas")
 		_suma_lugar(pieza, pieza.cabina.armar(pieza.eje_de("cabina")))
 		return
-	if piso >= Cap5.CAMPAMENTO:
-		_una_vez("cap5", func() -> void:
+	if piso >= Tunuyan.PUEBLO:
+		_una_vez("tunuyan", func() -> void:
 			tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
 			tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
-			tomero.sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png"))
-			for q: SpriteMundo in [clara, perro]:
-				q.viste(load("res://arte/cap5.png"), load("res://arte/cap5-n.png")))
+			tomero.sumar_hoja("caballo", load("res://arte/caballo.png"), load("res://arte/caballo-n.png")))
 		return
-	_una_vez("agarrada", func() -> void: ella.sumar_hoja("agarrada", load("res://arte/agarrada.png"), load("res://arte/agarrada-n.png")))
+	if piso == Encuentro.NUMERO: # los dos, con los que traen
+		_viste_a_josefa()
+		_viste_a_espe()
+		_viste_a_tomero()
+		_una_vez("cap7", func() -> void:
+			clara.sumar_hoja("cap7", load("res://arte/cap7.png"), load("res://arte/cap7-n.png"))
+			nena.sumar_hoja("espe7", load("res://arte/espe7.png"), load("res://arte/espe7-n.png")))
+		return
+	if piso >= Cap6.CENTRO:
+		_viste_a_josefa()
+		_viste_a_espe()
+		_una_vez("josefa6", func() -> void:
+			for q: SpriteMundo in [ella, nena]:
+				q.sumar_hoja("josefa6", load("res://arte/josefa6.png"), load("res://arte/josefa6-n.png")))
+		return
+	if piso >= Cap5.CAMPAMENTO:
+		_viste_a_tomero()
+		return
+	_viste_a_josefa()
 	if piso >= 5:
 		_una_vez("piezas", _arma_piezas.bind("piezas"))
 	if piso <= 5:
-		_una_vez("espe", func() -> void: nena.viste(load("res://arte/espe.png"), load("res://arte/espe-n.png")))
+		_viste_a_espe()
+
+func _viste_a_josefa() -> void:
+	_una_vez("agarrada", func() -> void: ella.sumar_hoja("agarrada", load("res://arte/agarrada.png"), load("res://arte/agarrada-n.png")))
+
+## Con el fusil, y con el perro y Clara: los Caps. 5 y 7.
+func _viste_a_tomero() -> void:
+	_una_vez("cap5", func() -> void:
+		tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
+		tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
+		tomero.sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png"))
+		for q: SpriteMundo in [clara, perro]:
+			q.viste(load("res://arte/cap5.png"), load("res://arte/cap5-n.png")))
+
+func _viste_a_espe() -> void:
+	_una_vez("espe", func() -> void: nena.viste(load("res://arte/espe.png"), load("res://arte/espe-n.png")))
 
 func _una_vez(que: String, hace: Callable) -> void:
 	if not _vestidos.has(que):
@@ -935,6 +1091,7 @@ func _process(crudo: float) -> void:
 	hud.pelea = false
 	hud.escena = false
 	hud.negro = _negro
+	hud.entradas = []
 	hud.vuelo = {} # lo llena el vuelo, si se está volando
 	if puente.unido:
 		_guarda_t += crudo
@@ -1110,7 +1267,7 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		hud.avisar("Mantené abajo para tirarte al piso")
 	if josefa.estado in ["camina", "corre"]:
 		objetos.patear(josefa.centro(), josefa.mirando, 34.0 if josefa.estado == "camina" else 70.0)
-	espe.paso(dt if not josefa.quieta or espe.alto > 0.0 else 0.0)
+	espe.paso(dt if not josefa.quieta or espe.alto > 0.0 or espe.pose != "" else 0.0)
 	if perro.esta():
 		perro.paso(dt, josefa.quieta)
 	for q in planta.enemigos:
@@ -1126,7 +1283,7 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 	if not josefa.quieta:
 		hud.cartel = usa.get("cartel", "")
 	hud.cartel_x = float(usa.get("x", 0.0)) - cam_x
-	hud.al_perro = "" if josefa.quieta or josefa != tomero or not josefa.viva() else perro.orden()
+	hud.al_perro = "" if josefa.quieta or josefa != tomero or not josefa.viva() else planta.llamado() if planta.llamado() != "" else perro.orden()
 	hud.perro_aguante = perro.aguante
 
 ## El ruido del ascensor sube por el hueco cada tanto, en todos los pisos.
@@ -1173,6 +1330,7 @@ func _camara(dt: float) -> void:
 	perro.acomodar_silueta(cam_x)
 	for q in planta.enemigos:
 		q.acomodar_silueta(cam_x)
+		q.silueta.visible = q.silueta.visible and q.hondo < 14.0 # la sombra es para los del camino
 	_cerca = lerpf(_cerca, _cerca_meta, 1.0 - exp(-dt * (9.0 if _cerca_meta > _cerca else 5.0)))
 	if _cerca < 1.004 and _cerca_meta == 1.0:
 		_cerca = 1.0
@@ -1237,7 +1395,7 @@ func _luces() -> void:
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
 		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
-		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "uAstro": Vector4.ZERO, "uClaro": Vector4.ZERO, "uNiebla": Vector4(0.0019, 60.0, 46.0, 0.00062), "uNieC": Vector3(0.052, 0.082, 0.135), "TECHO": -9999.0 if en_escalera else Datos.TECHO}
+		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "uAstro": Vector4.ZERO, "uClaro": Vector4.ZERO, "uCono": 0.0, "uBruma": 0.0, "uNiebla": Vector4(0.0019, 60.0, 46.0, 0.00062), "uNieC": Vector3(0.052, 0.082, 0.135), "TECHO": -9999.0 if en_escalera else Datos.TECHO}
 	if en_portada():
 		n.merge(portada.luz(), true)
 		n.uHurt = 0.0
@@ -1260,7 +1418,7 @@ func alumbra(p: Vector2) -> float:
 
 ## Cuánto alumbra la linterna: con poca pila titila y se va apagando, pero nunca del todo.
 func _pila() -> float:
-	if not partida.linterna:
+	if not partida.linterna or josefa.de_la_mano():
 		return 0.0
 	var f := partida.bateria / ajustes.bateria
 	if f > ajustes.bateria_baja:
@@ -1298,7 +1456,7 @@ func al_plano(p: Vector4) -> Vector2:
 
 ## Lo que se puede usar parada donde está.
 func _cosa() -> Dictionary:
-	if josefa.alto > 0.0 or not josefa.viva() or josefa.tirada() or josefa.estado in ["agarrada", "zafa"] or planta.ocupado():
+	if josefa.alto > 0.0 or not josefa.viva() or josefa.tirada() or josefa.estado in ["agarrada", "zafa", "hace"] or planta.ocupado():
 		return {}
 	var mejor := {}
 	var cerca := 11.0

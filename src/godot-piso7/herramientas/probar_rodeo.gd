@@ -34,16 +34,19 @@ func _corre(_cual: String) -> void:
 		await foto("3-parando%d" % i)
 	z = _pone([["gordo", 36.0], ["poseido", -34.0], ["mujer", 64.0]])
 	t.mirando = 1
-	t.aliento = 0.12
 	for i in 3:
 		await cuadros(14)
 		await foto("4-rodeado%d" % i)
 	_calma(z)
-	t.aliento = 0.0
-	t._pega(0)
+	z = _pone([["poseido", 24.0]])
+	await cuadros(4)
+	z[0].tumba(1, 0.0)
+	await cuadros(40)
+	t.pisar(z[0])
 	for i in 5:
-		await cuadros(12)
-		await foto("5-sin-aire%d" % i)
+		await cuadros(10)
+		await foto("5-pisa%d" % i)
+	_calma(z)
 	z = _pone([["gordo", 36.0], ["poseido", -34.0], ["mujer", 64.0]])
 	for i in 900: # hasta que uno lo agarre de atrás
 		j.partida.vida = 5.0
@@ -58,6 +61,9 @@ func _corre(_cual: String) -> void:
 			z[1].x = t.centro() - 30.0
 			t.mirando = 1
 			t.estado = "quieto"
+			z[1]._sin_agarrar = 0.0
+			z[1]._pego = false
+			z[1]._a("ataca")
 		await cuadros(1)
 	for i in 5:
 		await cuadros(14)

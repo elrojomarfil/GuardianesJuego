@@ -1,7 +1,7 @@
 extends "res://herramientas/jugar_cap5.gd"
 ## Juega la pelea contra varios de la calle (scripts/rodeo.gd) con toques simulados, y mide qué tan difícil es:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | loco | antes | piensa | distraido | quieto [cuántas veces] [semilla]
-##   loco: pega sin parar. antes: lo mismo, con la pelea de siempre. piensa: cuida el aire, empuja a uno contra otro y pisa. distraido: piensa, pero llega tarde a la mitad. quieto: no se defiende.
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | loco | antes | piensa | distraido | empuja | quieto [cuántas veces] [semilla]
+##   loco: pega sin parar. antes: lo mismo, con la pelea de siempre. empuja: empuja sin parar y pisa. piensa: empuja a uno contra otro y pisa. distraido: piensa, pero llega tarde a la mitad. quieto: no se defiende.
 const SOLO := {"fal": false, "cartuchos": 0, "con_escopeta": false, "visto": {"c5Pelea": true}}
 
 func _corre() -> void:
@@ -42,19 +42,26 @@ func _reglas() -> void:
 	await _desde(Cap5.CALLE, 12, SOLO)
 	await ir(1700)
 	var calle := j.planta as Calle
-	print("— el aire —")
+	print("— no se cansa —")
 	_pone([])
-	bien(calle.rodeo.activo and t.cansa and h.aire > 0.9, "en la calle cada golpe cansa")
-	var vio := {}
 	for i in 420:
 		if i % 8 == 0:
 			dedo(1, h._accion_c(), i % 16 == 0)
 		await espera(1)
-		vio[t.clave().get_slice("_", 1)] = true
 	dedo(1, h._accion_c(), false)
-	bien(vio.has("pcansado") and vio.has("jadea"), "pegando sin parar, primero pega cansado y después se dobla sin aire (%s)" % [vio.keys()])
-	await espera(360)
-	bien(t.aliento > 0.95, "si para, lo recupera (%.2f)" % t.aliento)
+	bien(calle.rodeo.activo and t.aliento == 1.0, "pega siete segundos seguidos y no se cansa")
+	print("— las piñas no lo frenan —")
+	var uno := _pone([["poseido", 26.0]])[0]
+	await espera(3)
+	uno.vida = 9
+	uno._a("ataca")
+	await espera(8)
+	uno.herir(1, Vector2(uno.x, Datos.PISO - 30.0), 1)
+	bien(uno.modo == "ataca" and uno.vida < 9, "cuando ya se tiró, una piña lo lastima y no lo frena (%s)" % uno.modo)
+	uno.empujar(1, j.ajustes.empujon)
+	bien(uno.modo == "caido", "un empujón sí: lo voltea (%s)" % uno.modo)
+	_suelten()
+	await espera(30)
 	print("— uno contra otro —")
 	var z := _pone([["poseido", 30.0], ["mujer", 56.0]])
 	await espera(6)
@@ -118,16 +125,17 @@ func _una(como: String) -> void:
 	t.px = 1740.0
 	var t0 := reloj
 	var antes := calle.rodeo.choques
+	var vol := calle.rodeo.volteados
 	var agarres := {}
 	var estaba := ""
-	var ahogos := 0
 	var atras := 0.0
-	while j.partida.vidas == 3 and calle._escena < 0.0 and reloj - t0 < 60 * 240:
+	while j.partida.vidas == 3 and calle._escena < 0.0 and reloj - t0 < 60 * 150:
 		await espera(1)
+		if "dbg" in OS.get_cmdline_user_args() and (reloj - t0) % 5 == 0:
+			print("  — ", (reloj - t0) / 60.0, " ", t.estado, " cara", t.mirando, " x", int(t.centro()), " v", j.partida.vida, " ", calle.rodeo.todos.map(func(q: Poseido) -> String: return "%s:%s %.1f d%d v%d%s%s" % [q.name, q.modo, q.t, int(q.x - t.centro()), q.vida, "*" if q.tuyo else "", " h%d" % q.hondo if q.hondo > 0 else ""]))
 		if t.estado != estaba:
 			if t.estado == "agarrada":
 				agarres[t.agarre.ficha.el] = agarres.get(t.agarre.ficha.el, 0) + 1
-			ahogos += int(t.estado == "jadea")
 			estaba = t.estado
 		if h.hablando():
 			await lee()
@@ -151,9 +159,9 @@ func _una(como: String) -> void:
 			l.sort_custom(func(a: Poseido, b: Poseido) -> bool: return absf(a.x - t.centro()) < absf(b.x - t.centro()))
 		var parados := l.filter(func(q: Poseido) -> bool: return q.modo not in ["caido", "parando"] and q.hondo < 12.0)
 		if parados.is_empty() and l.is_empty() or como == "quieto":
-			palanca(Vector2(0.95, 0) if como not in ["piensa", "distraido"] or t.aliento > 0.9 else Vector2.ZERO)
+			palanca(Vector2(0.95, 0))
 			continue
-		if como in ["piensa", "distraido"] and reloj % 9 == 0 and t.aliento > 0.3 and t.estado not in ["empuja", "jadea", "pisa", "ataque"]: # lo ve venir y lo empuja, si llega a tiempo
+		if como in ["piensa", "distraido"] and reloj % 9 == 0 and t.estado not in ["empuja", "pisa"]: # lo ve venir y lo empuja, si llega a tiempo
 			var viene := parados.filter(func(q: Poseido) -> bool: return q.modo == "ataca" and q.t > (0.1 if como == "piensa" else 0.3) and (como == "piensa" or hash([q.name, int((reloj - q.t * 60.0) / 20.0)]) % 2 == 0))
 			if not viene.is_empty():
 				palanca(Vector2(signf(viene[0].x - t.centro()) * 0.5, 0))
@@ -165,6 +173,10 @@ func _una(como: String) -> void:
 			continue
 		var z: Poseido = parados[0] if not parados.is_empty() else l[0]
 		var d := z.x - t.centro()
+		if como == "empuja":
+			palanca(Vector2(signf(d) * (0.6 if absf(d) > 34.0 else 0.0), 0))
+			await toca(h._accion_c() if h.puede == "PISAR" else h._empuja_c())
+			continue
 		if como in ["loco", "antes"]:
 			palanca(Vector2(signf(d) * (0.95 if absf(d) > 34.0 else 0.0), 0))
 			dedo(1, h._accion_c(), true)
@@ -174,20 +186,23 @@ func _una(como: String) -> void:
 			dedo(1, h._accion_c(), true)
 			continue
 		var fila := parados.filter(func(q: Poseido) -> bool: return (q.x - z.x) * d > 0.0 and absf(q.x - z.x) < 34.0)
-		if absf(d) < 32.0 and not fila.is_empty() and t.aliento > 0.5:
+		if absf(d) < 32.0 and not fila.is_empty():
 			palanca(Vector2(signf(d) * 0.5, 0))
 			await espera(2)
 			await toca(h._empuja_c())
 			palanca(Vector2.ZERO)
-		elif t.aliento > 0.45 and absf(d) < 34.0:
+		elif absf(d) < 34.0 and z._pinias > 0 and como in ["piensa", "distraido"]: # una piña y un empujón, antes de que se tire
+			palanca(Vector2(signf(d) * 0.5, 0))
+			await espera(2)
+			await toca(h._empuja_c())
+			palanca(Vector2.ZERO)
+		elif absf(d) < 34.0:
 			palanca(Vector2.ZERO)
 			dedo(1, h._accion_c(), true)
-		elif t.aliento > 0.7:
-			palanca(Vector2(signf(d) * 0.6, 0))
 		else:
-			palanca(Vector2.ZERO)
+			palanca(Vector2(signf(d) * 0.6, 0))
 	palanca(Vector2.ZERO)
 	dedo(1, h._accion_c(), false)
 	var quedan := calle.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.get_meta("tanda") in ["pelea", "perro"] or e.vivo() and String(e.name).begins_with("solo") and e.x < 2700.0).size()
-	print("  %-7s %s en %3.0f s: %d corazones, quedan %d de 8, %d choques, %d volteados, %d veces sin aire, agarres %s" % [como, "GANA" if calle._escena >= 0.0 else "cae ", (reloj - t0) / 60.0, j.partida.vida, quedan, calle.rodeo.choques - antes, calle.rodeo.volteados, ahogos, agarres])
+	print("  %-7s %s en %3.0f s: %d corazones, quedan %d de 8, %d choques, %d volteados, agarres %s" % [como, "GANA" if calle._escena >= 0.0 else "cae ", (reloj - t0) / 60.0, j.partida.vida, quedan, calle.rodeo.choques - antes, calle.rodeo.volteados - vol, agarres])
 	await espera(30)

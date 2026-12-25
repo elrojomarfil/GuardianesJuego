@@ -43,11 +43,17 @@ Con `?suave` en la dirección, o `-- suave` en la línea de comandos, se ve como
 La luz NO se pixela (pedido de Cris): los haces, la niebla, los rayos y los resplandores (`velo.gdshader`) se suman después, a la resolución de la pantalla, en `luces.gdshader`, que también agranda el dibujo. Los degradés que la paleta aplana en paredes, pisos y cielo vuelven suaves desde `resto.gdshader`. El tono y el aire están una sola vez, en `revelado.gdshaderinc`, y dan lo mismo que con `suave`.
 Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con ellos `arte/paleta-*.png` (después, `--import`) y `scripts/paletas.gd` dice cuál va en cada lugar. Las que empiezan con `_` son colores compartidos, que otras suman en `con`. Con `sinpaleta` se ve sin colores limitados, para sacar las fotos de `paletas.py proponer`.
 
+## Neblina, faroles y lluvia
+
+De noche, los Caps. 5 a 7 llevan neblina y luz con volumen, como la primera prueba del piso 7 en 2.5D. Todo está en `shaders/aire.gdshader`: la bruma de la calle, la de adentro (`uBruma`) y el cono de cada farol (`uCono`), que cortan los que pasan por delante. Una luz puesta con `pone.call(...)` es un farol con cono si su último número va de 0,29 a 0,36. Los números están en el grupo "Neblina" de `ajustes.gd`; `_luz_de_afuera()` (`cap5.gd`) los baja a medida que amanece.
+
+Donde llueve, `_llueve()` (`cap6.gd`) suma `shaders/salpica.gdshader`: el chispazo, las gotitas y el anillo de cada gota que pega en el piso. En el Cap. 7, cuando la lluvia se frena en el aire, no salpica nada.
+
 ## Capítulo 5
 
 Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son cuatro plantas, `campamento.gd`, `viaje.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja (camina, corre, trabaja, hace rondas); `peleador.gd`, los que además pelean: los militares tiran, los demás pegan, y `_reparte_rivales()` de `cap5.gd` decide qué poseído va con cada uno (dos por persona como mucho). `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. 
 
-Pelea contra varios (en prueba, solo entre el choque y el perro, `partida.c5 == 12`): `rodeo.gd` reparte a los poseídos a los dos lados, da los turnos para atacar, hace que agarren de atrás y que al chocar se caigan; `calle.gd` lo prende y lo apaga. El cansancio está en `tomero.gd` (`cansa`) y los números, en "Rodeo" de `scripts/ajustes.gd`. Con `-- pelea` el juego abre derecho en esa calle y no guarda.
+Pelea contra varios (en prueba, solo entre el choque y el perro, `partida.c5 == 12`): `rodeo.gd` reparte a los poseídos a los dos lados, da los turnos para atacar, hace que agarren de atrás y que al chocar se caigan; `calle.gd` lo prende y lo apaga. Ahí Tomero no se cansa (Cris descartó el cansancio): lo difícil son ellos, que cuando ya se tiraron encima no se frenan a piñas. Los números, en "Rodeo" de `scripts/ajustes.gd`. Con `-- pelea` el juego abre derecho en esa calle y no guarda.
 
 Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
 
@@ -67,21 +73,52 @@ Cuando no hay zombies el perro se porta como un perro (pedido de Cris). Para dó
 
 También piensa por su cuenta (pedido de Cris). A quién ataca sale de `_elige()`: primero el que agarró a Tomero o a Clara, después el que viene por la espalda; al que Tomero ya apunta se lo deja a él. Si lo voltean tres veces queda rengo, se queda atrás y no ataca salvo para salvar a alguien; se repone con el tiempo o si lo acarician. Lo que puede mostrar sale de `tesoros()` de cada planta (cosas, puertas y lo que hay entre las bolsas de `ESCONDITES`, que solo encuentra él). El botón del perro (`F` en la compu) cambia según lo que pasa: `orden()`. `partida.confianza` va de 0 a 1 y hace que obedezca antes, ataque más seguido y se anime a más.
 
+## Capítulo 6
+
+"Mateo 27:52": Josefa y Espe. Son dos plantas, `centro.gd` y `basilica.gd`, que heredan de `cap6.gd`, y este de `cap5.gd` (tandas, gente, guardado); `partida.c6` dice por dónde va la historia. Las modela `herramientas/modelar_cap6.py`; los personajes salen de `arte/cap6.px.js` y `arte/josefa6.px.js` (`tools/arte/cap6.sh`); los diálogos están en `datos/dialogos-cap6.json` y pasan a `datos/cap6.json` con `herramientas/preparar_cap6.py`. La basílica está copiada de las fotos de Cris: la fachada rosada en su esquina (`fachada()`) y la nave con los pilares, el púlpito y el retablo (`basilica()`). La cámara baja (`baja_ojo()`) para que entre entera y para que se vea el retablo. Licencias: el retablo mira a la cámara (en la iglesia está al fondo de la nave), las ventanas van más bajas y hay una puerta al costado, porque por ahí entra la horda. La sacristía, el patio con su campana y el cuadro de 1861 son inventados.
+
+El Centro mira al oeste: atrás está la cordillera. En la nave la luz entra por los vitrales (`ventana()`) y se va con las horas (`_noche`).
+
+La horda (`_resisten()` en `basilica.gd`): cinco bancos para tres entradas; cada una tiene su aguante (`_aguanta`, las barras de la derecha), que baja cuando le dan. Con el cuerpo se la sostiene (`_sostiene()`), pero cada vez rinde menos. Lo que cede queda abierto y por ahí van entrando. Los números están en "Capítulo 6" de `scripts/ajustes.gd`. La lluvia, el vidrio, los golpes, la madera, el banco y el murmullo son provisorios, hechos por código.
+
+## Capítulo 7
+
+"El encuentro": se cruzan Tomero (con el perro y Clara) y Josefa (con Espe) en la peatonal San Martín, y se elige con quién jugarlo (`partida.con_quien`). Es una sola planta, `encuentro.gd`, que hereda de `cap6.gd`; `partida.c7` dice por dónde va la historia. La modela `herramientas/modelar_cap7.py`; los dibujos salen de `arte/maquinas.px.js`, `arte/cap7.px.js` y `arte/espe7.px.js` (`tools/arte/cap7.sh`), la nave de cerca de `herramientas/tormenta.py cerca`, y los diálogos (`datos/dialogos-cap7.json`) y los sonidos pasan por `herramientas/preparar_cap7.py`.
+
+El que no se maneja lo lleva `companero.gd`: es el otro protagonista de verdad, con su propia `Partida` y toques inventados, así que tira, lo agarran y se defiende igual que cuando se lo juega. Los enemigos nuevos son `dron.gd` (avisa con la luz, se tira y, si le erra, queda un rato abajo) y `mecatronico.gd` (solo el FAL o la escopeta de cerca le abren la coraza; abierto, cualquier tiro adentro lo lastima). La garra se esquiva corriéndose o cuerpo a tierra; el pisotón, saltando. Los números están en "Capítulo 7" de `scripts/ajustes.gd`. Los sonidos del dron, el mecatrónico y la nave son provisorios, hechos por código.
+
+## Tunuyán, la misión escondida
+
+Es un desvío del Cap. 2, sin número: la avioneta pregunta ¿ADÓNDE VAS? solo si en el Cap. 1 se llevó el mapa de los vecinos. Si elige Tunuyán, sigue acá en vez del Cap. 3, y al volver sigue el 3 donde estaba. Adentro del código es el capítulo 8. En CAPÍTULOS aparece como `???` hasta que se llega una vez (`historia.tunuyan_visto`). Los diálogos están en `datos/dialogos-tunuyan.json` y pasan a `datos/cap8.json` con `herramientas/preparar_tunuyan.py`, que también arma las hojas y hace los sonidos (provisorios). Los lugares salen de `herramientas/modelar_tunuyan.py pueblo|casa` (Blender) y los dibujos, de `tools/arte/tunuyan.sh`.
+
+- `scripts/pueblo.gd`: el aterrizaje, los animales secos, el caballo (si se le corre, se aparta), el campo para recorrerlo y, al final, la avioneta que sale. No es una carrera: se va por donde uno quiera, a caballo o a pie, y a la casa se llega cuando se quiere.
+  - Los lugares están en `LUGARES` (la Difunta Correa, el bebedero, el puesto con el puestero en el techo, el almacén, la plaza, la tropilla y la casa). Al llegar a uno sale su nombre, se guarda la partida y, si lo alcanzan, se sigue desde ahí (`visto.tuDonde`). La barra de arriba muestra dónde está y cuáles ya encontró. Lo que se puede hacer en cada uno, en `lugares()`.
+  - Los poseídos (`HAY`) son dibujos mientras va a caballo y pasan a ser `Poseido` de verdad al bajarse (`_a_pie`, `_a_caballo`). La manada de la plaza no mira, oye (`_oye_la_manada`): el paso no la despierta, el trote de a poco, el galope enseguida y un tiro de una (`manada_tiro`). Persigue para los dos lados y se la deja atrás a `manada_pierde` píxeles.
+  - Lo tirado en el camino (`ESTORBOS`) no frena ni hay que saltarlo: el caballo lo rodea (`_rodea`).
+  - El control del caballo: la palanca se mide hacia donde mira. Según cuánto se corre va al paso, al trote o al galope (`caballo_paso`, `caballo_trote`, `caballo_max`); al soltarla se para solo (`caballo_afloja`); para el otro lado frena resbalando (`caballo_frena`) y después pega la media vuelta (`caballo_vuelta`), así que el camino se anda para los dos lados. Arriba y abajo lo llevan a lo ancho del camino (`caballo_ancho`). El botón de salto (Espacio) salta; parado, se levanta de manos y voltea al que tenga adelante. BAJAR (Q) lo deja donde sea, y a pie SILBAR (F) lo llama. Yendo hacia la casa gira hacia la cámara y volviendo gira hacia el fondo: dos vueltas seguidas son un círculo.
+  - El dibujo del tranco sale de lo que avanza (`TRANCO`, igual al largo de la pisada de `arte/caballo.px.js`): si se cambia uno, hay que cambiar el otro o las patas patinan. Los cascos suenan cuando pisa cada pata (`PISADAS`).
+  - Parado se entretiene solo (`_se_entretiene` en `tunuyan.gd`): baja la cabeza y resopla, cabecea o mira al costado.
+  - `arte/caballo.px.js` arma el caballo con volúmenes y lo mira desde el ángulo que haga falta, por eso la media vuelta es el mismo caballo. Las poses están en `ANDA`; copiadas de las fotos y los GIF de Cris: el pelaje, el recado, el paso, el galope y el salto. `preparar_tunuyan.py` le saca el aire a cada cuadro (por eso tienen dos números más).
+- `scripts/casa.gd`: la tarde (`tarde_dura` segundos para juntar tablas, leña, agua y comida, de a una cosa; el vecino clava las suyas), la cena, la manada (tres entradas, el fuego y lo que se tapó) y la mañana. Lo juntado queda en `partida.visto.tuCasa`. Si lo alcanzan de noche, vuelve con una tabla y leña más.
+- En el Cap. 5, si estuvo, Tomero llega con los cartuchos que le dieron y lo dice (`tuPromesa`).
+
+Los números están en "Tunuyán" de `scripts/ajustes.gd`.
+
 ## Probar
 
 Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`
 
 - `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
-- `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
-- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`. `jugar_rodeo.gd` (la pelea contra varios): `reglas`, y con cuántas veces y una semilla, `loco`, `antes`, `piensa`, `distraido`, `quieto`; dice quién gana y cuánto tarda. `probar_rodeo.gd` le saca fotos. Si se corren varias a la vez, cada una necesita su `XDG_DATA_HOME`, porque comparten la partida guardada.
+- `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `NM` (con el mapa, elige la Ciudad), `S`, `caer`, `morir`, `volarN`, `volarS`.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`. `jugar_cap6.gd`: `centro6`, `iglesia6`, `horda6`, `quieta6`, `campana6`, `salida6`, `morir6`. `jugar_cap7.gd` (`t` con Tomero, `j` con Josefa): `cruce7t`, `cruce7j`, `drones7t`, `drones7j`, `jefe7t`, `jefe7j`, `final7t`, `final7j`, `quieto7`, `morir7`. `jugar_tunuyan.gd`: `caballo8`, `vuelve8`, `campo8`, `directo8`, `manada8`, `parado8`, `tarde8`, `nada8`, `noche8`, `quieto8`, `alba8`, `guarda8`, `menu8`. `jugar_rodeo.gd` (la pelea contra varios): `reglas`, y con cuántas veces y una semilla, `loco`, `antes`, `piensa`, `distraido`, `empuja`, `quieto`; dice quién gana y cuánto tarda. `probar_rodeo.gd` le saca fotos. Si se corren varias a la vez, cada una necesita su `XDG_DATA_HOME`, porque comparten la partida guardada.
 
-Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cielo.gd`, `probar.gd`).
+Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cap6.gd`, `probar_tunuyan.gd`, `probar_cielo.gd`, `probar.gd`).
 
 ## Exportar
 
 `GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
 
-Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 5) y `cap1.wasm` a `cap5.wasm`; `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
+Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 7), `josefa.wasm` (lo de Josefa que usan el 3, el 4, el 6 y el 7) y `cap1.wasm` a `cap8.wasm` (el 8 es Tunuyán); `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
 
 - Lo que está en una de esas partes se trae con `load()` recién al armar el lugar, nunca con `preload()`: el programa se abre antes de que llegue. Un dibujo o una música nueva se anota en `PARTES`, en `reparte.py`; si no, queda en `datos.wasm`.
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.

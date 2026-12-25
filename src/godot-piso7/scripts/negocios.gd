@@ -205,4 +205,4 @@ func luces(pone: Callable) -> void:
 		pone.call(Vector3(TELE, Datos.PISO - 60.0, 24), 230.0, Vector3(1.5, 2.1, 2.7) * (0.85 + 0.12 * sin(j.tiempo * 21.0) * sin(j.tiempo * 5.3) + 0.5 * _nieve), 0.7)
 
 func luz() -> Dictionary:
-	return {"uAmb": {"foto": Vector3(0.17, 0.13, 0.15), "tele": Vector3(0.12, 0.16, 0.21)}.get(j.zona, Vector3(0.185, 0.165, 0.155)), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
+	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.06, 0.08, 0.12), "uAmb": {"foto": Vector3(0.17, 0.13, 0.15), "tele": Vector3(0.12, 0.16, 0.21)}.get(j.zona, Vector3(0.185, 0.165, 0.155)), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}

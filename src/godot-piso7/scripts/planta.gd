@@ -132,6 +132,13 @@ func mira() -> float:
 	return INF
 
 ## Se oyó un tiro del fusil.
+## Lo que se puede llamar con el botón del perro, si no es el perro: el caballo de Tunuyán. Vacío, nada.
+func llamado() -> String:
+	return ""
+
+func llama() -> void:
+	pass
+
 func ruido(_x: float) -> void:
 	pass
 

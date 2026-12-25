@@ -141,6 +141,8 @@ func _actua(dt: float, espera: bool) -> void:
 		if not q.vivo():
 			continue
 		var d := absf(q.x - x)
+		if not q is Poseido: # a las máquinas no se les tira: no huelen a nada
+			continue
 		if not (q as Poseido).vio:
 			if d < HUELE and (oculto == null or d < absf(oculto.x - x)):
 				oculto = q

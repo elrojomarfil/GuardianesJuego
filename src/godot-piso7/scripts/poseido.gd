@@ -31,6 +31,7 @@ var piernas := 2
 var despierta := true ## doña Nélida no: está quieta, de cara a la pared, hasta que Josefa se acerca
 var vio := false
 var se_levanta := 50.0 ## a qué distancia de Josefa se para el que estaba en el suelo
+var lejos := 0.0 ## dónde está parado mientras no se entera, para el fondo
 var llama := INF ## lo que oye y va a buscar, aunque tenga a alguien al lado
 var mordido := "perropierna" ## de dónde lo tiene el perro
 var grupo: Rodeo ## quien reparte los turnos cuando pelean varios juntos (rodeo.gd), o null
@@ -41,6 +42,7 @@ var turno_t := 0.0
 var rodea := false ## está dando la vuelta para el otro lado
 var _cara0 := -1
 var _pego := false
+var _pinias := 0 ## las que lleva seguidas sin tirarse encima
 var _espera := 0.0 ## hasta poder atacar de nuevo
 var _sin_agarrar := 0.0
 var _aturdido := 0.0
@@ -168,12 +170,31 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 		_espera = 0.8
 		return
 	vida -= danio
-	x += hacia * (10.0 if tiro or voltea else 5.0)
+	x += hacia * (10.0 if tiro or voltea else 5.0) * (0.3 if grupo and modo == "ataca" and not tiro else 1.0)
 	if vida <= 0:
 		_vx = hacia * (150.0 if tiro or voltea else 0.0)
 		_muere("repta_cae" if piernas == 0 else "vuela" if tiro or voltea else "cae", hacia)
+	elif grupo and piernas == 2 and not tiro and _aguanta_la_pinia():
+		pass
 	elif piernas == 2 and modo not in ["tiene", "mordido"]:
 		_a("golpeado")
+
+## En grupo, un golpe lo frena; al siguiente ya no le importa y se tira encima. De ahí solo lo saca un empujón.
+func _aguanta_la_pinia() -> bool:
+	if modo == "ataca" and not _pego:
+		return true
+	if modo not in ["camina", "quieto", "golpeado"]:
+		return false
+	_pinias += 1
+	if _pinias < ajustes.rodeo_aguanta:
+		return false
+	_pinias = 0
+	rodea = false
+	_a("ataca")
+	_pego = false
+	_espera = ajustes.p_pausa
+	_grune()
+	return true
 
 func _muere(como: String, hacia: int) -> void:
 	_muerte = como
@@ -196,6 +217,7 @@ func empujar(hacia: int, cuanto: float) -> void:
 		return
 	var agarraba := modo in ["tiene", "tieneE"]
 	_a("empujado")
+	_pinias = 0
 	cara = -hacia
 	_vx = hacia * cuanto * float(ficha.cede) / FRENA
 	_aturdido = 1.2 if agarraba else 0.7 # si se lo sacó de encima, tarda más en volver
@@ -205,6 +227,7 @@ func empujar(hacia: int, cuanto: float) -> void:
 ## Cae de espaldas, y tarda en levantarse. v: lo que lo lleva el envión.
 func tumba(hacia: int, v: float) -> void:
 	deja_el_grupo()
+	_pinias = 0
 	cara = -hacia
 	_vx = v
 	_aturdido = randf_range(ajustes.rodeo_caido.x, ajustes.rodeo_caido.y) / maxf(0.6, ficha.cede)
@@ -294,7 +317,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		else:
 			rival = null
 	_golpe = maxf(0.0, _golpe - dt)
-	hondo = move_toward(hondo, 0.0, dt * 55.0) if not rodea else hondo # si venía de más atrás, se acerca al camino
+	hondo = move_toward(hondo, lejos if modo == "quieto" and not vio else 0.0, dt * 55.0) if not rodea else hondo # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
 	visible = modo != "nada"
 	if not visible:
@@ -373,6 +396,8 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				_a("camina")
 		"ataca":
 			var pega: float = ajustes.rodeo_pega if grupo else ajustes.p_pega
+			if grupo and not _pego and lejos > 15.0 and piernas == 2: # se le tira encima
+				x += cara * ajustes.rodeo_se_tira * dt
 			if not _pego and t >= pega:
 				_pego = true
 				if lejos < ajustes.p_alcance + 6.0 + float(ficha.get("alcanza", 0.0)) and dx * cara > -8.0 and j_alto < 14.0:
@@ -384,6 +409,8 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 					elif grupo and grupo.golpea(self):
 						pass
 					elif piernas == 2 and _sin_agarrar <= 0.0 and ficha.agarre != "":
+						if grupo:
+							grupo.lo_sorprende()
 						agarra_a_josefa.emit(grupo.agarre_de(self) if grupo else ficha.agarre)
 					else:
 						pega_a_josefa.emit(2 if ficha.has("duro") else 1, x)
@@ -392,7 +419,7 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 		_: _busca(dt, dx, lejos)
 
 func _busca(dt: float, dx: float, lejos: float) -> void:
-	if lejos > (ve * oye if despierta else ajustes.nelida_ve):
+	if lejos > (maxf(ve * oye, Rodeo.ENTRAN if grupo and vio else 0.0) if despierta else ajustes.nelida_ve):
 		if despierta and absf(casa - x) > 4.0: # la perdió: vuelve despacio a su lugar
 			_camina(dt, signi(int(signf(casa - x))), 0.5)
 		elif modo != "quieto":
