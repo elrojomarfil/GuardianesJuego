@@ -399,6 +399,7 @@ func _acciones_del_valle(c: String) -> Array:
 		"carta": return [["Tomar", func() -> void: partida.mapa = true; sonido.toca("papel"); hud.decir("carta")]]
 		"pizarron": return [["Leer", _di(c)]]
 		"ventana", "ventanaRota": return [["Mirar", _di(c)]]
+		"juguete": return [["Examinar", func() -> void: partida.hecho.juguete = true; hud.decir(c)]] # en Tunuyán, el nene pregunta por él
 	return [["Examinar", _di(c)]]
 
 func _saca(que: String, dice: String, da: Callable) -> void:

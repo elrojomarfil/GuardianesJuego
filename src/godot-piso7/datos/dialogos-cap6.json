@@ -1,0 +1,256 @@
+{
+ "c6Sale": [
+  {
+   "who": "ESPE",
+   "text": "Está lloviendo."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Quedate cerca mío."
+  }
+ ],
+ "c6Vecinos": [
+  {
+   "who": "VECINO",
+   "text": "¡Son ellas! Las de la escalera."
+  },
+  {
+   "who": "VECINA",
+   "text": "Si no bajaban ustedes, no salíamos."
+  },
+  {
+   "who": "VECINO",
+   "text": "Tomá. Es lo que manoteé antes de salir. Llevalo vos."
+  }
+ ],
+ "c6VecinosOtra": [
+  {
+   "who": "VECINA",
+   "text": "Nosotros esperamos a que afloje el agua."
+  }
+ ],
+ "c6Rubia": [
+  {
+   "who": "RUBIA",
+   "text": "No me soltaste."
+  }
+ ],
+ "c6Grupo": [
+  {
+   "who": "OBRERO",
+   "text": "Se están juntando en San Francisco. La basílica."
+  },
+  {
+   "who": "OFICINISTA",
+   "text": "¿Quiénes?"
+  },
+  {
+   "who": "OBRERO",
+   "text": "Todos. Tiene puertas de las de antes."
+  },
+  {
+   "who": "ESPE",
+   "text": "¿Mi mamá también?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vamos a ver."
+  }
+ ],
+ "c6GrupoOtra": [
+  {
+   "who": "OBRERO",
+   "text": "Derecho por acá, pasando la acequia."
+  }
+ ],
+ "c6Acequia": [
+  {
+   "who": "ESPE",
+   "text": "No la pises."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Por qué?"
+  }
+ ],
+ "c6Adentro": [
+  {
+   "who": "FRAILE",
+   "text": "Pasen. Pasen y cierren."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Buscamos a una mujer. La mamá de la nena."
+  },
+  {
+   "who": "FRAILE",
+   "text": "Somos muchos. Pregunten banco por banco."
+  }
+ ],
+ "c6FraileOtra": [
+  {
+   "who": "FRAILE",
+   "text": "Pregunten tranquilas. Acá nadie apura a nadie."
+  }
+ ],
+ "c6Pide0": [
+  {
+   "who": "ESPE",
+   "text": "¿Viste a mi mamá?"
+  },
+  {
+   "who": "OFICINISTA",
+   "text": "No, mi amor. Hoy no."
+  }
+ ],
+ "c6Pide1": [
+  {
+   "who": "ESPE",
+   "text": "¿Viste a mi mamá?"
+  },
+  {
+   "who": "CHICA",
+   "text": "¿Cómo se llama?"
+  },
+  {
+   "who": "ESPE",
+   "text": "Clara."
+  },
+  {
+   "who": "CHICA",
+   "text": "No la vi. Perdoname."
+  }
+ ],
+ "c6Pide2": [
+  {
+   "who": "ESPE",
+   "text": "¿Viste a mi mamá?"
+  },
+  {
+   "who": "OBRERO",
+   "text": "Del hospital todavía no llegó nadie."
+  }
+ ],
+ "c6PideOtra": [
+  {
+   "who": "JOSEFA",
+   "text": "Ya preguntamos acá."
+  }
+ ],
+ "c6Capaz": [
+  {
+   "who": "JOSEFA",
+   "text": "Capaz está viniendo."
+  },
+  {
+   "who": "ESPE",
+   "text": "Capaz."
+  }
+ ],
+ "c6Tercera": [
+  {
+   "who": "SEÑORA",
+   "text": "Es la tercera."
+  },
+  {
+   "who": "MUCHACHO",
+   "text": "Es la presión del aire."
+  },
+  {
+   "who": "SEÑORA",
+   "text": "La tercera."
+  }
+ ],
+ "c6Biblia": [
+  {
+   "who": "JOSEFA",
+   "text": "Mateo 27. «La tierra tembló, y las rocas se partieron.»"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Está subrayado. La lapicera es nueva."
+  }
+ ],
+ "c6Cuadro": [
+  {
+   "who": "JOSEFA",
+   "text": "La iglesia de antes. El terremoto de 1861."
+  },
+  {
+   "who": "ESPE",
+   "text": "Es mi sol."
+  }
+ ],
+ "c6Cajonera": [
+  {
+   "who": "JOSEFA",
+   "text": "Velas, un rosario. Y una caja de balas."
+  }
+ ],
+ "c6Vacio": [
+  {
+   "who": "JOSEFA",
+   "text": "No hay nada más."
+  }
+ ],
+ "c6Confesionario": [
+  {
+   "who": "JOSEFA",
+   "text": "Hay alguien rezando adentro. Mejor no."
+  }
+ ],
+ "c6Mausoleo": [
+  {
+   "who": "JOSEFA",
+   "text": "La hija de San Martín. Alguien le dejó una vela."
+  }
+ ],
+ "c6Golpes": [
+  {
+   "who": "FRAILE",
+   "text": "Los bancos. ¡Los bancos contra las puertas!"
+  }
+ ],
+ "c6Llenos": [
+  {
+   "who": "JOSEFA",
+   "text": "Acá ya no entra otro."
+  }
+ ],
+ "c6Calle": [
+  {
+   "who": "JOSEFA",
+   "text": "Está lleno de ellos."
+  }
+ ],
+ "c6Campana": [
+  {
+   "who": "FRAILE",
+   "text": "En la calle son demasiados."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Esa campana del patio suena?"
+  },
+  {
+   "who": "FRAILE",
+   "text": "Hace años que no la toca nadie."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Espe, quedate con él. Ya vengo."
+  }
+ ],
+ "c6CampanaOtra": [
+  {
+   "who": "FRAILE",
+   "text": "Dios me perdone. Tocala fuerte."
+  }
+ ],
+ "c6Afuera": [
+  {
+   "who": "ESPE",
+   "text": "¿Y si mamá llega y no estamos?"
+  }
+ ]
+}

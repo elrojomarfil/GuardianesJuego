@@ -4,7 +4,8 @@ extends SceneTree
 ##   morir: no se defiende. empuje: empuja o retrocede ante cada ataque y pega cuando él queda mal parado. solo: no lo remata.
 const DEL_4 := ["acido", "chapoteo", "comiendo", "gordo", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "marido", "miedo-fx", "monstruo", "mutado-pasos", "rejilla", "rejilla-tira", "revolver", "revolver-equipa", "rubia", "solloza"]
 const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-grita", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
-const DEL_5 := ["arrastre", "auto-motor", "campana", "choque", "estatica", "fal", "lona", "perro-grune", "perro-ladra", "perro-torea", "tictac", "trompeta"]
+const DEL_5 := ["arrastre", "auto-motor", "campana", "choque", "estatica", "fal", "lona", "perro-grune", "perro-ladra", "perro-torea", "tictac", "trompeta", "portazos", "silbido",
+	"banco", "lluvia", "madera", "murmullo", "vidrio", "chispa", "dron", "dron-cae", "dron-ve", "mec-abre", "mec-golpe", "mec-grita", "mec-pisa", "nave", "bufido", "casco", "fuego", "martillo", "relincho"] ## y los que siguen
 var j: Juego
 var h: Hud
 var fallas := 0
@@ -82,6 +83,11 @@ func lee() -> void: # pasa los diálogos tocando, como cualquiera
 			salio.append(s)
 		await toca(Vector2(190, 120))
 		await espera(4)
+
+## Si ya salió ese texto, aunque sea en medio de otros.
+func dijo(clave: String) -> bool:
+	var a: Variant = Datos.textos[clave][0]
+	return (a.text if a is Dictionary else a) in salio
 
 ## Espera a que salga un texto y lo lee.
 func oye(clave: String, cuadros := 260) -> void:

@@ -95,6 +95,29 @@ func aguanta() -> float:
 
 var _pose := "parada" ## cómo está apuntando: parada, agachada o tierra
 
+var _obra := "" ## lo que está haciendo con las manos, y qué pasa al terminar
+var _obra_dura := 0.0
+var _obra_fin := Callable()
+
+## Hace algo que lleva su tiempo (empujar un banco, tirar de la soga) y al terminar sigue. Si en el medio la golpean o la agarran, no lo termina.
+func hacer(dibujo: String, dura: float, al_terminar := Callable(), hacia := 0) -> void:
+	apunta = false
+	_obra = dibujo
+	_obra_dura = dura
+	_obra_fin = al_terminar
+	if hacia != 0:
+		mirando = hacia
+	_pasa("hace")
+
+func _sigue_obra() -> void:
+	if t < _obra_dura:
+		return
+	_pasa("quieto")
+	if _obra_fin.is_valid():
+		var f := _obra_fin
+		_obra_fin = Callable()
+		f.call()
+
 func paso(dt: float, e: Dictionary) -> void:
 	t += dt
 	espera -= dt
@@ -103,6 +126,10 @@ func paso(dt: float, e: Dictionary) -> void:
 	_descansa = maxf(0.0, _descansa - dt)
 	_respira(dt)
 	if not viva():
+		_dibuja()
+		return
+	if estado == "hace":
+		_sigue_obra()
 		_dibuja()
 		return
 	if estado in ["vaarematar", "remate"]:
@@ -506,9 +533,16 @@ func clave() -> String:
 		return "josefar_" + k.substr(7)
 	return k
 
+## Va de la mano con Espe: guardó la linterna.
+func de_la_mano() -> bool:
+	return estado == "hace" and _obra.begins_with("josefa6_mano")
+
 func _clave_pistola() -> String:
 	var mira := absf(angulo) > 0.15
 	match estado:
+		"hace":
+			var a: Array = Datos.cuadros.anims.get(_obra, ANIM.get(_obra.get_slice("_", 1), [1, 1.0]))
+			return "%s_%d" % [_obra, int(t * a[1]) % int(a[0])]
 		"cae": return _suelta("pabajo0", false) if _en_el_piso else _suelta("cae", false)
 		"golpeado": return _suelta("pgolpeado", false)
 		"atras": return _suelta("atras", false)

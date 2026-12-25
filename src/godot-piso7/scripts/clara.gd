@@ -13,7 +13,7 @@ var _calma := 0.0
 func paso(dt: float) -> void:
 	super(dt)
 	var antes := vida
-	_calma = 0.0 if quien or golpe > 0.0 or vida <= 0 or j.josefa.quieta else _calma + dt
+	_calma = 0.0 if quien or golpe > 0.0 or vida <= 0 or _lider().quieta else _calma + dt
 	if _calma > RECUPERA and antes < j.ajustes.e_vida:
 		vida += 1
 		_calma = 0.0

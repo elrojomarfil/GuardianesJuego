@@ -116,6 +116,9 @@ func arranco() -> void:
 func alineada() -> void:
 	_pasa("elige")
 	avioneta.rumbo = PI / 2.0
+	if not j.partida.tomado.get("mapa", false): # sin el mapa de los vecinos no sabe que hay otro lugar adonde ir
+		_elige(1)
+		return
 	j.hud.decir("elegirRumbo", func() -> void: j.hud.rumbo = {"hace": _elige})
 
 func _elige(lado: int) -> void:

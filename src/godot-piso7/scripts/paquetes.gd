@@ -7,7 +7,7 @@ extends Control
 signal llego(nombre: String)
 
 const LISTA := "res://datos/paquetes.json"
-const DE_CADA := {1: ["comun", "cap1"], 2: ["comun", "cap1", "cap2"], 3: ["comun", "miedo", "cap3"], 4: ["comun", "miedo", "cap3", "cap4"], 5: ["comun", "miedo", "cap1", "cap5"]} ## qué partes usa cada capítulo
+const DE_CADA := {1: ["comun", "cap1"], 2: ["comun", "cap1", "cap2"], 3: ["comun", "miedo", "josefa", "cap3"], 4: ["comun", "miedo", "josefa", "cap3", "cap4"], 5: ["comun", "miedo", "cap1", "cap5"], 6: ["comun", "miedo", "josefa", "cap6"], 7: ["comun", "miedo", "josefa", "cap1", "cap5", "cap6", "cap7"], 8: ["comun", "miedo", "cap1", "cap8"]} ## qué partes usa cada capítulo
 const TRABADA := 30.0 ## segundos sin que llegue nada: se pide de nuevo
 const REINTENTO := 2.0
 

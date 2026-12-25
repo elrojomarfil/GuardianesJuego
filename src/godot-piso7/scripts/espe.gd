@@ -18,6 +18,11 @@ var vida := 3
 var golpe := 0.0
 var quien: Enemigo ## el que la tiene agarrada
 var en_el_aire := false ## la tiene el tentáculo: la mueve la planta baja
+var pose := "" ## un dibujo suelto, en las escenas: va al lado de Josefa, a junto
+var junto := 14.0
+var refugio := INF ## se queda escondida ahí
+var queda := "" ## en qué parte la dejó Josefa
+var guia: Josefa ## a quién sigue, si no es al que se maneja (Cap. 7)
 var _donde := "" ## en qué piso y parte está
 var _miedo := 0.0
 var _escondite := INF
@@ -34,6 +39,9 @@ var _paso := 0.0
 func esta() -> bool:
 	return j.partida.espe
 
+func _lider() -> Josefa:
+	return guia if guia else j.josefa
+
 func _lugar() -> String:
 	return ("%dpiso" % j.planta.numero) if j.zona == "piso" else j.zona
 
@@ -47,11 +55,12 @@ func venir(entera := false) -> void:
 	_donde = _lugar()
 	if quien:
 		_se_suelta()
-	x = j.josefa.centro() - j.josefa.mirando * j.ajustes.e_detras
-	cara = j.josefa.mirando
+	x = _lider().centro() - _lider().mirando * j.ajustes.e_detras
+	cara = _lider().mirando
 	alto = 0.0
 	_vy = 0.0
 	en_el_aire = false
+	pose = ""
 	_miedo = 0.0
 	_escondite = INF
 	_susto = 0.0
@@ -116,6 +125,15 @@ func paso(dt: float) -> void:
 	visible = esta() and (_donde == _lugar() or not en_el_aire)
 	if not visible:
 		return
+	if queda != "" and _lugar() != queda:
+		visible = false
+		return
+	if pose != "":
+		t += dt
+		_susto = 0.0
+		x = _lider().centro() + junto
+		_dibuja()
+		return
 	if _donde != _lugar():
 		venir()
 	t += dt
@@ -157,7 +175,15 @@ func _actua(dt: float) -> void:
 		_a("forcejea")
 		return
 	var lim := j.planta.limites() + Vector2(18, 26)
-	var jx := j.josefa.centro()
+	var jx := _lider().centro()
+	if refugio != INF:
+		if absf(refugio - x) < 2.0:
+			_de_verdad = true
+			cara = 1 if jx > x else -1
+			_a("esconde")
+		else:
+			_va(dt, signf(refugio - x), minf(absf(refugio - x), c.e_corre * ritmo * dt), true)
+		return
 	var malo := _peligro()
 	if malo != INF:
 		if _miedo <= 0.0:
@@ -184,18 +210,18 @@ func _actua(dt: float) -> void:
 			return
 		_va(dt, signf(falta), minf(absf(falta), c.e_corre * ritmo * dt), true)
 		return
-	var meta := clampf(jx - j.josefa.mirando * c.e_detras, lim.x, lim.y)
+	var meta := clampf(jx - _lider().mirando * c.e_detras, lim.x, lim.y)
 	var d := meta - x
 	if not _anda and absf(d) > c.e_cerca:
 		_anda = true
 	if _anda and absf(d) < 2.0:
 		_anda = false
 	if _anda:
-		var corre := absf(d) > c.e_lejos or j.josefa.estado == "corre"
+		var corre := absf(d) > c.e_lejos or _lider().estado == "corre"
 		_va(dt, signf(d), minf(absf(d), (c.e_corre if corre else c.e_camina) * ritmo * dt), corre)
 		return
 	cara = 1 if jx > x else -1
-	if j.josefa.estado == "agachado" or j.josefa.tirada():
+	if _lider().estado == "agachado" or _lider().tirada():
 		_a("agacha")
 	else:
 		_a("asustada" if _miedo > 0.0 else "quieto")
@@ -211,7 +237,7 @@ func _va(dt: float, hacia: float, cuanto: float, corre: bool) -> void:
 
 ## Dónde está lo que le da miedo, o INF.
 func _peligro() -> float:
-	var jx := j.josefa.centro()
+	var jx := _lider().centro()
 	var mejor := INF
 	var cerca := INF
 	for q in j.rivales():
@@ -242,10 +268,11 @@ func _dibuja() -> void:
 	if en_el_aire: # enroscada en el tentáculo: la dibuja la planta baja
 		visible = false
 		return
-	var a: Array = Datos.cuadros.anims[prefijo + modo]
+	var que := pose if pose != "" else prefijo + modo
+	var a: Array = Datos.cuadros.anims[que]
 	var i := int(t * a[1])
 	i = mini(int(a[0]) - 1, i) if modo == "agacha" else i % int(a[0])
-	var k := "%s%s_%d" % [prefijo, modo, i]
+	var k := "%s_%d" % [que, i]
 	var c := medida(k)
 	poner(k, x - c[2] / 2.0, Datos.PISO + 2.0 - c[3] - alto, cara < 0, golpe)
 	j.hud.susto = Vector2(x - j.cam_x, esquina.y - 6.0) if _susto > 0.0 else Vector2.INF

@@ -316,7 +316,7 @@ func _empieza_el_viaje(sigue: bool) -> void:
 		p.mapa = true
 		p.botiquines = 1
 		p.cartuchos = j.ajustes.cap2_cartuchos
-		p.tomado.merge({"mochila": true, "escopeta": true, "mapa": true, "botiquin": true})
+		p.tomado.merge({"mochila": true, "escopeta": true, "mapa": j.con_mapa(), "botiquin": true})
 		p.visto.merge({"casaTomero": true, "casaVecino": true, "tutorialEscopeta": true, "tutorialCompuerta": true})
 		p.hecho.radio = true
 	p.vida = j.ajustes.vida

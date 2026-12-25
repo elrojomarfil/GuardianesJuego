@@ -303,6 +303,79 @@ extends Resource
 @export var viaje_premio := 4 ## balas del FAL, si llega con más de la mitad
 @export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
 
+@export_group("Capítulo 6")
+@export var cap6_balas := Vector2i(10, 24) ## entre cuántas balas de pistola se llega
+@export var cap6_minimas := 10 ## con las que vuelve si la alcanzan
+@export var cap6_rubia := 14 ## las que da la rubia, si se la salvó
+@export var cap6_cajonera := 6 ## las del .38 que hay en la sacristía
+@export var bancos := 5 ## los que hay para repartir entre las tres entradas
+@export var banco_tarda := 1.7 ## lo que lleva arrimar uno
+@export var entrada_aguanta := 10.0 ## segundos que aguanta una entrada sin nada, y cuántos suma cada banco
+@export var entrada_banco := 11.0
+@export var entrada_sostiene := 0.3 ## cuánto se recupera al sostenerla con el cuerpo
+@export var entrada_cede := 0.1 ## y cuánto se gasta para siempre cada vez
+@export var horda_dura := 95.0 ## cuándo no se puede más
+@export var horda_rompe := 0.42 ## a esta parte de la horda, si no cedió ninguna entrada, cede la más floja
+@export var horda_cada := Vector2(6.5, 4.2) ## cada cuánto entra uno por una entrada vencida, al principio y al final
+@export var horda_juntos := 5 ## cuántos hay adentro a la vez, como mucho
+@export var campanadas := 5 ## las veces que hay que tirar de la soga
+
+@export_group("Capítulo 7")
+@export var cap7_balas := 20 ## con las que se llega, si se maneja a Josefa
+@export var cap7_fal := 16 ## y a Tomero
+@export var cap7_cartuchos := 6
+@export var mochila_soldado := 10 ## las que da cada vez, si quedan menos que esas
+@export var dron_vida := 3
+@export var dron_alto := 104.0 ## a qué altura vuela
+@export var dron_cada := Vector2(1.8, 3.0) ## cuánto pasa entre un ataque y otro
+@export var dron_avisa := 0.75 ## lo que tarda en tirarse: es el tiempo para correrse
+@export var dron_baja := 250.0
+@export var dron_clavado := 0.8 ## cuánto queda abajo si le erra: ahí se le puede pegar
+@export var dron_agarra := 0.4 ## qué tan seguido agarra de la muñeca en vez de golpear
+@export var mec_coraza := 6 ## tiros del FAL hasta que se abre; cada vez, dos menos
+@export var mec_vida := 12 ## y tiros adentro hasta que cae
+@export var mec_abierto := 5.0 ## cuánto queda abierto
+@export var mec_paso := 30.0
+@export var mec_pausa := Vector2(1.0, 1.8)
+@export var mec_llega := 84.0 ## hasta dónde alcanza la garra
+@export var mec_onda := 128.0 ## y hasta dónde tira el pisotón a quien no salta
+@export var companero_cada := Vector2(1.5, 2.4) ## cada cuánto tira el que acompaña
+
+@export_group("Tunuyán")
+@export var tunuyan_llega := 6 ## cartuchos con los que baja, como mínimo
+@export var tunuyan_cartuchos := 6 ## y los que le dan los vecinos al irse
+@export var caballo_paso := 48.0 ## con la palanca apenas corrida
+@export var caballo_trote := 108.0 ## y a la mitad
+@export var caballo_max := 214.0 ## al galope
+@export var caballo_acelera := 125.0
+@export var caballo_afloja := 85.0 ## si se suelta la palanca, se va parando
+@export var caballo_frena := 300.0 ## la palanca para el otro lado: se sienta y resbala
+@export var caballo_vuelta := 0.62 ## lo que tarda en dar la media vuelta
+@export var caballo_ancho := 62.0 ## para arriba y para abajo de la palanca: a lo ancho del camino
+@export var caballo_vuelta_ancho := 15.0 ## cuánto se abre hacia la cámara o hacia el fondo
+@export var caballo_manos := 46.0 ## hasta dónde llega cuando se levanta de manos
+@export var caballo_salta := 177.0 ## con el peso de abajo sube 32 píxeles: un metro treinta
+@export var caballo_pesa := 490.0
+@export var caballo_pisa := 128.0 ## desde qué velocidad se los lleva puestos
+@export var caballo_espera := 0.9 ## entre un tiro y otro
+@export var caballo_muerden := 1.3 ## cada cuánto muerden si lo alcanzan
+@export var manada_vel := 168.0 ## la de la plaza, si se despierta: más que el trote, menos que el galope
+@export var manada_pierde := 620.0 ## a qué distancia la deja atrás
+@export var manada_tiro := 700.0 ## desde dónde oye un tiro
+@export var tunuyan_puestero := 6 ## los cartuchos que le tira el del techo
+@export var tunuyan_carro := 6 ## y los del carro de la plaza
+@export var tarde_dura := 175.0 ## segundos de luz para juntar todo
+@export var brazos_vel := 1.15 ## cuánto camina con algo en brazos
+@export var tabla_tarda := 1.9
+@export var vecino_clava := 30.0 ## cada cuánto clava una él
+@export var manada_dura := 78.0 ## la noche
+@export var casa_aguanta := 13.0 ## segundos que aguanta una entrada sin tapar
+@export var casa_tabla := 9.0 ## y lo que suma cada tabla
+@export var casa_cada := 5.2
+@export var casa_juntos := 4
+@export var fuego_dura := 36.0
+@export var sin_fuego := 1.6 ## a oscuras empujan más fuerte
+
 @export_group("Portada")
 @export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
 @export var portada_mouse := 46.0 ## y cuánto sigue al mouse
@@ -330,6 +403,14 @@ extends Resource
 @export var linterna_aire := 300.0 ## hasta dónde se ve el haz en el aire
 @export var linterna_sombra := 0.9 ## cuánto oscurece lo que se cruza en el haz
 @export var cartel_salida := 0.6 ## la luz verde de SALIDA
+
+@export_group("Neblina")
+## De noche, en las calles y adentro de los lugares de los Caps. 5 a 7.
+@export var neblina_calle := 0.0034 ## la que flota cerca del piso
+@export var neblina_lejos := 0.0026 ## cuánto se come lo que está lejos
+@export var neblina_faroles := 0.034 ## cuánto se ve en el aire el cono de cada farol
+@export var neblina_adentro := 0.0018
+@export var salpica := 1.0 ## cuánto se ve la lluvia al pegar en el piso
 
 @export_group("Escalera")
 @export var escalera_camina := 34.0 ## píxeles por segundo en los palieres

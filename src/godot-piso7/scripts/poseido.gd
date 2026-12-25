@@ -31,6 +31,7 @@ var piernas := 2
 var despierta := true ## doña Nélida no: está quieta, de cara a la pared, hasta que Josefa se acerca
 var vio := false
 var se_levanta := 50.0 ## a qué distancia de Josefa se para el que estaba en el suelo
+var lejos := 0.0 ## dónde está parado mientras no se entera, para el fondo
 var llama := INF ## lo que oye y va a buscar, aunque tenga a alguien al lado
 var mordido := "perropierna" ## de dónde lo tiene el perro
 var _cara0 := -1
@@ -235,7 +236,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		else:
 			rival = null
 	_golpe = maxf(0.0, _golpe - dt)
-	hondo = move_toward(hondo, 0.0, dt * 55.0) # si venía de más atrás, se acerca al camino
+	hondo = move_toward(hondo, lejos if modo == "quieto" and not vio else 0.0, dt * 55.0) # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
 	visible = modo != "nada"
 	if not visible:
