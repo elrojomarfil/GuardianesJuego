@@ -386,6 +386,7 @@ extends Resource
 @export var brazos_vel := 1.15 ## cuánto camina con algo en brazos
 @export var tabla_tarda := 1.9
 @export var vecino_clava := 30.0 ## cada cuánto clava una él
+@export var caballo_se_asusta: Array[float] = [3.0, 19.0, 34.0, 52.0, 68.0] ## a la noche, en qué segundos grita el caballo en el corral
 @export var manada_dura := 78.0 ## la noche
 @export var casa_aguanta := 13.0 ## segundos que aguanta una entrada sin tapar
 @export var casa_tabla := 9.0 ## y lo que suma cada tabla
