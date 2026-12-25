@@ -31,6 +31,13 @@ func _corre() -> void:
 	DirAccess.remove_absolute("user://historia.json")
 	await espera(20)
 	bien(m.abierto and m.tapado, "arranca en la pantalla negra")
+	var antes := root.size
+	for t: Vector2i in [Vector2i(2620, 1075), Vector2i(2620, 1280), Vector2i(2700, 1100), Vector2i(2620, 1280)]: # el celu, con la barra del navegador y sin ella
+		root.size = t
+		await espera(3)
+		bien(absf(j.ancho - 216.0 * t.x / t.y) < 1.0 and root.content_scale_size.x == int(j.ancho) and root.get_final_transform().origin.length() < 6.0, "llena la pantalla en %d x %d" % [t.x, t.y])
+	root.size = antes
+	await espera(3)
 	await _tecla(KEY_SPACE)
 	await espera(60)
 	bien(not m.tapado and j.portada.visible, "el primer toque muestra la torre")
