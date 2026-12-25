@@ -441,8 +441,9 @@ func _resisten(dt: float) -> void:
 		if not l.is_empty():
 			_golpean(l[int(_t / 1.6) % l.size()], 0.75)
 	_entran(dt)
-	if antes_ < 40.0 and _t >= 40.0:
-		j.sonido.toca_en("relincho", 720.0, 0.4)
+	for k: float in c.caballo_se_asusta: # afuera, en el corral
+		if antes_ < k and _t >= k:
+			j.sonido.toca_en("caballo-asustado", 720.0, 0.5, randf_range(0.96, 1.04))
 	if _t >= c.manada_dura and _se_van < 0.0:
 		_se_van = 0.0
 		j.sonido.toca("trompeta", 0.7)

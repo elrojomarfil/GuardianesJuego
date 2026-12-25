@@ -1,6 +1,6 @@
 """Lo que usa Godot en Tunuyán, la misión escondida del Cap. 2, además de los modelos: las hojas tunuyan y caballo recortadas (arte/), los cuadros y los
 diálogos (datos/cap8.json; los diálogos se escriben en datos/dialogos-tunuyan.json) y los sonidos provisorios, sintetizados como los de preparar_cap5.py.
-   sh tools/arte/tunuyan.sh, python3 tools/arte/sprites25.py tunuyan caballo  y después  python3 herramientas/preparar_tunuyan.py [sonidos]"""
+   sh tools/arte/tunuyan.sh, python3 tools/arte/sprites25.py tunuyan caballo  y después  python3 herramientas/preparar_tunuyan.py [sonidos] [grabados carpeta]"""
 import json, subprocess, sys
 import numpy as np
 from PIL import Image
@@ -55,34 +55,6 @@ def suma(x, i, y):
     x[i:i + m] += y[:m]
 
 
-def casco():
-    """Un casco en la tierra: el golpe sordo y la tierra que salta."""
-    t = t_(.24)
-    tono, brillo = az.uniform(82, 104), az.uniform(.7, 1.1)
-    return np.sin(2 * np.pi * (tono * np.exp(-t * 18) + 48) * t) * np.exp(-t * 30) * 1.5 + pasa(ruido(len(t)), 300, 1500) * np.exp(-t * 52) * brillo + pasa(ruido(len(t)), 1800, 5200) * np.exp(-np.abs(t - .05) * 60) * .16
-
-
-def garganta(f, dura, formantes, aire):
-    """Una voz de animal: un tono que sigue la curva f, pasado por la boca."""
-    fase = 2 * np.pi * np.cumsum(f) / F
-    v = sum(np.sin(fase * k) / k ** .8 for k in range(1, 14))
-    return sum(pasa(v, a, b) * g for a, b, g in formantes) + pasa(ruido(len(f)), 900, 4200) * aire
-
-
-def relincho():
-    t = t_(1.7)
-    k = t / 1.7
-    f = np.interp(k, [0, .12, .3, 1], [480, 980, 860, 330]) * (1 + .09 * np.sin(2 * np.pi * (9 + 4 * k) * t) * np.minimum(1, k * 5))
-    env = np.minimum(1, t / .05) * np.minimum(1, (1.7 - t) / .5) * (.65 + .35 * np.sin(2 * np.pi * (9 + 4 * k) * t))
-    return garganta(f, 1.7, ((500, 1300, 1.), (1700, 3000, .6)), .3) * env
-
-
-def bufido():
-    """El aire por la nariz, con los labios que tiemblan."""
-    t = t_(.75)
-    return pasa(ruido(len(t)), 180, 1900) * np.minimum(1, t / .03) * np.exp(-t * 4.6) * (.5 + .5 * np.sin(2 * np.pi * (31 - 14 * t) * t)) * 2
-
-
 def martillo():
     """Un golpe de martillo en un clavo, y la madera que contesta."""
     t = t_(.3)
@@ -103,19 +75,43 @@ def fuego():
     return x
 
 
-SONIDOS = {**{f'casco-{i}': (casco, .7) for i in range(4)}, 'relincho': (relincho, .7), 'bufido': (bufido, .6), 'martillo-0': (martillo, .7), 'martillo-1': (martillo, .62), 'fuego': (fuego, .5)}
+SONIDOS = {'martillo-0': (martillo, .7), 'martillo-1': (martillo, .62), 'fuego': (fuego, .5)}
+# Los del caballo son grabaciones de Cris (caballo camina, trota, galope, resopla, relincha y se asusta). De cada una: hasta dónde sube y qué pedazos se
+# usan, en segundos. Del paso y del trote, un casco por toma; del galope, la pisada entera. No llevan ningún efecto: se cortan y se les iguala el volumen.
+GRABADOS = {
+    'casco-camina': ('camina', .6, [(.107, .19), (.725, .137), (.867, .119), (.991, .117), (1.113, .154), (1.691, .138), (1.916, .12), (2.419, .117)]),
+    'casco-trota': ('trota', .65, [(1.824, .27), (2.106, .2), (2.31, .27), (2.597, .22), (2.827, .24), (3.083, .185), (3.825, .24), (4.083, .22)]),
+    'casco-galopa': ('galope', .75, [(1.106, .48), (3.118, .5), (3.67, .47), (4.171, .48), (5.147, .5), (6.208, .5)]),
+    'bufido': ('resopla', .6, [(.2, .56), (1.62, .48), (4.96, .6), (7.78, .64), (9.36, .5)]),
+    'relincho': ('relincha', .8, [(0, 2.25)]),
+    'caballo-asustado': ('asusta', .8, [(1.22, 1.7), (2.98, 1.85)])}
+
+
+def guarda(n, x, pico):
+    x = (x / np.abs(x).max() * pico * 32767).astype('<i2')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(F), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '3', f'{D}/sonidos/{n}.ogg'], input=x.tobytes(), check=True)
+    print(n, round(len(x) / F, 2), 's')
 
 
 def sonidos():
     for n, (f, pico) in SONIDOS.items():
-        x = f()
-        x = (x / np.abs(x).max() * pico * 32767).astype('<i2')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(F), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '3', f'{D}/sonidos/{n}.ogg'], input=x.tobytes(), check=True)
-        print(n, round(len(x) / F, 2), 's')
+        guarda(n, f(), pico)
+
+
+def grabados(carpeta):
+    for n, (de, pico, tomas) in GRABADOS.items():
+        a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{carpeta}/{de}.mp3', '-f', 's16le', '-ar', str(F), '-ac', '1', '-'], capture_output=True, check=True).stdout, '<i2') / 32768
+        for i, (desde, dura) in enumerate(tomas):
+            x = a[int(desde * F):int((desde + dura) * F)].copy()
+            e, s = min(int(.002 * F), len(x) // 4), int(min(.12, dura * .3) * F)
+            x[:e] *= np.linspace(0, 1, e); x[-s:] *= np.linspace(1, 0, s) ** 1.5
+            guarda(n if len(tomas) == 1 else f'{n}-{i}', x, pico)
 
 
 if __name__ == '__main__':
     if 'sonidos' in sys.argv:
         sonidos()
+    if 'grabados' in sys.argv: # grabados carpeta: ahí están los mp3 de Cris
+        grabados(sys.argv[sys.argv.index('grabados') + 1])
     v, c = hoja('tunuyan'), hoja_caballo()
     json.dump({'tunuyan': v, 'caballo': c, 'anims': {**anims(v), **anims(c)}, 'textos': json.load(open(f'{D}/datos/dialogos-tunuyan.json'))}, open(f'{D}/datos/cap8.json', 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -45,7 +45,7 @@ func _se_entretiene(g: Gente, dt: float, pre := "") -> void:
 		var que: String = MANIAS[_mania]
 		g.hace(pre + que, true, func() -> void: g.hace(pre + "quieto"))
 		if que != "mira":
-			j.despues(0.8 if que == "agacha" else 0.25, func() -> void: if g.haciendo == pre + que and g.visible: j.sonido.toca_en("bufido", g.x, 0.35))
+			j.despues(0.8 if que == "agacha" else 0.25, func() -> void: if g.haciendo == pre + que and g.visible: j.sonido.toca_en("bufido", g.x, 0.6))
 
 func vuelve_a_su_modo() -> bool:
 	j.tomero.lleva = ""

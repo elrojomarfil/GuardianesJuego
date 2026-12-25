@@ -57,6 +57,7 @@ var _paso_t := 0.0
 var _polvo := 0.0
 var _oyen := 0.0 ## cuánto oyó la manada: en 1, se viene
 var _vienen := false
+var _relincho_t := -9.0
 var _dice := "" ## lo que se dice sin frenar
 var _dice_t := 0.0
 var _alba := 1.0
@@ -385,7 +386,7 @@ func _maneja(e: Dictionary, dt: float) -> void:
 		if quiere < -0.2:
 			if _v > 62.0:
 				if not _frena and _v > 120.0:
-					j.sonido.toca_en("bufido", _x, 0.5, 1.1)
+					_relincha()
 				_frena = _v > 95.0 or _frena
 				_v = move_toward(_v, 0.0, dt * c.caballo_frena)
 			else:
@@ -408,7 +409,7 @@ func _maneja(e: Dictionary, dt: float) -> void:
 				_salta()
 			else:
 				_alza = 0.0
-				j.sonido.toca_en("relincho", _x, 0.7, 1.1)
+				_relincha()
 				return
 	if (e.accion_toco or e.accion) and _tiro <= 0.0:
 		_tira()
@@ -418,7 +419,6 @@ func _salta() -> void:
 	_v = maxf(_v, 125.0)
 	_vy = j.ajustes.caballo_salta
 	_y = 0.1
-	j.sonido.toca_en("bufido", _x, 0.35, 1.2)
 
 ## La media vuelta: sigue caminando mientras gira, como en un círculo. Yendo hacia la casa se abre hacia la cámara, y volviendo hacia el fondo:
 ## con dos seguidas queda donde estaba.
@@ -427,7 +427,6 @@ func _pega_la_vuelta() -> void:
 	_gira = 0.0
 	_gira_v = maxf(_v, 34.0)
 	_gira_z = _z
-	j.sonido.toca_en("bufido", _x, 0.3, 1.15)
 
 func _da_la_vuelta(dt: float) -> void:
 	var antes_ := _gira
@@ -436,7 +435,7 @@ func _da_la_vuelta(dt: float) -> void:
 	_z = clampf(_gira_z - _cara * (1.0 - cos(_gira * PI)) * 0.5 * j.ajustes.caballo_vuelta_ancho, CERCA, LEJOS)
 	for k: float in [0.1, 0.35, 0.6, 0.85]:
 		if antes_ < k and _gira >= k:
-			j.sonido.toca_en("casco", _x, 0.42, randf_range(0.92, 1.08))
+			j.sonido.toca_en("casco-camina", _x, 0.5, randf_range(0.92, 1.08))
 			_levanta_polvo(2)
 	_v = 0.0
 	if _gira >= 1.0:
@@ -460,7 +459,7 @@ func _de_manos(dt: float) -> void:
 	if _alza >= 1.0:
 		_alza = -1.0
 		_levanta_polvo(6)
-		j.sonido.toca_en("casco", _x, 0.8)
+		j.sonido.toca_en("casco-trota", _x, 0.8)
 
 ## Tira para adelante: los perdigones se abren y a uno o dos los voltea.
 func _tira() -> void:
@@ -505,7 +504,7 @@ func _cabalga(dt: float) -> void:
 			_y = 0.0
 			j.sacudir(0.1)
 			for i in 3:
-				j.sonido.toca_en("casco", _x, 0.8)
+				j.sonido.toca_en("casco-trota", _x, 0.8)
 			_levanta_polvo(10)
 	if _gira >= 0.0:
 		_da_la_vuelta(dt)
@@ -528,6 +527,18 @@ func _cabalga(dt: float) -> void:
 	_pasos(dt)
 	_dibuja_caballo(dt)
 
+## El relincho dura dos segundos: si lo frenan varias veces seguidas, no se encima.
+func _relincha() -> void:
+	if j.tiempo - _relincho_t > 2.4:
+		_relincho_t = j.tiempo
+		j.sonido.toca_en("relincho", _x, 0.6, randf_range(0.96, 1.04))
+
+## Los cascos de un caballo que no lleva a nadie: más bajo cuanto más lejos.
+func _se_oye_lejos(que: String, x: float) -> void:
+	var d := absf(x - j.cam_x - j.ancho / 2.0)
+	if d < 620.0:
+		j.sonido.toca_en(que, x, 0.5 * (1.0 - d / 700.0))
+
 func _marcha() -> String:
 	return "camina" if _v < 74.0 else "trota" if _v < 138.0 else "galopa"
 
@@ -540,7 +551,7 @@ func _pasos(dt: float) -> void:
 		_paso_t -= 0.03
 		if _paso_t <= 0.0:
 			_paso_t = 0.12
-			j.sonido.toca_en("casco", _x, 0.5, randf_range(0.7, 0.85))
+			j.sonido.toca_en("casco-trota", _x, 0.5, randf_range(0.7, 0.85))
 	if _y > 0.0 or _frena or _v < 5.0 or _gira >= 0.0:
 		return
 	var m := _marcha()
@@ -548,7 +559,10 @@ func _pasos(dt: float) -> void:
 	_paso_f += _v * dt / float(TRANCO[m])
 	for k: float in PISADAS[m]:
 		if antes_ < k and _paso_f >= k or _paso_f >= 1.0 + k:
-			j.sonido.toca_en("casco", _x, {"camina": 0.34, "trota": 0.46, "galopa": 0.6}[m], randf_range(0.92, 1.08))
+			if m != "galopa":
+				j.sonido.toca_en("casco-" + m, _x, 0.5 if m == "camina" else 0.6, randf_range(0.95, 1.05))
+			elif k == 0.0: # la grabación trae la pisada entera, con las cuatro patas: se apura con la velocidad
+				j.sonido.toca_en("casco-galopa", _x, 0.75, clampf(_v / j.ajustes.caballo_max, 0.8, 1.05) * randf_range(0.97, 1.03))
 			if m != "camina":
 				_levanta_polvo(2 if m == "galopa" else 1)
 	_paso_f = fposmod(_paso_f, 1.0)
@@ -857,7 +871,10 @@ func _la_tropilla(dt: float) -> void:
 				g.hace("come")
 			continue
 		var m := "trota" if q.v < 138.0 else "galopa"
-		q.f = fposmod(q.f + q.v * dt / float(TRANCO[m]), 1.0)
+		q.f += q.v * dt / float(TRANCO[m])
+		if q.f >= 1.0:
+			q.f = fposmod(q.f, 1.0)
+			_se_oye_lejos("casco-" + m, g.x)
 		g.x += g.cara * q.v * dt
 		g.hace(m)
 		g._cuadro = minf(q.f, 0.999)
@@ -909,6 +926,10 @@ func _historia(dt: float) -> void:
 			_dibuja_caballo(dt)
 		return
 	_dibuja_los_del_camino()
+	if caballo.yendo(): # viene o se aparta: se lo oye
+		var cada := 0.25 if caballo.haciendo == "trota" else 0.5
+		if fmod(caballo._t, cada) < dt:
+			_se_oye_lejos("casco-" + ("trota" if caballo.haciendo == "trota" else "galopa"), caballo.x)
 	if va_por in [1, 2] and not caballo.yendo() and caballo.haciendo != "gira":
 		_se_entretiene(caballo, dt)
 	if j.josefa.quieta:
