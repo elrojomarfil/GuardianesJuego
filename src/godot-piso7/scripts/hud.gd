@@ -19,6 +19,9 @@ const TUTORIALES := {"pistola": ["PISTOLA Y LINTERNA",
 	"fal": ["FAL",
 		["Se apunta y se dispara como la escopeta: ACCIÓN y la palanca.", "Llega mucho más lejos y casi siempre alcanza con un tiro.", "Hay pocas balas, y el ruido trae más poseídos. Usalo cuando haga falta.", "ARMA cambia entre los puños, la escopeta y el FAL."],
 		["Se apunta y se dispara como la escopeta: X, ▲ y ▼.", "Llega mucho más lejos y casi siempre alcanza con un tiro.", "Hay pocas balas, y el ruido trae más poseídos. Usalo cuando haga falta.", "Q cambia entre los puños, la escopeta y el FAL."]],
+	"manejo": ["LA CAMIONETA",
+		["Palanca arriba y abajo: cambiás de carril.", "Palanca adelante y atrás: acelerás y frenás.", "TIRAR: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."],
+		["▲ y ▼: cambiás de carril.", "▶ y ◀: acelerás y frenás.", "Z o X: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."]],
 	"compuerta": ["COMPUERTA",
 		["Parate frente al volante y tocá ACCIÓN.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."],
 		["Parate frente al volante y tocá Z.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."]]}
@@ -415,7 +418,8 @@ var _foto_t := 0.0
 var _foto_de: Texture2D
 var _al_cerrar := Callable()
 
-func mostrar_foto(al_cerrar: Callable) -> void:
+func mostrar_foto(al_cerrar: Callable, cual := "foto-espe") -> void:
+	_foto_de = load("res://arte/%s.png" % cual)
 	foto = true
 	_foto_t = 0.0
 	_al_cerrar = al_cerrar
@@ -492,8 +496,6 @@ func _dibuja_nombre() -> void:
 ## Espe, en el papel que saca Clara.
 func _dibuja_foto() -> void:
 	var a := minf(1.0, _foto_t * 2.0)
-	if not _foto_de:
-		_foto_de = load("res://arte/foto-espe.png")
 	var f := _foto_de
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.72 * a))
 	var m := f.get_size() * 2.0
@@ -914,8 +916,33 @@ func _dibuja_cabina() -> void:
 	draw_rect(Rect2(x, 43, roundf(120.0 * minf(1.0, c.derecha)), 1), Color8(90, 210, 122))
 
 ## El viaje: cuánto falta, el motor, la altura y lo que va pensando.
+## La camioneta del Cap. 5: por dónde va y cuánto aguanta.
+func _dibuja_ruta() -> void:
+	var u := vuelo
+	_texto("CAMIONETA", 8, 5, Color8(200, 212, 228))
+	var x := 14.0 + mide("CAMIONETA")
+	for i in int(u.de):
+		var esta: bool = i < ceili(u.aguante)
+		var k := Color8(240, 160, 60) if u.aguante > 4.0 else Color8(255, 80, 56) if fmod(_t, 0.4) < 0.26 else Color8(150, 50, 40)
+		draw_rect(Rect2(x + i * 7, 8, 6, 7), Color8(16, 18, 26))
+		draw_rect(Rect2(x + i * 7 + 1, 9, 4, 5), k if esta else Color8(46, 50, 62))
+	var w := 90.0
+	var a := size.x - w - 10.0
+	_texto("HOSPITAL", a - mide("HOSPITAL") - 6, 5, CREMA)
+	draw_rect(Rect2(a - 1, 9, w + 2, 5), Color8(16, 18, 26))
+	draw_rect(Rect2(a, 10, w, 3), Color8(50, 56, 80))
+	draw_rect(Rect2(a, 10, floorf(w * u.va), 3), CREMA)
+	if u.dice != "" and u.seve > 0.0 and not _tutorial:
+		var p := roundf((size.x - mide(u.dice)) / 2.0)
+		draw_rect(Rect2(p - 6, 24, mide(u.dice) + 12, 13), Color(0.02, 0.03, 0.07, 0.78 * u.seve))
+		_texto(u.dice, p, 25, Color(0.92, 0.94, 0.98, u.seve))
+
 func _dibuja_vuelo() -> void:
 	var u := vuelo
+	if u.has("ruta"):
+		if negro < NEGRO:
+			_dibuja_ruta()
+		return
 	var a := 64.0
 	var b := size.x - 64.0 - mide(u.destino) + 34.0
 	_texto("PISTA", a - mide("PISTA") - 6, 5, Color8(200, 212, 228))
@@ -960,7 +987,8 @@ func _dibuja_mandos() -> void:
 	draw_circle(_palanca_c() + _palanca * 25.0, 11, Color(0.8, 0.86, 1.0, 0.35))
 	draw_arc(_accion_c(), 25, 0, TAU, 40, c, 1.5)
 	draw_circle(_accion_c(), 24, Color(0.5, 0.8, 1.0, 0.4 if _dedo_accion >= 0 else 0.14))
-	_texto("ALETAS", _accion_c().x - mide("ALETAS") / 2.0, _accion_c().y - 6, Color(1, 0.95, 0.88, 0.85))
+	var hace: String = vuelo.get("boton", "ALETAS")
+	_texto(hace, _accion_c().x - mide(hace) / 2.0, _accion_c().y - 6, Color(1, 0.95, 0.88, 0.85))
 
 ## Los dos caminos: al sur por los vecinos o al norte a la Ciudad.
 func _dibuja_rumbo() -> void:

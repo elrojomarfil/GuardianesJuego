@@ -1,4 +1,4 @@
-// Cap. 5: el Tomero con el FAL y llevando la camilla. Se pega atrás de personajes.px.js (ver tools/arte/cap5.sh).
+// Cap. 5: el Tomero con el FAL y llevando la camilla. Se pega atrás de personajes.px.js y pelea.px.js (ver tools/arte/cap5.sh).
 // Lo que hace con la escopeta sale otra vez con el fusil: "tomerofal_*", "tomerosinfal_*", "tomerocuerofal_*" y "tomerocuerosinfal_*".
 const CON_FAL = [], CON = (n, o, fn) => {
   for (const [pre, sin, cuero] of [["tomero", false, false], ["tomerosin", true, false], ["tomerocuero", false, true], ["tomerocuerosin", true, true]]) {
@@ -25,4 +25,15 @@ CON("_llevaq", { ...T, frames: 6, fps: 5 }, (c) => tomero(c, { lean: 0.04, hy: 1
   AIM_PRONE.forEach((a, i) => out["fal_tierrapunta" + i] = geo(proneP(a)))
   console.log("FAL_BOCA " + JSON.stringify(out))
 }
-sheet("fal", CON_FAL, { pad: 1 })
+// con una barreta en la mano (la de la ferretería): las mismas poses que Josefa con la suya, de pelea.px.js
+for (const n of ["pguardia", "pjab", "pgancho", "ppatada"]) {
+  const [frames, fps, fn] = MOVIDAS[n]
+  CON("_bar_" + n, { ...TW, frames, fps, loop: false }, (c) => { BAR = true; try { return tomero(c, { barA: 2.85, ...fn(c.frame, true) }) } finally { BAR = false } })
+}
+// los poseídos cuando el perro los agarra: de la pierna de adelante, estirada, con el cuerpo que se va; y del brazo, que se les va para abajo
+const MORDIDOS = []
+for (const pre of ["poseido", "mujer", "gordo", "marido"]) { const K = TYPES[pre], SW = K.swap ? { swap: K.swap } : {}, g = K.belly ? 0.7 : 1
+  const ani = (n, fn) => { MORDIDOS.push(pre + n); anim(pre + n, { ...Z0, ...SW, frames: 8, fps: 13 }, (c) => { const p = c.phase * Math.PI * 2; poseido(c, fn(c.frame, Math.sin(p), Math.sin(p * 2), Math.max(0, Math.sin(p))), K) }) }
+  ani("_perropierna", (f, s, s2, k) => ({ lean: 0.5 + 0.16 * g * s, hx: R(-1 + 1.6 * k), hy: 2 + R(k), legs: [[0.86 + 0.08 * k, 0.18 + 0.12 * s2], [-0.5 + 0.05 * s, 0.35 + 0.15 * k]], arms: [[1.0 + 0.35 * s2, 0.35], [1.7 + 0.5 * s, 0.4]], head: 2, bite: f % 4 === 1 ? 1 : 0 }))
+  ani("_perrobrazo", (f, s, s2, k) => ({ lean: 0.42 + 0.14 * g * k, hx: R(1.4 * k), hy: 1 + R(k), legs: [[0.5, 0.42 + 0.12 * k], [-0.5 - 0.04 * s, 0.2 + 0.08 * k]], arms: [[1.12 - 0.14 * k + 0.07 * s2, 0.12], [-0.5 - 0.45 * s, 0.6]], head: 1 + R(k), bite: f % 4 === 2 ? 2 : 0 })) }
+sheet("fal", [...CON_FAL, ...MORDIDOS], { pad: 1 })

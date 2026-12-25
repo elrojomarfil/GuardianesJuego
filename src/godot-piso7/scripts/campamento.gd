@@ -332,7 +332,7 @@ func lugares() -> Array:
 	match va_por:
 		2: return [[CAMILLA - 24.0, "LEVANTAR", _agarra_la_camilla]] if not voluntaria.yendo() else []
 		4: return [[PUERTA, "ENTRAR", func() -> void: j.cambiar_zona("carpa", ADENTRO + 14.0, 1)]]
-		9: return [[2036.0, "SUBIR", func() -> void: j.va_a_cap5(CALLE, 10)]]
+		9: return [[2036.0, "SUBIR", func() -> void: j.va_a_cap5(VIAJE, 10)]]
 	return []
 
 func _agarra_la_camilla() -> void:

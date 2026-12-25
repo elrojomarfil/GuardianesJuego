@@ -172,7 +172,13 @@
   "madera": "2e1c12 54341f 8e603c b57d4f",
   "libros": "b13d23 d4a463 4d7a9a 3c7a4c"
 },
+"_camioneta": {
+  "azul": "0c1230 141f4c 1e2f70 304a9c",
+  "franjas": "3a1c30 6a2230 a03428 cc4a28 e87a30 f0a840 f8cc70",
+  "cromo": "3c4450 626c7a 98a2b0 ccd4dc"
+},
 "campamento": {
+  "con": "_camioneta",
   "noche": "04070d 090f1a 101929 18243b 23324f 2d3c62 4f6798 7089bd a3b9de e9eef0",
   "gradas": "10173a 1a2a63 2a429a 4a6fc4",
   "pasto": "0b1a14 12291c 1e4028 33592f 4f7a3a 7a9a4a",
@@ -186,6 +192,7 @@
   "portal": "123a35 2f7f78 2fae78 5fdcb0"
 },
 "campamento-tarde": {
+  "con": "_camioneta",
   "cielo": "0f0c20 1c1838 2e2452 463264 6a4478 94587e c0707e e09a84 f4c49c fbe6c8",
   "gradas": "12163c 1e2560 303a8a 4c5cb4 7a88cc",
   "pasto": "101a14 1c2c1c 2e4426 4a6032 6e8040 98a058",
@@ -208,6 +215,7 @@
   "blanco": "6c665c aea89a e4decc"
 },
 "calle": {
+  "con": "_camioneta",
   "noche": "04070d 090f1a 101929 18243b 23324f 2d3c62 3a4d7a 4f6798 7089bd a3b9de e9eef0",
   "asfalto": "14162a 20243e 303656 484e72",
   "alba": "2a2046 463264 6a5488 a07cac d4a8c4",
@@ -221,7 +229,27 @@
   "poseido": "3a5a4a 5e8a62 94b47c",
   "ropa": "5a3a6a a04a74 e8a0a8"
 },
-"hospital": {
+"costanera": {
+  "con": "calle",
+  "pasto": "12291c 1e4028 33592f",
+  "ladrillo": "2e1410 4e2218 74342a 965040",
+  "gradas": "2a429a 4a6fc4"
+},
+"negocios": {
+  "con": "_interior",
+  "madera": "1c0e0a 34180e 5a2e1a 844a28 b07040 d8a064",
+  "pared": "2a2620 463e32 6e6450 948868 c0b48c",
+  "verde": "10241c 1e4032 36624a 5a8a64 90b078",
+  "azul": "0e1a38 1e3470 3460a8 6a98c8 a8ccdc",
+  "malva": "20141e 3a2636 5c4254 846478",
+  "rojo": "240a0a 501414 8a2820 c4402e ec6a48 ff9c78",
+  "luz": "a8562a d78838 f1bb53 fbe189 fff6d8",
+  "metal": "3c4450 626c7a 98a2b0 ccd4dc",
+  "piel": "d9a37c a8683c 5a2c18",
+  "poseido": "2e4e3e 5a865a",
+  "ropa": "34467c 5a3a6a a04a74 e8a0a8"
+ },
+ "hospital": {
   "sombra": "030406 080a10 0e121c 161c2a 202a3c 2e3a52",
   "azulejo": "0e1812 18281c 2a3c26 405432 5c6e3e 7e8a4c a4a864",
   "revoque": "14100c 241c14 3a2e1e 564428 766038 98804c bca468",

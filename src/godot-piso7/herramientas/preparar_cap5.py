@@ -4,7 +4,7 @@ Los sonidos de acá son sintetizados hasta que haya grabaciones: para cambiar un
    python3 tools/arte/sprites25.py cap5 fal  y después  python3 herramientas/preparar_cap5.py [sonidos]"""
 import re, json, os, subprocess, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); R = os.path.join(D, '..', '..')
 
 def hoja(nombre):
@@ -25,7 +25,7 @@ def hoja(nombre):
 
 # cuántos cuadros por segundo va cada una; cuántos tiene se cuenta en la hoja
 FPS = {'quieto': 5, 'habla': 5, 'corre': 20, 'camina': 12, 'lleva': 12, 'llevaq': 5, 'atiende': 6, 'da': 5, 'maneja': 6, 'mira': 6, 'foto': 4, 'asustada': 8, 'agacha': 12, 'esconde': 6, 'forcejea': 12, 'tose': 8, 'mueve': 8, 'levanta': 9,
-       'camilla': 3, 'pega': 15, 'alerta': 7, 'avanza': 13, 'apunta': 4, 'dispara': 18, 'radio': 5, 'caja': 12, 'anota': 5, 'llevaat': 12, 'mazo': 9, 'sentada': 4, 'grune': 12, 'ladra': 12, 'miedo': 9, 'sentado': 5, 'huele': 8}
+       'camilla': 3, 'pega': 15, 'alerta': 7, 'avanza': 13, 'apunta': 4, 'dispara': 18, 'radio': 5, 'caja': 12, 'anota': 5, 'llevaat': 12, 'mazo': 9, 'sentada': 4, 'grune': 12, 'ladra': 12, 'miedo': 9, 'sentado': 5, 'huele': 8, 'muerde': 13, 'cuelga': 13, 'salta': 14, 'perropierna': 13, 'perrobrazo': 13}
 PROPIO = {'clara_camina': 10, 'clara_corre': 16, 'perro_quieto': 6, 'perro_sentado': 5, 'vecino_sentado': 4} # el paso del perro sale de lo que avanza (perro.gd)
 def anims(fr):
     n = {}
@@ -43,17 +43,106 @@ def foto():
     for x, y in ((56, 60), (57, 59), (58, 58), (59, 57), (2, 66), (3, 67)): p.putpixel((x, y), (184, 172, 146, 255)) # doblada en la punta
     s = Image.new('RGBA', (60, 70), (0, 0, 0, 120)); o.paste(s, (3, 4)); o.paste(p, (1, 1)); o.save(f'{D}/arte/foto-espe.png')
 
-# ---------- los sonidos provisorios ----------
+# De espaldas, que es como se los ve en el televisor y en la foto de los negocios.
+ESPALDAS = {'tomero': """
+.....hhhhhh.....
+....hHHHHHHh....
+....rrrrrrrr....
+.hhHhhhhhhhhHhh.
+..HHHHHHHHHHHH..
+.....pppppp.....
+.....pppppp.....
+......ssss......
+....rrrrrrrr....
+...jjjjjjjjjj...
+..jjmmmmmmmmjj..
+..jMmmmmmmmmMj..
+..jMmmmmmmmmMj..
+..jMMMMMMMMMMj..
+..jMmmmmmmmmMj..
+..jMmmMMMMmmMj..
+..jMmmMmmMmmMj..
+..jMmmMMMMmmMj..
+..JMMmmmmmmMMJ..
+..s.MMMMMMMM.s..
+....nnnnnnnn....
+....nnnnnnnn....
+....nnnNNnnn....
+....nnn..nnn....
+....nnn..nnn....
+....nNn..nNn....
+....nNn..nNn....
+....bbb..bbb....
+...bbbb..bbbb...""", 'clara': """
+.....cccccc.....
+....cccccccc....
+....CccccccC....
+....cCcccccc....
+....cCccccCc....
+....cCccccCc....
+.....CccccC.....
+.....vvvvvv.....
+....vvvvvvvv....
+...vvVvvvvVvv...
+...vvVvvvvVvv...
+...vV.vvvv.Vv...
+...vV.vvvv.Vv...
+...ss.ffff.ss...
+.....ffffff.....
+.....fFffFf.....
+....ffFffFff....
+....ffFffFff....
+....FFFFFFFF....
+.....ss..ss.....
+.....ss..ss.....
+.....ss..ss.....
+.....zz..zz.....
+.....zz..zz.....""", 'perro': """
+...d...d..
+..dDdddDd.
+..ddddddd.
+..DdddddD.
+.ddddddddd
+.ddddddddd
+.dddDDdddd
+.ddddddddd
+.DdddddddD
+..dd...dd.
+.ddd...ddd"""}
+TINTAS = dict(h=(215, 174, 103), H=(151, 112, 60), r=(150, 44, 36), p=(58, 38, 28), s=(201, 140, 98), j=(138, 134, 86), J=(74, 73, 48), m=(122, 86, 48), M=(78, 50, 28), n=(50, 76, 112), N=(26, 46, 78), b=(38, 24, 20),
+    c=(162, 115, 71), C=(110, 72, 42), v=(126, 78, 86), V=(94, 58, 64), f=(174, 200, 203), F=(146, 175, 183), z=(230, 224, 208), d=(92, 54, 32), D=(58, 32, 20))
+def espaldas(quien, cuero=False):
+    l = ESPALDAS[quien].strip().split('\n'); i = Image.new('RGBA', (len(l[0]), len(l))); k = {**TINTAS, **(dict(j=(107, 78, 67), J=(62, 42, 36)) if cuero else {})}
+    [i.putpixel((x, y), k[q] + (255,)) for y, f in enumerate(l) for x, q in enumerate(f) if q != '.']; return i
+def tele():
+    """arte/tele-cap5.png: el negocio visto desde atrás (46 x 36) y, abajo, lo que se le pone encima: Tomero parado y en dos pasos, con la campera de lona y la de cuero, y el otro."""
+    o = Image.new('RGBA', (108, 104)); f = np.zeros((36, 46, 4), 'u1'); f[..., 3] = 255; f[:26, :, :3] = (58, 66, 72); f[26:, :, :3] = (96, 98, 94); f[26:, ::6, :3] = (74, 76, 74); f[30, :, :3] = (74, 76, 74)
+    for a in (2, 31): # los estantes, y en el medio el televisor prendido
+        f[5:26, a:a + 13, :3] = (34, 38, 44)
+        for y in (6, 13, 20): f[y:y + 5, a + 1:a + 6, :3] = f[y:y + 5, a + 7:a + 12, :3] = (84, 58, 40); f[y + 1:y + 4, a + 2:a + 5, :3] = f[y + 1:y + 4, a + 8:a + 11, :3] = (28, 34, 40)
+    f[10:19, 18:29, :3] = (64, 44, 32); f[11:18, 19:27, :3] = (196, 214, 214); f[19:27, 18:29, :3] = (78, 52, 36); o.paste(Image.fromarray(f), (0, 0))
+    for c in (0, 1):
+        t = espaldas('tomero', c); W, H = t.size
+        for i in range(3): # en cada paso, una pierna más corta
+            q = t.copy()
+            if i: x0 = 3 if i == 1 else 9; pie = q.crop((x0, H - 5, x0 + 5, H)); q.paste((0, 0, 0, 0), (x0, H - 6, x0 + 5, H)); q.paste(pie, (x0, H - 7))
+            o.paste(q, (i * 16, 38 + c * 32))
+    s = np.zeros((44, 16, 4), 'u1') # flaco y muy alto: le falta detalle a propósito
+    for y in range(44): m = 3 if y < 8 else 1 if y < 10 else 5 if y < 26 else 4; s[y, 8 - m:8 + m] = (10, 12, 14, 255)
+    s[10:32, 1:3] = s[10:32, 13:15] = (10, 12, 14, 255); s[28:, 7:9] = 0; o.paste(Image.fromarray(s), (60, 38)); o.save(f'{D}/arte/tele-cap5.png')
+def manana():
+    """arte/foto-manana.png: los tres de espaldas frente a una iglesia, todavía húmeda. Es de un lugar al que no llegaron."""
+    o = Image.new('RGBA', (64, 74), (0, 0, 0, 0)); p = Image.new('RGBA', (60, 70), (230, 224, 210, 255)); a = Image.new('RGBA', (52, 52), (168, 150, 158, 255)); d = ImageDraw.Draw(a); r = lambda x, y, w, h, k: d.rectangle((x, y, x + w - 1, y + h - 1), fill=k)
+    r(0, 0, 52, 14, (120, 116, 148)); r(0, 14, 52, 10, (188, 156, 156)); M_, S_ = (150, 122, 100), (112, 86, 74); r(10, 12, 32, 28, M_); d.polygon([(10, 12), (26, 4), (41, 12)], fill=M_); [(r(x, 2, 8, 38, M_), r(x, 2, 8, 1, (190, 162, 134)), r(x + 2, 6, 4, 6, S_), d.polygon([(x, 2), (x + 4, -5), (x + 8, 2)], fill=S_)) for x in (6, 38)]
+    r(22, 24, 8, 16, (40, 28, 30)); d.ellipse((22, 20, 29, 28), fill=(40, 28, 30)); d.ellipse((23, 11, 28, 16), fill=(70, 60, 80)); r(14, 26, 4, 8, S_); r(34, 26, 4, 8, S_); r(0, 40, 52, 12, (120, 108, 106)); [r(x, 43, 6, 1, (98, 88, 90)) for x in range(1, 52, 9)]
+    for n, x in (('tomero', 13), ('clara', 29), ('perro', 4)): q = espaldas(n); a.alpha_composite(q, (x, 51 - q.height))
+    v = np.asarray(a).astype(float); g = v[..., :3].mean(2, keepdims=True); v[..., :3] = (v[..., :3] * .72 + g * .28) * (1.04, .95, .9); p.paste(Image.fromarray(v.clip(0, 255).astype('u1')), (4, 4)); s = Image.new('RGBA', (60, 70), (0, 0, 0, 120)); o.paste(s, (3, 4)); o.paste(p, (1, 1)); [o.putpixel((x, y), (176, 190, 196, 255)) for x, y in ((9, 66), (10, 67), (10, 68), (40, 64), (40, 65))]; o.save(f'{D}/arte/foto-manana.png')
+
+# ---------- los sonidos provisorios (los del perro son grabaciones de Cris: perro-ladra, perro-torea, con gruñido, y perro-grune) ----------
 F = 44100; az = np.random.default_rng(5); t_ = lambda s: np.arange(int(F * s)) / F; ruido = lambda n: az.uniform(-1, 1, n)
 def pasa(x, lo, hi):
     f = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / F); return np.fft.irfft(f / (1 + (q / hi) ** 4) * (1 - 1 / (1 + (q / max(lo, 1)) ** 4)), len(x))
 def sierra(f, n): p = np.cumsum(np.broadcast_to(f, n)) / F; return 2 * (p % 1) - 1
-def ladra(base, dura):
-    t = t_(dura); u = t / dura; f = base * (.72 + .55 * np.sin(np.pi * u ** .6)) * (1 + .02 * np.sin(t * 380)); x = sierra(f, len(t)) * .7 + ruido(len(t)) * .5; y = pasa(x, 380, 900) * 1.1 + pasa(x, 1100, 2200) * .7 + pasa(x, 90, 300) * .5
-    return y * np.minimum(1, t / .008) * (1 - u) ** .8
-def con_silencio(*l): return np.concatenate([np.zeros(int(F * q)) if isinstance(q, float) else q for q in l])
-def grune():
-    t = t_(1.7); f = 74 + 9 * np.sin(t * 5) + ruido(len(t)) * 14; x = sierra(f, len(t)) * (.6 + .4 * np.sign(np.sin(2 * np.pi * 27 * t + np.sin(t * 9)))) + ruido(len(t)) * .25; return (pasa(x, 60, 420) + pasa(x, 700, 1500) * .35) * np.sin(np.pi * t / 1.7) ** .5
 def fal():
     t = t_(1.5); n = len(t); return np.tanh((ruido(n) * np.exp(-t * 42) * 1.7 + pasa(ruido(n), 40, 260) * np.exp(-t * 13) * 5 + np.sin(2 * np.pi * (95 * np.exp(-t * 9) + 38) * t) * np.exp(-t * 15) * 1.3 + pasa(ruido(n), 150, 1700) * np.exp(-t * 4.2) * .55) * 1.6)
 def trompeta():
@@ -73,15 +162,22 @@ def arrastre():
     t = t_(3.4); return pasa(ruido(len(t)), 70, 520) * np.clip(np.sin(t * 5.4) * 1.4, 0, 1) ** .7 * np.minimum(1, (3.4 - t) / .6)
 def lona():
     t = t_(1.1); return pasa(ruido(len(t)), 250, 2600) * (np.exp(-((t - .18) / .1) ** 2) + .7 * np.exp(-((t - .52) / .13) ** 2) + .3 * np.exp(-((t - .85) / .1) ** 2))
-SONIDOS = {'perro-ladra-0': (lambda: con_silencio(ladra(430, .17), .16, ladra(400, .19)), .5), 'perro-ladra-1': (lambda: ladra(385, .22), .5), 'perro-ladra-2': (lambda: con_silencio(ladra(450, .14), .1, ladra(440, .15), .13, ladra(400, .2)), .5), 'perro-grune': (grune, .45),
-    'fal': (fal, .85), 'trompeta': (trompeta, .7), 'campana': (lambda: campana(196, 5.5), .5), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4)}
+def tictac():
+    t = t_(1.); x = np.zeros(len(t))
+    for a, f, v in ((0., 2100, 1.), (.5, 1500, .8)): i = int(a * F); u = t[:len(t) - i]; x[i:] += v * (np.sin(2 * np.pi * f * u) * np.exp(-u * 160) + np.sin(2 * np.pi * f * .23 * u) * np.exp(-u * 60) * .7)
+    return x
+def estatica(): t = t_(2.); return pasa(ruido(len(t)), 900, 7000) * (.8 + .2 * np.sign(np.sin(2 * np.pi * 7 * t))) + .25 * sierra(50, len(t))
+SONIDOS = {'fal': (fal, .85), 'trompeta': (trompeta, .7), 'campana': (lambda: campana(196, 5.5), .5), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4), 'tictac': (tictac, .5), 'estatica': (estatica, .3)}
 def sonidos():
     for n, (f, pico) in SONIDOS.items():
         x = f(); x = (x / np.abs(x).max() * pico * 32767).astype('<i2'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(F), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '3', f'{D}/sonidos/{n}.ogg'], input=x.tobytes(), check=True); print(n, round(len(x) / F, 2), 's')
 
 if __name__ == '__main__':
     if 'sonidos' in sys.argv: sonidos()
-    c, f = hoja('cap5'), {re.sub('fal_', '_fal_', k): v for k, v in hoja('fal').items()}; foto()
+    c, f = hoja('cap5'), {re.sub('fal_', '_fal_', k): v for k, v in hoja('fal').items()}; foto(); tele(); manana()
     for n, k, (x, y) in (('chofer', 'chofer_maneja_0', (14, 13)), ('chofer_mira', 'chofer_mira_0', (12, 11)), ('pibe', 'pibe_quieto_0', (13, 7)), ('voluntaria', 'voluntaria_quieto_0', (13, 7))): # las cabezas que se ven por las ventanillas del auto
         c['ventana_' + n] = [c[k][0] + x, c[k][1] + y, 14, 11]
-    json.dump({'cap5': c, 'fal': f, 'anims': anims(c), 'boca': {'tomero_' + k: v for k, v in json.load(open(f'{R}/arte/fal-boca.json')).items()}, 'textos': json.load(open(f'{D}/datos/dialogos-cap5.json'))}, open(f'{D}/datos/cap5.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    for i, k in enumerate(('soldado_apunta_0', 'soldado_dispara_0')): c[f'ventana_soldado_{i}'] = [c[k][0] + 11, c[k][1] + 12, 68, 26] # y los que van asomados, de la cintura para arriba
+    for r in ('', 'cuero'):
+        for i in (0, 1): q = f[f'tomero{r}sin_fal_apunta2_{i}']; f[f'ventana_tomero{r}_{i}'] = [q[0] + 9, q[1] + 16, 60, 26]
+    json.dump({'cap5': c, 'fal': f, 'anims': {**anims(c), **anims([k for k in f if not k.startswith(('tomero', 'ventana'))])}, 'boca': {'tomero_' + k: v for k, v in json.load(open(f'{R}/arte/fal-boca.json')).items()}, 'textos': json.load(open(f'{D}/datos/dialogos-cap5.json'))}, open(f'{D}/datos/cap5.json', 'w'), ensure_ascii=False, separators=(',', ':'))

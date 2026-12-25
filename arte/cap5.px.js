@@ -236,4 +236,19 @@ g5("perro_ladra", { ...DV, frames: 6, fps: 12 }, (c) => { const k = [0, 1, 1, 0.
 g5("perro_miedo", { ...DV, frames: 4, fps: 9 }, (c) => { const j = c.frame % 2; perro(c, { ch: [0, 4], ca: [0, 3.5], pies: [[2, 0], [3.5, 0], [0, 0], [2, 0]], cab: [8.5, 0 + j], nariz: 0.3, cola: -1.2, riza: -0.2, orejas: 0.9, onda: c.frame }) })
 g5("perro_sentado", { ...DV, frames: 8, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); perro(c, { sentado: true, ca: [3, 6], ch: [-2.5, -0.5], pies: [[-2, 0], [-0.5, 0]], cab: [6, -7 + (s > 0.4 ? 1 : 0)], cola: -0.75 + 0.16 * Math.sin(c.phase * Math.PI * 4), riza: 0.11, boca: 1, lengua: true }) })
 g5("perro_huele", { ...DV, frames: 6, fps: 8 }, (c) => { const j = c.frame % 2; perro(c, { ch: [0, 1.5], cab: [8, 4 + j], nariz: 0.8, cola: 0.25, onda: c.frame }) })
+// ---- el perro pelea (pedido de Cris): agarra de la pierna o del brazo, tironea y gruñe. Lo que le pasa al otro está en fal.px.js (*_perropierna y *_perrobrazo)
+// corre al galope y se tira: junta las patas, sale estirado y llega con la boca abierta
+const SALTA = [
+  { ca: [-1, 3], ch: [-2, 3], cab: [8, -3], pies: [[0, 0], [1.5, 0], [2.5, 0], [4, 0]], nariz: 0, cola: -0.1 },
+  { ca: [-1.5, 1.5], ch: [1, -3], cab: [8.5, -5], pies: [[5, 6, 1], [6, 7, 1], [-3, 0], [-1, 0]], nariz: -0.2, cola: 0.1 },
+  { ca: [-1, -3], ch: [2, -5], cab: [9.5, -4], pies: [[8, 8], [9, 9], [-7, 3], [-5, 4]], nariz: -0.1, cola: 0.2 }]
+g5("perro_salta", { ...DV, frames: 3, fps: 14 }, (c) => perro(c, { ...SALTA[c.frame], boca: 2, dientes: true, orejas: 0.9, erizo: true, riza: 0.03, onda: c.frame }))
+// de la pierna: las cuatro patas clavadas, la cola del cuerpo para atrás y abajo, y sacude la cabeza sin abrir la boca
+g5("perro_muerde", { ...DV, frames: 8, fps: 13 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p * 2), k = Math.max(0, Math.sin(p)) // k: el tirón
+  perro(c, { ca: [-3 - 1.6 * k, 2.6 + 1.2 * k], ch: [-2.4 - 1.6 * k, 1.2 + 0.8 * k], pies: [[4.6, 0], [7, 0], [1.5, 0], [-2.5, 0]], cab: [9.5 + 0.6 * k, 0.4 + 1.3 * s], nariz: 0.02 + 0.2 * s, cola: 0.05 + 0.1 * s, riza: 0.03, dientes: true, orejas: 0.75 + 0.35 * s, erizo: true, onda: p * 2 }) })
+// del brazo: parado en las patas de atrás, colgado con todo el peso
+const MASALTO = 16, corrido = (c, d) => ({ frame: c.frame, phase: c.phase, line: (a, b, e, f, ...r) => c.line(a, b + d, e, f + d, ...r), px: (x, y, k) => c.px(x, y + d, k), rect: (x, y, ...r) => c.rect(x, y + d, ...r), hline: (x, y, ...r) => c.hline(x, y + d, ...r),
+  vline: (x, y, ...r) => c.vline(x, y + d, ...r), ellipse: (x, y, ...r) => c.ellipse(x, y + d, ...r), poly: (q, k) => c.poly(q.map((v, i) => i % 2 ? v + d : v), k) })
+g5("perro_cuelga", { ...DV, h: 34 + MASALTO, frames: 8, fps: 13 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p * 2), k = Math.max(0, Math.sin(p))
+  perro(corrido(c, MASALTO), { ca: [2.5 - k, 0.5 + 1.4 * k], ch: [-3.5 - 0.6 * k, -10 + 1.6 * k], pies: [[2.5 + s, 17 + 1.5 * s], [5 - s, 15 - 1.5 * s], [2.5, 0], [6, 0]], cab: [8.2, -5 + 0.9 * s], nariz: -0.2 + 0.18 * s, cola: -0.9 + 0.2 * s, riza: 0.12, dientes: true, orejas: 0.5 - 0.3 * s, erizo: true, onda: p * 2 }) })
 sheet("cap5", N5, { pad: 1 })

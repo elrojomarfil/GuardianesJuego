@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../../arte"
 T=$(mktemp -d)
 for p in "vecinos cap5" "personajes fal"; do
   set -- $p
-  { grep -v '^sheet(' "$1.px.js"; cat "$2.px.js"; } > "$T/$2.px.js"
+  { grep -v '^sheet(' "$1.px.js"; [ "$2" != fal ] || { echo 'const PARA_TOMERO = true'; grep -v '^sheet(' pelea.px.js; }; cat "$2.px.js"; } > "$T/$2.px.js"
   (cd "$T" && timeout 100 node "$PXL" build "$2.px.js" --only "${SOLO:-$2}") > "$T/$2.txt" || { tail -5 "$T/$2.txt"; exit 1; }
   cp "$T/out/$2.png" "$T/out/$2.json" .
 done

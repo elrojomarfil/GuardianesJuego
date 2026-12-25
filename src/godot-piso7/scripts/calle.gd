@@ -10,6 +10,9 @@ const PERRO := 2640.0
 const HOSPITAL_X := 3500.0
 const CAMPANA := 5330.0
 const FINAL := 5860.0
+const MEDIO := 60.0 ## de la cola de la camioneta al medio (ver herramientas/camioneta.py)
+const RUEDA := 13.0
+const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0], ["ventana_pibe", 21.0, -9.0, 42.0], ["ventana_voluntaria", 37.0, -9.0, 42.0], ["ventana_tomero_0", 63.0, -27.0, 41.0], ["ventana_soldado_0", 22.0, -27.0, 42.0]]
 const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0]
 const FUEGOS := [640.0, 1560.0, 2380.0, 3060.0, 4220.0, 5110.0]
 
@@ -28,28 +31,37 @@ var _fin := -1.0
 var _dobla := 0.0
 var _lejos_t := 0.0 ## los tiros que se siguen oyendo cuando los dejó
 var _fuegos: Array[MeshInstance3D] = []
+var negocios: Negocios ## a los que se puede entrar
 var _asientos: Array[Gente] = [] ## los que se ven por las ventanillas del auto
 
 func _init() -> void:
 	numero = CALLE
 
 func exterior() -> bool:
-	return true
+	return j == null or j.zona == "piso"
 
 func camara() -> Vector2:
+	if j.zona != "piso":
+		return negocios.camara()
 	return Vector2(-480, 6260)
 
 ## Frente al Hospital Central: 1 adentro del jardín, 0 en el resto de la calle.
 func _frente() -> float:
+	if j.zona != "piso":
+		return 0.0
 	return smoothstep(820.0, 420.0, absf(j.cam_x + j.ancho / 2.0 - HOSPITAL_X))
 
 func baja_ojo() -> float: # para que el edificio entre entero
 	return 59.0 * _frente()
 
 func paredes() -> Vector2:
+	if j.zona != "piso":
+		return negocios.cuarto()
 	return Vector2(-900, 6800)
 
 func limites() -> Vector2:
+	if j.zona != "piso":
+		return negocios.cuarto() + Vector2(4, -58)
 	match va_por:
 		11, 12: return Vector2(1340, PERRO - 60.0 if not j.partida.perro and _escena >= 0.0 else PERRO + 60.0)
 		13: return Vector2(1340, HOSPITAL_X + 260.0)
@@ -79,12 +91,15 @@ func _puebla() -> void:
 		t.position = Datos.p3(x, Datos.PISO - 12.0, 34)
 		add_child(t)
 	materiales.append(fuego)
-	for q: Array in [["ventana_chofer", 3.0], ["ventana_pibe", -19.0], ["ventana_voluntaria", -38.0]]:
-		var g := _cosa(q[0], 0.0, -17.0)
+	for q: Array in ASIENTOS:
+		var g := _cosa(q[0], 0.0, 6.0 + float(q[2]))
 		g.pie = 0.0
-		g.alto = 27.0
-		g.set_meta("asiento", q[1])
+		g.alto = q[3]
+		g.set_meta("asiento", float(q[1]) - MEDIO)
 		_asientos.append(g)
+	_asientos[3].sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png"))
+	negocios = Negocios.new()
+	negocios.armar(self)
 	chofer = _uno_que_pelea("chofer", 1190, 1, false, 0.0, "CHOFER")
 	voluntaria = _uno_que_pelea("voluntaria", 1240, 1, false, 6.0, "VOLUNTARIA")
 	pibe = _uno_que_pelea("pibe", 1410, -1, false, 5.0, "PIBE")
@@ -118,16 +133,24 @@ func _pinta(c: Color) -> ShaderMaterial:
 	return m
 
 func se_ve(tipo: String) -> bool:
-	match tipo:
-		"auto": return va_por == 10 and not _choco
-		"chocado": return va_por > 10 or _choco
+	if j.zona != "piso" or negocios.es(tipo):
+		return negocios.se_ve(tipo)
+	if tipo.begins_with("auto"):
+		return va_por == 10 and not _choco
+	if tipo.begins_with("chocado"):
+		return va_por > 10 or _choco
 	return true
 
 func mover_puertas(dt: float) -> void:
 	super(dt)
 	for g in _grupos:
-		if g.tipo == "auto":
-			(g.nodo as Node3D).position = Datos.p3(_auto, sin(j.tiempo * 23.0) * 0.5, 0)
+		var n: Node3D = g.nodo
+		match g.tipo:
+			"auto": n.position = Datos.p3(_auto, sin(j.tiempo * 23.0) * 0.5, 6)
+			"auto-r0", "auto-r1":
+				n.position = Datos.p3(_auto + (30.0 if g.tipo == "auto-r0" else 97.0) - MEDIO, Datos.PISO - RUEDA, 6)
+				n.rotation.z = -_auto / RUEDA
+	negocios.mover(_grupos)
 
 func _acomoda() -> void:
 	var n := va_por
@@ -138,6 +161,7 @@ func _acomoda() -> void:
 	_fin = -1.0
 	_alba = 0.0 if n < 30 else 0.1
 	_lejos_t = 0.0
+	negocios.acomodar()
 	for g in _grupo():
 		g.visible = n == 11
 		g.en_guardia = true
@@ -164,6 +188,8 @@ func _acomoda() -> void:
 			e.visible = false
 
 func punto() -> Array:
+	if j.josefa.centro() > Negocios.DESDE and va_por != 13: # lo alcanzaron adentro de un negocio: sigue en la puerta
+		return ["piso", negocios.puerta(), 1]
 	match va_por:
 		10, 11: return ["piso", 1402.0, 1]
 		12: return ["piso", 2000.0 if j.josefa.centro() > 2000.0 and j.josefa.centro() < 2900.0 else 1500.0, 1]
@@ -171,7 +197,7 @@ func punto() -> Array:
 	return ["piso", 4300.0 if j.josefa.centro() > 4400.0 and j.josefa.centro() < 6200.0 else HOSPITAL_X + 6.0, 1]
 
 func musica() -> String:
-	return "" if va_por in [10, 31] else "camino"
+	return "" if va_por in [10, 31] else "camino" if j.zona == "piso" else negocios.musica()
 
 func foco() -> float:
 	return _auto + 70.0 if va_por == 10 and not _choco else INF
@@ -182,10 +208,15 @@ func ocupado() -> bool:
 # ---------- la historia ----------
 
 func _historia(dt: float) -> void:
+	if j.zona != "piso":
+		negocios.paso(dt)
+		return
 	_los_que_quedaron(dt)
 	for g in _asientos:
 		g.visible = va_por == 10 and not _choco
 		g.x = _auto + float(g.get_meta("asiento"))
+	if va_por == 10:
+		_asientos[3].quien = "ventana_tomero%s_0" % ("cuero" if j.partida.campera else "")
 	if va_por == 10:
 		_en_el_auto(dt)
 		return
@@ -373,9 +404,12 @@ func _la_campana() -> void:
 				(e as Poseido).llama = 9000.0)
 
 func lugares() -> Array:
+	if j.zona != "piso":
+		return negocios.lugares()
 	match va_por:
-		13: return [[HOSPITAL_X, "ENTRAR", func() -> void: j.va_a_cap5(HOSPITAL, 20)]]
-		30: return [[HOSPITAL_X, "GUARDIA", _cerrada]]
+		12: return negocios.puertas()
+		13: return negocios.puertas() + [[HOSPITAL_X, "ENTRAR", func() -> void: j.va_a_cap5(HOSPITAL, 20)]]
+		30: return negocios.puertas() + [[HOSPITAL_X, "GUARDIA", _cerrada]]
 	return []
 
 # ---------- la luz ----------
@@ -388,9 +422,12 @@ func _enciende(i: int) -> float: # uno de cada tres falla
 
 func luces(pone: Callable) -> void:
 	_fogonazos(pone)
+	if j.zona != "piso":
+		negocios.luces(pone)
+		return
 	var medio := j.cam_x + j.ancho / 2.0
 	if va_por == 10 and not _choco:
-		pone.call(Vector3(_auto + 110.0, Datos.PISO - 20.0, 4), 150.0, Vector3(3.0, 2.6, 1.8), 0.9)
+		pone.call(Vector3(_auto + 84.0, Datos.PISO - 30.0, 0), 130.0, Vector3(3.0, 2.6, 1.8), 0.9)
 	for i in FUEGOS.size():
 		if absf(FUEGOS[i] - medio) < j.ancho / 2.0 + 180.0:
 			pone.call(Vector3(FUEGOS[i], Datos.PISO - 34.0, 26), 180.0, Vector3(3.6, 1.6, 0.55) * _titila(i), 0.6)
@@ -404,10 +441,12 @@ func luces(pone: Callable) -> void:
 func brillos() -> Array:
 	var l := []
 	if va_por == 10 and not _choco:
-		l.append([Vector2(_auto + 55.0, Datos.PISO - 19.0), 26.0, Color(0.6, 0.52, 0.34)])
+		l.append([Vector2(_auto + 58.0, Datos.PISO - 30.0), 9.0, Color(0.5, 0.43, 0.28)])
 	return l
 
 func luz() -> Dictionary:
+	if j.zona != "piso":
+		return negocios.luz()
 	var d := _luz_de_afuera(_alba, Vector3(46, 50, -40), Vector3(1.0, 0.72, 0.38), 96.0)
 	d.uNiebla.x = lerpf(d.uNiebla.x, 0.00025, _frente()) # que la bruma no borre el edificio
 	if _trompeta >= 0.0: # el cielo se aclara mientras suena

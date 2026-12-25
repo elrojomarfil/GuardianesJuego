@@ -1,11 +1,12 @@
 class_name Cap5
 extends Planta
-## Lo que comparten los tres lugares del Cap. 5 (campamento.gd, calle.gd, hospital.gd): la gente, los poseídos que entran por tandas, los que
+## Lo que comparten los lugares del Cap. 5 (campamento.gd, viaje.gd, calle.gd, hospital.gd): la gente, los poseídos que entran por tandas, los que
 ## trae el ruido del fusil, por dónde va la historia (partida.c5) y desde dónde se vuelve si lo alcanzan.
 
 const CAMPAMENTO := 20
 const CALLE := 21
 const HOSPITAL := 22
+const VIAJE := 23 ## la camioneta, entre el campamento y la calle
 
 var gente: Array[Gente] = []
 var peleadores: Array[Peleador] = []
@@ -21,7 +22,7 @@ var va_por: int: ## por dónde va el capítulo
 	set(v): j.partida.c5 = v
 
 func archivo() -> String:
-	return ["campamento", "calle", "hospital"][numero - CAMPAMENTO]
+	return ["campamento", "calle", "hospital", "viaje"][numero - CAMPAMENTO]
 
 ## Pasa al momento que sigue y lo guarda.
 func _sigue(n: int) -> void:
@@ -103,6 +104,7 @@ func _cosa(cual: String, x: float, lejos := 0.0, en := "piso", hace := "") -> Ge
 ## Un poseído que entra con su tanda. "": está desde el principio.
 func _uno(nombre: String, tipo: String, x: float, tanda := "", cara := -1, ve := 170.0, en := "piso", entre := Vector2(-400, 6400)) -> Poseido:
 	var z := _pone_uno(nombre, tipo, en, x, cara, entre, ve)
+	z.sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png")) # ahí están los que muerde el perro
 	z.set_meta("tanda", tanda)
 	return z
 

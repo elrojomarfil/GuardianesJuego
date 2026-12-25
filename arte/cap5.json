@@ -20285,6 +20285,405 @@
     "h": 36
    },
    "duration": 125
+  },
+  "perro_salta_0": {
+   "frame": {
+    "x": 318,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 71
+  },
+  "perro_salta_1": {
+   "frame": {
+    "x": 371,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 71
+  },
+  "perro_salta_2": {
+   "frame": {
+    "x": 424,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 71
+  },
+  "perro_muerde_0": {
+   "frame": {
+    "x": 477,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_muerde_1": {
+   "frame": {
+    "x": 530,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_muerde_2": {
+   "frame": {
+    "x": 583,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_muerde_3": {
+   "frame": {
+    "x": 636,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_muerde_4": {
+   "frame": {
+    "x": 689,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_muerde_5": {
+   "frame": {
+    "x": 742,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_muerde_6": {
+   "frame": {
+    "x": 795,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_muerde_7": {
+   "frame": {
+    "x": 848,
+    "y": 1662,
+    "w": 52,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 36
+   },
+   "duration": 77
+  },
+  "perro_cuelga_0": {
+   "frame": {
+    "x": 901,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
+  },
+  "perro_cuelga_1": {
+   "frame": {
+    "x": 954,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
+  },
+  "perro_cuelga_2": {
+   "frame": {
+    "x": 1007,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
+  },
+  "perro_cuelga_3": {
+   "frame": {
+    "x": 1060,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
+  },
+  "perro_cuelga_4": {
+   "frame": {
+    "x": 1113,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
+  },
+  "perro_cuelga_5": {
+   "frame": {
+    "x": 1166,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
+  },
+  "perro_cuelga_6": {
+   "frame": {
+    "x": 1219,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
+  },
+  "perro_cuelga_7": {
+   "frame": {
+    "x": 1272,
+    "y": 1662,
+    "w": 52,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 52,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 52,
+    "h": 52
+   },
+   "duration": 77
   }
  },
  "meta": {
@@ -20293,7 +20692,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 3039,
-   "h": 1698
+   "h": 1714
   },
   "scale": "1",
   "frameTags": [
@@ -20991,6 +21390,24 @@
     "name": "perro_huele",
     "from": 960,
     "to": 965,
+    "direction": "forward"
+   },
+   {
+    "name": "perro_salta",
+    "from": 966,
+    "to": 968,
+    "direction": "forward"
+   },
+   {
+    "name": "perro_muerde",
+    "from": 969,
+    "to": 976,
+    "direction": "forward"
+   },
+   {
+    "name": "perro_cuelga",
+    "from": 977,
+    "to": 984,
     "direction": "forward"
    }
   ]

@@ -165,6 +165,10 @@ func _suelta(nombre: String, repite := true) -> String:
 	var i := int(t * a[1])
 	return "%s%s_%d" % [_de_el(), nombre, i % int(a[0]) if repite else mini(int(a[0]) - 1, i)]
 
+## Con la barreta de la ferretería, si la tiene.
+func _con_barreta(k: String) -> String:
+	return "bar_" + k if partida.barreta and Datos.cuadros.fal.has("tomero_bar_" + k) else k
+
 func _clave_apunta() -> String:
 	var con := "fal_" if con_fal() else ""
 	match _pose:
@@ -186,8 +190,8 @@ func clave() -> String:
 		"zafa": return _suelta(agarre.ficha.suelta, false)
 		"selevanta": return _suelta("plevanta", false)
 		"corre": return _suelta("corre")
-		"guardia": return _suelta("fal_guardia") if con_fal() else yo + "escopeta_5" if con_pistola() else _suelta("pguardia") # la 5 es firme, sin fogonazo
-		"ataque": return "%s%s_%d" % [yo, ajustes.combo[_combo].pose, _cuadro(ajustes.combo[_combo].pose, t / _lerdo, false)]
+		"guardia": return _suelta("fal_guardia") if con_fal() else yo + "escopeta_5" if con_pistola() else yo + _con_barreta("pguardia_%d" % _cuadro("pguardia", t)) # la 5 es firme, sin fogonazo
+		"ataque": return yo + _con_barreta("%s_%d" % [ajustes.combo[_combo].pose, _cuadro(ajustes.combo[_combo].pose, t / _lerdo, false)])
 		"tierra": return _suelta("tierra" if _con_escopeta() else "tierrasin", false)
 		"levanta": return "%s%s_%d" % [yo, "tierra" if _con_escopeta() else "tierrasin", maxi(0, 3 - _cuadro("tierrasin", t, false))]
 		"pecho": return yo + ("fal_tierrapunta0_0" if con_fal() else "tierrapunta0_0" if con_pistola() else "pecho_0")

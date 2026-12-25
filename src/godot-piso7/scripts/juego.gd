@@ -4,7 +4,7 @@ extends Node
 ## Lo que Josefa tiene y lo que ya pasó está en partida; los diálogos salen de js.html (ver README.md).
 
 const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd"),
-	Cap5.CAMPAMENTO: preload("res://scripts/campamento.gd"), Cap5.CALLE: preload("res://scripts/calle.gd"), Cap5.HOSPITAL: preload("res://scripts/hospital.gd")}
+	Cap5.CAMPAMENTO: preload("res://scripts/campamento.gd"), Cap5.CALLE: preload("res://scripts/calle.gd"), Cap5.HOSPITAL: preload("res://scripts/hospital.gd"), Cap5.VIAJE: preload("res://scripts/viaje.gd")}
 
 const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
 
@@ -370,7 +370,7 @@ func _guarda(capitulo: int, piso: int, de: int) -> void:
 	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
-			"nombre": "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL"][piso - Cap5.CAMPAMENTO] if capitulo == 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
+			"nombre": "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA"][piso - Cap5.CAMPAMENTO] if capitulo == 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
 
 func _guardada() -> Dictionary:
 	if not FileAccess.file_exists(ARCHIVO):
@@ -1307,7 +1307,7 @@ func _cambia_arma() -> void:
 			partida.con_escopeta = va == 1
 			partida.con_fal = va == 2
 			sonido.toca("amartilla" if va else "aire")
-			hud.avisar(["A LOS PUÑOS", "ESCOPETA EN MANO", "FAL EN MANO"][va])
+			hud.avisar(["BARRETA EN MANO" if partida.barreta else "A LOS PUÑOS", "ESCOPETA EN MANO", "FAL EN MANO"][va])
 		elif not partida.bidon and tomero.lleva == "" and josefa.estado not in Tomero.EN_EL_VOLANTE:
 			partida.con_escopeta = not partida.con_escopeta
 			sonido.toca("amartilla" if partida.con_escopeta else "aire")

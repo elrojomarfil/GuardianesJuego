@@ -32,6 +32,7 @@ var despierta := true ## doña Nélida no: está quieta, de cara a la pared, has
 var vio := false
 var se_levanta := 50.0 ## a qué distancia de Josefa se para el que estaba en el suelo
 var llama := INF ## lo que oye y va a buscar, aunque tenga a alguien al lado
+var mordido := "perropierna" ## de dónde lo tiene el perro
 var _cara0 := -1
 var _pego := false
 var _espera := 0.0 ## hasta poder atacar de nuevo
@@ -78,7 +79,7 @@ func en_el_piso() -> bool:
 	return vivo() and piernas > 0
 
 func mal_parado() -> bool:
-	return modo == "empujado"
+	return modo in ["empujado", "mordido"]
 
 func por_pegar() -> bool:
 	return modo == "ataca" and t > 0.1 and not _pego
@@ -155,7 +156,7 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 	if vida <= 0:
 		_vx = hacia * (150.0 if tiro or voltea else 0.0)
 		_muere("repta_cae" if piernas == 0 else "vuela" if tiro or voltea else "cae", hacia)
-	elif piernas == 2 and modo != "tiene":
+	elif piernas == 2 and modo not in ["tiene", "mordido"]:
 		_a("golpeado")
 
 func _muere(como: String, hacia: int) -> void:
@@ -185,6 +186,13 @@ func tiene(donde: float, hacia: int) -> void:
 	_a("tiene")
 	_ultima_voz = -9.0
 	_grune()
+
+## El perro lo agarró de la pierna o del brazo: mientras lo tenga no camina ni agarra a nadie.
+func lo_muerde(de: String, hacia: int) -> void:
+	_se_da_cuenta()
+	mordido = de
+	cara = hacia
+	_a("mordido")
 
 func suelta() -> void:
 	if modo == "tiene":
@@ -236,7 +244,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		t += dt
 		_espera -= dt
 		_sin_agarrar = maxf(0.0, _sin_agarrar - dt)
-		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado"]:
+		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado", "mordido"]:
 			_va_a_lo_que_oye(dt)
 		else:
 			_actua(dt, jx, j_alto)
@@ -272,6 +280,8 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				_a("camina")
 				_espera = 0.4
 				_se_da_cuenta()
+		"mordido": # lo tiene el perro (perro.gd)
+			pass
 		"tieneE": # a Espe o a uno que pelea: el resto lo llevan espe.gd y peleador.gd
 			pass
 		"tiene":
@@ -367,6 +377,8 @@ func _dibuja() -> void:
 		n = _muerte
 	elif modo == "tiene":
 		n = forcejeo
+	elif modo == "mordido":
+		n = mordido
 	elif modo == "tieneE":
 		n = "muerde"
 	elif piernas == 1:
@@ -379,5 +391,5 @@ func _dibuja() -> void:
 	if modo == "quieto" and piernas < 2:
 		i = 0
 	var k := "%s_%s_%d" % [tipo, n, i]
-	var c: Array = Datos.cuadros.poseidos[k]
+	var c := medida(k)
 	poner(k, x - c[2] / 2.0, Datos.PISO + 2.0 - c[3], cara < 0, _golpe)

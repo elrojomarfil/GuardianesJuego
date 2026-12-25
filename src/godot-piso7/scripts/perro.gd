@@ -1,11 +1,15 @@
 class_name Perro
 extends SpriteMundo
 ## El perro que rescata Tomero en el Cap. 5. Lo sigue; le gruñe a lo que todavía no se levantó o no los vio, así se sabe de qué lado está
-## el peligro; ladra durante la pelea, desde atrás; y si se le vienen encima se va corriendo y vuelve cuando pasó. No se puede morir.
+## el peligro; y pelea: se les tira, los agarra de una pierna o del brazo, tironea y gruñe hasta que los hace caer o los suelta. Entre una
+## mordida y otra les ladra desde atrás de Tomero. No se puede morir.
 
 const HUELE := 270.0 ## desde qué distancia siente lo que Tomero no ve
 const PIE := 29.0 ## a qué altura del dibujo están las patas
 const ZANCADA := {"camina": 11.9, "trota": 18.1, "corre": 46.0} ## cuánto avanza en una vuelta de patas: el cuadro sale de lo que caminó, así no patina
+const DE := {"perropierna": ["muerde", 24.0], "perrobrazo": ["cuelga", 27.0]} ## de dónde agarra: su dibujo, y a cuánto queda del otro
+const PIE_PARADO := 45.0 ## el pie del dibujo en que está parado en dos patas
+const SALTO := 62.0 ## desde dónde se tira
 const AL_TROTE := 34.0 ## desde qué velocidad
 const AL_GALOPE := 92.0
 const ARRANCA := 260.0 ## cuánto tarda en tomar velocidad y en frenar
@@ -16,8 +20,11 @@ var cara := 1
 var modo := "quieto"
 var _t := 0.0
 var _voz := 0.0
-var _ido := 0.0 ## cuánto falta para que vuelva
-var _huye := 0 ## para qué lado se va
+var presa: Poseido ## al que ataca
+var _hace := "" ## cómo va el ataque: "va", "salta" o "tiene"
+var _de := "perropierna"
+var _falta := 0.0 ## cuánto lo va a tener todavía
+var _descansa := 1.0 ## hasta el próximo ataque
 var _quieto := 0.0
 var _anda := false
 var _v := 0.0 ## a cuánto va
@@ -33,8 +40,7 @@ func _a(m: String) -> void:
 
 ## Aparece al lado de Tomero: al entrar a un lugar o al volver a empezar.
 func venir() -> void:
-	_huye = 0
-	_ido = 0.0
+	_suelta()
 	_v = 0.0
 	x = j.josefa.centro() - j.josefa.mirando * _lejos()
 	cara = j.josefa.mirando
@@ -50,21 +56,18 @@ func paso(dt: float, espera: bool) -> void:
 		return
 	_t += dt
 	_voz -= dt
+	_descansa -= dt
+	if espera and presa: # se habla: lo suelta
+		_suelta()
+		_a("quieto")
 	if not espera or modo in ZANCADA:
 		_actua(dt, espera)
 	dibuja()
 
 func _actua(dt: float, espera: bool) -> void:
 	var el := j.josefa.centro()
-	if _huye:
-		if absf(x - el) < j.ancho * 0.75:
-			_va(dt, _huye, 170.0)
-			return
-		visible = false
-		_ido -= dt
-		if _ido <= 0.0 and not _hay_pelea():
-			_huye = 0
-			x = el - j.josefa.mirando * j.ancho * 0.6
+	if presa:
+		_ataca(dt)
 		return
 	var oculto: Enemigo = null ## el que todavía no los vio
 	var encima: Enemigo = null ## el que tiene más cerca, ya despierto
@@ -78,11 +81,7 @@ func _actua(dt: float, espera: bool) -> void:
 		elif q.en_el_piso() and d < 220.0 and (encima == null or d < absf(encima.x - x)):
 			encima = q
 	if encima and not espera:
-		var d := absf(encima.x - x)
-		if d < 24.0 and encima.modo != "tiene":
-			_huye = 1 if x > encima.x else -1
-			_ido = 2.5
-			j.sonido.toca_en("perro-ladra", x)
+		if _descansa <= 0.0 and _elige():
 			return
 		var meta := el + (el - encima.x) / maxf(1.0, absf(el - encima.x)) * 30.0 # atrás de Tomero
 		if absf(meta - x) > 22.0:
@@ -92,8 +91,8 @@ func _actua(dt: float, espera: bool) -> void:
 		_v = 0.0
 		_a("ladra")
 		if _voz <= 0.0:
-			_voz = randf_range(1.0, 2.2)
-			j.sonido.toca_en("perro-ladra", x)
+			_voz = randf_range(1.9, 3.2)
+			j.sonido.toca_en("perro-torea", x, 0.8)
 		return
 	var falta := el - j.josefa.mirando * _lejos() - x
 	if oculto and absf(el - x) < 100.0 and not espera:
@@ -118,8 +117,85 @@ func _actua(dt: float, espera: bool) -> void:
 	cara = 1 if el > x else -1
 	_a("quieto" if _quieto < 2.5 else "huele" if fmod(_quieto, 9.0) > 7.0 else "sentado")
 
-func _hay_pelea() -> bool:
-	return j.rivales().any(func(q: Enemigo) -> bool: return q.alerta(j.josefa.centro()))
+## A quién se le tira: primero al que tiene agarrado a alguien, y si no, al que esté más cerca de Tomero. Devuelve si hay uno.
+func _elige() -> bool:
+	var el := j.josefa.centro()
+	var mejor := 190.0
+	for q in j.rivales():
+		var z := q as Poseido
+		if z == null or not z.vivo() or not z.vio or z.piernas < 2 or z.ficha.has("duro") or z.hondo > 6.0 or z.modo in ["levanta", "empujado"]:
+			continue
+		var d := absf(z.x - el) - (400.0 if z.modo in ["tiene", "tieneE"] else 0.0)
+		if d < mejor and absf(z.x - x) < 230.0:
+			mejor = d
+			presa = z
+	if presa:
+		_hace = "va"
+		_falta = 2.5 # si no llega, lo deja
+		j.sonido.toca_en("perro-torea", x)
+	return presa != null
+
+func _suelta() -> void:
+	if presa and presa.modo == "mordido":
+		presa.modo = "camina"
+	presa = null
+	_hace = ""
+	_descansa = randf_range(j.ajustes.perro_descansa.x, j.ajustes.perro_descansa.y) if j else 1.0
+
+func _ataca(dt: float) -> void:
+	if not presa.vivo() or presa.piernas < 2 or not presa.visible or _hace == "tiene" and presa.modo not in ["mordido", "tiene"]:
+		_suelta()
+		return
+	var lado := 1 if x > presa.x else -1 # de qué lado de él está
+	var d := absf(presa.x - x)
+	_falta -= dt
+	match _hace:
+		"va":
+			if _falta <= 0.0:
+				_suelta()
+			elif d > SALTO:
+				_va(dt, -lado, 165.0)
+			else:
+				cara = -lado
+				_hace = "salta"
+				_de = "perropierna" if presa.modo == "tiene" or randf() < 0.55 else "perrobrazo"
+				_a("salta")
+		"salta":
+			x = move_toward(x, presa.x + lado * float(DE[_de][1]), 210.0 * dt)
+			if absf(x - presa.x) <= float(DE[_de][1]) + 1.0 and _t > 0.12:
+				_muerde(lado)
+		"tiene":
+			_tironea(dt, lado)
+
+func _muerde(lado: int) -> void:
+	_hace = "tiene"
+	_falta = randf_range(j.ajustes.perro_tiene.x, j.ajustes.perro_tiene.y)
+	_a(DE[_de][0])
+	if presa.modo != "tiene": # al que tiene a Tomero no lo suelta: lo afloja
+		presa.lo_muerde(_de, lado)
+	j.manchas.salpica(presa.x + lado * 8.0, Datos.PISO - (9.0 if _de == "perropierna" else 26.0), 6, 0.6, "poseido")
+	j.sonido.toca_en("muerde", x, 0.7)
+	j.sonido.toca_en("perro-grune", x)
+
+func _tironea(dt: float, lado: int) -> void:
+	var tiron := maxf(0.0, sin(_t * TAU * 13.0 / 8.0)) * 13.0 * dt * lado # para atrás, con el tirón del dibujo
+	if presa.modo == "tiene":
+		x = presa.x + lado * float(DE[_de][1])
+		if j.josefa.agarre:
+			j.josefa.agarre.lleva += j.ajustes.perro_ayuda * dt
+	else:
+		var r := j.planta.limites()
+		presa.x = clampf(presa.x + tiron, r.x, r.y)
+		x = presa.x + lado * float(DE[_de][1])
+	if _falta > 0.0 or presa.modo == "tiene": # al que agarró a Tomero no lo larga hasta que él se zafa
+		return
+	var z := presa
+	if z.modo == "mordido":
+		z.modo = "camina"
+		z.herir(j.ajustes.perro_saca, Vector2(z.x + lado * 6.0, Datos.PISO - 24.0), lado)
+		if z.vivo():
+			z.empujar(lado, 16.0) # trastabilla para el lado del que lo tiraban
+	_suelta()
 
 func _va(dt: float, hacia: int, v: float) -> void:
 	if hacia != cara:
@@ -160,7 +236,7 @@ func dibuja() -> void:
 	if not visible:
 		return
 	var a: Array = Datos.cuadros.anims["perro_" + modo]
-	var k := "perro_%s_%d" % [modo, int((_vuelta * a[0]) if modo in ZANCADA else _t * a[1]) % int(a[0])]
+	var k := "perro_%s_%d" % [modo, int((_vuelta * a[0]) if modo in ZANCADA else minf(_t * a[1], 2.0) if modo == "salta" else _t * a[1]) % int(a[0])]
 	var c := medida(k)
-	hondo = 4.0 # un paso más atrás que la gente
-	poner(k, x - c[2] / 2.0, Datos.PISO - PIE, cara < 0)
+	hondo = -2.0 if _hace in ["salta", "tiene"] else 4.0 # un paso más atrás que la gente, menos cuando muerde
+	poner(k, x - c[2] / 2.0, Datos.PISO - (PIE_PARADO if modo == "cuelga" else PIE), cara < 0)

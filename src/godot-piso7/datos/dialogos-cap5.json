@@ -276,5 +276,85 @@
    "who": "VECINO",
    "text": "Dicen que ahí hay lugar."
   }
+ ],
+ "c5RelojAnda": [
+  {
+   "who": "TOMERO",
+   "text": "Este anda."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Para atrás."
+  }
+ ],
+ "c5RelojCartuchos": [
+  {
+   "who": "TOMERO",
+   "text": "Cartuchos, abajo de la caja."
+  }
+ ],
+ "c5Barreta": [
+  {
+   "who": "TOMERO",
+   "text": "Una barreta. Esto no hace ruido."
+  }
+ ],
+ "c5Cajones": [
+  {
+   "who": "TOMERO",
+   "text": "Un botiquín de obra. Sirve."
+  }
+ ],
+ "c5Alfajores": [
+  {
+   "who": "TOMERO",
+   "text": "Alfajores. Desde ayer que no como."
+  }
+ ],
+ "c5Diario": [
+  {
+   "who": "TOMERO",
+   "text": "El diario de ayer. \"Vecinos se quejan por el gusto del agua\"."
+  }
+ ],
+ "c5Botella": [
+  {
+   "who": "TOMERO",
+   "text": "Agua en botella, cerrada. De esta sí."
+  }
+ ],
+ "c5Tele": [
+  {
+   "who": "TOMERO",
+   "text": "No está enchufado."
+  }
+ ],
+ "c5TeleNada": [
+  {
+   "who": "TOMERO",
+   "text": "Se apagó solo."
+  }
+ ],
+ "c5Caja": [
+  {
+   "who": "TOMERO",
+   "text": "Cartuchos, adentro de una caja de radio. Alguien los escondió."
+  }
+ ],
+ "c5Fotos": [
+  {
+   "who": "TOMERO",
+   "text": "Somos nosotros. De espaldas."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Atrás tiene la fecha. Es la de mañana."
+  }
+ ],
+ "c5FotoCargador": [
+  {
+   "who": "TOMERO",
+   "text": "Un cargador de FAL. Pasó un militar por acá."
+  }
  ]
 }

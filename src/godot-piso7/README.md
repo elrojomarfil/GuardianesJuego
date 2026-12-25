@@ -45,7 +45,7 @@ Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con e
 
 ## Capítulo 5
 
-Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son tres plantas, `campamento.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja (camina, corre, trabaja, hace rondas); `peleador.gd`, los que además pelean: los militares tiran, los demás pegan, y `_reparte_rivales()` de `cap5.gd` decide qué poseído va con cada uno (dos por persona como mucho). `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
+Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son cuatro plantas, `campamento.gd`, `viaje.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja (camina, corre, trabaja, hace rondas); `peleador.gd`, los que además pelean: los militares tiran, los demás pegan, y `_reparte_rivales()` de `cap5.gd` decide qué poseído va con cada uno (dos por persona como mucho). `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
 
 El Hospital Central de la calle (`central()` en `modelar_cap5.py`) está modelado sobre cinco fotos del edificio real que pasó Cris: no cambiarle los cuerpos (dos alas, torres curvas, cuerpo del medio con cuatro aletas, alero con las letras, rampa). Va al fondo del jardín y la cámara baja el ojo al llegar (`baja_ojo()` en `calle.gd`) para que entre entero; las letras miden un píxel de pantalla justo a esa distancia.
 
@@ -53,13 +53,19 @@ El campamento no se infecta: el único que se levanta es el de la carpa, y lo ba
 
 En la calle se mira al norte, así que de fondo va la ciudad (`arte/ciudad.png`, de `herramientas/ciudad.py`) y no la cordillera, que está al oeste. En el campamento se mira al oeste, y ahí sí se ve.
 
+La camioneta (`herramientas/camioneta.py`) copia la foto de Cris de una Bronco azul de fines de los 70: es la misma en el campamento, en el viaje y chocada en la calle, y las ruedas son grupos aparte para que giren. El viaje por la Costanera (`viaje.gd`, modelado por `modelar_viaje.py`) se maneja de costado en dos carriles: lo que hay en el camino está en `RECORRIDO`, lo que saca cada cosa en `FICHA` y los números en `viaje_*` de `ajustes.gd`. Pase lo que pase termina en el choque; si llega entera quedan más balas del FAL.
+
+Los negocios (`negocios.gd`, modelados por `modelar_negocios.py`) son zonas de la calle con su propio lugar en las x. No hacen falta para terminar el capítulo. Lo raro de cada uno no se explica nunca: el único reloj que anda va para atrás desde las 2:47; el televisor desenchufado muestra a Tomero de espaldas y a nadie más (`shaders/tele.gdshader`), y si se queda quieto alguien se le acerca; en la casa de fotos hay una de los tres frente a una iglesia, con la fecha de mañana.
+
+El perro pelea solo (`_ataca()` en `perro.gd`): se tira, agarra de una pierna o del brazo, tironea y los suelta. Mientras lo tiene, el otro no camina ni agarra, y si es el que agarró a Tomero lo ayuda a zafarse. Los dibujos del perro están en `arte/cap5.px.js` y los de los mordidos en `arte/fal.px.js` (`*_perropierna`, `*_perrobrazo`). Sus ladridos y gruñidos son grabaciones de Cris, cortadas en `sonidos/perro-*.ogg`: `ladra` son los normales, `torea` los de gruñido y ladrido, y `grune` el gruñido solo.
+
 ## Probar
 
 Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`
 
 - `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
 - `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
-- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `calle`, `hospital`, `vuelta`, `morir`, `ruido`.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `hospital`, `vuelta`, `morir`, `ruido`.
 
 Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cielo.gd`, `probar.gd`).
 

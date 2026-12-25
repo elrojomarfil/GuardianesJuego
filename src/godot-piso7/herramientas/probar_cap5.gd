@@ -44,6 +44,19 @@ func _corre(cual: String) -> void:
 				j.josefa.px += 60.0
 				await cuadros(9)
 				await foto("perro%d" % i)
+		"viaje":
+			await _va(23, 10, "piso", [])
+			for x: float in [300.0, 700.0, 1700.0, 2900.0, 4600.0, 5700.0, 8400.0]:
+				j.planta._x = x
+				j.partida.visto.c5Manejo = true
+				j.cam_x = x - 100.0
+				j.planta._golpe = 9.0
+				await cuadros(50)
+				await foto("viaje%d" % x)
+				j.planta._tira()
+				await cuadros(2)
+				await foto("viaje%d-tira" % x)
+				j.planta._aguante = maxf(3.0, j.planta._aguante - 1.0)
 		"calle":
 			await _va(21, 10, "piso", [])
 			for i in 9:
@@ -52,6 +65,38 @@ func _corre(cual: String) -> void:
 			await _va(21, 11, "piso", [1376])
 			await _va(21, 12, "piso", [1700, 2300, 2560])
 			await _va(21, 13, "piso", [2700, 2950, 3300, 3500])
+		"mordidas":
+			await _va(21, 13, "piso", [2300])
+			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:
+				for e in j.planta.enemigos:
+					e.modo = "nada"
+				var z: Poseido = j.planta.enemigos.filter(func(e: Enemigo) -> bool: return e.tipo == q[0] and e.zona == "piso")[0]
+				z.volver(true)
+				z.entre = Vector2(1300, 6000)
+				z.x = 2390.0
+				z.hondo = 0.0
+				z.despertar()
+				j.perro.venir()
+				j.perro._descansa = 0.0
+				j.hud.callar()
+				for i in 90:
+					if j.perro._hace == "salta":
+						j.perro._de = q[1]
+					await cuadros(1)
+					if i % 3 == 0:
+						await foto("mordida-%s-%s-%02d" % [q[0], q[1], i])
+		"negocios":
+			await _va(21, 13, "piso", [1892, 2092, 2744])
+			await _va(21, 30, "piso", [4340, 4506])
+			for q: Array in [["reloj", 7110], ["reloj", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
+				await _va(21, 13, q[0], [q[1]])
+			for i in 6:
+				j.planta.negocios._mira_tele = 3.0 + i * 1.15
+				await cuadros(3)
+				await foto("tele-cerca%d" % i)
+			j.hud.mostrar_foto(func() -> void: pass, "foto-manana")
+			await cuadros(70)
+			await foto("foto-manana")
 		"vuelta":
 			await _va(21, 30, "piso", [3560, 4180, 4640])
 			await _va(21, 31, "piso", [5400, 5800])
