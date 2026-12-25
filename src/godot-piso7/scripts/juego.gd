@@ -43,6 +43,7 @@ var _ojo_x := 0.0
 var _ojo_y := 0.0
 var _sacudon := 0.0
 var _k := 1.0
+var _medida := Vector2i.ZERO ## la ventana con la que se calculó el ancho
 var pixel := true ## todo a un mismo tamaño de píxel y con la paleta de la escena. Con ?suave en la dirección, o -- suave, se ve como antes
 var vp_pixel: SubViewport ## la imagen armada, a un píxel del juego
 var vp_paleta: SubViewport ## la misma, con los colores de la paleta
@@ -141,7 +142,6 @@ func _ready() -> void:
 	hud.cambia_arma.connect(_cambia_arma)
 	hud.llama_al_perro.connect(func() -> void: planta.llama() if planta.llamado() != "" else perro.manda())
 	hud.muestra_fps = false
-	get_window().size_changed.connect(_mide)
 	_mide()
 	planta = Planta.new() # vacía: el primer piso se arma al empezar un capítulo
 	planta.j = self
@@ -1031,7 +1031,8 @@ func _prepara(mats: Array[ShaderMaterial]) -> void:
 		m.set_shader_parameter("uK", _k)
 
 func _mide() -> void:
-	var v := Vector2(get_window().size)
+	_medida = get_window().size
+	var v := Vector2(_medida)
 	ancho = clampf(roundf(Datos.ALTO * v.x / maxf(1.0, v.y)), 300.0, 540.0)
 	var chico := Vector2i(int(ancho), 216)
 	get_window().content_scale_size = chico
@@ -1076,6 +1077,8 @@ func _reparte(luz: Dictionary) -> void:
 # ---------- un cuadro ----------
 
 func _process(crudo: float) -> void:
+	if get_window().size != _medida: # acá y no con size_changed: esa señal no avisa si crece para un solo lado (al irse la barra del navegador) y, si avisa, Godot pisa la medida nueva con la vieja; quedaban franjas negras
+		_mide()
 	var dt := minf(crudo, 0.05)
 	tiempo += dt
 	_calidad(crudo)
