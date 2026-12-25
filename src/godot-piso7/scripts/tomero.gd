@@ -193,6 +193,9 @@ func _clave_apunta() -> String:
 func clave() -> String:
 	var yo := _de_el()
 	match estado:
+		"hace": # una pose suelta, en las escenas: va sin prefijo, "fal_apunta2"
+			var a: Array = SUYAS.get(_obra, ANIM.get(_obra, [1, 1.0]))
+			return "%s%s_%d" % [yo, _obra, int(t * a[1]) % int(a[0])]
 		"cae": return _suelta("pabajo0", false) if _en_el_piso else _suelta("cae", false)
 		"golpeado": return _suelta("pgolpeado", false)
 		"atras": return _suelta("atras", false)

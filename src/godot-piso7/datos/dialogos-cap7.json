@@ -1,0 +1,17 @@
+{
+ "c7MamaGrita": [
+  {"who": "ESPE", "text": "¡Mamá!"}
+ ],
+ "c7Mama": [
+  {"who": "CLARA", "text": "Te dije que no salieras."},
+  {"who": "ESPE", "text": "Me vino a buscar Josefa."}
+ ],
+ "c7Nombres": [
+  {"who": "JOSEFA", "text": "Josefa."},
+  {"who": "TOMERO", "text": "Me dicen Tomero."}
+ ],
+ "c7Fin": [
+  {"who": "TOMERO", "text": "En el Gambarte hay médicos. Y gente."},
+  {"who": "JOSEFA", "text": "Vamos."}
+ ]
+}

@@ -13,8 +13,8 @@ const VUELOS := {
 	"N": ["vuelo-noche", "vuelo-alba", "vuelo-dia", 0.18, 0.34, 0.62, 0.8],
 	"S": ["vuelo-sur-noche", "vuelo-sur-alba", "vuelo-sur-dia", 0.16, 0.34, 0.5, 0.68],
 }
-const PORTADA := {"torre": "portada", "ventana": "portada", "finca": "valle", "pista": "pista", "hall": "hall", "cancha": "campamento", "iglesia": "centro"}
-const PISOS := {7: "piso7", 6: "piso6", 5: "piso5", 1: "piso1", 0: "hall", Valle.NUMERO: "valle", Cap5.CALLE: "calle", Cap5.VIAJE: "costanera", Cap5.HOSPITAL: "hospital", Cap6.CENTRO: "centro"}
+const PORTADA := {"torre": "portada", "ventana": "portada", "finca": "valle", "pista": "pista", "hall": "hall", "cancha": "campamento", "iglesia": "centro", "esquina": "encuentro"}
+const PISOS := {7: "piso7", 6: "piso6", 5: "piso5", 1: "piso1", 0: "hall", Valle.NUMERO: "valle", Cap5.CALLE: "calle", Cap5.VIAJE: "costanera", Cap5.HOSPITAL: "hospital", Cap6.CENTRO: "centro", Encuentro.NUMERO: "encuentro"}
 
 ## [de qué paleta, a cuál, cuánto pasó]. Vacío: sin paleta.
 static func de(j: Juego) -> Array:

@@ -1,9 +1,10 @@
 """El cielo de la invasión: el cumulonimbus del portal, las nubes sueltas de todo el juego y la nave nodriza que sale de la tormenta.
-   python herramientas/tormenta.py [nubes] [tormenta] [nave]     (bpy, numpy, Pillow; MUESTRAS=16 para probar rápido)
+   python herramientas/tormenta.py [nubes] [tormenta] [nave] [cerca]     (bpy, numpy, Pillow; MUESTRAS=16 para probar rápido)
 Las nubes son volúmenes de verdad (Cycles) y cada luz se calcula aparte, así el juego las prende y apaga por separado. Se guarda en gris:
   arte/tormenta-a.png  rojo: la luna · verde: el cielo · azul: el portal · alfa: cuánto tapa
   arte/tormenta-b.png  rojo, verde y azul: tres relámpagos adentro de la nube · alfa: igual
 Filas: la tormenta de atrás (0), la de adelante (136), la nave (272).
+  arte/nave-a.png y -b.png  la misma nave ya encima de la ciudad (Cap. 7), vista de abajo: solo con «cerca»
   arte/nubes.png       rojo: la luz de arriba · verde: el cielo · azul: la luz de atrás · alfa. Ocho nubes de 200 x 64, en dos columnas."""
 import bpy, os, sys, math, random
 import numpy as np
@@ -58,6 +59,11 @@ def junta(fotos, topes): # lo premultiplicado se deshace y cada canal se estira 
     al = np.asarray(Image.fromarray((fotos[0][..., 3] * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)), np.float32) / 255; c = [np.clip(f[..., 0] / np.maximum(al, .05) / t, 0, 1) ** .5 for f, t in zip(fotos, topes)]
     return [Image.fromarray((np.clip(np.stack([*c[i:i + 3], al], -1), 0, 1) * 255 + .5).astype(np.uint8)) for i in range(0, len(c), 3)]
 
+def rejas(q): # las bocas de la panza son planas: una reja y los bordes gastados, para que no parezcan carteles
+    a = np.array(q); g = a[..., 1].astype(float); y = np.arange(g.shape[0])[:, None]
+    boca = np.array(Image.fromarray(((g > 235) * 255).astype('u1')).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(7))) > 0
+    g = np.where(boca, g * np.where(y % 4 < 2, .26, .72), g); a[..., 1] = np.where(boca, np.array(Image.fromarray(g.astype('u1')).filter(ImageFilter.GaussianBlur(.6))), g)
+    return Image.fromarray(a)
 def tope(f): a = f[..., 0][f[..., 3] > .5] / f[..., 3][f[..., 3] > .5]; return max(1e-4, float(np.percentile(a, 99)))
 
 def suelta(sem, ancho, alto):
@@ -98,11 +104,12 @@ if 'tormenta' in QUE:
         for a, b in zip(h, junta(f, T)): a.paste(b, (0, fila))
     for q, a in zip('ab', h): a.save(f'{D}/arte/tormenta-{q}.png')
 
-if 'nave' in QUE:
+for ENCIMA in [q == 'cerca' for q in ('nave', 'cerca') if q in QUE]:
     # Gigantesca, mitad hueso y mitad catedral: el lomo con vértebras, el cráneo largo adelante, tubos que lo recorren y, abajo, los órganos que cuelgan.
     from mathutils import Vector
     LEJOS = 1.6 # está del otro lado de la cordillera
     s = limpio(); camara(s, 400, 104, 0, 0); s.camera.data.ortho_scale *= LEJOS; r = random.Random(5)
+    if ENCIMA: camara(s, 1040, 330, 0, 0); s.camera.data.ortho_scale = 352 * E; g_ = .6; s.camera.rotation_euler = (math.pi / 2 + g_, 0, 0); s.camera.location = (0, -100 * math.cos(g_), -100 * math.sin(g_))
     piel = bpy.data.materials.new('p'); piel.use_nodes = True; b = piel.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.5, .5, .5, 1); b.inputs['Roughness'].default_value = .42; b.inputs['Metallic'].default_value = .35
     luz = bpy.data.materials.new('l'); luz.use_nodes = True; nt = luz.node_tree; nt.nodes.clear(); em = nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value = 6; o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], o.inputs[0])
     def eje(u): return Vector((-168 + 336 * u, 0, 15 * math.sin(u * 2.9) - 11 + 22 * max(0, u - .55) ** 1.5)) # la proa, a la izquierda
@@ -155,6 +162,8 @@ if 'nave' in QUE:
         for l in luces: l.hide_render = q != 'luces'
         f += saca(s, [q if q != 'luces' else []], sols)
     f[4][..., 3] = f[0][..., 3]; f.append(f[0]) # la última no se usa
+    dos = junta(f, [tope(q) for q in f[:4]] + [3, 1e9])
+    if ENCIMA: c = dos[0].getbbox(); dos[0].crop(c).save(f'{D}/arte/nave-a.png'); rejas(dos[1].crop(c)).save(f'{D}/arte/nave-b.png'); continue
     h = hojas()
-    for a, b in zip(h, junta(f, [tope(q) for q in f[:4]] + [3, 1e9])): a.paste(b, (0, 272))
+    for a, b in zip(h, dos): a.paste(b, (0, 272))
     for q, a in zip('ab', h): a.save(f'{D}/arte/tormenta-{q}.png')

@@ -320,6 +320,27 @@ extends Resource
 @export var horda_juntos := 5 ## cuántos hay adentro a la vez, como mucho
 @export var campanadas := 5 ## las veces que hay que tirar de la soga
 
+@export_group("Capítulo 7")
+@export var cap7_balas := 20 ## con las que se llega, si se maneja a Josefa
+@export var cap7_fal := 16 ## y a Tomero
+@export var cap7_cartuchos := 6
+@export var mochila_soldado := 10 ## las que da cada vez, si quedan menos que esas
+@export var dron_vida := 3
+@export var dron_alto := 104.0 ## a qué altura vuela
+@export var dron_cada := Vector2(1.8, 3.0) ## cuánto pasa entre un ataque y otro
+@export var dron_avisa := 0.75 ## lo que tarda en tirarse: es el tiempo para correrse
+@export var dron_baja := 250.0
+@export var dron_clavado := 0.8 ## cuánto queda abajo si le erra: ahí se le puede pegar
+@export var dron_agarra := 0.4 ## qué tan seguido agarra de la muñeca en vez de golpear
+@export var mec_coraza := 6 ## tiros del FAL hasta que se abre
+@export var mec_vida := 12 ## y tiros adentro hasta que cae
+@export var mec_abierto := 5.0 ## cuánto queda abierto
+@export var mec_paso := 30.0
+@export var mec_pausa := Vector2(1.0, 1.8)
+@export var mec_llega := 84.0 ## hasta dónde alcanza la garra
+@export var mec_onda := 128.0 ## y hasta dónde tira el pisotón a quien no salta
+@export var companero_cada := Vector2(1.5, 2.4) ## cada cuánto tira el que acompaña
+
 @export_group("Portada")
 @export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
 @export var portada_mouse := 46.0 ## y cuánto sigue al mouse

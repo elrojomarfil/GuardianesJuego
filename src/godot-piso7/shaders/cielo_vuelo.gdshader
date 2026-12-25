@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled;
 #include "luz.gdshaderinc"
 #include "nubes.gdshaderinc"
+uniform sampler2D uNaveA : filter_nearest, repeat_disable; uniform sampler2D uNaveB : filter_nearest, repeat_disable; uniform vec4 uNaveP = vec4(0.); // la nave encima de la ciudad (herramientas/tormenta.py cerca): dónde está su esquina, si está (z) y cuánto alumbran sus luces (w)
 uniform sampler2D uCapas : filter_nearest, repeat_disable; // herramientas/cielo.py: la cordillera en la fila 0, los cerros en la 104
 uniform float uAlba; uniform float uSur; uniform float uDist; uniform float uHor = 156.; // uHor: la altura del horizonte
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -41,4 +42,7 @@ void fragment() { vec2 s = floor(SCREEN_UV * uR); s.y = floor(SCREEN_UV.y * uR.y
 		t = capa(vec2(s.x + floor(uDist * .1) + 20., s.y - uHor + 44.), 104., 46., 1100.); if (t.a > .5) { c = mix(t.rgb * hora(vec3(.7), vec3(.95, .74, 1.05), vec3(1.25, 1.25, 1.3)), h / 255., .1 + .25 * uAlba + smoothstep(uHor - 22., uHor + 4., s.y) * .3); e = 0.; } }
 	else { for (int i = 0; i < 2; i++) { float k = float(i), x = s.x + floor(uDist * (.03 + .04 * k)); float hg = 5. - k * 2. + floor(ru(vec2(x * .02, k * 9.)) * (5. - k) + (k > .5 ? hh(vec2(x, 4.)) * 2.2 : 0.)); if (s.y > uHor - hg) { c = mix(hora(vec3(9., 15., 26.), vec3(60., 34., 52.), vec3(150., 78., 60.)), h, .28 * uAlba * (1. - k * .5)) / 255. * (1. - .25 * k); e = 0.;
 			if (k > .5) { float gr = step(.62, ru(vec2(x * .015, 31.))); if (hh(vec2(x, floor(s.y))) > .93 && gr > .5) { c = mix(c, vec3(1., .8, .45), noche); e = noche * .5; } } } } }
+	if (uNaveP.z > 0.) { ivec2 q = ivec2(s - floor(uNaveP.xy)), tam = textureSize(uNaveA, 0); if (q.x >= 0 && q.y >= 0 && q.x < tam.x && q.y < tam.y) { vec4 t = texelFetch(uNaveA, q, 0), l = texelFetch(uNaveB, q, 0); if (t.a > .5) { // de abajo la agarra el alba; de arriba, el cielo
+		vec3 n = vec3(.062, .07, .105) * (.15 + 1.35 * t.g * t.g) + mix(vec3(.16, .2, .3), vec3(.52, .3, .3), uAlba) * t.r * t.r * .8 + mix(vec3(.05, .1, .1), vec3(.4, .2, .24), uAlba) * t.b * t.b * .5; float v = l.g * l.g;
+		n = floor(n * 40. + by * .8 + .5) / 40.; c = mix(n, h / 255., .07 + .2 * smoothstep(20., 120., s.y)); e = 0.; if (v > .1) { c = mix(c, vec3(.24, .72, .5) * uNaveP.w, min(.85, v)); e = v * .16; } } } }
 	ALBEDO = sale(-log(1. - min(c, vec3(.97))) / 1.75 + c * e * 1.6); }

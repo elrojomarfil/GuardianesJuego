@@ -140,7 +140,8 @@ func acomodar() -> void:
 		if t != "" and t not in _sueltas():
 			e.modo = "nada"
 			e.visible = false
-		(e as Poseido).llama = INF
+		if e is Poseido:
+			(e as Poseido).llama = INF
 	_mira = INF
 	_ruido_viene = -1.0
 	j.tomero.lleva = ""

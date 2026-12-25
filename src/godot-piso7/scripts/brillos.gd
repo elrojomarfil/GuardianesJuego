@@ -60,6 +60,14 @@ func _draw() -> void:
 			draw_line(q[0] + o, q[1] + o, q[2], q[3])
 			draw_line(q[0] + o, q[1] + o, Color(0.9, 1, 0.94) * (q[2] as Color).g, q[3] * 0.4)
 			continue
+		if q.size() == 5: # un cono de luz: de dónde, hasta dónde, color y ancho en cada punta
+			var a: Vector2 = q[0] + o
+			var b: Vector2 = q[1] + o
+			var w := (b - a).orthogonal().normalized()
+			for k: float in [1.0, 0.55]: # el borde se deshace: uno ancho y flojo, otro angosto adentro
+				var c0: Color = (q[2] as Color) * 0.6
+				draw_polygon([a + w * q[3] * k, a - w * q[3] * k, b - w * q[4] * k, b + w * q[4] * k], [c0, c0, c0 * 0.35, c0 * 0.35])
+			continue
 		halo(q[0] + o, q[1], q[2])
 		punto(q[0] + o, (q[2] as Color) * 2.0)
 	if juego.en_escalera() or juego.volando() or juego.en_portada() and not juego.planta.visible:

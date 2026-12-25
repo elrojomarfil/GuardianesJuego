@@ -71,13 +71,19 @@ El Centro mira al oeste: atrás está la cordillera. En la nave la luz entra por
 
 La horda (`_resisten()` en `basilica.gd`): cinco bancos para tres entradas; cada una tiene su aguante (`_aguanta`, las barras de la derecha), que baja cuando le dan. Con el cuerpo se la sostiene (`_sostiene()`), pero cada vez rinde menos. Lo que cede queda abierto y por ahí van entrando. Los números están en "Capítulo 6" de `scripts/ajustes.gd`. La lluvia, el vidrio, los golpes, la madera, el banco y el murmullo son provisorios, hechos por código.
 
+## Capítulo 7
+
+"El encuentro": se cruzan Tomero (con el perro y Clara) y Josefa (con Espe) en la peatonal San Martín, y se elige con quién jugarlo (`partida.con_quien`). Es una sola planta, `encuentro.gd`, que hereda de `cap6.gd`; `partida.c7` dice por dónde va la historia. La modela `herramientas/modelar_cap7.py`; los dibujos salen de `arte/maquinas.px.js`, `arte/cap7.px.js` y `arte/espe7.px.js` (`tools/arte/cap7.sh`), la nave de cerca de `herramientas/tormenta.py cerca`, y los diálogos (`datos/dialogos-cap7.json`) y los sonidos pasan por `herramientas/preparar_cap7.py`.
+
+El que no se maneja lo lleva `companero.gd`: es el otro protagonista de verdad, con su propia `Partida` y toques inventados, así que tira, lo agarran y se defiende igual que cuando se lo juega. Los enemigos nuevos son `dron.gd` (avisa con la luz, se tira y, si le erra, queda un rato abajo) y `mecatronico.gd` (solo el FAL o la escopeta de cerca le abren la coraza; abierto, cualquier tiro adentro lo lastima). La garra se esquiva corriéndose o cuerpo a tierra; el pisotón, saltando. Los números están en "Capítulo 7" de `scripts/ajustes.gd`. Los sonidos del dron, el mecatrónico y la nave son provisorios, hechos por código.
+
 ## Probar
 
 Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --headless --path . --fixed-fps 60 -s herramientas/ARCHIVO -- MODO`
 
 - `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
 - `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
-- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`. `jugar_cap6.gd`: `centro6`, `iglesia6`, `horda6`, `quieta6`, `campana6`, `salida6`, `morir6`.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`. `jugar_cap6.gd`: `centro6`, `iglesia6`, `horda6`, `quieta6`, `campana6`, `salida6`, `morir6`. `jugar_cap7.gd` (`t` con Tomero, `j` con Josefa): `cruce7t`, `cruce7j`, `drones7t`, `drones7j`, `jefe7t`, `jefe7j`, `final7t`, `final7j`, `quieto7`, `morir7`.
 
 Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cap6.gd`, `probar_cielo.gd`, `probar.gd`).
 
@@ -85,7 +91,7 @@ Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_
 
 `GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
 
-Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 6), `josefa.wasm` (lo de Josefa que usan el 3, el 4 y el 6) y `cap1.wasm` a `cap6.wasm`; `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
+Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 7), `josefa.wasm` (lo de Josefa que usan el 3, el 4, el 6 y el 7) y `cap1.wasm` a `cap7.wasm`; `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
 
 - Lo que está en una de esas partes se trae con `load()` recién al armar el lugar, nunca con `preload()`: el programa se abre antes de que llegue. Un dibujo o una música nueva se anota en `PARTES`, en `reparte.py`; si no, queda en `datos.wasm`.
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.

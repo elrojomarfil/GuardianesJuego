@@ -9,7 +9,7 @@ signal mira(capitulo: int) ## el que está elegido en la lista, o 0
 signal abre_lista ## se abrió CAPÍTULOS
 signal salteo ## un toque mientras la cámara viaja
 
-const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52"]
+const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52", "EL ENCUENTRO"]
 const ROJO := Color8(176, 18, 26)
 const VIVO := Color8(255, 42, 42)
 
@@ -140,9 +140,9 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and not hud.tactil:
 		if _en(e.position) >= 0:
 			_marca(_en(e.position))
-	elif tecla in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6]:
+	elif tecla in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7]:
 		_lista = "caps"
-		_elige(tecla - (KEY_1 if tecla <= KEY_6 else KEY_KP_1))
+		_elige(tecla - (KEY_1 if tecla <= KEY_7 else KEY_KP_1))
 	elif tecla in [KEY_UP, KEY_W]:
 		_marca(posmod(_sel - 1, items().size()))
 	elif tecla in [KEY_DOWN, KEY_S]:
@@ -214,4 +214,4 @@ func _draw() -> void:
 		if l[i][1] != "":
 			hud.texto(self, l[i][1], x + alto * 0.6 + 1.0, r[i].position.y - 1.0 if _lista == "main" else r[i].get_center().y - 7.0, Color(0.94, 0.85, 0.78, a))
 		_bloque(l[i][0], x + alto * 0.6 + _sangria(l[i]), r[i].end.y - alto * 0.16, alto, Color(VIVO if on else ROJO, a), 1.0 if on else 0.0, alto * 0.03)
-	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 a 6", size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))
+	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 a 7", size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))

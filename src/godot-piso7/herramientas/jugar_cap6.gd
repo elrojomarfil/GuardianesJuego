@@ -226,8 +226,8 @@ func _salida() -> void:
 	await oye("c6Afuera")
 	await espera(260)
 	bien(j.josefa.clave().begins_with("josefa6_manocamina"), "se van de la mano (%s)" % j.josefa.clave())
-	await _hasta(func() -> bool: return j.en_portada(), 1500)
-	bien(j.en_portada(), "vuelve a la portada")
+	await _hasta(func() -> bool: return j.planta is Encuentro, 1500)
+	bien(j.planta is Encuentro, "y sigue el Cap. 7")
 
 func _se_muere() -> void:
 	var p := j.partida

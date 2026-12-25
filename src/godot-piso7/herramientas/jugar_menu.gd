@@ -18,6 +18,13 @@ func _titulo(n: int, que: String) -> void:
 	h.capitulo_t = 5.3
 	await espera(60)
 
+func _hasta_elegir(que: String) -> void:
+	for i in 500:
+		if not h.opciones.is_empty():
+			break
+		await espera(1)
+	bien(not h.opciones.is_empty() and j.planta is Encuentro, que)
+
 func _corre() -> void:
 	var m: Menu = j.menu
 	DirAccess.remove_absolute("user://partida.json")
@@ -29,7 +36,7 @@ func _corre() -> void:
 	bien(m.items().size() == 2, "sin nada guardado no hay CONTINUAR")
 	await _tecla(KEY_DOWN)
 	await _tecla(KEY_ENTER)
-	bien(m.items().size() == 7, "CAPÍTULOS abre la lista")
+	bien(m.items().size() == 8, "CAPÍTULOS abre la lista")
 	for i in 3:
 		await _tecla(KEY_DOWN)
 	await espera(400)
@@ -39,7 +46,10 @@ func _corre() -> void:
 	bien(j.portada._en == "cancha" and j.planta is Campamento, "la del 5, en el campamento")
 	await _tecla(KEY_DOWN)
 	await espera(400)
-	bien(j.portada._en == "iglesia" and j.planta is Centro, "y la del 6, frente a la basílica (el último elegido)")
+	bien(j.portada._en == "iglesia" and j.planta is Centro, "la del 6, frente a la basílica")
+	await _tecla(KEY_DOWN)
+	await espera(400)
+	bien(j.portada._en == "esquina" and j.planta is Encuentro, "y la del 7, en San Martín (el último elegido)")
 	await _tecla(KEY_ESCAPE)
 	await espera(150)
 	bien(j.portada._en == "torre" and m.items().size() == 2, "Esc vuelve a la torre")
@@ -92,6 +102,19 @@ func _corre() -> void:
 	bien(j.planta is Centro and j.josefa == j.ella and j.espe == j.nena and j.partida.pistola and j.partida.balas >= j.ajustes.cap6_minimas, "con Josefa y Espe en el Centro")
 	h._dialogo = []
 	j.fin_del_capitulo(6)
+	await _hasta_elegir("del 6 pasa al 7, y pregunta con quién")
+	h._elige(1)
+	await _titulo(7, "empieza el 7")
+	bien(j.planta is Encuentro and j.josefa == j.ella and j.espe == j.nena and j.partida.con_quien == "josefa", "con Josefa en San Martín")
+	h._dialogo = []
+	j.abrir_portada()
+	await espera(30)
+	bien(m.puede_continuar.begins_with("CAPÍTULO 7 · "), "queda guardado: " + m.puede_continuar)
+	await _tecla(KEY_ENTER)
+	await espera(120)
+	bien(not m.abierto and j.planta is Encuentro and j.josefa == j.ella, "CONTINUAR en el Cap. 7 sigue con Josefa")
+	h._dialogo = []
+	j.fin_del_capitulo(7)
 	await espera(120)
 	bien(m.abierto and not m.tapado and m.items().size() == 2, "al terminar vuelve a la portada, sin partida guardada")
 	await _tecla(KEY_2)

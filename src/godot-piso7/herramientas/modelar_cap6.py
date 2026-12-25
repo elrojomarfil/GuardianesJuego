@@ -28,11 +28,9 @@ def intrados(x0, x1, yb, z0, z1, k, n=8):
         a, b = math.pi * (1 - i / n), math.pi * (1 - (i + 1) / n); me = (a + b) / 2; f = lambda q, z: (c + math.cos(q) * R_, yb - math.sin(q) * R_, z)
         cara(f(a, z0), f(b, z0), f(a, z1), f(b, z1), (-math.cos(me), math.sin(me), 0), liso(k), (0, 0, 1, .2), (0, 0, 16, 14))
 
-# ---------- el Centro ----------
-def centro():
-    nuevo(1860); X0, X1 = -300, 4960; corta = lambda x: grupo(f'afuera{int((x - X0) // 480)}'); ASF, VER, HO = (58, 61, 68), (124, 118, 112), (128, 126, 122)
-    AC0, AC1 = 1604, 1676 # la acequia que cruza
-    MOJA = (0, .55, 1, .2)
+ASF, VER, HO = (58, 61, 68), (124, 118, 112), (128, 126, 122)
+def suelos():
+    """El asfalto con charcos y hojas de plátano (dos), la cuneta y la vereda de baldosas."""
     def asfalto(r, d):
         r(0, 0, 480, 150, ASF); [r(azar(0, 470), azar(0, 148), azar(4, 26), azar(1, 3), osc(ASF, azar(.86, 1.12))) for _ in range(300)]; [r(a, 72, 46, 3, (168, 164, 150)) for a in range(20, 480, 96)]
         for _ in range(9): x, y, a = azar(10, 400), azar(6, 140), azar(20, 60); d.ellipse((x, y, x + a, y + a * .16), fill=(34, 40, 50)); r(x + a * .2, y + a * .05, a * .4, 1, (96, 110, 126)) # charcos
@@ -40,21 +38,9 @@ def centro():
     AS = [tex(480, 150, asfalto) for _ in range(2)]
     cuneta = tex(480, 20, lambda r, d: (r(0, 0, 480, 20, HO), r(0, 0, 480, 2, osc(HO, 1.15)), r(0, 3, 480, 13, (44, 54, 58)), [r(azar(0, 470), azar(4, 14), azar(5, 30), 1, (110, 128, 134)) for _ in range(60)], [r(azar(0, 470), azar(4, 14), 4, 2, (112, 88, 54)) for _ in range(24)], r(0, 16, 480, 4, osc(HO, 1.1)), [r(a, 0, 40, 20, HO) for a in (90, 330)], [r(a, 0, 1, 20, osc(HO, .7)) for a in (90, 130, 330, 370)]))
     vereda = tex(480, 54, lambda r, d: (r(0, 0, 480, 54, VER), [r(a, b, 11, 11, osc(VER, azar(.9, 1.08))) for a in range(0, 480, 12) for b in range(0, 54, 12)], [r(azar(0, 440), azar(0, 50), azar(14, 40), 2, (70, 78, 88)) for _ in range(18)]))
-    for i, x in enumerate(range(X0, X1, 480)):
-        corta(x); w = min(480, X1 - x)
-        for a, b in ([(x, x + w)] if not x < AC1 < x + w + 480 and not x < AC0 < x + w else [(x, min(x + w, AC0)), (max(x, AC1), x + w)]):
-            if b <= a: continue
-            for z, T, l, yy in ((-146, AS[i % 2], 150, 0), (4, AS[(i + 1) % 2], 46, 80), (-206, AS[(i + 1) % 2], 60, 0)): panel((a, G, z + l), (b - a, 0, 0), (0, 0, -l), (0, -1, 0), T, MOJA, (a - x, yy, b - a, l))
-            panel((a, G - 1, 70), (b - a, 0, 0), (0, 0, -20), (0, -1, 0), cuneta, (0, .5, 1, .3), (a - x, 0, b - a, 20)); panel((a, G - 3, 50), (b - a, 0, 0), (0, 3, 0), (0, 0, -1), cuneta, (0, 0, 1, .3), (a - x, 0, b - a, 2)); panel((a, G - 3, 124), (b - a, 0, 0), (0, 0, -54), (0, -1, 0), vereda, (0, .35, 1, .3), (a - x, 0, b - a, 54))
-    # la acequia crecida: el agua marrón a ras de la calle (encima, en el juego, va la corriente), los bordes de piedra y el puentecito
-    corta(AC0); agua = tex(AC1 - AC0, 200, lambda r, d: (r(0, 0, 72, 200, (64, 58, 46)), [r(azar(0, 66), azar(0, 198), 2, azar(6, 26), osc((86, 80, 64), azar(.7, 1.3))) for _ in range(120)]))
-    for z in (400, 124, -76): panel((AC0, G + 4, z), (AC1 - AC0, 0, 0), (0, 0, -200 if z < 400 else -276), (0, -1, 0), agua, (0, .7, 1, .2))
-    for x, s in ((AC0, 1), (AC1, -1)): costado(tex(200, 14, lambda r, d: (r(0, 0, 200, 14, (92, 84, 74)), [r(a, 0, 1, 14, (60, 54, 48)) for a in range(0, 200, 16)])), x, G, -206, 124, s); caja(x - (9 if s > 0 else 0), G - 5, 9, 5, 34, 124, (134, 126, 114)); caja(x - (9 if s > 0 else 0), G - 5, 9, 5, -206, -36, (134, 126, 114))
-    tab = tex(96, 60, lambda r, d: (r(0, 0, 96, 60, (104, 80, 56)), [(r(a, 0, 11, 60, osc((116, 90, 62), azar(.8, 1.1))), r(a + 11, 0, 1, 60, (50, 38, 28)), r(a + 5, 4, 1, 1, (40, 36, 34)), r(a + 5, 54, 1, 1, (40, 36, 34))) for a in range(0, 96, 12)]))
-    panel((AC0 - 12, G - 2, 30), (96, 0, 0), (0, 0, -60), (0, -1, 0), tab, (0, .4, 1, .4)); plano((AC0 - 12, G - 2, -30), (96, 0, 0), (0, 4, 0), (0, 0, -1), (70, 52, 38))
-    for a in (AC0 - 10, AC0 + 34, AC1 + 7): caja(a, G - 30, 3, 28, 27, 30, (98, 74, 52))
-    caja(AC0 - 12, G - 31, 98, 3, 27, 30, (120, 92, 64)); caja(AC0 - 12, G - 18, 98, 2, 27, 30, (104, 80, 56))
-    # los edificios
+    return AS, cuneta, vereda
+def frentes(corta):
+    """Lo que hace falta para una cuadra: una ventana, las manchas de humedad, un local, un bloque con su medianera y la textura de la medianera."""
     R_ = lambda: azar(0, 1)
     def ventana(r, x, y, w, h, k, balcon=False, luz=False):
         r(x - 3, y - 3, w + 6, h + 6, osc(k, 1.14)); r(x, y, w, h, (196, 150, 88) if luz else (28, 34, 46)); b = int(azar(0, h * .9)); r(x, y, w, b, (112, 104, 92)); [r(x, y + j, w, 1, (84, 78, 70)) for j in range(2, b, 3)]; r(x + w // 2, y, 1, h, osc(k, .7)); r(x - 5, y + h + 2, w + 10, 2, osc(k, .66))
@@ -80,6 +66,30 @@ def centro():
     def bloque(x, w, h, T, m=(0, .06, 1, .5)):
         corta(x); panel((x, G - h - 3, 124), (w, 0, 0), (0, h, 0), (0, 0, -1), T, m, (0, 0, w, h)); panel((x, G - h - 3, 214), (w, 0, 0), (0, 0, -90), (0, -1, 0), azotea, (0, 0, 1, .2), (0, 0, min(200, w), 90))
         for q, s in ((x, -1), (x + w, 1)): panel((q, G - h - 3, 124 + (90 if s < 0 else 0)), (0, 0, -90 if s < 0 else 90), (0, h, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 90, min(h, 236)))
+    return ventana, manchas, local, bloque, MED
+
+# ---------- el Centro ----------
+def centro():
+    nuevo(1860); X0, X1 = -300, 4960; corta = lambda x: grupo(f'afuera{int((x - X0) // 480)}')
+    AC0, AC1 = 1604, 1676 # la acequia que cruza
+    MOJA = (0, .55, 1, .2)
+    AS, cuneta, vereda = suelos()
+    for i, x in enumerate(range(X0, X1, 480)):
+        corta(x); w = min(480, X1 - x)
+        for a, b in ([(x, x + w)] if not x < AC1 < x + w + 480 and not x < AC0 < x + w else [(x, min(x + w, AC0)), (max(x, AC1), x + w)]):
+            if b <= a: continue
+            for z, T, l, yy in ((-146, AS[i % 2], 150, 0), (4, AS[(i + 1) % 2], 46, 80), (-206, AS[(i + 1) % 2], 60, 0)): panel((a, G, z + l), (b - a, 0, 0), (0, 0, -l), (0, -1, 0), T, MOJA, (a - x, yy, b - a, l))
+            panel((a, G - 1, 70), (b - a, 0, 0), (0, 0, -20), (0, -1, 0), cuneta, (0, .5, 1, .3), (a - x, 0, b - a, 20)); panel((a, G - 3, 50), (b - a, 0, 0), (0, 3, 0), (0, 0, -1), cuneta, (0, 0, 1, .3), (a - x, 0, b - a, 2)); panel((a, G - 3, 124), (b - a, 0, 0), (0, 0, -54), (0, -1, 0), vereda, (0, .35, 1, .3), (a - x, 0, b - a, 54))
+    # la acequia crecida: el agua marrón a ras de la calle (encima, en el juego, va la corriente), los bordes de piedra y el puentecito
+    corta(AC0); agua = tex(AC1 - AC0, 200, lambda r, d: (r(0, 0, 72, 200, (64, 58, 46)), [r(azar(0, 66), azar(0, 198), 2, azar(6, 26), osc((86, 80, 64), azar(.7, 1.3))) for _ in range(120)]))
+    for z in (400, 124, -76): panel((AC0, G + 4, z), (AC1 - AC0, 0, 0), (0, 0, -200 if z < 400 else -276), (0, -1, 0), agua, (0, .7, 1, .2))
+    for x, s in ((AC0, 1), (AC1, -1)): costado(tex(200, 14, lambda r, d: (r(0, 0, 200, 14, (92, 84, 74)), [r(a, 0, 1, 14, (60, 54, 48)) for a in range(0, 200, 16)])), x, G, -206, 124, s); caja(x - (9 if s > 0 else 0), G - 5, 9, 5, 34, 124, (134, 126, 114)); caja(x - (9 if s > 0 else 0), G - 5, 9, 5, -206, -36, (134, 126, 114))
+    tab = tex(96, 60, lambda r, d: (r(0, 0, 96, 60, (104, 80, 56)), [(r(a, 0, 11, 60, osc((116, 90, 62), azar(.8, 1.1))), r(a + 11, 0, 1, 60, (50, 38, 28)), r(a + 5, 4, 1, 1, (40, 36, 34)), r(a + 5, 54, 1, 1, (40, 36, 34))) for a in range(0, 96, 12)]))
+    panel((AC0 - 12, G - 2, 30), (96, 0, 0), (0, 0, -60), (0, -1, 0), tab, (0, .4, 1, .4)); plano((AC0 - 12, G - 2, -30), (96, 0, 0), (0, 4, 0), (0, 0, -1), (70, 52, 38))
+    for a in (AC0 - 10, AC0 + 34, AC1 + 7): caja(a, G - 30, 3, 28, 27, 30, (98, 74, 52))
+    caja(AC0 - 12, G - 31, 98, 3, 27, 30, (120, 92, 64)); caja(AC0 - 12, G - 18, 98, 2, 27, 30, (104, 80, 56))
+    # los edificios
+    ventana, manchas, local, bloque, MED = frentes(corta)
     # el edificio Gómez, de donde salen: el basamento de granito, las pilastras, las ventanas altas y la puerta de servicio con su lamparita
     GO, GR = (182, 172, 152), (84, 80, 82)
     def gomez(r, d):
