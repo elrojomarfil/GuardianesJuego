@@ -344,10 +344,15 @@ extends Resource
 @export_group("Tunuyán")
 @export var tunuyan_llega := 6 ## cartuchos con los que baja, como mínimo
 @export var tunuyan_cartuchos := 6 ## y los que le dan los vecinos al irse
-@export var caballo_vel := 118.0 ## al paso que va solo
+@export var caballo_paso := 48.0 ## con la palanca apenas corrida
+@export var caballo_trote := 108.0 ## y a la mitad
 @export var caballo_max := 214.0 ## al galope
-@export var caballo_acelera := 105.0
-@export var caballo_frena := 150.0
+@export var caballo_acelera := 125.0
+@export var caballo_afloja := 85.0 ## si se suelta la palanca, se va parando
+@export var caballo_frena := 300.0 ## la palanca para el otro lado: se sienta y resbala
+@export var caballo_vuelta := 0.62 ## lo que tarda en dar la media vuelta
+@export var caballo_vuelta_ancho := 15.0 ## cuánto se abre hacia la cámara o hacia el fondo
+@export var caballo_manos := 46.0 ## hasta dónde llega cuando se levanta de manos
 @export var caballo_salta := 232.0
 @export var caballo_pesa := 520.0
 @export var caballo_pisa := 128.0 ## desde qué velocidad se los lleva puestos

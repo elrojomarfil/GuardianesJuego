@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos de Tunuyán.  xvfb-run godot --path . -s herramientas/probar_tunuyan.gd -- carpeta [baja|camino|galope|puerta|tarde|patio|ocaso|cena|noche|radio|vuelta|portada|menu] [sinpaleta]
+## Fotos de Tunuyán.  xvfb-run godot --path . -s herramientas/probar_tunuyan.gd -- carpeta [baja|camino|galope|doma|puerta|tarde|patio|ocaso|cena|noche|radio|vuelta|portada|menu] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -50,6 +50,24 @@ func _corre(cual: String) -> void:
 					j.planta._tira()
 				await cuadros(9)
 				await foto("galope-%02d" % i)
+		"doma": # todo lo que hace el caballo, seguido; con --fixed-fps 60 queda a 20 cuadros por segundo
+			j.partida.c8 = 1
+			j.planta.acomodar()
+			j.hud.tactil = true
+			j.planta._mania_t = 0.3
+			j.hud._dedo_palanca = 5
+			for q in j.planta._van:
+				q.x = -5000.0
+			var n := 0
+			for q: Array in [[0.0, 0.0, 170], [0.3, 0.0, 110], [0.55, 0.0, 90], [1.0, 0.0, 175], [-1.0, 0.0, 215], [1.0, 0.0, 170], [0.0, 0.0, 150], [0.0, -1.0, 6], [0.0, 0.0, 100]]:
+				j.hud._palanca = Vector2(q[0], q[1])
+				for i: int in q[2]:
+					j.hud._salto = j.planta._v > 60.0 and j.planta._tiene_adelante()
+					if n % 3 == 0:
+						await foto("doma-%04d" % n)
+					else:
+						await cuadros(1)
+					n += 1
 		"puerta":
 			await _momento(27, 2)
 			await foto("puerta")

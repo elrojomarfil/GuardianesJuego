@@ -3,11 +3,39 @@ diálogos (datos/cap8.json; los diálogos se escriben en datos/dialogos-tunuyan.
    sh tools/arte/tunuyan.sh, python3 tools/arte/sprites25.py tunuyan caballo  y después  python3 herramientas/preparar_tunuyan.py [sonidos]"""
 import json, subprocess, sys
 import numpy as np
-from preparar_cap5 import D, F, hoja, pasa, ruido, t_
+from PIL import Image
+from preparar_cap5 import D, F, R, hoja, pasa, ruido, t_
 
-FPS = {'quieto': 5, 'habla': 6, 'camina': 11, 'corre': 16, 'come': 6, 'martilla': 12, 'mira': 5, 'tapa': 9, 'da': 5, 'senala': 5, 'pega': 15, 'alerta': 7, 'avanza': 13, 'forcejea': 12, 'caballito': 5, 'duerme': 3,
-       'mquieto': 6, 'mcamina': 10, 'mgalopa': 15, 'mencabrita': 9, 'msalta': 12, 'mtira': 15, 'galopa': 15, 'encabrita': 9, 'salta': 12}
-PROPIO = {'caballo_come': 4, 'caballo_camina': 10, 'tunene_corre': 18}
+FPS = {'quieto': 5, 'habla': 6, 'camina': 11, 'corre': 16, 'come': 6, 'martilla': 12, 'mira': 5, 'tapa': 9, 'da': 5, 'senala': 5, 'pega': 15, 'alerta': 7, 'avanza': 13, 'forcejea': 12, 'caballito': 5, 'duerme': 3}
+# lo del caballo; arriba del caballo, el paso, el salto y la vuelta los marca pueblo.gd según lo que avanza
+FPS |= {p + k: v for p in ('', 'm') for k, v in {'quieto': 6, 'agacha': 7, 'cabecea': 11, 'mira': 6, 'trota': 16, 'galopa': 18, 'encabrita': 10, 'gira': 16}.items() if p or k not in ('quieto', 'mira')}
+PROPIO = {'caballo_quieto': 6, 'caballo_mira': 6, 'caballo_come': 5, 'tunene_corre': 18}
+
+
+def hoja_caballo():
+    """La hoja del caballo, sin el aire de alrededor: cada cuadro guarda x, y, ancho, alto, cuánto se corrió el medio y cuánto aire tenía abajo (gente.gd)."""
+    fr = {k: tuple(v['frame'][q] for q in 'xywh') for k, v in json.load(open(f'{R}/arte/caballo.json'))['frames'].items()}
+    A, N = (Image.open(f'{R}/arte/25/caballo{s}.png').convert('RGBA') for s in ('', '-n'))
+    c, vis, out, W, x, y, h = {}, {}, {}, 1024, 0, 0, 0
+    for k, (fx, fy, w, hh) in fr.items():
+        a, b, d, e = A.crop((fx, fy, fx + w, fy + hh)).getchannel('A').getbbox()
+        a -= (a + d - w) % 2 # que el medio caiga en un píxel entero
+        c[k] = (fx + a, fy + b, d - a, e - b, (a + d - w) // 2, hh - e) if 'caballo_' in k or '_m' in k else (fx, fy, w, hh)
+    for k in sorted(c, key=lambda k: (-c[k][3], k)):
+        fx, fy, w, hh = c[k][:4]
+        b = (w, hh, A.crop((fx, fy, fx + w, fy + hh)).tobytes())
+        if b not in vis:
+            if x + w + 1 > W:
+                x, y, h = 0, y + h + 1, 0
+            vis[b] = (x, y, fx, fy); x += w + 1; h = max(h, hh)
+        out[k] = [*vis[b][:2], *c[k][2:]]
+    for im, s in ((A, ''), (N, '-n')):
+        o = Image.new('RGBA', (W, y + h))
+        for (w, hh, _), (px, py, fx, fy) in vis.items():
+            o.paste(im.crop((fx, fy, fx + w, fy + hh)), (px, py))
+        o.save(f'{D}/arte/caballo{s}.png')
+    print('caballo', W, y + h, len(out), 'cuadros,', len(vis), 'distintos')
+    return out
 
 
 def anims(fr):
@@ -89,5 +117,5 @@ def sonidos():
 if __name__ == '__main__':
     if 'sonidos' in sys.argv:
         sonidos()
-    v, c = hoja('tunuyan'), hoja('caballo')
+    v, c = hoja('tunuyan'), hoja_caballo()
     json.dump({'tunuyan': v, 'caballo': c, 'anims': {**anims(v), **anims(c)}, 'textos': json.load(open(f'{D}/datos/dialogos-tunuyan.json'))}, open(f'{D}/datos/cap8.json', 'w'), ensure_ascii=False, separators=(',', ':'))

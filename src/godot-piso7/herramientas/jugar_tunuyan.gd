@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar_cap5.gd"
 ## Juega Tunuyán, la misión escondida, con toques simulados, por partes:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_tunuyan.gd -- caballo8 | cabalga8 | parado8 | tarde8 | nada8 | noche8 | quieto8 | alba8 | guarda8 | menu8
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_tunuyan.gd -- caballo8 | vuelve8 | cabalga8 | parado8 | tarde8 | nada8 | noche8 | quieto8 | alba8 | guarda8 | menu8
 const BAJA := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": true, "mochila": true, "mapa": true, "cartuchos": 8, "botiquines": 1}
 
 func _capitulo() -> int:
@@ -10,6 +10,7 @@ func _corre() -> void:
 	await espera(20)
 	match OS.get_cmdline_user_args()[0]:
 		"caballo8": await _el_caballo()
+		"vuelve8": await _va_y_viene()
 		"cabalga8": await _cabalga(true)
 		"parado8": await _cabalga(false)
 		"tarde8": await _tarde()
@@ -64,7 +65,82 @@ func _el_caballo() -> void:
 	await espera(20)
 	bien(not h.vuelo.is_empty() and h.vuelo.manda and h.con_controles(), "con la palanca y el botón a la vista")
 
-## juega: galopa, salta lo que haya que saltar y tira si vienen muchos. Si no, se queda quieto.
+## El control del caballo: paso, trote y galope según la palanca, se para solo, frena, gira para los dos lados, salta y se levanta de manos.
+func _va_y_viene() -> void:
+	await _parte(Tunuyan.PUEBLO, 1)
+	var u := j.planta as Pueblo
+	var c := j.ajustes
+	for q in u._van: # sin nadie en el camino
+		q.x = -5000.0
+	u._estorbos = []
+	var vistos := {}
+	var mira := func(n: int) -> void:
+		for i in n:
+			vistos[u.caballo.haciendo] = true
+			await espera(1)
+	for q: Array in [[0.3, c.caballo_paso, "mcamina"], [0.55, c.caballo_trote, "mtrota"], [1.0, c.caballo_max, "mgalopa"]]:
+		palanca(Vector2(q[0], 0))
+		await mira.call(120)
+		bien(absf(u._v - q[1]) < 1.0 and u.caballo.haciendo == q[2], "con la palanca a %.2f va a %.0f, %s" % [q[0], u._v, u.caballo.haciendo])
+	palanca(Vector2.ZERO)
+	var t := 0
+	while u._v > 0.0 and t < 400:
+		t += 1
+		await mira.call(1)
+	bien(t > 60 and t < 220, "si se la suelta, se para solo en %.1f s" % (t / 60.0))
+	await mira.call(1000)
+	bien(["magacha", "mcabecea", "mmira"].filter(func(k: String) -> bool: return vistos.has(k)).size() >= 2, "parado, hace cosas de caballo")
+	palanca(Vector2(1, 0))
+	await mira.call(130)
+	var x := u._x
+	palanca(Vector2(-1, 0))
+	await mira.call(10)
+	bien(u.caballo.haciendo == "mfrena", "para el otro lado, frena")
+	await mira.call(170)
+	bien(vistos.has("mgira") and u._cara == -1 and u._x < x and u._v > 200.0 and u.foco() < u._x, "gira y vuelve al galope, y la cámara mira para allá")
+	palanca(Vector2(1, 0))
+	await mira.call(150)
+	bien(vistos.has("mgiratras") and u._cara == 1 and u._v > 150.0, "y otra vez para adelante, por el otro lado del círculo")
+	palanca(Vector2.ZERO)
+	await espera(240)
+	palanca(Vector2(0, -1))
+	await mira.call(4)
+	palanca(Vector2.ZERO)
+	await mira.call(20)
+	bien(u._alza >= 0.0 and u.caballo.haciendo == "mencabrita", "parado, se levanta de manos")
+	await espera(60)
+	u._van[0].x = u._x + 40.0
+	palanca(Vector2(0, -1))
+	await espera(4)
+	palanca(Vector2.ZERO)
+	await espera(60)
+	bien(u._van[0].modo == "vuela", "y voltea al que tiene adelante")
+	j.partida.vida = c.vida # mientras se levantaba, lo pudo morder
+	# el cerco: al paso se para delante, parado lo salta, y de vuelta también
+	u._estorbos = [{"x": 2600.0, "que": "cerco"}]
+	u._x = 2520.0
+	palanca(Vector2(0.3, 0))
+	await espera(150)
+	bien(u._x < 2580.0 and u._x > 2555.0 and u._para <= 0.0, "al paso, se para delante del cerco (%.0f)" % u._x)
+	palanca(Vector2(0, -1))
+	await espera(4)
+	palanca(Vector2.ZERO)
+	await espera(70)
+	bien(u._x > 2630.0 and u._y <= 0.0, "y lo salta desde parado (%.0f)" % u._x)
+	palanca(Vector2(-0.3, 0))
+	await espera(260)
+	bien(u._cara == -1 and u._x > 2620.0 and u._x < 2645.0, "de vuelta también lo para (%.0f)" % u._x)
+	palanca(Vector2(0, -1))
+	await espera(4)
+	palanca(Vector2.ZERO)
+	await espera(70)
+	bien(u._x < 2570.0, "y también lo salta (%.0f)" % u._x)
+	palanca(Vector2(-1, 0))
+	await espera(900)
+	bien(u._x == Pueblo.DESDE and j.partida.vida == c.vida, "para atrás llega hasta la avioneta, sin un rasguño (%.0f, %d)" % [u._x, j.partida.vida])
+	palanca(Vector2.ZERO)
+
+## juega: galopa, salta lo que haya que saltar y tira si vienen muchos. Si no, va al paso.
 func _cabalga(juega: bool) -> void:
 	var p := j.partida
 	await _parte(Tunuyan.PUEBLO, 1)
@@ -72,13 +148,14 @@ func _cabalga(juega: bool) -> void:
 	var saltos := 0
 	var t0 := reloj
 	var plantadas := 0
+	var vida: float = p.vida
 	var antes := 0.0
 	while p.c8 == 1 and j._cayo_t < 0.0 and reloj - t0 < 60 * 150:
 		if juega:
 			var salta := false
 			for o in u._estorbos:
 				var d: float = o.x - u._x
-				salta = salta or not o.ya and d > 30.0 and d < 44.0 + u._v * 0.24
+				salta = salta or d > 30.0 and d < 44.0 + u._v * 0.24
 			if salta and u._y <= 0.0 and u._para <= 0.0:
 				saltos += 1
 				palanca(Vector2(0.7, -0.7))
@@ -88,16 +165,20 @@ func _cabalga(juega: bool) -> void:
 				dedo(1, h._accion_c(), true)
 				await espera(2)
 				dedo(1, h._accion_c(), false)
-		elif reloj - t0 < 90:
-			palanca(Vector2(-1, 0))
+		else: # al paso, por el medio
+			palanca(Vector2(0.3, 0))
 		if u._para > 0.0 and antes <= 0.0:
 			plantadas += 1
+			print("    se plantó en %.0f" % u._x)
+		if p.vida != vida:
+			print("    en %.0f le quedan %d (v %.0f, manada %.0f, agarrado %s)" % [u._x, p.vida, u._v, u._manada, u._agarrado])
+			vida = p.vida
 		antes = u._para
 		await espera(1)
 	palanca(Vector2.ZERO)
 	print("    %d s, %d saltos, se plantó %d veces, bajó a %d" % [(reloj - t0) / 60, saltos, plantadas, u._van.filter(func(q: Dictionary) -> bool: return q.modo != "camina").size()])
 	if not juega:
-		bien(j._cayo_t >= 0.0, "parado, lo alcanzan")
+		bien(j._cayo_t >= 0.0, "al paso, lo alcanzan")
 		await espera(100)
 		await toca(Vector2(190, 120))
 		await espera(90)

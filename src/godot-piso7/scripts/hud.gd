@@ -24,8 +24,8 @@ const TUTORIALES := {"pistola": ["PISTOLA Y LINTERNA",
 		["Palanca arriba y abajo: cambiás de carril.", "Palanca adelante y atrás: acelerás y frenás.", "TIRAR: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."],
 		["▲ y ▼: cambiás de carril.", "▶ y ◀: acelerás y frenás.", "Z o X: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."]],
 	"cabalgata": ["A CABALLO",
-		["Palanca adelante: galope. Atrás: frena.", "Palanca arriba: salta.", "TIRAR: la escopeta, para adelante.", "Al galope te los llevás puestos. Si vas despacio, te agarran."],
-		["▶: galope. ◀: frena.", "▲: salta.", "Z o X: la escopeta, para adelante.", "Al galope te los llevás puestos. Si vas despacio, te agarran."]],
+		["Cuanto más llevás la palanca, más corre: paso, trote y galope. Si la soltás, se para solo.", "Para el otro lado frena, y después pega la vuelta.", "▲ salta. Parado, se levanta de manos y voltea al que tenga adelante.", "Al galope te los llevás puestos. Si vas despacio, te agarran."],
+		["▶ y ◀: galopa. Con Shift va al paso. Si soltás, se para solo.", "La flecha para el otro lado frena, y después pega la vuelta.", "▲ salta. Parado, se levanta de manos y voltea al que tenga adelante.", "Z o X: la escopeta. Al galope te los llevás puestos; despacio, te agarran."]],
 	"tarde": ["ANTES DE QUE OSCUREZCA",
 		["Afuera hay tablas, leña, agua envasada y comida. Se lleva una cosa por vez.", "Las tablas se clavan en las ventanas o se dejan en la puerta. La leña es la luz de la noche.", "ACCIÓN suelta lo que llevás. Con las manos ocupadas no se pelea.", "No alcanza el tiempo para todo."],
 		["Afuera hay tablas, leña, agua envasada y comida. Se lleva una cosa por vez.", "Las tablas se clavan en las ventanas o se dejan en la puerta. La leña es la luz de la noche.", "Z suelta lo que llevás. Con las manos ocupadas no se pelea.", "No alcanza el tiempo para todo."]],
@@ -374,7 +374,9 @@ func _toca_juego(p: Vector2, dedo: int) -> void:
 	elif pieza.abierta() or escena:
 		_toque = p
 	elif not vuelo.is_empty():
-		if p.x > size.x * 0.55:
+		if vuelo.has("salta") and p.distance_to(_salto_c()) < 21.0:
+			_salto = true
+		elif p.x > size.x * 0.55:
 			_dedo_accion = dedo
 			_accion_toco = true
 		else:
@@ -1035,6 +1037,9 @@ func _dibuja_mandos() -> void:
 	draw_circle(_accion_c(), 24, Color(0.5, 0.8, 1.0, 0.4 if _dedo_accion >= 0 else 0.14))
 	var hace: String = vuelo.get("boton", "ALETAS")
 	_texto(hace, _accion_c().x - mide(hace) / 2.0, _accion_c().y - 6, Color(1, 0.95, 0.88, 0.85))
+	if vuelo.has("salta"):
+		draw_arc(_salto_c(), 16, 0, TAU, 30, c, 1.5)
+		_flecha(_salto_c().x, _salto_c().y - 1, Color(1, 0.95, 0.88, 0.85))
 
 ## Los dos caminos: al sur por los vecinos o al norte a la Ciudad.
 func _dibuja_rumbo() -> void:

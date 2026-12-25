@@ -28,6 +28,25 @@ func _de_la_hoja_del_caballo(que: String, hace: String, x: float, lejos: float, 
 	hoja_gente = "tunuyan"
 	return g
 
+const MANIAS := ["agacha", "cabecea", "mira"]
+var _mania := 0
+var _mania_t := 2.5 ## cuánto falta para que el caballo parado haga algo
+
+## Lo que hace un caballo cuando está parado: cada tanto baja la cabeza y resopla, cabecea o mira para el costado. La cola la mueve siempre.
+func _se_entretiene(g: Gente, dt: float, pre := "") -> void:
+	if g.haciendo != pre + "quieto":
+		if not g.haciendo.trim_prefix(pre) in MANIAS:
+			g.hace(pre + "quieto")
+		return
+	_mania_t -= dt
+	if _mania_t <= 0.0:
+		_mania_t = randf_range(2.2, 5.0)
+		_mania = (_mania + 1 + randi() % 2) % MANIAS.size() # nunca dos veces lo mismo
+		var que: String = MANIAS[_mania]
+		g.hace(pre + que, true, func() -> void: g.hace(pre + "quieto"))
+		if que != "mira":
+			j.despues(0.8 if que == "agacha" else 0.25, func() -> void: if g.haciendo == pre + que and g.visible: j.sonido.toca_en("bufido", g.x, 0.35))
+
 func vuelve_a_su_modo() -> bool:
 	j.tomero.lleva = ""
 	return super()

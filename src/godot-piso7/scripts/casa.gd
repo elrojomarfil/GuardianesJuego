@@ -570,6 +570,8 @@ func _montar() -> void:
 # ---------- lo que pasa ----------
 
 func _historia(dt: float) -> void:
+	if va_por == 10 or va_por == 13:
+		_se_entretiene(caballo, dt)
 	_golpe_t = maxf(0.0, _golpe_t - dt)
 	_lleva()
 	_llamas.visible = j.zona == "piso" and _fuego > 0.0
