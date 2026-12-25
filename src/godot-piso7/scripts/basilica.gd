@@ -653,7 +653,7 @@ func luz() -> Dictionary:
 	if j.zona == "patio":
 		return _luz_de_afuera(0.05, Vector3(40, 62, -30), Vector3(1.0, 0.7, 0.4), 60.0)
 	if j.zona == "sacristia":
-		return {"uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
+		return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.12, 0.09, 0.06), "uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
 	var entra := smoothstep(100.0, 56.0, absf(_vitral() - j.cam_x - j.ancho / 2.0)) # al pasar de un vitral a otro se apaga, así no salta
-	return {"uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.2, 0.9, 0.52).lerp(Vector3(0.3, 0.42, 0.8), _noche) * entra, "uVol": Vector4(lerpf(0.0036, 0.0024, _noche) * entra, 0, 0, 0.1),
+	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.15, 0.11, 0.065).lerp(Vector3(0.05, 0.08, 0.14), _noche), "uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.2, 0.9, 0.52).lerp(Vector3(0.3, 0.42, 0.8), _noche) * entra, "uVol": Vector4(lerpf(0.0046, 0.004, _noche) * entra, 0, 0, 0.1),
 		"uAmb": Vector3(0.46, 0.41, 0.4).lerp(Vector3(0.1, 0.105, 0.15), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}

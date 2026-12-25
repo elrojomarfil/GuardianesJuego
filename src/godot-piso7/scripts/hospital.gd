@@ -189,4 +189,4 @@ func luces(pone: Callable) -> void:
 		pone.call(Vector3(HELADERA, Datos.PISO - 62.0, 40), 90.0, Vector3(0.5, 1.0, 0.95), 0.5)
 
 func luz() -> Dictionary:
-	return {"uAmb": Vector3(0.12, 0.135, 0.165) if j.zona != "morgue" else Vector3(0.08, 0.115, 0.115), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
+	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.05, 0.085, 0.11), "uAmb": Vector3(0.12, 0.135, 0.165) if j.zona != "morgue" else Vector3(0.08, 0.115, 0.115), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}

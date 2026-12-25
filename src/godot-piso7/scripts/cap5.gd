@@ -272,9 +272,10 @@ func _luz_de_afuera(alba: float, l: Vector3, faro: Vector3, horizonte: float) ->
 		var q: Array = Vuelo.NOCHE_ALBA_DIA[k + "N"]
 		var u := clampf(alba, 0.0, 0.9999) * 2.0
 		return (q[int(u)] as Vector3).lerp(q[int(u) + 1], fmod(u, 1.0))
-	return {"uExt": 1.0, "uAmb": hora.call("amb"), "uCie": Vector3(0.06, 0.08, 0.14), "uLunaD": l, "uLunaC": hora.call("sol"), "uVen": Vector4.ZERO, "uLamp": Vector4.ZERO, "uZF": 2000.0, "TECHO": -400.0, "uRincon": 1.0, "uFaro": faro,
+	var noche := clampf(1.0 - alba * 1.25, 0.0, 1.0) # de día queda la bruma de siempre
+	return {"uCono": j.ajustes.neblina_faroles * noche, "uExt": 1.0, "uAmb": hora.call("amb") * (1.0 - 0.28 * noche), "uCie": Vector3(0.06, 0.08, 0.14), "uLunaD": l, "uLunaC": hora.call("sol"), "uVen": Vector4.ZERO, "uLamp": Vector4.ZERO, "uZF": 2000.0, "TECHO": -400.0, "uRincon": 1.0, "uFaro": faro,
 		"uAstro": Vector4(floorf(j.ancho * 0.3 - j.cam_x * 0.01), 24.0, j.ajustes.rayos_luna * maxf(0.0, 1.0 - alba * 2.0), 270.0), "uAstroC": Vector3(0.42, 0.56, 0.9), "uBan": Tormenta.bancos(j.tiempo, j.cam_x, NUBES),
-		"uNiebla": Vector4(0.0009, 120.0, 90.0, 0.0003), "uNieC": hora.call("nie"), "uAlba": alba, "uSur": 0.0, "uDist": j.cam_x * 0.3, "uHor": horizonte, "uVol": Vector4.ZERO, "uFlo": 0.0}
+		"uNiebla": Vector4(lerpf(0.0009, j.ajustes.neblina_lejos, noche), 120.0, lerpf(90.0, 150.0, noche), lerpf(0.0003, j.ajustes.neblina_calle, noche)), "uNieC": hora.call("nie"), "uAlba": alba, "uSur": 0.0, "uDist": j.cam_x * 0.3, "uHor": horizonte, "uVol": Vector4.ZERO, "uFlo": 0.0}
 
 func topes() -> Array:
 	return [-400, 6400]

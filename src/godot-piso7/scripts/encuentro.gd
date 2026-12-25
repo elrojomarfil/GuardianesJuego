@@ -219,6 +219,7 @@ func paso(dt: float) -> void:
 		_parada += dt
 		j.sonido.sigue("lluvia", j.josefa.centro(), 0.0)
 	(_agua.material_override as ShaderMaterial).set_shader_parameter("uPara", _parada)
+	(_gotas.material_override as ShaderMaterial).set_shader_parameter("uPara", 1.0 if _para >= 0.0 and _para < 1.0 else 0.0)
 	var baja := lerpf(-230.0, -84.0, smoothstep(0.0, 1.0, _nave))
 	_cielo.set_shader_parameter("uNaveP", Vector4(roundf(-300.0 - j.cam_x * 0.02), roundf(baja + sin(j.tiempo * 0.3) * 2.0), 1.0 if _nave > 0.0 else 0.0, 0.8 + 0.2 * sin(j.tiempo * 1.1)))
 	if _nave > 0.0:

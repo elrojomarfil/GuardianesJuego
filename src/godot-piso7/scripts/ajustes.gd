@@ -394,6 +394,14 @@ extends Resource
 @export var linterna_sombra := 0.9 ## cuánto oscurece lo que se cruza en el haz
 @export var cartel_salida := 0.6 ## la luz verde de SALIDA
 
+@export_group("Neblina")
+## De noche, en las calles y adentro de los lugares de los Caps. 5 a 7.
+@export var neblina_calle := 0.0034 ## la que flota cerca del piso
+@export var neblina_lejos := 0.0026 ## cuánto se come lo que está lejos
+@export var neblina_faroles := 0.034 ## cuánto se ve en el aire el cono de cada farol
+@export var neblina_adentro := 0.0018
+@export var salpica := 1.0 ## cuánto se ve la lluvia al pegar en el piso
+
 @export_group("Escalera")
 @export var escalera_camina := 34.0 ## píxeles por segundo en los palieres
 @export var escalera_pasos := 2.6 ## pisadas por segundo en los tramos
