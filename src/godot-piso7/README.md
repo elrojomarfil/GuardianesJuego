@@ -45,7 +45,11 @@ Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con e
 
 ## Capítulo 5
 
-Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son cuatro plantas, `campamento.gd`, `viaje.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja (camina, corre, trabaja, hace rondas); `peleador.gd`, los que además pelean: los militares tiran, los demás pegan, y `_reparte_rivales()` de `cap5.gd` decide qué poseído va con cada uno (dos por persona como mucho). `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
+Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-cap5.json` y pasan a `datos/cap5.json` con `herramientas/preparar_cap5.py`. Son cuatro plantas, `campamento.gd`, `viaje.gd`, `calle.gd` y `hospital.gd`, que heredan de `cap5.gd`; `partida.c5` dice por dónde va la historia, y cada paso se guarda. Los poseídos entran por tandas (`_uno` y `_larga`). `gente.gd` es la gente que no se maneja (camina, corre, trabaja, hace rondas); `peleador.gd`, los que además pelean: los militares tiran, los demás pegan, y `_reparte_rivales()` de `cap5.gd` decide qué poseído va con cada uno (dos por persona como mucho). `perro.gd` el perro y `clara.gd` la mamá de Espe, que acompaña igual que Espe. Los números (balas del FAL, ruido, velocidad con la camilla) están en "Capítulo 5" de `scripts/ajustes.gd`. 
+
+Pelea contra varios (en prueba, solo entre el choque y el perro, `partida.c5 == 12`): `rodeo.gd` reparte a los poseídos a los dos lados, da los turnos para atacar, hace que agarren de atrás y que al chocar se caigan; `calle.gd` lo prende y lo apaga. El cansancio está en `tomero.gd` (`cansa`) y los números, en "Rodeo" de `scripts/ajustes.gd`. Con `-- pelea` el juego abre derecho en esa calle y no guarda.
+
+Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
 
 El Hospital Central de la calle (`central()` en `modelar_cap5.py`) está modelado sobre cinco fotos del edificio real que pasó Cris: no cambiarle los cuerpos (dos alas, torres curvas, cuerpo del medio con cuatro aletas, alero con las letras, rampa). Va al fondo del jardín y la cámara baja el ojo al llegar (`baja_ojo()` en `calle.gd`) para que entre entero; las letras miden un píxel de pantalla justo a esa distancia.
 
@@ -69,7 +73,7 @@ Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --
 
 - `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
 - `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `S`, `caer`, `morir`, `volarN`, `volarS`.
-- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`. `jugar_rodeo.gd` (la pelea contra varios): `reglas`, y con cuántas veces y una semilla, `loco`, `antes`, `piensa`, `distraido`, `quieto`; dice quién gana y cuánto tarda. `probar_rodeo.gd` le saca fotos. Si se corren varias a la vez, cada una necesita su `XDG_DATA_HOME`, porque comparten la partida guardada.
 
 Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cielo.gd`, `probar.gd`).
 

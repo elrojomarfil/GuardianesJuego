@@ -240,6 +240,10 @@ func _pisadas() -> void:
 func _cansa(cuanto: float) -> void:
 	aliento = maxf(0.0, aliento - cuanto)
 
+## Cuánto aire se lleva un golpe ("pega"), un empujón ("empuja") o un paso atrás ("atras").
+func cuesta(que: String) -> float:
+	return ajustes.get("aire_" + que)
+
 func agitada() -> bool:
 	return aliento < ajustes.aire_poco
 
@@ -263,7 +267,7 @@ func _empuja_o_atras(e: Dictionary, dir: int) -> void:
 	if rival != INF and dir == -mirando:
 		_libre = ajustes.atras_libre
 		_va = Vector2(px, px - mirando * ajustes.atras)
-		_cansa(ajustes.aire_atras)
+		_cansa(cuesta("atras"))
 		_pasa("atras")
 		sonido.toca_en("paso-corre", centro())
 		retrocede.emit()
@@ -272,7 +276,7 @@ func _empuja_o_atras(e: Dictionary, dir: int) -> void:
 		mirando = dir
 	_con_fuerza = 0.55 if agitada() else 1.0
 	_acerto = false
-	_cansa(ajustes.aire_empuja)
+	_cansa(cuesta("empuja"))
 	_pasa("empuja")
 	sonido.toca_en("aire", centro(), 0.8, 0.8)
 
@@ -325,7 +329,7 @@ func _forcejea(dt: float, e: Dictionary) -> void:
 				"zafa":
 					_acerto = false
 					_va.x = px
-					_cansa(ajustes.aire_empuja)
+					_cansa(cuesta("empuja"))
 					_pasa("zafa")
 					sonido.toca_en("aire", centro(), 1.0, 0.8)
 				"muerde":
@@ -428,11 +432,15 @@ func _pega(i: int) -> void:
 	_sigue = false
 	_acerto = false
 	_lerdo = 1.2 if agitada() else 1.0
-	_por_pegar = ajustes.combo[i].pega * _lerdo
-	_cansa(ajustes.aire_pega)
+	_por_pegar = golpe_de(i).pega * _lerdo
+	_cansa(cuesta("pega"))
 	espera = 0.05
 	_pasa("ataque")
 	sonido.toca_en("aire", centro())
+
+## El golpe número i de los que se encadenan.
+func golpe_de(i: int) -> Dictionary:
+	return ajustes.combo[i]
 
 var _lerdo := 1.0 ## sin aire, todo le sale más lento
 
@@ -448,8 +456,8 @@ func _sigue_combo(dt: float, e: Dictionary, aire: bool) -> void:
 		if not aire and (rival - centro()) * mirando > 26.0: # pone el cuerpo en el golpe
 			px += mirando * 42.0 * dt
 		if _por_pegar < 0.0:
-			golpea.emit(centro(), mirando, ajustes.combo[_combo])
-	if t >= ajustes.combo[_combo].dura * _lerdo:
+			golpea.emit(centro(), mirando, golpe_de(_combo))
+	if t >= golpe_de(_combo).dura * _lerdo:
 		if _sigue and not aire and not quieta:
 			_pega(_combo + 1 if _acerto and _combo < ajustes.combo.size() - 1 else 0)
 		else:

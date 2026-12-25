@@ -33,6 +33,12 @@ var vio := false
 var se_levanta := 50.0 ## a qué distancia de Josefa se para el que estaba en el suelo
 var llama := INF ## lo que oye y va a buscar, aunque tenga a alguien al lado
 var mordido := "perropierna" ## de dónde lo tiene el perro
+var grupo: Rodeo ## quien reparte los turnos cuando pelean varios juntos (rodeo.gd), o null
+var lado := 1 ## de qué lado de Tomero le toca estar
+var puesto := 0 ## qué lugar tiene en la fila de ese lado
+var tuyo := false ## le toca atacar
+var turno_t := 0.0
+var rodea := false ## está dando la vuelta para el otro lado
 var _cara0 := -1
 var _pego := false
 var _espera := 0.0 ## hasta poder atacar de nuevo
@@ -71,15 +77,16 @@ func volver(entero: bool) -> void:
 	_espera = 0.6
 	_sin_agarrar = 0.0
 	_deshecho(0.0)
+	deja_el_grupo()
 
 func vivo() -> bool:
 	return modo not in ["nada", "muere"]
 
 func en_el_piso() -> bool:
-	return vivo() and piernas > 0
+	return vivo() and piernas > 0 and modo != "caido" and not (rodea and hondo > 12.0)
 
 func mal_parado() -> bool:
-	return modo in ["empujado", "mordido"]
+	return modo in ["empujado", "mordido", "parando"]
 
 func por_pegar() -> bool:
 	return modo == "ataca" and t > 0.1 and not _pego
@@ -95,13 +102,13 @@ func levantarse() -> void:
 		desperto.emit()
 
 func alerta(jx: float) -> bool:
-	return vivo() and vio and absf(x - jx) < 130.0
+	return vivo() and vio and modo != "caido" and absf(x - jx) < 130.0
 
 func medio() -> float:
 	return 6.0
 
 func caja() -> Rect2:
-	if piernas == 0:
+	if piernas == 0 or modo == "caido":
 		return Rect2(x - 20.0, Datos.PISO - 12.0, 40, 12)
 	if en_el_suelo():
 		return Rect2(x - 20.0, Datos.PISO - 36.0, 40, 36)
@@ -109,7 +116,7 @@ func caja() -> Rect2:
 	return Rect2(x - 10.0, Datos.PISO - alto, 20, alto)
 
 func ojos() -> Vector2:
-	if not vivo() or not despierta or en_el_suelo():
+	if not vivo() or not despierta or en_el_suelo() or modo in ["caido", "parando"]:
 		return Vector2.INF
 	return Vector2(x + cara * (4.0 if piernas > 0 else 16.0), Datos.PISO - (39.0 if piernas == 2 else 35.0 if piernas == 1 else 9.0))
 
@@ -126,6 +133,15 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 			_muere("repta_cae", hacia)
 		else:
 			levantarse()
+		return
+	if modo == "caido" or modo == "parando" and t < 0.8:
+		sangra.emit(donde.x, donde.y, 10, 0.6)
+		vida -= danio
+		if vida <= 0:
+			_muere("cae", -cara)
+			t = Datos.cuadros.anims["%s_cae" % tipo][0] / Datos.cuadros.anims["%s_cae" % tipo][1] # ya estaba en el piso
+		elif modo == "parando":
+			tumba(-cara, 0.0)
 		return
 	_se_da_cuenta()
 	var h := Datos.PISO - donde.y
@@ -171,6 +187,13 @@ func empujar(hacia: int, cuanto: float) -> void:
 	if en_el_suelo():
 		return
 	_se_da_cuenta()
+	if modo in ["caido", "parando"]:
+		tumba(hacia, hacia * cuanto)
+		return
+	if grupo and modo == "ataca" and not _pego and cuanto > ajustes.empujon * 0.8 and float(ficha.cede) > 0.7: # se le venía encima: justo ahí pierde el pie
+		tumba(hacia, hacia * cuanto * 3.0)
+		grupo.volteados += 1
+		return
 	var agarraba := modo in ["tiene", "tieneE"]
 	_a("empujado")
 	cara = -hacia
@@ -178,6 +201,42 @@ func empujar(hacia: int, cuanto: float) -> void:
 	_aturdido = 1.2 if agarraba else 0.7 # si se lo sacó de encima, tarda más en volver
 	_espera = _aturdido + 0.4
 	_sin_agarrar = _aturdido + (2.2 if agarraba else 1.0)
+
+## Cae de espaldas, y tarda en levantarse. v: lo que lo lleva el envión.
+func tumba(hacia: int, v: float) -> void:
+	deja_el_grupo()
+	cara = -hacia
+	_vx = v
+	_aturdido = randf_range(ajustes.rodeo_caido.x, ajustes.rodeo_caido.y) / maxf(0.6, ficha.cede)
+	_a("caido")
+
+## Se lastimó al caer. Eso solo no lo mata.
+func lastima(cuanto: int) -> void:
+	vida = maxi(1, vida - cuanto)
+	_golpe = 0.15
+
+## Está en el piso, o empezando a levantarse: se lo puede pisar.
+func pisable() -> bool:
+	return modo == "caido" and t > 0.35 or modo == "parando" and t < 0.6
+
+## A qué velocidad lo lleva el empujón.
+func va_a() -> float:
+	return _vx
+
+func deja_el_grupo() -> void:
+	tuyo = false
+	rodea = false
+
+func descansa() -> bool:
+	return _espera > 0.0
+
+func ya_ataco() -> bool:
+	return modo == "ataca" and _pego
+
+## Le tocó: gruñe antes de tirarse.
+func avisa() -> void:
+	_ultima_voz = minf(_ultima_voz, _reloj - 0.8)
+	_grune()
 
 func tiene(donde: float, hacia: int) -> void:
 	_de = x
@@ -235,7 +294,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		else:
 			rival = null
 	_golpe = maxf(0.0, _golpe - dt)
-	hondo = move_toward(hondo, 0.0, dt * 55.0) # si venía de más atrás, se acerca al camino
+	hondo = move_toward(hondo, 0.0, dt * 55.0) if not rodea else hondo # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
 	visible = modo != "nada"
 	if not visible:
@@ -244,7 +303,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		t += dt
 		_espera -= dt
 		_sin_agarrar = maxf(0.0, _sin_agarrar - dt)
-		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado", "mordido"]:
+		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado", "mordido", "caido", "parando"]:
 			_va_a_lo_que_oye(dt)
 		else:
 			_actua(dt, jx, j_alto)
@@ -297,11 +356,24 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			empuja.emit(x, 12.0)
 			if t > _aturdido:
 				_a("camina")
+		"caido":
+			x += _vx * dt
+			_vx *= exp(-6.0 * dt)
+			if t > _aturdido:
+				_a("parando")
+				_grune()
+		"parando":
+			var p: Array = Datos.cuadros.anims["%s_para" % tipo]
+			if t >= p[0] / p[1]:
+				_a("camina")
+				_espera = 0.5
+				_sin_agarrar = 0.4
 		"golpeado":
 			if t > 0.3:
 				_a("camina")
 		"ataca":
-			if not _pego and t >= ajustes.p_pega:
+			var pega: float = ajustes.rodeo_pega if grupo else ajustes.p_pega
+			if not _pego and t >= pega:
 				_pego = true
 				if lejos < ajustes.p_alcance + 6.0 + float(ficha.get("alcanza", 0.0)) and dx * cara > -8.0 and j_alto < 14.0:
 					if rival and not presa:
@@ -309,11 +381,13 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 							rival.lo_agarra(self)
 						else:
 							rival.le_pega(1)
+					elif grupo and grupo.golpea(self):
+						pass
 					elif piernas == 2 and _sin_agarrar <= 0.0 and ficha.agarre != "":
-						agarra_a_josefa.emit(ficha.agarre)
+						agarra_a_josefa.emit(grupo.agarre_de(self) if grupo else ficha.agarre)
 					else:
 						pega_a_josefa.emit(2 if ficha.has("duro") else 1, x)
-			if modo == "ataca" and t > ajustes.p_pega + 0.2:
+			if modo == "ataca" and t > pega + 0.2:
 				_a("camina")
 		_: _busca(dt, dx, lejos)
 
@@ -333,6 +407,8 @@ func _busca(dt: float, dx: float, lejos: float) -> void:
 	_voz_t -= dt
 	if _voz_t <= 0.0:
 		_grune()
+	if grupo and piernas == 2 and not rival and _en_grupo(dt, dx, lejos):
+		return
 	if lejos > ajustes.p_alcance + float(ficha.get("alcanza", 0.0)):
 		_camina(dt, cara, 1.0)
 	elif _espera <= 0.0:
@@ -341,6 +417,31 @@ func _busca(dt: float, dx: float, lejos: float) -> void:
 		_espera = ajustes.p_pausa
 	elif modo != "quieto":
 		_a("quieto")
+
+## Lo que hace mientras espera el turno. Devuelve si ya se movió; si no, sigue como cuando está solo.
+func _en_grupo(dt: float, dx: float, lejos: float) -> bool:
+	if rodea: # da la vuelta por atrás, sin acercarse
+		var va := dx + lado * 46.0 # cuánto le falta hasta el otro lado
+		_camina(dt, 1 if va > 0.0 else -1, maxf(1.6, ajustes.rodeo_vel / float(ficha.anda)))
+		hondo = move_toward(hondo, Rodeo.DE_COSTADO, dt * 45.0)
+		return true
+	if grupo.le_toca(self):
+		if tuyo and lejos > ajustes.p_alcance + float(ficha.get("alcanza", 0.0)):
+			_camina(dt, cara, maxf(1.5, ajustes.rodeo_vel / float(ficha.anda)))
+			return true
+		return false
+	var falta := lejos - grupo.espera_a(self)
+	if falta > 4.0:
+		_camina(dt, cara, 1.0)
+	elif falta < -7.0: # retrocede sin darle la espalda
+		var mira := cara
+		_camina(dt, -cara, 0.6)
+		cara = mira
+	elif modo != "quieto" and falta < 1.0:
+		_a("quieto")
+	elif modo == "camina":
+		_camina(dt, cara, 0.5)
+	return true
 
 func _va_a_lo_que_oye(dt: float) -> void:
 	if en_el_suelo():
@@ -372,13 +473,17 @@ func _deshecho(k: float) -> void:
 
 func _dibuja() -> void:
 	var n := modo
-	var fijo := modo in ["ataca", "golpeado", "empujado", "muere", "levanta"]
+	var fijo := modo in ["ataca", "golpeado", "empujado", "muere", "levanta", "caido", "parando"]
 	if modo == "muere":
 		n = _muerte
 	elif modo == "tiene":
 		n = forcejeo
 	elif modo == "mordido":
 		n = mordido
+	elif modo == "caido":
+		n = "cae"
+	elif modo == "parando":
+		n = "para"
 	elif modo == "tieneE":
 		n = "muerde"
 	elif piernas == 1:
@@ -388,6 +493,8 @@ func _dibuja() -> void:
 	var a: Array = Datos.cuadros.anims["%s_%s" % [tipo, n]]
 	var i := int(t * a[1])
 	i = mini(int(a[0]) - 1, i) if fijo else i % int(a[0])
+	if modo == "ataca" and grupo and piernas == 2: # levanta los brazos y se queda un momento así: ahí se lo puede empujar
+		i = mini(1, int(t * a[1])) if t < ajustes.rodeo_pega - 0.08 else mini(int(a[0]) - 1, 2 + int((t - ajustes.rodeo_pega + 0.08) * a[1]))
 	if modo == "quieto" and piernas < 2:
 		i = 0
 	var k := "%s_%s_%d" % [tipo, n, i]

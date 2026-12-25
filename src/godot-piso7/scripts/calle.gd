@@ -32,6 +32,7 @@ var _dobla := 0.0
 var _lejos_t := 0.0 ## los tiros que se siguen oyendo cuando los dejó
 var _fuegos: Array[MeshInstance3D] = []
 var negocios: Negocios ## a los que se puede entrar
+var rodeo: Rodeo ## la pelea contra varios, mientras va solo hasta el perro (en prueba)
 var _asientos: Array[Gente] = [] ## los que se ven por las ventanillas del auto
 
 func _init() -> void:
@@ -60,6 +61,9 @@ func paredes() -> Vector2:
 	return Vector2(-900, 6800)
 
 func limites() -> Vector2:
+	return rodeo.limites(_hasta_donde())
+
+func _hasta_donde() -> Vector2:
 	if j.zona != "piso":
 		return negocios.cuarto() + Vector2(4, -58)
 	match va_por:
@@ -68,6 +72,7 @@ func limites() -> Vector2:
 	return Vector2(HOSPITAL_X - 60.0, 6200)
 
 func _puebla() -> void:
+	rodeo = Rodeo.new(j)
 	_pone_cielo("ciudad") # la calle va de oeste a este: de frente se mira al norte
 	var fuego := ShaderMaterial.new()
 	fuego.shader = load("res://shaders/fuego.gdshader")
@@ -110,8 +115,10 @@ func _puebla() -> void:
 		_uno("cruce%d" % enemigos.size(), q[0], q[1], "cruce", -1, 900.0)
 	for q: Array in [["poseido", 1270.0], ["mujer", 1230.0], ["poseido", 1190.0], ["gordo", 1130.0]]: # los que se quedan parando ellos
 		_uno("atras%d" % enemigos.size(), q[0], q[1], "atras", 1, 900.0).set_meta("solo_a_ellos", true)
-	_uno("solo0", "gordo", 2090, "ida")
-	_uno("solo1", "mujer", 2300, "ida", 1, 150.0)
+	_uno("solo0", "gordo", 2200, "ida")
+	_uno("solo1", "mujer", 2262, "ida", 1, 150.0)
+	for q: Array in [["poseido", 1890.0], ["mujer", 1934.0], ["poseido", 2232.0]]:
+		_uno("pelea%d" % enemigos.size(), q[0], q[1], "pelea", -1, 150.0)
 	for q: Array in [["poseido", PERRO - 44.0, 1], ["mujer", PERRO - 74.0, 1], ["poseido", PERRO + 46.0, -1]]:
 		_uno("perro%d" % enemigos.size(), q[0], q[1], "perro", q[2], 96.0)
 	_uno("tirado0", "marido", 3010, "ida")
@@ -175,15 +182,18 @@ func _acomoda() -> void:
 	chofer.planta_en(1366, 1)
 	voluntaria.planta_en(1440, -1)
 	pibe.planta_en(1466, -1)
+	rodeo.prender(false)
 	var t := "vuelta" if n >= 30 else "ida"
 	for q: String in ([t, "perro"] if n < 13 else [t]):
 		_larga(q, false)
+	if n == 12:
+		_larga("pelea", false)
 	if n >= 12: # a esos los pararon ellos
 		for e: Enemigo in _de("atras"):
 			e.modo = "nada"
 			e.visible = false
 	for e in enemigos: # los de la ida no están a la vuelta
-		if n >= 30 and e.get_meta("tanda") in ["ida", "cruce", "perro"]:
+		if n >= 30 and e.get_meta("tanda") in ["ida", "cruce", "perro", "pelea"]:
 			e.modo = "nada"
 			e.visible = false
 
@@ -192,7 +202,9 @@ func punto() -> Array:
 		return ["piso", negocios.puerta(), 1]
 	match va_por:
 		10, 11: return ["piso", 1402.0, 1]
-		12: return ["piso", 2000.0 if j.josefa.centro() > 2000.0 and j.josefa.centro() < 2900.0 else 1500.0, 1]
+		12:
+			var x := j.josefa.centro()
+			return ["piso", 1500.0 if x < 1760.0 or x > 2900.0 else 1760.0 if x < 2060.0 else 2050.0 if x < 2440.0 else 2440.0, 1]
 		13: return ["piso", 2700.0, 1]
 	return ["piso", 4300.0 if j.josefa.centro() > 4400.0 and j.josefa.centro() < 6200.0 else HOSPITAL_X + 6.0, 1]
 
@@ -207,7 +219,23 @@ func ocupado() -> bool:
 
 # ---------- la historia ----------
 
+## Lo que toca el jugador pasa primero por la pelea nueva, si está andando.
+func antes(e: Dictionary) -> void:
+	rodeo.prender(va_por == 12 and j.zona == "piso")
+	if rodeo.activo:
+		rodeo.antes(e)
+
+func poner(si: bool) -> void:
+	super(si)
+	if not si and rodeo:
+		rodeo.prender(false)
+
 func _historia(dt: float) -> void:
+	if rodeo.activo:
+		rodeo.paso(dt)
+		if j.josefa.centro() > 1740.0 and not j.josefa.quieta and not j.partida.visto.get("c5Pelea", false):
+			j.partida.visto.c5Pelea = true
+			j.hud.tutorial("pelea")
 	if j.zona != "piso":
 		negocios.paso(dt)
 		return
@@ -306,6 +334,7 @@ func _salen_del_cruce() -> void:
 ## Vienen más de atrás. Ellos se quedan a pararlos, y él sigue solo.
 func _se_separan() -> void:
 	_larga("atras")
+	_larga("pelea", false)
 	_sigue(12)
 	for e: Enemigo in _de("atras"):
 		e.x = minf(e.x, j.josefa.centro() - 230.0 - randf() * 120.0)

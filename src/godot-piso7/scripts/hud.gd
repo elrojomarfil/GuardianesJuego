@@ -20,6 +20,9 @@ const TUTORIALES := {"pistola": ["PISTOLA Y LINTERNA",
 	"fal": ["FAL",
 		["Se apunta y se dispara como la escopeta: ACCIÓN y la palanca.", "Llega mucho más lejos y casi siempre alcanza con un tiro.", "Hay pocas balas, y el ruido trae más poseídos. Usalo cuando haga falta.", "ARMA cambia entre los puños, la escopeta y el FAL."],
 		["Se apunta y se dispara como la escopeta: X, ▲ y ▼.", "Llega mucho más lejos y casi siempre alcanza con un tiro.", "Hay pocas balas, y el ruido trae más poseídos. Usalo cuando haga falta.", "Q cambia entre los puños, la escopeta y el FAL."]],
+	"pelea": ["VAN A RODEARTE",
+		["Cada golpe y cada empujón gastan AIRE. Pará y se recupera.", "Sin aire pegás flojo. Si igual insistís, te quedás doblado y te agarran.", "EMPUJAR a uno contra otro, o cuando se te tira, lo voltea.", "Al que cayó, PISAR. La palanca elige a qué lado pegás."],
+		["Cada golpe (X) y cada empujón (C) gastan AIRE. Pará y se recupera.", "Sin aire pegás flojo. Si igual insistís, te quedás doblado y te agarran.", "Empujar a uno contra otro, o justo cuando se te tira encima, lo voltea.", "Al que está en el piso, pisalo con X. ◀ y ▶ eligen a qué lado pegás."]],
 	"manejo": ["LA CAMIONETA",
 		["Palanca arriba y abajo: cambiás de carril.", "Palanca adelante y atrás: acelerás y frenás.", "TIRAR: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."],
 		["▲ y ▼: cambiás de carril.", "▶ y ◀: acelerás y frenás.", "Z o X: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."]],
@@ -41,6 +44,7 @@ var aviso_fijo := false ## se queda hasta el próximo aviso
 var escena := false ## una escena que se mira y se puede saltear: la escalera
 var titulo := true
 var jefe := -1.0
+var aire := -1.0 ## el aire que le queda al Tomero, de 0 a 1. Menos que 0: no se muestra
 var jefe_nombre := "RAMÍREZ"
 var jefe_nota := ""
 var espe: Espe
@@ -752,6 +756,8 @@ func _dibuja_resto() -> void:
 	_texto("×%d" % maxi(0, p.vidas), x, 5, Color8(200, 184, 184))
 	if p.linterna:
 		_pila(x + 20.0, 8.0)
+	if aire >= 0.0:
+		_dibuja_aire(x + 22.0, 8.0)
 	if jefe >= 0.0:
 		var b := size.x - 94.0
 		_texto(jefe_nombre, b - mide(jefe_nombre) - 5, 5, Color8(191, 255, 208) if jefe_nota == "" else Color8(154, 170, 160))
@@ -790,6 +796,15 @@ func _pila(x: float, y: float) -> void:
 	draw_rect(Rect2(x + 1, y + 1, maxf(1.0, roundf(12 * f)), 4), CREMA if f >= ajustes.bateria_baja else Color8(224, 90, 58) if sin(_t * 8.0) > 0.0 else Color8(106, 42, 26))
 	if partida.pilas > 0:
 		_texto("+%d" % partida.pilas, x + 19, 5, Color8(200, 184, 144))
+
+## El aire que le queda. Titila cuando ya pega cansado.
+func _dibuja_aire(x: float, y: float) -> void:
+	var poco := aire < ajustes.aire_poco
+	_texto("AIRE", x, 5, Color8(226, 110, 84) if poco else Color8(184, 196, 208))
+	x += mide("AIRE") + 5.0
+	draw_rect(Rect2(x, y + 1, 38, 5), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(x + 1, y + 2, 36, 3), Color8(38, 46, 56))
+	draw_rect(Rect2(x + 1, y + 2, roundf(36 * aire), 3), (Color8(226, 110, 84) if fmod(_t, 0.4) < 0.2 else Color8(140, 60, 50)) if poco else Color8(168, 206, 224))
 
 func _flecha(x: float, y: float, c: Color) -> void:
 	for i in 3:

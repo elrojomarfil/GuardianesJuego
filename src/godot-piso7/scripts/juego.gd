@@ -242,6 +242,9 @@ func abrir_portada() -> void:
 func _primer_toque() -> void:
 	if not puente.en_la_pagina() and OS.has_feature("web") and hud.tactil: # en el celu, pantalla completa con el primer toque
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if "pelea" in OS.get_cmdline_user_args(): # la prueba de pelea: derecho a la calle, sin pasar por la portada
+		paquetes.cuando_este(5, _prueba_de_pelea)
+		return
 	portada.empezar()
 	_suena_portada()
 
@@ -364,7 +367,7 @@ const ARCHIVO := "user://partida.json"
 
 ## Guarda dónde va: al empezar un capítulo y cada vez que se llega a un piso.
 func _guarda(capitulo: int, piso: int, de: int) -> void:
-	if puente.unido:
+	if puente.unido or "pelea" in OS.get_cmdline_user_args(): # la prueba de pelea no pisa la partida guardada
 		return
 	paquetes.pide(EMPIEZA_CON[capitulo])
 	paquetes.pide(mini(capitulo + 1, 5)) # lo que viene se va bajando mientras se juega
@@ -496,6 +499,14 @@ func _al_cap5(n: int) -> void:
 	if not tomero.sin_cartuchos.is_connected(_se_quedo_sin):
 		tomero.sin_cartuchos.connect(_se_quedo_sin)
 	_llega_al_cap5(n)
+
+## Tomero solo en la calle del Cap. 5, con pocas balas, donde lo rodean (rodeo.gd).
+func _prueba_de_pelea() -> void:
+	partida.de_cero()
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "mochila": true, "cartuchos": 2, "botiquines": 2, "fal": true, "balas_fal": 2, "c5": 12})
+	josefa.px = 1760.0
+	tomero.px = 1760.0
+	_al_cap5(Cap5.CALLE)
 
 func _se_quedo_sin() -> void:
 	if tomero.con_fal():
