@@ -11,7 +11,7 @@ const PUNTA := -129.0 ## la antena, en las medidas de la torre
 const VENTANA_X := 0.0 ## la ventana prendida
 const VENTANA_Z := 40.0
 const PIEZA_PISO := 187.0
-const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall", 5: "cancha", 6: "iglesia", 7: "esquina"}
+const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall", 5: "cancha", 6: "iglesia", 7: "esquina", 8: "sur"}
 const OJOS := [Vector2(10, 12), Vector2(33, 9), Vector2(26, 20), Vector2(8, 31), Vector2(37, 34), Vector2(12, 50)] ## los del ascensor
 
 var j: Juego
@@ -248,6 +248,9 @@ func _escena(n: String, e: float, otra: String) -> void:
 	if n == "iglesia":
 		_iglesia(e)
 		return
+	if n == "sur":
+		_sur(e)
+		return
 	if n == "esquina":
 		_esquina(e)
 		return
@@ -350,13 +353,25 @@ func _esquina(e: float) -> void:
 	_corre = Vector3.ZERO
 	j.planta.paso(j.get_process_delta_time())
 
+## Tunuyán: el camino de tierra y el caballo suelto.
+func _sur(e: float) -> void:
+	if _puesta != "sur":
+		_pone("sur")
+		visible = false
+		j.poner_piso(Tunuyan.PUEBLO)
+		j.zona = "piso"
+		(j.planta as Pueblo).de_adorno()
+	j.cam_x = Pueblo.SUELTO - j.ancho * 0.7 + 420.0 * e
+	_corre = Vector3.ZERO
+	j.planta.paso(j.get_process_delta_time())
+
 func ojo() -> Vector3:
 	var t := j.tiempo
 	if _puesta == "hall":
 		return Vector3(j.ancho / 2.0 + _vaiven() * 0.35, j.ajustes.ojo_y + sin(t * 0.27) * 1.2, -400.0 + _corre.z)
 	if _puesta == "finca":
 		return Vector3(j.ancho / 2.0 + (j.tomero.centro() - j.ancho / 2.0) * 0.22, j.ajustes.ojo_y, -400.0)
-	return Vector3(j.ancho / 2.0 + _vaiven(), (j.ajustes.ojo_y if _puesta in ["pista", "cancha", "esquina"] else j.ajustes.ojo_y + Centro.BAJA if _puesta == "iglesia" else OJO) + sin(t * 0.27) * 1.2, -400.0)
+	return Vector3(j.ancho / 2.0 + _vaiven(), (j.ajustes.ojo_y if _puesta in ["pista", "cancha", "esquina", "sur"] else j.ajustes.ojo_y + Centro.BAJA if _puesta == "iglesia" else OJO) + sin(t * 0.27) * 1.2, -400.0)
 
 func _vaiven() -> float:
 	return sin(j.tiempo * 0.13) * j.ajustes.portada_vaiven + sin(j.tiempo * 0.047 + 1.0) * j.ajustes.portada_vaiven * 0.5 + mouse * j.ajustes.portada_mouse

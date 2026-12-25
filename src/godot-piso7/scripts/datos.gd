@@ -12,12 +12,13 @@ static var ente: Dictionary = json("res://datos/ente.json") ## lo arma herramien
 static var cap5: Dictionary = json("res://datos/cap5.json") ## lo arma herramientas/preparar_cap5.py: los cuadros y los diálogos del Cap. 5
 static var cap6: Dictionary = json("res://datos/cap6.json") ## y el Cap. 6, herramientas/preparar_cap6.py
 static var cap7: Dictionary = json("res://datos/cap7.json") ## y el Cap. 7, herramientas/preparar_cap7.py
+static var cap8: Dictionary = json("res://datos/cap8.json") ## y Tunuyán, herramientas/preparar_tunuyan.py
 static var cuadros: Dictionary = _junta(json("res://datos/cuadros.json"))
-static var textos: Dictionary = (json("res://datos/textos.json") as Dictionary).merged(cap5.textos).merged(cap6.textos).merged(cap7.textos)
+static var textos: Dictionary = (json("res://datos/textos.json") as Dictionary).merged(cap5.textos).merged(cap6.textos).merged(cap7.textos).merged(cap8.textos)
 
 static func _junta(c: Dictionary) -> Dictionary:
-	c.merge({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros, "cap5": cap5.cap5, "fal": cap5.fal, "cap6": cap6.cap6, "josefa6": cap6.josefa6, "maquinas": cap7.maquinas, "cap7": cap7.cap7, "espe7": cap7.espe7})
-	(c.anims as Dictionary).merge(cap5.anims.merged(cap6.anims).merged(cap7.anims))
+	c.merge({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros, "cap5": cap5.cap5, "fal": cap5.fal, "cap6": cap6.cap6, "josefa6": cap6.josefa6, "maquinas": cap7.maquinas, "cap7": cap7.cap7, "espe7": cap7.espe7, "tunuyan": cap8.tunuyan, "caballo": cap8.caballo})
+	(c.anims as Dictionary).merge(cap5.anims.merged(cap6.anims).merged(cap7.anims).merged(cap8.anims))
 	(c.boca as Dictionary).merge(cap5.boca)
 	return c
 

@@ -13,7 +13,7 @@ const VUELOS := {
 	"N": ["vuelo-noche", "vuelo-alba", "vuelo-dia", 0.18, 0.34, 0.62, 0.8],
 	"S": ["vuelo-sur-noche", "vuelo-sur-alba", "vuelo-sur-dia", 0.16, 0.34, 0.5, 0.68],
 }
-const PORTADA := {"torre": "portada", "ventana": "portada", "finca": "valle", "pista": "pista", "hall": "hall", "cancha": "campamento", "iglesia": "centro", "esquina": "encuentro"}
+const PORTADA := {"torre": "portada", "ventana": "portada", "finca": "valle", "pista": "pista", "hall": "hall", "cancha": "campamento", "iglesia": "centro", "esquina": "encuentro", "sur": "tunuyan-dia"}
 const PISOS := {7: "piso7", 6: "piso6", 5: "piso5", 1: "piso1", 0: "hall", Valle.NUMERO: "valle", Cap5.CALLE: "calle", Cap5.VIAJE: "costanera", Cap5.HOSPITAL: "hospital", Cap6.CENTRO: "centro", Encuentro.NUMERO: "encuentro"}
 
 ## [de qué paleta, a cuál, cuánto pasó]. Vacío: sin paleta.
@@ -35,6 +35,12 @@ static func de(j: Juego) -> Array:
 		if j.zona == "carpa":
 			return ["carpa", "carpa", 0.0]
 		return ["campamento-tarde", "campamento", smoothstep(0.34, 0.16, (j.planta as Campamento)._alba)]
+	elif j.planta is Pueblo:
+		n = "tunuyan-alba" if (j.planta as Pueblo).va_por == 20 else "tunuyan-dia"
+	elif j.planta is Casa:
+		if j.zona == "patio":
+			return ["tunuyan-alba", "tunuyan-dia", smoothstep(0.62, 0.86, (j.planta as Casa)._alba())]
+		n = "casa"
 	elif j.planta is Basilica:
 		n = "centro" if j.zona == "patio" else "basilica"
 	elif j.planta is Calle and j.zona != "piso":

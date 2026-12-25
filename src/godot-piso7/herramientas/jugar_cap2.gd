@@ -1,5 +1,5 @@
 extends "res://herramientas/jugar.gd"
-## Juega el Cap. 2 con toques simulados:  godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap2.gd -- N | S | caer | morir | volarN | volarS
+## Juega el Cap. 2 con toques simulados:  godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap2.gd -- N | NM (con el mapa, y elige la Ciudad) | S | caer | morir | volarN | volarS
 
 var ultimo := ""
 
@@ -11,6 +11,7 @@ func _corre() -> void:
 	j.con(j.tomero)
 	j.tomero.lastimada.connect(func() -> void: hizo["heridas"] += 1)
 	j.termino.connect(func(n: int) -> void: ultimo = "cap%d" % n)
+	j._anota({"mapaVecinos": OS.get_cmdline_user_args()[0] in ["S", "NM"], "destino": "N"}) # si en el 1 se llevó el mapa de los vecinos
 	j.empezar_en_el_valle(2)
 	for i in 400:
 		if h.capitulo_t > 2.0:
@@ -20,10 +21,10 @@ func _corre() -> void:
 	await espera(260)
 	var como := OS.get_cmdline_user_args()[0]
 	match como:
-		"N", "S":
+		"N", "NM", "S":
 			await _la_nafta()
 			await _la_cabina(como)
-			await _el_viaje(como)
+			await _el_viaje(como.left(1))
 		"volarN", "volarS", "caer":
 			await lee()
 			j.volar(como.right(1) if como != "caer" else "N")
@@ -158,9 +159,12 @@ func _la_cabina(a: String) -> void:
 	palanca(Vector2.ZERO)
 	await _espera_dicho("ckAlineado")
 	await espera(40)
-	await _espera_dicho("elegirRumbo")
-	bien(not h.rumbo.is_empty(), "pregunta ¿ADÓNDE VAS?")
-	await toca(Vector2(j.ancho / 2.0 + (-90.0 if a == "S" else 90.0), 80))
+	if a == "N":
+		bien(not dijo("elegirRumbo"), "sin el mapa de los vecinos no pregunta nada")
+	else:
+		await _espera_dicho("elegirRumbo")
+		bien(not h.rumbo.is_empty(), "pregunta ¿ADÓNDE VAS?")
+		await toca(Vector2(j.ancho / 2.0 + (-90.0 if a == "S" else 90.0), 80))
 	await _espera_dicho("rumboSur" if a == "S" else "rumboNorte")
 	bien(pi.fase == "despegue", "despega")
 	for i in 700:
@@ -221,6 +225,16 @@ func _el_viaje(a: String, cae := false) -> void:
 	print("   %.0f s, máximo %.0f°, %d caídas; dijo: %s" % [(reloj - t0) / 60.0, mas, caidas, " | ".join(dijo.keys())])
 	bien(ultimo == "cap2", "aterriza y termina el capítulo")
 	bien(sin_mandos == 0, "los controles se ven durante todo el viaje (faltaron %d veces)" % sin_mandos)
+	if a == "S": # al sur sigue Tunuyán
+		for i in 900:
+			if j.planta is Pueblo and h.capitulo_t >= 0.0:
+				break
+			await espera(1)
+		await espera(400)
+		await lee()
+		bien(j.planta is Pueblo and not j.volando() and h.vuelo.is_empty() and h.rumbo.is_empty() and not h.limpio and h.con_controles(), "empieza Tunuyán, con los controles a la vista")
+		bien(j.historia().get("tunuyan_visto", false), "y queda descubierto en el menú")
+		return
 	for i in 900: # sigue el Cap. 3: no tiene que quedar nada del viaje
 		if j.pieza.cual == "josefa" and h.capitulo_t < 0.0:
 			break

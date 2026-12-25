@@ -184,6 +184,17 @@ func _jefe(con: String) -> void:
 	bien(m.vida == j.ajustes.mec_vida and m.coraza == j.ajustes.mec_coraza, "la pistola no le hace nada a la coraza")
 	var t0 := reloj
 	await _pelea7(func() -> bool: return not m.vivo(), 60 * 60)
+	if j._cayo_t >= 0.0: # con Josefa a veces cuesta una vida: vuelve y la termina
+		print("    perdió una vida a los %.0f s" % ((reloj - t0) / 60.0))
+		await espera(110)
+		await toca(Vector2(190, 120))
+		await espera(90)
+		palanca(Vector2(0.95, 0))
+		await _hasta(func() -> bool: return _e()._pasa == "jefe", 600)
+		palanca(Vector2.ZERO)
+		await _hasta(func() -> bool: return m.modo == "planta", 200)
+		await _hasta(func() -> bool: return not j.josefa.quieta, 300)
+		await _pelea7(func() -> bool: return not m.vivo(), 60 * 60)
 	bien(not m.vivo() and "mec-abre" in sonaron, "cae en %.0f s, con %d corazones y %d vidas" % [(reloj - t0) / 60.0, p.vida, p.vidas])
 	if m.vivo():
 		return

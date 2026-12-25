@@ -1,0 +1,133 @@
+extends "res://herramientas/probar.gd"
+## Fotos de Tunuyán.  xvfb-run godot --path . -s herramientas/probar_tunuyan.gd -- carpeta [baja|camino|galope|puerta|tarde|patio|ocaso|cena|noche|radio|vuelta|portada|menu] [sinpaleta]
+
+func _corre(cual: String) -> void:
+	await cuadros(5)
+	j.hud.tactil = "tactil" in OS.get_cmdline_user_args()
+	if cual in ["portada", "menu"]:
+		j.menu.tapado = false
+		if cual == "portada":
+			j._muestra(8)
+		else:
+			await cuadros(40)
+			j.menu._elige(j.menu.items().size() - 1)
+		await cuadros(180)
+		await foto(cual)
+		quit()
+		return
+	j.empezar_capitulo(8)
+	await cuadros(60)
+	j.hud.callar()
+	j.hud.capitulo_t = -1.0
+	j._negro = 0.0
+	match cual:
+		"baja":
+			for x: float in [236.0, 420.0, 600.0]:
+				j.josefa.px = x - 22.0
+				await cuadros(70)
+				await foto("baja-%d" % x)
+				j.hud.callar()
+		"camino":
+			j.partida.c8 = 1
+			j.planta.acomodar()
+			for i in 17:
+				j.planta._x = 700.0 + i * 430.0
+				j.planta._v = 200.0
+				j.partida.vida = 6.0
+				j.cam_x = j.planta.foco() - j.ancho / 2.0
+				await cuadros(14)
+				await foto("camino-%02d" % i)
+		"galope":
+			j.partida.c8 = 1
+			j.planta.acomodar()
+			j.planta._x = 1130.0
+			j.planta._v = 200.0
+			for i in 12:
+				if i == 2:
+					j.planta._vy = 232.0
+					j.planta._y = 0.1
+				if i == 6:
+					j.planta._tira()
+				await cuadros(9)
+				await foto("galope-%02d" % i)
+		"puerta":
+			await _momento(27, 2)
+			await foto("puerta")
+			j.planta._golpea_la_puerta()
+			await cuadros(110)
+			await foto("puerta-abre")
+		"tarde":
+			await _momento(28, 10)
+			for x: float in [80.0, 250.0, 430.0, 600.0]:
+				j.josefa.px = x
+				await cuadros(80)
+				await foto("tarde-%d" % x)
+				_sigue_dialogo()
+		"patio", "ocaso":
+			await _momento(28, 10)
+			_sigue_dialogo()
+			j.zona = "patio"
+			if cual == "ocaso":
+				j.planta._tarde = 140.0
+			j.tomero.lleva = "cosa_tablas"
+			var l := ["tablas", "lena", "agua", "comida", "nafta"]
+			var i := 0
+			for x: float in [1060.0, 1300.0, 1500.0, 1680.0, 1960.0, 2140.0]:
+				j.josefa.px = x
+				j.tomero.lleva = "cosa_" + l[i % 5]
+				i += 1
+				await cuadros(80)
+				await foto("%s-%d" % [cual, x])
+				_sigue_dialogo()
+		"cena":
+			await _momento(28, 11)
+			await _serie("cena", 30, 60)
+		"noche":
+			j.partida.visto.tuCasa = {"tapas": [2, 1, 2], "lena": 1, "agua": 1, "comida": 1}
+			await _momento(28, 12)
+			var va := [330.0, 110.0, 540.0, 660.0, 250.0]
+			for i in 26:
+				j.josefa.px = va[(i / 3) % 5]
+				j.partida.vida = 6.0
+				await cuadros(110)
+				await foto("noche-%02d" % i)
+		"radio":
+			j.partida.visto.tuCasa = {"tapas": [3, 2, 2], "lena": 1, "agua": 1, "comida": 1}
+			await _momento(28, 13)
+			await _serie("radio", 6, 60)
+			j.planta._regalo()
+			await cuadros(50)
+			await foto("regalo")
+			j.partida.c8 = 14
+			j.zona = "patio"
+			j.josefa.px = 1700.0
+			await cuadros(60)
+			await foto("bidon")
+			j.josefa.px = 1910.0
+			j.planta._montar()
+			await _serie("chau", 5, 40)
+		"vuelta":
+			await _momento(27, 20)
+			await _serie("vuelta", 12, 34)
+	quit()
+
+func _momento(lugar: int, n: int) -> void:
+	j.partida.c8 = n
+	j._llega_al_cap5(lugar)
+	j._negro = 0.0
+	await cuadros(30)
+
+func _sigue_dialogo() -> void:
+	if j.hud.hablando():
+		var f: Callable = j.hud._al_terminar
+		j.hud.callar()
+		if f.is_valid():
+			f.call()
+	j.hud._tutorial = false
+
+func _serie(n: String, cuantas: int, cada: int) -> void:
+	for i in cuantas:
+		await cuadros(cada)
+		await foto("%s-%02d" % [n, i])
+		if j.hud._letras > 10.0:
+			_sigue_dialogo()

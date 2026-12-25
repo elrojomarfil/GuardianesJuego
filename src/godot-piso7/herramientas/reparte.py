@@ -5,7 +5,7 @@ import hashlib, json, os, re, struct, sys
 
 # lo que no está acá queda en datos.wasm
 PARTES = {
-    'comun': ['poseidos'],
+    'comun': ['poseidos'], # y los sonidos que no estén en otra
     'josefa': ['agarrada', 'espe'],
     'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'ente', 'tormenta-a', 'tormenta-b', 'musica/camino', 'musica/ente'],
     'cap2': ['vuelo', 'gambarte', 'volantes', 'musica/vuelo'],
@@ -13,8 +13,9 @@ PARTES = {
     'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado', 'musica/ramirez'],
     'cap4': ['piso5', 'piso1', 'piso0', 'esc5', 'vecinos', 'ascensor'],
     'cap5': ['campamento', 'viaje', 'calle', 'hospital', 'negocios', 'cap5', 'ciudad', 'fal', 'foto-espe', 'foto-manana', 'tele-cap5'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'auto-motor', 'choque', 'lona', 'tictac', 'estatica', 'silbido')],
-    'cap6': ['centro', 'basilica', 'cap6', 'josefa6'] + ['sonidos/' + s for s in ('lluvia', 'vidrio', 'portazos', 'madera', 'banco', 'murmullo')],
+    'cap6': ['centro', 'basilica', 'cap6', 'josefa6'] + ['sonidos/' + s for s in ('lluvia', 'banco', 'murmullo')],
     'cap7': ['encuentro', 'maquinas', 'cap7', 'espe7', 'nave-a', 'nave-b'] + ['sonidos/' + s for s in ('dron', 'dron-ve', 'dron-cae', 'chispa', 'mec-pisa', 'mec-grita', 'mec-abre', 'mec-golpe', 'nave')],
+    'cap8': ['pueblo', 'casa', 'tunuyan', 'caballo'] + ['sonidos/' + s for s in ('casco-0', 'casco-1', 'casco-2', 'casco-3', 'relincho', 'bufido', 'martillo-0', 'martillo-1', 'fuego')],
 }
 SONIDOS_DEL_MENU = ['elige', 'aire', 'fondo']
 DE_QUIEN = {n: parte for parte, l in PARTES.items() for n in l}

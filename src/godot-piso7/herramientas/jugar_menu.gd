@@ -28,6 +28,7 @@ func _hasta_elegir(que: String) -> void:
 func _corre() -> void:
 	var m: Menu = j.menu
 	DirAccess.remove_absolute("user://partida.json")
+	DirAccess.remove_absolute("user://historia.json")
 	await espera(20)
 	bien(m.abierto and m.tapado, "arranca en la pantalla negra")
 	await _tecla(KEY_SPACE)
@@ -36,8 +37,8 @@ func _corre() -> void:
 	bien(m.items().size() == 2, "sin nada guardado no hay CONTINUAR")
 	await _tecla(KEY_DOWN)
 	await _tecla(KEY_ENTER)
-	bien(m.items().size() == 8, "CAPÍTULOS abre la lista")
-	for i in 3:
+	bien(m.items().size() == 9 and m.items()[2][0] == "???", "CAPÍTULOS abre la lista, con un ??? entre el 2 y el 3")
+	for i in 4:
 		await _tecla(KEY_DOWN)
 	await espera(400)
 	bien(j.portada._en == "hall", "la cámara queda en el hall")
@@ -146,4 +147,5 @@ func _corre() -> void:
 	await espera(60)
 	bien(j.partida.cartuchos == 0 and j.josefa.viva(), "de cero")
 	DirAccess.remove_absolute("user://partida.json")
+	DirAccess.remove_absolute("user://historia.json")
 	_fin()

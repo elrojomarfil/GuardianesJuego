@@ -17,6 +17,7 @@ var objetivo: Josefa
 var otro: Josefa ## el que acompaña
 var alto := 0.0
 var coraza := 5
+var _veces := 0 ## cuántas se abrió: cada vez le queda más floja
 var w := Vector2.ZERO
 var rebotes := 0 ## los tiros que no le hicieron nada
 var _espera := 1.0
@@ -35,6 +36,7 @@ func llega(donde: float) -> void:
 	coraza = ajustes.mec_coraza
 	rebotes = 0
 	_ataques = 0
+	_veces = 0
 	_ve = 240.0
 	_pie = -1
 	visible = true
@@ -206,7 +208,8 @@ func _actua(dt: float) -> void:
 				_a("abierto")
 				t = iba
 			if modo == "abierto" and t > c.mec_abierto:
-				coraza = c.mec_coraza
+				_veces += 1
+				coraza = maxi(2, c.mec_coraza - 2 * _veces)
 				sonido.toca_en("mec-abre", x, 0.8, 0.8)
 				_espera = 0.5
 				_a("quieto")

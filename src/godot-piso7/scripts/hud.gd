@@ -23,6 +23,12 @@ const TUTORIALES := {"pistola": ["PISTOLA Y LINTERNA",
 	"manejo": ["LA CAMIONETA",
 		["Palanca arriba y abajo: cambiás de carril.", "Palanca adelante y atrás: acelerás y frenás.", "TIRAR: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."],
 		["▲ y ▼: cambiás de carril.", "▶ y ◀: acelerás y frenás.", "Z o X: el Tomero dispara al que tengan adelante. El soldado cuida el otro carril.", "Se los puede atropellar, pero cada golpe la rompe un poco más. Las cajas la arreglan."]],
+	"cabalgata": ["A CABALLO",
+		["Palanca adelante: galope. Atrás: frena.", "Palanca arriba: salta.", "TIRAR: la escopeta, para adelante.", "Al galope te los llevás puestos. Si vas despacio, te agarran."],
+		["▶: galope. ◀: frena.", "▲: salta.", "Z o X: la escopeta, para adelante.", "Al galope te los llevás puestos. Si vas despacio, te agarran."]],
+	"tarde": ["ANTES DE QUE OSCUREZCA",
+		["Afuera hay tablas, leña, agua envasada y comida. Se lleva una cosa por vez.", "Las tablas se clavan en las ventanas o se dejan en la puerta. La leña es la luz de la noche.", "ACCIÓN suelta lo que llevás. Con las manos ocupadas no se pelea.", "No alcanza el tiempo para todo."],
+		["Afuera hay tablas, leña, agua envasada y comida. Se lleva una cosa por vez.", "Las tablas se clavan en las ventanas o se dejan en la puerta. La leña es la luz de la noche.", "Z suelta lo que llevás. Con las manos ocupadas no se pelea.", "No alcanza el tiempo para todo."]],
 	"compuerta": ["COMPUERTA",
 		["Parate frente al volante y tocá ACCIÓN.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."],
 		["Parate frente al volante y tocá Z.", "Cada toque es media vuelta: con 3 toques se abre.", "El agua corre por la acequia hasta la compuerta siguiente. Abrilas en orden."]]}
@@ -649,7 +655,7 @@ func _dibuja_capitulo() -> void:
 		a *= 0.6
 	var filas := (_capitulo[1] as String).split("\n")
 	var y := size.y / 2.0 - filas.size() * 19.0 + 4.0
-	_bloque("CAP. %d" % _capitulo[0], y - 10.0, 15, Color(0.82, 0.08, 0.11, a), 5.0 + 12.0 * maxf(0.0, 1.0 - capitulo_t))
+	_bloque("TUNUYÁN" if _capitulo[0] == Tunuyan.CAPITULO else "CAP. %d" % _capitulo[0], y - 10.0, 15, Color(0.82, 0.08, 0.11, a), 5.0 + 12.0 * maxf(0.0, 1.0 - capitulo_t))
 	for f in filas:
 		_bloque(f, y + 32.0, roundi(41.0 * (1.0 + 0.15 * pow(maxf(0.0, 1.0 - capitulo_t / 1.6), 3.0))), Color(0.89, 0.09, 0.12, a), 0.0)
 		y += 38.0
@@ -950,11 +956,16 @@ func _dibuja_cabina() -> void:
 	draw_rect(Rect2(x, 43, roundf(120.0 * minf(1.0, c.derecha)), 1), Color8(90, 210, 122))
 
 ## El viaje: cuánto falta, el motor, la altura y lo que va pensando.
-## La camioneta del Cap. 5: por dónde va y cuánto aguanta.
+## La camioneta del Cap. 5 o el caballo de Tunuyán: por dónde va y cuánto aguanta.
 func _dibuja_ruta() -> void:
 	var u := vuelo
-	_texto("CAMIONETA", 8, 5, Color8(200, 212, 228))
-	var x := 14.0 + mide("CAMIONETA")
+	var que: String = u.get("titulo", "CAMIONETA")
+	var x := 8.0
+	if u.has("vidas"): # a caballo: los corazones y los cartuchos
+		_dibuja_vida()
+		x += ajustes.vida * 9.0 + 6.0
+	_texto(que, x, 5, Color8(200, 212, 228))
+	x += 6.0 + mide(que)
 	for i in int(u.de):
 		var esta: bool = i < ceili(u.aguante)
 		var k := Color8(240, 160, 60) if u.aguante > 4.0 else Color8(255, 80, 56) if fmod(_t, 0.4) < 0.26 else Color8(150, 50, 40)
@@ -962,7 +973,8 @@ func _dibuja_ruta() -> void:
 		draw_rect(Rect2(x + i * 7 + 1, 9, 4, 5), k if esta else Color8(46, 50, 62))
 	var w := 90.0
 	var a := size.x - w - 10.0
-	_texto("HOSPITAL", a - mide("HOSPITAL") - 6, 5, CREMA)
+	var meta: String = u.get("meta", "HOSPITAL")
+	_texto(meta, a - mide(meta) - 6, 5, CREMA)
 	draw_rect(Rect2(a - 1, 9, w + 2, 5), Color8(16, 18, 26))
 	draw_rect(Rect2(a, 10, w, 3), Color8(50, 56, 80))
 	draw_rect(Rect2(a, 10, floorf(w * u.va), 3), CREMA)

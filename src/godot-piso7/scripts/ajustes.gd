@@ -332,7 +332,7 @@ extends Resource
 @export var dron_baja := 250.0
 @export var dron_clavado := 0.8 ## cuánto queda abajo si le erra: ahí se le puede pegar
 @export var dron_agarra := 0.4 ## qué tan seguido agarra de la muñeca en vez de golpear
-@export var mec_coraza := 6 ## tiros del FAL hasta que se abre
+@export var mec_coraza := 6 ## tiros del FAL hasta que se abre; cada vez, dos menos
 @export var mec_vida := 12 ## y tiros adentro hasta que cae
 @export var mec_abierto := 5.0 ## cuánto queda abierto
 @export var mec_paso := 30.0
@@ -340,6 +340,31 @@ extends Resource
 @export var mec_llega := 84.0 ## hasta dónde alcanza la garra
 @export var mec_onda := 128.0 ## y hasta dónde tira el pisotón a quien no salta
 @export var companero_cada := Vector2(1.5, 2.4) ## cada cuánto tira el que acompaña
+
+@export_group("Tunuyán")
+@export var tunuyan_llega := 6 ## cartuchos con los que baja, como mínimo
+@export var tunuyan_cartuchos := 6 ## y los que le dan los vecinos al irse
+@export var caballo_vel := 118.0 ## al paso que va solo
+@export var caballo_max := 214.0 ## al galope
+@export var caballo_acelera := 105.0
+@export var caballo_frena := 150.0
+@export var caballo_salta := 232.0
+@export var caballo_pesa := 520.0
+@export var caballo_pisa := 128.0 ## desde qué velocidad se los lleva puestos
+@export var caballo_espera := 0.9 ## entre un tiro y otro
+@export var caballo_muerden := 1.3 ## cada cuánto muerden si lo alcanzan
+@export var manada_vel := 168.0 ## la que corre atrás: más que el paso, menos que el galope
+@export var tarde_dura := 175.0 ## segundos de luz para juntar todo
+@export var brazos_vel := 1.15 ## cuánto camina con algo en brazos
+@export var tabla_tarda := 1.9
+@export var vecino_clava := 30.0 ## cada cuánto clava una él
+@export var manada_dura := 78.0 ## la noche
+@export var casa_aguanta := 13.0 ## segundos que aguanta una entrada sin tapar
+@export var casa_tabla := 9.0 ## y lo que suma cada tabla
+@export var casa_cada := 5.2
+@export var casa_juntos := 4
+@export var fuego_dura := 36.0
+@export var sin_fuego := 1.6 ## a oscuras empujan más fuerte
 
 @export_group("Portada")
 @export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara

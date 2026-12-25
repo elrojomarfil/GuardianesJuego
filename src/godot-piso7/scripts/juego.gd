@@ -5,9 +5,10 @@ extends Node
 
 const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("res://scripts/planta7.gd"), 6: preload("res://scripts/planta6.gd"), 5: preload("res://scripts/planta5.gd"), 1: preload("res://scripts/planta1.gd"), 0: preload("res://scripts/planta0.gd"),
 	Cap5.CAMPAMENTO: preload("res://scripts/campamento.gd"), Cap5.CALLE: preload("res://scripts/calle.gd"), Cap5.HOSPITAL: preload("res://scripts/hospital.gd"), Cap5.VIAJE: preload("res://scripts/viaje.gd"),
-	Cap6.CENTRO: preload("res://scripts/centro.gd"), Cap6.BASILICA: preload("res://scripts/basilica.gd"), Encuentro.NUMERO: preload("res://scripts/encuentro.gd")}
+	Cap6.CENTRO: preload("res://scripts/centro.gd"), Cap6.BASILICA: preload("res://scripts/basilica.gd"), Encuentro.NUMERO: preload("res://scripts/encuentro.gd"),
+	Tunuyan.PUEBLO: preload("res://scripts/pueblo.gd"), Tunuyan.CASA: preload("res://scripts/casa.gd")}
 
-const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
+const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
 
 signal termino(capitulo: int)
 
@@ -237,6 +238,7 @@ func abrir_portada() -> void:
 	portada.empezar()
 	_mirando = 0
 	paquetes.pide(EMPIEZA_CON[int(_guardada().get("capitulo", 1))])
+	menu.descubierta = bool(historia().get("tunuyan_visto", false)) or "tunuyan" in OS.get_cmdline_user_args()
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
 	menu.abrir()
 	puente.jugando(false)
@@ -289,6 +291,8 @@ func _arma_para_la_portada(capitulo: int) -> void:
 		_planta(Cap6.CENTRO)
 	elif capitulo == 7:
 		_planta(Encuentro.NUMERO)
+	elif capitulo == Tunuyan.CAPITULO:
+		_planta(Tunuyan.PUEBLO)
 
 func _llego_paquete(_n: String) -> void:
 	sonido.trae()
@@ -333,6 +337,8 @@ func empezar_capitulo(n: int) -> void:
 			_cap6()
 		7:
 			_cap7()
+		Tunuyan.CAPITULO:
+			_tunuyan()
 
 func _cap3() -> void:
 	partida.de_cero()
@@ -342,9 +348,17 @@ func _cap3() -> void:
 func _sigue(n: int) -> void:
 	desde_el_menu = false
 	match n:
-		1: empezar_en_el_valle(2)
+		1:
+			_anota({"mapaVecinos": partida.tomado.get("mapa", false), "caballito": partida.hecho.get("juguete", false)})
+			empezar_en_el_valle(2)
 		2:
-			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera})
+			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera, "tunuyan": false})
+			if historia().destino == "S":
+				con_lo_de(Tunuyan.CAPITULO, _tunuyan)
+			else:
+				con_lo_de(3, _cap3)
+		Tunuyan.CAPITULO: # vuelve a la Ciudad, y la historia sigue donde estaba
+			_anota({"destino": "S", "tunuyan": true, "cartuchos": partida.cartuchos, "botiquines": partida.botiquines})
 			con_lo_de(3, _cap3)
 		4:
 			var p := partida
@@ -388,11 +402,13 @@ func _guarda(capitulo: int, piso: int, de: int) -> void:
 	if puente.unido:
 		return
 	paquetes.pide(EMPIEZA_CON[capitulo])
-	paquetes.pide(mini(capitulo + 1, 7)) # lo que viene se va bajando mientras se juega
+	if capitulo == 2 and partida.tomado.get("mapa", false):
+		paquetes.pide(Tunuyan.CAPITULO)
+	paquetes.pide(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, 7)) # lo que viene se va bajando mientras se juega
 	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
-			"nombre": "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA", "SAN MARTÍN"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
+			"nombre": "TUNUYÁN · " + ("LA CASA" if piso == Tunuyan.CASA else "EL PUEBLO") if capitulo == Tunuyan.CAPITULO else "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA", "SAN MARTÍN"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
 
 func _guardada() -> Dictionary:
 	if not FileAccess.file_exists(ARCHIVO):
@@ -427,6 +443,8 @@ func _retoma() -> void:
 			_al_cap5(piso)
 		elif n == 6:
 			_al_cap6(piso)
+		elif n == Tunuyan.CAPITULO:
+			_al_cap5(piso)
 		else:
 			_al_cap7()
 	elif n == 3 and int(d.de) == piso: # el principio del Cap. 3
@@ -499,6 +517,10 @@ func historia() -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(HISTORIA)) if FileAccess.file_exists(HISTORIA) else null
 	return d if d is Dictionary else {}
 
+## Si se llevó el mapa de los vecinos cuando pasó por el Cap. 1. Si nunca lo jugó, no.
+func con_mapa() -> bool:
+	return bool(historia().get("mapaVecinos", historia().get("destino", "N") == "S"))
+
 func _anota(d: Dictionary) -> void:
 	var todo := historia().merged(d, true) # se lee antes de abrirlo: al abrirlo para escribir queda vacío
 	var f := FileAccess.open(HISTORIA, FileAccess.WRITE)
@@ -540,7 +562,9 @@ func va_a_cap5(n: int, momento: int) -> void:
 	_negro_meta = 1.0
 	sonido.toca("puerta-abre")
 	luego(0.6, func() -> void:
-		if n >= Encuentro.NUMERO:
+		if n >= Tunuyan.PUEBLO:
+			partida.c8 = momento
+		elif n >= Encuentro.NUMERO:
 			partida.c7 = momento
 		elif n >= Cap6.CENTRO:
 			partida.c6 = momento
@@ -551,7 +575,7 @@ func va_a_cap5(n: int, momento: int) -> void:
 		_llega_al_cap5(n))
 
 func guardar_cap5(n: int) -> void:
-	_guarda(7 if n >= Encuentro.NUMERO else 6 if n >= Cap6.CENTRO else 5, n, n)
+	_guarda(Tunuyan.CAPITULO if n >= Tunuyan.PUEBLO else 7 if n >= Encuentro.NUMERO else 6 if n >= Cap6.CENTRO else 5, n, n)
 
 # ---------- el Cap. 6 ----------
 
@@ -611,6 +635,18 @@ func _al_cap7() -> void:
 	con(tomero if partida.con_quien == "tomero" else ella)
 	_llega_al_cap5(Encuentro.NUMERO)
 
+# ---------- Tunuyán ----------
+
+## La misión escondida, entre el 2 y el 3, con lo que traía en la avioneta. Se llega volando al sur, y al sur se vuela solo con el mapa de los vecinos.
+func _tunuyan() -> void:
+	var h := historia()
+	_anota({"tunuyan_visto": true})
+	partida.de_cero()
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "con_escopeta": true, "mochila": true, "mapa": true, "campera": bool(h.get("campera", false)),
+		"cartuchos": clampi(int(h.get("cartuchos", ajustes.tunuyan_llega)), ajustes.tunuyan_llega, ajustes.tunuyan_llega + 6), "botiquines": maxi(1, int(h.get("botiquines", 1)))})
+	_al_cap5(Tunuyan.PUEBLO)
+	(planta as Pueblo).empezar()
+
 # ---------- los pisos ----------
 
 func _planta(n: int) -> Planta:
@@ -631,6 +667,12 @@ func _viste(piso: int) -> void:
 		tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
 		_arma_piezas("casas")
 		_suma_lugar(pieza, pieza.cabina.armar(pieza.eje_de("cabina")))
+		return
+	if piso >= Tunuyan.PUEBLO:
+		_una_vez("tunuyan", func() -> void:
+			tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
+			tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
+			tomero.sumar_hoja("caballo", load("res://arte/caballo.png"), load("res://arte/caballo-n.png")))
 		return
 	if piso == Encuentro.NUMERO: # los dos, con los que traen
 		_viste_a_josefa()

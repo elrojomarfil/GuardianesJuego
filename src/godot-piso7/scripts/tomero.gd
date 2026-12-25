@@ -9,10 +9,10 @@ signal sin_cartuchos
 signal cargo ## terminó de volcar el bidón en la avioneta
 
 const SUYAS := {"salta": [6, 10.0], "tierra": [4, 12.0], "repta": [8, 9.0], "volante_toma": [4, 12.0], "volante": [8, 16.0], "volante_suelta": [6, 9.0], "carry": [12, 11.0], "carryq": [4, 3.0],
-	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0], "acaricia": [8, 9.0]}
+	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0], "acaricia": [8, 9.0], "clava": [8, 13.0], "aguanta": [8, 10.0], "cena": [12, 5.0], "trae": [12, 9.0], "traeq": [6, 5.0]}
 const EN_EL_VOLANTE := ["vtoma", "volante", "vsuelta"]
 
-var lleva := "" ## lo que lleva entre dos en el Cap. 5: "lona" o "camilla". Con eso solo se camina, y para adelante
+var lleva := "" ## lo que lleva entre dos en el Cap. 5, "lona" o "camilla": con eso solo se camina, y para adelante. O en brazos, en Tunuyán: "cosa_lena"
 var compuerta := -1 ## en cuál está
 var quema := 0.0 ## cuánto falta para que deje de humear por el ácido
 var _desde := 0.0
@@ -29,6 +29,10 @@ func alumbra_al_andar() -> bool:
 func aguanta() -> float:
 	return 1.0 - ajustes.campera if partida.campera else 1.0
 
+## Lo que lleva lo lleva solo, contra el pecho.
+func en_brazos() -> bool:
+	return lleva.begins_with("cosa_")
+
 func con_pistola() -> bool:
 	return (partida.escopeta and partida.con_escopeta or con_fal()) and not partida.bidon and lleva == ""
 
@@ -43,7 +47,7 @@ func balas() -> int:
 	return partida.balas_fal if con_fal() else partida.cartuchos
 
 func _paso_de(aire: bool) -> float:
-	return ajustes.camina * ajustes.lleva_vel if lleva != "" else ajustes.camina * ajustes.bidon_vel if partida.bidon else super(aire)
+	return ajustes.camina * (ajustes.brazos_vel if en_brazos() else ajustes.lleva_vel) if lleva != "" else ajustes.camina * ajustes.bidon_vel if partida.bidon else super(aire)
 
 func paso(dt: float, e: Dictionary) -> void:
 	quema = maxf(0.0, quema - dt)
@@ -75,8 +79,9 @@ func paso(dt: float, e: Dictionary) -> void:
 		var p: Vector2 = e.palanca
 		e = e.merged({"palanca": Vector2(clampf(p.x, -0.7, 0.7), minf(p.y, 0.4)), "salto": false, "corre": false}, true)
 	if lleva != "":
-		e = e.merged({"palanca": Vector2(clampf((e.palanca as Vector2).x, 0.0, 0.7), 0), "salto": false, "corre": false, "empuja": false, "accion": false, "accion_toco": false}, true)
-		mirando = 1
+		e = e.merged({"palanca": Vector2(clampf((e.palanca as Vector2).x, -0.7 if en_brazos() else 0.0, 0.7), 0), "salto": false, "corre": false, "empuja": false, "accion": false, "accion_toco": false}, true)
+		if not en_brazos():
+			mirando = 1
 	super(dt, e)
 
 # ---------- el volante de las compuertas ----------
@@ -217,7 +222,7 @@ func clave() -> String:
 		"salta": return "%ssalta_%d" % [yo, 1 if t < 0.08 else 2 if vy < -60.0 else 3 if vy < 60.0 else 4]
 		"apunta": return yo + _clave_apunta() + "_0"
 		"dispara": return yo + _clave_apunta() + ("_1" if t < 0.08 else "_0")
-		"camina": return _suelta("lleva" if lleva != "" else "carry" if partida.bidon else "camina")
+		"camina": return _suelta("trae" if en_brazos() else "lleva" if lleva != "" else "carry" if partida.bidon else "camina")
 		"carga": # lo levanta y después lo tiene volcado
 			var i := int(t * 6.0)
 			return "%scarga_%d" % [yo, i if i < 2 else 2 + (i - 2) % 4]
@@ -225,7 +230,7 @@ func clave() -> String:
 		"vtoma": return _suelta("volante_toma", false)
 		"volante": return _suelta("volante", false) if _girando else yo + "volante_0"
 		"vsuelta": return _suelta("volante_suelta", false)
-	return _suelta("llevaq" if lleva != "" else "carryq" if partida.bidon else "quieto")
+	return _suelta("traeq" if en_brazos() else "llevaq" if lleva != "" else "carryq" if partida.bidon else "quieto")
 
 func boca() -> Vector2:
 	var k := _clave_apunta()

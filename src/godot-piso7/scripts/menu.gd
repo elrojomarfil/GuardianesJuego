@@ -10,6 +10,7 @@ signal abre_lista ## se abrió CAPÍTULOS
 signal salteo ## un toque mientras la cámara viaja
 
 const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52", "EL ENCUENTRO"]
+const TUNUYAN := "PARA QUE NOS ENCUENTREN" ## la misión escondida: hasta que se la descubre, en la lista dice ???
 const ROJO := Color8(176, 18, 26)
 const VIVO := Color8(255, 42, 42)
 
@@ -17,6 +18,7 @@ var abierto := false
 var tapado := true ## todavía no tocó la pantalla negra del principio
 var puede_continuar := ""
 var hud: Hud
+var descubierta := false ## ya estuvo en Tunuyán
 var _lista := "main"
 var _sel := 0
 var _t := 0.0
@@ -53,13 +55,15 @@ func items() -> Array:
 	var c := []
 	for i in CAPITULOS.size():
 		c.append([CAPITULOS[i], str(i + 1), "capitulo", i + 1])
+		if i == 1: # entre el 2 y el 3, sin número
+			c.append([TUNUYAN, "·", "capitulo", Tunuyan.CAPITULO] if descubierta else ["???", "·", "nada", 0])
 	c.append(["‹ VOLVER", "", "volver", 0])
 	return c
 
 func _letra(q: Array) -> float:
 	if _lista == "main":
 		return minf(size.x * 0.07, size.y * 0.12)
-	var entra := minf(0.08, 0.6 / CAPITULOS.size()) # que entren todos debajo del título
+	var entra := minf(0.08, 0.52 / (CAPITULOS.size() + 1)) # que entren todos debajo del título
 	return minf(size.x * 0.034, size.y * 0.06) if q[2] == "volver" else minf(size.x * 0.05, size.y * entra)
 
 func _alto(q: Array) -> float:
@@ -67,7 +71,7 @@ func _alto(q: Array) -> float:
 
 ## Cuánto se corre el nombre para dejarle lugar al número.
 func _sangria(q: Array) -> float:
-	return 12.0 if q[2] == "capitulo" else 0.0
+	return 12.0 if q[2] in ["capitulo", "nada"] else 0.0
 
 ## Dónde va cada renglón, de abajo para arriba.
 func cajas() -> Array[Rect2]:
@@ -85,6 +89,9 @@ func cajas() -> Array[Rect2]:
 func _elige(i: int) -> void:
 	var q: Array = items()[i]
 	_sel = i
+	if q[2] == "nada":
+		hud.pieza.sonido.toca("puerta-cerrada")
+		return
 	hud.pieza.sonido.toca("elige")
 	match q[2]:
 		"caps":
@@ -142,7 +149,8 @@ func _input(e: InputEvent) -> void:
 			_marca(_en(e.position))
 	elif tecla in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7]:
 		_lista = "caps"
-		_elige(tecla - (KEY_1 if tecla <= KEY_7 else KEY_KP_1))
+		var n := tecla - (KEY_1 if tecla <= KEY_7 else KEY_KP_1) + 1
+		_elige(items().find_custom(func(q: Array) -> bool: return q[2] == "capitulo" and q[3] == n))
 	elif tecla in [KEY_UP, KEY_W]:
 		_marca(posmod(_sel - 1, items().size()))
 	elif tecla in [KEY_DOWN, KEY_S]:
