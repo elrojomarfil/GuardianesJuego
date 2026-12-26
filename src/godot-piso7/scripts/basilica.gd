@@ -74,7 +74,7 @@ func ventana() -> Vector4:
 	return Vector4(_vitral() - 38.0, Datos.PISO - 206.0, 76.0, 114.0) if j.zona == "piso" else Vector4.ZERO
 
 func baja_ojo() -> float:
-	return lerpf(BAJA[0], BAJA[1], smoothstep(1330.0, 1480.0, j.josefa.centro())) if j.zona == "piso" else 0.0
+	return lerpf(BAJA[0], BAJA[1], smoothstep(1330.0, 1480.0, j.josefa.centro())) if j.zona == "piso" else Negocios.OJO if j.zona == "sacristia" else 0.0
 
 func musica() -> String:
 	return "miedo" if va_por >= 12 else ""
@@ -633,7 +633,7 @@ func _llama(i: int) -> float:
 func luces(pone: Callable) -> void:
 	_fogonazos(pone)
 	if j.zona == "sacristia":
-		pone.call(Vector3(2080, 74, 16), 230.0, Vector3(2.3, 1.5, 0.75) * _llama(0), 0.5)
+		pone.call(Vector3(2080, 93, 16), 230.0, Vector3(2.3, 1.5, 0.75) * _llama(0), 0.5)
 		return
 	if j.zona == "patio":
 		pone.call(Vector3(DEL_PATIO, Datos.PISO - 46.0, 170), 190.0, Vector3(2.2, 1.4, 0.6) * _llama(1), 0.5)
@@ -653,7 +653,7 @@ func luz() -> Dictionary:
 	if j.zona == "patio":
 		return _luz_de_afuera(0.05, Vector3(40, 62, -30), Vector3(1.0, 0.7, 0.4), 60.0)
 	if j.zona == "sacristia":
-		return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.12, 0.09, 0.06), "uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
+		return {"TECHO": Negocios.TECHO, "uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.12, 0.09, 0.06), "uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
 	var entra := smoothstep(100.0, 56.0, absf(_vitral() - j.cam_x - j.ancho / 2.0)) # al pasar de un vitral a otro se apaga, así no salta
 	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.15, 0.11, 0.065).lerp(Vector3(0.05, 0.08, 0.14), _noche), "uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.2, 0.9, 0.52).lerp(Vector3(0.3, 0.42, 0.8), _noche) * entra, "uVol": Vector4(lerpf(0.0046, 0.004, _noche) * entra, 0, 0, 0.1),
 		"uAmb": Vector3(0.46, 0.41, 0.4).lerp(Vector3(0.1, 0.105, 0.15), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}
