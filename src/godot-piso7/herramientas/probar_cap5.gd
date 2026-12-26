@@ -118,7 +118,7 @@ func _corre(cual: String) -> void:
 				e.modo = "nada"
 				e.visible = false
 			await _va(21, 13, "piso", [1200, 1760, 2050, 2400, 2700, 2960])
-			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6100])
+			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6000, 6200])
 		"mordidas":
 			await _va(21, 13, "piso", [2300])
 			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:
@@ -139,10 +139,41 @@ func _corre(cual: String) -> void:
 					await cuadros(1)
 					if i % 3 == 0:
 						await foto("mordida-%s-%s-%02d" % [q[0], q[1], i])
+		"recortada": # cortarla en la morsa, y un tiro con la entera y otro con la recortada
+			await _va(21, 13, "ferre", [9010])
+			for e in j.planta.enemigos:
+				e.modo = "nada"
+			for i in 2:
+				j.partida.con_fal = false
+				j.partida.con_escopeta = true
+				j.partida.cartuchos = 8
+				j.josefa.px = 8930.0
+				j.josefa.mirando = 1
+				j.josefa.apunta = false
+				await cuadros(30)
+				await foto("recortada-guardia%d" % i)
+				j.josefa._pasa("apunta")
+				j.josefa.apunta = true
+				j.josefa._tira()
+				await cuadros(2)
+				await foto("recortada-tiro%d" % i)
+				j.josefa.apunta = false
+				await cuadros(60)
+				if i == 0:
+					j.planta.negocios._corta()
+					for k in 3:
+						await cuadros(9)
+						await foto("recortada-corta%d" % k)
+					await cuadros(170)
+					j.hud._dialogo = []
+					await cuadros(30)
+			j.hud.mochila.abrir()
+			await cuadros(20)
+			await foto("recortada-mochila")
 		"negocios":
 			await _va(21, 13, "piso", [1892, 2092, 2744])
 			await _va(21, 30, "piso", [4340, 4506])
-			for q: Array in [["reloj", 7110], ["reloj", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
+			for q: Array in [["reloj", 7110], ["reloj", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["kiosco", 8500], ["super", 10080], ["super", 10240], ["super", 10400], ["super", 10560], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
 				await _va(21, 13, q[0], [q[1]])
 			for i in 6:
 				j.planta.negocios._mira_tele = 3.0 + i * 1.15

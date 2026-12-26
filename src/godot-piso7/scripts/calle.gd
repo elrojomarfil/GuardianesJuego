@@ -5,7 +5,6 @@ extends Cap5
 ## con Clara, 31 llegaron al edificio Gómez y los rodea la horda (asedio.gd), 32 suenan las campanas de San Francisco:
 ## las toca Josefa, al final del Cap. 6, y se los llevan.
 
-const CHOQUE := 1290.0
 const BOCACALLE := 1760.0
 const PERRO := 2640.0
 const HOSPITAL_X := 3500.0
@@ -15,9 +14,9 @@ const FINAL := 6000.0
 const ALBA_CASA := 0.24 ## la hora a la que Josefa escapa de la basílica (Centro._hora)
 const MEDIO := 60.0 ## de la cola de la camioneta al medio (ver herramientas/camioneta.py)
 const RUEDA := 13.0
-const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0], ["ventana_pibe", 21.0, -9.0, 42.0], ["ventana_voluntaria", 37.0, -9.0, 42.0], ["ventana_tomero_0", 63.0, -27.0, 41.0], ["ventana_soldado_0", 22.0, -27.0, 42.0]]
+const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0, "chofer"], ["ventana_pibe", 21.0, -9.0, 42.0, "pibe"], ["ventana_voluntaria", 37.0, -9.0, 42.0, "voluntaria"], ["ventana_tomero_0", 63.0, -27.0, 41.0, "tomero"], ["ventana_soldado_0", 22.0, -27.0, 42.0, "soldado"]]
 const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0]
-const CRUCES := [[590.0, 730.0], [1692.0, 1828.0], [2894.0, 3036.0], [4162.0, 4268.0], [5030.0, 5168.0], [5745.0, 5872.0]] ## CRUZAN, en modelar_cap5.py
+const CRUCES := [[590.0, 730.0], [1692.0, 1828.0], [2894.0, 3036.0], [4162.0, 4268.0], [5030.0, 5168.0], [5945.0, 6072.0]] ## CRUZAN, en modelar_cap5.py
 const FUEGOS := [640.0, 1560.0, 2380.0, 3060.0, 4220.0, 5110.0]
 
 var chofer: Peleador
@@ -26,9 +25,7 @@ var voluntaria: Peleador
 var soldado: Peleador
 var vecino: Peleador ## el que pelea solo a la vuelta
 var vecina: Gente ## la que escapa
-var _auto := -340.0 ## por dónde va el auto
-var _trompeta := -1.0 ## hace cuánto suena
-var _choco := false
+var asalto: Asalto ## el viaje, el cuadrúpedo y el choque
 var _alba := 0.0
 var _escena := -1.0 ## con el perro
 var _fin := -1.0
@@ -61,7 +58,7 @@ func _frente() -> float:
 	return smoothstep(820.0, 420.0, absf(j.cam_x + j.ancho / 2.0 - HOSPITAL_X))
 
 func baja_ojo() -> float: # para que el edificio entre entero
-	return 59.0 * _frente()
+	return Negocios.OJO if j.zona != "piso" else 59.0 * _frente()
 
 func paredes() -> Vector2:
 	if j.zona != "piso":
@@ -75,7 +72,7 @@ func _hasta_donde() -> Vector2:
 	if j.zona != "piso":
 		return negocios.cuarto() + Vector2(4, -58)
 	match va_por:
-		11, 12: return Vector2(1340, PERRO - 60.0 if not j.partida.perro and _escena >= 0.0 else PERRO + 60.0)
+		11, 12: return Vector2(1290, PERRO - 60.0 if not j.partida.perro and _escena >= 0.0 else PERRO + 60.0)
 		13: return Vector2(1340, HOSPITAL_X + 260.0)
 	if asedio.activo:
 		return Vector2(CASA - 190.0, CASA + 190.0) # frente al edificio, que entra en la pantalla
@@ -112,9 +109,10 @@ func _puebla() -> void:
 		var g := _cosa(q[0], 0.0, 6.0 + float(q[2]))
 		g.pie = 0.0
 		g.alto = q[3]
-		g.set_meta("asiento", float(q[1]) - MEDIO)
+		g.set_meta("asiento", [float(q[1]) - MEDIO, float(q[2]), q[3], q[4]])
 		_asientos.append(g)
 	_asientos[3].sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png"))
+	asalto = Asalto.new(self)
 	negocios = Negocios.new()
 	negocios.armar(self)
 	chofer = _uno_que_pelea("chofer", 1190, 1, false, 0.0, "CHOFER")
@@ -155,9 +153,9 @@ func se_ve(tipo: String) -> bool:
 	if j.zona != "piso" or negocios.es(tipo):
 		return negocios.se_ve(tipo)
 	if tipo.begins_with("auto"):
-		return va_por == 10 and not _choco
+		return va_por == 10 and not asalto.choco()
 	if tipo.begins_with("chocado"):
-		return va_por > 10 or _choco
+		return va_por > 10 or asalto.choco()
 	return true
 
 func mover_puertas(dt: float) -> void:
@@ -165,17 +163,19 @@ func mover_puertas(dt: float) -> void:
 	for g in _grupos:
 		var n: Node3D = g.nodo
 		match g.tipo:
-			"auto": n.position = Datos.p3(_auto, sin(j.tiempo * 23.0) * 0.5, 6)
+			"auto":
+				n.position = Datos.p3(asalto.x, sin(j.tiempo * 23.0) * 0.5 - asalto.salta, asalto.hondo)
+				n.rotation = Vector3(0, asalto.giro, 0)
 			"auto-r0", "auto-r1":
-				n.position = Datos.p3(_auto + (30.0 if g.tipo == "auto-r0" else 97.0) - MEDIO, Datos.PISO - RUEDA, 6)
-				n.rotation.z = -_auto / RUEDA
+				var p := asalto.punto((30.0 if g.tipo == "auto-r0" else 97.0) - MEDIO, 0.0)
+				n.position = Datos.p3(p.x, Datos.PISO - RUEDA, p.y)
+				n.basis = Basis(Vector3.UP, asalto.giro) * Basis(Vector3.BACK, -asalto.x / RUEDA)
+			"arbol-choque": n.rotation.z = asalto.sacude_el_arbol()
 	negocios.mover(_grupos)
 
 func _acomoda() -> void:
 	var n := va_por
-	_auto = -340.0
-	_trompeta = -1.0
-	_choco = false
+	asalto.reinicia()
 	_escena = -1.0
 	_fin = -1.0
 	_alba = 0.0 if n < 30 else 0.1 if n == 30 else ALBA_CASA
@@ -198,7 +198,7 @@ func _acomoda() -> void:
 	vecino.planta_en(float(punto()[1]) + 46.0 if ya else 4420.0, 1)
 	vecino.aguanta = 99
 	vecina.visible = false
-	chofer.planta_en(1366, 1)
+	chofer.planta_en(1382, 1)
 	voluntaria.planta_en(1440, -1)
 	pibe.planta_en(1466, -1)
 	rodeo.prender(false)
@@ -232,7 +232,7 @@ func musica() -> String:
 	return "" if va_por in [10, 32] else "miedo" if va_por == 31 else "camino" if j.zona == "piso" else negocios.musica()
 
 func foco() -> float:
-	return _auto + 70.0 if va_por == 10 and not _choco else INF
+	return asalto.x + 70.0 if va_por == 10 and not asalto.termino() else INF
 
 func ocupado() -> bool:
 	return _escena >= 0.0
@@ -262,14 +262,13 @@ func _historia(dt: float) -> void:
 		negocios.paso(dt)
 		return
 	_los_que_quedaron(dt)
-	for g in _asientos:
-		g.visible = va_por == 10 and not _choco
-		g.x = _auto + float(g.get_meta("asiento"))
-	if va_por == 10:
-		_asientos[3].quien = "ventana_tomero%s_0" % ("cuero" if j.partida.campera else "")
 	if va_por == 10:
 		_en_el_auto(dt)
 		return
+	for g in _asientos:
+		g.visible = false
+	if va_por < 13 and absf(j.cam_x + j.ancho / 2.0 - Asalto.LUGAR.x) < 420.0:
+		asalto.humea(dt)
 	if va_por >= 30:
 		_alba = move_toward(_alba, lerpf(0.1, ALBA_CASA, clampf((j.josefa.centro() - HOSPITAL_X) / (CASA - HOSPITAL_X), 0.0, 1.0)), dt * 0.03)
 	if va_por == 31 and not j.josefa.quieta and asedio.paso(dt):
@@ -314,37 +313,17 @@ func _historia(dt: float) -> void:
 				j.fin_del_capitulo(5)
 
 func _en_el_auto(dt: float) -> void:
-	if _choco or j._negro > 0.9 and _auto < -330.0:
+	if j._negro > 0.9 and asalto.t <= Asalto.EMPIEZA:
+		asalto._a_bordo()
 		return
-	_auto += dt * 176.0
-	j.josefa.px = _auto + 60.0 # la cámara vuelve a él donde chocan
-	j.sonido.sigue("auto-motor", _auto, 0.9, 1.0 + 0.04 * sin(j.tiempo * 1.7))
-	var antes := _auto - dt * 176.0
-	if antes < -150.0 and _auto >= -150.0:
-		j.hud.decir("c5Auto")
-	if antes < 760.0 and _auto >= 760.0: # suena en el cielo. Nadie dice nada
-		j.hud.callar()
-		_trompeta = 0.0
-		j.sonido.toca("trompeta")
-	if _trompeta >= 0.0:
-		_trompeta += dt
-		if _trompeta > 0.7: # el chofer mira para arriba, y no mira más la calle
-			_asientos[0].quien = "ventana_chofer_mira"
-	if _auto >= CHOQUE - 60.0:
-		_choco = true
-		j.sacudir(1.2)
-		j.sonido.toca("choque")
-		j._negro = 1.0
-		j._negro_meta = 1.0
-		j.luego(2.6, func() -> void:
-			if va_por != 10:
-				return
-			_sigue(11)
-			acomodar()
-			pone_al_llegar()
-			j._negro_meta = 0.0
-			j.sonido.musica(musica())
-			j.despues(1.2, _di("c5Choque")))
+	asalto.paso(dt)
+	j.hud.limpio = not asalto.termino()
+	if not asalto.termino():
+		j.josefa.px = asalto.x + 60.0
+		return
+	_sigue(11)
+	j.sonido.musica(musica())
+	j.despues(1.0, _di("c5Choque"))
 
 func _grupo() -> Array[Peleador]:
 	return [chofer, voluntaria, pibe, soldado]
@@ -528,7 +507,7 @@ func lugares() -> Array:
 		12: return negocios.puertas()
 		13: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", func() -> void: j.va_a_cap5(HOSPITAL, 20)]]
 		30: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "GUARDIA", _cerrada], [SERVICIO, "ENTRAR", _cerrada]]
-		32: return [[SERVICIO, "ENTRAR", _cerrada]]
+		32: return negocios.puertas().filter(func(q: Array) -> bool: return q[0] > CASA) + [[SERVICIO, "ENTRAR", _cerrada]]
 	return []
 
 # ---------- la luz ----------
@@ -545,8 +524,8 @@ func luces(pone: Callable) -> void:
 		negocios.luces(pone)
 		return
 	var medio := j.cam_x + j.ancho / 2.0
-	if va_por == 10 and not _choco:
-		pone.call(Vector3(_auto + 84.0, Datos.PISO - 30.0, 0), 130.0, Vector3(3.0, 2.6, 1.8), 0.9)
+	if va_por == 10:
+		asalto.luces(pone)
 	for i in FUEGOS.size():
 		if absf(FUEGOS[i] - medio) < j.ancho / 2.0 + 180.0:
 			pone.call(Vector3(FUEGOS[i], Datos.PISO - 34.0, 26), 180.0, Vector3(3.6, 1.6, 0.55) * _titila(i), 0.6)
@@ -567,8 +546,8 @@ func cruces() -> Array:
 
 func brillos() -> Array:
 	var l := []
-	if va_por == 10 and not _choco:
-		l.append([Vector2(_auto + 58.0, Datos.PISO - 30.0), 9.0, Color(0.5, 0.43, 0.28)])
+	if va_por == 10 and not asalto.choco():
+		l.append([Vector2(asalto.x + 58.0, Datos.PISO - 30.0), 9.0, Color(0.5, 0.43, 0.28)])
 	return l
 
 func luz() -> Dictionary:
@@ -577,8 +556,4 @@ func luz() -> Dictionary:
 	var d := _luz_de_afuera(_alba, Vector3(46, 50, -40), Vector3(1.0, 0.72, 0.38), 96.0)
 	d.uNiebla.x = lerpf(lerpf(d.uNiebla.x, 0.0008, _cruce()), 0.00025, _frente()) # que la bruma no borre el edificio
 	d.uNiebla.w *= 1.0 - 0.65 * _cruce()
-	if _trompeta >= 0.0: # el cielo se aclara mientras suena
-		var k := sin(PI * clampf(_trompeta / 4.0, 0.0, 1.0)) * 0.5
-		d.uAmb += Vector3(0.1, 0.3, 0.22) * k
-		d.uAlba = _alba + 0.12 * k
 	return d

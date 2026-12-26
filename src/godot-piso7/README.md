@@ -31,6 +31,7 @@ Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz
 | Avioneta | `avioneta.py` |
 | Cap. 5: campamento, calle y hospital | `modelar_cap5.py campamento\|calle\|hospital` (Blender, con `formas.py`; `MUESTRAS=48` alcanza), sin nada exportado de JS |
 | Cap. 5: gente, perro, Clara y Tomero con el FAL | `tools/arte/cap5.sh` y `tools/arte/sprites25.py cap5 fal`, en la raíz; después `preparar_cap5.py` (con `sonidos`, hace también los provisorios) |
+| Cap. 5: los negocios y el Súper Express por dentro; el cuadrúpedo del choque | `modelar_negocios.py`; `cuadrupedo.py` |
 | Portada | `exportar_portada.js` → `modelar_portada.py` (usa `horno.py`) |
 | Ente | `ente.py` |
 | Sonidos | `grabar_sonidos.js [nombres]`: los toca `js.html` con su volumen y su eco, y los graba. `probar_sonidos.js` los mide |
@@ -67,7 +68,15 @@ En la calle se mira al norte, así que de fondo va la ciudad (`arte/ciudad.png`,
 
 La camioneta (`herramientas/camioneta.py`) copia la foto de Cris de una Bronco azul de fines de los 70: es la misma en el campamento, en el viaje y chocada en la calle, y las ruedas son grupos aparte para que giren. El viaje por la Costanera (`viaje.gd`, modelado por `modelar_viaje.py`) se maneja de costado en dos carriles: lo que hay en el camino está en `RECORRIDO`, lo que saca cada cosa en `FICHA` y los números en `viaje_*` de `ajustes.gd`. Pase lo que pase termina en el choque; si llega entera quedan más balas del FAL.
 
-Los negocios (`negocios.gd`, modelados por `modelar_negocios.py`) son zonas de la calle con su propio lugar en las x. No hacen falta para terminar el capítulo. Lo raro de cada uno no se explica nunca: el único reloj que anda va para atrás desde las 2:47; el televisor desenchufado muestra a Tomero de espaldas y a nadie más (`shaders/tele.gdshader`), y si se queda quieto alguien se le acerca; en la casa de fotos hay una de los tres frente a una iglesia, con la fecha de mañana.
+El choque (idea de Cris, `asalto.gd`) es todo seguido: van por la calle, un cuadrúpedo cae de un techo, los corre, salta sobre la camioneta, los desvía y chocan contra un árbol de la vereda; él sale despedido, los mira y se escapa. Todo cuelga del tiempo de `sonidos/miedo-fx.ogg`, el violín que grabó Cris: el golpe es la caída y el final del crescendo, el choque. Los dibujos (`arte/cuadrupedo.png`) los hace `herramientas/cuadrupedo.py` a partir del mutado del Cap. 3, con otra ropa.
+
+Los negocios (`negocios.gd`, modelados por `modelar_negocios.py`) son zonas de la calle con su propio lugar en las x. No hacen falta para terminar el capítulo. Lo raro de cada uno no se explica nunca: el único reloj que anda va para atrás desde las 2:47; el televisor desenchufado muestra a Tomero de espaldas y a nadie más (`shaders/tele.gdshader`), y si se queda quieto alguien se le acerca; en la casa de fotos hay una de los tres frente a una iglesia, con la fecha de mañana; en el Súper Express, la caja 3 imprimió un ticket con todos los renglones a las 2:47.
+
+El Súper Express (pedido de Cris; el frente copia su foto, `super_express()` en `espana.py`, y el interior es inventado) está en la cuadra del Gómez: se entra a la vuelta del hospital, también después de la horda. En el Cap. 6 tiene las cortinas bajas. El kiosco copia tres fotos suyas. Ninguno lleva marcas reales.
+
+La escopeta recortada (pedido de Cris): en la ferretería, el banco con la morsa (`Negocios.MORSA`) deja cortarle el caño a la escopeta. Pregunta antes, porque no tiene vuelta atrás. De cerca saca el doble (6 en vez de 3) y de lejos no llega; los números están en `ajustes.gd`, "La recortada". Se guarda en `partida.recortada` y sigue en el Cap. 7. Las poses son las `rec_*` de `arte/fal.px.js`; el sonido de la sierra es provisorio (`preparar_cap5.py`).
+
+**Medidas.** Las cosas van a la medida de los personajes (45 px, unos 27 por metro), y no al revés: a Cris no le gustan ni los personajes agrandados ni el acercamiento. Puerta 56 a 60, mostrador 27, heladera 58, góndola 46, camilla 23, cielorraso 111. En los negocios y el hospital la cámara baja (`Negocios.OJO`) y el piso, el techo y los costados siguen hasta `CERCA`, para que la pantalla quede llena. Faltan pasar a esta medida la casa de Tunuyán y la sacristía.
 
 El perro pelea solo (`_ataca()` en `perro.gd`): se tira, agarra de una pierna o del brazo, tironea y los suelta. Mientras lo tiene, el otro no camina ni agarra, y si es el que agarró a Tomero lo ayuda a zafarse. Los dibujos del perro están en `arte/cap5.px.js` y los de los mordidos en `arte/fal.px.js` (`*_perropierna`, `*_perrobrazo`). Sus ladridos y gruñidos son grabaciones de Cris, cortadas en `sonidos/perro-*.ogg`: `ladra` son los normales, `torea` los de gruñido y ladrido, y `grune` el gruñido solo.
 

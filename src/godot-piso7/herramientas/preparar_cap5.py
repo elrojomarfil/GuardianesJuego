@@ -166,8 +166,11 @@ def tictac():
     t = t_(1.); x = np.zeros(len(t))
     for a, f, v in ((0., 2100, 1.), (.5, 1500, .8)): i = int(a * F); u = t[:len(t) - i]; x[i:] += v * (np.sin(2 * np.pi * f * u) * np.exp(-u * 160) + np.sin(2 * np.pi * f * .23 * u) * np.exp(-u * 60) * .7)
     return x
+def corta(): # una ida y vuelta de la sierra sobre el caño
+    t = t_(.62); g = lambda a, b: np.clip((t - a) / .03, 0, 1) * np.clip((b - t) / .05, 0, 1); d = .6 + .4 * np.sign(np.sin(2 * np.pi * 62 * t))
+    return pasa(ruido(len(t)), 1400, 5200) * d * (g(.02, .3) + .55 * g(.34, .6)) + .12 * np.sin(2 * np.pi * 1850 * t) * g(.02, .3)
 def estatica(): t = t_(2.); return pasa(ruido(len(t)), 900, 7000) * (.8 + .2 * np.sign(np.sin(2 * np.pi * 7 * t))) + .25 * sierra(50, len(t))
-SONIDOS = {'fal': (fal, .85), 'trompeta': (trompeta, .7), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4), 'tictac': (tictac, .5), 'estatica': (estatica, .3), 'silbido': (silbido, .4)}
+SONIDOS = {'fal': (fal, .85), 'trompeta': (trompeta, .7), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4), 'tictac': (tictac, .5), 'estatica': (estatica, .3), 'silbido': (silbido, .4), 'sierra-corta': (corta, .4)}
 CAMPANADAS = (.75, 3.75, 6.75) ## dónde empieza cada una en la grabación de Cris (campanasiglesia.mp3): son tres, cada 3 segundos
 def campanas(ruta):
     """Cada campanada por separado, para que suenen cuando Josefa tira de la soga. Entre 270 y 680 Hz la campana no tiene nada: ahí solo hay ruidos del lugar, y se sacan."""

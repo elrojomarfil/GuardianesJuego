@@ -4,25 +4,30 @@ extends Node3D
 ## uno, que nadie explica. Los modela herramientas/modelar_negocios.py; cada uno es una zona con su propio lugar en las x.
 ## Entrar no hace falta para terminar el capítulo.
 
+const MORSA := 9032.0 ## el banco de la ferretería, donde se corta la escopeta
 const DESDE := 6900.0 ## de acá para adelante, las x son de adentro
-const CUARTOS := {"reloj": Vector2(7000, 7400), "tele": Vector2(7600, 8040), "kiosco": Vector2(8200, 8520), "ferre": Vector2(8800, 9220), "foto": Vector2(9400, 9820)}
-const PUERTAS := {"reloj": [1892.0, "RELOJERÍA"], "ferre": [2092.0, "FERRETERÍA"], "kiosco": [2744.0, "KIOSCO"], "tele": [4340.0, "AUDIO TV"], "foto": [4506.0, "FOTO"]}
+const CUARTOS := {"reloj": Vector2(7000, 7400), "tele": Vector2(7600, 8040), "kiosco": Vector2(8200, 8640), "ferre": Vector2(8800, 9220), "foto": Vector2(9400, 9820), "super": Vector2(10000, 10660)}
+const PUERTAS := {"reloj": [1892.0, "RELOJERÍA"], "ferre": [2092.0, "FERRETERÍA"], "kiosco": [2744.0, "KIOSCO"], "tele": [4340.0, "AUDIO TV"], "foto": [4506.0, "FOTO"], "super": [5866.0, "SÚPER EXPRESS"]}
 const SALIDA := 46.0 ## de la pared a la puerta, por dentro
 const RELOJ := 7296.0 ## el que anda
 const TELE := 7838.0
 ## Las luces: [x, a qué altura, a cuánto del fondo, alcance, color].
 const LUCES := {
-	"reloj": [[7222.0, 48.0, 40.0, 210.0, Vector3(2.5, 1.6, 0.7)], [7046.0, 80.0, 40.0, 110.0, Vector3(0.3, 0.42, 0.8)]],
-	"tele": [[7646.0, 80.0, 40.0, 120.0, Vector3(0.3, 0.42, 0.8)]],
-	"kiosco": [[8382.0, 50.0, 40.0, 200.0, Vector3(2.5, 1.7, 0.8)], [8442.0, 56.0, 36.0, 130.0, Vector3(1.2, 1.5, 1.4)]],
-	"ferre": [[9016.0, 48.0, 40.0, 220.0, Vector3(2.5, 1.55, 0.68)], [8846.0, 80.0, 40.0, 110.0, Vector3(0.3, 0.42, 0.8)]],
-	"foto": [[9584.0, 48.0, 40.0, 190.0, Vector3(2.3, 1.5, 0.75)], [9742.0, 118.0, 34.0, 170.0, Vector3(3.0, 0.32, 0.22)]]}
+	"reloj": [[7200.0, 34.0, 30.0, 210.0, Vector3(2.5, 1.6, 0.7)], [7046.0, 50.0, 40.0, 110.0, Vector3(0.3, 0.42, 0.8)]],
+	"tele": [[7646.0, 50.0, 40.0, 120.0, Vector3(0.3, 0.42, 0.8)]],
+	"kiosco": [[8340.0, 96.0, 0.0, 230.0, Vector3(1.9, 1.75, 1.4)], [8460.0, 36.0, 34.0, 150.0, Vector3(1.2, 1.5, 1.4)]],
+	"ferre": [[9006.0, 34.0, 30.0, 220.0, Vector3(2.5, 1.55, 0.68)], [8846.0, 50.0, 40.0, 110.0, Vector3(0.3, 0.42, 0.8)]],
+	"foto": [[9582.0, 34.0, 30.0, 190.0, Vector3(2.3, 1.5, 0.75)], [9742.0, 92.0, 30.0, 170.0, Vector3(3.0, 0.32, 0.22)]],
+	"super": [[10140.0, 92.0, -16.0, 260.0, Vector3(1.7, 1.9, 1.7)], [10370.0, 92.0, -16.0, 260.0, Vector3(1.7, 1.9, 1.7)], [10610.0, 92.0, -16.0, 240.0, Vector3(1.6, 1.8, 1.7)]]}
+const TECHO := 72.0
+const OJO := 36.0 ## cuánto baja la cámara: se ve el techo y entra el piso
 
 var c: Calle
 var j: Juego
 var _ultimo := "reloj"
 var _tele: ShaderMaterial
 var _mira_tele := 0.0 ## hace cuánto está quieto adelante del televisor
+var _sierra := 0.0 ## cuánto falta para la próxima pasada
 var _nieve := 0.0
 var _grunio := false
 var _segundo := -1
@@ -39,16 +44,18 @@ func armar(calle: Calle) -> void:
 	c.materiales.append(_tele)
 	var n := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(46, 36)
+	q.size = Vector2(36, 28)
 	n.name = "Pantalla"
 	n.mesh = q
 	n.material_override = _tele
-	n.position = Datos.p3(TELE, Datos.PISO - 62.0, 47.4)
+	n.position = Datos.p3(TELE, Datos.PISO - 38.0, 51.4)
 	add_child(n)
 	c._uno("relojero", "marido", 7330, "negocios", -1, 60.0, "reloj", Vector2(7010, 7390))
 	c._uno("cliente", "poseido", 7930, "negocios", -1, 64.0, "tele", Vector2(7610, 8030)) # mira la tele
 	c._uno("ferretero", "gordo", 9130, "negocios", 1, 130.0, "ferre", Vector2(8810, 9210))
 	c._uno("ferretera", "mujer", 9030, "negocios", -1, 110.0, "ferre", Vector2(8810, 9210))
+	c._uno("cajera", "mujer", 10196, "negocios", 1, 70.0, "super", Vector2(10010, 10650))
+	c._uno("repositor", "gordo", 10420, "negocios", 1, 110.0, "super", Vector2(10010, 10650))
 
 func acomodar() -> void:
 	c._larga("negocios", false)
@@ -104,14 +111,49 @@ func lugares() -> Array:
 	var l := [[cuarto().x + SALIDA, "SALIR", _sale]]
 	match j.zona:
 		"reloj": l += [_cosa(7180, "MOSTRADOR", "c5RelojCartuchos", _cartuchos), [RELOJ, "RELOJ", c._di("c5RelojAnda")]]
-		"ferre": l += [_cosa(8972, "TABLERO", "c5Barreta", func() -> void: j.partida.barreta = true), _cosa(9110, "CAJONES", "c5Cajones", func() -> void: j.partida.botiquines += 1)]
+		"ferre":
+			l += [_cosa(8972, "TABLERO", "c5Barreta", func() -> void: j.partida.barreta = true), _cosa(9110, "CAJONES", "c5Cajones", func() -> void: j.partida.botiquines += 1)]
+			if j.partida.escopeta:
+				l.append([MORSA, "MORSA", _morsa])
 		"kiosco": l += [_cosa(8306, "GOLOSINAS", "c5Alfajores", _come), [8356.0, "DIARIO", _lee], _cosa(8442, "HELADERA", "c5Botella", _come)]
 		"tele": l += [_cosa(7770, "CAJA", "c5Caja", _cartuchos), [TELE, "TELE", c._di("c5TeleNada" if _hecho("c5TeleNada") else "c5Tele")]]
 		"foto": l += [_cosa(9540, "MOSTRADOR", "c5FotoCargador", func() -> void: j.partida.balas_fal += j.ajustes.negocio_balas), [9752.0, "FOTOS", _foto]]
+		"super": l += [_cosa(10258, "CAJA 3", "c5SuperTicket", func() -> void: j.sonido.toca("papel")), _cosa(10325, "GÓNDOLA", "c5SuperLatas", _come), _cosa(10400, "LIMPIEZA", "c5SuperVendas", func() -> void: j.partida.botiquines += 1), [10538.0, "HELADERAS", c._di("c5SuperAgua")], _cosa(10631, "DEPÓSITO", "c5SuperDeposito", _cartuchos)]
 	return l
 
+# ---------- la escopeta recortada (pedido de Cris, 2026-12-26) ----------
+
+## No tiene vuelta atrás, así que pregunta. Hace falta la escopeta; la sierra está en el banco.
+func _morsa() -> void:
+	if j.partida.recortada:
+		j.hud.decir("c5MorsaYa")
+		return
+	j.hud.decir("c5Morsa", func() -> void: j.hud.elegir([["Cortarla", _corta], ["Dejarla", func() -> void: pass]]))
+
+## Se arrima al banco y corta. Si lo agarran o le pegan en el medio, queda sin cortar y puede volver a empezar.
+func _corta() -> void:
+	j.josefa.px = MORSA - 22.0
+	_sierra = 0.0
+	j.josefa.hacer("rec_corta", j.ajustes.recortada_corta, _cortada, 1)
+
+func _cortada() -> void:
+	j.partida.recortada = true
+	j.partida.con_fal = false
+	j.partida.con_escopeta = j.partida.cartuchos > 0
+	j.sonido.toca("amartilla")
+	j.hud.decir("c5Recortada", func() -> void: j.hud.avisar("ESCOPETA RECORTADA"))
+	j.guardar_cap5(c.numero)
+
+func _suena_la_sierra(dt: float) -> void:
+	if j.josefa.estado != "hace" or j.josefa._obra != "rec_corta":
+		return
+	_sierra -= dt
+	if _sierra <= 0.0:
+		_sierra += 0.667
+		j.sonido.toca_en("sierra-corta", j.josefa.centro())
+
 ## Lo que queda por agarrar en cada uno: [x, clave].
-const HAY := {"reloj": [[7180.0, "c5RelojCartuchos"]], "ferre": [[8972.0, "c5Barreta"], [9110.0, "c5Cajones"]], "kiosco": [[8306.0, "c5Alfajores"], [8442.0, "c5Botella"]], "tele": [[7770.0, "c5Caja"]], "foto": [[9540.0, "c5FotoCargador"]]}
+const HAY := {"reloj": [[7180.0, "c5RelojCartuchos"]], "ferre": [[8972.0, "c5Barreta"], [9110.0, "c5Cajones"]], "kiosco": [[8306.0, "c5Alfajores"], [8442.0, "c5Botella"]], "tele": [[7770.0, "c5Caja"]], "foto": [[9540.0, "c5FotoCargador"]], "super": [[10325.0, "c5SuperLatas"], [10400.0, "c5SuperVendas"], [10631.0, "c5SuperDeposito"]]}
 
 ## Lo que muestra el perro: adentro, las cosas; desde la calle, las puertas de los que todavía tienen algo.
 func tesoros() -> Array:
@@ -143,6 +185,7 @@ func _foto() -> void:
 # ---------- lo raro ----------
 
 func paso(dt: float) -> void:
+	_suena_la_sierra(dt)
 	if j.zona == "tele":
 		_la_tele(dt)
 	elif j.zona == "reloj" and int(j.tiempo) != _segundo: # un solo reloj hace ruido
@@ -189,7 +232,7 @@ func _la_tele(dt: float) -> void:
 		j.guardar_cap5(c.numero)
 	if not apagada:
 		j.sonido.sigue("estatica", TELE, 0.1 + 0.5 * _nieve)
-	_tele.set_shader_parameter("uX", clampf(23.0 + (x - TELE) * 0.12, 9.0, 37.0))
+	_tele.set_shader_parameter("uX", clampf(23.0 + (x - TELE) * 0.12, 12.0, 34.0))
 	_tele.set_shader_parameter("uPaso", 1.0 + float(int(j.tiempo * 6.0) % 2) if anda else 0.0)
 	_tele.set_shader_parameter("uCuero", 1.0 if j.partida.campera else 0.0)
 	_tele.set_shader_parameter("uCerca", floorf(cerca * 5.0) / 5.0) # de a saltos, como si faltaran cuadros
@@ -202,7 +245,7 @@ func luces(pone: Callable) -> void:
 	for l: Array in LUCES[j.zona]:
 		pone.call(Vector3(l[0], Datos.PISO - l[1], l[2]), l[3], (l[4] as Vector3) * (0.94 + 0.06 * sin(j.tiempo * 8.0 + float(l[0]))), 0.5)
 	if j.zona == "tele" and not _hecho("c5TeleNada"):
-		pone.call(Vector3(TELE, Datos.PISO - 60.0, 24), 230.0, Vector3(1.5, 2.1, 2.7) * (0.85 + 0.12 * sin(j.tiempo * 21.0) * sin(j.tiempo * 5.3) + 0.5 * _nieve), 0.7)
+		pone.call(Vector3(TELE, Datos.PISO - 38.0, 24), 230.0, Vector3(1.5, 2.1, 2.7) * (0.85 + 0.12 * sin(j.tiempo * 21.0) * sin(j.tiempo * 5.3) + 0.5 * _nieve), 0.7)
 
 func luz() -> Dictionary:
-	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.06, 0.08, 0.12), "uAmb": {"foto": Vector3(0.17, 0.13, 0.15), "tele": Vector3(0.12, 0.16, 0.21)}.get(j.zona, Vector3(0.185, 0.165, 0.155)), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
+	return {"TECHO": TECHO, "uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.06, 0.08, 0.12), "uAmb": {"foto": Vector3(0.17, 0.13, 0.15), "tele": Vector3(0.12, 0.16, 0.21), "super": Vector3(0.2, 0.21, 0.2)}.get(j.zona, Vector3(0.185, 0.165, 0.155)), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}

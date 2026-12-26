@@ -176,6 +176,15 @@ extends Resource
 @export var escopeta_abre := 0.09 ## radianes entre un perdigón y el siguiente
 @export var escopeta_cerca := 3
 @export var escopeta_lejos := 1
+@export_subgroup("La recortada (Cap. 5, se corta en la ferretería)")
+@export var recortada_perdigones := 7
+@export var recortada_abre := 0.13
+@export var recortada_alcance := 100.0 ## llega menos que la entera (150)
+@export var recortada_pegado := 65.0 ## hasta acá pega de lleno y voltea; con la entera, 50
+@export var recortada_cerca := 6
+@export var recortada_lejos := 2
+@export var recortada_corta := 2.67 ## cuánto tarda en cortarla, cuatro idas y vueltas de la sierra
+@export_subgroup("")
 @export var caja_cartuchos := 8 ## la caja que hay antes del Ente
 @export var cartuchos_del_galpon := 6
 @export var cartuchos_minimos := 5 ## con los que vuelve si lo alcanzan
