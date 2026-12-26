@@ -57,8 +57,8 @@ Estos temas solo existen en Godot; también están copiados en `src/godot-piso7/
 | `tunuyan.mp3` | Tunuyán, en el campo (si viene la manada, `ente`; en la casa, silencio) |
 | `gambarte.mp3` | Cap. 5, el campamento |
 | `hospital.mp3` | Cap. 5, el hospital (la morgue queda en silencio) |
-| `basilica.mp3` | Cap. 6, la iglesia, hasta que golpean las puertas (ahí entra `miedo`) |
-| `horda.mp3` | Cap. 6, desde que la horda rompe la primera entrada hasta que salen a la calle; Cap. 5, cuando rodean a Tomero en el edificio Gómez, hasta que se van. Baja cuando suenan las campanas (`horda_de_fondo`) |
+| `basilica.mp3` | Cap. 6, la iglesia y la sacristía, sin corte aunque entre la horda, hasta que Josefa sale al patio de la campana |
+| `horda.mp3` | Cap. 6, desde que Josefa sale al patio de la campana hasta que salen a la calle; Cap. 5, cuando rodean a Tomero en el edificio Gómez, hasta que se van. Baja cuando suenan las campanas (`horda_de_fondo`) |
 | `encuentro.mp3` | Cap. 7, desde que Espe y Clara se abrazan hasta los drones, y otra vez al irse, desde donde las dos melodías van juntas (`encuentro_juntos` en `ajustes.gd`) |
 
 `encuentro` es un quodlibet: la melodía de Tomero (`camino`) y la de Josefa (`miedo`), las dos en re menor, sobre el bajo de `basilica`.
