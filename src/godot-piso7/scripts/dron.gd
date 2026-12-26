@@ -1,6 +1,6 @@
 class_name Dron
 extends Enemigo
-## Un dron de los del Cap. 7: baja de la nave, pasa la luz por la calle y levanta a los que están tirados. Cuando ve a alguien de pie lo fija con la
+## Un dron de los del Cap. 7, dibujado por herramientas/invasores.py a partir del diseño de Cris: viene de la nave, pasa la luz por la calle y levanta a los que están tirados. Cuando ve a alguien de pie lo fija con la
 ## luz y se le tira encima: si le erra queda clavado un momento, y ahí se le puede pegar; si le acierta, a veces se prende de la muñeca.
 ## A quién sigue (Tomero o Josefa) se lo dice encuentro.gd.
 
@@ -8,7 +8,9 @@ signal agarra_al_otro(quien: Dron) ## se prendió del que acompaña
 signal solto ## largó al que tenía
 signal chispea(donde: Vector2, n: int)
 
-const VIDRIO := Vector2(0, 9) ## dónde está el ojo, desde el medio
+const AMBAR := Color(0.46, 0.3, 0.1) ## su luz, como la del diseño
+const AVISO := Color(0.64, 0.07, 0.04) ## y cuando ya se tira
+const VIDRIO := Vector2(14, 3) ## dónde está el ojo, desde el medio
 
 var objetivo: Josefa
 var es_el_otro := false ## va por el que acompaña, y no por el que se maneja
@@ -233,22 +235,24 @@ func brillos() -> Array:
 	if not vivo():
 		return []
 	var o := ojos()
-	var l := [[o, 9.0, Color(0.1, 0.42, 0.28)]]
+	var l := [[o, 9.0, AMBAR]]
 	if alumbra_abajo():
-		l.append([o, Vector2(carga.x + sin(t * 2.2) * (0.0 if t > 3.0 else 22.0), Datos.PISO), Color(0.1, 0.42, 0.28) * minf(1.0, (t - 1.2) * 2.0), 3.0, 34.0])
+		l.append([o, Vector2(carga.x + sin(t * 2.2) * (0.0 if t > 3.0 else 22.0), Datos.PISO), AMBAR * minf(1.0, (t - 1.2) * 2.0), 3.0, 34.0])
 	elif modo == "fija":
 		var k := 0.7 + 0.3 * sin(t * 40.0)
-		l.append([o, Vector2(_donde.x, Datos.PISO - 14.0), (Color(0.1, 0.42, 0.28) if t < ajustes.dron_avisa * 0.62 else Color(0.5, 0.16, 0.08)) * k, 2.0, 15.0])
+		l.append([o, Vector2(_donde.x, Datos.PISO - 14.0), (AMBAR if t < ajustes.dron_avisa * 0.62 else AVISO) * k, 2.0, 15.0])
 	return l
 
 func _dibuja() -> void:
 	if modo == "nada":
 		return
-	var n: String = {"sube": "vuela", "clavado": "baja", "tiene": "carga"}.get(modo, modo)
+	var n: String = {"sube": "vuela", "tiene": "carga"}.get(modo, modo)
 	if alumbra_abajo() and t > 3.2:
 		n = "carga"
+	if modo == "sube" and alto < 36.0: # recién despega: los brazos todavía van recogidos
+		n = "golpeado"
 	var a: Array = Datos.cuadros.anims["dron_" + n]
-	var i := int(maxf(0.0, t) * a[1])
+	var i := int(maxf(0.0, t) * a[1]) if n != "golpeado" or modo == "golpeado" else 3
 	i = mini(int(a[0]) - 1, i) if modo in ["golpeado", "baja", "clavado"] else i % int(a[0])
 	var k := "dron_%s_%d" % [n, i]
 	var c := medida(k)

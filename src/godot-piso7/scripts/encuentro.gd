@@ -1,7 +1,7 @@
 class_name Encuentro
 extends Cap6
-## Cap. 7, "El encuentro": la San Martín al amanecer. Tomero, el perro y Clara se cruzan con Josefa y Espe en la esquina de la Peatonal; la nave se
-## acercó, bajan los drones, cae un mecatrónico, y se van los cuatro. Se maneja a uno de los dos (partida.con_quien) y el otro acompaña (companero.gd).
+## Cap. 7, "El encuentro": la San Martín al amanecer. Tomero, el perro y Clara se cruzan con Josefa y Espe en la esquina de la Peatonal; allá
+## en la montaña se enciende la nave, vienen los drones, cae un mecatrónico, y se van los cuatro. Se maneja a uno de los dos (partida.con_quien) y el otro acompaña (companero.gd).
 ## Lo modela herramientas/modelar_cap7.py. En partida.c7: -1 se elige con quién, 0 empieza, 1 ya se encontraron, 2 la bocacalle de los drones,
 ## 3 la plazoleta, 4 cayó la máquina, 5 se van.
 
@@ -9,6 +9,7 @@ const NUMERO := 26
 const ELIGE := -1
 const ESQUINA := 715.0 ## la Peatonal
 const JUNTAN := 640.0 ## dónde se abrazan
+const NAVE := Vector2(262, 4) ## dónde está la nave en el cielo, encima de la cordillera
 const PARA := 1040.0 ## donde la lluvia se queda quieta
 const TIRADOS := [1552.0, 1628.0, 1716.0]
 const MOCHILA := 2102.0
@@ -29,7 +30,7 @@ var _sale := -1.0 ## hace cuánto apareció el otro por la Peatonal
 var _escena := false
 var _para := -1.0 ## hace cuánto la lluvia está quieta
 var _parada := 0.0 ## cuánto estuvo quieta en total
-var _nave := 0.0 ## cuánto bajó la nave, de 0 a 1
+var _nave := 0.0 ## cuánto se encendió la nave, allá en la montaña, de 0 a 1
 var _pasa := "" ## en qué va la pelea
 var _final := -1.0
 var _hora := 47
@@ -82,7 +83,7 @@ func _puebla() -> void:
 	for i in 5:
 		var d := Dron.new()
 		d.name = "Dron%d" % i
-		d.preparar("maquinas", load("res://arte/maquinas.png"), load("res://arte/maquinas-n.png"), Color(1, 1, 0), j.vp_sil)
+		d.preparar("dron", load("res://arte/dron.png"), load("res://arte/dron-n.png"), Color(1, 1, 0), j.vp_sil)
 		d.zona = "piso"
 		_suma(d)
 		d.agarra_al_otro.connect(func(q: Dron) -> void: compa.agarrado(q))
@@ -119,7 +120,7 @@ func _solto(d: Dron) -> void:
 func empezar() -> void:
 	j.titulo_de_capitulo(7, "EL\nENCUENTRO", func() -> void: pass, false)
 
-## De fondo en la portada: la esquina vacía, con la nave encima.
+## De fondo en la portada: la esquina vacía, con la nave a lo lejos sobre la cordillera.
 func de_adorno() -> void:
 	j.partida.c7 = ELIGE
 	acomodar()
@@ -221,10 +222,10 @@ func paso(dt: float) -> void:
 		j.sonido.sigue("lluvia", j.josefa.centro(), 0.0)
 	(_agua.material_override as ShaderMaterial).set_shader_parameter("uPara", _parada)
 	(_gotas.material_override as ShaderMaterial).set_shader_parameter("uPara", 1.0 if _para >= 0.0 and _para < 1.0 else 0.0)
-	var baja := lerpf(-230.0, -84.0, smoothstep(0.0, 1.0, _nave))
-	_cielo.set_shader_parameter("uNaveP", Vector4(roundf(-300.0 - j.cam_x * 0.02), roundf(baja + sin(j.tiempo * 0.3) * 2.0), 1.0 if _nave > 0.0 else 0.0, 0.8 + 0.2 * sin(j.tiempo * 1.1)))
+	# quieta sobre la cordillera (NAVE se corre lo mismo que los picos); lo que cambia es cuánto se le prenden las luces
+	_cielo.set_shader_parameter("uNaveP", Vector4(roundf(NAVE.x - j.cam_x * 0.05), roundf(NAVE.y + sin(j.tiempo * 0.3)), 1.0, lerpf(0.35, 1.0, _nave) * (0.9 + 0.1 * sin(j.tiempo * 1.1))))
 	if _nave > 0.0:
-		j.sonido.sigue("nave", j.josefa.centro(), 0.55 * _nave * (0.5 if j.en_portada() else 1.0))
+		j.sonido.sigue("nave", j.josefa.centro(), 0.2 * _nave * (0.5 if j.en_portada() else 1.0))
 	if j.en_portada() or va_por == ELIGE:
 		return
 	_mueve_poses(dt)
@@ -551,9 +552,9 @@ func luces(pone: Callable) -> void:
 	for d in drones:
 		if d.vivo() and (d.alumbra_abajo() or d.modo in ["fija", "baja"]) and absf(d.x - medio) < j.ancho / 2.0 + 60.0:
 			if d.alumbra_abajo():
-				pone.call(Vector3(d.carga.x, Datos.PISO - 34.0 - d.carga.alto, 10), 96.0, Vector3(0.5, 2.4, 1.6), 0.7)
+				pone.call(Vector3(d.carga.x, Datos.PISO - 34.0 - d.carga.alto, 10), 96.0, Vector3(2.3, 1.5, 0.55), 0.7)
 			else:
-				pone.call(Vector3(d.x, Datos.PISO - d.alto + 14.0, -10), 110.0, Vector3(0.5, 2.0, 1.4), 0.5)
+				pone.call(Vector3(d.x, Datos.PISO - d.alto + 14.0, -10), 110.0, Vector3(2.0, 1.3, 0.5) if d.modo == "fija" and d.t < j.ajustes.dron_avisa * 0.62 else Vector3(2.6, 0.5, 0.3), 0.5)
 	if mec.vivo() and mec.modo != "nada":
 		pone.call(Vector3(mec.x + mec.cara * 22.0, Datos.PISO - 90.0 - mec.alto, -16), 120.0, Vector3(1.8, 0.5, 0.4) if mec.abierto() else Vector3(0.12, 0.62, 0.42), 0.4)
 

@@ -1,5 +1,5 @@
-// Las máquinas del Cap. 7 (El encuentro): los drones que levantan los cuerpos y el mecatrónico, con lo que lleva adentro.
-// Hueso, tubos y órganos, como la nave (herramientas/tormenta.py). Van en su hoja aparte: ver tools/arte/cap7.sh. Miran a la derecha.
+// Las máquinas del Cap. 7 (El encuentro): el mecatrónico, con lo que lleva adentro. Los drones se modelan en Blender (herramientas/invasores.py).
+// Hueso, tubos y órganos. Va en su hoja aparte: ver tools/arte/cap7.sh. Mira a la derecha.
 pal({ k: "#0b0c12" })
 const R = Math.round, H = ["#a89a7c", "#6b604c", "#d6caa8", "#40382e"], F = ["#39424c", "#20262e", "#5c6a76"], C = ["#8a4650", "#552a34", "#b46a70"], T = ["#2f625e", "#1b3c3e", "#4e8e84"], L = ["#5cf0a0", "#d8ffe6", "#1f8a5c"]
 const P = (p, a, l) => [p[0] + Math.sin(a) * l, p[1] + Math.cos(a) * l], M = (a, b, t) => a + (b - a) * t, S = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -8,30 +8,7 @@ const hueso = (c, a, b, w, k = H) => { lin(c, a, b, k[1], w); lin(c, [a[0] + 0.5
 const dobla = (a, b, l1, l2, lado) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(0.5, Math.min(l1 + l2 - 0.05, Math.hypot(dx, dy))), u = Math.atan2(dy, dx), q = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))); return [a[0] + Math.cos(u - lado * q) * l1, a[1] + Math.sin(u - lado * q) * l1] }
 const cable = (c, a, largo, onda, k, w = 1, tira = 0) => { let p = a; for (let i = 0; i < largo; i++) { const q = [a[0] + Math.sin(i * 0.42 + onda) * (0.4 + i * 0.13) + tira * i, a[1] + i]; lin(c, p, q, i % 4 === 3 ? k[1] : k[0], w); p = q } return p }
 
-// ---------------- el dron: un cráneo de hueso con aletas que vibran y tres tentáculos que terminan en garra ----------------
-const D = { w: 50, h: 46, outline: "k" }
-// ala: hacia dónde va la vibración; ojo: 0 busca, 1 fija, -1 apagado; garra: 0 cuelgan, 1 se abren para adelante; a: inclinación
-function dron(c, ps) {
-  const x = 24 + (ps.x || 0), y = 17 + (ps.y || 0), a = ps.a || 0, g = ps.garra || 0, on = ps.onda || 0, U = (u, v) => [x + Math.cos(a) * u - Math.sin(a) * v, y + Math.sin(a) * u + Math.cos(a) * v]
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const b = U(-3 + i * 3, -5), e = U(-8 + i * 5 + s * 2, -13 + i - (ps.ala || 0) * s * 1.6); lin(c, b, e, s < 0 ? F[1] : T[0], 1) } // las aletas
-  if (ps.roto !== 1) for (let i = 0; i < 3; i++) { const b = U(-5 + i * 5, 6), n = 13 - i
-    if (g > 0.3) { const e = U(8 + i * 5, 14 + i * 2 - g * 5), m = [(b[0] + e[0]) / 2 - 3, (b[1] + e[1]) / 2 + 5]; lin(c, b, m, C[0], 2); lin(c, m, e, C[0], 1); for (const q of [-0.6, 0.5]) lin(c, e, U(8 + i * 5 + Math.cos(q) * 4, 14 + i * 2 - g * 5 + Math.sin(q) * 4), H[2], 1) }
-    else { const e = cable(c, b, n, on + i * 1.8, C, 1, -(ps.vx || 0) * 0.18); lin(c, e, [e[0] - 1.6, e[1] + 3], H[0], 1); lin(c, e, [e[0] + 1.6, e[1] + 3], H[2], 1) } }
-  pol(c, [U(-13, 1), U(-9, -6), U(0, -8), U(9, -6), U(14, 0), U(10, 5), U(1, 7), U(-9, 5)], H[1]); pol(c, [U(-12, 0), U(-8, -6), U(0, -8), U(9, -6), U(13, -1), U(8, 1), U(0, 2), U(-9, 2)], H[0]) // la coraza
-  for (let i = 0; i < 4; i++) lin(c, U(-9 + i * 4, -6), U(-10 + i * 4, 2), H[1], 1)
-  lin(c, U(-6, -7), U(7, -6), H[2], 1); lin(c, U(-11, 3), U(-3, 6), F[0], 2); lin(c, U(-7, 4), U(0, 6), F[2], 1)
-  const o = U(8, 1); c.circ(R(o[0]), R(o[1]), 4, F[1]); c.circ(R(o[0]), R(o[1]), 3, F[0]) // el ojo
-  if (ps.ojo >= 0) { c.circ(R(o[0]), R(o[1]), ps.ojo > 0 ? 3 : 2, ps.ojo > 0 ? L[0] : L[2]); c.rect(R(o[0]) - (ps.ojo > 0 ? 1 : 0), R(o[1]) - 1, ps.ojo > 0 ? 3 : 2, 2, ps.ojo > 0 ? L[1] : L[0]) } else c.rect(R(o[0]) - 1, R(o[1]) - 1, 2, 2, "#15191c")
-  if (ps.roto) { lin(c, U(-2, -8), U(2, 0), "k", 1); lin(c, U(2, 0), U(-1, 5), "k", 1); lin(c, U(-1, -3), U(3, -2), C[2], 1); lin(c, U(3, 1), U(1, 3), C[0], 2) }
-}
 const NM = [], m7 = (n, o, fn) => { NM.push(n); anim(n, o, fn) }
-m7("dron_vuela", { ...D, frames: 8, fps: 14 }, (c) => { const p = c.phase * Math.PI * 2; dron(c, { ala: c.frame % 2 ? 1 : -1, y: R(Math.sin(p)), onda: p, ojo: 0 }) })
-m7("dron_carga", { ...D, frames: 6, fps: 14 }, (c) => { const p = c.phase * Math.PI * 2; dron(c, { ala: c.frame % 2 ? 1 : -1, onda: p * 2, ojo: 1, y: c.frame % 2 }) })
-m7("dron_fija", { ...D, frames: 6, fps: 16 }, (c) => dron(c, { ala: c.frame % 2 ? 1 : -1, x: [0, 1, 0, -1, 0, 0][c.frame], a: -0.16, garra: 0.3 + c.frame * 0.12, ojo: c.frame % 3 ? 1 : 0 }))
-m7("dron_baja", { ...D, frames: 4, fps: 14 }, (c) => dron(c, { ala: c.frame % 2 ? 1 : -1, a: 0.42, garra: 1, ojo: 1 }))
-m7("dron_golpeado", { ...D, frames: 4, fps: 14 }, (c) => dron(c, { ala: 0, a: [-0.5, 0.4, -0.3, 0.2][c.frame], x: [-2, 1, -1, 0][c.frame], onda: c.frame * 2, ojo: c.frame % 2 ? 0 : -1, vx: 2 }))
-m7("dron_cae", { ...D, frames: 6, fps: 12 }, (c) => dron(c, { ala: 0, a: c.frame * 0.35 - 0.3, onda: c.frame * 2, ojo: c.frame % 2 ? -1 : 0, roto: 2 }))
-m7("dron_roto", { ...D, frames: 1 }, (c) => { dron(c, { a: 0.5, y: 20, ojo: -1, roto: 1 }); for (let i = 0; i < 3; i++) { const x = 8 + i * 5; lin(c, [x + 8, 40], [x - 2, 43 - (i % 2)], C[1], 2); lin(c, [x - 2, 43 - (i % 2)], [x - 6, 43], C[0], 1) } })
 
 // ---------------- el mecatrónico ----------------
 // Dos patas de hueso con pistones, el tórax como una coraza que se abre en dos, el cráneo largo de la nave y un brazo que es una garra.

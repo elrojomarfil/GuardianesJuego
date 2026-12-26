@@ -5,3 +5,4 @@ datos/*.bin
 __pycache__/
 *.blend1
 modelos/ente/
+modelos/dron/

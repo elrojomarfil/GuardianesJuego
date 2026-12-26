@@ -1,5 +1,5 @@
 #!/bin/sh
-# Arma las hojas del Cap. 7: arte/maquinas.png y .json (los drones y el mecatrónico, sueltos), arte/cap7.png y .json (Clara que abraza y se tapa
+# Arma las hojas del Cap. 7: arte/maquinas.png y .json (el mecatrónico, suelto; los drones salen de src/godot-piso7/herramientas/invasores.py), arte/cap7.png y .json (Clara que abraza y se tapa
 # la pulsera, y los cuerpos que se levantan, con el esqueleto de vecinos.px.js y lo de cap5.px.js) y arte/espe7.png y .json (Espe que abraza).
 #   PXL=/ruta/a/pxl.js sh tools/arte/cap7.sh     Después: python3 tools/arte/sprites25.py maquinas cap7 espe7, y herramientas/preparar_cap7.py
 set -e

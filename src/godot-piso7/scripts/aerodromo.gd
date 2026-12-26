@@ -8,7 +8,8 @@ const AL_LADO := 2724.0 ## donde se para Tomero, junto a la trompa
 const RADIO := 70.0 ## el de la curva
 const CODO := 2873.0 ## el eje de la pista que va a la cordillera
 const NAVE_ADENTRO := 62.0 ## cuánto le falta salir en el Cap. 1
-const NAVE_AFUERA := -10.0 ## y al terminar el 2
+const NAVE_AFUERA := -12.0 ## y al terminar el 2
+const NAVE_SUBE := 9.0 ## para que quede encima de los picos
 
 signal despego(rumbo: String) ## "S" o "N"
 
@@ -207,7 +208,7 @@ func _polvo() -> void:
 
 # ---------- la nave nodriza ----------
 
-## La nave está en el cielo (shaders/cielo.gdshader). Es tan grande que casi no se nota que se mueve.
+## La nave está en el cielo (shaders/cielo.gdshader), sobre la cordillera: en el Cap. 1 apenas asoma la proa de la tormenta y en el 2 sale, muy despacio.
 func _paso_nave(dt: float) -> void:
 	var c := j.ajustes
 	if _nave_t < 0.0:
@@ -222,5 +223,5 @@ func _paso_nave(dt: float) -> void:
 ## Cuánto le falta para salir de la nube y cuánto cabecea, en píxeles.
 func nave() -> Vector2:
 	var k := clampf(_nave_t / j.ajustes.nave_sale, 0.0, 1.0) if _nave_t > 0.0 else 0.0
-	var de := NAVE_ADENTRO if valle.capitulo == 1 else NAVE_ADENTRO - 20.0
-	return Vector2(lerpf(de, NAVE_AFUERA, k), sin(j.tiempo * 0.11) * 1.4)
+	var de := NAVE_ADENTRO if valle.capitulo == 1 else NAVE_ADENTRO - 48.0
+	return Vector2(lerpf(de, NAVE_AFUERA, k), sin(j.tiempo * 0.11) * 1.4 - NAVE_SUBE)
