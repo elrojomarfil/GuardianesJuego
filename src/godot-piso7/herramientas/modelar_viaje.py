@@ -101,8 +101,8 @@ def tramos():
 
 def estorbos():
     """Lo que está cruzado en la calle: cada cosa en su grupo, con el medio en x = 4000, 4400... El juego las repite."""
-    piv = {}; quien = lambda n, x: (grupo(n), piv.update({n: (x, 0, 0)}), n.startswith('auto') and plano((x - 54, G - .3, 22), (108, 0, 0), (0, 0, -44), (0, -1, 0), (18, 19, 24), (0, 0, 1, 0)))
-    quien('auto0', 4000); auto(4000, 0, (168, 60, 52), roto=True, giro=.1); quien('auto1', 4400); auto(4400, 0, (196, 194, 184), roto=True, giro=-.22); quien('auto2', 4800); auto(4800, 0, (54, 88, 118), roto=True, rural=True, giro=.04)
+    MA = (0, .25, 1, .3); piv = {}; quien = lambda n, x: (grupo(n), piv.update({n: (x, 0, 0)}), n.startswith('auto') and plano((x - 54, G - .3, 22), (108, 0, 0), (0, 0, -44), (0, -1, 0), (18, 19, 24), (0, 0, 1, 0)))
+    quien('auto0', 4000); auto(4000, 0, (150, 58, 50), 'clasico', roto=True, giro=.1, m=MA); quien('auto1', 4400); auto(4400, 0, None, 'cientocuarenta', roto=True, giro=-.22, m=MA, carga=1); quien('auto2', 4800); auto(4800, 0, (84, 112, 134), 'furgon', roto=True, giro=.04, m=MA)
     quien('contenedor', 5200); con = tex(74, 44, lambda r, d: (r(0, 0, 74, 44, (52, 96, 66)), r(0, 0, 74, 6, (72, 122, 84)), [r(a, 8, 2, 34, (38, 72, 50)) for a in range(8, 74, 14)], r(26, 18, 22, 10, (206, 206, 190)), r(0, 41, 74, 3, (30, 36, 34)))); caja(5163, G - 46, 74, 44, -16, 16, (52, 96, 66), f=con)
     quien('valla', 5600); val = tex(64, 34, lambda r, d: (r(0, 0, 64, 6, (226, 220, 206)), [r(a, 0, 8, 6, ROJO) for a in range(0, 64, 16)], r(0, 14, 64, 6, (226, 220, 206)), [r(a + 8, 14, 8, 6, ROJO) for a in range(0, 64, 16)], r(4, 0, 3, 34, HIERRO), r(57, 0, 3, 34, HIERRO)), 0)
     for z in (-14, 8): panel((5568, G - 34, z), (64, 0, 0), (0, 34, 0), (0, 0, -1), val, (0, 0, 1, 0))
@@ -115,10 +115,7 @@ def estorbos():
         for f in (.6, .85, 1.1): [d.ellipse((q - n, y - n * .6, q + n, y + n * .6), fill=osc((66, 92, 46), f * azar(.85, 1.15))) for q, y, n in ((44 + math.cos(a) * b * 36, 28 + math.sin(a) * b * 21, azar(3, 8)) for a, b in zip(R.uniform(0, 6.28, 34), R.uniform(0, 1, 34) ** .5))]
     RA = tex(90, 54, ramas, .03); planta(RA, 6450, 14, 1.); planta(RA, 6440, -10, .84)
     quien('caja', 6800); caja(6786, G - 22, 28, 22, -12, 12, (206, 202, 188), f=tex(28, 22, lambda r, d: (r(0, 0, 28, 22, (214, 210, 196)), r(0, 0, 28, 1, (240, 238, 228)), r(0, 10, 28, 1, (150, 146, 134)), cruz(r, 8, 5, 4)), .02), m=(.16, 0, 1, .3))
-    COL = (44, 96, 150); quien('bondi', 7200)
-    def bondi(r, d): r(0, 0, 250, 80, COL); r(0, 0, 250, 5, osc(COL, 1.4)); r(0, 50, 250, 7, (232, 226, 210)); [(r(a, 12, 32, 28, VIDRIO), d.polygon([(a + 6, 12), (a + 16, 12), (a + 6, 40), (a, 40), (a, 28)], fill=osc(VIDRIO, 1.5))) for a in range(40, 216, 37)]; [(r(a, 10, 24, 66, (48, 56, 66)), r(a + 11, 10, 2, 66, osc(COL, .6))) for a in (8, 144, 220)]; [d.pieslice((a - 17, 64, a + 17, 98), 180, 360, fill=(20, 20, 24)) for a in (58, 196)]; r(0, 76, 250, 4, osc(COL, .5)); [r(azar(0, 240), azar(54, 76), azar(4, 26), 1, osc(COL, .7)) for _ in range(26)]
-    x = 7075; panel((x, G - 92, -22), (250, 0, 0), (0, 80, 0), (0, 0, -1), tex(250, 80, bondi), (0, .2, 1, .3)); plano((x, G - 92, 22), (250, 0, 0), (0, 0, -44), (0, -1, 0), (170, 172, 172)); ru = tex(30, 30, lambda r, d: (d.ellipse((0, 0, 29, 29), fill=(26, 26, 30)), d.ellipse((9, 9, 20, 20), fill=(140, 142, 148))), 0)
-    co = tex(44, 80, lambda r, d: (r(0, 0, 44, 80, osc(COL, .85)), r(4, 10, 36, 32, VIDRIO), r(4, 60, 7, 5, (190, 44, 40)), r(33, 60, 7, 5, (190, 44, 40)), r(0, 50, 44, 7, (210, 204, 190)))); costado(co, x, G - 92, -22, 22, -1); costado(co, x + 250, G - 92, -22, 22, 1); [panel((x + a - 15, G - 30, -22.6), (30, 0, 0), (0, 30, 0), (0, 0, -1), ru, (0, 0, 1, .2)) for a in (58, 196)]; plano((x + 6, G - .3, 22), (238, 0, 0), (0, 0, -44), (0, -1, 0), (18, 19, 24), (0, 0, 1, 0))
+    quien('bondi', 7200); micro(7200, 0, 'amarillo', m=(0, .2, 1, .3)); plano((7060, G - .3, 28), (280, 0, 0), (0, 0, -56), (0, -1, 0), (18, 19, 24), (0, 0, 1, 0))
     return piv
 
 

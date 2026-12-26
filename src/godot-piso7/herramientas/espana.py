@@ -4,6 +4,7 @@ Gutiérrez, 1312 (el hotel blanco de zócalo negro y palmeras), 1334 (la torre d
 y Necochea. El 1231 (hotel de ladrillo gris) está en la otra vereda: va en la calle del Cap. 5. Los nombres de los carteles son inventados.
 Cada edificio es una función que recibe la x donde empieza; las usan modelar_cap5.py y modelar_cap6.py. Un píxel del dibujo es una unidad del juego."""
 from formas import *
+from autos import auto, micro
 
 PM, MARFIL, HORM, HIERRO_ = (146, 116, 92), (224, 210, 184), (164, 158, 150), (26, 28, 30)
 LETRAS['Ñ'] = LETRAS['N'] # la virgulilla la pone esquina(), arriba
@@ -258,13 +259,11 @@ def moto(k):
         for a in (8, 34): d.ellipse((a - 8, 11, a + 7, 26), fill=(22, 22, 26)); d.ellipse((a - 4, 15, a + 3, 22), fill=(112, 114, 120))
         d.polygon([(10, 16), (16, 8), (28, 8), (32, 17), (24, 21), (16, 21)], fill=k); r(14, 5, 14, 4, (30, 28, 30)); d.line([(30, 4), (35, 18)], fill=(150, 152, 156), width=2); d.line([(28, 2), (33, 4)], fill=(40, 40, 44), width=2); r(16, 16, 10, 5, (86, 88, 94)); r(32, 6, 4, 4, (226, 214, 170)); r(3, 9, 4, 3, (170, 40, 36)); d.line([(18, 21), (14, 27)], fill=(60, 60, 64))
     return tex(44, 28, p, .03)
-def auto_de_atras(auto, x, z, k, m=(0, .4, 1, .3)):
+# lo que quedó estacionado en las calles que cruzan (modelos de autos.py): se repite, con otro color y en otro orden de cada lado
+ESTACIONADOS = [('corola', (150, 154, 158)), ('bora', (62, 80, 112)), ('argo', (138, 52, 46)), ('cronos', (206, 204, 196)), ('pickup', (92, 96, 104)), ('doce', (92, 112, 98)), ('furgon', (196, 196, 190)), ('clasico', (172, 164, 148)), ('compacto', (74, 78, 88)), ('fitito', (206, 178, 104)), ('etio', (160, 70, 56))]
+def auto_de_atras(x, z, cual, m=(0, .4, 1, .3)):
     """Un auto estacionado a lo largo de la calle que se va: lo que se ve es la cola."""
-    repite(('auto', k), lambda: _de_atras(auto, 0, 0, k, m), x, z)
-def _de_atras(auto, x, z, k, m):
-    auto(x, z, k, giro=math.pi / 2, m=m); o = osc(k, .7)
-    T = tex(42, 20, lambda r, d: (r(0, 0, 42, 20, k), r(0, 0, 42, 2, osc(k, 1.22)), r(0, 13, 42, 7, o), r(0, 12, 42, 1, (176, 178, 182)), r(1, 4, 7, 6, (186, 44, 38)), r(34, 4, 7, 6, (186, 44, 38)), r(3, 6, 3, 2, (232, 150, 120)), r(36, 6, 3, 2, (232, 150, 120)), r(14, 7, 14, 5, (214, 216, 210)), r(16, 9, 10, 1, (60, 60, 70)), r(2, 18, 6, 2, (24, 24, 28)), r(34, 18, 6, 2, (24, 24, 28))), .03)
-    panel((x - 21, G - 24, z - 57), (42, 0, 0), (0, 18, 0), (0, 0, -1), T, m); V = tex(34, 13, lambda r, d: (d.polygon([(4, 0), (29, 0), (33, 12), (0, 12)], fill=(46, 58, 70)), d.line([(8, 10), (14, 2)], fill=(104, 122, 136)), d.line([(11, 10), (17, 2)], fill=(80, 98, 112))), .02); panel((x - 17, G - 38, z - 42), (34, 0, 0), (0, 13, 0), (0, .3, -.95), V, m)
+    n, k = ESTACIONADOS[cual % len(ESTACIONADOS)]; lejos = z > 480; repite(('auto', n, lejos), lambda: auto(0, 0, k, n, giro=math.pi / 2, m=m, lejos=lejos), x, z)
 def semaforo(x, z=66, mira=0):
     """El palo a rayas negras y amarillas y el semáforo amarillo, titilando en precaución."""
     [torre(x, z, G - 3 - (i + 1) * 11, G - 3 - i * 11, 1.8, 1.8, ((222, 178, 44), (30, 30, 32))[i % 2], 6, False) for i in range(6)]; torre(x, z, G - 124, G - 69, 1.6, 1.8, (150, 150, 146), 6, False)
@@ -277,9 +276,9 @@ def casas(n=4):
             r(0, H - 72, 150, 3, osc(k, .7)); [(r(a, H - 62, 40, 62, osc(k, .5)), r(a + 2, H - 60, 36, 60, c), [r(a + 2, H - 60 + j, 36, 1, osc(c, .7)) for j in range(0, 60, 5)]) for a, c in ((8, (92, 98, 102)), (56, (104, 78, 56)), (104, (74, 90, 104)))]; r(0, H - 4, 150, 4, osc(k, .5))
         return tex(150, H, q, .04)
     return [p(k, H) for k, H in (((206, 200, 188), 128), ((186, 156, 124), 172), ((168, 170, 168), 148), ((196, 178, 146), 112))][:n]
-def cruza(corta, auto, AS, x0, a, b, x1, izq=(), der=(), HO_=(150, 146, 136), VE=(124, 118, 112), lleno=1., FIN=2500, casas_=None, copas=((), ()), moja=.5, losa=None):
+def cruza(corta, AS, x0, a, b, x1, izq=(), der=(), HO_=(150, 146, 136), VE=(124, 118, 112), lleno=1., FIN=2500, casas_=None, copas=((), ()), moja=.5, losa=None, medio='rojo'):
     """Una calle de verdad que cruza España y se va derecho hacia la cordillera. x0, x1: las líneas de los edificios; a, b: los cordones.
-    izq, der: desde qué z hay casas de cada lado (antes está el edificio de la esquina). copas: los árboles de cada vereda, [(dibujo, de a cuánto, tamaño, desde)]."""
+    izq, der: desde qué z hay casas de cada lado (antes está el edificio de la esquina). copas: los árboles de cada vereda, [(dibujo, de a cuánto, tamaño, desde)]. medio: el micro (MICROS, en autos.py) que quedó parado en el medio; None: un auto."""
     corta((x0 + x1) / 2); w = b - a; MOJA, AN = (0, moja, 1, .2), 214
     def piso(r, d):
         r(0, 0, AN, 300, AS); [r(azar(0, AN - 6), azar(0, 296), azar(2, 9), azar(3, 22), osc(AS, azar(.86, 1.12))) for _ in range(260)]; [r(AN * .56, y, 3, 34, (188, 184, 168)) for y in range(20, 300, 75)]; r(44, 0, 2, 300, (196, 186, 120)); r(AN - 48, 0, 1, 300, osc(AS, 1.3))
@@ -301,10 +300,10 @@ def cruza(corta, auto, AS, x0, a, b, x1, izq=(), der=(), HO_=(150, 146, 136), VE
         for z in np.arange(desde, FIN, 150): T = C[(i * (3 if s > 0 else 1) + (1 if s > 0 else 2)) % len(C)]; i += 1; costado(T, x, G - T[3], z, z + 150, s, (0, 0, 1, .4))
     for (l, xx) in zip(copas, (a - 14, b + 14)): # las dos hileras de árboles
         for T, paso, e, desde in l: [planta(T[i % len(T)], xx + azar(-3, 3), z, e * azar(.92, 1.08), (0, 0, 1, .15)) for i, z in enumerate(np.arange(desde, FIN - 200, paso))]
-    AUT = [(150, 154, 158), (62, 80, 112), (138, 52, 46), (206, 204, 196), (44, 46, 52), (92, 112, 98), (172, 164, 148)]
-    for i, z in enumerate(np.arange(560, 560 + 1100 * lleno, 138)) if not losa else (): auto_de_atras(auto, b - 24, z, AUT[(i * 3 + 1) % 7])
-    for i, z in enumerate(np.arange(330, 330 + 1300 * lleno, 168)) if not losa else (): (i % 4 != 2) and auto_de_atras(auto, a + 24, z, AUT[(i * 2) % 7])
-    if not losa: auto_de_atras(auto, a + w * .42, 470, (178, 182, 186)) # el que quedó en el medio de la calle, con las puertas cerradas
+    for i, z in enumerate(np.arange(560, 560 + 1100 * lleno, 138)) if not losa else (): auto_de_atras(b - 24, z, i * 3 + 1)
+    for i, z in enumerate(np.arange(330, 330 + 1300 * lleno, 168)) if not losa else (): (i % 4 != 2) and auto_de_atras(a + 24, z, i * 4)
+    if medio and not losa: micro(a + w * .46, 860, medio, giro=math.pi / 2, m=(0, .4, 1, .3), lejos=True)
+    if not losa and not medio: auto_de_atras(a + w * .42, 470, 7) # el que quedó en el medio de la calle, con las puertas cerradas
     fondo = una('fondo', lambda: tex(300, 90, lambda r, d: ([r(x, 90 - h, 26, h, osc(k, azar(.8, 1.1))) for x, h, k in ((i * 24, azar(26, 58), elige([(84, 82, 88), (96, 88, 86), (78, 82, 92)])) for i in range(13))], [d.ellipse((x - q, y - q * .7, x + q, y + q * .7), fill=osc((52, 64, 54), azar(.8, 1.15))) for x, y, q in ((azar(0, 300), azar(46, 84), azar(5, 10)) for _ in range(110))])))
     panel((x0 - 60, G - 170, FIN), (x1 - x0 + 120, 0, 0), (0, 170, 0), (0, 0, -1), fondo, (0, 0, 1, .1))
 def lamparon(x, z, brazo):

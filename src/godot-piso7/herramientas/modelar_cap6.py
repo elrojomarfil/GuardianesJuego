@@ -95,9 +95,9 @@ def centro():
     for x in (930, 1044): caja(x, G - 25, 26, 2, 82, 104, (150, 146, 138)); torre(x + 13, 93, G - 23, G - 3, 1.4, 5, (70, 70, 74), 6)
     # las calles que cruzan, hasta la cordillera
     PL, VERDE, RALO = [espana.platano_alto() for _ in range(3)], [copa(150, 170, k) for k in ((62, 96, 44), (72, 104, 48), (54, 86, 42))], [espana.platano_alto(((134, 108, 62), (120, 104, 60))) for _ in range(2)]; CASAS = espana.casas()
-    espana.cruza(corta, auto, ASF, *GUT, izq=1008, der=214, casas_=CASAS, copas=([(PL, 210, 1.15, 760)], [(PL, 200, 1.15, 250)])) # Gutiérrez: el túnel de plátanos
-    espana.cruza(corta, auto, ASF, *NEC, izq=660, der=1098, casas_=CASAS, copas=([(RALO, 230, .95, 330)], [(VERDE, 170, 1.05, 430)])) # Necochea: pelados a la izquierda, verdes del lado de la basílica
-    espana.cruza(corta, auto, ASF, *SUR, izq=214, der=214, lleno=.35, casas_=CASAS, copas=([(PL, 260, .9, 300)], [(VERDE, 260, .9, 360)]))
+    espana.cruza(corta, ASF, *GUT, izq=1008, der=214, casas_=CASAS, copas=([(PL, 210, 1.15, 760)], [(PL, 200, 1.15, 250)]), medio=None) # Gutiérrez: el túnel de plátanos
+    espana.cruza(corta, ASF, *NEC, izq=660, der=1098, casas_=CASAS, copas=([(RALO, 230, .95, 330)], [(VERDE, 170, 1.05, 430)]), medio='verde') # Necochea: pelados a la izquierda, verdes del lado de la basílica
+    espana.cruza(corta, ASF, *SUR, izq=214, der=214, lleno=.35, casas_=CASAS, copas=([(PL, 260, .9, 300)], [(VERDE, 260, .9, 360)]), medio=None)
     MOTOS = [espana.moto(k) for k in ((150, 40, 38), (44, 60, 104), (40, 42, 46), (186, 180, 168))]; corta(2928)
     for i in range(9): planta(MOTOS[(i + 2) % 4], NEC[2] - 27 + (i * 3 % 4) * 4, 190 + i * 36, 1., (0, .2, 1, .2)) # la fila de motos contra el cordón
     corta(1989); [planta(MOTOS[i % 4], GUT[1] + 26, 190 + i * 27, 1., (0, .2, 1, .2)) for i in range(4)]
@@ -119,7 +119,7 @@ def centro():
     for a, b in zip(P, P[1:]):
         if a == 3024: continue
         corta(a); cable((a, G - 128, 78), (b, G - 128, 78))
-    for x, z, k, g, ru in ((-60, 30, (146, 150, 154), .05, 0), (330, 30, (62, 80, 112), 0, 0), (470, 28, (138, 52, 46), -.2, 1), (2480, 30, (190, 186, 172), .05, 0), (4330, 28, (74, 96, 78), -.4, 1), (5070, 30, (120, 116, 124), 0, 0)): corta(x); auto(x, z, k, roto=bool(ru), giro=g, m=(0, .4, 1, .3))
+    for x, z, n, k, g, ro, ca in ((-60, 30, 'corola', None, math.pi, 0, 0), (326, 30, 'bora', None, 0, 0, 0), (470, 28, 'argo', None, -.2, 1, 0), (2478, 30, 'doce', (196, 192, 178), .05, 0, 2), (4330, 28, 'pickup', (92, 104, 96), -.4, 1, 0), (5070, 30, 'compacto', None, math.pi, 0, 0)): corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, carga=ca)
     con = tex(74, 44, lambda r, d: (r(0, 0, 74, 44, (52, 96, 66)), r(0, 0, 74, 6, (72, 122, 84)), [r(a, 8, 2, 34, (38, 72, 50)) for a in range(8, 74, 14)], r(26, 18, 22, 10, (206, 206, 190)), r(0, 41, 74, 3, (30, 36, 34)))); bol = tex(30, 18, lambda r, d: (d.ellipse((0, 4, 18, 20), fill=(34, 34, 40)), d.ellipse((12, 2, 29, 20), fill=(44, 44, 52)), d.line([(6, 7), (4, 14)], fill=(84, 84, 96)), d.line([(20, 5), (18, 13)], fill=(96, 96, 108))), 0)
     for x in (2220, 4610): corta(x); caja(x, G - 46, 74, 44, 20, 46, (52, 96, 66), f=con, m=(0, .3, 1, .3)); planta(bol, x + 92, 24, 1.1); planta(bol, x - 14, 32, 1.1)
     F = [((x, G - 120, 50), 24000) for x in LUCES_C] + [((156, G - 88, 104), 5000), ((986, G - 60, 100), 20000), ((3854, G - 96, 104), 5000), ((2318, G - 46, 92), 7000), ((3270, G - 118, 446), 26000), ((3182, G - 100, 446), 9000), ((3358, G - 100, 446), 9000), ((3270, G - 120, 300), 26000)] + luces

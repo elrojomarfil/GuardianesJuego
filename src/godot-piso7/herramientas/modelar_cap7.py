@@ -37,8 +37,8 @@ def encuentro():
     # ----- las bocacalles: la Peatonal y la otra
     PE = (150, 132, 116); lp = tex(240, 200, lambda r, d: (r(0, 0, 240, 200, PE), [r(a, b, 23, 11, osc(PE, azar(.86, 1.08))) for b in range(0, 200, 12) for a in range(-(b // 12 % 2) * 12, 240, 24)], [r(0, b, 240, 5, (108, 62, 52)) for b in (0, 66, 132)], [r(azar(0, 200), azar(0, 196), azar(10, 40), 2, (74, 80, 90)) for _ in range(14)], [r(azar(0, 236), azar(0, 198), 4, 2, elige([(150, 118, 62), (122, 86, 48)])) for _ in range(40)]))
     PL, VERDE, CASAS = [espana.platano_alto() for _ in range(3)], [copa(150, 170, k) for k in ((62, 96, 44), (72, 104, 48))], espana.casas()
-    espana.cruza(corta, auto, ASF, 530, 560, 870, 900, izq=214, der=214, casas_=CASAS, losa=lp, copas=([(PL, 210, .95, 380)], [(PL, 210, .95, 330)]))
-    espana.cruza(corta, auto, ASF, *CALLE, izq=214, der=214, casas_=CASAS, copas=([(PL, 220, 1., 300)], [(VERDE, 210, .95, 340)]))
+    espana.cruza(corta, ASF, 530, 560, 870, 900, izq=214, der=214, casas_=CASAS, losa=lp, copas=([(PL, 210, .95, 380)], [(PL, 210, .95, 330)]))
+    espana.cruza(corta, ASF, *CALLE, izq=214, der=214, casas_=CASAS, copas=([(PL, 220, 1., 300)], [(VERDE, 210, .95, 340)]), medio='electrico')
     luces = [espana.lamparon(CALLE[1] - 12, 330, 40), espana.lamparon(CALLE[2] + 12, 720, -40), espana.lamparon(CALLE[1] - 12, 1150, 40)]; corta(1635); espana.semaforo(CALLE[2] + 9); corta(1490); espana.esquina(1490, 'ESPEJO', 'SAN MARTIN')
     corta(560) # la Peatonal: los plátanos en dos filas, los globos, el kiosco y las mesas
     for x, z in ((618, 190), (812, 250), (640, 400), (800, 470), (640, 700), (800, 860), (640, 1050)): tubo((x, G - 62, z), (x, G - 3, z), 1.3, (44, 48, 54)); torre(x, z, G - 72, G - 62, 5, 5, (236, 226, 196), 8, m=(.25, .1, 1, 0))
@@ -62,7 +62,7 @@ def encuentro():
     for x in P: corta(x); poste(x, 76, 124, x in LUCES_E)
     for a, b in zip(P, P[1:]):
         if a not in (470, 2060): corta(a); cable((a, G - 120, 78), (b, G - 120, 78))
-    for x, z, k, g, ru in ((130, 30, (146, 150, 154), .3, 1), (420, 28, (138, 52, 46), 0, 0), (1130, 30, (62, 80, 112), -.25, 1), (1880, 32, (190, 186, 172), .05, 0), (2680, 30, (74, 96, 78), .4, 1), (3230, 30, (120, 116, 124), 0, 0)): corta(x); auto(x, z, k, roto=bool(ru), giro=g, m=(0, .4, 1, .3))
+    for x, z, n, k, g, ro, ca in ((130, 30, 'clasico', None, .3, 1, 0), (420, 29, 'cientocuarenta', None, math.pi, 0, 1), (1130, 30, 'bora', None, -.25, 1, 0), (1880, 31, 'toro', None, .05, 0, 0), (2680, 30, 'argo', (74, 96, 78), .4, 1, 0), (3230, 30, 'fitito', None, math.pi, 0, 0)): corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, carga=ca)
     # la mochila del soldado, donde quedan balas
     corta(2100); caja(2092, G - 21, 20, 18, 34, 46, (76, 86, 54), m=(0, .05, 1, .5)); caja(2094, G - 12, 16, 9, 31, 34, (64, 72, 46)); caja(2092, G - 24, 20, 4, 33, 47, (92, 102, 68)); caja(2114, G - 5, 22, 5, 30, 40, (62, 70, 44))
     F = [((x, G - 112, 50), 20000) for x in LUCES_E] + [((2843, G - 44, 100), 16000)] + luces
