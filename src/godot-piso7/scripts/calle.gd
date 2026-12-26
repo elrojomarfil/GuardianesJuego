@@ -15,8 +15,8 @@ const ALBA_CASA := 0.24 ## la hora a la que Josefa escapa de la basílica (Centr
 const MEDIO := 60.0 ## de la cola de la camioneta al medio (ver herramientas/camioneta.py)
 const RUEDA := 13.0
 const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0, "chofer"], ["ventana_pibe", 21.0, -9.0, 42.0, "pibe"], ["ventana_voluntaria", 37.0, -9.0, 42.0, "voluntaria"], ["ventana_tomero_0", 63.0, -27.0, 41.0, "tomero"], ["ventana_soldado_0", 22.0, -27.0, 42.0, "soldado"]]
-const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0]
-const CRUCES := [[590.0, 730.0], [1692.0, 1828.0], [2894.0, 3036.0], [4162.0, 4268.0], [5030.0, 5168.0], [5945.0, 6072.0]] ## CRUZAN, en modelar_cap5.py
+const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0, 5930.0]
+const CRUCES := [[590.0, 730.0], [1692.0, 1828.0], [2894.0, 3036.0], [4162.0, 4268.0], [5030.0, 5168.0]] ## CRUZAN, en modelar_cap5.py
 const FUEGOS := [640.0, 1560.0, 2380.0, 3060.0, 4220.0, 5110.0]
 
 var chofer: Peleador

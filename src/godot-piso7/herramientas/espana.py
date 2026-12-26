@@ -342,24 +342,27 @@ def hotel_blanco(x, W=190):
 
 # ---------- 1334: la torre de ladrillo ----------
 def torre_ladrillo(x, W=180, nombre='BANSUR'):
-    H, LA, AZ = 330, (160, 88, 70), (36, 56, 122)
+    """Va pegada al Súper Express, donde antes había una calle que en España no existe (Cris, 26/12/2026). Devuelve su luz."""
+    H, LA, AZ = 330, (160, 88, 70), (36, 56, 122); PA = (W - 9) // 3; V = PA - 11; m2 = V // 2 # PA: de columna a columna; V: el vano
     def p(r, d):
-        r(0, 0, W, H, osc(LA, .74)); [r(a + 1, y + 1, 9, 3, osc(LA, azar(.86, 1.1))) for y in range(0, 146, 5) for a in range(-(y // 5 % 2) * 5, W, 10)]
-        for y in range(8, 140, 28): [(r(a, y, 46, 13, (34, 32, 36)), r(a, y, 46, 2, osc(LA, .5)), r(a + 2, y + 5, 20, 8, elige([(66, 80, 96), (52, 62, 76), (140, 126, 104)])), r(a + 24, y + 5, 20, 8, elige([(66, 80, 96), (52, 62, 76)])), r(a - 1, y + 13, 48, 3, HORM)) for a in (9, 67, 125)]
-        r(0, 146, W, 184, HORM); [r(azar(0, W), azar(146, 330), azar(4, 14), 2, osc(HORM, azar(.9, 1.06))) for _ in range(90)]
+        r(0, 0, W, H, osc(LA, .74)); [r(a + 1, y + 1, 9, 3, osc(LA, azar(.86, 1.1))) for y in range(0, 204, 5) for a in range(-(y // 5 % 2) * 5, W, 10)]
+        for y in range(12, 190, 28): [(r(a, y, V, 13, (34, 32, 36)), r(a, y, V, 2, osc(LA, .5)), r(a + 2, y + 5, m2 - 3, 8, elige([(66, 80, 96), (52, 62, 76), (140, 126, 104)])), r(a + m2 + 1, y + 5, m2 - 3, 8, elige([(66, 80, 96), (52, 62, 76)])), r(a - 1, y + 13, V + 2, 3, HORM)) for a in (9 + PA * j for j in range(3))]
+        r(0, 204, W, 126, HORM); [r(azar(0, W), azar(204, 330), azar(4, 14), 2, osc(HORM, azar(.9, 1.06))) for _ in range(90)]
         for i in range(3):
-            a = 10 + i * 57; r(a, 152, 46, 38, (62, 86, 116)); [r(a, 152 + j, 46, 1, (168, 172, 176)) for j in (0, 18, 37)]; [r(a + j, 152, 1, 38, (168, 172, 176)) for j in (0, 23, 45)]; d.line([(a + 6, 186), (a + 18, 156)], fill=(112, 140, 168)); r(a, 172, 46, 7, (198, 200, 200)) # la banda vidriada
-            r(a, 194, 46, 62, (30, 30, 34)); [r(a, 195 + j, 46, 2, (74, 72, 74)) for j in range(0, 61, 5)]; r(a + 22, 194, 2, 62, (52, 50, 54)) # las celosías
-            r(a, 258, 46, 72, (40, 48, 56)); [r(a + j, 274, 1, 56, (118, 120, 122)) for j in (0, 15, 30, 45)]; d.line([(a + 3, 318), (a + 12, 284)], fill=(96, 112, 124)); r(a + 2, 306, 42, 24, (30, 34, 40))
-        r(66, 258, 114, 14, AZ); r(66, 258, 114, 1, osc(AZ, 1.6)); [letrero(r, nombre, c - largo(nombre) // 2, 261, (236, 238, 242)) for c in (91, 148)]; r(0, 326, W, 4, osc(HORM, .6))
+            a = 10 + i * PA; r(a, 208, V, 26, (62, 86, 116)); [r(a, 208 + j, V, 1, (168, 172, 176)) for j in (0, 25)]; [r(a + j, 208, 1, 26, (168, 172, 176)) for j in (0, m2, V - 1)]; d.line([(a + 6, 218), (a + 11, 210)], fill=(112, 140, 168)); r(a, 219, V, 5, (198, 200, 200)) # la banda vidriada
+            r(a, 237, V, 29, (30, 30, 34)); [r(a, 238 + j, V, 1, (84, 82, 86)) for j in range(0, 28, 3)]; r(a + m2 - 1, 237, 2, 29, (52, 50, 54)) # las celosías
+            r(a, 268, V, 62, (40, 48, 56)); i == 0 and (r(a, 278, V, 52, (150, 126, 86)), r(a, 278, V, 8, (206, 178, 122)), r(a + 4, 300, 9, 20, (92, 70, 50)), r(a + V - 14, 296, 8, 26, (112, 88, 60))); [r(a + j, 280, 1, 50, (118, 120, 122)) for j in (0, V // 3, 2 * V // 3, V - 1)]; d.line([(a + 3, 318), (a + 12, 288)], fill=(96, 112, 124)); i and r(a + 2, 306, V - 4, 24, (30, 34, 40)) # la entrada, con la luz del palier
+        q = PA + 9; r(q, 267, W - q, 12, AZ); r(q, 267, W - q, 1, osc(AZ, 1.6)); [letrero(r, nombre, c - largo(nombre) // 2, 269, (236, 238, 242)) for c in (10 + PA + m2, 10 + 2 * PA + m2)]; r(0, 326, W, 4, osc(HORM, .6))
     bloque(x, W, H, tex(W, H, p, .035), tex(90, H, lambda r, d: (r(0, 0, 90, H, osc(LA, .74)), [r(a + 1, y + 1, 9, 3, osc(LA, azar(.82, 1.04))) for y in range(0, H, 5) for a in range(-(y // 5 % 2) * 5, 90, 10)])), m=(0, .16, 1, .4))
-    for i in range(4): caja(x + i * 57, G - 187, 9, 187, 116, 124, HORM, m=(0, .05, 1, .3)) # las columnas de hormigón
-    n = 'EDIFICIO SOL'; c = tex(92, 12, lambda r, d: (r(0, 0, 92, 12, (30, 28, 28)), r(0, 0, 92, 1, (92, 88, 84)), letrero(r, n, (92 - largo(n)) // 2, 3, (206, 200, 186)))); caja(x + 6, G - 62, 92, 12, 84, 116, (30, 28, 28), f=c, m=(0, .1, 1, .1)); [tubo((x + a, G - 62, 90), (x + a, G - 92, 116), .8, (56, 54, 54)) for a in (14, 90)]
-    caja(x + 4, G - 8, 150, 5, 92, 124, (176, 172, 166), m=(0, .3, 1, .1)); [tubo((x + a, G - 8, 93), (x + a, G - 28, 93), .8, (150, 152, 156)) for a in (104, 122, 140, 154)]; tubo((x + 104, G - 28, 93), (x + 154, G - 28, 93), .8, (170, 172, 176))
-    ba = tex(12, 34, lambda r, d: (d.polygon([(0, 0), (9, 3), (11, 33), (4, 30), (1, 33)], fill=(112, 160, 204)), d.polygon([(3, 1), (6, 2), (8, 31), (5, 30)], fill=(222, 224, 224)))); panel((x + 10, G - 84, 104), (12, 0, 0), (0, 34, 0), (0, 0, -1), ba, (0, 0, 1, 0)); tubo((x + 9, G - 86, 116), (x + 11, G - 84, 103), .7, (170, 150, 110)) # la bandera, caída
+    for i in range(4): caja(x + i * PA, G - 129, 9, 129, 116, 124, HORM, m=(0, .05, 1, .3)) # las columnas de hormigón
+    n = 'EDIFICIO SOL'; c = tex(84, 12, lambda r, d: (r(0, 0, 84, 12, (30, 28, 28)), r(0, 0, 84, 1, (92, 88, 84)), letrero(r, n, (84 - largo(n)) // 2, 3, (206, 200, 186)))); caja(x + 6, G - 58, 84, 12, 84, 116, (30, 28, 28), f=c, m=(0, .1, 1, .1)); [tubo((x + a, G - 58, 90), (x + a, G - 82, 116), .8, (56, 54, 54)) for a in (12, 82)]
+    caja(x + 4, G - 8, W - 14, 5, 92, 124, (176, 172, 166), m=(0, .3, 1, .1)); [tubo((x + a, G - 8, 93), (x + a, G - 28, 93), .8, (150, 152, 156)) for a in (98, 114, 130, W - 14)]; tubo((x + 98, G - 28, 93), (x + W - 14, G - 28, 93), .8, (170, 172, 176))
+    ba = tex(12, 34, lambda r, d: (d.polygon([(0, 0), (9, 3), (11, 33), (4, 30), (1, 33)], fill=(112, 160, 204)), d.polygon([(3, 1), (6, 2), (8, 31), (5, 30)], fill=(222, 224, 224)))); panel((x + 10, G - 46, 104), (12, 0, 0), (0, 34, 0), (0, 0, -1), ba, (0, 0, 1, 0)); tubo((x + 9, G - 48, 116), (x + 11, G - 46, 103), .7, (170, 150, 110)) # la bandera, caída
+    panel((x + 10, G - 55, 123.5), (V, 0, 0), (0, 8, 0), (0, 0, -1), liso((206, 178, 122)), (.6, 0, 1, 0), (0, 0, 16, 8)); return [((x + 10 + V / 2, G - 44, 100), 7000)]
 
 # ---------- 1364: el banco de piedra ----------
-def banco_piedra(x, W=240, nombre='BANCO DEL OESTE'):
+def banco_piedra(x, W=420, nombre='BANCO DEL OESTE'):
+    """Largo, como en la foto de Cris: el paño ciego del medallón, cinco arcos sobre España y la ochava con Necochea."""
     H, K, GRA, C = 224, (192, 174, 146), (120, 58, 46), 46; F = W - C # C: la ochava
     def base(r, d, w):
         _piedra(r, w, H, K); r(0, 0, w, 5, osc(K, 1.2)); r(0, 5, w, 3, osc(K, .6)); [r(a, 8, 4, 4, osc(K, .72)) for a in range(1, w, 8)]; r(0, 12, w, 2, osc(K, 1.15)); [(d.arc((a, 15, a + 14, 26), 0, 180, fill=osc(K, .66)), r(a + 6, 18, 3, 4, osc(K, .7)), r(a, 17, 2, 3, osc(K, 1.2))) for a in range(2, w - 8, 16)]; r(0, 30, w, 2, osc(K, .62)); r(0, 32, w, 1, osc(K, 1.2)); _chorrea(r, w, 33, 40, K)
@@ -367,7 +370,11 @@ def banco_piedra(x, W=240, nombre='BANCO DEL OESTE'):
     def pano(r, d, c): # un paño: las tres ventanas finas de arriba y el arco de abajo
         [(r(c + a - 4, 46, 9, 46, osc(K, 1.12)), r(c + a - 3, 48, 7, 42, (44, 46, 50)), r(c + a - 3, 48, 7, 8, (150, 134, 108)), r(c + a - 3, 68, 7, 1, osc(K, .8))) for a in (-15, 0, 15)]; r(c - 22, 92, 45, 3, osc(K, 1.18))
         _arco(r, d, c - 15, 112, 30, 64, (70, 84, 84), osc(K, 1.1), 3); d.arc((c - 15, 112, c + 14, 141), 180, 360, fill=osc(K, .55)); r(c - 15, 140, 30, 7, (96, 88, 76)); r(c - 1, 113, 1, 63, (108, 112, 108)); d.line([(c - 11, 172), (c - 3, 150)], fill=(116, 134, 132)); r(c - 3, 105, 6, 8, osc(K, 1.2))
-    def frente(r, d): base(r, d, F); [pano(r, d, c) for c in (36, 98, 160)]
+    def ciego(r, d, c): # sin arco: las dos ventanas de arriba y el medallón
+        [(r(c + a - 6, 46, 13, 46, osc(K, 1.12)), r(c + a - 5, 48, 11, 42, (44, 46, 50)), r(c + a - 5, 48, 11, 8, (150, 134, 108)), r(c + a - 5, 68, 11, 1, osc(K, .8))) for a in (-11, 11)]; r(c - 22, 92, 45, 3, osc(K, 1.18))
+        d.ellipse((c - 13, 112, c + 13, 138), fill=osc(K, 1.14)); d.ellipse((c - 10, 115, c + 10, 135), fill=osc(K, .62)); d.ellipse((c - 8, 118, c + 9, 135), fill=osc(K, .86)); [d.line([(c + s * 4, 141), (c + s * 15, 145), (c + s * 9, 153)], fill=osc(K, .68), width=2) for s in (-1, 1)]; r(c - 7, 142, 14, 13, osc(K, 1.1)); r(c - 7, 154, 14, 1, osc(K, .66))
+    ARCOS = range(98, F - 20, 62)
+    def frente(r, d): base(r, d, F); [pano(r, d, c) for c in ARCOS]; ciego(r, d, 36)
     bloque(x, F, H, tex(F, H, frente, .035), tex(90, H, lambda r, d: base(r, d, 90)), prof=140)
     lat = tex(124, H, lambda r, d: (base(r, d, 124), pano(r, d, 31), pano(r, d, 93)), .035)
     for i in range(4): panel((x + W, G - H - 3, 124 + C + i * 124), (0, 0, 124), (0, H, 0), (1, 0, 0), lat, M) # el costado que se va por Necochea
@@ -377,9 +384,9 @@ def banco_piedra(x, W=240, nombre='BANCO DEL OESTE'):
     A, B_ = np.array((x + F, 0, 124.)), np.array((x + W, 0, 124. + C)); To = tex(65, H, ocha, .035); panel((A[0], G - H - 3, A[2]), B_ - A, (0, H, 0), (.707, 0, -.707), To, (0, .1, 1, .5))
     corona = tex(65, 20, lambda r, d: (d.pieslice((0, 0, 64, 40), 180, 360, fill=osc(K, 1.1)), d.pieslice((5, 5, 59, 40), 180, 360, fill=osc(K, .8)), r(27, 8, 11, 11, osc(K, 1.16)))); panel((A[0], G - H - 22, A[2]), B_ - A, (0, 20, 0), (.707, 0, -.707), corona, M); panel((A[0] + 10, G - 88, A[2] - 1.5 + 10), (B_ - A) * .62, (0, 10, 0), (.707, 0, -.707), tex(40, 10, lambda r, d: (r(0, 0, 40, 10, (178, 58, 38)), letrero(r, 'BANCO', 20 - largo('BANCO') // 2, 2, (240, 232, 214))), 0), (.3, 0, 1, 0))
     plano((x + F, G - H - 3, 124 + C), (C, 0, 0), (0, 0, 60), (0, -1, 0), (110, 104, 96), M)
-    for c in (5, 67, 129, F - 6): caja(x + c - 5, G - 194, 10, 145, 118, 124, osc(K, 1.05), m=M); caja(x + c - 7, G - 197, 14, 9, 115, 124, osc(K, 1.16), m=M); caja(x + c - 8, G - 53, 16, 5, 115, 124, osc(K, 1.1), m=M) # las pilastras con su capitel
+    for c in (5, 67, *(a + 31 for a in ARCOS[:-1]), F - 6): caja(x + c - 5, G - 194, 10, 145, 118, 124, osc(K, 1.05), m=M); caja(x + c - 7, G - 197, 14, 9, 115, 124, osc(K, 1.16), m=M); caja(x + c - 8, G - 53, 16, 5, 115, 124, osc(K, 1.1), m=M) # las pilastras con su capitel
     caja(x - 2, G - H - 3, F + 2, 5, 112, 124, osc(K, 1.12), m=M); caja(x, G - 51, F, 51, 121, 124, GRA, f=tex(F, 51, lambda r, d: (r(0, 0, F, 51, GRA), [r(azar(0, F), azar(2, 46), azar(3, 9), 1, osc(GRA, azar(.8, 1.25))) for _ in range(F)], r(0, 0, F, 2, osc(GRA, 1.5)), [r(a, 2, 1, 49, osc(GRA, .7)) for a in range(0, F, 32)], r(4, 12, 26, 30, (34, 48, 104)), [d.line([(azar(6, 26), azar(15, 38)), (azar(6, 26), azar(15, 38))], fill=(208, 214, 226)) for _ in range(9)])), m=(0, .35, 1, .15))
-    panel((x + 98 - largo(nombre) / 2 - 3, G - 117, 117), (largo(nombre) + 6, 0, 0), (0, 11, 0), (0, 0, -1), tex(largo(nombre) + 6, 11, lambda r, d: (r(0, 0, largo(nombre) + 6, 11, (60, 44, 36)), letrero(r, nombre, 3, 2, (226, 208, 168)))), (.12, 0, 1, 0))
+    panel((x + ARCOS[2] - largo(nombre) / 2 - 3, G - 117, 117), (largo(nombre) + 6, 0, 0), (0, 11, 0), (0, 0, -1), tex(largo(nombre) + 6, 11, lambda r, d: (r(0, 0, largo(nombre) + 6, 11, (60, 44, 36)), letrero(r, nombre, 3, 2, (226, 208, 168)))), (.12, 0, 1, 0))
 
 # ---------- 1231: el hotel de ladrillo gris, y el edificio blanco de los balcones ----------
 def hotel_gris(x, W=346, nombre='HOTEL CUYO'):
