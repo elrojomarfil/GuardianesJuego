@@ -22,6 +22,7 @@ var _siguen := {} ## nombre -> [quien lo toca, cuánto falta para callarlo]
 var _ultima := {}
 var _por_cargar: Array[AudioStream] = []
 var _musica: AudioStreamPlayer
+var _baja := 1.0 ## cuánto queda de la música cuando algo tiene que oírse por encima
 var _desde := 0.0 ## desde qué segundo arranca el tema
 var _tema := ""
 var _con_musica := true
@@ -169,6 +170,7 @@ func musica(tema: String, desde := 0.0) -> void:
 		return
 	_tema = tema
 	_desde = desde
+	_baja = 1.0
 	if _musica:
 		var vieja := _musica
 		_musica = null
@@ -186,7 +188,7 @@ func _pone_musica() -> void:
 	_musica = AudioStreamPlayer.new()
 	_musica.stream = s
 	_musica.volume_linear = 0.0
-	_musica.set_meta("entra", 0.4 if _tema == "ramirez" else 3.0)
+	_musica.set_meta("entra", 0.4 if _tema in ["ramirez", "horda"] else 3.0)
 	add_child(_musica)
 	_musica.play(_desde)
 
@@ -221,7 +223,7 @@ func _physics_process(dt: float) -> void: # el volumen de la música: entra de a
 			q[0].stop()
 	if _musica == null:
 		return
-	var meta := (ajustes.musica_vol * (ajustes.musica_pieza if _en_pieza else 1.0)) if _con_musica else 0.0
+	var meta := (ajustes.musica_vol * _baja * (ajustes.musica_pieza if _en_pieza else 1.0)) if _con_musica else 0.0
 	var v := _musica.volume_linear
 	var entra: float = _musica.get_meta("entra")
 	if entra > 0.0:
@@ -229,6 +231,10 @@ func _physics_process(dt: float) -> void: # el volumen de la música: entra de a
 		_musica.volume_linear = move_toward(v, meta, ajustes.musica_vol * dt / entra)
 	else:
 		_musica.volume_linear = lerpf(v, meta, 1.0 - exp(-dt / 0.3))
+
+## La música sigue, más baja: 1 es como siempre. Vale hasta que cambia el tema.
+func baja(cuanto: float) -> void:
+	_baja = cuanto
 
 ## En las piezas la música baja a un segundo plano.
 func de_fondo(si: bool) -> void:

@@ -229,7 +229,7 @@ func punto() -> Array:
 	return ["piso", 4300.0 if j.josefa.centro() > 4400.0 else HOSPITAL_X + 6.0, 1]
 
 func musica() -> String:
-	return "" if va_por in [10, 32] else "miedo" if va_por == 31 else "camino" if j.zona == "piso" else negocios.musica()
+	return "" if va_por == 10 or va_por == 32 and not asedio.activo else "horda" if va_por in [31, 32] else "camino" if j.zona == "piso" else negocios.musica()
 
 func foco() -> float:
 	return asalto.x + 70.0 if va_por == 10 and not asalto.termino() else INF
@@ -437,7 +437,7 @@ func _la_campana() -> void:
 	_tan = 0
 	_tan_t = 0.6
 	asedio.suenan()
-	j.sonido.musica("")
+	j.sonido.baja(j.ajustes.horda_de_fondo) # sigue, con las campanas por encima, hasta que se van todos
 
 ## Las primeras son de alguien que tira de la soga, cada una un poco más fuerte; después la campana sigue sola, como la oye Josefa cuando escapa
 ## (Centro), hasta que termina el capítulo.
@@ -464,6 +464,7 @@ func _se_fueron() -> void:
 		if not asedio.quedan().is_empty() or not asedio.libres() or _tan < j.ajustes.campanadas:
 			return
 		asedio.termina()
+		j.sonido.musica(musica())
 	if _tan > 2 and not _hay_cerca(j.josefa.centro()) and not j.josefa.quieta and not j.partida.visto.get("c5Campanas", false):
 		j.partida.visto.c5Campanas = true
 		j.hud.decir("c5Campanas")

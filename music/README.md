@@ -58,10 +58,12 @@ Estos temas solo existen en Godot; también están copiados en `src/godot-piso7/
 | `gambarte.mp3` | Cap. 5, el campamento |
 | `hospital.mp3` | Cap. 5, el hospital (la morgue queda en silencio) |
 | `basilica.mp3` | Cap. 6, la iglesia, hasta que golpean las puertas (ahí entra `miedo`) |
+| `horda.mp3` | Cap. 6, desde que la horda rompe la primera entrada hasta que salen a la calle; Cap. 5, cuando rodean a Tomero en el edificio Gómez, hasta que se van. Baja cuando suenan las campanas (`horda_de_fondo`) |
 | `encuentro.mp3` | Cap. 7, desde que Espe y Clara se abrazan hasta los drones, y otra vez al irse, desde donde las dos melodías van juntas (`encuentro_juntos` en `ajustes.gd`) |
 
-`encuentro` es un quodlibet: la melodía de Tomero (`camino`) en fa mayor y la de Josefa (`miedo`) en re menor, su relativa.
-El programa hace además `horda` y `mecatronico`, que todavía no están en el juego. El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.
+`encuentro` es un quodlibet: la melodía de Tomero (`camino`) y la de Josefa (`miedo`), las dos en re menor, sobre el bajo de `basilica`.
+Cris probó también una versión con Tomero en fa mayor y eligió esta (2026-12-26). El programa hace además `mecatronico`, que no está en el juego: Cris quizás cambie esa escena.
+El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.
 
     python3 tools/music/capitulos.py                 # todos, o los nombres que se quieran
     ffmpeg -i music/basilica.wav -b:a 160k music/basilica.mp3

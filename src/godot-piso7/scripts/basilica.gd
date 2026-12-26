@@ -76,8 +76,12 @@ func ventana() -> Vector4:
 func baja_ojo() -> float:
 	return lerpf(BAJA[0], BAJA[1], smoothstep(1330.0, 1480.0, j.josefa.centro())) if j.zona == "piso" else Negocios.OJO if j.zona == "sacristia" else 0.0
 
+## La horda entra con el primero que rompe, y sigue hasta que se van a la calle.
 func musica() -> String:
-	return "miedo" if va_por >= 12 else "basilica"
+	return "basilica" if va_por < 12 else "miedo" if va_por < 13 or va_por == 13 and not _rompieron() else "horda"
+
+func _rompieron() -> bool:
+	return _aguanta.any(func(a: float) -> bool: return a <= 0.0)
 
 func _puebla() -> void:
 	_pone_cielo()
@@ -434,6 +438,7 @@ func _cede(i: int) -> void:
 	_aguanta[i] = 0.0
 	_le_dan[i] = false
 	_entra_t[i] = 0.7
+	j.sonido.musica(musica())
 	j.sacudir(0.35)
 	j.sonido.toca_en("vidrio" if i == 1 else "madera", ENTRADAS[i][0], 1.0)
 	j.hud.avisar(["¡CEDIÓ LA PUERTA!", "¡REVENTARON EL VITRAL!", "¡CEDIÓ LA DEL COSTADO!"][i])
@@ -567,6 +572,7 @@ func _campana_sola(dt: float) -> void:
 
 func paso(dt: float) -> void:
 	super(dt)
+	j.sonido.baja(j.ajustes.horda_de_fondo if va_por >= 15 else 1.0) # se habla, y la campana va por encima
 	if va_por == 16 and not j.josefa.quieta:
 		_campana_sola(dt)
 	if va_por in [12, 13] and j.zona == "piso" and not j.josefa.quieta:

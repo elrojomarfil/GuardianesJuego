@@ -13,7 +13,7 @@ Los une lo que ya sonaba en el juego: el motivo de TOMERO sale de `camino` y el 
   hospital     Cap. 5  54        sin ritmo: zumbido de tubo, un respirador, cuerdas que se rozan
   basilica     Cap. 6  60        susurros, un mantra grave y un coro barroco oscuro con cuerdas (pedido de Cris)
   horda        Cap. 6  84        resistir en la iglesia: el mismo lamento con todo el coro, el órgano y las cuerdas corriendo
-  encuentro    Cap. 7  84        quodlibet: Tomero en fa mayor, Josefa en re menor, las dos melodías a la vez y después cambiadas de lugar
+  encuentro    Cap. 7  84        quodlibet: Tomero solo, Josefa sola, las dos melodías a la vez y después cambiadas de lugar
   mecatronico  Cap. 7  120       la pelea con el mecatrónico: el quodlibet otra vez, sobre un bajo de sintetizador que no para
 """
 import os
@@ -444,25 +444,14 @@ def horda():
 
 
 # ======================= Cap. 7 =======================
-# Quodlibet (pedido de Cris): Tomero en fa mayor y Josefa en re menor, su relativa. Son las mismas siete notas, así que las dos melodías
-# pueden ir juntas. La de Tomero es la de `camino` con el mismo dibujo, apoyada en fa. La de Josefa, sola, conserva sus notas alteradas
-# (sol sostenido y do sostenido) con un acorde que las sostiene; cuando se juntan las deja, y en cada tiempo quedan a tercera, cuarta, quinta,
-# sexta u octava. Los suelos son (bajo, acorde, negras).
-Q_TOMERO = [('F4', 2), ('C5', 2), ('Bb4', 1), ('A4', 1), ('G4', 2), ('A4', 1), ('Bb4', 1), ('C5', 1), ('E5', 1), ('F5', 4),
-            ('A4', 2), ('D5', 2), ('E5', 2), ('G5', 2), ('A5', 2), ('G5', 1), ('F5', 1), ('E5', 4)]
-Q_JOSEFA = [('D5', 1), ('A4', 1), ('F5', 1.5), ('E5', .5), ('G4', 1), ('F4', 1), ('E4', 2), (None, 4), ('D5', 1), ('A4', 1), ('Bb4', 1), ('A4', 1),
-            ('C5', 2), ('Bb4', 2), ('C5', 1), ('G4', 1), ('E5', 1.5), ('D5', .5), ('F4', 2), ('E4', 1), ('D4', 1), ('C5', 4)]
-SOLA = [('D5', 1), ('A4', 1), ('F5', 1.5), ('E5', .5), ('G#4', 2), ('A4', 2), ('F5', 1), ('E5', 1), ('D5', 1), ('C#5', 1), ('Bb4', 2), ('A4', 2),
-        ('D5', 1), ('A4', 1), ('Bb4', 1.5), ('A4', .5), ('C#5', 4), ('D5', 1), ('A4', 1), ('F5', 1.5), ('E5', .5), ('G4', 4)] # el sol natural del final abre a fa mayor
-FA, SIB, DO, REM, SOLM, LA, LAM, MI = (('F2', ['F3', 'A3', 'C4']), ('Bb1', ['F3', 'Bb3', 'D4']), ('C2', ['E3', 'G3', 'C4']), ('D2', ['F3', 'A3', 'D4']),
-                                       ('G1', ['G3', 'Bb3', 'D4']), ('A1', ['E3', 'A3', 'C#4']), ('A1', ['E3', 'A3', 'C4']), ('G#1', ['E3', 'G#3', 'B3']))
-SUELO = [('F2', ['F3', 'A3'], 1), (*FA, 3), (*SOLM, 1), (*FA, 1), (*DO, 2), (*FA, 1), (*SIB, 1), (*FA, 1), (*DO, 1), (*REM, 2), (*SIB, 1), (*REM, 1),
-         (*FA, 2), (*SIB, 2), (*DO, 4), (*FA, 2), (*DO, 1), (*REM, 1), (*DO, 4)]
-SUELO_JOSEFA = [(*REM, 4), (*MI, 2), (*LAM, 2), (*REM, 1), (*LA, 1), (*REM, 1), (*LA, 1), (*SOLM, 2), (*REM, 2),
-                (*REM, 2), (*SOLM, 2), (*LA, 4), (*REM, 2), (*FA, 2), (*DO, 4)]
-SUELO_CAMINO = [(*REM, 4), (*DO, 1), (*REM, 1), (*LAM, 2), (*FA, 1), (*DO, 1), (*FA, 2), (*REM, 4), (*SIB, 4), (*DO, 4), (*FA, 2), (*DO, 1), (*SIB, 1), (*LA, 4)] # para la melodía de Tomero como va en `camino`, en re
-COLA = [(*SIB, 4), (*FA, 4), (*SOLM, 4), (*DO, 4)]
-COLA_T, COLA_J = [('F4', 4), ('C5', 4), ('D5', 4), ('E5', 4)], [('D5', 1), ('Bb4', 1), ('F5', 2), ('A4', 4), ('Bb4', 1), ('G4', 1), ('D5', 2), ('G4', 4)]
+# Quodlibet (pedido de Cris): las melodías de los dos, tal como suenan en sus capítulos y las dos en re menor, sobre el bajo de la iglesia.
+# El lugar de cada entrada no es casual: el sol# de Josefa, que en `miedo` queda colgado, acá cae sobre un si bemol con séptima y resuelve.
+SUELO = [('D2', ['A3', 'D4', 'F4']), ('C#2', ['A3', 'E4', 'G4']), ('C2', ['A3', 'C4', 'F4']), ('B1', ['G3', 'D4', 'F4']),
+         ('Bb1', ['Ab3', 'D4', 'F4']), ('A1', ['A3', 'C4', 'E4']), ('G1', ['Bb3', 'D4', 'F4']), ('A1', ['A3', 'C#4', 'E4'])]
+Q_TOMERO = TOMERO + RESPUESTA
+Q_JOSEFA = [('F5', 1), ('E5', 1), ('D5', 1), ('C#5', 1), ('Bb4', 2), ('A4', 2), (None, 4), # el final de su frase
+            ('D5', 1), ('A4', 1), ('F5', 1.5), ('E5', .5), ('G#4', 3), (None, 1), ('A4', 3), (None, 1), # su motivo
+            ('D5', 1), ('A4', 1), ('Bb4', 1.5), ('A4', .5), ('C#5', 4)] # y la variante
 
 
 def encuentro():
@@ -470,42 +459,43 @@ def encuentro():
     c = 4 * q
     m = Mezcla(36 * c, 7)
     def trompas(v, o=.5, br=1500):
-        return lambda f, d, t, i: m.grupo(trompa(f * o, d * .97, br, a=.1, r=.25), t, v, .35, -.4)
+        return lambda f, d, t, i: m.grupo(trompa(f * o, d * .97, br, a=.1), t, v, .35, -.4)
     def arcos(v, o=1.0, donde=0.0, br=2600):
-        return lambda f, d, t, i: m.grupo(cuerdas(f * o, d, a=.14, r=.3, brillo=br, voces=4), t, v, .3, donde)
+        return lambda f, d, t, i: m.grupo(cuerdas(f * o, d, a=.2, r=.5, brillo=br, voces=4), t, v, .3, donde)
     def piano(v, o=1.0):
-        return lambda f, d, t, i: m.put(fieltro(f * o, v)[:int((d * 1.15 + .25) * SR)] * env(int((d * 1.15 + .25) * SR), .001, .22), t, .35) # suelta el pedal con cada nota
-    for p, suelo in enumerate((SUELO, SUELO_JOSEFA, SUELO, SUELO, COLA)):
-        n = 0 # en qué negra va
-        for bajo, ac, d in suelo:
-            t0, f = p * 8 * c + n * q, hz(bajo)
-            for k in range(d * 2):
-                t, tiempo = t0 + k * q / 2, (n * 2 + k) % 8
-                if p in (0, 2, 3): # la guitarra de Tunuyán
-                    m.put(guitarra(hz(ac[(0, 1, 2, 1)[k % 4] % len(ac)]), (.62 if k == 0 else .42) * (1 if p == 0 else .75), min(3.2, (d - k / 2) * q + .5)), t + RNG.normal(0, .008), -.55)
-                if p in (1, 2, 3): # el pulso del campamento
-                    m.put(pulso(f * (2 if tiempo in (3, 6) else 1), q * .42, (0, 380, 520, 760)[p], .85 if tiempo in (0, 3, 6) else .5), t)
-            m.grupo(cuerdas(f * 2, d * q, a=.12, r=.25, brillo=900, voces=4), t0, .5, .25)
-            acorde(m, ac, t0, d * q, cuerdas, (.28, .3, .32, .42, .32)[p], a=.16, r=.3, brillo=(1300, 1300, 1700, 2300, 1300)[p])
-            if p in (1, 3): # el coro de la iglesia
-                for nt in ac:
-                    m.grupo(coro(hz(nt), d * q * .97, 'o' if p == 1 else 'a', a=.14, r=.35), t0, .28 if p == 1 else .5, .9)
-            n += d
-    for b in range(16, 32):
-        m.put(bombo(.5 if b < 24 else .8), b * c)
-        m.put(thump(.6), b * c + 2.5 * q)
-        if b >= 24:
-            m.put(lp(snare(.45), 2600), b * c + 2 * q, .1)
-    m.linea(Q_TOMERO, 0, q, trompas(1.1)) # él solo, en mayor
-    m.linea(SOLA, 8 * c, q, piano(1.0)) # ella sola, en menor
+        return lambda f, d, t, i: m.put(fieltro(f * o, v), t, .35)
+    for b in range(36):
+        t, p, (bajo, ac) = b * c, b // 8, SUELO[b % 8]
+        if p == 4: # la cola: se queda en re
+            bajo, ac = (('D2', ['A3', 'D4', 'F4']), ('Bb1', ['Bb3', 'D4', 'F4']), ('G1', ['Bb3', 'D4', 'G4']), ('A1', ['A3', 'D4', 'E4']))[b % 4]
+        f = hz(bajo)
+        if p in (0, 2, 3): # la guitarra de Tunuyán
+            for k, i in enumerate((0, 1, 2, 1, 0, 1, 2, 1)):
+                m.put(guitarra(hz(ac[i]), (.62 if k in (0, 4) else .42) * (1 if p == 0 else .75)), t + k * q / 2 + RNG.normal(0, .008), -.55)
+        if p in (1, 2, 3): # el pulso del campamento
+            for k in range(8):
+                m.put(pulso(f * (2 if k in (3, 6) else 1), q * .42, (0, 380, 520, 760)[p], .85 if k in (0, 3, 6) else .5), t + k * q / 2)
+        m.grupo(cuerdas(f * 2, c, a=.4, r=.8, brillo=900, voces=4), t, .5, .25)
+        acorde(m, ac, t, c, cuerdas, (.26, .3, .32, .42, .3)[p], a=.6, r=1.0, brillo=(1200, 1300, 1600, 2200, 1200)[p])
+        if p in (1, 3): # el coro de la iglesia
+            for nt in ac:
+                m.grupo(coro(hz(nt), c * .96, 'o' if p == 1 else 'a', a=.45), t, .3 if p == 1 else .52, .9)
+        if p >= 2 and p < 4:
+            m.put(bombo(.55 if p == 2 else .85), t)
+            m.put(thump(.6), t + 2.5 * q)
+            if p == 3:
+                m.put(lp(snare(.5), 2600), t + 2 * q, .1)
+    m.linea(Q_TOMERO, 0, q, trompas(1.1)) # él solo
+    m.linea(Q_JOSEFA, 8 * c, q, piano(1.0)) # ella sola
     m.linea(Q_TOMERO, 16 * c, q, trompas(1.15)) # los dos a la vez, cada uno con su voz
-    m.linea(Q_JOSEFA, 16 * c, q, piano(1.15))
-    m.linea(Q_JOSEFA, 16 * c, q, arcos(.4, 1, .4))
+    m.linea(Q_JOSEFA, 16 * c, q, piano(1.1))
+    m.linea(Q_JOSEFA, 16 * c, q, arcos(.3, 1, .4))
     m.linea(Q_TOMERO, 24 * c, q, arcos(.85, 1, .35, 3200)) # y al revés: él arriba, en los violines, y ella abajo
-    m.linea(Q_JOSEFA, 24 * c, q, trompas(1.3, .5, 1900))
-    m.linea(COLA_J, 32 * c, q, piano(.75))
-    m.linea(COLA_T, 32 * c, q, trompas(.6, .5, 900))
-    m.cierra('encuentro', wet=.3, rt=2.4, rms=.105)
+    m.linea(Q_JOSEFA, 24 * c, q, trompas(1.25, .5, 1900))
+    m.linea(Q_JOSEFA, 24 * c, q, piano(.8, 1))
+    m.linea([('D5', 1), ('A4', 1), ('F5', 2), ('F5', 1), ('E5', 1), ('D5', 2), ('Bb4', 4), ('A4', 4)], 32 * c, q, piano(.7))
+    m.linea([('D4', 2), ('A4', 2), ('Bb4', 4), ('G4', 4), ('E4', 4)], 32 * c, q, trompas(.6, .5, 900))
+    m.cierra('encuentro', wet=.42, rt=3.4, rms=.105)
 
 
 def mecatronico():
@@ -513,27 +503,15 @@ def mecatronico():
     c = 4 * q
     m = Mezcla(40 * c, 5)
     paso = [1, 1, 2, 1, 1.5, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1.5, 2]
-    MAQ = [(*REM, 12), ('Eb2', ['G3', 'Bb3', 'Eb4'], 4)] * 2 # la máquina sola: re, y un mi bemol que empuja
-    for p, suelo in enumerate((MAQ, SUELO_CAMINO, SUELO_JOSEFA, SUELO, MAQ)):
-        n = 0
-        for bajo, ac, d in suelo:
-            t0, f = p * 8 * c + n * q, hz(bajo)
-            for k in range(d * 4):
-                b8 = (n * 4 + k) // 16
-                abre = (420 + 110 * b8, 1100, 1300, 1900, 1500 - 120 * b8)[p]
-                giro = paso[(n * 4 + k) % 16]
-                m.put(pulso(f * giro, q * .23, abre * (1.25 if k % 4 == 0 else 1), 1.15 if k % 4 == 0 else .85), t0 + k * q / 4)
-            largo = int(d * q * SR)
-            m.put(lee(onda(f, cual={1: 1.0, 2: .25}), f / 2 if f > 60 else f, largo) * env(largo, .02, .06) * .1, t0)
-            acorde(m, ac, t0, d * q * .98, cuerdas, .3 if p in (0, 4) else .42, a=.08, r=.2, brillo=1300 if p != 3 else 2600)
-            if p in (2, 3):
-                for nt in ac:
-                    m.grupo(coro(hz(nt), d * q * .95, 'a', a=.08, r=.25, voces=5), t0, .5 if p == 2 else .68, .9)
-            if bajo == 'Eb2':
-                m.grupo(trompa(hz('Eb2'), c * .9, 1100, a=.3), t0, 1.0, .4)
-            n += d
     for b in range(40):
-        t, p = b * c, b // 8
+        t, p, (bajo, ac) = b * c, b // 8, SUELO[b % 8]
+        if p in (0, 4): # la máquina sola: re, y un mi bemol que empuja
+            bajo, ac = ('Eb2', ['Bb3', 'Eb4', 'G4']) if b % 4 == 3 else ('D2', ['A3', 'D4', 'F4'])
+        f = hz(bajo)
+        abre = (420 + 110 * (b % 8), 1100, 1300, 1900, 1500 - 120 * (b % 8))[p]
+        for k in range(16):
+            m.put(pulso(f * paso[k], q * .23, abre * (1.25 if k % 4 == 0 else 1), 1.15 if k % 4 == 0 else .85), t + k * q / 4)
+        m.put(lee(onda(f, cual={1: 1.0, 2: .25}), f / 2 if f > 60 else f, int(c * SR)) * env(int(c * SR), .02, .1) * .1, t)
         for k in range(4) if p in (1, 2, 3) else (0, 2):
             m.put(kick(.85), t + k * q)
         if p in (1, 2, 3):
@@ -545,13 +523,19 @@ def mecatronico():
         if b % 2:
             m.put(tacho(73, .7), t + 3.5 * q, -.3)
             m.put(tacho(61, .8), t + 3.75 * q, .3)
+        acorde(m, ac, t, c * .98, cuerdas, .3 if p in (0, 4) else .42, a=.12, r=.4, brillo=1300 if p != 3 else 2600)
+        if p in (2, 3):
+            for nt in ac:
+                m.grupo(coro(hz(nt), c * .95, 'a', a=.12, r=.35, voces=5), t, .5 if p == 2 else .68, .9)
+        if p in (0, 4) and b % 4 == 3:
+            m.grupo(trompa(hz('Eb2'), c * .9, 1100, a=.3), t, 1.0, .4)
         if b % 8 == 0:
             m.put(metal(73, 1.4, 5), t, -.2)
     baja = lambda v, br=2100: lambda f, d, t, i: m.grupo(trompa(f * .5, d * .94, br, a=.05, r=.22), t, v, .4, -.25)
     alta = lambda v, o=1: lambda f, d, t, i: m.grupo(cuerdas(f * o, d, a=.07, r=.25, brillo=4200), t, v, .5, .3)
-    m.linea(TOMERO + RESPUESTA, 8 * c, q, baja(1.3)) # él, como en el Cap. 1
-    m.linea(SOLA, 16 * c, q, alta(.95))
-    m.linea(SOLA, 16 * c, q, lambda f, d, t, i: m.put(tape_piano(f, .6, .002)[:int((d + .2) * SR)] * env(int((d + .2) * SR), .001, .18), t, .3))
+    m.linea(Q_TOMERO, 8 * c, q, baja(1.3))
+    m.linea(Q_JOSEFA, 16 * c, q, alta(.95))
+    m.linea(Q_JOSEFA, 16 * c, q, lambda f, d, t, i: m.put(tape_piano(f, .8, .002), t, .3))
     m.linea(Q_TOMERO, 24 * c, q, baja(1.45, 2700)) # los dos pelean juntos
     m.linea(Q_JOSEFA, 24 * c, q, alta(.95))
     m.linea(Q_JOSEFA, 24 * c, q, alta(.4, 2))
