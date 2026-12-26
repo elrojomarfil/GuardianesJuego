@@ -229,6 +229,7 @@ func _calle() -> void:
 	bien(p.perro and p.nombre_perro == "Moño" and p.c5 == 13, "va con él, y se llama %s" % p.nombre_perro)
 	await ir(2860)
 	await espera(60)
+	await _hasta(func() -> bool: return absf(j.perro.x - j.josefa.centro()) < 200.0, 480) # a veces se queda olfateando las bolsas de 2626
 	bien(j.perro.visible and absf(j.perro.x - j.josefa.centro()) < 200.0, "lo sigue")
 	await _hasta(func() -> bool: return "perro-grune" in sonaron, 1200) # a veces antes le muestra algo escondido
 	bien("perro-grune" in sonaron, "le gruñe al que todavía no se levantó")
