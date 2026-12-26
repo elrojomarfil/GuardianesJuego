@@ -82,7 +82,7 @@ func punto() -> Array:
 	return ["piso", SALIDA + 16.0 if va_por < 22 else 640.0, 1 if va_por < 22 else -1]
 
 func musica() -> String:
-	return "miedo"
+	return "hospital"
 
 func ventana() -> Vector4:
 	return Vector4.ZERO

@@ -64,6 +64,7 @@ extends Resource
 @export var agua_cura := 1
 @export var ascensor_cada := Vector2(9, 16) ## cada cuántos segundos se oye el ruido del hueco
 @export var musica_vol := 0.565 ## lo mismo que en el juego de siempre (lo mide herramientas/grabar_sonidos.js)
+@export var encuentro_juntos := 45.7 ## el segundo de "encuentro" donde las dos melodías suenan a la vez: por ahí arranca al irse
 @export var musica_pieza := 0.4 ## cuánto queda de la música adentro de las piezas
 @export var de_costado := 0.75 ## cuánto se corren los sonidos hacia su lado: 0 todo al medio, 1 del todo a un parlante
 @export var ascensor_adentro := 0.55 ## en el 7 A se oye menos

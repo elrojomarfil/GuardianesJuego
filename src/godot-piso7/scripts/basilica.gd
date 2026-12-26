@@ -77,7 +77,7 @@ func baja_ojo() -> float:
 	return lerpf(BAJA[0], BAJA[1], smoothstep(1330.0, 1480.0, j.josefa.centro())) if j.zona == "piso" else Negocios.OJO if j.zona == "sacristia" else 0.0
 
 func musica() -> String:
-	return "miedo" if va_por >= 12 else ""
+	return "miedo" if va_por >= 12 else "basilica"
 
 func _puebla() -> void:
 	_pone_cielo()

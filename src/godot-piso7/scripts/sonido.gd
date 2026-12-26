@@ -22,6 +22,7 @@ var _siguen := {} ## nombre -> [quien lo toca, cuánto falta para callarlo]
 var _ultima := {}
 var _por_cargar: Array[AudioStream] = []
 var _musica: AudioStreamPlayer
+var _desde := 0.0 ## desde qué segundo arranca el tema
 var _tema := ""
 var _con_musica := true
 var _en_pieza := false
@@ -162,10 +163,12 @@ func sigue(nombre: String, x: float, vol: float, tono := 1.0) -> void:
 		q[0].play()
 
 ## Cambia de tema con un fundido, como en el juego de siempre: la del capítulo vuelve despacio y la de la pelea entra de golpe.
-func musica(tema: String) -> void:
+## `desde`: el segundo del tema por donde arranca.
+func musica(tema: String, desde := 0.0) -> void:
 	if tema == _tema:
 		return
 	_tema = tema
+	_desde = desde
 	if _musica:
 		var vieja := _musica
 		_musica = null
@@ -185,7 +188,7 @@ func _pone_musica() -> void:
 	_musica.volume_linear = 0.0
 	_musica.set_meta("entra", 0.4 if _tema == "ramirez" else 3.0)
 	add_child(_musica)
-	_musica.play()
+	_musica.play(_desde)
 
 ## La noche de la portada: suena debajo de la música y baja cuando la música sube.
 func noche(si: bool) -> void:

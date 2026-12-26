@@ -46,3 +46,22 @@ octavas). Al empezar la pelea suena un golpe y entra `ramirez`; cuando muere vue
     python3 tools/music/miedo.py
     ffmpeg -i music/miedo.wav -b:a 160k music/miedo.mp3
     ffmpeg -i music/ramirez.wav -b:a 160k music/ramirez.mp3
+
+## Música de Tunuyán y los Caps. 5 a 7
+
+La genera `tools/music/capitulos.py` (original, compuesta para el juego). Regla de Cris: que no suene japonesa ni étnica.
+Estos temas solo existen en Godot; también están copiados en `src/godot-piso7/musica/`.
+
+| Archivo | Cuándo suena |
+|---|---|
+| `tunuyan.mp3` | Tunuyán, en el campo (si viene la manada, `ente`; en la casa, silencio) |
+| `gambarte.mp3` | Cap. 5, el campamento |
+| `hospital.mp3` | Cap. 5, el hospital (la morgue queda en silencio) |
+| `basilica.mp3` | Cap. 6, la iglesia, hasta que golpean las puertas (ahí entra `miedo`) |
+| `encuentro.mp3` | Cap. 7, desde que Espe y Clara se abrazan hasta los drones, y otra vez al irse, desde donde las dos melodías van juntas (`encuentro_juntos` en `ajustes.gd`) |
+
+`encuentro` es un quodlibet: la melodía de Tomero (`camino`) y la de Josefa (`miedo`), las dos en re menor, sobre el bajo de `basilica`.
+El programa hace además `horda` y `mecatronico`, que todavía no están en el juego. El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.
+
+    python3 tools/music/capitulos.py                 # todos, o los nombres que se quieran
+    ffmpeg -i music/basilica.wav -b:a 160k music/basilica.mp3

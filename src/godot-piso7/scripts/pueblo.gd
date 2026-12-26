@@ -104,7 +104,7 @@ func baja_ojo() -> float:
 	return -10.0 if _monta else 0.0
 
 func musica() -> String:
-	return "vuelo" if va_por == 20 else "ente" if _vienen else ""
+	return "vuelo" if va_por == 20 else "ente" if _vienen else "tunuyan"
 
 func punto() -> Array:
 	return ["piso", 236.0 if va_por < 2 else PUERTA - 50.0, 1]
@@ -724,7 +724,7 @@ func _se_calman() -> void:
 	_oyen = 0.0
 	if _vienen:
 		_vienen = false
-		j.sonido.musica("")
+		j.sonido.musica(musica())
 	for q in _van:
 		if q.de == "manada":
 			(q.real as Poseido).ve = 0.0
