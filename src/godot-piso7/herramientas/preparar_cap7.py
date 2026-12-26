@@ -104,13 +104,7 @@ def mec_golpe():
     return golpe_de_chapa(.5, .8) + np.sin(2 * np.pi * (2100 - 1500 * t) * t) * np.exp(-t * 14) * .25
 
 
-def nave():
-    """Lo que se siente más que se oye: cuatro segundos que se repiten."""
-    t = np.arange(F * 4) / F
-    return sum(np.sin(2 * np.pi * f * t + f) * k for f, k in ((38, 1.), (38.5, .9), (57, .6), (76.25, .4), (114, .18))) * (.8 + .2 * np.sin(2 * np.pi * .25 * t)) + pasa(ruido(len(t)), 60, 190) * .25
-
-
-SONIDOS = {'dron': (dron, .3), 'dron-ve': (dron_ve, .5), 'dron-cae': (dron_cae, .7), 'chispa': (chispa, .5), 'mec-pisa': (mec_pisa, .9), 'mec-grita': (mec_grita, .7), 'mec-abre': (mec_abre, .7), 'mec-golpe': (mec_golpe, .55), 'nave': (nave, .55)}
+SONIDOS = {'dron': (dron, .3), 'dron-ve': (dron_ve, .5), 'dron-cae': (dron_cae, .7), 'chispa': (chispa, .5), 'mec-pisa': (mec_pisa, .9), 'mec-grita': (mec_grita, .7), 'mec-abre': (mec_abre, .7), 'mec-golpe': (mec_golpe, .55)}
 
 
 def sonidos():

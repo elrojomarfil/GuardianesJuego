@@ -27,7 +27,8 @@ Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz
 | Valle | `exportar_valle.js` → `modelar_valle.py` → `cielo.py` |
 | Vuelo | `exportar_vuelo.js`; las aves, `volantes.py` |
 | Estadio Gambarte y la Ciudad alrededor (llegada del vuelo al norte) | `modelar_estadio.py`, sin nada exportado de JS (`MUESTRAS=0` si solo cambian los dibujos) |
-| Nubes de todo el juego, tormenta del portal y nave nodriza | `tormenta.py` (Blender; cada luz en un canal, las prende `scripts/tormenta.gd`) |
+| Nubes de todo el juego, tormenta del portal y nave nodriza | `tormenta.py`; la nave está modelada en `invasores.py` (Blender; cada luz en un canal, las prende `scripts/tormenta.gd`) |
+| Drones del Cap. 7 | `invasores.py` (todos los cuadros, unos segundos) |
 | Avioneta | `avioneta.py` |
 | Cap. 5: campamento, calle y hospital | `modelar_cap5.py campamento\|calle\|hospital` (Blender, con `formas.py`; `MUESTRAS=48` alcanza), sin nada exportado de JS |
 | Cap. 5: gente, perro, Clara y Tomero con el FAL | `tools/arte/cap5.sh` y `tools/arte/sprites25.py cap5 fal`, en la raíz; después `preparar_cap5.py` (con `sonidos`, hace también los provisorios) |
@@ -96,7 +97,9 @@ La horda (`_resisten()` en `basilica.gd`): cinco bancos para tres entradas; cada
 
 ## Capítulo 7
 
-"El encuentro": se cruzan Tomero (con el perro y Clara) y Josefa (con Espe) en la peatonal San Martín, y se elige con quién jugarlo (`partida.con_quien`). Es una sola planta, `encuentro.gd`, que hereda de `cap6.gd`; `partida.c7` dice por dónde va la historia. La modela `herramientas/modelar_cap7.py`; los dibujos salen de `arte/maquinas.px.js`, `arte/cap7.px.js` y `arte/espe7.px.js` (`tools/arte/cap7.sh`), la nave de cerca de `herramientas/tormenta.py cerca`, y los diálogos (`datos/dialogos-cap7.json`) y los sonidos pasan por `herramientas/preparar_cap7.py`.
+"El encuentro": se cruzan Tomero (con el perro y Clara) y Josefa (con Espe) en la peatonal San Martín, y se elige con quién jugarlo (`partida.con_quien`). Es una sola planta, `encuentro.gd`, que hereda de `cap6.gd`; `partida.c7` dice por dónde va la historia. La modela `herramientas/modelar_cap7.py`; los dibujos salen de `arte/maquinas.px.js`, `arte/cap7.px.js` y `arte/espe7.px.js` (`tools/arte/cap7.sh`), los drones de `herramientas/invasores.py`, y los diálogos (`datos/dialogos-cap7.json`) y los sonidos pasan por `herramientas/preparar_cap7.py`.
+
+La nave nodriza y los drones copian los diseños de Cris (`herramientas/invasores.py`). La nave está en la montaña, es parte de la trama: se la ve solo desde el Valle de Uco (Caps. 1 y 2, `NAVE_*` en `aerodromo.gd`), derecha y de costado. Desde el centro no se ve: Cris la hizo sacar del Cap. 7.
 
 El que no se maneja lo lleva `companero.gd`: es el otro protagonista de verdad, con su propia `Partida` y toques inventados, así que tira, lo agarran y se defiende igual que cuando se lo juega. Los enemigos nuevos son `dron.gd` (avisa con la luz, se tira y, si le erra, queda un rato abajo) y `mecatronico.gd` (solo el FAL o la escopeta de cerca le abren la coraza; abierto, cualquier tiro adentro lo lastima). La garra se esquiva corriéndose o cuerpo a tierra; el pisotón, saltando. Los números están en "Capítulo 7" de `scripts/ajustes.gd`. Los sonidos del dron, el mecatrónico y la nave son provisorios, hechos por código.
 
