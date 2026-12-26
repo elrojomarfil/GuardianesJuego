@@ -35,7 +35,7 @@ func paso(dt: float) -> void:
 		_agua.visible = exterior()
 		_gotas.visible = _agua.visible
 	if not j.en_portada():
-		j.sonido.sigue("lluvia", j.josefa.centro(), 0.8 if exterior() else 0.22, 1.0 if exterior() else 0.7)
+		j.sonido.sigue("lluvia", j.josefa.centro(), j.ajustes.lluvia_vol if exterior() else j.ajustes.lluvia_adentro)
 
 func ocupado() -> bool:
 	return j.josefa.estado == "hace"

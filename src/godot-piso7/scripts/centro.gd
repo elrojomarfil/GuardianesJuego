@@ -1,18 +1,21 @@
 class_name Centro
 extends Cap6
-## Cap. 6 en la calle: sale del edificio Gómez con Espe, los vecinos que escaparon le dan lo que tienen, unos hablan de la basílica, cruzan la acequia
-## crecida y va amaneciendo. Al final salen por la puertita de la sacristía. Lo modela herramientas/modelar_cap6.py.
+## Cap. 6 en la calle: sale del edificio Gómez con Espe, los vecinos que escaparon le dan lo que tienen, unos hablan de la basílica, cruzan Gutiérrez y
+## Necochea y va amaneciendo. Al final salen por la puertita de la sacristía. Lo modela herramientas/modelar_cap6.py.
 ## En partida.c6: 0 sale, 1 le dieron las cosas, 2 sabe a dónde ir, 20 escapó de la iglesia.
 
 const SERVICIO := 156.0
-const IGLESIA := 2900.0
-const SACRISTIA := 3520.0
+const IGLESIA := 3270.0
+const SACRISTIA := 3890.0
 const BAJA := 59.0 ## cuánto baja el ojo de la cámara para que la basílica entre entera
+const BAJA_BANCO := 74.0
 const VECINOS := 316.0
 const TOLDO := 990.0
-const ACEQUIA := 1596.0
-const FIN := 4240.0
-const FAROLES := [230.0, 1150.0, 1740.0, 2520.0, 3330.0, 4060.0] ## LUCES_C, en modelar_cap6.py
+const BANCO := 1560.0 ## la placita del ex Banco Hipotecario: ahí también baja el ojo
+const CORDON := 1850.0 ## la esquina de Gutiérrez, donde corre agua por la acequia del cordón
+const CRUCES := [[545.0, 680.0], [1882.0, 2096.0], [2800.0, 3000.0], [4800.0, 4920.0]] ## las calles que cruzan (GOM, GUT, NEC, SUR en modelar_cap6.py)
+const FIN := 4610.0
+const FAROLES := [230.0, 1170.0, 1620.0, 3024.0, 3700.0, 4430.0] ## LUCES_C, en modelar_cap6.py
 
 var padre: Gente
 var madre: Gente
@@ -32,22 +35,33 @@ func exterior() -> bool:
 	return true
 
 func camara() -> Vector2:
-	return Vector2(3300, 4940) if va_por >= 20 else Vector2(-60, 3260)
+	return Vector2(3670, 5310) if va_por >= 20 else Vector2(-60, 3630)
 
 func paredes() -> Vector2:
-	return Vector2(-400, 5000)
+	return Vector2(-400, 5370)
 
 func limites() -> Vector2:
-	return Vector2(3410, 4700) if va_por >= 20 else Vector2(20, 3010)
+	return Vector2(3780, 5070) if va_por >= 20 else Vector2(20, 3380)
 
 func topes() -> Array:
-	return [-300, 4960]
+	return [-300, 5330]
 
 func _frente() -> float:
 	return 1.0 if j.en_portada() else smoothstep(560.0, 260.0, absf(j.josefa.centro() - IGLESIA)) if va_por < 20 else 0.0
 
+## Frente al ex Banco Hipotecario, que también es altísimo.
+func _placita() -> float:
+	return 0.0 if j.en_portada() or va_por >= 20 else smoothstep(420.0, 190.0, absf(j.josefa.centro() - BANCO))
+
+## Mirando por una calle que cruza: la bruma se corre un poco y se ve hasta el fondo.
+func _cruce() -> float:
+	var f := 0.0
+	for q: Array in CRUCES:
+		f = maxf(f, smoothstep(420.0, 160.0, absf(j.cam_x + j.ancho / 2.0 - (q[0] + q[1]) / 2.0)))
+	return f
+
 func baja_ojo() -> float:
-	return BAJA * _frente()
+	return maxf(BAJA * _frente(), BAJA_BANCO * _placita())
 
 func musica() -> String:
 	return ""
@@ -60,14 +74,14 @@ func _puebla() -> void:
 	rubia = _alguien("c6rubia", 470, -1, 4.0, "RUBIA")
 	grupo = [_alguien("c6obrero", TOLDO, -1, 10.0, "OBRERO"), _alguien("c6oficinista", TOLDO - 44.0, 1, 16.0, "OFICINISTA"), _alguien("c6joven", TOLDO + 36.0, -1, 24.0, "CHICA"), _alguien("c6viejo", TOLDO + 66.0, -1, 40.0)]
 	_alguien("c6senora", 1062, -1, 44.0).hace("rosario")
-	for q: Array in [["c6obrero", 2560.0, 30.0], ["c6senora", 2480.0, 40.0], ["c6joven", 2640.0, 36.0], ["c6muchacho", 2430.0, 26.0]]:
+	for q: Array in [["c6obrero", 2930.0, 30.0], ["c6senora", 2850.0, 40.0], ["c6joven", 3010.0, 36.0], ["c6muchacho", 2800.0, 26.0]]:
 		_van.append(_alguien(q[0], q[1], 1, q[2]))
-	for q: Array in [["c6madre", 3540.0, 14.0], ["c6oficinista", 3500.0, 24.0], ["c6viejo", 3570.0, 20.0], ["c6joven", 3470.0, 10.0]]:
+	for q: Array in [["c6madre", 3910.0, 14.0], ["c6oficinista", 3870.0, 24.0], ["c6viejo", 3940.0, 20.0], ["c6joven", 3840.0, 10.0]]:
 		_salen.append(_alguien(q[0], q[1], 1, q[2]))
-	for q: Array in [["mujer", 1960.0], ["poseido", 2090.0], ["marido", 2230.0], ["gordo", 2350.0]]:
-		_uno("calle%d" % enemigos.size(), q[0], q[1], "calle", -1, 165.0, "piso", Vector2(1700, 2560))
+	for q: Array in [["mujer", 2330.0], ["poseido", 2460.0], ["marido", 2600.0], ["gordo", 2720.0]]:
+		_uno("calle%d" % enemigos.size(), q[0], q[1], "calle", -1, 165.0, "piso", Vector2(2070, 2930))
 	for i in 5: # los que se lleva la campana
-		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido"][i], 3860.0 + i * 74.0, "oyen", -1, 40.0, "piso", Vector2(3300, 5000))
+		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido"][i], 4230.0 + i * 74.0, "oyen", -1, 40.0, "piso", Vector2(3670, 5370))
 
 func empezar() -> void:
 	j.titulo_de_capitulo(6, "MATEO\n27:52", _di("c6Sale"), false)
@@ -86,7 +100,7 @@ func punto() -> Array:
 	match va_por:
 		0: return ["piso", SERVICIO + 22.0, 1]
 		1: return ["piso", 520.0, 1]
-		2: return ["piso", 1500.0 if j.partida.visto.get("c6Acequia", false) else 1100.0, 1]
+		2: return ["piso", 1780.0 if j.partida.visto.get("c6Acequia", false) else 1100.0, 1]
 	return ["piso", SACRISTIA + 10.0, 1]
 
 func _acomoda() -> void:
@@ -99,13 +113,13 @@ func _acomoda() -> void:
 	padre.planta_en(VECINOS, -1)
 	rubia.planta_en(470, -1)
 	for i in _van.size():
-		_van[i].planta_en([2560.0, 2480.0, 2640.0, 2430.0][i], 1)
+		_van[i].planta_en([2930.0, 2850.0, 3010.0, 2800.0][i], 1)
 		_van[i].visible = antes
 	for i in _salen.size():
-		_salen[i].planta_en([3540.0, 3500.0, 3570.0, 3470.0][i], 1)
+		_salen[i].planta_en([3910.0, 3870.0, 3940.0, 3840.0][i], 1)
 		_salen[i].visible = not antes
 		if not antes:
-			_salen[i].va(4900.0, true, _se_fue.bind(_salen[i]))
+			_salen[i].va(5270.0, true, _se_fue.bind(_salen[i]))
 	if antes:
 		_larga("calle", false)
 	else:
@@ -121,7 +135,7 @@ func _se_fue(g: Gente) -> void:
 func _hora() -> float:
 	if va_por >= 20:
 		return 0.24
-	return 0.03 + 0.27 * smoothstep(900.0, 2800.0, j.josefa.centro()) if va_por >= 2 else 0.03
+	return 0.03 + 0.27 * smoothstep(900.0, 3170.0, j.josefa.centro()) if va_por >= 2 else 0.03
 
 func _historia(dt: float) -> void:
 	if j.en_portada():
@@ -145,9 +159,9 @@ func _historia(dt: float) -> void:
 				j.hud.decir("c6Grupo")
 				_sigue(2)
 		2:
-			if x > ACEQUIA - 40.0 and not j.partida.visto.get("c6Acequia", false):
+			if x > CORDON - 30.0 and not j.partida.visto.get("c6Acequia", false):
 				_no_la_pises()
-			if x > 2240.0:
+			if x > 2610.0:
 				for g in _van:
 					if g.visible and not g.yendo():
 						g.va(IGLESIA + 8.0, false, _se_fue.bind(g), 90.0)
@@ -155,7 +169,7 @@ func _historia(dt: float) -> void:
 			_campana -= dt
 			if _campana <= 0.0:
 				_campana = j.ajustes.campana_cada
-				j.sonido.toca_en("campana", 3000.0, clampf(1.0 - (x - 3500.0) / 1400.0, 0.3, 0.8))
+				j.sonido.toca_en("campana", 3000.0, clampf(1.0 - (x - 3870.0) / 1400.0, 0.3, 0.8))
 			if x > FIN:
 				_y_si_llega()
 
@@ -253,5 +267,6 @@ func luces(pone: Callable) -> void:
 
 func luz() -> Dictionary:
 	var d := _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0)
-	d.uNiebla.x = lerpf(d.uNiebla.x, 0.0003, _frente())
+	d.uNiebla.x = lerpf(lerpf(d.uNiebla.x, 0.0007, maxf(_cruce(), _placita())), 0.0003, _frente())
+	d.uNiebla.w = lerpf(d.uNiebla.w, d.uNiebla.w * 0.35, _cruce())
 	return d

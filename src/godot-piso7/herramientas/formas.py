@@ -10,23 +10,22 @@ from PIL import Image, ImageDraw
 
 G, LADO = 183., 2048
 R = np.random.default_rng(1921)
-AT = np.zeros((LADO, LADO, 4), 'u1'); _lugar = [1, 1, 0]; _liso = {}; GRUPOS = {}; _g = ['']
+AT = np.zeros((LADO, LADO, 4), 'u1'); _alto = np.zeros(LADO, int); _hechos = {}; _liso = {}; GRUPOS = {}; _g = ['']
 azar = lambda a, b: float(R.uniform(a, b)); elige = lambda l: l[int(R.integers(len(l)))]
 osc = lambda k, f: tuple(int(max(0, min(255, v * f))) for v in k)
 
 def nuevo(semilla):
     """Empieza otro lugar: el atlas vacío y sin formas."""
     global R
-    R = np.random.default_rng(semilla); AT[:] = 0; _lugar[:] = [1, 1, 0]; _liso.clear(); GRUPOS.clear(); _g[0] = ''
+    R = np.random.default_rng(semilla); AT[:] = 0; _alto[:] = 0; _hechos.clear(); _liso.clear(); GRUPOS.clear(); _g[0] = ''
 def tex(w, h, pinta, grano=.05):
     """Reserva un pedazo del atlas y lo pinta: pinta(r, d), con r(x, y, w, h, color) y el lápiz de Pillow."""
     w, h = max(1, round(w)), max(1, round(h)); im = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(im)
     pinta(lambda x, y, a, b, k: d.rectangle((round(x), round(y), round(x) + max(1, round(a)) - 1, round(y) + max(1, round(b)) - 1), fill=tuple(k)), d)
     a = np.array(im).astype(float); a[..., :3] = np.clip(a[..., :3] * (1 + (R.random((h, w, 1)) - .5) * grano * 2 - (R.random((h, w, 1)) < .04) * grano * 1.5), 0, 255)
-    x, y, alto = _lugar
-    if x + w + 2 > LADO: x, y, alto = 1, y + alto + 2, 0
-    assert y + h + 2 < LADO, 'atlas lleno'
-    AT[y - 1:y + h + 1, x - 1:x + w + 1] = np.pad(a, ((1, 1), (1, 1), (0, 0)), 'edge').astype('u1'); _lugar[:] = [x + w + 2, y, max(alto, h)]; return (x, y, w, h)
+    tope = np.lib.stride_tricks.sliding_window_view(_alto, w + 2).max(1); x = int(np.argmin(tope)); y = int(tope[x]) + 1; assert y + h + 2 < LADO, 'atlas lleno' # va donde queda más arriba
+    _alto[x:x + w + 2] = y + h + 1; x += 1
+    AT[y - 1:y + h + 1, x - 1:x + w + 1] = np.pad(a, ((1, 1), (1, 1), (0, 0)), 'edge').astype('u1'); return (x, y, w, h)
 def liso(k): k = tuple(int(v) for v in k); _liso[k] = _liso.get(k) or tex(16, 16, lambda r, d: r(0, 0, 16, 16, k), .06); return _liso[k]
 LETRAS = {k: v.split() for k, v in {'A': '01110 10001 10001 11111 10001 10001 10001', 'B': '11110 10001 10001 11110 10001 10001 11110', 'C': '01111 10000 10000 10000 10000 10000 01111', 'D': '11110 10001 10001 10001 10001 10001 11110', 'E': '11111 10000 10000 11110 10000 10000 11111',
     'F': '11111 10000 10000 11110 10000 10000 10000', 'G': '01111 10000 10000 10011 10001 10001 01111', 'H': '10001 10001 10001 11111 10001 10001 10001', 'I': '111 010 010 010 010 010 111', 'K': '10001 10010 10100 11000 10100 10010 10001', 'L': '10000 10000 10000 10000 10000 10000 11111', 'M': '10001 11011 10101 10101 10001 10001 10001',
@@ -42,8 +41,17 @@ def letrero(r, s, x, y, k, e=1, ey=None):
         x += (len(LETRAS[c][0]) + 1) * e
 largo = lambda s, e=1: sum(len(LETRAS[c][0]) + 1 for c in s) * e - e
 
+def una(clave, hace):
+    """Lo que se usa muchas veces (una textura) se hace una sola vez por lugar."""
+    if clave not in _hechos: _hechos[clave] = hace()
+    return _hechos[clave]
+
 # ---------- las formas ----------
 def grupo(n): _g[0] = n
+def repite(clave, arma, x, z):
+    """Pone en (x, z) una copia de lo que arma() modela en (0, 0): un auto, por ejemplo. Todas comparten las texturas."""
+    def molde(): antes = _g[0]; grupo('_molde'); arma(); q = GRUPOS.pop('_molde'); grupo(antes); return q
+    d = np.zeros(12, 'f'); d[0], d[2] = x, z; GRUPOS.setdefault(_g[0], []).extend(q + d for q in una(clave, molde))
 def cara(A, B, C, Dd, n, T, m=(0, 0, 1, 1), sub=None):
     """A y B arriba (izquierda y derecha), C y Dd abajo. T: textura; sub: el recorte que se usa."""
     x, y, w, h = T; s = sub or (0, 0, w, h); q = lambda p, a, b: [*p, x + s[0] + s[2] * a, y + s[1] + s[3] * b, *n, *m]
@@ -84,8 +92,8 @@ def guarda(nombre, partes, LW, LH, dens, muestras, moviles=(), pivotes={}):
     abierto: al aire libre el mapa guarda luna, faroles, rebote y rincones; adentro, el color de lo que alumbran las lámparas."""
     es = lambda t: next(i for i, p in enumerate(partes) if t.startswith(p[0]))
     orden = [t for t in GRUPOS if t not in moviles]; fijos = [q for t in orden for q in GRUPOS[t]]; de = [i for t in orden for i in [es(t)] * len(GRUPOS[t])]
-    print(nombre, 'triángulos', len(fijos) * 2, 'atlas hasta la fila', _lugar[1] + _lugar[2], {t: len(l) for t, l in GRUPOS.items()}, flush=True)
-    alto = (_lugar[1] + _lugar[2] + 5) // 4 * 4; im = Image.fromarray(AT, 'RGBA'); im.crop((0, 0, LADO, alto)).save(f'{D}/arte/atlas-{nombre}.png'); im.save(f'/tmp/atlas-{nombre}.png')
+    print(nombre, 'triángulos', len(fijos) * 2, 'atlas hasta la fila', int(_alto.max()), {t: len(l) for t, l in GRUPOS.items()}, flush=True)
+    alto = (int(_alto.max()) + 5) // 4 * 4; im = Image.fromarray(AT, 'RGBA'); im.crop((0, 0, LADO, alto)).save(f'{D}/arte/atlas-{nombre}.png'); im.save(f'/tmp/atlas-{nombre}.png')
     uv = horno.reparte(fijos, dens, LW, LH)
     if muestras:
         img = bpy.data.images.load(f'/tmp/atlas-{nombre}.png'); mapa = bpy.data.images.new('luz', LW, LH, float_buffer=True); mat = horno.material(img, mapa); obs = []

@@ -91,6 +91,10 @@ func _process(_dt: float) -> void:
 	if s.can_be_sampled() and not AudioServer.is_stream_registered_as_sample(s):
 		AudioServer.register_stream_as_sample(s)
 
+## Si ya se bajó: en la portada todavía falta lo de los capítulos.
+func tiene(nombre: String) -> bool:
+	return _tomas.has(nombre)
+
 func _toma(nombre: String) -> AudioStream:
 	var l: Array = _tomas.get(nombre, [])
 	if l.is_empty():

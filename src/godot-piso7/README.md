@@ -129,6 +129,10 @@ Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `da
 - Todo se comprime sin pérdida: las texturas en `project.godot`, las mallas con `herramientas/aprieta.gd`. En las hojas de personajes `fix_alpha_border` va apagado, porque se leen píxel por píxel y ese borde invisible pesaba 6 MB.
 `probar_puente.js` y `probar_entrada.js` prueban el piso 7 adentro de `js.html`, que lo sigue usando.
 
+## Las esquinas de Av. España (Centro del Cap. 6)
+
+Las cuadras, de sur a norte: Gómez, vidrios, café, ex Banco Hipotecario (`hipotecario()` en `espana.py`: el frente va en diagonal, metido hacia adentro, con dos alas y una placita; la vereda sigue recta), Gutiérrez, hotel, dos bancos, Necochea y la basílica. Las calles que cruzan son calles de verdad hasta z 2500 (`cruza()`): calzada, cordones, senda, autos, motos, árboles y faroles. Dónde están los cordones: `GOM, GUT, NEC, SUR` en `centro()` y `CRUCES` en `centro.gd`, donde la bruma se corre para que se vea el fondo. Frente al banco la cámara baja (`BAJA_BANCO`), como en la basílica. La lluvia es la grabación de Cris: `python3 herramientas/preparar_cap6.py lluvia ruta.mp3`; el volumen, `lluvia_vol`.
+
 ## Técnicas a prueba (apagadas)
 
 Reflejos, oclusión ambiental, relieve, ruido procedural y sombras suaves (idea de Cris), solo en el Centro del Cap. 6: `scripts/tecnicas.gd`, `shaders/tecnicas.gdshaderinc`, `mundo_tecnicas.gdshader` y `final_tecnicas.gdshader`. En el juego están apagadas; se prenden con `-- tecnicas` o `?tecnicas`, y de a una con `-- tecnicas=reflejo,oclusion`. La luna de borde blando sale de `SOL=.14 python herramientas/modelar_cap6.py centro`, y hay que rehacerla si cambia el modelo. Fotos: `probar_tecnicas.gd`. Cris pidió terminar primero el juego.

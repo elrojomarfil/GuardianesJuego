@@ -441,6 +441,8 @@ extends Resource
 ## De noche, en las calles y adentro de los lugares de los Caps. 5 a 7.
 @export var neblina_calle := 0.0034 ## la que flota cerca del piso
 @export var neblina_lejos := 0.0026 ## cuánto se come lo que está lejos
+@export var lluvia_vol := 0.45 ## la grabación de Cris, afuera: la campana y los golpes se tienen que oír por encima
+@export var lluvia_adentro := 0.16
 @export var neblina_faroles := 0.034 ## cuánto se ve en el aire el cono de cada farol
 @export var neblina_adentro := 0.0018
 @export var salpica := 1.0 ## cuánto se ve la lluvia al pegar en el piso

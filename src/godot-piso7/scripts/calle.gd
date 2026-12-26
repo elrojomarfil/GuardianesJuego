@@ -495,7 +495,7 @@ func _moja(dt: float) -> void:
 		n.visible = _llovizna > 0.0 and exterior()
 		(n.material_override as ShaderMaterial).set_shader_parameter("uCuanta", _llovizna)
 	if va_por >= 30:
-		j.sonido.sigue("lluvia", j.josefa.centro(), (0.8 if exterior() else 0.22) * _llovizna, 1.0 if exterior() else 0.7)
+		j.sonido.sigue("lluvia", j.josefa.centro(), (j.ajustes.lluvia_vol if exterior() else j.ajustes.lluvia_adentro) * _llovizna)
 
 ## Entre las bolsas de basura hay cosas que solo encuentra el perro: [x, clave]. Están hechas en modelar_cap5.py.
 const ESCONDITES := [[2626.0, "c5Chapita"], [3090.0, "c5Escarba"], [4724.0, "c5EscarbaVenda"]]
