@@ -60,7 +60,7 @@ Estos temas solo existen en Godot; también están copiados en `src/godot-piso7/
 | `basilica.mp3` | Cap. 6, la iglesia, hasta que golpean las puertas (ahí entra `miedo`) |
 | `encuentro.mp3` | Cap. 7, desde que Espe y Clara se abrazan hasta los drones, y otra vez al irse, desde donde las dos melodías van juntas (`encuentro_juntos` en `ajustes.gd`) |
 
-`encuentro` es un quodlibet: la melodía de Tomero (`camino`) y la de Josefa (`miedo`), las dos en re menor, sobre el bajo de `basilica`.
+`encuentro` es un quodlibet: la melodía de Tomero (`camino`) en fa mayor y la de Josefa (`miedo`) en re menor, su relativa.
 El programa hace además `horda` y `mecatronico`, que todavía no están en el juego. El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.
 
     python3 tools/music/capitulos.py                 # todos, o los nombres que se quieran
