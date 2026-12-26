@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [centro|espana|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
+## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [titulo|biblia|centro|espana|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -13,7 +13,9 @@ func _corre(cual: String) -> void:
 		return
 	j.empezar_capitulo(6)
 	if cual == "titulo":
-		await cuadros(150)
+		j.hud.callar()
+		j.titulo_de_capitulo(6, "MATEO\n27:52-53", Callable(), false)
+		await cuadros(45)
 		await foto("titulo")
 		quit()
 		return
@@ -36,6 +38,11 @@ func _corre(cual: String) -> void:
 			await foto("acequia-hombros")
 		"iglesia":
 			await _va(25, 10, "piso", [90, 330, 600, 900, 1224, 1352, 1500])
+		"biblia":
+			await _va(25, 11, "piso", [571])
+			j.hud.mostrar_libro("c6Versiculo", Callable())
+			await cuadros(80)
+			await foto("biblia")
 		"horas":
 			await _va(25, 11, "piso", [560, 900])
 			j.planta._horas = 50.0

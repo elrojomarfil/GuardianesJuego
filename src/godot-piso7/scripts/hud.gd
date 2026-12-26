@@ -444,13 +444,20 @@ var nombra := Callable() ## la tarjeta para ponerle nombre al perro: qué hacer 
 var _nombre := ""
 var _foto_t := 0.0
 var _foto_de: Texture2D
+var _libro := {} ## la página abierta en vez de la foto: {who: la cita, text: lo que dice}
 var _al_cerrar := Callable()
 
 func mostrar_foto(al_cerrar: Callable, cual := "foto-espe") -> void:
 	_foto_de = load("res://arte/%s.png" % cual)
+	_libro = {}
 	foto = true
 	_foto_t = 0.0
 	_al_cerrar = al_cerrar
+
+## Un libro abierto en una cita de los diálogos. al_cerrar: lo que sigue.
+func mostrar_libro(clave: String, al_cerrar: Callable) -> void:
+	mostrar_foto(al_cerrar)
+	_libro = (Datos.textos[clave] as Array)[0]
 
 func nombrar(que: Callable) -> void:
 	soltar()
@@ -526,11 +533,45 @@ func _dibuja_foto() -> void:
 	var a := minf(1.0, _foto_t * 2.0)
 	var f := _foto_de
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.72 * a))
+	if not _libro.is_empty():
+		_dibuja_libro(a)
+		_sigue_la_foto()
+		return
 	var m := f.get_size() * 2.0
 	draw_texture_rect(f, Rect2(((size - m) / 2.0 + Vector2(0, 6.0 * (1.0 - a))).floor(), m), false, Color(1, 1, 1, a))
+	_sigue_la_foto()
+
+func _sigue_la_foto() -> void:
 	if _foto_t > 0.8 and sin(_t * 4.0) > -0.3:
 		var s := "tocá para seguir" if tactil else "Z para seguir"
 		_texto(s, size.x - mide(s) - 8, size.y - 14, Color8(127, 147, 168))
+
+## El libro abierto: a la izquierda la página de antes, a la derecha la cita, subrayada con lapicera.
+func _dibuja_libro(a: float) -> void:
+	var hoja := Vector2(152, 178)
+	var medio := Vector2(roundf(size.x / 2.0), roundf((size.y - hoja.y) / 2.0 - 2.0 + 6.0 * (1.0 - a)))
+	var papel := Color8(226, 212, 176)
+	var gris := Color(0.45, 0.39, 0.32, 0.55 * a)
+	draw_rect(Rect2(medio - Vector2(hoja.x + 5, 4), Vector2(hoja.x * 2.0 + 10, hoja.y + 8)), Color(Color8(70, 26, 26), a)) # la tapa
+	for lado: int in [-1, 1]:
+		var x := medio.x - hoja.x if lado < 0 else medio.x
+		draw_rect(Rect2(x, medio.y, hoja.x, hoja.y), Color(papel, a))
+		for i in 4: # el doblez y el canto de las hojas
+			draw_rect(Rect2(medio.x - (i + 1) * 3 if lado < 0 else medio.x + i * 3, medio.y, 3, hoja.y), Color(0.25, 0.16, 0.08, (0.34 - i * 0.08) * a))
+		draw_rect(Rect2(x if lado < 0 else x + hoja.x - 2, medio.y, 2, hoja.y), Color(Color8(196, 178, 138), a))
+	for i in 14: # la página anterior, sin leerse
+		draw_rect(Rect2(medio.x - hoja.x + 14, medio.y + 16 + i * 11, 118 - (i * 37) % 23 - (48 if i in [4, 9] else 0), 1), gris)
+	var x0 := medio.x + 18
+	var y := medio.y + 14
+	_seco(_libro.who, Vector2(x0, y), Color(Color8(140, 32, 30), a))
+	y += 17
+	for f in _partir(_libro.text, hoja.x - 30.0):
+		_seco(f, Vector2(x0, y), Color(Color8(40, 28, 24), a))
+		draw_rect(Rect2(x0, y + 11, mide(f), 1), Color(Color8(40, 70, 170), 0.8 * a))
+		y += 13
+	while y < medio.y + hoja.y - 12:
+		draw_rect(Rect2(x0, y + 6, 112 - int(y * 7.0) % 19, 1), gris)
+		y += 11
 
 # ---------- dibujo ----------
 

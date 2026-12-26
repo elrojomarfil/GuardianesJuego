@@ -1,4 +1,4 @@
-"""Los dos lugares del Cap. 6, "Mateo 27:52": el Centro con lluvia (la vereda del edificio Gómez, el toldo del café, las calles que cruzan, la Basílica de San
+"""Los dos lugares del Cap. 6, "Mateo 27:52-53": el Centro con lluvia (la vereda del edificio Gómez, el toldo del café, las calles que cruzan, la Basílica de San
 Francisco de afuera y el paredón del convento) y la basílica por dentro (la nave, la sacristía y el patio de la campana).
    MUESTRAS=48 python herramientas/modelar_cap6.py centro | basilica      después: aligera.py y armar_malla.gd -- NOMBRE
 La basílica está copiada de las fotos que mandó Cris (25/12/2026): por fuera, en la esquina, rosada con molduras crema, los tres arcos, el rosetón y la escalinata

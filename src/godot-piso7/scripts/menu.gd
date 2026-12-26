@@ -9,7 +9,7 @@ signal mira(capitulo: int) ## el que está elegido en la lista, o 0
 signal abre_lista ## se abrió CAPÍTULOS
 signal salteo ## un toque mientras la cámara viaja
 
-const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52", "EL ENCUENTRO"]
+const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52-53", "EL ENCUENTRO"]
 const TUNUYAN := "PARA QUE NOS ENCUENTREN" ## la misión escondida: hasta que se la descubre, en la lista dice ???
 const ROJO := Color8(176, 18, 26)
 const VIVO := Color8(255, 42, 42)

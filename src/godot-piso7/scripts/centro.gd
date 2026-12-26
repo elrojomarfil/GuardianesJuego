@@ -83,7 +83,7 @@ func _puebla() -> void:
 		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido"][i], 4230.0 + i * 74.0, "oyen", -1, 40.0, "piso", Vector2(3670, 5370))
 
 func empezar() -> void:
-	j.titulo_de_capitulo(6, "MATEO\n27:52", _di("c6Sale"), false)
+	j.titulo_de_capitulo(6, "MATEO\n27:52-53", _di("c6Sale"), false)
 
 ## De fondo en la portada: la basílica al alba.
 func de_adorno() -> void:

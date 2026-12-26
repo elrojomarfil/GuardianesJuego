@@ -161,11 +161,13 @@
    "text": "La tercera."
   }
  ],
- "c6Biblia": [
+ "c6Versiculo": [
   {
-   "who": "JOSEFA",
-   "text": "Mateo 27. «La tierra tembló, y las rocas se partieron.»"
-  },
+   "who": "Mateo 27:52-53",
+   "text": "\"Y los sepulcros se abrieron, y los cuerpos de muchos santos que habían dormido resucitaron; y saliendo de los sepulcros, después de la resurrección de Jesús, entraron en la santa ciudad y se aparecieron a muchos\""
+  }
+ ],
+ "c6Biblia": [
   {
    "who": "JOSEFA",
    "text": "Está subrayado. La lapicera es nueva."
