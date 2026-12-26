@@ -559,6 +559,9 @@ func luces(pone: Callable) -> void:
 		for lado: float in [-115.0, 115.0]: # los faroles de los pilares
 			pone.call(Vector3(HOSPITAL_X + lado, Datos.PISO - 48.0, 110), 150.0, Vector3(1.6, 1.15, 0.62), 0.3)
 
+func tecnicas() -> Dictionary:
+	return {"luz": "calle", "desde": 0.1, "agua": snappedf(_llovizna, 0.05)} if exterior() else {}
+
 func cruces() -> Array:
 	return CRUCES
 

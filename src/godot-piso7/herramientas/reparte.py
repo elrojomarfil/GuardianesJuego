@@ -68,7 +68,7 @@ def parte_de(nombre):
     if f.endswith('.malla'):
         return DE_QUIEN.get(n)
     if f.endswith('.png'):
-        return DE_QUIEN.get(n) or DE_QUIEN.get(re.sub(r'^(atlas|luz)-|-n$', '', n))
+        return DE_QUIEN.get(n) or DE_QUIEN.get(re.sub(r'^(atlas|luz)-|-n$|-suave$', '', n))
     return None
 
 
@@ -78,7 +78,7 @@ def main(ruta):
     van = {p: [] for p in [None, *PARTES]}
     for a in archivos:
         van[parte_de(a[0])].append(a)
-    hallados = {re.sub(r'^(atlas|luz)-|-n$', '', os.path.basename(a[0]).split('.')[0]) for p in PARTES for a in van[p]}
+    hallados = {re.sub(r'^(atlas|luz)-|-n$|-suave$', '', os.path.basename(a[0]).split('.')[0]) for p in PARTES for a in van[p]}
     faltan = [n for n in DE_QUIEN if os.path.basename(n) not in hallados]
     assert not faltan, f'no están en el paquete: {faltan}'
     carpeta = os.path.dirname(ruta)

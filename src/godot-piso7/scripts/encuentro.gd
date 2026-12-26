@@ -557,6 +557,9 @@ func luces(pone: Callable) -> void:
 	if mec.vivo() and mec.modo != "nada":
 		pone.call(Vector3(mec.x + mec.cara * 22.0, Datos.PISO - 90.0 - mec.alto, -16), 120.0, Vector3(1.8, 0.5, 0.4) if mec.abierto() else Vector3(0.12, 0.62, 0.42), 0.4)
 
+func tecnicas() -> Dictionary:
+	return {"luz": "encuentro", "desde": 0.2, "agua": 1.0}
+
 func cruces() -> Array:
 	return CRUCES
 
