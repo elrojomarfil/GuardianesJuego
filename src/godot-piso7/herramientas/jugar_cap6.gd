@@ -19,6 +19,9 @@ func _corre() -> void:
 	print("  corazones %d, vidas %d, balas %d, Espe %d" % [j.partida.vida, j.partida.vidas, j.partida.balas, j.nena.vida])
 	_fin()
 
+func _suena(tema: String, donde: String, cuanto := 1.0) -> void:
+	bien(j.sonido._tema == tema and is_equal_approx(j.sonido._baja, cuanto), "%s suena %s (%s, a %.1f)" % [donde, tema, j.sonido._tema, j.sonido._baja])
+
 func _parte(piso: int, momento: int, mas := {}) -> void:
 	j.partida.de_cero()
 	j.partida.de_dic(LLEGA.merged(mas, true).merged({"c6": momento}, true))
@@ -95,6 +98,7 @@ func _iglesia() -> void:
 	await oye("c6Golpes")
 	await espera(10)
 	bien(p.c6 == 12 and b._noche == 1.0, "de noche golpean las puertas")
+	_suena("basilica", "cuando golpean")
 
 ## Reparte los bancos: dos en la puerta, uno en el vitral y dos al costado.
 func _reparte() -> void:
@@ -137,6 +141,7 @@ func _horda() -> void:
 				await toca(h._salto_c())
 			await espera(66)
 	palanca(Vector2.ZERO)
+	_suena("basilica", "con las entradas rotas")
 	bien(b.va_por == 14, "aguanta %.0f s (sostuvo %d veces, %d vidas, Espe con %d)" % [(reloj - t0) / 60.0, sostuvo, p.vidas, j.nena.vida])
 	bien(sostuvo > 0, "se puede poner el cuerpo contra la puerta")
 	await _a_la_sacristia()
@@ -178,12 +183,14 @@ func _campana() -> void:
 	var p := j.partida
 	await _parte(Cap6.BASILICA, 15, {"balas": 20})
 	bien(j.zona == "sacristia", "sigue en la sacristía")
+	_suena("basilica", "en la sacristía")
 	await usa(Basilica.AL_PATIO, "PATIO", "c6Campana")
 	await espera(20)
 	await usa(Basilica.A_LA_CALLE, "CALLE", "c6Calle")
 	await usa(Basilica.AL_PATIO, "PATIO")
 	await espera(110)
 	bien(j.zona == "patio" and j.nena.queda == "sacristia", "sale sola al patio")
+	_suena("horda", "en el patio, antes de tocar", 1.0)
 	var b := j.planta as Basilica
 	for i in 60:
 		if p.c6 == 16:
@@ -196,6 +203,7 @@ func _campana() -> void:
 			await toca(h._salto_c())
 			await espera(62)
 	bien(p.c6 == 16 and sonaron["campana"][0] >= j.ajustes.campanadas, "toca la campana (%d tirones, %d corazones)" % [b._camp, p.vida])
+	_suena("horda", "con la campana", j.ajustes.horda_de_fondo)
 	await espera(60)
 	await _vuelve_y_sale()
 
@@ -211,6 +219,7 @@ func _vuelve_y_sale() -> void:
 			await toca(h._salto_c())
 			await espera(110)
 	bien(j.zona == "sacristia", "vuelve a la sacristía")
+	_suena("horda", "al volver a la sacristía", j.ajustes.horda_de_fondo)
 	await usa(Basilica.A_LA_CALLE, "CALLE")
 	await espera(130)
 	bien(j.planta is Centro and j.partida.c6 == 20 and j.nena.visible, "salen a la calle, las dos")
@@ -248,6 +257,8 @@ func _se_muere() -> void:
 		await toca(Vector2(190, 120))
 		await espera(80)
 		await lee()
+		if q[0] == Cap6.BASILICA:
+			_suena("basilica", "otra vez en la sacristía", 1.0)
 		bien(j.josefa.viva() and p.vida >= 3.0 and p.c6 == q[1] and p.vidas == 2 and j.planta.numero == q[0] and p.balas >= j.ajustes.cap6_minimas, "vuelve cerca, con %d vidas y %d balas" % [p.vidas, p.balas])
 	j.abrir_portada()
 	await espera(200)

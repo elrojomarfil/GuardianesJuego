@@ -76,12 +76,9 @@ func ventana() -> Vector4:
 func baja_ojo() -> float:
 	return lerpf(BAJA[0], BAJA[1], smoothstep(1330.0, 1480.0, j.josefa.centro())) if j.zona == "piso" else Negocios.OJO if j.zona == "sacristia" else 0.0
 
-## La horda entra con el primero que rompe, y sigue hasta que se van a la calle.
+## La iglesia sigue con lo suyo aunque la rompan (pedido de Cris): la horda entra recién al salir al patio de la campana, y sigue hasta que se van a la calle.
 func musica() -> String:
-	return "basilica" if va_por < 12 else "miedo" if va_por < 13 or va_por == 13 and not _rompieron() else "horda"
-
-func _rompieron() -> bool:
-	return _aguanta.any(func(a: float) -> bool: return a <= 0.0)
+	return "horda" if va_por >= 16 or j.zona == "patio" else "basilica"
 
 func _puebla() -> void:
 	_pone_cielo()
@@ -343,7 +340,6 @@ func _esperan(dt: float) -> void:
 	var vio: bool = j.partida.hecho.get("c6Biblia", false) and j.partida.hecho.get("c6Cuadro", false)
 	if j.zona == "piso" and _horas > (36.0 if vio else 62.0):
 		_golpean(0, 1.0)
-		j.sonido.musica("miedo")
 		j.despues(1.4, func() -> void: j.hud.decir("c6Golpes", _a_los_bancos))
 		va_por = 12
 		_t = -99.0 # todavía no: primero habla el fraile
@@ -438,7 +434,6 @@ func _cede(i: int) -> void:
 	_aguanta[i] = 0.0
 	_le_dan[i] = false
 	_entra_t[i] = 0.7
-	j.sonido.musica(musica())
 	j.sacudir(0.35)
 	j.sonido.toca_en("vidrio" if i == 1 else "madera", ENTRADAS[i][0], 1.0)
 	j.hud.avisar(["¡CEDIÓ LA PUERTA!", "¡REVENTARON EL VITRAL!", "¡CEDIÓ LA DEL COSTADO!"][i])
@@ -501,6 +496,7 @@ func _ir(a: String, x: float, cara: int) -> Callable:
 	return func() -> void: j.cambiar_zona(a, x, cara, _al_cambiar)
 
 func _al_cambiar() -> void:
+	j.sonido.musica(musica())
 	j.nena.venir()
 	if va_por == 14 and j.zona == "sacristia":
 		_sigue(15)
@@ -532,7 +528,7 @@ func _al_patio() -> void:
 	if va_por < 15:
 		_cerrada()
 		return
-	j.cambiar_zona("patio", DEL_PATIO + 14.0, 1, func() -> void: pass)
+	j.cambiar_zona("patio", DEL_PATIO + 14.0, 1, func() -> void: j.sonido.musica(musica()))
 
 func _toca_la_campana() -> void:
 	j.sonido.toca_en("aire", SOGA, 0.6)
@@ -572,7 +568,7 @@ func _campana_sola(dt: float) -> void:
 
 func paso(dt: float) -> void:
 	super(dt)
-	j.sonido.baja(j.ajustes.horda_de_fondo if va_por >= 15 else 1.0) # se habla, y la campana va por encima
+	j.sonido.baja(j.ajustes.horda_de_fondo if va_por >= 16 or _camp > 0 else 1.0) # la campana va por encima
 	if va_por == 16 and not j.josefa.quieta:
 		_campana_sola(dt)
 	if va_por in [12, 13] and j.zona == "piso" and not j.josefa.quieta:
