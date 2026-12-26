@@ -277,6 +277,26 @@
    "text": "Dicen que ahí hay lugar."
   }
  ],
+ "c5Casa": [
+  {
+   "who": "CLARA",
+   "text": "Es acá. El quinto."
+  }
+ ],
+ "c5Campanas": [
+  {
+   "who": "CLARA",
+   "text": "San Francisco. Hace años que no suena."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Alguien la está tocando."
+  },
+  {
+   "who": "CLARA",
+   "text": "Si Espe la oye, va para ahí."
+  }
+ ],
  "c5RelojAnda": [
   {
    "who": "TOMERO",

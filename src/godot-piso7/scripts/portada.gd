@@ -199,6 +199,8 @@ func _cam_valle(q: String) -> float:
 
 func paso(dt: float) -> void:
 	_rafaga.visible = false
+	if visible and j.sonido.tiene("lluvia"): # llueve sobre la Ciudad
+		j.sonido.sigue("lluvia", j.cam_x + j.ancho / 2.0, j.ajustes.lluvia_adentro)
 	if _va != "":
 		_t += dt
 		var u := minf(1.0, _t / _dura)

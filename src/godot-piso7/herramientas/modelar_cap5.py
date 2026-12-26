@@ -7,13 +7,26 @@ Una persona mide unos 46 y un auto unos 112. Todo lo que se juega va en z = 0; l
 import os, sys
 from formas import *
 from camioneta import camioneta
+import espana
 MUESTRAS = int(os.environ.get('MUESTRAS', 48))
-MADERA, HIERRO, LONA, ROJO, VIDRIO = (120, 86, 54), (92, 96, 102), (206, 202, 186), (178, 44, 40), (52, 66, 82)
+MADERA, HIERRO, LONA, ROJO, VIDRIO, ORO = (120, 86, 54), (92, 96, 102), (206, 202, 186), (178, 44, 40), (52, 66, 82), (198, 154, 70)
 
 # ---------- lo que se repite ----------
 def cruz(r, x, y, n, k=ROJO): r(x + n, y, n, n * 3, k); r(x, y + n, n * 3, n, k)
 def cartel(r, s, x, y, w, h, fondo, tinta, e=1, borde=None):
     r(x, y, w, h, borde or osc(fondo, .7)); r(x + 1, y + 1, w - 2, h - 2, fondo); letrero(r, s, round(x + (w - largo(s, e)) / 2), round(y + (h - 7 * e) / 2), tinta, e)
+def ventana(r, x, y, w, h, k, balcon=False, luz=False):
+    r(x - 3, y - 3, w + 6, h + 6, osc(k, 1.14)); r(x, y, w, h, (196, 150, 88) if luz else (28, 34, 46)); b = int(azar(0, h * .9)); r(x, y, w, b, (112, 104, 92)); [r(x, y + j, w, 1, (84, 78, 70)) for j in range(2, b, 3)]; r(x + w // 2, y, 1, h, osc(k, .7)); r(x - 5, y + h + 2, w + 10, 2, osc(k, .66))
+    if balcon: r(x - 7, y + h - 16, w + 14, 1, (24, 24, 28)); [r(x - 7 + a, y + h - 16, 1, 18, (24, 24, 28)) for a in range(0, w + 14, 4)]; r(x - 9, y + h + 2, w + 18, 4, osc(k, .9))
+def manchas(r, w, h, k): [[r(x + azar(-1, 1), 8 + i * 5, azar(1, 5), 5, osc(k, .8)) for i in range(int(azar(3, h / 9)))] for x in (azar(0, w) for _ in range(w // 18))]
+GO, GR = (182, 172, 152), (84, 80, 82)
+def gomez(r, d):
+    """El edificio de los Caps. 3 y 4 visto desde la vereda, 520 x 236: el basamento de granito, las pilastras, las ventanas altas, la entrada y la puerta de servicio (a 156 del borde). Está en la calle del Cap. 5 y en el Centro del 6."""
+    r(0, 0, 520, 236, GO); [r(a, 0, 14, 158, osc(GO, 1.1)) for a in range(0, 520, 84)]; [r(a + 14, 0, 2, 158, osc(GO, .7)) for a in range(0, 520, 84)]; manchas(r, 520, 150, GO)
+    [ventana(r, a + 30, y, 18, 46, GO) or ventana(r, a + 56, y, 18, 46, GO) for a in range(0, 500, 84) for y in (22, 92)]; r(0, 150, 520, 4, osc(GO, 1.25)); r(0, 154, 520, 3, osc(GO, .6)); r(0, 157, 520, 79, GR); [r(a, b, 51, 19, osc(GR, azar(.9, 1.12))) for a in range(0, 520, 52) for b in range(158, 236, 20)]
+    r(296, 163, 96, 73, (30, 30, 34)); [r(302 + i * 22, 168, 18, 68, (60, 66, 74)) for i in range(4)]; [r(302 + i * 22, 168, 18, 2, ORO) for i in range(4)]; r(290, 157, 108, 6, osc(GR, .6)); letrero(r, 'GOMEZ', 330, 166, ORO) # la entrada de siempre, con las hojas trabadas
+    r(134, 164, 44, 72, (26, 22, 22)); r(138, 168, 36, 68, (10, 10, 12)); d.polygon([(138, 168), (150, 172), (150, 232), (138, 236)], fill=(92, 96, 98)); r(140, 194, 6, 2, (150, 152, 150)); cartel(r, 'SERVICIO', 128, 150, 56, 11, (46, 52, 58), (210, 206, 190))
+    [r(x, 166, 38, 26, (40, 46, 54)) for x in (30, 76, 214, 430, 474)]; [r(x + a, 166, 1, 26, (20, 20, 24)) for x in (30, 76, 214, 430, 474) for a in range(0, 38, 5)]
 def auto(x, z, k, cruz_roja=False, roto=False, m=(0, .25, 1, .3), giro=0., rural=False, largo_=112):
     """Un sedán de los de acá, de costado: 112 de largo. giro: mirándolo desde arriba."""
     c, s = math.cos(giro), math.sin(giro); W, L = 21, largo_ / 2; q = lambda a, y, b: (x + a * c - b * s, G - y, z + a * s + b * c); N = lambda a, b: (a * c - b * s, 0, a * s + b * c)
@@ -323,7 +336,7 @@ def central(lejos):
 
 # ---------- la calle ----------
 def calle():
-    nuevo(1861); PUERTAS = (1892, 2092, 2744, 4340, 4506); X0, X1 = -500, 6300; corta = lambda x: grupo(f'afuera{int((x - X0) // 480)}'); ASF, VER, HO = (74, 76, 82), (150, 142, 130), (150, 146, 138); PRENDE = (180, 900, 1500, 2100, 3000, 3330, 4100, 4760, 5480)
+    nuevo(1861); PUERTAS = (1892, 2092, 2744, 4340, 4506); X0, X1 = -500, 6300; corta = lambda x: grupo(f'afuera{int((x - X0) // 480)}'); ASF, VER, HO = (74, 76, 82), (150, 142, 130), (150, 146, 138); PRENDE = (180, 900, 1500, 2100, 3000, 3330, 4100, 4760, 5480, 5580)
     def asfalto(r, d):
         r(0, 0, 480, 150, ASF); [r(azar(0, 470), azar(0, 148), azar(4, 26), azar(1, 3), osc(ASF, azar(.86, 1.12))) for _ in range(420)]; [r(a, 72, 46, 3, (196, 190, 168)) for a in range(20, 480, 96)]
         for _ in range(6): # grietas y parches
@@ -333,42 +346,18 @@ def calle():
     AS = [tex(480, 150, asfalto) for _ in range(2)]
     cuneta = tex(480, 20, lambda r, d: (r(0, 0, 480, 20, HO), r(0, 0, 480, 2, osc(HO, 1.15)), r(0, 3, 480, 13, (40, 44, 44)), [r(azar(0, 470), azar(5, 14), azar(5, 20), 1, (84, 98, 100)) for _ in range(40)], [r(azar(0, 470), azar(4, 14), 4, 2, (112, 88, 54)) for _ in range(40)], r(0, 16, 480, 4, osc(HO, 1.1)), [r(a, 0, 40, 20, HO) for a in (90, 330)], [r(a, 0, 1, 20, osc(HO, .7)) for a in (90, 130, 330, 370)]))
     vereda = tex(480, 54, lambda r, d: (r(0, 0, 480, 54, VER), [r(a, 0, 1, 54, osc(VER, .8)) for a in range(0, 480, 18)], [r(0, a, 480, 1, osc(VER, .8)) for a in range(0, 54, 18)], [r(azar(0, 470), azar(0, 50), azar(4, 18), 2, osc(VER, azar(.78, 1.1))) for _ in range(90)], [r(a, 6, 22, 14, (78, 66, 50)) for a in range(30, 480, 96)]))
-    for i, x in enumerate(range(X0, X1, 480)):
-        corta(x)
-        w = min(480, X1 - x); s = (0, 0, w, 150)
-        for z, T in ((-146, AS[i % 2]), (4, AS[(i + 1) % 2])): panel((x, G, z + (150 if z < 0 else 46)), (w, 0, 0), (0, 0, -(150 if z < 0 else 46)), (0, -1, 0), T, (0, .12, 1, .3), s if z < 0 else (0, 80, w, 46))
-        panel((x, G, -146), (w, 0, 0), (0, 0, -60), (0, -1, 0), AS[(i + 1) % 2], (0, .12, 1, .3), (0, 0, w, 60)) # se ve donde baja la cámara
-        panel((x, G - 1, 70), (w, 0, 0), (0, 0, -20), (0, -1, 0), cuneta, (0, .25, 1, .3), (0, 0, w, 20)); panel((x, G - 3, 50), (w, 0, 0), (0, 3, 0), (0, 0, -1), cuneta, (0, 0, 1, .3), (0, 0, w, 2)); panel((x, G - 3, 124), (w, 0, 0), (0, 0, -54), (0, -1, 0), vereda, (0, 0, 1, .3), (0, 0, w, 54))
+    # las calles que cruzan: entre qué edificios y dónde están los cordones. A los costados del hospital está su jardín
+    CRUZAN = ((560, 590, 730, 760), (1660, 1692, 1828, 1860), (2860, 2894, 3036, 3060), (4140, 4162, 4268, 4300), (5000, 5030, 5168, 5200), (5720, 5745, 5872, 5904))
+    espana.suelo_del_centro(corta, X0, X1, [c[1:3] for c in CRUZAN], AS, espana.piedra_bola(), vereda, (0, .12, 1, .3), (0, .25, 1, .3), (0, 0, 1, .3))
     MUROS = [(196, 176, 148), (170, 130, 100), (206, 198, 184), (158, 160, 156), (186, 154, 110), (142, 96, 78), (134, 148, 144), (178, 150, 142)]
-    def frente(w, h, k, cartelon, tinta, persiana=True, pisos=1):
-        """El frente de una casa o un negocio: zócalo, persianas o vidriera, el cartel, las ventanas de arriba con su reja, la cornisa y las manchas."""
-        def p(r, d):
-            r(0, 0, w, h, k); [r(azar(0, w), azar(0, h), azar(6, 30), azar(2, 7), osc(k, azar(.92, 1.05))) for _ in range(w * h // 420)]; r(0, 0, w, 4, osc(k, 1.2)); r(0, 4, w, 2, osc(k, .6)); r(0, h - 12, w, 12, osc(k, .55)); y = h - 72; PE = elige([(104, 110, 116), (72, 92, 112), (112, 92, 72), (82, 100, 82)])
-            n = max(1, w // 92); a0 = (w - n * 84) / 2
-            for i in range(n):
-                x = a0 + i * 84 + 4
-                if i == n - 1 and n > 1: r(x + 20, y + 12, 34, 60, (78, 54, 38)); r(x + 23, y + 16, 12, 22, osc((78, 54, 38), .7)); r(x + 39, y + 16, 12, 22, osc((78, 54, 38), .7)); r(x + 49, y + 44, 2, 5, (200, 170, 90)); r(x + 18, y + 10, 38, 2, osc(k, .6)); continue
-                r(x - 2, y - 2, 80, 74, osc(k, .6)); r(x, y, 76, 72, PE if persiana else (30, 38, 48)); [(r(x, y + j, 76, 1, osc(PE, .68)), r(x, y + j + 1, 76, 1, osc(PE, 1.16))) for j in range(3, 72, 5) if persiana]
-                if not persiana: d.polygon([(x + 8, y), (x + 26, y), (x + 4, y + 72), (x, y + 72), (x, y + 30)], fill=(56, 70, 84)); [d.line([(x + 44, y + 34), (x + 44 + math.cos(q) * 22, y + 34 + math.sin(q) * 24)], fill=(130, 150, 160)) for q in np.arange(0, 6.2, .8)]
-                if persiana and R_() < .5: [r(x + azar(6, 50), y + azar(20, 60), azar(6, 20), 2, elige([(180, 50, 50), (60, 110, 160), (214, 208, 196)])) for _ in range(7)]
-            for _ in range(w // 26): x = azar(0, w); [r(x + azar(-1, 1), 6 + i * 4, azar(1, 4), 4, osc(k, .82)) for i in range(int(azar(3, 14)))]
-            if cartelon: cartel(r, cartelon, 6, y - 24, w - 12, 19, tinta, (238, 232, 214), 2 if largo(cartelon, 2) < w - 20 else 1)
-            for q in range(pisos):
-                yy = y - 78 - q * 62
-                if yy < 6: break
-                for i in range(max(1, w // 58)): x = (w - max(1, w // 58) * 58) / 2 + i * 58 + 14; r(x - 3, yy - 3, 36, 46, osc(k, 1.16)); r(x, yy, 30, 40, (34, 42, 54)); r(x, yy, 30, int(azar(0, 34)), (128, 118, 100)); r(x + 14, yy, 2, 40, osc(k, .8)); r(x - 5, yy + 43, 40, 3, osc(k, .7)); [r(x + a, yy + 24, 1, 19, (30, 30, 34)) for a in range(0, 31, 5)]; r(x, yy + 24, 31, 1, (30, 30, 34))
-        return tex(w, h, p, .05)
-    R_ = lambda: azar(0, 1)
     NEG = [('KIOSCO', (150, 46, 42)), ('PANADERIA', (170, 112, 40)), ('GOMERIA', (44, 60, 96)), ('FERRETERIA', (40, 96, 66)), ('VERDULERIA', (58, 104, 48)), ('LIBRERIA', (104, 52, 98)), ('CERRAJERIA', (148, 100, 36)), ('TALLER', (70, 74, 82)), ('DESPENSA', (36, 92, 104)), ('BICICLETAS', (160, 60, 44)), (None, None), (None, None)]
-    FR = [(w, h, frente(w, h, MUROS[i % 8], *NEG[i % 12], persiana=i % 4 != 2, pisos=2 if h > 180 else 1)) for i, (w, h) in enumerate(((184, 104), (196, 172), (170, 110), (188, 176), (178, 112), (200, 168), (172, 106), (186, 226), (176, 170), (180, 108), (96, 100), (184, 230)))]
+    CAT = [(184, 'casona', MUROS[0], 1), (196, 'sesenta', (176, 172, 160), 0), (170, 'casona', MUROS[2], 0), (188, 'ladrillo', (150, 90, 72), 0), (178, 'casona', MUROS[4], 0), (200, 'deco', (190, 178, 150), 1), (172, 'casona', MUROS[6], 0), (186, 'sesenta', (188, 160, 124), 0), (176, 'deco', (170, 172, 168), 0), (180, 'casona', MUROS[1], 1), (96, 'ladrillo', (136, 84, 70), 0), (184, 'ladrillo', (166, 104, 78), 0)]
     MED = tex(150, 230, lambda r, d: (r(0, 0, 150, 230, (142, 118, 98)), [(r(a, y, 13, 5, osc((142, 118, 98), azar(.84, 1.1)))) for y in range(0, 230, 6) for a in range(-(y // 6 % 2) * 7, 150, 14)]))
     losa = tex(200, 90, lambda r, d: (r(0, 0, 200, 90, (112, 108, 102)), [r(azar(0, 180), azar(0, 86), azar(8, 40), 3, osc((112, 108, 102), azar(.8, 1.15))) for _ in range(40)]))
-    def fila(a, b, z=124, orden=None):
+    def fila(a, b, orden):
+        """Una cuadra de frentes del centro (edificio(), en espana.py), pegados uno al otro."""
         x = a; i = 0
-        while x < b - 60:
-            w, h, T = FR[(orden[i % len(orden)] if orden else int(azar(0, 12)))]; i += 1; w = min(w, b - x); corta(x); panel((x, G - h - 3, z), (w, 0, 0), (0, h, 0), (0, 0, -1), T, (0, 0, 1, .5), (0, 0, w, h)); panel((x, G - h - 3, z + 90), (w, 0, 0), (0, 0, -90), (0, -1, 0), losa, (0, 0, 1, .2), (0, 0, w, 90))
-            for q, s in ((x, -1), (x + w, 1)): panel((q, G - h - 3, z + (90 if s < 0 else 0)), (0, 0, -90 if s < 0 else 90), (0, h, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 90, h))
-            x += w
+        while x < b - 60: n = orden[i % len(orden)]; w, estilo, k, ab = CAT[n]; i += 1; w = min(w, b - x); corta(x); espana.edificio(x, w, estilo, k, *NEG[n], abierto=bool(ab), toldo=NEG[n][1] if n in (1, 4, 8) else None); x += w
     # los negocios a los que se puede entrar (por dentro, modelar_negocios.py): la puerta abierta con luz adentro y la vidriera con lo que venden
     def local(x, w, h, k, nombre, tinta, px, vende, e=2):
         corta(x); y = h - 74; a = int(px - x - 24); LUZ = (232, 168, 92)
@@ -379,9 +368,11 @@ def calle():
                 if x1 - x0 < 30: continue
                 q = x1 - x0; r(x0 - 3, y - 3, q + 6, 62, osc(k, .5)); r(x0, y, q, 56, (58, 48, 40)); r(x0, y, q, 20, (74, 60, 46)); vende(r, d, x0, y, q, 56); [d.line([(x0 + c, y + 55), (x0 + c + 20, y)], fill=(112, 112, 108)) for c in range(8, q - 22, 46)]
             r(4, y - 30, w - 8, 23, osc(tinta, .6)); r(5, y - 29, w - 10, 21, tinta); r(5, y - 29, w - 10, 1, osc(tinta, 1.5)); letrero(r, nombre, (w - largo(nombre, e)) // 2, y - 29 + (21 - 7 * e) // 2 + 1, (240, 232, 210), e)
-            for i in range((w - 10) // 58) if h > 130 else (): q = 12 + i * 58; r(q - 3, 12, 36, 34, osc(k, 1.16)); r(q, 15, 30, 28, (34, 42, 54)); r(q, 15, 30, int(azar(4, 22)), (128, 118, 100)); r(q + 14, 15, 2, 28, osc(k, .8))
+            for i in range((w - 10) // 58): # los pisos de arriba, con sus balcones
+                q = 12 + i * 58; [(r(q - 3, yy, 36, 46, osc(k, 1.16)), r(q, yy + 3, 30, 43, (34, 42, 54)), r(q, yy + 3, 30, int(azar(4, 32)), (128, 118, 100)), r(q + 14, yy + 3, 2, 43, osc(k, .8)), d.polygon([(q - 5, yy - 1), (q + 15, yy - 8), (q + 35, yy - 1)], fill=osc(k, 1.22))) for yy in range(18, y - 78, 56)]
         panel((x, G - h - 3, 124), (w, 0, 0), (0, h, 0), (0, 0, -1), tex(w, h, p, .05), (0, .08, 1, .5)); panel((x, G - h - 3, 214), (w, 0, 0), (0, 0, -90), (0, -1, 0), losa, (0, 0, 1, .2), (0, 0, w, 90))
         for q, s in ((x, -1), (x + w, 1)): panel((q, G - h - 3, 124 + (90 if s < 0 else 0)), (0, 0, -90 if s < 0 else 90), (0, h, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 90, h))
+        caja(x - 1, G - h - 3, w + 2, 6, 115, 124, osc(k, 1.16)); [espana.balcon(x + 6 + i * 58, G - h + 61 + j, 42, osc(k, .92), sale=9) for i in range((w - 10) // 58) for j in range(0, y - 96, 56)]
         def vano(r, d): [r(0, i * 7, 48, 7, osc(LUZ, .5 + .5 * math.sin(math.pi * min(1, (i + 2) / 11)))) for i in range(11)]; d.polygon([(0, 0), (9, 6), (9, 66), (0, 74)], fill=(92, 60, 40)); r(9, 52, 39, 2, osc(LUZ, .5)); r(30, 26, 14, 26, osc(LUZ, .45)); r(32, 29, 10, 6, osc(LUZ, .8)); r(20, 40, 8, 12, osc(LUZ, .55)); d.polygon([(0, 74), (9, 62), (48, 62), (48, 74)], fill=osc(LUZ, .7))
         panel((px - 24, G - 77, 123.4), (48, 0, 0), (0, 74, 0), (0, 0, -1), tex(48, 74, vano, .03), (.62, 0, 1, 0)); hoja = tex(18, 78, lambda r, d: (r(0, 0, 18, 78, osc(tinta, .7)), r(3, 5, 12, 40, (92, 104, 112)), r(3, 52, 12, 20, osc(tinta, .5))), .02); cara((px - 24, G - 81, 123), (px - 36, G - 81, 110), (px - 24, G - 3, 123), (px - 36, G - 3, 110), (0, 0, -1), hoja, (0, .1, 1, .2))
         plano((px - 34, G - 3.4, 123), (68, 0, 0), (0, 0, -34), (0, -1, 0), (190, 140, 84), (.16, 0, 1, .2))
@@ -392,30 +383,33 @@ def calle():
     v_kiosco = lambda r, d, x, y, w, h: [r(x + 4 + i * 9, y + 14 + j * 18 - q, 7, q, elige(COLG)) for i in range((w - 6) // 9) for j in range(3) for q in (int(azar(6, 13)),)]
     v_tele = lambda r, d, x, y, w, h: [(r(x + 5 + i * 32, y + 8 + j * 26, 27, 20, (92, 62, 40)), r(x + 7 + i * 32, y + 10 + j * 26, 18, 16, (40, 48, 56)), r(x + 27 + i * 32, y + 11 + j * 26, 3, 2, (176, 178, 182))) for i in range((w - 4) // 32) for j in range(2)]
     v_foto = lambda r, d, x, y, w, h: [(r(x + 5 + i * 22, y + 6 + j * 26, 17, 21, (214, 206, 190)), r(x + 7 + i * 22, y + 8 + j * 26, 13, 17, elige([(112, 134, 156), (150, 130, 104), (92, 112, 92)])), d.ellipse((x + 11 + i * 22, y + 12 + j * 26, x + 16 + i * 22, y + 17 + j * 26), fill=(214, 172, 140)), r(x + 10 + i * 22, y + 18 + j * 26, 7, 7, elige(COLG))) for i in range((w - 4) // 22) for j in range(2)]
-    local(1860, 196, 172, (206, 198, 184), 'RELOJERIA', (60, 36, 30), PUERTAS[0], v_reloj); local(2056, 184, 104, (186, 154, 110), 'FERRETERIA', (40, 96, 66), PUERTAS[1], v_ferre); local(2620, 170, 112, (196, 176, 148), 'KIOSCO', (150, 46, 42), PUERTAS[2], v_kiosco)
-    local(4300, 176, 172, (158, 160, 156), 'AUDIO TV', (34, 66, 142), PUERTAS[3], v_tele); local(4476, 178, 110, (178, 150, 142), 'FOTO', (150, 52, 70), PUERTAS[4], v_foto)
+    local(1860, 196, 214, (206, 198, 184), 'RELOJERIA', (60, 36, 30), PUERTAS[0], v_reloj); local(2056, 184, 160, (186, 154, 110), 'FERRETERIA', (40, 96, 66), PUERTAS[1], v_ferre); local(2620, 170, 216, (196, 176, 148), 'KIOSCO', (150, 46, 42), PUERTAS[2], v_kiosco)
+    local(4300, 176, 214, (158, 160, 156), 'AUDIO TV', (34, 66, 142), PUERTAS[3], v_tele); local(4476, 178, 162, (178, 150, 142), 'FOTO', (150, 52, 70), PUERTAS[4], v_foto)
     # las manzanas, y entre una y otra la calle que se va para el fondo
-    fila(X0, 560, orden=(2, 7, 0, 5, 9, 1)); fila(760, 1660, orden=(3, 6, 11, 4, 8)); fila(2240, 2620, orden=(9, 5)); fila(2790, 2860, orden=(2,)); fila(4654, 5000, orden=(3, 4)); fila(5200, 6300, orden=(11, 1, 7, 5, 3, 11))
+    fila(X0, 560, (2, 7, 0, 5, 9, 1)); fila(760, 1660, (3, 6, 11, 4, 8)); fila(2240, 2620, (9, 5)); fila(2790, 2860, (10,)); fila(6084, 6480, (5, 3))
+    # el edificio Gómez, en su esquina: el de los Caps. 3 y 4, igual que en el Centro del Cap. 6
+    GOM = 5200; corta(GOM); panel((GOM, G - 239, 124), (520, 0, 0), (0, 236, 0), (0, 0, -1), tex(520, 236, gomez, .035), (0, .06, 1, .5), (0, 0, 520, 236)); panel((GOM, G - 239, 214), (520, 0, 0), (0, 0, -90), (0, -1, 0), losa, (0, 0, 1, .2), (0, 0, 200, 90))
+    for q, s in ((GOM, -1), (GOM + 520, 1)): panel((q, G - 239, 124 + (90 if s < 0 else 0)), (0, 0, -90 if s < 0 else 90), (0, 236, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 90, 230))
+    caja(GOM + 152, G - 92, 9, 5, 118, 124, (255, 214, 140), m=(1.5, 0, 0, 0))
+    # Av. España, como en las fotos de Cris: antes del Gómez, el hotel de ladrillo gris; después, la misma esquina que en el Centro del Cap. 6
+    corta(4654); espana.hotel_gris(4654); corta(5904); espana.vidrios(5904); PL = [espana.platano_alto() for _ in range(3)]
     lejos = tex(300, 190, lambda r, d: [(r(a, 190 - h, w, h, k), [r(a + 3 + i * 9, 190 - h + 5 + j * 11, 5, 6, elige([(40, 48, 62), (40, 48, 62), (70, 78, 90)])) for i in range(int((w - 4) // 9)) for j in range(int((h - 6) // 11))]) for a, w, h, k in ((0, 62, 96, (104, 98, 96)), (58, 40, 142, (118, 112, 108)), (96, 70, 78, (92, 84, 80)), (160, 52, 170, (110, 108, 112)), (208, 48, 90, (96, 90, 86)), (252, 48, 126, (120, 110, 100)))], .04)
-    for x0, x1 in ((560, 760), (1660, 1860), (2860, 3060), (4140, 4300), (5000, 5200)): # la bocacalle
-        corta(x0); w = x1 - x0; T = AS[0]; panel((x0, G - .6, 620), (w, 0, 0), (0, 0, -550), (0, -1, 0), T, (0, .1, 1, .2), (0, 0, w, 150))
-        if x0 not in (2860, 4140): panel((x0 - 60, G - 190, 900), (300, 0, 0), (0, 190, 0), (0, 0, -1), lejos, (0, 0, 1, .2))
-        [r_ for r_ in ()]; senda = tex(w, 26, lambda r, d: [r(a, 0, 11, 26, (190, 186, 172)) for a in range(6, w, 24)], .1); panel((x0, G - 1.2, 122), (w, 0, 0), (0, 0, -26), (0, -1, 0), senda, (0, 0, 1, .2))
-        for s, a in ((1, x0), (-1, x1)):
-            if a in (3060, 4140): continue # el jardín del hospital está abierto
-            for i in range(3): h = (110, 150, 96)[i]; panel((a, G - h, 214 + i * 130 if s > 0 else 344 + i * 130), (0, 0, 130 * s), (0, h, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 130, h))
+    VERDE, CASAS, luces = [copa(150, 170, k) for k in ((62, 88, 44), (74, 100, 48))], espana.casas(), []
+    for i, (c, izq, der) in enumerate(zip(CRUZAN, (214, 214, 214, None, 214, 214), (214, 214, None, 214, 214, 214))):
+        copas = ([(PL, 220, 1., 300)], [(VERDE, 230, .95, 350)]) if i % 2 else ([(VERDE, 230, .95, 320)], [(PL, 220, 1., 290)])
+        espana.cruza(corta, auto, ASF, *c, izq=izq, der=der, casas_=CASAS, copas=copas, moja=.12, lleno=.7); luces += [espana.lamparon(c[1] - 10, 340, 34), espana.lamparon(c[2] + 10, 760, -34)]
+        if i in (1, 4): espana.semaforo(c[2] + 9)
     # la arboleda de las acequias, los postes y los cables
-    AR = [copa(150, 170, k) for k in ((62, 88, 44), (74, 92, 42), (54, 80, 48))] + [copa(120, 150, (112, 92, 46))]
-    for i, x in enumerate(np.arange(X0 + 40, X1, 128)):
-        if any(a - 34 < x < b + 34 for a, b in ((560, 760), (1660, 1860), (2860, 3060), (3000, 4140), (4140, 4300), (5000, 5200))) or azar(0, 1) < .12 or any(abs(x - q) < 84 for q in PUERTAS): continue
-        x += azar(-14, 14); corta(x); planta(AR[int(azar(0, 4))], x, 60, azar(.92, 1.14))
+    for i, x in enumerate(np.arange(X0 + 40, X1, 150)):
+        if any(a - 34 < x < b + 34 for a, b in ((560, 760), (1660, 1860), (2860, 3060), (3000, 4140), (4140, 4300), (5000, 5200), (5720, 5904))) or azar(0, 1) < .12 or any(abs(x - q) < 84 for q in (*PUERTAS, 5356, 5544)): continue
+        x += azar(-14, 14); corta(x); planta(PL[i % 3], x, 62, azar(.94, 1.12))
     P = [3330 if x == 3480 else x for x in range(-420, X1, 300)] # el del hospital, corrido para que no tape la entrada
     for x in P: corta(x); poste(x, 78, 128, any(abs(x - q) < 1 for q in PRENDE))
     for a, b in zip(P, P[1:]):
         if 3000 < a < 3780: continue # frente al hospital van enterrados
         corta(a); cable((a, G - 124, 78), (b, G - 124, 78)); cable((a, G - 117, 80), (b, G - 117, 80), 11)
     # lo que quedó tirado: autos, un colectivo cruzado, contenedores, vallas, bolsas y papeles
-    for x, z, k, g in ((-260, 28, (168, 60, 52), .06), (420, 30, (70, 92, 132), 0), (980, 26, (196, 194, 184), -.09), (4060, 28, (116, 44, 42), -.3), (4700, 28, (186, 190, 194), .04), (4880, 26, (54, 88, 78), -.6), (5380, 30, (150, 150, 146), 0), (5760, 27, (84, 62, 104), .08)): corta(x); auto(x, z, k, roto=azar(0, 1) < .6, giro=g)
+    for x, z, k, g in ((-260, 28, (168, 60, 52), .06), (420, 30, (70, 92, 132), 0), (980, 26, (196, 194, 184), -.09), (4060, 28, (116, 44, 42), -.3), (4700, 28, (186, 190, 194), .04), (4880, 26, (54, 88, 78), -.6), (5640, 30, (150, 150, 146), 0), (5760, 27, (84, 62, 104), .08)): corta(x); auto(x, z, k, roto=azar(0, 1) < .6, giro=g)
     corta(1240); COL = (196, 60, 46)
     def bondi(r, d): r(0, 0, 300, 82, COL); r(0, 0, 300, 5, osc(COL, 1.3)); r(0, 50, 300, 7, (232, 226, 210)); [(r(a, 12, 34, 28, VIDRIO), d.polygon([(a + 6, 12), (a + 16, 12), (a + 6, 40), (a, 40), (a, 28)], fill=osc(VIDRIO, 1.5))) for a in range(42, 260, 39)]; [(r(a, 10, 26, 66, (48, 56, 66)), r(a + 12, 10, 2, 66, osc(COL, .6))) for a in (8, 160, 268)]; cartel(r, 'CENTRO', 200, 1, 52, 9, (24, 24, 26), (240, 190, 70)); [d.pieslice((a - 17, 64, a + 17, 98), 180, 360, fill=(20, 20, 24)) for a in (62, 236)]; r(0, 78, 300, 4, osc(COL, .5)); [r(azar(0, 290), azar(54, 78), azar(4, 26), 1, osc(COL, .7)) for _ in range(30)]
     bo = tex(300, 82, bondi)
@@ -427,7 +421,7 @@ def calle():
     bol = tex(30, 18, lambda r, d: (d.ellipse((0, 4, 18, 20), fill=(34, 34, 40)), d.ellipse((12, 2, 29, 20), fill=(44, 44, 52)), d.line([(6, 7), (4, 14)], fill=(84, 84, 96)), d.line([(20, 5), (18, 13)], fill=(96, 96, 108))), 0)
     for x, z in ((800, 14), (902, 24), (1420, 40), (2520, 16), (2626, 20), (3090, 40), (4620, 22), (4724, 16), (5560, 40)): corta(x); planta(bol, x, z, 1.1, (0, .1, 1, 0))
     # contra el que chocan, a la entrada de la segunda manzana: el árbol torcido
-    corta(1330); planta(copa(150, 170, (62, 88, 44)), 1352, 12, 1.12)
+    corta(1330); planta(PL[0], 1352, 12, 1.08)
     central(lejos)
     corta(3240); amb = (222, 224, 222)
     def ambul(r, d):
@@ -435,10 +429,8 @@ def calle():
     T = tex(152, 72, ambul); panel((3180, G - 80, 34), (152, 0, 0), (0, 72, 0), (0, 0, -1), T, (0, .2, 1, .3)); plano((3180, G - 80, 48), (124, 0, 0), (0, 0, -14), (0, -1, 0), osc(amb, 1.05)); ra = tex(24, 24, lambda r, d: (d.ellipse((0, 0, 23, 23), fill=(28, 28, 32)), d.ellipse((7, 7, 16, 16), fill=(150, 152, 156))), 0); [panel((a - 12, G - 24, 33), (24, 0, 0), (0, 24, 0), (0, 0, -1), ra, (0, 0, 1, .2)) for a in (3208, 3300)]
     val = tex(64, 34, lambda r, d: (r(0, 0, 64, 5, (226, 220, 206)), [r(a, 0, 8, 5, ROJO) for a in range(0, 64, 16)], r(0, 14, 64, 5, (226, 220, 206)), [r(a + 8, 14, 8, 5, ROJO) for a in range(0, 64, 16)], r(4, 0, 3, 34, HIERRO), r(57, 0, 3, 34, HIERRO)), 0)
     for x, z in ((3110, 26), (3386, 30), (3622, 28), (3700, 34), (3830, 26)): corta(x); planta(val, x, z, 1, (0, 0, 1, 0))
-    # la torre de una iglesia, lejos, para donde queda el Centro
-    corta(5700); igl = tex(90, 200, lambda r, d: (r(24, 50, 42, 150, (150, 134, 116)), d.polygon([(24, 50), (45, 6), (66, 50)], fill=(104, 88, 80)), r(44, 0, 2, 10, (190, 170, 120)), r(41, 3, 8, 2, (190, 170, 120)), r(36, 64, 18, 26, (30, 30, 38)), r(40, 70, 10, 12, (120, 96, 50)), [r(24, y, 42, 2, (120, 106, 92)) for y in (56, 96, 140)], r(0, 130, 90, 70, (128, 116, 102)))); panel((5960, G - 330, 700), (150, 0, 0), (0, 330, 0), (0, 0, -1), igl, (0, 0, 1, .2))
     MOV = {**camioneta(300, 6, 'auto'), **camioneta(1284, 10, 'chocado', rota=True, giro=-.05)}
-    F = [((x, G - 116, 50), 26000) for x in PRENDE if x in P] + [((3500, G - 92, 1150), 60000), ((3385, G - 55, 112), 9000), ((3615, G - 55, 112), 9000)] + [((q, G - 46, 96), 7000) for q in PUERTAS]
+    F = [((x, G - 116, 50), 26000) for x in PRENDE if x in P] + [((3500, G - 92, 1150), 60000), ((3385, G - 55, 112), 9000), ((3615, G - 55, 112), 9000)] + [((q, G - 46, 96), 7000) for q in PUERTAS] + [((5356, G - 86, 104), 6000)] + luces
     guarda('calle', [('', (46, 50, 40), F, None, True)], 2048, 2048, lambda k, p: .34 if p[:, 2].min() < 300 else .16, MUESTRAS, tuple(MOV), MOV)
 
 # ---------- el hospital por dentro ----------

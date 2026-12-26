@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [centro|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
+## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [centro|espana|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -22,14 +22,16 @@ func _corre(cual: String) -> void:
 	j.hud.capitulo_t = -1.0
 	match cual:
 		"centro":
-			await _va(24, 2, "piso", [240, 700, 1000, 1500, 1640, 1900, 2300, 2600, 2900])
+			await _va(24, 2, "piso", [240, 620, 1000, 1500, 1990, 2300, 2600, 2900, 3270])
+		"espana": # Av. España, como en las fotos de Cris
+			await _va(24, 2, "piso", [1210, 1400, 1560, 1720, 1960, 2250, 2700, 2880, 3010])
 		"vecinos":
 			await _va(24, 0, "piso", [])
 			await _habla("vecinos", 250)
 			j.partida.c6 = 1
 			await _habla("rubia", 430)
 			await _habla("grupo", 910)
-			await _habla("acequia", 1560)
+			await _habla("acequia", 1830)
 			await cuadros(20)
 			await foto("acequia-hombros")
 		"iglesia":
@@ -63,8 +65,8 @@ func _corre(cual: String) -> void:
 			await _sano(120)
 			await foto("campana-vienen")
 		"salida":
-			await _va(24, 20, "piso", [3520, 3900])
-			j.josefa.px = 4230.0
+			await _va(24, 20, "piso", [3890, 4270])
+			j.josefa.px = 4600.0
 			await cuadros(20)
 			for i in 9:
 				await cuadros(24)

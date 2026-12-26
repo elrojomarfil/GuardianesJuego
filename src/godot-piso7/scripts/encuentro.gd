@@ -15,6 +15,7 @@ const MOCHILA := 2102.0
 const PLAZA := Vector2(2010, 2620)
 const CAE := 2400.0
 const RELOJ := 2844.0
+const CRUCES := [[560.0, 870.0], [1536.0, 1734.0]] ## la Peatonal y CALLE, en modelar_cap7.py
 const FAROLES := [200.0, 950.0, 1790.0, 2560.0, 3040.0] ## LUCES_E, en modelar_cap7.py
 
 var otro: Josefa ## el que acompaña
@@ -556,5 +557,11 @@ func luces(pone: Callable) -> void:
 	if mec.vivo() and mec.modo != "nada":
 		pone.call(Vector3(mec.x + mec.cara * 22.0, Datos.PISO - 90.0 - mec.alto, -16), 120.0, Vector3(1.8, 0.5, 0.4) if mec.abierto() else Vector3(0.12, 0.62, 0.42), 0.4)
 
+func cruces() -> Array:
+	return CRUCES
+
 func luz() -> Dictionary:
-	return _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0)
+	var d := _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0)
+	d.uNiebla.x = lerpf(d.uNiebla.x, 0.0007, _cruce())
+	d.uNiebla.w *= 1.0 - 0.65 * _cruce()
+	return d

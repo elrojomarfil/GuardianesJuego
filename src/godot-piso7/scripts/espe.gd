@@ -15,6 +15,7 @@ var modo := "quieto"
 var t := 0.0
 var cara := 1
 var vida := 3
+var minimo := 0 ## con cuántos corazones queda, como poco
 var golpe := 0.0
 var quien: Enemigo ## el que la tiene agarrada
 var en_el_aire := false ## la tiene el tentáculo: la mueve la planta baja
@@ -92,7 +93,7 @@ func agarrada(q: Enemigo) -> void:
 func herir(danio: int) -> void:
 	if vida <= 0 or _libre > 0.0:
 		return
-	vida -= danio
+	vida = maxi(mini(minimo, vida), vida - danio)
 	golpe = 0.5
 	j.sacudir(0.3)
 	j.sonido.toca_en("herida", x, 1.0, 1.35)

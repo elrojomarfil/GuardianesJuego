@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|hospital|cartas] [sinpaleta]
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|campanas|espana|hospital|cartas] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -111,6 +111,14 @@ func _corre(cual: String) -> void:
 			await _va(21, 11, "piso", [1376])
 			await _va(21, 12, "piso", [1700, 2300, 2560])
 			await _va(21, 13, "piso", [2700, 2950, 3300, 3500])
+		"centro": # todas las cuadras y las calles que cruzan, sin nadie que moleste
+			j.partida.visto.c5Pelea = true
+			await _va(21, 13, "piso", [])
+			for e: Enemigo in j.planta.enemigos:
+				e.modo = "nada"
+				e.visible = false
+			await _va(21, 13, "piso", [1200, 1760, 2050, 2400, 2700, 2960])
+			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6100])
 		"mordidas":
 			await _va(21, 13, "piso", [2300])
 			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:
@@ -145,7 +153,24 @@ func _corre(cual: String) -> void:
 			await foto("foto-manana")
 		"vuelta":
 			await _va(21, 30, "piso", [3560, 4180, 4640])
-			await _va(21, 31, "piso", [5400, 5800])
+			await _va(21, 31, "piso", [5400, 5560, 5800])
+		"campanas": # la horda los rodea frente al edificio Gómez, suenan, y se van de a poco
+			j.partida.visto.c5Vecino = true
+			await _va(21, 31, "piso", [])
+			j.planta._alba = 0.23
+			for i in 4:
+				await cuadros(60 * 9)
+				await foto("horda-%d" % i)
+			if j.partida.c5 == 31:
+				j.planta._la_campana()
+			for i in 6:
+				await cuadros(150)
+				await foto("campanas-%d" % i)
+			await cuadros(400)
+			await foto("campanas-dicen")
+		"espana": # Av. España: el hotel gris, el Gómez y la esquina que sigue en el Cap. 6
+			await _va(21, 30, "piso", [4760, 4930, 5380])
+			await _va(21, 32, "piso", [5800, 5990])
 		"hospital":
 			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
 			await _va(22, 22, "piso", [620])

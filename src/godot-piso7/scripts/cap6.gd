@@ -6,9 +6,6 @@ extends Cap5
 const CENTRO := 24
 const BASILICA := 25
 
-var _agua: MeshInstance3D ## la lluvia
-var _gotas: MeshInstance3D ## y lo que salta cuando pega en el piso
-
 func _init() -> void:
 	cual = "c6"
 	hoja_gente = "cap6"
@@ -32,31 +29,13 @@ func _uno(nombre: String, tipo: String, x: float, tanda := "", cara := -1, ve :=
 	z.set_meta("tanda", tanda)
 	return z
 
-func _llueve(gotas: int) -> void:
-	_agua = _de_agua("Lluvia", "lluvia", gotas)
-	(_agua.material_override as ShaderMaterial).set_shader_parameter("uViento", j.ajustes.portada_viento)
-	_gotas = _de_agua("Salpica", "salpica", roundi(gotas * 0.6))
-	(_gotas.material_override as ShaderMaterial).set_shader_parameter("uFuerza", j.ajustes.salpica)
-
-func _de_agua(nombre: String, shader: String, gotas: int) -> MeshInstance3D:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/%s.gdshader" % shader)
-	var n := MeshInstance3D.new()
-	n.name = nombre
-	n.mesh = Portada.gotas(gotas)
-	n.material_override = m
-	n.custom_aabb = AABB(Vector3(-20000, -3000, -9000), Vector3(60000, 6000, 18000))
-	add_child(n)
-	materiales.append(m)
-	return n
-
 func paso(dt: float) -> void:
 	super(dt)
 	if _agua:
 		_agua.visible = exterior()
 		_gotas.visible = _agua.visible
 	if not j.en_portada():
-		j.sonido.sigue("lluvia", j.josefa.centro(), 0.8 if exterior() else 0.22, 1.0 if exterior() else 0.7)
+		j.sonido.sigue("lluvia", j.josefa.centro(), j.ajustes.lluvia_vol if exterior() else j.ajustes.lluvia_adentro)
 
 func ocupado() -> bool:
 	return j.josefa.estado == "hace"

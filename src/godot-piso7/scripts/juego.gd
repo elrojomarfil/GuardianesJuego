@@ -53,6 +53,7 @@ var vp_velo: SubViewport ## el aire y los resplandores, juntos
 var _velo: ShaderMaterial
 var _armado: ShaderMaterial ## lleva el dibujo a la pantalla y le suma la luz (luces.gdshader)
 var _pal_puesta: Array = [null]
+var tecnicas := Tecnicas.new(self) ## a prueba: reflejos, oclusión, relieve, ruido y sombras suaves
 var _final: ShaderMaterial ## el del armado (final.gdshader)
 var _negro := 1.0
 var _negro_meta := 0.0
@@ -1349,6 +1350,7 @@ func _pone_camaras(tiembla: Vector2) -> void:
 		q.set_frustum(Datos.ALTO * cerca / 400.0, Vector2(ancho / 2.0 - _ojo.x, _ojo.y - Datos.ALTO / 2.0) * cerca / 400.0, cerca, 9000.0 if pieza.cual == "cabina" or en_portada() else 3200.0 if planta.exterior() and not pieza.abierta() else 1200.0)
 
 func _luces() -> void:
+	tecnicas.mira(_final)
 	if pieza.abierta():
 		_luces_pieza()
 		return

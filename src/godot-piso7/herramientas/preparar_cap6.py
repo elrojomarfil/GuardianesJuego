@@ -22,14 +22,13 @@ def anims(fr):
 az = np.random.default_rng(6)
 
 
-def lluvia():
-    """Dos segundos y medio que se repiten: el fondo parejo y las gotas que se distinguen."""
-    n = int(F * 2.5)
-    x = pasa(ruido(n), 900, 9000) * .5 + pasa(ruido(n), 120, 700) * .5
-    for _ in range(260):
-        i, m = az.integers(0, n), 700
-        x[np.arange(i, i + m) % n] += az.uniform(.15, .5) * np.sin(2 * np.pi * az.uniform(1400, 4200) * np.arange(m) / F) * np.exp(-np.arange(m) / F * 260)
-    return x
+def lluvia(ruta):
+    """La lluvia que grabó Cris (ruidolluviaambiente.mp3, parejita de punta a punta): 32 segundos que se repiten, con el final fundido con el principio para que no se note la vuelta."""
+    L, C = F * 32, F * 3
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-ss', '20', '-t', '35', '-i', ruta, '-f', 'f32le', '-ac', '2', '-ar', str(F), '-'], check=True, capture_output=True).stdout, '<f4').reshape(-1, 2)[:L + C].copy()
+    q = np.linspace(0, np.pi / 2, C)[:, None]; x[:C] = x[:C] * np.sin(q) + x[L:L + C] * np.cos(q); x = x[:L]
+    x = np.clip(x * 10 ** (-24 / 20) / np.sqrt((x ** 2).mean()), -.98, .98)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(F), '-ac', '2', '-i', '-', '-c:a', 'libvorbis', '-q:a', '2', f'{D}/sonidos/lluvia.ogg'], input=x.astype('<f4').tobytes(), check=True)
 
 
 def vidrio():
@@ -84,7 +83,7 @@ def murmullo():
     return x
 
 
-SONIDOS = {'lluvia': (lluvia, .4), 'vidrio': (vidrio, .7), 'portazos': (portazos, .8), 'madera': (madera, .85), 'banco': (banco, .5), 'murmullo': (murmullo, .22)}
+SONIDOS = {'vidrio': (vidrio, .7), 'portazos': (portazos, .8), 'madera': (madera, .85), 'banco': (banco, .5), 'murmullo': (murmullo, .22)}
 
 
 def sonidos():
@@ -96,6 +95,8 @@ def sonidos():
 
 
 if __name__ == '__main__':
+    if 'lluvia' in sys.argv: # lluvia ruta: el mp3 de Cris
+        lluvia(sys.argv[sys.argv.index('lluvia') + 1])
     if 'sonidos' in sys.argv:
         sonidos()
     c, q = hoja('cap6'), hoja('josefa6')

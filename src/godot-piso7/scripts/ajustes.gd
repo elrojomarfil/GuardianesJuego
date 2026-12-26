@@ -321,6 +321,19 @@ extends Resource
 @export var rodeo_choque_saca := 1 ## lo que se lastiman los dos al chocar
 @export var rodeo_caido := Vector2(2.0, 3.0) ## segundos en el piso
 
+@export_subgroup("La horda del edificio, en la vuelta (asedio.gd)")
+@export var asedio_hay := Vector2(3, 16) ## cuántos hay a la vez, al principio y cuando ya no se puede más
+@export var asedio_crece := 36.0 ## segundos de una cosa a la otra; si viene perdiendo, la mitad
+@export var asedio_cada := Vector2(2.6, 0.6) ## entre uno que llega y otro
+@export var asedio_vida := 2 ## la vida de más que traen
+@export var asedio_prisa := 1.5 ## cuánto más rápido caminan
+@export var asedio_encima := 5 ## con cuántos cerca está en problemas, si no tiene balas
+@export var asedio_rodeado := 9 ## y con cuántos está perdido, aunque tenga
+@export var asedio_ahogo := 4.0 ## segundos sin dar más hasta que suenan las campanas
+@export var asedio_minimo := 32.0 ## antes de esto no suenan, por mal que venga
+@export var asedio_maximo := 95.0 ## y acá suenan igual
+@export var asedio_se_van: Array[float] = [0.0, 0.12, 0.32, 0.58, 0.84, 1.0] ## qué parte de la horda se fue con cada campanada
+
 @export_group("Capítulo 6")
 @export var cap6_balas := Vector2i(10, 24) ## entre cuántas balas de pistola se llega
 @export var cap6_minimas := 10 ## con las que vuelve si la alcanzan
@@ -337,6 +350,7 @@ extends Resource
 @export var horda_cada := Vector2(6.5, 4.2) ## cada cuánto entra uno por una entrada vencida, al principio y al final
 @export var horda_juntos := 5 ## cuántos hay adentro a la vez, como mucho
 @export var campanadas := 5 ## las veces que hay que tirar de la soga
+@export var campana_cada := 3.0 ## segundos entre toque y toque cuando sigue sola: los de la grabación
 
 @export_group("Capítulo 7")
 @export var cap7_balas := 20 ## con las que se llega, si se maneja a Josefa
@@ -427,6 +441,8 @@ extends Resource
 ## De noche, en las calles y adentro de los lugares de los Caps. 5 a 7.
 @export var neblina_calle := 0.0034 ## la que flota cerca del piso
 @export var neblina_lejos := 0.0026 ## cuánto se come lo que está lejos
+@export var lluvia_vol := 0.45 ## la grabación de Cris, afuera: la campana y los golpes se tienen que oír por encima
+@export var lluvia_adentro := 0.16
 @export var neblina_faroles := 0.034 ## cuánto se ve en el aire el cono de cada farol
 @export var neblina_adentro := 0.0018
 @export var salpica := 1.0 ## cuánto se ve la lluvia al pegar en el piso

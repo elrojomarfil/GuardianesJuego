@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar.gd"
 ## Juega el Cap. 5 con toques simulados, por partes:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | vuelta | morir | ruido | negocios | perro
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | vuelta | campana | morir | ruido | negocios | perro
 const CON := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": false, "mochila": true, "cartuchos": 8, "botiquines": 1}
 const FUSIL := {"fal": true, "con_fal": true, "balas_fal": 12}
 
@@ -16,6 +16,7 @@ func _corre() -> void:
 		"calle": await _calle()
 		"hospital": await _hospital()
 		"vuelta": await _vuelta()
+		"campana": await _campana()
 		"morir": await _morir()
 		"ruido": await _ruido()
 		"negocios": await _negocios()
@@ -282,6 +283,29 @@ func _hospital() -> void:
 	await espera(120)
 	bien(j.planta is Calle and p.c5 == 30 and j.clara.visible and j.perro.visible, "salen los tres")
 
+func _veces(que: String) -> int:
+	return sonaron[que][0] if que in sonaron else 0
+
+## Desde que suenan hasta que se fueron todos. Lo que se ve y se oye es lo mismo que en el Cap. 6 a esa hora.
+func _campanas() -> void:
+	var c := j.planta as Calle
+	await _hasta(func() -> bool: return h.hablando(), 60 * 40)
+	bien(_veces("campana") >= 3, "se oyen las campanas (%d hasta que hablan)" % _veces("campana"))
+	await oye("c5Campanas")
+	bien(c.asedio.quedan().is_empty(), "se fueron todos para ese lado")
+	await espera(300)
+	bien(absf(c._alba - 0.24) < 0.02 and c._llovizna > 0.9 and c._agua.visible, "es la hora de cuando Josefa escapa (%.2f), y llueve (%.1f)" % [c._alba, c._llovizna])
+
+## Si se corta después de la horda, sigue frente al edificio y con las campanas.
+func _campana() -> void:
+	await _desde(Cap5.CALLE, 32, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true, "balas_fal": 14}))
+	bien(absf(j.josefa.centro() - Calle.CASA) < 30.0, "vuelve frente al edificio")
+	bien((j.planta as Calle)._de("horda").all(func(e: Enemigo) -> bool: return e.modo == "nada"), "y sin la horda")
+	await _campanas()
+	await espera(1500)
+	bien(_veces("campana") >= 8, "siguen sonando (%d)" % _veces("campana"))
+	bien(j.partida.vida == j.ajustes.vida, "nadie lo toca")
+
 func _vuelta() -> void:
 	var p := j.partida
 	var mas := FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true, "balas_fal": 14, "cartuchos": 10})
@@ -300,11 +324,13 @@ func _vuelta() -> void:
 	bien(j.partida.visto.get("c5Vecina", false), "una mujer pasa escapando")
 	bien(j.clara.visible, "Clara llega (%d corazones)" % j.clara.vida)
 	palanca(Vector2(0.95, 0))
-	await _hasta(func() -> bool: return p.c5 == 31, 4000)
+	await _hasta(func() -> bool: return h.hablando(), 4000)
 	palanca(Vector2.ZERO)
-	bien(p.c5 == 31, "se oye una campana")
-	await espera(200)
-	bien("campana" in sonaron and (j.planta as Cap5)._de("campana").all(func(e: Enemigo) -> bool: return (e as Poseido).llama != INF), "los de la cuadra van para ese lado")
+	await oye("c5Casa")
+	bien(p.c5 == 31 and absf(j.josefa.centro() - Calle.CASA) < 60.0, "llegan al edificio Gómez")
+	await _hasta(func() -> bool: return p.c5 == 32, 60 * 110)
+	bien(p.c5 == 32 and p.vidas == 3 and p.vida >= 1.0 and j.clara.vida >= 1, "la horda los rodea y nadie cae: %d corazones, Clara %d, a los %d segundos" % [p.vida, j.clara.vida, (j.planta as Calle).asedio.t])
+	await _campanas()
 	palanca(Vector2(0.95, 0))
 	await _hasta(func() -> bool: return (j.planta as Calle)._fin >= 0.0, 1800)
 	palanca(Vector2.ZERO)
