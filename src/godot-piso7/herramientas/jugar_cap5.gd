@@ -390,6 +390,49 @@ func _ruido() -> void:
 		print("    ARMA: escopeta %s, fusil %s" % [j.partida.con_escopeta, j.partida.con_fal])
 
 ## Los negocios: entrar, agarrar lo que hay, lo raro de cada uno, y salir.
+## Cortar la escopeta en la morsa, y lo que cambia: cuánto saca de cerca, hasta dónde llega y cómo se dibuja.
+func _la_recortada() -> void:
+	var p := j.partida
+	p.cartuchos = 8
+	p.con_fal = false
+	p.con_escopeta = true
+	var tira := func(lejos: float) -> int:
+		var z: Poseido = (j.planta as Calle).enemigos[0]
+		z.zona = "ferre"
+		z.entre = Vector2(8810, 9210)
+		z.volver(true)
+		z.vida = 40
+		z.visible = true
+		z.x = j.josefa.centro() + lejos
+		j._escopetazo(j.josefa.boca(), 0.0)
+		z.modo = "nada"
+		return 40 - z.vida
+	await espera(20)
+	j.josefa.mirando = 1
+	j.josefa.px = 8900.0
+	var antes := [tira.call(45.0), tira.call(135.0)]
+	await usa(Negocios.MORSA, "MORSA", "c5Morsa")
+	await espera(20)
+	bien(not p.recortada and h.opciones.size() == 2, "la morsa pregunta antes de cortar")
+	h._elige(1)
+	await espera(20)
+	bien(not p.recortada, "si la deja, sigue entera")
+	await usa(Negocios.MORSA, "MORSA", "c5Morsa")
+	h._elige(0)
+	await espera(50)
+	bien(j.josefa.estado == "hace" and j.josefa.clave().contains("rec_corta"), "la corta con la sierra")
+	await espera(130)
+	await oye("c5Recortada")
+	bien(p.recortada and p.con_escopeta, "queda la recortada, en la mano")
+	await espera(30)
+	await usa(Negocios.MORSA, "MORSA", "c5MorsaYa")
+	j.josefa.mirando = 1
+	j.josefa.px = 8900.0
+	var ahora := [tira.call(45.0), tira.call(135.0)]
+	print("   entera ", antes, " recortada ", ahora)
+	bien(ahora[0] >= antes[0] * 2 and antes[1] > 0 and ahora[1] == 0, "de cerca saca el doble, y de lejos no llega")
+	bien(Partida.new().a_dic().has("recortada"), "y se guarda")
+
 func _negocios() -> void:
 	var p := j.partida
 	var calle: Calle
@@ -409,6 +452,7 @@ func _negocios() -> void:
 	var b := p.botiquines
 	await usa(9110, "CAJONES", "c5Cajones")
 	bien(p.botiquines == b + 1, "y un botiquín")
+	await _la_recortada()
 	p.con_fal = false
 	p.con_escopeta = false
 	await espera(30)

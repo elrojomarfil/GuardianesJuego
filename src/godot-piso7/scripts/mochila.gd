@@ -23,7 +23,7 @@ func cosas() -> Array:
 	var p := partida
 	var l := []
 	if hud.quien == "TOMERO":
-		if p.escopeta: l.append(["escopeta", "Escopeta del abuelo", "%d cartuchos" % p.cartuchos])
+		if p.escopeta: l.append(["recortada" if p.recortada else "escopeta", "Escopeta recortada" if p.recortada else "Escopeta del abuelo", "%d cartuchos" % p.cartuchos])
 		if p.mapa: l.append(["mapa", "Mapa del Valle de Uco", "ver"])
 		if p.botiquines > 0: l.append(["botiquin", "Botiquín", "×%d · usar" % p.botiquines])
 		if p.campera: l.append(["campera", "Campera de cuero", "puesta · -%d %%" % roundi(ajustes.campera * 100.0)])
@@ -69,6 +69,9 @@ func usar() -> void:
 	match l[_i][0]:
 		"escopeta":
 			hud.decir("escopetaVer")
+			return
+		"recortada":
+			hud.decir("c5RecortadaVer")
 			return
 		"campera":
 			hud.decir("camperaVer")
@@ -127,6 +130,7 @@ func _draw() -> void:
 func _icono(que: String, o: Vector2) -> void:
 	var f: Array = {
 		"escopeta": [[0, 6, 7, 3, "6b4426"], [7, 5, 5, 3, "4a4650"], [12, 5, 10, 2, "262326"], [12, 5, 10, 1, "8a8890"]],
+		"recortada": [[3, 7, 5, 4, "6b4426"], [7, 5, 5, 3, "4a4650"], [12, 5, 4, 3, "262326"], [12, 5, 4, 1, "8a8890"], [9, 8, 5, 1, "6b4426"]],
 		"mapa": [[3, 1, 16, 12, "cebe8e"], [5, 6, 12, 1, "5a82aa"], [5, 3, 2, 1, "be2828"], [8, 5, 2, 1, "be2828"], [11, 3, 2, 1, "be2828"], [14, 5, 2, 1, "be2828"]],
 		"campera": [[6, 2, 10, 11, "3e2c26"], [3, 3, 3, 9, "3e2c26"], [16, 3, 3, 9, "3e2c26"], [8, 1, 6, 3, "967a64"], [11, 4, 1, 9, "a8a090"]],
 		"bidon": [[6, 3, 10, 11, "466440"], [8, 1, 5, 2, "2c4026"], [13, 1, 2, 2, "8a8e80"], [6, 12, 10, 2, "2c4026"], [10, 5, 2, 6, "2c4026"]],

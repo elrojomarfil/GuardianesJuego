@@ -20,11 +20,27 @@ CON("_lleva", { ...T, frames: 12, fps: 12 }, (c) => tomero(c, { ...walkPose12(c.
 CON("_llevaq", { ...T, frames: 6, fps: 5 }, (c) => tomero(c, { lean: 0.04, hy: 1, legs: [[0.14, 0.08], [-0.14, 0.06]], arms: PALOS, head: c.frame > 2 ? 1 : 0 }))
 // se agacha y acaricia al perro: una rodilla al piso y la mano que va y viene por el lomo
 CON("_acaricia", { ...T, frames: 8, fps: 9 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); tomero(c, { hy: 6, lean: 0.34 + 0.03 * s, legs: [[1.3, 1.3], [0.0, 1.57]], arms: [[1.12 + 0.16 * s, 0.12 - 0.1 * s], [0.5, 0.9]], head: 1 }) })
+// la recortada (pedido de Cris, 2026-12-26): lo mismo que con la escopeta entera, y cortándola en la morsa de la ferretería
+const REC_ = (n, o, fn) => CON("_rec_" + n, { ...TW, ...o }, (c) => { REC = true; try { return fn(c) } finally { REC = false } })
+AIM_STAND.forEach((a, i) => REC_("apunta" + i, { frames: 2, fps: 1 }, (c) => tomero(c, { ...standAim(a), flash: c.frame })))
+AIM_CROUCH.forEach((a, i) => REC_("agapunta" + i, { frames: 2, fps: 1 }, (c) => tomero(c, { ...crouchAim(a), flash: c.frame })))
+AIM_PRONE.forEach((a, i) => REC_("tierrapunta" + i, { frames: 2, fps: 1 }, (c) => tomero(c, { ...proneP(a), flash: c.frame })))
+REC_("guardia", { frames: 4, fps: 6 }, (c) => tomero(c, { ...standAim(-0.45), hy: 1 + [0, 1, 1, 0][c.frame], aim: -0.7 }))
+REC_("repta", { frames: 8, fps: 9 }, (c) => { const k = Math.sin(c.frame / 8 * Math.PI * 2), k2 = -k, thA = -1.55 + 0.55 * Math.max(0, k), thB = -1.55 + 0.55 * Math.max(0, k2), arm = (q) => q > 0 ? [1.25 + 0.35 * q, 0.2 + 0.3 * (1 - q)] : [0.55 - 0.25 * q, 1.2 + 0.2 * q]
+  tomero(c, { ox: OX - 3, oy: OY, hy: 13, lean: 1.5 - 0.04 * Math.abs(k), prone: true, hx: Math.round(-k * 0.8), legs: [[thA, thA + 1.72], [thB, thB + 1.72]], arms: [arm(k2), arm(k)], gunHand: true, head: -1 + (Math.abs(k) > .7 ? 1 : 0) }) })
+REC_("corta", { frames: 8, fps: 12 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2), x = R(51 + 3 * s), y = 32 // la escopeta quieta en la morsa; va y viene la sierra
+  c.rect(28, y + 1, 6, 3, "w"); c.rect(34, y, 7, 2, "E"); c.rect(41, y, 20, 2, "e"); c.hline(43, y + 2, 6, "w")
+  tomero(c, { ox: OX, oy: OY, hy: 2, lean: 0.34 + 0.07 * s, head: 1, legs: [[0.55, 0.45], [-0.45, 0.15]], arms: [[1.15 + 0.2 * s, 0.4 - 0.16 * s], [0.75, 0.75]] })
+  c.line(x - 8, y - 7, x + 5, y - 8, "E", 1); c.vline(x + 5, y - 7, 5, "E"); c.hline(x - 7, y - 3, 13, "e"); c.rect(x - 10, y - 6, 2, 5, "w"); if (s > 0) { c.px(54, y + 3, "F"); c.px(55 - c.frame % 3, y + 5, "f") } })
 {
   const out = {}, geo = (p) => { const ps = M(p), hx = 18 + (ps.hx || 0) + ps.ox, hy = groundHip(ps) + ps.oy, sh = P(hx, hy, Math.PI - (ps.lean || 0), 11), m = aimGeom(sh, ps.aim).at(23); return [Math.round(m[0]) + 1, Math.round(m[1]) + 1] }
   AIM_STAND.forEach((a, i) => out["fal_apunta" + i] = geo(standAim(a)))
   AIM_CROUCH.forEach((a, i) => out["fal_agapunta" + i] = geo(crouchAim(a)))
   AIM_PRONE.forEach((a, i) => out["fal_tierrapunta" + i] = geo(proneP(a)))
+  const geoR = (ps) => { const hx = 18 + (ps.hx || 0) + ps.ox, hy = groundHip(ps) + ps.oy, m = aimGeom(P(hx, hy, Math.PI - (ps.lean || 0), 11), ps.aim).at(16); return [Math.round(m[0]) + 1, Math.round(m[1]) + 1] } // la recortada
+  AIM_STAND.forEach((a, i) => out["rec_apunta" + i] = geoR(standAim(a)))
+  AIM_CROUCH.forEach((a, i) => out["rec_agapunta" + i] = geoR(crouchAim(a)))
+  AIM_PRONE.forEach((a, i) => out["rec_tierrapunta" + i] = geoR(proneP(a)))
   console.log("FAL_BOCA " + JSON.stringify(out))
 }
 // con una barreta en la mano (la de la ferretería): las mismas poses que Josefa con la suya, de pelea.px.js

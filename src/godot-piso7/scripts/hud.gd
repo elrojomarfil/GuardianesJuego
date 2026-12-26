@@ -750,7 +750,7 @@ func _dibuja_arma() -> void:
 		var en_mano := p.escopeta and p.con_escopeta and not p.bidon
 		var fusil := p.fal and p.con_fal
 		en_mano = en_mano or fusil
-		_texto("BIDÓN · 20 L" if p.bidon else "FAL · %d" % p.balas_fal if fusil else "ESCOPETA · %d" % p.cartuchos if en_mano else "PUÑOS · escopeta %d" % p.cartuchos if p.escopeta else "PUÑOS", 8, 15, Color8(255, 216, 144) if en_mano else Color8(184, 196, 208))
+		_texto("BIDÓN · 20 L" if p.bidon else "FAL · %d" % p.balas_fal if fusil else ("RECORTADA · %d" if p.recortada else "ESCOPETA · %d") % p.cartuchos if en_mano else ("PUÑOS · recortada %d" if p.recortada else "PUÑOS · escopeta %d") % p.cartuchos if p.escopeta else "PUÑOS", 8, 15, Color8(255, 216, 144) if en_mano else Color8(184, 196, 208))
 		if p.mochila:
 			_bolso("MOCHILA")
 		return

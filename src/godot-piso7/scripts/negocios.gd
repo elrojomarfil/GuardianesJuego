@@ -4,6 +4,7 @@ extends Node3D
 ## uno, que nadie explica. Los modela herramientas/modelar_negocios.py; cada uno es una zona con su propio lugar en las x.
 ## Entrar no hace falta para terminar el capítulo.
 
+const MORSA := 9032.0 ## el banco de la ferretería, donde se corta la escopeta
 const DESDE := 6900.0 ## de acá para adelante, las x son de adentro
 const CUARTOS := {"reloj": Vector2(7000, 7400), "tele": Vector2(7600, 8040), "kiosco": Vector2(8200, 8640), "ferre": Vector2(8800, 9220), "foto": Vector2(9400, 9820), "super": Vector2(10000, 10660)}
 const PUERTAS := {"reloj": [1892.0, "RELOJERÍA"], "ferre": [2092.0, "FERRETERÍA"], "kiosco": [2744.0, "KIOSCO"], "tele": [4340.0, "AUDIO TV"], "foto": [4506.0, "FOTO"], "super": [5866.0, "SÚPER EXPRESS"]}
@@ -26,6 +27,7 @@ var j: Juego
 var _ultimo := "reloj"
 var _tele: ShaderMaterial
 var _mira_tele := 0.0 ## hace cuánto está quieto adelante del televisor
+var _sierra := 0.0 ## cuánto falta para la próxima pasada
 var _nieve := 0.0
 var _grunio := false
 var _segundo := -1
@@ -109,12 +111,46 @@ func lugares() -> Array:
 	var l := [[cuarto().x + SALIDA, "SALIR", _sale]]
 	match j.zona:
 		"reloj": l += [_cosa(7180, "MOSTRADOR", "c5RelojCartuchos", _cartuchos), [RELOJ, "RELOJ", c._di("c5RelojAnda")]]
-		"ferre": l += [_cosa(8972, "TABLERO", "c5Barreta", func() -> void: j.partida.barreta = true), _cosa(9110, "CAJONES", "c5Cajones", func() -> void: j.partida.botiquines += 1)]
+		"ferre":
+			l += [_cosa(8972, "TABLERO", "c5Barreta", func() -> void: j.partida.barreta = true), _cosa(9110, "CAJONES", "c5Cajones", func() -> void: j.partida.botiquines += 1)]
+			if j.partida.escopeta:
+				l.append([MORSA, "MORSA", _morsa])
 		"kiosco": l += [_cosa(8306, "GOLOSINAS", "c5Alfajores", _come), [8356.0, "DIARIO", _lee], _cosa(8442, "HELADERA", "c5Botella", _come)]
 		"tele": l += [_cosa(7770, "CAJA", "c5Caja", _cartuchos), [TELE, "TELE", c._di("c5TeleNada" if _hecho("c5TeleNada") else "c5Tele")]]
 		"foto": l += [_cosa(9540, "MOSTRADOR", "c5FotoCargador", func() -> void: j.partida.balas_fal += j.ajustes.negocio_balas), [9752.0, "FOTOS", _foto]]
 		"super": l += [_cosa(10258, "CAJA 3", "c5SuperTicket", func() -> void: j.sonido.toca("papel")), _cosa(10325, "GÓNDOLA", "c5SuperLatas", _come), _cosa(10400, "LIMPIEZA", "c5SuperVendas", func() -> void: j.partida.botiquines += 1), [10538.0, "HELADERAS", c._di("c5SuperAgua")], _cosa(10631, "DEPÓSITO", "c5SuperDeposito", _cartuchos)]
 	return l
+
+# ---------- la escopeta recortada (pedido de Cris, 2026-12-26) ----------
+
+## No tiene vuelta atrás, así que pregunta. Hace falta la escopeta; la sierra está en el banco.
+func _morsa() -> void:
+	if j.partida.recortada:
+		j.hud.decir("c5MorsaYa")
+		return
+	j.hud.decir("c5Morsa", func() -> void: j.hud.elegir([["Cortarla", _corta], ["Dejarla", func() -> void: pass]]))
+
+## Se arrima al banco y corta. Si lo agarran o le pegan en el medio, queda sin cortar y puede volver a empezar.
+func _corta() -> void:
+	j.josefa.px = MORSA - 22.0
+	_sierra = 0.0
+	j.josefa.hacer("rec_corta", j.ajustes.recortada_corta, _cortada, 1)
+
+func _cortada() -> void:
+	j.partida.recortada = true
+	j.partida.con_fal = false
+	j.partida.con_escopeta = j.partida.cartuchos > 0
+	j.sonido.toca("amartilla")
+	j.hud.decir("c5Recortada", func() -> void: j.hud.avisar("ESCOPETA RECORTADA"))
+	j.guardar_cap5(c.numero)
+
+func _suena_la_sierra(dt: float) -> void:
+	if j.josefa.estado != "hace" or j.josefa._obra != "rec_corta":
+		return
+	_sierra -= dt
+	if _sierra <= 0.0:
+		_sierra += 0.667
+		j.sonido.toca_en("sierra-corta", j.josefa.centro())
 
 ## Lo que queda por agarrar en cada uno: [x, clave].
 const HAY := {"reloj": [[7180.0, "c5RelojCartuchos"]], "ferre": [[8972.0, "c5Barreta"], [9110.0, "c5Cajones"]], "kiosco": [[8306.0, "c5Alfajores"], [8442.0, "c5Botella"]], "tele": [[7770.0, "c5Caja"]], "foto": [[9540.0, "c5FotoCargador"]], "super": [[10325.0, "c5SuperLatas"], [10400.0, "c5SuperVendas"], [10631.0, "c5SuperDeposito"]]}
@@ -149,6 +185,7 @@ func _foto() -> void:
 # ---------- lo raro ----------
 
 func paso(dt: float) -> void:
+	_suena_la_sierra(dt)
 	if j.zona == "tele":
 		_la_tele(dt)
 	elif j.zona == "reloj" and int(j.tiempo) != _segundo: # un solo reloj hace ruido

@@ -319,6 +319,34 @@
    "text": "Una barreta. Esto no hace ruido."
   }
  ],
+ "c5Morsa": [
+  {
+   "who": "TOMERO",
+   "text": "Una morsa y una sierra. Podría cortarle el caño a la escopeta."
+  },
+  {
+   "who": "TOMERO",
+   "text": "De cerca no perdona. De lejos ya no llega. Y no tiene vuelta atrás."
+  }
+ ],
+ "c5Recortada": [
+  {
+   "who": "TOMERO",
+   "text": "Perdón, abuelo."
+  }
+ ],
+ "c5MorsaYa": [
+  {
+   "who": "TOMERO",
+   "text": "Ahí quedó el pedazo de caño."
+  }
+ ],
+ "c5RecortadaVer": [
+  {
+   "who": "TOMERO",
+   "text": "La escopeta del abuelo, cortada. Pega el doble, pero hay que dejarlos venir."
+  }
+ ],
  "c5Cajones": [
   {
    "who": "TOMERO",

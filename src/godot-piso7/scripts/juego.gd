@@ -369,7 +369,7 @@ func _sigue(n: int) -> void:
 			_anota({"rubia": p.hecho.get("rubiaSalvada", false), "balas": p.balas, "balas38": p.balas38, "revolver": p.revolver, "barreta": p.barreta, "pilas": p.pilas, "vendas": p.botiquines})
 			con_lo_de(5, _cap5)
 		5:
-			_anota({"balasFal": partida.balas_fal, "cartuchos5": partida.cartuchos, "perro": partida.nombre_perro, "confianza": partida.confianza})
+			_anota({"balasFal": partida.balas_fal, "cartuchos5": partida.cartuchos, "recortada": partida.recortada, "perro": partida.nombre_perro, "confianza": partida.confianza})
 			con_lo_de(6, _cap6)
 		6:
 			_anota({"balas6": partida.balas, "balas386": partida.balas38, "pilas6": partida.pilas})
@@ -634,7 +634,7 @@ func _elige_con(quien: String) -> void:
 		partida.de_cero()
 		partida.de_dic({"con_quien": quien, "vida": a.vida, "vidas": a.vidas, "bateria": a.bateria, "linterna": quien == "josefa", "mochila": true, "botiquines": 2, "espe": true, "clara": true, "barreta": true,
 			"nombre_perro": h.get("perro", "") if h.get("perro", "") else "Perro", "confianza": maxf(0.5, float(h.get("confianza", 0.6))), "campera": bool(h.get("campera", false)),
-			"escopeta": quien == "tomero", "cartuchos": clampi(int(h.get("cartuchos5", a.cap7_cartuchos)), 3, 10), "fal": quien == "tomero", "con_fal": quien == "tomero", "balas_fal": clampi(int(h.get("balasFal", a.cap7_fal)), a.cap7_fal, 24),
+			"escopeta": quien == "tomero", "recortada": quien == "tomero" and bool(h.get("recortada", false)), "cartuchos": clampi(int(h.get("cartuchos5", a.cap7_cartuchos)), 3, 10), "fal": quien == "tomero", "con_fal": quien == "tomero", "balas_fal": clampi(int(h.get("balasFal", a.cap7_fal)), a.cap7_fal, 24),
 			"pistola": quien == "josefa", "armada": quien == "josefa", "revolver": bool(h.get("revolver", true)), "balas": clampi(int(h.get("balas6", a.cap7_balas)), a.cap7_balas, 40), "balas38": clampi(int(h.get("balas386", 4)), 0, 12), "pilas": clampi(int(h.get("pilas6", 1)), 0, 3)})
 		_al_cap7()
 		(planta as Encuentro).empezar())
@@ -1474,6 +1474,9 @@ func _cosa() -> Dictionary:
 			mejor = {"x": s[0], "cartel": s[1], "hace": s[2]}
 	return mejor
 
+func _nombre_escopeta() -> String:
+	return "RECORTADA" if partida.recortada else "ESCOPETA"
+
 func _cambia_arma() -> void:
 	if josefa.apunta or josefa.quieta or not josefa.viva():
 		return
@@ -1486,11 +1489,11 @@ func _cambia_arma() -> void:
 			partida.con_escopeta = va == 1
 			partida.con_fal = va == 2
 			sonido.toca("amartilla" if va else "aire")
-			hud.avisar(["BARRETA EN MANO" if partida.barreta else "A LOS PUÑOS", "ESCOPETA EN MANO", "FAL EN MANO"][va])
+			hud.avisar(["BARRETA EN MANO" if partida.barreta else "A LOS PUÑOS", _nombre_escopeta() + " EN MANO", "FAL EN MANO"][va])
 		elif not partida.bidon and tomero.lleva == "" and josefa.estado not in Tomero.EN_EL_VOLANTE:
 			partida.con_escopeta = not partida.con_escopeta
 			sonido.toca("amartilla" if partida.con_escopeta else "aire")
-			hud.avisar("ESCOPETA EN MANO" if partida.con_escopeta else "A LOS PUÑOS")
+			hud.avisar(_nombre_escopeta() + " EN MANO" if partida.con_escopeta else "A LOS PUÑOS")
 		return
 	if not partida.pistola:
 		hud.avisar("NO TENGO ARMA")
@@ -1674,25 +1677,30 @@ func _sale_de_pieza() -> void:
 ## La escopeta: los perdigones salen en abanico. El del medio va primero, y a cada uno le entra un solo impacto.
 func _escopetazo(desde: Vector2, angulo: float) -> void:
 	fogonazo = 1.0
-	sacudir(0.25)
+	sacudir(0.4 if partida.recortada else 0.25)
 	var a := ajustes
+	var rec := partida.recortada
+	var cuantos := a.recortada_perdigones if rec else a.escopeta_perdigones
+	var abre := a.recortada_abre if rec else a.escopeta_abre
+	var alcance := a.recortada_alcance if rec else a.escopeta_alcance
+	var pegado := a.recortada_pegado if rec else 50.0
 	var dados := []
-	var orden := range(a.escopeta_perdigones)
-	var medio := (a.escopeta_perdigones - 1) / 2.0
+	var orden := range(cuantos)
+	var medio := (cuantos - 1) / 2.0
 	orden.sort_custom(func(p: int, q: int) -> bool: return absf(p - medio) < absf(q - medio))
 	for i: int in orden:
-		var g := angulo + (i - medio) * a.escopeta_abre
+		var g := angulo + (i - medio) * abre
 		var dir := Vector2(cos(g) * josefa.mirando, -sin(g))
 		var p := desde
 		var d := -minf(24.0, absf(desde.x - josefa.centro()))
-		var directo := planta.tiro_directo(desde, dir, a.escopeta_alcance) # al ojo del Ente le entra aunque haya algo adelante
+		var directo := planta.tiro_directo(desde, dir, alcance) # al ojo del Ente le entra aunque haya algo adelante
 		if directo != Vector2.INF:
 			p = directo
-			d = a.escopeta_alcance
+			d = alcance
 			if planta not in dados:
 				dados.append(planta)
 				planta.escopetazo(p, desde.distance_to(p), true)
-		while d < a.escopeta_alcance:
+		while d < alcance:
 			p = desde + dir * d
 			if p.y > Datos.PISO:
 				for k in 4:
@@ -1702,7 +1710,9 @@ func _escopetazo(desde: Vector2, angulo: float) -> void:
 			if r:
 				if r not in dados:
 					dados.append(r)
-					r.herir(a.escopeta_cerca if d < 50.0 else a.escopeta_lejos, p, josefa.mirando, d < 50.0, true)
+					var cerca := d < pegado
+					var saca := (a.recortada_cerca if cerca else a.recortada_lejos) if rec else a.escopeta_cerca if cerca else a.escopeta_lejos
+					r.herir(saca, p, josefa.mirando, cerca, true)
 				break
 			if planta.escopetazo(p, maxf(0.0, d), false, planta in dados):
 				dados.append(planta)

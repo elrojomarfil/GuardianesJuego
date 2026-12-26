@@ -9,7 +9,7 @@ signal sin_cartuchos
 signal cargo ## terminó de volcar el bidón en la avioneta
 
 const SUYAS := {"salta": [6, 10.0], "tierra": [4, 12.0], "repta": [8, 9.0], "volante_toma": [4, 12.0], "volante": [8, 16.0], "volante_suelta": [6, 9.0], "carry": [12, 11.0], "carryq": [4, 3.0],
-	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0], "acaricia": [8, 9.0], "clava": [8, 13.0], "aguanta": [8, 10.0], "cena": [12, 5.0], "trae": [12, 9.0], "traeq": [6, 5.0],
+	"lleva": [12, 12.0], "llevaq": [6, 5.0], "fal_guardia": [4, 6.0], "rec_guardia": [4, 6.0], "rec_repta": [8, 9.0], "rec_corta": [8, 12.0], "fal_repta": [8, 9.0], "parrastra": [8, 10.0], "palza": [8, 9.0], "carga": [6, 6.0], "acaricia": [8, 9.0], "clava": [8, 13.0], "aguanta": [8, 10.0], "cena": [12, 5.0], "trae": [12, 9.0], "traeq": [6, 5.0],
 	"sujeto": [8, 11.0], "pisa": [24, 24.0]}
 const EN_EL_VOLANTE := ["vtoma", "volante", "vsuelta"]
 
@@ -231,8 +231,12 @@ func _suelta(nombre: String, repite := true) -> String:
 func _con_barreta(k: String) -> String:
 	return "bar_" + k if partida.barreta and Datos.cuadros.fal.has("tomero_bar_" + k) else k
 
+## Qué arma larga se le dibuja: el fusil, la recortada o la escopeta entera, que va sin nada adelante.
+func _con_que() -> String:
+	return "fal_" if con_fal() else "rec_" if partida.recortada else ""
+
 func _clave_apunta() -> String:
-	var con := "fal_" if con_fal() else ""
+	var con := _con_que()
 	match _pose:
 		"agachada": return con + "agapunta%d" % _indice(ANGULOS_AGACHADA)
 		"tierra": return con + "tierrapunta%d" % _indice(ANGULOS_TIERRA)
@@ -256,12 +260,12 @@ func clave() -> String:
 		"selevanta": return _suelta("plevanta", false)
 		"corre": return _suelta("corre")
 		"pisa": return _suelta("pisa", false)
-		"guardia": return _suelta("fal_guardia") if con_fal() else yo + "escopeta_5" if con_pistola() else yo + _con_barreta("pguardia_%d" % _cuadro("pguardia", t)) # la 5 es firme, sin fogonazo
+		"guardia": return _suelta(_con_que() + "guardia") if con_pistola() and _con_que() != "" else yo + "escopeta_5" if con_pistola() else yo + _con_barreta("pguardia_%d" % _cuadro("pguardia", t)) # la 5 es firme, sin fogonazo
 		"ataque": return yo + _con_barreta("%s_%d" % [ajustes.combo[_combo].pose, _cuadro(ajustes.combo[_combo].pose, t / _lerdo, false)])
 		"tierra": return _suelta("tierra" if _con_escopeta() else "tierrasin", false)
 		"levanta": return "%s%s_%d" % [yo, "tierra" if _con_escopeta() else "tierrasin", maxi(0, 3 - _cuadro("tierrasin", t, false))]
-		"pecho": return yo + ("fal_tierrapunta0_0" if con_fal() else "tierrapunta0_0" if con_pistola() else "pecho_0")
-		"repta": return _suelta("fal_repta" if con_fal() else "repta" if con_pistola() else "reptasin")
+		"pecho": return yo + (_con_que() + "tierrapunta0_0" if con_pistola() else "pecho_0")
+		"repta": return _suelta(_con_que() + "repta" if con_pistola() else "reptasin")
 		"agachado": return yo + "agachado_0"
 		"salta": return "%ssalta_%d" % [yo, 1 if t < 0.08 else 2 if vy < -60.0 else 3 if vy < 60.0 else 4]
 		"apunta": return yo + _clave_apunta() + "_0"
