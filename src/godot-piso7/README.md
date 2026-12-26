@@ -55,7 +55,7 @@ Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-
 
 Pelea contra varios (en prueba, solo entre el choque y el perro, `partida.c5 == 12`): `rodeo.gd` reparte a los poseídos a los dos lados, da los turnos para atacar, hace que agarren de atrás y que al chocar se caigan; `calle.gd` lo prende y lo apaga. Ahí Tomero no se cansa (Cris descartó el cansancio): lo difícil son ellos, que cuando ya se tiraron encima no se frenan a piñas. Los números, en "Rodeo" de `scripts/ajustes.gd`. Con `-- pelea` el juego abre derecho en esa calle y no guarda.
 
-Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
+La campana es una grabación de Cris (`preparar_cap5.py campanas ruta`: cada campanada va aparte, para que suene cuando Josefa tira de la soga). Los ladridos, el FAL, la trompeta, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
 
 La vuelta del hospital llega al edificio Gómez, el de los Caps. 3 y 4 (`gomez()` en `modelar_cap5.py`; la misma fachada está en el Centro del Cap. 6), y ahí suenan las campanas de San Francisco (idea de Cris): son las que toca Josefa al final del Cap. 6, en ese mismo momento. Por eso la hora (`ALBA_CASA`), la lluvia, que empieza unas cuadras antes, y el ritmo de los toques (`_campanadas()` en `calle.gd`) son los de allá: si cambia uno, cambian los dos.
 

@@ -154,7 +154,7 @@ func _historia(dt: float) -> void:
 		20:
 			_campana -= dt
 			if _campana <= 0.0:
-				_campana = 5.5
+				_campana = j.ajustes.campana_cada
 				j.sonido.toca_en("campana", 3000.0, clampf(1.0 - (x - 3500.0) / 1400.0, 0.3, 0.8))
 			if x > FIN:
 				_y_si_llega()

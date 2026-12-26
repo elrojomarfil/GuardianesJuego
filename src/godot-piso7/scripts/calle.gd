@@ -456,7 +456,7 @@ func _campanadas(dt: float) -> void:
 		return
 	_tan += 1
 	var tira: int = j.ajustes.campanadas
-	_tan_t = 2.1 if _tan < tira else 2.6 if _tan < tira + 4 else 5.5
+	_tan_t = 2.1 if _tan < tira else j.ajustes.campana_cada
 	j.sonido.toca_en("campana", FINAL + 700.0, minf(0.8, 0.4 + 0.07 * minf(_tan, tira) + 0.1 * smoothstep(CASA, FINAL, j.josefa.centro())))
 	if _tan == 1: # todos los de la cuadra dejan lo que hacían y van para ahí
 		for e in enemigos:

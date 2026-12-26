@@ -562,7 +562,7 @@ func _vienen() -> void:
 
 func _campana_sola(dt: float) -> void:
 	_t += dt
-	if fmod(_t, 2.4) < dt:
+	if fmod(_t, j.ajustes.campana_cada) < dt:
 		j.sonido.toca_en("campana", 3060.0 if j.zona == "patio" else 2330.0, 0.8 if j.zona == "patio" else 0.4)
 
 func paso(dt: float) -> void:

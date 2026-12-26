@@ -337,6 +337,7 @@ extends Resource
 @export var horda_cada := Vector2(6.5, 4.2) ## cada cuánto entra uno por una entrada vencida, al principio y al final
 @export var horda_juntos := 5 ## cuántos hay adentro a la vez, como mucho
 @export var campanadas := 5 ## las veces que hay que tirar de la soga
+@export var campana_cada := 3.0 ## segundos entre toque y toque cuando sigue sola: los de la grabación
 
 @export_group("Capítulo 7")
 @export var cap7_balas := 20 ## con las que se llega, si se maneja a Josefa

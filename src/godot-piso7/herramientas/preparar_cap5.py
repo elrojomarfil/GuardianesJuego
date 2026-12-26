@@ -151,8 +151,6 @@ def trompeta():
     t = t_(8.5); n = len(t); x = np.zeros(n)
     for f, a in ((49, 1), (73.4, .8), (98, .75), (98.7, .5), (146.8, .4), (196, .18)): x += a * sierra(f * (1 + .035 * np.exp(-t * 1.1) + .004 * np.sin(t * (1.1 + a))), n)
     sube = 180 + 900 * np.sin(np.pi * np.clip(t / 8.5, 0, 1)) ** 2; ab = pasa(x, 30, 300) * (1 - (sube - 180) / 900) + pasa(x, 40, 1100) * (sube - 180) / 900; return ab * np.minimum(1, t / 1.4) * np.minimum(1, (8.5 - t) / 2.6) * (1 + .12 * np.sin(t * 7))
-def campana(f0, dura):
-    t = t_(dura); return sum(a * np.sin(2 * np.pi * f0 * q * t + q) * np.exp(-t * d) for q, a, d in ((.5, .6, .5), (1, 1, .8), (1.19, .7, 1.1), (1.5, .45, 1.5), (2, .6, 1.7), (2.74, .32, 2.6), (3.76, .2, 4), (5.4, .1, 7))) * np.minimum(1, t / .003)
 def motor():
     n = F * 2; t = np.arange(n) / F; x = sum(a * np.sin(2 * np.pi * 26 * k * t + k * k) for k, a in ((1, .7), (2, 1), (3, .5), (4, .7), (6, .3), (8, .22), (11, .12))); g = ruido(n); return np.tanh(x * .8) + pasa(g, 80, 900) * (.4 + .3 * np.sin(2 * np.pi * 52 * t)) * .8 # justo dos segundos: se repite sin que se note
 def choque():
@@ -169,7 +167,15 @@ def tictac():
     for a, f, v in ((0., 2100, 1.), (.5, 1500, .8)): i = int(a * F); u = t[:len(t) - i]; x[i:] += v * (np.sin(2 * np.pi * f * u) * np.exp(-u * 160) + np.sin(2 * np.pi * f * .23 * u) * np.exp(-u * 60) * .7)
     return x
 def estatica(): t = t_(2.); return pasa(ruido(len(t)), 900, 7000) * (.8 + .2 * np.sign(np.sin(2 * np.pi * 7 * t))) + .25 * sierra(50, len(t))
-SONIDOS = {'fal': (fal, .85), 'trompeta': (trompeta, .7), 'campana': (lambda: campana(196, 5.5), .5), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4), 'tictac': (tictac, .5), 'estatica': (estatica, .3), 'silbido': (silbido, .4)}
+SONIDOS = {'fal': (fal, .85), 'trompeta': (trompeta, .7), 'auto-motor': (motor, .35), 'choque': (choque, .85), 'arrastre': (arrastre, .4), 'lona': (lona, .4), 'tictac': (tictac, .5), 'estatica': (estatica, .3), 'silbido': (silbido, .4)}
+CAMPANADAS = (.75, 3.75, 6.75) ## dónde empieza cada una en la grabación de Cris (campanasiglesia.mp3): son tres, cada 3 segundos
+def campanas(ruta):
+    """Cada campanada por separado, para que suenen cuando Josefa tira de la soga. Entre 270 y 680 Hz la campana no tiene nada: ahí solo hay ruidos del lugar, y se sacan."""
+    a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', ruta, '-f', 's16le', '-ar', str(F), '-ac', '1', '-'], capture_output=True, check=True).stdout, '<i2') / 32768
+    e = np.fft.rfft(a); f = np.fft.rfftfreq(len(a), 1 / F); e *= 1 - np.clip((f - 270) / 30, 0, 1) * np.clip((680 - f) / 30, 0, 1); a = np.fft.irfft(e, len(a))
+    for i, desde in enumerate(CAMPANADAS):
+        x = a[int(desde * F):int((desde + 2.88) * F)].copy(); n = int(.006 * F); x[:n] *= np.linspace(0, 1, n); n = int(1.3 * F); x[-n:] *= np.linspace(1, 0, n) ** 1.5
+        x = (x / np.abs(x).max() * .55 * 32767).astype('<i2'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(F), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', f'{D}/sonidos/campana-{i}.ogg'], input=x.tobytes(), check=True); print('campana', i, round(len(x) / F, 2), 's')
 def sonidos():
     for n, (f, pico) in SONIDOS.items():
         if sys.argv[2:] and n not in sys.argv[2:]: continue # sonidos silbido: solo ese
@@ -177,6 +183,7 @@ def sonidos():
 
 if __name__ == '__main__':
     if 'sonidos' in sys.argv: sonidos()
+    if 'campanas' in sys.argv: campanas(sys.argv[sys.argv.index('campanas') + 1]); sys.exit() # campanas ruta: el mp3 de Cris
     c, f = hoja('cap5'), {re.sub('fal_', '_fal_', k): v for k, v in hoja('fal').items()}; foto(); tele(); manana()
     for n, k, (x, y) in (('chofer', 'chofer_maneja_0', (14, 13)), ('chofer_mira', 'chofer_mira_0', (12, 11)), ('pibe', 'pibe_quieto_0', (13, 7)), ('voluntaria', 'voluntaria_quieto_0', (13, 7))): # las cabezas que se ven por las ventanillas del auto
         c['ventana_' + n] = [c[k][0] + x, c[k][1] + y, 14, 11]
