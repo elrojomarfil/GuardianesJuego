@@ -73,19 +73,21 @@ def centro():
     MOJA = (0, .55, 1, .2)
     AS, cuneta, vereda = suelos(); pb = espana.piedra_bola()
     # las calles que cruzan España: entre qué edificios, y dónde están sus cordones
-    GOM, GUT, NEC, SUR = (520, 545, 680, 704), (1828, 1882, 2096, 2150), (2760, 2800, 3000, 3095), (4770, 4800, 4920, 4950); HUECOS = [c[1:3] for c in (GOM, GUT, NEC, SUR)]
+    GOM, GUT, NEC, SUR = (720, 740, 862, 884), (1828, 1882, 2096, 2150), (2760, 2800, 3000, 3095), (4770, 4800, 4920, 4950); HUECOS = [c[1:3] for c in (GOM, GUT, NEC, SUR)]
     espana.suelo_del_centro(corta, X0, X1, HUECOS, AS, lambda x: pb if 1096 <= x < 2800 else cuneta, vereda, MOJA)
     # los edificios
     ventana, manchas, local, bloque, MED = frentes(corta)
+    # el Súper Express, en la misma cuadra; a esa hora está cerrado (en la vuelta del Cap. 5 ya lo abrieron)
+    corta(520); espana.super_express(520, abierto=False)
     # el edificio Gómez, de donde salen: gomez(), en modelar_cap5.py. Encima de la puerta de servicio va su lamparita
     bloque(0, 520, 236, tex(520, 236, gomez, .035)); caja(152, G - 92, 9, 5, 118, 124, (255, 214, 140), m=(1.5, 0, 0, 0))
     E = lambda x, w, *a, **k: (corta(x), espana.edificio(x, w, *a, **k)); E(-300, 300, 'casona', (186, 170, 142), 'SASTRERIA', (44, 58, 84))
     MU = [(168, 150, 128)]; bloque(884, 212, 170, local(212, 170, MU[0], 'CAFE', (52, 34, 28), True), (.16, .06, 1, .5)) # el café del toldo, donde se junta la gente
-    E(4190, 190, 'casona', (196, 172, 140), 'HOTEL', (120, 42, 40)); E(4380, 210, 'sesenta', (170, 172, 168)); E(4590, 180, 'deco', (190, 180, 158), 'MERCERIA', (110, 70, 110), abierto=True); E(4950, 200, 'ladrillo', (152, 88, 70), 'OPTICA', (40, 88, 106)); E(5150, 180, 'casona', (176, 156, 132), 'MUEBLES', (84, 60, 40))
+    E(4190, 190, 'casona', (196, 172, 140), 'HOTEL', (120, 42, 40)); E(4380, 210, 'sesenta', (170, 172, 168)); corta(4590); espana.vidrios(4590); E(4950, 200, 'ladrillo', (152, 88, 70), 'OPTICA', (40, 88, 106)); E(5150, 180, 'casona', (176, 156, 132), 'MUEBLES', (84, 60, 40))
     # Av. España, como en las fotos de Cris: entre el café y Gutiérrez, el ex Banco Hipotecario con su placita; de ahí a Necochea, el hotel y dos bancos
-    corta(704); espana.vidrios(704); corta(1096); luces = espana.hipotecario(1096); corta(2150); espana.hotel_blanco(2150); corta(2340); espana.torre_ladrillo(2340); corta(2520); espana.banco_piedra(2520)
+    corta(1096); luces = espana.hipotecario(1096); corta(2150); espana.hotel_blanco(2150); corta(2340); espana.torre_ladrillo(2340); corta(2520); espana.banco_piedra(2520)
     for a, b in ((1116, 1880), (2150, 2790)): corta(a); espana.bolardos(a, b, 92)
-    for x in (840, 1150, 2200, 2380, 2570, 2690): corta(x); espana.rejilla(x)
+    for x in (610, 1150, 2200, 2380, 2570, 2690): corta(x); espana.rejilla(x)
     corta(1860); espana.esquina(1866, 'GUTIERREZ', 'AV ESPAÑA'); corta(2746); espana.esquina(2752, 'NECOCHEA', 'AV ESPAÑA')
     # el toldo del café, donde se junta la gente
     corta(890); to = tex(200, 44, lambda r, d: [r(a, 0, 13, 44, ((150, 46, 44), (214, 206, 190))[a // 13 % 2]) for a in range(0, 200, 13)]); cara((888, G - 96, 122), (1088, G - 96, 122), (884, G - 80, 34), (1092, G - 80, 34), (0, -.96, -.2), to, (0, .1, 1, .2)); fl = tex(200, 9, lambda r, d: ([r(a, 0, 13, 9, ((150, 46, 44), (214, 206, 190))[a // 13 % 2]) for a in range(0, 200, 13)], [d.pieslice((a - 1, 2, a + 14, 16), 0, 180, fill=(0, 0, 0, 0)) for a in range(-7, 200, 13)])); panel((884, G - 80, 34), (208, 0, 0), (0, 9, 0), (0, 0, -1), fl, (0, 0, 1, 0))
@@ -112,8 +114,8 @@ def centro():
     # los plátanos, los faroles, los cables y lo que quedó
     AR = PL
     for i, x in enumerate((-190, 4270, 4480, 4670, 5060, 5240)): corta(x); planta(AR[i % 3], x, 60, azar(.96, 1.14), (0, .1, 1, .15))
-    for i, x in enumerate((706, 868, 1128, 1306, 1800, 2196, 2330, 2510, 2700)): corta(x); planta(PL[i % 3], x, 62, azar(.96, 1.1), (0, .1, 1, .15))
-    P = (-120, 230, 694, 1170, 1620, 2166, 2610, 3024, 3700, 4160, 4430, 4760, 5170)
+    for i, x in enumerate((526, 890, 1128, 1306, 1800, 2196, 2330, 2510, 2700)): corta(x); planta(PL[i % 3], x, 62, azar(.96, 1.1), (0, .1, 1, .15))
+    P = (-120, 230, 712, 1170, 1620, 2166, 2610, 3024, 3700, 4160, 4430, 4760, 5170)
     for x in P: corta(x); poste(x, 76, 132, x in LUCES_C)
     for a, b in zip(P, P[1:]):
         if a == 3024: continue

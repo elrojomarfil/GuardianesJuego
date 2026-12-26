@@ -13,7 +13,7 @@ const HELADERA := 2955.0
 const CAJONES := 2640.0
 const ESCALERA_ARRIBA := 3140.0
 const INSUMOS := ["c5Armario", "c5Estante", "c5Heladera"]
-const FAROLES := {"piso": [[272.0, 58.0], [640.0, 14.0], [1100.0, 14.0], [1380.0, 14.0]], "farmacia": [[2136.0, 46.0]], "morgue": [[2790.0, 14.0], [3010.0, 14.0]]}
+const FAROLES := {"piso": [[272.0, 34.0], [640.0, 14.0], [1100.0, 14.0], [1380.0, 14.0]], "farmacia": [[2136.0, 34.0]], "morgue": [[2790.0, 14.0], [3040.0, 14.0]]}
 const PARTES := {"piso": Vector2(0, 1560), "farmacia": Vector2(1800, 2160), "morgue": Vector2(2400, 3240)}
 
 var medico: Gente
@@ -30,6 +30,9 @@ func camara() -> Vector2:
 	var p: Vector2 = PARTES[j.zona]
 	var falta := maxf(0.0, j.ancho - (p.y - p.x)) / 2.0 # la farmacia es más angosta que la pantalla: queda al medio
 	return p + Vector2(-falta, falta)
+
+func baja_ojo() -> float:
+	return Negocios.OJO
 
 func paredes() -> Vector2:
 	return PARTES[j.zona]
@@ -186,7 +189,7 @@ func luces(pone: Callable) -> void:
 		if absf(l[i][0] - medio) < j.ancho / 2.0 + 160.0:
 			pone.call(Vector3(l[i][0], Datos.PISO - l[i][1], 40), 190.0, Vector3(2.4, 1.5, 0.66) * (0.9 + 0.1 * sin(j.tiempo * 8.0 + i * 4.0)) * (0.55 if _arriba > 0.0 else 1.0), 0.5)
 	if j.zona == "morgue":
-		pone.call(Vector3(HELADERA, Datos.PISO - 62.0, 40), 90.0, Vector3(0.5, 1.0, 0.95), 0.5)
+		pone.call(Vector3(HELADERA, Datos.PISO - 40.0, 40), 90.0, Vector3(0.5, 1.0, 0.95), 0.5)
 
 func luz() -> Dictionary:
-	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.05, 0.085, 0.11), "uAmb": Vector3(0.12, 0.135, 0.165) if j.zona != "morgue" else Vector3(0.08, 0.115, 0.115), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
+	return {"TECHO": Negocios.TECHO, "uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.05, 0.085, 0.11), "uAmb": Vector3(0.12, 0.135, 0.165) if j.zona != "morgue" else Vector3(0.08, 0.115, 0.115), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}

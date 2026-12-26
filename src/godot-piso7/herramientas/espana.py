@@ -156,20 +156,20 @@ def hipotecario(x):
 HIPO = 732 # el ancho de todo: 220 del ala de España y 512 de la placita
 
 # ---------- los frentes comunes del centro ----------
-PB_ = 80 # lo que mide la planta baja, con su local
+PB_ = 74 # lo que mide la planta baja, con su local
 def _local(r, d, w, y, k, nombre, tinta, abierto):
     """La planta baja: el zócalo de granito, el cartel, la persiana o la vidriera y la puerta de los departamentos."""
-    GR_ = (72, 66, 66); r(0, y, w, PB_, osc(k, .82)); r(0, y, w, 2, osc(k, 1.2)); r(0, y + PB_ - 8, w, 8, GR_); c = elige([(96, 102, 108), (74, 88, 100), (102, 86, 72), (84, 96, 84)]); pu = 30 if w > 150 else 0
+    GR_ = (72, 66, 66); r(0, y, w, PB_, osc(k, .82)); r(0, y, w, 2, osc(k, 1.2)); r(0, y + PB_ - 8, w, 8, GR_); c = elige([(96, 102, 108), (74, 88, 100), (102, 86, 72), (84, 96, 84)]); pu = 24 if w > 150 else 0
     q = w - 14 - pu; n = max(1, round(q / 78)); r(5, y + 24, q + 4, PB_ - 24, (38, 34, 36))
     for i in range(n):
         a, e = 7 + i * q / n, q / n - 4
         if abierto and i == 0: # la vidriera, con lo que quedó adentro
-            r(a, y + 26, e, PB_ - 32, (30, 38, 48)); r(a, y + 26, e, 16, (44, 52, 62)); [(r(a + 5 + j * 13, y + 52, 9, azar(10, 20), elige([(150, 62, 54), (196, 164, 84), (78, 112, 140), (206, 198, 180)]))) for j in range(int((e - 8) // 13))]; r(a, y + 72, e, 2, (96, 74, 54)); [d.line([(a + j, y + 72), (a + j + 15, y + 27)], fill=(92, 108, 120)) for j in (8, e - 24)]; [d.line([(a + e * .6, y + 48), (a + e * .6 + math.cos(v) * 13, y + 48 + math.sin(v) * 13)], fill=(150, 164, 172)) for v in np.arange(0, 6.2, .9)]
+            r(a, y + 26, e, PB_ - 32, (30, 38, 48)); r(a, y + 26, e, 16, (44, 52, 62)); [(r(a + 5 + j * 13, y + 50, 9, azar(10, 18), elige([(150, 62, 54), (196, 164, 84), (78, 112, 140), (206, 198, 180)]))) for j in range(int((e - 8) // 13))]; r(a, y + 66, e, 2, (96, 74, 54)); [d.line([(a + j, y + 66), (a + j + 15, y + 27)], fill=(92, 108, 120)) for j in (8, e - 24)]; [d.line([(a + e * .6, y + 48), (a + e * .6 + math.cos(v) * 13, y + 48 + math.sin(v) * 13)], fill=(150, 164, 172)) for v in np.arange(0, 6.2, .9)]
         else:
             r(a, y + 26, e, PB_ - 27, c); [(r(a, y + 26 + j, e, 1, osc(c, .66)), r(a, y + 27 + j, e, 1, osc(c, 1.14))) for j in range(0, PB_ - 28, 5)]
             if azar(0, 1) < .55: [r(a + azar(4, e - 24), y + azar(40, 68), azar(6, 20), 2, elige([(172, 56, 50), (62, 106, 150), (206, 200, 186)])) for _ in range(6)]
             else: [(r(a + 4 + j * 15, y + 44 + j % 2 * 3, 13, 17, elige([(206, 196, 172), (190, 176, 140), (176, 190, 184)])), r(a + 6 + j * 15, y + 47 + j % 2 * 3, 9, 2, (120, 60, 50)), r(a + 6 + j * 15, y + 51 + j % 2 * 3, 8, 6, (110, 108, 104))) for j in range(int(azar(1, 4)))]
-    if pu: a = w - pu - 4; r(a, y + 16, pu, PB_ - 16, osc(k, .56)); r(a + 3, y + 19, pu - 6, 9, (56, 66, 76)); r(a + 3, y + 30, pu - 6, PB_ - 31, (66, 46, 34)); [r(a + 6 + j * 10, y + 34, 7, 34, (34, 42, 50)) for j in (0, 1)]; [r(a + 6 + j * 3, y + 34, 1, 34, HIERRO_) for j in range(6)]; r(a + pu - 7, y + 56, 2, 4, (200, 168, 92))
+    if pu: a = w - pu - 4; r(a, y + 16, pu, PB_ - 16, osc(k, .56)); r(a + 3, y + 19, pu - 6, 9, (56, 66, 76)); r(a + 3, y + 30, pu - 6, PB_ - 31, (66, 46, 34)); [r(a + 5 + j * 8, y + 33, 6, 30, (34, 42, 50)) for j in (0, 1)]; [r(a + 5 + j * 3, y + 33, 1, 30, HIERRO_) for j in range(5)]; r(a + pu - 6, y + 52, 2, 4, (200, 168, 92))
     if nombre: r(4, y + 3, w - 8 - pu, 19, osc(tinta, .6)); r(5, y + 4, w - 10 - pu, 17, tinta); r(5, y + 4, w - 10 - pu, 1, osc(tinta, 1.5)); e = 2 if largo(nombre, 2) < w - 20 - pu else 1; letrero(r, nombre, (w - pu - largo(nombre, e)) // 2, y + (5 if e == 2 else 9), (240, 232, 212), e)
 def _balaustres(r, w, h, k): r(0, 0, w, 2, osc(k, 1.16)); r(0, h - 2, w, 2, osc(k, .9)); [r(a, 2, 2, h - 4, osc(k, 1.02)) for a in range(1, int(w), 4)]
 def edificio(x, w, estilo, k, nombre=None, tinta=(60, 60, 70), h=0, abierto=False, toldo=None, z=124, luz=True):
@@ -394,6 +394,48 @@ def hotel_gris(x, W=346, nombre='HOTEL CUYO'):
         r(L, 172, 88, 64, (74, 88, 78)); r(L, 172, 88, 13, (54, 128, 74)); letrero(r, 'FARMACIA', L + 44 - largo('FARMACIA') // 2, 175, (236, 238, 230)); [r(L + 4, 188 + j, 80, 1, (52, 62, 56)) for j in range(0, 46, 4)]; r(0, 232, W, 4, (30, 28, 28))
     bloque(x, W, H, tex(W, H, p, .04), tex(90, H, lambda r, d: (_piedra(r, 90, H, BL), _chorrea(r, 90, 0, 120, BL))), m=(0, .14, 1, .4)); panel((x + 110, G - 51, 123.6), (38, 0, 0), (0, 10, 0), (0, 0, -1), liso((230, 194, 130)), (.7, 0, 1, 0), (0, 0, 16, 10))
     caja(x + 92, G - 58, 74, 5, 84, 124, (46, 38, 34), m=(0, .2, 1, .1)); [balcon(x + L + 6, G - 199 + f * 42, 78, osc(BL, .9), sale=14) for f in range(4) if f]
+
+# ---------- el Súper Express ----------
+def super_express(x, W=200, puerta=150, abierto=True):
+    """El supermercado chico de la cuadra del Gómez, copiado de la foto de Cris (sin la marca): el marquesón gris oscuro con la tira naranja prendida abajo, los
+    banderines, la columna de acero y la vidriera entera, con la luz de adentro. puerta: a cuánto del borde está. abierto: False, con las cortinas bajas (Cap. 6)."""
+    H, GR_, NA, LU = 250, (66, 68, 74), (240, 92, 36), (236, 214, 170); Y = H - 84; px = puerta
+    def p(r, d):
+        r(0, 0, W, H, osc(GR_, .8)); [r(a, 0, 2, Y, osc(GR_, 1.08)) for a in range(0, W, 5)]; r(0, 0, W, 4, osc(GR_, 1.4))
+        for y in range(16, Y - 34, 44): # los departamentos de arriba
+            r(0, y + 34, W, 4, osc(GR_, 1.3)); r(0, y + 38, W, 1, osc(GR_, .5))
+            for i in range(4):
+                a = 10 + i * 48; r(a - 1, y - 1, 34, 30, osc(GR_, .5)); r(a, y, 32, 28, (38, 46, 58)); r(a + 15, y, 1, 28, (120, 122, 124)); r(a, y, 14, int(azar(4, 26)), (150, 142, 124))
+                if (i + y) % 3 == 0: r(a + 18, y + 20, 13, 8, (196, 196, 190)); [r(a + 19, y + 22 + j, 11, 1, (136, 138, 138)) for j in (0, 2, 4)]
+        r(0, Y, W, 84, (40, 38, 40)); r(0, H - 6, W, 6, (120, 116, 108))
+    bloque(x, W, H, tex(W, H, p, .035), una('medianera-super', lambda: tex(90, H, lambda r, d: [r(0, 0, 90, H, (118, 74, 60))] + [r(a, y, 9, 3, osc((118, 74, 60), azar(.82, 1.14))) for y in range(0, H, 4) for a in range(-(y // 4 % 2) * 5, 90, 10)])), m=(0, .16, 1, .3))
+    # la vidriera: paños altos con su banderola, las góndolas de adelante, los canastos y los afiches
+    COL = ((206, 58, 46), (234, 182, 60), (58, 108, 172), (228, 224, 208), (86, 146, 84), (188, 92, 152), (236, 128, 44))
+    def vid(r, d):
+        w = W - 8; r(0, 0, w, 54, (34, 32, 34))
+        if not abierto:
+            r(2, 2, w - 4, 52, (118, 122, 126)); [(r(2, 2 + j, w - 4, 1, (84, 88, 94)), r(2, 3 + j, w - 4, 1, (142, 146, 150))) for j in range(0, 52, 4)]; [d.line([(a, 40), (a + 6, 26), (a + 12, 40)], fill=(166, 50, 44), width=2) for a in (26, 40)]; r(px - 24, 30, 26, 16, (222, 216, 200)); [r(px - 21, 33 + j * 3, 20, 1, (90, 80, 76)) for j in range(4)]
+            return
+        r(2, 2, w - 4, 50, LU); r(2, 2, w - 4, 10, osc(LU, .82)); [r(a, 6, 14, 2, (255, 250, 232)) for a in range(12, w - 14, 34)]; r(2, 44, w - 4, 8, osc(LU, .72))
+        for a in range(8, px - 26, 40): # las góndolas que se ven atrás del vidrio
+            r(a, 20, 34, 27, (62, 58, 58))
+            for j in range(3): r(a, 27 + j * 9, 34, 1, (150, 146, 140)); [r(a + 1 + i * 4, 27 + j * 9 - q, 3, q, elige(COL)) for i in range(8) for q in (int(azar(3, 7)),)]
+        for a, k in ((16, (206, 52, 48)), (60, (232, 228, 214)), (84, (232, 228, 214))): r(a, 26, 15, 21, k); r(a + 2, 28, 11, 5, osc(k, 1.2)); r(a + 2, 35, 8, 2, (60, 90, 150)); r(a + 2, 39, 11, 3, elige(COL)) # los afiches
+        letrero(r, '3X2', 18, 29, (250, 244, 226))
+        for a in (0, 48, 100, w - 3): r(a, 0, 3, 54, (30, 30, 32))
+        r(0, 12, px - 22, 2, (30, 30, 32)); [d.line([(a, 50), (a + 20, 14)], fill=osc(LU, 1.12)) for a in (30, 72)]
+        [d.line([(112, 34), (112 + math.cos(v) * 12, 34 + math.sin(v) * 12)], fill=(250, 248, 240)) for v in np.arange(0, 6.2, .8)] # el vidrio roto
+        r(px - 21, 0, 34, 54, (26, 26, 28)); r(px - 18, 2, 28, 52, osc(LU, .9)); r(px - 18, 40, 28, 14, osc(LU, .7)); r(px - 14, 24, 12, 20, (170, 60, 48)); r(px + 1, 20, 7, 24, (96, 92, 92)); [r(px + 2, 23 + j * 6, 5, 4, elige(COL)) for j in range(4)] # la puerta, abierta
+    panel((x + 4, G - 60, 123.5), (W - 8, 0, 0), (0, 54, 0), (0, 0, -1), tex(W - 8, 54, vid, .02), (.62 if abierto else 0, .1, 1, .1))
+    caja(x + 2, G - 6, W - 4, 4, 116, 124, (150, 146, 136), m=(0, .3, 1, .2))
+    # el marquesón
+    def marq(r, d): r(0, 0, W, 26, (58, 60, 68)); r(0, 0, W, 1, (108, 110, 118)); [r(a, 1, 1, 24, (50, 52, 60)) for a in range(39, W, 40)]; s = 'SUPER'; a = 64; letrero(r, s, a, 3, osc(NA, .5), 2); letrero(r, s, a - 1, 2, NA, 2); letrero(r, 'EXPRESS', a + largo(s, 2) + 6, 10, (250, 214, 190)); r(a - 1, 20, largo(s, 2) + 8 + largo('EXPRESS'), 1, NA)
+    caja(x, G - 87, W, 26, 92, 124, (58, 60, 68), f=tex(W, 26, marq, .02), m=(.1 if abierto else 0, .25, 1, .15)); caja(x, G - 61, W, 3, 91.5, 124, (255, 128, 44) if abierto else (120, 62, 40), m=(1.35 if abierto else 0, 0, .3, 0))
+    CO = ((36, 104, 138), (190, 46, 58), (232, 224, 206), (224, 132, 92))
+    ban = una('banderines', lambda: tex(196, 13, lambda r, d: [(r(a, 0, 11, 1, (70, 66, 62)), d.polygon([(a + 1, 1), (a + 9, 1), (a + 5, 12)], fill=CO[(a // 11) % 4])) for a in range(0, 190, 11)], 0)); panel((x + 2, G - 58, 94), (196, 0, 0), (0, 13, 0), (0, 0, -1), ban, (.08, 0, 1, 0))
+    torre(x + 118, 100, G - 58, G - 3, 5, 5, (150, 152, 156), 10, False, m=(0, .9, 1, .1)) # la columna de acero
+    red = una('redondo', lambda: tex(18, 18, lambda r, d: (d.ellipse((0, 0, 17, 17), fill=(40, 40, 46)), d.ellipse((1, 1, 16, 16), fill=(250, 246, 236)), letrero(r, 'S', 5, 2, NA, 2)), 0)); panel((x + 6, G - 58, 86), (18, 0, 0), (0, 18, 0), (0, 0, -1), red, (.75 if abierto else 0, 0, 1, 0)); caja(x + 14, G - 60, 2, 3, 86, 92, (70, 70, 74))
+    return [((x + 60, G - 40, 100), 9000), ((x + px - 4, G - 40, 96), 9000)] if abierto else []
 
 # ---------- la vereda: los plátanos, los bolardos, las rejillas ----------
 def planta(T, x, z, e=1., m=(0, 0, 1, .15)): w, h = T[2] * e, T[3] * e; panel((x - w / 2, G - h, z), (w, 0, 0), (0, h, 0), (-.25, -.4, -.88), T, m)

@@ -163,7 +163,7 @@ func pone_al_llegar() -> void:
 	j.zona = p[0]
 	j.josefa.reiniciar(float(p[1]) - 22.0)
 	j.josefa.mirando = p[2]
-	j.cam_x = float(p[1]) - j.ancho / 2.0
+	j.cam_x = (foco() if foco() != INF else float(p[1])) - j.ancho / 2.0 # si viene arriba de algo, la cámara empieza ahí
 	j.espe.venir(true)
 	j.perro.venir()
 

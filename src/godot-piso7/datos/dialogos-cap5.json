@@ -154,11 +154,11 @@
   },
   {
    "who": "PIBE",
-   "text": "Estamos."
+   "text": "Estamos. ¿Qué era eso?"
   },
   {
    "who": "VOLUNTARIA",
-   "text": "A pie, entonces. Son ocho cuadras."
+   "text": "No sé. Sigamos a pie, son ocho cuadras."
   }
  ],
  "c5Sigan": [
@@ -331,7 +331,12 @@
    "text": "Alfajores. Desde ayer que no como."
   }
  ],
- "c5Diario": [
+ "c5SuperTicket": [{"who": "TOMERO", "text": "Un ticket larguísimo. Agua, agua, agua."}, {"who": "TOMERO", "text": "Todos los renglones a las 2:47."}],
+"c5SuperLatas": [{"who": "TOMERO", "text": "Arvejas y atún. Algo es algo."}],
+"c5SuperVendas": [{"who": "TOMERO", "text": "Alcohol y gasas, al lado de la lavandina."}],
+"c5SuperAgua": [{"who": "TOMERO", "text": "Gaseosas hay. Agua, ni una botella."}],
+"c5SuperDeposito": [{"who": "TOMERO", "text": "El sereno guardaba cartuchos. Ya no los necesita."}],
+"c5Diario": [
   {
    "who": "TOMERO",
    "text": "El diario de ayer. \"Vecinos se quejan por el gusto del agua\"."

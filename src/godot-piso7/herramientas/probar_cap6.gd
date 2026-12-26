@@ -24,7 +24,7 @@ func _corre(cual: String) -> void:
 		"centro":
 			await _va(24, 2, "piso", [240, 620, 1000, 1500, 1990, 2300, 2600, 2900, 3270])
 		"espana": # Av. España, como en las fotos de Cris
-			await _va(24, 2, "piso", [1210, 1400, 1560, 1720, 1960, 2250, 2700, 2880, 3010])
+			await _va(24, 2, "piso", [430, 640, 860, 1210, 1400, 1560, 1720, 1960, 2250, 2700, 2880, 3010])
 		"vecinos":
 			await _va(24, 0, "piso", [])
 			await _habla("vecinos", 250)

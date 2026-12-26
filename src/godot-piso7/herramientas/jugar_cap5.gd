@@ -182,10 +182,12 @@ func _calle() -> void:
 	var p := j.partida
 	await _desde(Cap5.CALLE, 10, FUSIL)
 	await oye("c5Auto", 400)
-	await _hasta(func() -> bool: return "trompeta" in sonaron, 900)
-	bien("trompeta" in sonaron and not h.hablando(), "suena la trompeta y nadie dice nada")
+	await _hasta(func() -> bool: return "miedo-fx" in sonaron, 900)
+	bien("miedo-fx" in sonaron and h.limpio, "suena el violín y cae el cuadrúpedo, sin nada en la pantalla")
 	await _hasta(func() -> bool: return "choque" in sonaron, 600)
-	bien("choque" in sonaron, "chocan")
+	bien("choque" in sonaron, "salta sobre la camioneta")
+	await _hasta(func() -> bool: return (j.planta as Calle).asalto.termino(), 900)
+	bien((j.planta as Calle).asalto.termino() and not h.limpio, "chocan contra el árbol, bajan y él se escapa")
 	await oye("c5Choque", 500)
 	bien(p.c5 == 11 and not j.josefa.quieta, "siguen a pie")
 	var calle := j.planta as Calle
@@ -498,6 +500,32 @@ func _negocios() -> void:
 	await espera(110)
 	bien(j.zona == "piso" and j.clara.visible and absf(j.josefa.centro() - 4506.0) < 30.0, "vuelve a la calle con Clara y el perro")
 	bien(calle.va_por == 30, "y el capítulo sigue donde estaba")
+	print("— el Súper Express, después de la horda —")
+	await _desde(Cap5.CALLE, 32, p.a_dic().merged({"clara": true, "c5": 32}, true))
+	calle = j.planta as Calle
+	for e in calle.enemigos:
+		if e.zona == "piso":
+			e.modo = "nada"
+	await usa(5866, "SÚPER EXPRESS")
+	await espera(110)
+	bien(j.zona == "super" and j.clara.visible, "entra al Súper Express con Clara")
+	await _pelea_con(["cajera"], false)
+	await usa(10258, "CAJA 3", "c5SuperTicket")
+	p.vida = 2.0
+	await _pelea_con(["repositor"], false)
+	p.vida = 2.0
+	await usa(10325, "GÓNDOLA", "c5SuperLatas")
+	bien(p.vida == 3.0, "las latas devuelven un corazón")
+	b = p.botiquines
+	await usa(10400, "LIMPIEZA", "c5SuperVendas")
+	bien(p.botiquines == b + 1, "hay un botiquín")
+	await usa(10538, "HELADERAS", "c5SuperAgua")
+	c = p.cartuchos
+	await usa(10631, "DEPÓSITO", "c5SuperDeposito")
+	bien(p.cartuchos == c + j.ajustes.negocio_cartuchos, "y cartuchos en el depósito")
+	await usa(10046, "SALIR")
+	await espera(110)
+	bien(j.zona == "piso" and calle.va_por == 32 and absf(j.josefa.centro() - 5866.0) < 30.0, "y vuelve a la misma puerta")
 
 func _aguja(calle: Calle, cual: String) -> float:
 	for g in calle._grupos:
