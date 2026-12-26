@@ -66,7 +66,7 @@ func limites() -> Vector2:
 	return Vector2(1900, 3500)
 
 func musica() -> String:
-	return "ente" if va_por == 3 and _pasa == "jefe" else ""
+	return "ente" if va_por == 3 and _pasa == "jefe" else "encuentro" if va_por == 1 else ""
 
 func se_ve(tipo: String) -> bool:
 	return _hora == 47 if tipo == "reloj47" else _hora == 48 if tipo == "reloj48" else true
@@ -348,6 +348,7 @@ func _apuntando(q: Josefa) -> String:
 
 ## Espe corre, Clara la recibe de rodillas.
 func _corren() -> void:
+	j.sonido.musica("encuentro")
 	var nena := j.nena
 	var mama := j.clara
 	var lado := 1 if mama == j.espe else -1 # para dónde mira la mamá
@@ -379,6 +380,7 @@ func _ya_son_cuatro() -> void:
 
 ## Al principio no atacan: pasan la luz y levantan a los tirados. Recién después los ven.
 func _los_levantan() -> void:
+	j.sonido.musica("")
 	_escena = true
 	_pasa = "levantan"
 	_mira = 1634.0
@@ -470,6 +472,7 @@ func _la_pulsera() -> void:
 # ---------- se van ----------
 
 func _y_se_van() -> void:
+	j.sonido.musica("encuentro", j.ajustes.encuentro_juntos)
 	_escena = true
 	j.despues(0.6, func() -> void: j.hud.decir("c7Fin", func() -> void: _final = 0.01))
 

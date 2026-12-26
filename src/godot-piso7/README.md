@@ -134,7 +134,7 @@ Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_
 
 `GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
 
-Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 7), `josefa.wasm` (lo de Josefa que usan el 3, el 4, el 6 y el 7) y `cap1.wasm` a `cap8.wasm` (el 8 es Tunuyán); `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
+Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 7), `horda.wasm` (la de la horda, en el 5 y el 6), `josefa.wasm` (lo de Josefa que usan el 3, el 4, el 6 y el 7) y `cap1.wasm` a `cap8.wasm` (el 8 es Tunuyán); `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
 
 - Lo que está en una de esas partes se trae con `load()` recién al armar el lugar, nunca con `preload()`: el programa se abre antes de que llegue. Un dibujo o una música nueva se anota en `PARTES`, en `reparte.py`; si no, queda en `datos.wasm`.
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.

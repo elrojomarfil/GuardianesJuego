@@ -145,7 +145,7 @@ func punto() -> Array:
 	return ["piso", 1900.0, 1]
 
 func musica() -> String:
-	return "" if va_por == 5 else "camino"
+	return "" if va_por == 5 else "gambarte"
 
 ## Empieza el capítulo.
 func empezar() -> void:
@@ -305,7 +305,7 @@ func _se_levanta_uno(dt: float) -> void:
 				_mira = INF
 				_sigue(8)
 				guardias[1].va(2780.0)
-				j.sonido.musica("camino"))
+				j.sonido.musica("gambarte"))
 	if z.visible: # el juego está en la escena: a él lo mueve ella
 		z.paso(dt, 3020.0, 0.0, z.x > TAPADO - 34.0 or z.modo != "camina")
 
