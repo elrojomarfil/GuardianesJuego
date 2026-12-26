@@ -1,7 +1,7 @@
 """El lugar del Cap. 7, "El encuentro": San Martín al amanecer, mirando al oeste. La esquina con la Peatonal (los plátanos, las mesas del café, el
 kiosco de revistas), la bocacalle donde los drones levantan los cuerpos, la plazoleta donde baja el mecatrónico y la vidriera de la relojería.
    MUESTRAS=48 python herramientas/modelar_cap7.py      después: aligera.py y armar_malla.gd -- encuentro
-No copia una cuadra real: los frentes son los de espana.py (edificio); los de la plazoleta, más bajos, para que se vea la nave. Las x son las de scripts/encuentro.gd."""
+No copia una cuadra real: los frentes son los de espana.py (edificio); los de la plazoleta, más bajos. Las x son las de scripts/encuentro.gd."""
 from modelar_cap6 import *
 import espana
 from formas import _g
