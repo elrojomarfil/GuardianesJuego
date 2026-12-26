@@ -1,65 +1,101 @@
 class_name Tecnicas
 extends RefCounted
-## Las cinco técnicas que propuso Cris (2026-12-26), a prueba en Av. España, Cap. 6: ruido procedural, relieve, sombras suaves, reflejos y oclusión
-## ambiental. Apagadas en el juego publicado: se prenden con "-- tecnicas" (o ?tecnicas en la dirección), o de a una: "-- tecnicas=reflejo,oclusion".
-## Hay dos niveles: "completa", para PC y consola, y "liviana" (-- liviana), para el celu.
+## Las cinco técnicas que propuso Cris (2026-12-26) en las calles del centro (Caps. 5, 6 y 7): ruido procedural, relieve, sombras suaves, reflejos y
+## oclusión ambiental. Cada lugar dice si las lleva y cómo (tecnicas() en cap5.gd). Van al tamaño de píxel del dibujo, en pocos tonos y dentro de la
+## paleta de la escena: lo único suave sigue siendo la luz.
+## Dos niveles: "completa", para PC y consola, y "liviana", para el celu; si aun así no llega, se apagan (baja(), la llama _calidad en juego.gd).
+## Para comparar: "-- tecnicas=no" (o ?tecnicas=no en la dirección), de a una "-- tecnicas=reflejo,oclusion", y "-- liviana". "tecnicas=si" las deja puestas aunque ande lento.
 
 const TODAS := ["ruido", "relieve", "sombra", "reflejo", "oclusion"]
 
 var j: Juego
-var cuales: Array = []
+var cuales: Array = TODAS
 var liviana := false
+var fijas := false ## pedidas a mano: no se bajan solas aunque el juego ande lento
+var _mundo_de_antes: Shader
 var _final_de_antes: Shader
-var _del_lugar: ShaderMaterial
+var _lugar: ShaderMaterial ## el material del lugar que las lleva puestas; null, apagadas
+var _agua := -1.0
 var _manchas: ImageTexture
 
 func _init(juego: Juego) -> void:
 	j = juego
 	for a in OS.get_cmdline_user_args():
-		if a == "tecnicas":
-			cuales = TODAS
-		elif a.begins_with("tecnicas="):
-			cuales = a.trim_prefix("tecnicas=").split(",")
+		if a.begins_with("tecnicas="):
+			_pide(a.trim_prefix("tecnicas="))
 		elif a == "liviana":
 			liviana = true
-	if OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]tecnicas/.test(location.search)")):
-		cuales = TODAS
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("(location.search.match(/[?&]tecnicas=([a-z,]+)/) || [])[1] || ''")
+		if q:
+			_pide(str(q))
 	if OS.has_feature("web_android") or OS.has_feature("web_ios"):
 		liviana = true
 
-func hay() -> bool:
-	return not cuales.is_empty() and not j.completo
+func _pide(que: String) -> void:
+	cuales = [] if que == "no" else TODAS if que == "si" else Array(que.split(","))
+	fijas = true
 
-## Cada cuadro: las prende al llegar al Centro del Cap. 6 y las apaga al salir. armado: el material que junta la imagen (final.gdshader).
+## Un nivel menos. Devuelve si había algo para bajar.
+func baja() -> bool:
+	if _lugar == null or fijas:
+		return false
+	if liviana:
+		cuales = []
+	else:
+		liviana = true
+		de_a_una()
+	return true
+
+## Cada cuadro: las prende al llegar a un lugar que las lleva y las apaga al salir. armado: el material que junta la imagen (final.gdshader).
 func mira(armado: ShaderMaterial) -> void:
-	var esta := hay() and j.planta is Centro and not j.en_portada()
-	if esta == (_final_de_antes != null):
-		return
-	if not esta:
-		armado.shader = _final_de_antes
-		_final_de_antes = null
-		return
-	_final_de_antes = armado.shader
-	armado.shader = preload("res://shaders/final_tecnicas.gdshader")
-	if _del_lugar == null:
-		_del_lugar = j.planta.materiales[0]
-		_del_lugar.shader = preload("res://shaders/mundo_tecnicas.gdshader")
-		_del_lugar.set_shader_parameter("uLuzS", load("res://arte/luz-centro-suave.png"))
-		_manchas = _ruido()
-	for q in [_del_lugar, armado]:
-		q.set_shader_parameter("uRuido", _manchas)
-	de_a_una(_del_lugar, armado)
+	var c := {} if cuales.is_empty() or j.completo or j.en_portada() or j.pieza.abierta() or not j.planta is Cap5 else (j.planta as Cap5).tecnicas()
+	var m: ShaderMaterial = null if c.is_empty() else j.planta.materiales[0]
+	if m != _lugar:
+		_saca(armado)
+		if m:
+			_pone(m, armado, c)
+	if m and _agua != float(c.agua):
+		_agua = c.agua
+		for q in [m, armado]:
+			q.set_shader_parameter("uAgua", _agua)
 
-func de_a_una(m: ShaderMaterial, armado: ShaderMaterial) -> void:
-	var k := func(q: String) -> float: return 1.0 if q in cuales else 0.0
+func _saca(armado: ShaderMaterial) -> void:
+	if _lugar == null:
+		return
+	_lugar.shader = _mundo_de_antes
+	armado.shader = _final_de_antes
+	_lugar = null
+
+func _pone(m: ShaderMaterial, armado: ShaderMaterial, c: Dictionary) -> void:
+	_lugar = m
+	_mundo_de_antes = m.shader
+	_final_de_antes = armado.shader
+	_agua = -1.0
+	m.shader = preload("res://shaders/mundo_tecnicas.gdshader")
+	armado.shader = preload("res://shaders/final_tecnicas.gdshader")
+	m.set_shader_parameter("uLuzS", load("res://arte/luz-%s-suave.png" % c.luz))
+	m.set_shader_parameter("uFrente", j.ajustes.fachadas_claras)
+	if _manchas == null:
+		_manchas = _ruido()
 	for q in [m, armado]:
+		q.set_shader_parameter("uRuido", _manchas)
+		q.set_shader_parameter("uDesde", c.desde)
+	de_a_una()
+
+## Pone cada una en 0 o 1 según cuales y el nivel.
+func de_a_una() -> void:
+	var k := func(q: String) -> float: return 1.0 if q in cuales else 0.0
+	var fina := 0.0 if liviana else 1.0
+	for q: ShaderMaterial in [_lugar, j._final]:
 		q.set_shader_parameter("uRuidoK", k.call("ruido"))
-	m.set_shader_parameter("uNormal", k.call("relieve"))
-	m.set_shader_parameter("uSuave", k.call("sombra"))
-	m.set_shader_parameter("uBlanda", k.call("sombra") * (0.0 if liviana else 1.0))
-	armado.set_shader_parameter("uReflejo", k.call("reflejo"))
-	armado.set_shader_parameter("uMuestras", 12 if liviana else 26)
-	armado.set_shader_parameter("uOclu", k.call("oclusion"))
+	_lugar.set_shader_parameter("uNormal", k.call("relieve"))
+	_lugar.set_shader_parameter("uFina", fina)
+	_lugar.set_shader_parameter("uSuave", k.call("sombra"))
+	_lugar.set_shader_parameter("uBlanda", k.call("sombra") * fina)
+	j._final.set_shader_parameter("uReflejo", k.call("reflejo"))
+	j._final.set_shader_parameter("uMuestras", 12 if liviana else 26)
+	j._final.set_shader_parameter("uOclu", k.call("oclusion") * j.ajustes.oclusion)
 
 ## Dos ruidos en una sola textura, que empalma consigo misma. Se calcula al llegar: no se baja nada.
 func _ruido() -> ImageTexture:

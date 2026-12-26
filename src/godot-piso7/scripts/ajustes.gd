@@ -424,6 +424,9 @@ extends Resource
 @export var cielo := Vector3(0.018, 0.021, 0.038)
 @export var luna_color := Vector3(0.5, 0.64, 1.05)
 @export var luna_dir := Vector3(-34, 80, -150)
+## Las técnicas de las calles del centro (tecnicas.gd): cuánto se aclaran los frentes para que no pierdan detalle y cuánto oscurecen los rincones.
+@export var fachadas_claras := 0.25
+@export var oclusion := 0.7
 ## Cuánto se nota la luz que rebota y los rincones oscuros que calculó Blender.
 @export var rebote := 0.75
 @export var rincones := 1.0

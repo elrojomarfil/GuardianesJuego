@@ -53,6 +53,9 @@ func _frente() -> float:
 func _placita() -> float:
 	return 0.0 if j.en_portada() or va_por >= 20 else smoothstep(420.0, 190.0, absf(j.josefa.centro() - BANCO))
 
+func tecnicas() -> Dictionary:
+	return {"luz": "centro", "desde": 0.2, "agua": 1.0}
+
 func cruces() -> Array:
 	return CRUCES
 

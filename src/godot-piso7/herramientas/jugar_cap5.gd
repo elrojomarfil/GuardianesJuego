@@ -328,8 +328,9 @@ func _vuelta() -> void:
 	palanca(Vector2.ZERO)
 	await oye("c5Casa")
 	bien(p.c5 == 31 and absf(j.josefa.centro() - Calle.CASA) < 60.0, "llegan al edificio Gómez")
+	var tenia := p.vidas # si en la calle perdió una, no cuenta: acá se mira solo la horda
 	await _hasta(func() -> bool: return p.c5 == 32, 60 * 110)
-	bien(p.c5 == 32 and p.vidas == 3 and p.vida >= 1.0 and j.clara.vida >= 1, "la horda los rodea y nadie cae: %d corazones, Clara %d, a los %d segundos" % [p.vida, j.clara.vida, (j.planta as Calle).asedio.t])
+	bien(p.c5 == 32 and p.vidas == tenia and p.vida >= 1.0 and j.clara.vida >= 1, "la horda los rodea y nadie cae: %d corazones, Clara %d, a los %d segundos (momento %d, %d vidas)" % [p.vida, j.clara.vida, (j.planta as Calle).asedio.t, p.c5, p.vidas])
 	await _campanas()
 	palanca(Vector2(0.95, 0))
 	await _hasta(func() -> bool: return (j.planta as Calle)._fin >= 0.0, 1800)

@@ -20,12 +20,12 @@ void fragment() {
 		if (abs(det) > 1e-6) { vec2 k = vec2(du.x * b.y - du.y * b.x, a.x * du.y - a.y * du.x) / det; if (max(abs(k.x), abs(k.y)) < 8.) { P += px * k.x + py * k.y; u2 += ax * k.x + ay * k.y; } }
 		vec3 N = normalize(vN); if (vL.a > -.5 && dot(N, uEye - vP) < 0.) N = -N;
 		vec3 T = abs(N.y) > .5 ? vec3(1, 0, 0) : vec3(-N.z, 0, N.x), B = abs(N.y) > .5 ? vec3(0, 0, -1) : vec3(0, 1, 0);
-		vec2 lugar = abs(N.y) > .5 ? vec2(P.x + uCamX, P.z) : vec2(P.x + uCamX + P.z, P.y); float moja = N.y < -.5 && P.y > PISO - 6. ? charco(lugar) * step(.3, vM.y) : 0.;
+		vec2 lugar = abs(N.y) > .5 ? vec2(P.x + uCamX, P.z) : vec2(P.x + uCamX + P.z, P.y); float moja = N.y < -.5 && P.y > PISO - 6. ? charco(lugar) * step(uDesde + .001, vM.y) : 0.;
 		vec3 Nl = N; if (vM.w > 0.) { float l = lum(c), gx = lum(c + vec2(1, 0)) - l, gy = lum(c + vec2(0, 1)) - l; vec2 h = vec2(gx, gy);
-			if (uNormal > 0.) h = mix(h, h * .7 + vec2(lisa(c + vec2(3.5, 0)) - lisa(c - vec2(2.5, 0)), lisa(c + vec2(0, 3.5)) - lisa(c - vec2(0, 2.5))) * 1.5, uNormal);
+			if (uNormal * uFina > 0.) h = mix(h, h * .7 + vec2(lisa(c + vec2(3.5, 0)) - lisa(c - vec2(2.5, 0)), lisa(c + vec2(0, 3.5)) - lisa(c - vec2(0, 2.5))) * 1.5, uNormal);
 			N = normalize(N - (T * h.x + B * h.y) * uRel * (1. + uNormal * .5) * vM.w * (1. - moja)); }
-		al *= humedad(lugar, P, Nl, moja);
-		vec4 luz = vL.a < -.5 ? texture(uLuz, u2) : vL; luz.rgb *= luz.rgb; if (uSuave > 0. && vL.a < -.5) { float s = texture(uLuzS, u2).r; luz.r = mix(luz.r, s * s, uSuave); } if (uNormal > 0. && vL.a < -.5) luz.g *= hacia_los_faroles(P, N, Nl); if (uExt > .5 && vL.a > .999 && vL.r > .5) luz.a = 2.;
+		al *= humedad(lugar, P, Nl, moja) * (abs(Nl.y) < .5 ? 1. + uFrente : 1.);
+		vec4 luz = vL.a < -.5 ? texture(uLuz, u2) : vL; luz.rgb *= luz.rgb; if (uSuave > 0. && vL.a < -.5) { float s = texture(uLuzS, u2).r; luz.r = mix(luz.r, s * s, uSuave); } if (uNormal * uFina > 0. && vL.a < -.5) luz.g *= hacia_los_faroles(P, N, Nl); if (uExt > .5 && vL.a > .999 && vL.r > .5) luz.a = 2.;
 		ALBEDO = sale(mix(al * ilumina_con(P, N, bay(c), luz) + al * vM.x, uNieC, neblina(P)));
 	}
 }

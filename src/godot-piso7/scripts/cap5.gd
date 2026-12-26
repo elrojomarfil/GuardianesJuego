@@ -286,6 +286,11 @@ func _pone_cielo(capas := "cielo") -> void:
 	add_child(n)
 	materiales.append(_cielo)
 
+## Si lleva las técnicas de tecnicas.gd: luz, el nombre de su mapa de luna suave; desde, cuánto tiene que reflejar un piso para hacer charcos;
+## agua, cuán mojado está, de 0 a 1.
+func tecnicas() -> Dictionary:
+	return {}
+
 ## Los cordones de las calles que cruzan ([desde, hasta]), si el lugar tiene.
 func cruces() -> Array:
 	return []

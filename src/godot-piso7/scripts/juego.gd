@@ -53,7 +53,7 @@ var vp_velo: SubViewport ## el aire y los resplandores, juntos
 var _velo: ShaderMaterial
 var _armado: ShaderMaterial ## lleva el dibujo a la pantalla y le suma la luz (luces.gdshader)
 var _pal_puesta: Array = [null]
-var tecnicas := Tecnicas.new(self) ## a prueba: reflejos, oclusión, relieve, ruido y sombras suaves
+var tecnicas := Tecnicas.new(self) ## reflejos, oclusión, relieve, ruido y sombras suaves, en las calles del centro
 var _final: ShaderMaterial ## el del armado (final.gdshader)
 var _negro := 1.0
 var _negro_meta := 0.0
@@ -1309,7 +1309,9 @@ func _calidad(dt: float) -> void: # si el teléfono no llega a unos 40 cuadros p
 	_lentos += 1 if dt > 1.0 / 40.0 else 0
 	if _acum >= 2.0: # cuenta los cuadros lentos y no el promedio: una pausa por cargar algo no le baja la resolución al resto del juego
 		_flojo = _flojo + 1 if _lentos * 2 > _cuadros else 0
-		if _flojo >= 2 and escala > 1.0:
+		if _flojo >= 2 and tecnicas.baja():
+			_flojo = 0
+		elif _flojo >= 2 and escala > 1.0:
 			escala = 2.0 if escala > 2.0 else 1.5 if escala > 1.5 and not pixel else 1.0
 			_flojo = 0
 			_mide()
