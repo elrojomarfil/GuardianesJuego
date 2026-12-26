@@ -1,11 +1,13 @@
 """La luz al aire libre, horneada con Cycles sobre lo que exporta el juego (cuadriláteros con su textura en un atlas). Lo usa modelar_portada.py.
 En el mapa de luz: rojo = la luna que llega, con sus sombras; verde = faroles y lámparas; azul = lo que rebota de la luna; alfa = rincones."""
-import json, math
+import json, math, os
 import bpy
 import numpy as np
 from mathutils import Vector
 from comun import B, D, E
 from PIL import Image
+
+SUAVE = 'SOL' in os.environ # solo la luna, con la sombra de borde blando (scripts/tecnicas.gd): SOL=.14 python herramientas/modelar_cap6.py centro
 
 def reparte(fijos, de, LW, LH):
     """Le da a cada cuadrilátero su rectángulo en el mapa de luz. de(k, p): píxeles de mapa por medida."""
@@ -40,11 +42,12 @@ def foco(p, e, r=2.2):
 def hornea(objetos, mapa, LW, LH, muestras, rebotes=3):
     """objetos: [(objeto, hacia dónde va la luna en medidas del juego, focos)]. Cada uno se hornea solo, como si los otros no estuvieran."""
     E.render.engine = 'CYCLES'; cy = E.cycles; cy.device = 'CPU'; cy.max_bounces = rebotes; cy.use_denoising = False; cy.transparent_max_bounces = 16; cy.sample_clamp_indirect = 4; w = bpy.data.worlds.new('w'); E.world = w; w.light_settings.distance = 40; b = E.render.bake; b.margin = 2; b.use_clear = True; b.target = 'IMAGE_TEXTURES'
-    sol = bpy.data.lights.new('luna', 'SUN'); sol.energy = math.pi; sol.angle = .02; so = bpy.data.objects.new('luna', sol); so.rotation_mode = 'QUATERNION'; E.collection.objects.link(so); sale = np.zeros((4, LH, LW), 'f')
+    sol = bpy.data.lights.new('luna', 'SUN'); sol.energy = math.pi; sol.angle = float(os.environ.get('SOL', .02)); so = bpy.data.objects.new('luna', sol); so.rotation_mode = 'QUATERNION'; E.collection.objects.link(so); sale = np.zeros((4, LH, LW), 'f')
     for ob, luna, focos in objetos:
         for o, _, fs in objetos: o.hide_render = o is not ob; [setattr(f, 'hide_render', True) for f in fs]
         so.rotation_quaternion = Vector((luna[0], luna[2], -luna[1])).to_track_quat('-Z', 'Y'); bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
-        for i, (tipo, n, si, k) in enumerate((('DIFFUSE', max(4, muestras // 2), 'luna', {'pass_filter': {'DIRECT'}}), ('DIFFUSE', muestras, 'focos', {'pass_filter': {'DIRECT', 'INDIRECT'}}), ('DIFFUSE', muestras, 'luna', {'pass_filter': {'INDIRECT'}}), ('AO', muestras, '', {}))):
+        for i, (tipo, n, si, k) in enumerate((('DIFFUSE', max(4, muestras // 2) * (4 if SUAVE else 1), 'luna', {'pass_filter': {'DIRECT'}}), ('DIFFUSE', muestras, 'focos', {'pass_filter': {'DIRECT', 'INDIRECT'}}), ('DIFFUSE', muestras, 'luna', {'pass_filter': {'INDIRECT'}}), ('AO', muestras, '', {}))):
+            if SUAVE and i: break
             so.hide_render = si != 'luna'; [setattr(f, 'hide_render', si != 'focos') for f in focos]; cy.samples = n; bpy.ops.object.bake(type=tipo, **k); a = np.empty(LW * LH * 4, 'f'); mapa.pixels.foreach_get(a); sale[i] += a.reshape(LH, LW, 4)[::-1, :, 0]; print(ob.name, tipo, si, flush=True)
     return sale
 

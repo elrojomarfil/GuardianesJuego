@@ -128,3 +128,7 @@ Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `da
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.
 - Todo se comprime sin pérdida: las texturas en `project.godot`, las mallas con `herramientas/aprieta.gd`. En las hojas de personajes `fix_alpha_border` va apagado, porque se leen píxel por píxel y ese borde invisible pesaba 6 MB.
 `probar_puente.js` y `probar_entrada.js` prueban el piso 7 adentro de `js.html`, que lo sigue usando.
+
+## Técnicas a prueba (apagadas)
+
+Reflejos, oclusión ambiental, relieve, ruido procedural y sombras suaves (idea de Cris), solo en el Centro del Cap. 6: `scripts/tecnicas.gd`, `shaders/tecnicas.gdshaderinc`, `mundo_tecnicas.gdshader` y `final_tecnicas.gdshader`. En el juego están apagadas; se prenden con `-- tecnicas` o `?tecnicas`, y de a una con `-- tecnicas=reflejo,oclusion`. La luna de borde blando sale de `SOL=.14 python herramientas/modelar_cap6.py centro`, y hay que rehacerla si cambia el modelo. Fotos: `probar_tecnicas.gd`. Cris pidió terminar primero el juego.

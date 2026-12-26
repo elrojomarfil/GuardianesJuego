@@ -30,7 +30,12 @@ float muro(vec3 a, vec3 b) { float k = uNS > .5 ? losas(a.xy, b.xy) : 1.; vec4 m
 float luna(vec3 p, float s) { if (uExt > .5) return 1.; float k = (uZF - p.z) / -uLunaD.z; if (k < 0. || uVen.z <= 0. || (uNS > .5 && p.y > uVen.y + uVen.w + 15.)) return 0.; vec2 q = p.xy - uLunaD.xy * k; float e = 1. + k * .9 * s;
 	vec2 d = min(q - uVen.xy, uVen.xy + uVen.zw - q); if (min(d.x, d.y) < -e) return 0.;
 	return smoothstep(0., e, d.x) * smoothstep(0., e, d.y) * smoothstep(.6, .6 + e, abs(q.x - uVen.x - uVen.z * .5)); }
+#ifdef TECNICAS
+uniform float uBlanda = 0.; // cuánto se abre el borde de la sombra de los personajes a medida que se aleja de los pies
+float lunaSombra(vec3 p, float f) { if (p.z >= -1.) return 1.; float k = -p.z / -uLunaD.z; vec2 q = p.xy - uLunaD.xy * k; if (uBlanda <= 0.) return 1. - silu(q).g * (1. - f); float r = uBlanda * (.6 + -p.z * .075), s = silu(q).g * 2.; for (int i = 0; i < 8; i++) { float a = float(i) * .785; s += silu(q + vec2(cos(a), sin(a)) * r * (i % 2 == 0 ? 1. : .55)).g; } return 1. - s * .1 * (1. - f); }
+#else
 float lunaSombra(vec3 p, float f) { if (p.z >= -1.) return 1.; float k = -p.z / -uLunaD.z; return 1. - silu(p.xy - uLunaD.xy * k).g * (1. - f); }
+#endif
 float neblina(vec3 P) { return uExt < .5 ? 0. : (1. - exp(-max(0., P.z - uNiebla.y) * uNiebla.x)) * mix(1., .55, smoothstep(0., uNiebla.z, PISO - P.y)); }
 uniform float uHondo = .5; // cuánto se achata el cono hacia el fondo: así la pared y los muebles de atrás entran en el haz
 // El haz: núcleo fuerte, aureola y borde neto. cae: cuánto se inclina hacia el fondo; hondo: ver uHondo.

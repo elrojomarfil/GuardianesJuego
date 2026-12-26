@@ -99,6 +99,7 @@ def guarda(nombre, partes, LW, LH, dens, muestras, moviles=(), pivotes={}):
             r = horno.hornea([(ob, luna, focos)], mapa, LW, LH, muestras); pre, _, _, tinte, abierto = partes[i]; ao = np.clip(horno.alisa(r[3]), 0, 1)
             a = np.stack([cod(r[0]), cod(r[1], .25), cod(r[2], 3), ao], -1) if abierto else np.dstack([*[cod(r[1] * t, .25) for t in tinte], ao])
             q = _mascara(uv, [k for k, d_ in enumerate(de) if d_ == i], LW, LH); sale[q] = (a[q] * 255 + .5).astype('u1')
+        if horno.SUAVE: Image.fromarray(sale[..., 0]).save(f'{D}/arte/luz-{nombre}-suave.png'); return
         Image.fromarray(sale, 'RGBA').save(f'{D}/arte/luz-{nombre}.png')
     filas, gr, i, k = [], [], 0, 0
     for t, l in GRUPOS.items():

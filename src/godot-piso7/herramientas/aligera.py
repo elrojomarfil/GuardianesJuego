@@ -5,7 +5,7 @@ import glob, os
 import numpy as np
 from PIL import Image
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'arte')
-for f in sorted(glob.glob(f'{D}/*-n.png') + glob.glob(f'{D}/luz-*.png')):
+for f in sorted(glob.glob(f'{D}/*-n.png') + [q for q in glob.glob(f'{D}/luz-*.png') if '-suave' not in q]):
     a = np.array(Image.open(f).convert('RGBA')); q = 2 if '/luz-' in f else 8
     b = np.minimum(255, (a.astype(int) + q // 2) // q * q).astype('u1')
     if q == 8: b[..., 3] = a[..., 3]; b[a[..., 3] == 0] = 0
