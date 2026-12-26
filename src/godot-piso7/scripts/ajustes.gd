@@ -321,6 +321,19 @@ extends Resource
 @export var rodeo_choque_saca := 1 ## lo que se lastiman los dos al chocar
 @export var rodeo_caido := Vector2(2.0, 3.0) ## segundos en el piso
 
+@export_subgroup("La horda del edificio, en la vuelta (asedio.gd)")
+@export var asedio_hay := Vector2(3, 16) ## cuántos hay a la vez, al principio y cuando ya no se puede más
+@export var asedio_crece := 36.0 ## segundos de una cosa a la otra; si viene perdiendo, la mitad
+@export var asedio_cada := Vector2(2.6, 0.6) ## entre uno que llega y otro
+@export var asedio_vida := 2 ## la vida de más que traen
+@export var asedio_prisa := 1.5 ## cuánto más rápido caminan
+@export var asedio_encima := 5 ## con cuántos cerca está en problemas, si no tiene balas
+@export var asedio_rodeado := 9 ## y con cuántos está perdido, aunque tenga
+@export var asedio_ahogo := 4.0 ## segundos sin dar más hasta que suenan las campanas
+@export var asedio_minimo := 32.0 ## antes de esto no suenan, por mal que venga
+@export var asedio_maximo := 95.0 ## y acá suenan igual
+@export var asedio_se_van: Array[float] = [0.0, 0.12, 0.32, 0.58, 0.84, 1.0] ## qué parte de la horda se fue con cada campanada
+
 @export_group("Capítulo 6")
 @export var cap6_balas := Vector2i(10, 24) ## entre cuántas balas de pistola se llega
 @export var cap6_minimas := 10 ## con las que vuelve si la alcanzan

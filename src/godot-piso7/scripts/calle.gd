@@ -2,7 +2,8 @@ class_name Calle
 extends Cap5
 ## Cap. 5, segunda parte: la calle hasta el Hospital Central, y después la que sigue para el Centro, con Clara. Lo modela
 ## herramientas/modelar_cap5.py. En partida.c5: 10 van en el auto, 11 chocaron, 12 se separaron (se quedan peleando), 13 ya está con el perro; 30 sale del hospital
-## con Clara, 31 llegaron al edificio Gómez y suenan las campanas de San Francisco: las toca Josefa, al final del Cap. 6.
+## con Clara, 31 llegaron al edificio Gómez y los rodea la horda (asedio.gd), 32 suenan las campanas de San Francisco:
+## las toca Josefa, al final del Cap. 6, y se los llevan.
 
 const CHOQUE := 1290.0
 const BOCACALLE := 1760.0
@@ -38,6 +39,7 @@ var _lejos_t := 0.0 ## los tiros que se siguen oyendo cuando los dejó
 var _fuegos: Array[MeshInstance3D] = []
 var negocios: Negocios ## a los que se puede entrar
 var rodeo: Rodeo ## la pelea contra varios, mientras va solo hasta el perro (en prueba)
+var asedio: Asedio ## la horda frente al edificio
 var _asientos: Array[Gente] = [] ## los que se ven por las ventanillas del auto
 
 func _init() -> void:
@@ -74,10 +76,13 @@ func _hasta_donde() -> Vector2:
 	match va_por:
 		11, 12: return Vector2(1340, PERRO - 60.0 if not j.partida.perro and _escena >= 0.0 else PERRO + 60.0)
 		13: return Vector2(1340, HOSPITAL_X + 260.0)
+	if asedio.activo:
+		return Vector2(CASA - 190.0, CASA + 190.0) # frente al edificio, que entra en la pantalla
 	return Vector2(HOSPITAL_X - 60.0, 6200)
 
 func _puebla() -> void:
 	rodeo = Rodeo.new(j)
+	asedio = Asedio.new(self)
 	_pone_cielo("ciudad") # la calle va de oeste a este: de frente se mira al norte
 	_llueve(300)
 	var fuego := ShaderMaterial.new()
@@ -132,8 +137,8 @@ func _puebla() -> void:
 	_uno("tirado1", "marido", 3330, "ida")
 	for q: Array in [["poseido", 3790], ["marido", 4020], ["mujer", 4210], ["gordo", 4460], ["marido", 4700], ["mujer", 4900], ["poseido", 5080]]:
 		_uno("vuelta%d" % enemigos.size(), q[0], q[1], "vuelta", -1 if enemigos.size() % 2 else 1, 160.0)
-	for i in 6:
-		_uno("campana%d" % i, ["poseido", "mujer", "gordo"][i % 3], CASA - 330.0 + i * 47.0, "campana", 1)
+	for i in 18:
+		_uno("horda%d" % i, ["poseido", "mujer", "poseido", "mujer", "gordo"][i % 5], CASA, "horda", 1, 900.0)
 	for i in 6:
 		_uno("ruido%d" % i, ["poseido", "mujer", "poseido"][i % 3], 0, "ruido", 1, 900.0)
 
@@ -173,7 +178,11 @@ func _acomoda() -> void:
 	_escena = -1.0
 	_fin = -1.0
 	_alba = 0.0 if n < 30 else 0.1 if n == 30 else ALBA_CASA
-	_llovizna = 1.0 if n == 31 else 0.0
+	_llovizna = 1.0 if n >= 31 else 0.0
+	asedio.termina()
+	asedio.cuida(n >= 31)
+	if n == 31:
+		asedio.empieza()
 	_tan = 0
 	_tan_t = 1.2
 	_lejos_t = 0.0
@@ -183,7 +192,7 @@ func _acomoda() -> void:
 		g.en_guardia = true
 	soldado.planta_en(1486, 1)
 	var ya: bool = j.partida.visto.get("c5Vecino", false)
-	vecino.visible = n == 30 or n == 31 and ya
+	vecino.visible = n == 30 or n >= 31 and ya
 	vecino.en_guardia = ya # hasta que se lo ve, no pelea
 	vecino.planta_en(float(punto()[1]) + 46.0 if ya else 4420.0, 1)
 	vecino.aguanta = 99
@@ -215,11 +224,11 @@ func punto() -> Array:
 			var x := j.josefa.centro()
 			return ["piso", 1500.0 if x < 1760.0 or x > 2900.0 else 1760.0 if x < 2060.0 else 2050.0 if x < 2440.0 else 2440.0, 1]
 		13: return ["piso", 2700.0, 1]
-		31: return ["piso", CASA, 1]
+		31, 32: return ["piso", CASA, 1]
 	return ["piso", 4300.0 if j.josefa.centro() > 4400.0 else HOSPITAL_X + 6.0, 1]
 
 func musica() -> String:
-	return "" if va_por in [10, 31] else "camino" if j.zona == "piso" else negocios.musica()
+	return "" if va_por in [10, 32] else "miedo" if va_por == 31 else "camino" if j.zona == "piso" else negocios.musica()
 
 func foco() -> float:
 	return _auto + 70.0 if va_por == 10 and not _choco else INF
@@ -231,7 +240,7 @@ func ocupado() -> bool:
 
 ## Lo que toca el jugador pasa primero por la pelea nueva, si está andando.
 func antes(e: Dictionary) -> void:
-	rodeo.prender(va_por == 12 and j.zona == "piso")
+	rodeo.prender((va_por == 12 or asedio.activo) and j.zona == "piso")
 	if rodeo.activo:
 		rodeo.antes(e)
 
@@ -239,12 +248,13 @@ func poner(si: bool) -> void:
 	super(si)
 	if not si and rodeo:
 		rodeo.prender(false)
+		asedio.cuida(false)
 
 func _historia(dt: float) -> void:
 	_moja(dt)
 	if rodeo.activo:
 		rodeo.paso(dt)
-		if j.josefa.centro() > 1740.0 and not j.josefa.quieta and not j.partida.visto.get("c5Pelea", false):
+		if va_por == 12 and j.josefa.centro() > 1740.0 and not j.josefa.quieta and not j.partida.visto.get("c5Pelea", false):
 			j.partida.visto.c5Pelea = true
 			j.hud.tutorial("pelea")
 	if j.zona != "piso":
@@ -261,7 +271,9 @@ func _historia(dt: float) -> void:
 		return
 	if va_por >= 30:
 		_alba = move_toward(_alba, lerpf(0.1, ALBA_CASA, clampf((j.josefa.centro() - HOSPITAL_X) / (CASA - HOSPITAL_X), 0.0, 1.0)), dt * 0.03)
-	if va_por == 31:
+	if va_por == 31 and not j.josefa.quieta and asedio.paso(dt):
+		_la_campana()
+	elif va_por == 32:
 		_campanadas(dt)
 	if _escena >= 0.0:
 		_con_el_perro(dt)
@@ -292,8 +304,9 @@ func _historia(dt: float) -> void:
 			_los_vecinos(x)
 			if x > CASA and not j.partida.visto.get("c5Casa", false):
 				j.partida.visto.c5Casa = true
-				j.hud.decir("c5Casa", _la_campana)
-		31:
+				j.hud.decir("c5Casa", _llega_la_horda)
+		31: _los_vecinos(x)
+		32:
 			_los_vecinos(x)
 			if x > FINAL and _fin < 0.0:
 				_fin = 0.0
@@ -386,7 +399,7 @@ func _los_que_quedaron(dt: float) -> void:
 
 ## Alguno despierto por ahí: no es momento de hablar.
 func _hay_cerca(x: float) -> bool:
-	return j.rivales().any(func(q: Enemigo) -> bool: return q.vivo() and q.visible and (q as Poseido).vio and absf(q.x - x) < 300.0)
+	return j.rivales().any(func(q: Enemigo) -> bool: return q.vivo() and q.visible and (q as Poseido).vio and ((q as Poseido).llama == INF and absf(q.x - x) < 300.0 or absf(q.x - x) < 70.0))
 
 ## A la vuelta no está solo: una mujer escapa de uno, y más allá un vecino pelea con lo que tiene, y sigue con ellos.
 func _los_vecinos(x: float) -> void:
@@ -433,17 +446,17 @@ func _con_el_perro(dt: float) -> void:
 				j.hud.avisar("%s VA CON VOS" % n.to_upper())
 				j.despues(3.2, func() -> void: j.hud.avisar("TE HACE CASO: PROBÁ EL BOTÓN DE ARRIBA DE ARMA" if j.hud.tactil else "TE HACE CASO: PROBÁ CON LA F"))))
 
-## Las campanas de San Francisco, a unas cuadras: las toca Josefa en el patio (Basilica._toca_la_campana), en este mismo momento.
-func _la_campana() -> void:
-	_larga("campana", false)
-	var i := 0
-	for e: Enemigo in _de("campana"): # vienen de atrás y de la bocacalle, y los pasan de largo
-		e.x = j.cam_x - 34.0 - i * 27.0
-		(e as Poseido).lejos = [14.0, 72.0, 44.0][i % 3]
-		e.hondo = (e as Poseido).lejos
-		(e as Poseido).llama = 9000.0
-		i += 1
+func _llega_la_horda() -> void:
 	_sigue(31)
+	asedio.empieza()
+	j.sonido.musica(musica())
+
+## No dan más, y a unas cuadras suenan las campanas de San Francisco: las toca Josefa en el patio (Basilica._toca_la_campana), en este mismo momento.
+func _la_campana() -> void:
+	_sigue(32)
+	_tan = 0
+	_tan_t = 0.6
+	asedio.suenan()
 	j.sonido.musica("")
 
 ## Las primeras son de alguien que tira de la soga, cada una un poco más fuerte; después la campana sigue sola, como la oye Josefa cuando escapa
@@ -451,18 +464,27 @@ func _la_campana() -> void:
 func _campanadas(dt: float) -> void:
 	if _fin >= 0.0:
 		return
+	_se_fueron()
 	_tan_t -= dt
 	if _tan_t > 0.0:
 		return
 	_tan += 1
 	var tira: int = j.ajustes.campanadas
-	_tan_t = 2.1 if _tan < tira else j.ajustes.campana_cada
+	_tan_t = 2.6 if _tan < tira else j.ajustes.campana_cada
 	j.sonido.toca_en("campana", FINAL + 700.0, minf(0.8, 0.4 + 0.07 * minf(_tan, tira) + 0.1 * smoothstep(CASA, FINAL, j.josefa.centro())))
-	if _tan == 1: # todos los de la cuadra dejan lo que hacían y van para ahí
-		for e in enemigos:
-			if e.vivo() and e.visible:
-				(e as Poseido).llama = 9000.0
-	elif _tan == 3 and not j.partida.visto.get("c5Campanas", false):
+	if asedio.activo:
+		asedio.toque(_tan)
+	elif _tan == 1: # se cortó acá y se retoma: los que andaban cerca ya se están yendo
+		for z in asedio.quedan():
+			z.llama = 9000.0
+
+## Cuando se fueron todos: recién ahí hablan, y se puede seguir.
+func _se_fueron() -> void:
+	if asedio.activo:
+		if not asedio.quedan().is_empty() or not asedio.libres() or _tan < j.ajustes.campanadas:
+			return
+		asedio.termina()
+	if _tan > 2 and not _hay_cerca(j.josefa.centro()) and not j.josefa.quieta and not j.partida.visto.get("c5Campanas", false):
 		j.partida.visto.c5Campanas = true
 		j.hud.decir("c5Campanas")
 
@@ -505,7 +527,7 @@ func lugares() -> Array:
 		12: return negocios.puertas()
 		13: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", func() -> void: j.va_a_cap5(HOSPITAL, 20)]]
 		30: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "GUARDIA", _cerrada], [SERVICIO, "ENTRAR", _cerrada]]
-		31: return [[SERVICIO, "ENTRAR", _cerrada]]
+		32: return [[SERVICIO, "ENTRAR", _cerrada]]
 	return []
 
 # ---------- la luz ----------

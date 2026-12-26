@@ -286,21 +286,21 @@ func _hospital() -> void:
 func _veces(que: String) -> int:
 	return sonaron[que][0] if que in sonaron else 0
 
-## Frente al edificio: suenan, los zombies se van, y lo que se ve y se oye es lo mismo que en el Cap. 6 a esa hora.
+## Desde que suenan hasta que se fueron todos. Lo que se ve y se oye es lo mismo que en el Cap. 6 a esa hora.
 func _campanas() -> void:
 	var c := j.planta as Calle
-	var antes := _veces("campana")
-	await _hasta(func() -> bool: return h.hablando(), 900)
-	bien(_veces("campana") - antes >= 3, "se oyen las campanas (%d hasta que hablan)" % (_veces("campana") - antes))
+	await _hasta(func() -> bool: return h.hablando(), 60 * 40)
+	bien(_veces("campana") >= 3, "se oyen las campanas (%d hasta que hablan)" % _veces("campana"))
 	await oye("c5Campanas")
-	bien(c.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible).all(func(e: Enemigo) -> bool: return (e as Poseido).llama != INF), "los de la cuadra van para ese lado")
+	bien(c.asedio.quedan().is_empty(), "se fueron todos para ese lado")
 	await espera(300)
 	bien(absf(c._alba - 0.24) < 0.02 and c._llovizna > 0.9 and c._agua.visible, "es la hora de cuando Josefa escapa (%.2f), y llueve (%.1f)" % [c._alba, c._llovizna])
 
-## Si se corta ahí, sigue ahí: frente al edificio y con las campanas.
+## Si se corta después de la horda, sigue frente al edificio y con las campanas.
 func _campana() -> void:
-	await _desde(Cap5.CALLE, 31, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true, "balas_fal": 14}))
+	await _desde(Cap5.CALLE, 32, FUSIL.merged({"perro": true, "nombre_perro": "Moro", "clara": true, "balas_fal": 14}))
 	bien(absf(j.josefa.centro() - Calle.CASA) < 30.0, "vuelve frente al edificio")
+	bien((j.planta as Calle)._de("horda").all(func(e: Enemigo) -> bool: return e.modo == "nada"), "y sin la horda")
 	await _campanas()
 	await espera(1500)
 	bien(_veces("campana") >= 8, "siguen sonando (%d)" % _veces("campana"))
@@ -328,6 +328,8 @@ func _vuelta() -> void:
 	palanca(Vector2.ZERO)
 	await oye("c5Casa")
 	bien(p.c5 == 31 and absf(j.josefa.centro() - Calle.CASA) < 60.0, "llegan al edificio Gómez")
+	await _hasta(func() -> bool: return p.c5 == 32, 60 * 110)
+	bien(p.c5 == 32 and p.vidas == 3 and p.vida >= 1.0 and j.clara.vida >= 1, "la horda los rodea y nadie cae: %d corazones, Clara %d, a los %d segundos" % [p.vida, j.clara.vida, (j.planta as Calle).asedio.t])
 	await _campanas()
 	palanca(Vector2(0.95, 0))
 	await _hasta(func() -> bool: return (j.planta as Calle)._fin >= 0.0, 1800)

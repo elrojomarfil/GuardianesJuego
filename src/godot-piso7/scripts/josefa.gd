@@ -395,8 +395,10 @@ func tirar(danio: int, hacia: float, sube: float) -> void:
 	sonido.toca_en("herida", centro())
 	_pierde(danio)
 
+var minimo := 0.0 ## con cuánta vida queda, como poco (la horda del Cap. 5, asedio.gd)
+
 func _pierde(danio: int) -> void:
-	partida.vida -= danio * aguanta()
+	partida.vida = maxf(minf(minimo, partida.vida), partida.vida - danio * aguanta())
 	lastimada.emit()
 	if partida.vida <= 0:
 		_en_el_piso = agarre != null and agarre.ficha.levanta

@@ -39,6 +39,10 @@ var lado := 1 ## de qué lado de Tomero le toca estar
 var puesto := 0 ## qué lugar tiene en la fila de ese lado
 var tuyo := false ## le toca atacar
 var turno_t := 0.0
+var fondo := 0.0 ## cuánto más al fondo espera el que no está primero, para que no queden en fila
+var prisa := 1.0 ## camina más rápido o más despacio que los de su tipo
+var _escucha := 0.0 ## cuánto más se queda escuchando
+var _se_ira := false ## y si después se va para ahí
 var rodea := false ## está dando la vuelta para el otro lado
 var _cara0 := -1
 var _pego := false
@@ -79,6 +83,8 @@ func volver(entero: bool) -> void:
 	_espera = 0.6
 	_sin_agarrar = 0.0
 	_deshecho(0.0)
+	_escucha = 0.0
+	_se_ira = false
 	deja_el_grupo()
 
 func vivo() -> bool:
@@ -317,7 +323,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		else:
 			rival = null
 	_golpe = maxf(0.0, _golpe - dt)
-	hondo = move_toward(hondo, lejos if modo == "quieto" and not vio or llama != INF else 0.0, dt * 55.0) if not rodea else hondo # si venía de más atrás, se acerca al camino
+	hondo = move_toward(hondo, lejos if modo == "quieto" and not vio or llama != INF else fondo if grupo and puesto > 0 and not tuyo else 0.0, dt * 55.0) if not rodea else hondo # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
 	visible = modo != "nada"
 	if not visible:
@@ -328,6 +334,8 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		_sin_agarrar = maxf(0.0, _sin_agarrar - dt)
 		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado", "mordido", "caido", "parando"]:
 			_va_a_lo_que_oye(dt)
+		elif _escucha > 0.0 and modo in ["camina", "quieto"]:
+			_presta_atencion(dt)
 		else:
 			_actua(dt, jx, j_alto)
 		if modo != "tiene":
@@ -470,6 +478,27 @@ func _en_grupo(dt: float, dx: float, lejos: float) -> bool:
 		_camina(dt, cara, 0.5)
 	return true
 
+## Oye algo a la derecha: se queda quieto un momento, mirando para ahí. se_va: después deja todo y se va.
+func escucha(cuanto: float, se_va: bool) -> void:
+	_escucha = cuanto
+	_se_ira = se_va
+	tuyo = false
+	rodea = false
+	if se_va:
+		grupo = null
+
+## Ya dejó todo: se está yendo para donde suena.
+func se_va() -> bool:
+	return _se_ira
+
+func _presta_atencion(dt: float) -> void:
+	_escucha -= dt
+	cara = 1
+	if modo != "quieto":
+		_a("quieto")
+	if _escucha <= 0.0 and _se_ira:
+		llama = 9000.0
+
 func _va_a_lo_que_oye(dt: float) -> void:
 	if en_el_suelo():
 		levantarse()
@@ -485,7 +514,8 @@ func _camina(dt: float, hacia: int, cuanto: float) -> void:
 		2: v *= 1.3 if sin(t * 5.0) > -0.2 else 0.2 # a los tirones
 		1: v *= 0.6
 		0: v *= 0.45
-	if presa and piernas == 2: # a Espe se le tiran encima
+	v *= prisa
+	if presa and piernas == 2 and llama == INF: # a Espe se le tiran encima
 		v = ajustes.e_embiste if absf(presa.x - x) < ajustes.e_salto else v * ajustes.e_ganas
 	x += hacia * v * dt
 

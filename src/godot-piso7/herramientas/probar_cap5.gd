@@ -146,21 +146,19 @@ func _corre(cual: String) -> void:
 		"vuelta":
 			await _va(21, 30, "piso", [3560, 4180, 4640])
 			await _va(21, 31, "piso", [5400, 5560, 5800])
-		"campanas": # llegan al edificio Gómez, suenan, y los zombies los pasan de largo
-			await _va(21, 30, "piso", [5250])
+		"campanas": # la horda los rodea frente al edificio Gómez, suenan, y se van de a poco
+			j.partida.visto.c5Vecino = true
+			await _va(21, 31, "piso", [])
 			j.planta._alba = 0.23
-			j.planta._llovizna = 1.0
-			j.josefa.px = Calle.CASA - 10.0
-			await cuadros(60)
-			await foto("campanas-llegan")
-			j.hud.callar()
-			j.planta._la_campana()
-			j.partida.visto.c5Campanas = true
+			for i in 4:
+				await cuadros(60 * 9)
+				await foto("horda-%d" % i)
+			if j.partida.c5 == 31:
+				j.planta._la_campana()
 			for i in 6:
-				await cuadros(80)
+				await cuadros(150)
 				await foto("campanas-%d" % i)
-			j.hud.decir("c5Campanas")
-			await cuadros(90)
+			await cuadros(400)
 			await foto("campanas-dicen")
 		"hospital":
 			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
