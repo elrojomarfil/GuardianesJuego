@@ -101,10 +101,10 @@ if 'tormenta' in QUE:
     for q, a in zip('ab', h): a.save(f'{D}/arte/tormenta-{q}.png')
 
 for LEJOS in [q == 'lejos' for q in ('nave', 'lejos') if q in QUE]:
-    # La de los diseños de Cris (herramientas/invasores.py), chica porque está allá, en la montaña. Se la mira un poco de abajo y con la proa a la izquierda.
+    # La de los diseños de Cris (herramientas/invasores.py). Está allá, en la montaña. Se la mira un poco de abajo y con la proa a la izquierda.
     from mathutils import Matrix
     import invasores
-    ancho = 74 if LEJOS else 104; s = limpio(); camara(s, *((90, 44) if LEJOS else (400, 104)), 0, 0); r_ = math.radians
+    ancho = 134 if LEJOS else 182; s = limpio(); camara(s, *((160, 80) if LEJOS else (400, 104)), 0, 0); r_ = math.radians
     def material(n, claro, oscuro, oxido): # oxido: cuánto. Sirve para la luz (gris) y, con «modo» en 1, para ver solo dónde hay óxido
         m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; p = nt.nodes['Principled BSDF']; p.inputs['Roughness'].default_value = .5; p.inputs['Metallic'].default_value = .2; L = nt.links.new
         t = nt.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = .09; t.inputs['Detail'].default_value = 5; c = nt.nodes.new('ShaderNodeTexCoord'); L(c.outputs['Object'], t.inputs['Vector']); k = nt.nodes.new('ShaderNodeMapRange'); k.inputs[1].default_value = .55; k.inputs[2].default_value = .7; k.inputs[4].default_value = oxido; L(t.outputs[0], k.inputs[0])
