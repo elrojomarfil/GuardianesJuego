@@ -74,21 +74,14 @@ def centro():
     AS, cuneta, vereda = suelos(); pb = espana.piedra_bola()
     # las calles que cruzan España: entre qué edificios, y dónde están sus cordones
     GOM, GUT, NEC, SUR = (520, 545, 680, 704), (1828, 1882, 2096, 2150), (2760, 2800, 3000, 3095), (4770, 4800, 4920, 4950); HUECOS = [c[1:3] for c in (GOM, GUT, NEC, SUR)]
-    for i, x in enumerate(range(X0, X1, 480)):
-        corta(x); w = min(480, X1 - x)
-        for z, T, l, yy in ((-146, AS[i % 2], 150, 0), (4, AS[(i + 1) % 2], 46, 80), (-206, AS[(i + 1) % 2], 60, 0)): panel((x, G, z + l), (w, 0, 0), (0, 0, -l), (0, -1, 0), T, MOJA, (0, yy, w, l))
-        cortes = [x] + [min(max(q, x), x + w) for h in HUECOS for q in h] + [x + w]
-        for a, b in zip(cortes[::2], cortes[1::2]): # la vereda y la cuneta se cortan donde pasa una calle
-            if b - a < 1: continue
-            cu = pb if 1096 <= a < 2800 else cuneta; m = (0, .5, 1, .35)
-            panel((a, G - 1, 70), (b - a, 0, 0), (0, 0, -20), (0, -1, 0), cu, m, (a - x, 0, b - a, 20)); panel((a, G - 3, 70), (b - a, 0, 0), (0, 3, 0), (0, 0, -1), cu, (0, 0, 1, .3), (a - x, 0, b - a, 2)); panel((a, G - 3, 124), (b - a, 0, 0), (0, 0, -54), (0, -1, 0), vereda, (0, .35, 1, .3), (a - x, 0, b - a, 54))
+    espana.suelo_del_centro(corta, X0, X1, HUECOS, AS, lambda x: pb if 1096 <= x < 2800 else cuneta, vereda, MOJA)
     # los edificios
     ventana, manchas, local, bloque, MED = frentes(corta)
     # el edificio Gómez, de donde salen: gomez(), en modelar_cap5.py. Encima de la puerta de servicio va su lamparita
     bloque(0, 520, 236, tex(520, 236, gomez, .035)); caja(152, G - 92, 9, 5, 118, 124, (255, 214, 140), m=(1.5, 0, 0, 0))
-    MU = [(168, 150, 128), (150, 120, 98), (178, 172, 160), (132, 136, 140), (164, 138, 104), (126, 92, 78), (142, 146, 138)]
-    for x, w, h, k, s, t, a in ((-300, 300, 200, 3, 'BANCO', (36, 60, 92), 0), (884, 212, 170, 0, 'CAFE', (52, 34, 28), 1), 
-            (4190, 190, 168, 0, 'HOTEL', (120, 42, 40), 0), (4380, 210, 224, 5, None, None, 0), (4590, 180, 160, 2, 'MERCERIA', (110, 70, 110), 0), (4950, 200, 214, 1, 'OPTICA', (40, 88, 106), 0), (5150, 180, 172, 4, None, None, 0)): bloque(x, w, h, local(w, h, MU[k], s, t, bool(a)), (0, .06, 1, .5) if not a else (.16, .06, 1, .5))
+    E = lambda x, w, *a, **k: (corta(x), espana.edificio(x, w, *a, **k)); E(-300, 300, 'casona', (186, 170, 142), 'SASTRERIA', (44, 58, 84))
+    MU = [(168, 150, 128)]; bloque(884, 212, 170, local(212, 170, MU[0], 'CAFE', (52, 34, 28), True), (.16, .06, 1, .5)) # el café del toldo, donde se junta la gente
+    E(4190, 190, 'casona', (196, 172, 140), 'HOTEL', (120, 42, 40)); E(4380, 210, 'sesenta', (170, 172, 168)); E(4590, 180, 'deco', (190, 180, 158), 'MERCERIA', (110, 70, 110), abierto=True); E(4950, 200, 'ladrillo', (152, 88, 70), 'OPTICA', (40, 88, 106)); E(5150, 180, 'casona', (176, 156, 132), 'MUEBLES', (84, 60, 40))
     # Av. España, como en las fotos de Cris: entre el café y Gutiérrez, el ex Banco Hipotecario con su placita; de ahí a Necochea, el hotel y dos bancos
     corta(704); espana.vidrios(704); corta(1096); luces = espana.hipotecario(1096); corta(2150); espana.hotel_blanco(2150); corta(2340); espana.torre_ladrillo(2340); corta(2520); espana.banco_piedra(2520)
     for a, b in ((1116, 1880), (2150, 2790)): corta(a); espana.bolardos(a, b, 92)
@@ -117,7 +110,7 @@ def centro():
     caja(3850, G - 100, 8, 9, 116, 123, (255, 206, 128), m=(1.2, 0, 0, 0))
     for x in (4060, 4140): planta(copa(130, 150, (56, 78, 46)), x, 168, 1.2)
     # los plátanos, los faroles, los cables y lo que quedó
-    AR = [copa(150, 170, k) for k in ((70, 84, 44), (92, 88, 42), (60, 76, 46))]
+    AR = PL
     for i, x in enumerate((-190, 4270, 4480, 4670, 5060, 5240)): corta(x); planta(AR[i % 3], x, 60, azar(.96, 1.14), (0, .1, 1, .15))
     for i, x in enumerate((706, 868, 1128, 1306, 1800, 2196, 2330, 2510, 2700)): corta(x); planta(PL[i % 3], x, 62, azar(.96, 1.1), (0, .1, 1, .15))
     P = (-120, 230, 694, 1170, 1620, 2166, 2610, 3024, 3700, 4160, 4430, 4760, 5170)

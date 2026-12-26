@@ -17,6 +17,7 @@ const MEDIO := 60.0 ## de la cola de la camioneta al medio (ver herramientas/cam
 const RUEDA := 13.0
 const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0], ["ventana_pibe", 21.0, -9.0, 42.0], ["ventana_voluntaria", 37.0, -9.0, 42.0], ["ventana_tomero_0", 63.0, -27.0, 41.0], ["ventana_soldado_0", 22.0, -27.0, 42.0]]
 const FAROLES := [180.0, 1080.0, 1980.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0]
+const CRUCES := [[590.0, 730.0], [1692.0, 1828.0], [2894.0, 3036.0], [4162.0, 4268.0], [5030.0, 5168.0], [5745.0, 5872.0]] ## CRUZAN, en modelar_cap5.py
 const FUEGOS := [640.0, 1560.0, 2380.0, 3060.0, 4220.0, 5110.0]
 
 var chofer: Peleador
@@ -558,6 +559,9 @@ func luces(pone: Callable) -> void:
 		for lado: float in [-115.0, 115.0]: # los faroles de los pilares
 			pone.call(Vector3(HOSPITAL_X + lado, Datos.PISO - 48.0, 110), 150.0, Vector3(1.6, 1.15, 0.62), 0.3)
 
+func cruces() -> Array:
+	return CRUCES
+
 func brillos() -> Array:
 	var l := []
 	if va_por == 10 and not _choco:
@@ -568,7 +572,8 @@ func luz() -> Dictionary:
 	if j.zona != "piso":
 		return negocios.luz()
 	var d := _luz_de_afuera(_alba, Vector3(46, 50, -40), Vector3(1.0, 0.72, 0.38), 96.0)
-	d.uNiebla.x = lerpf(d.uNiebla.x, 0.00025, _frente()) # que la bruma no borre el edificio
+	d.uNiebla.x = lerpf(lerpf(d.uNiebla.x, 0.0008, _cruce()), 0.00025, _frente()) # que la bruma no borre el edificio
+	d.uNiebla.w *= 1.0 - 0.65 * _cruce()
 	if _trompeta >= 0.0: # el cielo se aclara mientras suena
 		var k := sin(PI * clampf(_trompeta / 4.0, 0.0, 1.0)) * 0.5
 		d.uAmb += Vector3(0.1, 0.3, 0.22) * k

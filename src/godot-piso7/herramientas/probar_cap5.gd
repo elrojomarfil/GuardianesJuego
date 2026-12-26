@@ -111,6 +111,14 @@ func _corre(cual: String) -> void:
 			await _va(21, 11, "piso", [1376])
 			await _va(21, 12, "piso", [1700, 2300, 2560])
 			await _va(21, 13, "piso", [2700, 2950, 3300, 3500])
+		"centro": # todas las cuadras y las calles que cruzan, sin nadie que moleste
+			j.partida.visto.c5Pelea = true
+			await _va(21, 13, "piso", [])
+			for e: Enemigo in j.planta.enemigos:
+				e.modo = "nada"
+				e.visible = false
+			await _va(21, 13, "piso", [1200, 1760, 2050, 2400, 2700, 2960])
+			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6100])
 		"mordidas":
 			await _va(21, 13, "piso", [2300])
 			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:

@@ -155,6 +155,102 @@ def hipotecario(x):
     p = L(c, 60, 70); return luces + [((p[0], p[1], p[2]), 90000), ((L(c, 210, 90)[0], G - 210, L(c, 210, 90)[2]), 120000), ((xb - 150, G - 130, B_[1] - 110), 90000), ((xa + 100, G - 130, zc + 170), 60000)]
 HIPO = 732 # el ancho de todo: 220 del ala de España y 512 de la placita
 
+# ---------- los frentes comunes del centro ----------
+PB_ = 80 # lo que mide la planta baja, con su local
+def _local(r, d, w, y, k, nombre, tinta, abierto):
+    """La planta baja: el zócalo de granito, el cartel, la persiana o la vidriera y la puerta de los departamentos."""
+    GR_ = (72, 66, 66); r(0, y, w, PB_, osc(k, .82)); r(0, y, w, 2, osc(k, 1.2)); r(0, y + PB_ - 8, w, 8, GR_); c = elige([(96, 102, 108), (74, 88, 100), (102, 86, 72), (84, 96, 84)]); pu = 30 if w > 150 else 0
+    q = w - 14 - pu; n = max(1, round(q / 78)); r(5, y + 24, q + 4, PB_ - 24, (38, 34, 36))
+    for i in range(n):
+        a, e = 7 + i * q / n, q / n - 4
+        if abierto and i == 0: # la vidriera, con lo que quedó adentro
+            r(a, y + 26, e, PB_ - 32, (30, 38, 48)); r(a, y + 26, e, 16, (44, 52, 62)); [(r(a + 5 + j * 13, y + 52, 9, azar(10, 20), elige([(150, 62, 54), (196, 164, 84), (78, 112, 140), (206, 198, 180)]))) for j in range(int((e - 8) // 13))]; r(a, y + 72, e, 2, (96, 74, 54)); [d.line([(a + j, y + 72), (a + j + 15, y + 27)], fill=(92, 108, 120)) for j in (8, e - 24)]; [d.line([(a + e * .6, y + 48), (a + e * .6 + math.cos(v) * 13, y + 48 + math.sin(v) * 13)], fill=(150, 164, 172)) for v in np.arange(0, 6.2, .9)]
+        else:
+            r(a, y + 26, e, PB_ - 27, c); [(r(a, y + 26 + j, e, 1, osc(c, .66)), r(a, y + 27 + j, e, 1, osc(c, 1.14))) for j in range(0, PB_ - 28, 5)]
+            if azar(0, 1) < .55: [r(a + azar(4, e - 24), y + azar(40, 68), azar(6, 20), 2, elige([(172, 56, 50), (62, 106, 150), (206, 200, 186)])) for _ in range(6)]
+            else: [(r(a + 4 + j * 15, y + 44 + j % 2 * 3, 13, 17, elige([(206, 196, 172), (190, 176, 140), (176, 190, 184)])), r(a + 6 + j * 15, y + 47 + j % 2 * 3, 9, 2, (120, 60, 50)), r(a + 6 + j * 15, y + 51 + j % 2 * 3, 8, 6, (110, 108, 104))) for j in range(int(azar(1, 4)))]
+    if pu: a = w - pu - 4; r(a, y + 16, pu, PB_ - 16, osc(k, .56)); r(a + 3, y + 19, pu - 6, 9, (56, 66, 76)); r(a + 3, y + 30, pu - 6, PB_ - 31, (66, 46, 34)); [r(a + 6 + j * 10, y + 34, 7, 34, (34, 42, 50)) for j in (0, 1)]; [r(a + 6 + j * 3, y + 34, 1, 34, HIERRO_) for j in range(6)]; r(a + pu - 7, y + 56, 2, 4, (200, 168, 92))
+    if nombre: r(4, y + 3, w - 8 - pu, 19, osc(tinta, .6)); r(5, y + 4, w - 10 - pu, 17, tinta); r(5, y + 4, w - 10 - pu, 1, osc(tinta, 1.5)); e = 2 if largo(nombre, 2) < w - 20 - pu else 1; letrero(r, nombre, (w - pu - largo(nombre, e)) // 2, y + (5 if e == 2 else 9), (240, 232, 212), e)
+def _balaustres(r, w, h, k): r(0, 0, w, 2, osc(k, 1.16)); r(0, h - 2, w, 2, osc(k, .9)); [r(a, 2, 2, h - 4, osc(k, 1.02)) for a in range(1, int(w), 4)]
+def edificio(x, w, estilo, k, nombre=None, tinta=(60, 60, 70), h=0, abierto=False, toldo=None, z=124, luz=True):
+    """Un frente del centro de Mendoza. estilo: casona (de fines del 1800, balcones de hierro y balaustrada), sesenta (los balcones corridos, bien alto),
+    ladrillo (departamentos con bandas de hormigón) o deco (aletas verticales y remate escalonado)."""
+    H = h or {'casona': 214, 'sesenta': 300, 'ladrillo': 282, 'deco': 246}[estilo]; Y0 = H - PB_; VI = lambda: elige([(38, 48, 62), (32, 42, 56), (46, 56, 68), (104, 96, 82)]); PR = []
+    if estilo == 'casona': n = max(2, round(w / 52)); paso = w / n
+    elif estilo == 'deco': n = max(3, round(w / 44)); paso = w / n
+    else: n = max(3, round(w / 40)); paso = (w - 12) / n
+    def p(r, d):
+        _piedra(r, w, H, k); _local(r, d, w, Y0, k, nombre, tinta, abierto)
+        if estilo == 'casona':
+            r(0, 0, w, 5, osc(k, 1.2)); [r(a, 5, 3, 12, osc(k, 1.05)) for a in range(1, w, 5)]; r(0, 5, w, 12, osc(k, .8)); [r(a, 5, 3, 12, osc(k, 1.12)) for a in range(1, w, 5)]; r(0, 17, w, 3, osc(k, 1.2)); r(0, 20, w, 3, osc(k, .56)); [r(a, 23, 4, 4, osc(k, .74)) for a in range(1, w, 8)]; _chorrea(r, w, 24, 40, k)
+            pisos = max(1, (Y0 - 34) // 62)
+            for f in range(pisos):
+                y = Y0 - 8 - (f + 1) * 62 + 8
+                for i in range(n):
+                    a = (i + .5) * paso - 11; r(a - 4, y - 4, 30, 56, osc(k, 1.14)); r(a, y, 22, 50, osc((74, 60, 48), 1)); r(a + 2, y + 2, 8, 46, VI()); r(a + 12, y + 2, 8, 46, VI()); r(a, y + 13, 22, 1, (74, 60, 48))
+                    if azar(0, 1) < .35: c = elige([(84, 104, 92), (112, 92, 72)]); r(a, y, 22, 50, c); [r(a + 1, y + 2 + j, 20, 1, osc(c, .68)) for j in range(0, 46, 3)]; r(a + 10, y, 1, 50, osc(c, .5)) # los postigos cerrados
+                    if (i + f) % 2: d.polygon([(a - 6, y - 5), (a + 11, y - 13), (a + 27, y - 5)], fill=osc(k, 1.2)); d.polygon([(a - 1, y - 6), (a + 11, y - 11), (a + 22, y - 6)], fill=osc(k, .76))
+                    else: d.pieslice((a - 5, y - 13, a + 26, y + 5), 180, 360, fill=osc(k, 1.18)); r(a + 9, y - 11, 4, 5, osc(k, .78))
+                for i in range(n + 1): a = min(max(0, i * paso - 4), w - 8); r(a, y - 8, 8, 62, osc(k, 1.08)); r(a, y - 8, 1, 62, osc(k, .76)); r(a - 1, y - 8, 10, 4, osc(k, 1.22)); r(a + 3, y, 2, 48, osc(k, .9))
+                r(0, y + 56, w, 2, osc(k, 1.2)); r(0, y + 58, w, 2, osc(k, .6)); PR.append(y)
+        elif estilo == 'sesenta':
+            f, y = 0, Y0 - 44
+            while y > -44:
+                r(0, y, w, 44, osc(k, .9))
+                for i in range(n):
+                    a = 6 + i * paso; c = VI(); r(a, y + 4, paso - 3, 27, (150, 150, 146)); r(a + 1, y + 5, paso - 5, 25, c); r(a + paso / 2 - 1, y + 5, 1, 25, (150, 150, 146)); d.line([(a + 3, y + 26), (a + 9, y + 8)], fill=osc(c, 1.4))
+                    if azar(0, 1) < .3: r(a + 1, y + 5, paso - 5, azar(6, 25), osc((190, 180, 158), azar(.8, 1.05)))
+                PR.append(y); y -= 44; f += 1
+        elif estilo == 'ladrillo':
+            r(0, 0, w, Y0, osc(k, .72)); [r(a + 1, y + 1, 9, 3, osc(k, azar(.86, 1.1))) for y in range(0, Y0, 5) for a in range(-(y // 5 % 2) * 5, w, 10)]; y = Y0 - 48
+            while y > -30:
+                r(0, y + 40, w, 6, HORM); r(0, y + 45, w, 1, osc(HORM, .6))
+                for i in range(n):
+                    a = 8 + i * paso; r(a, y + 6, paso - 10, 28, (208, 204, 196)); r(a + 2, y + 8, paso - 14, 24, VI()); r(a + paso / 2 - 6, y + 8, 1, 24, (208, 204, 196)); r(a - 1, y + 34, paso - 8, 2, osc(HORM, 1.1))
+                    if azar(0, 1) < .3: r(a + 2, y + 8, paso - 14, azar(8, 24), (168, 154, 128))
+                    if azar(0, 1) < .25: r(a + 3, y + 24, 13, 9, (206, 206, 200)); [r(a + 4, y + 26 + j, 9, 1, (140, 142, 142)) for j in (0, 2, 4)] # el aire acondicionado
+                PR.append(y); y -= 48
+        else:
+            [r(0, y, w, 1, osc(k, .86)) for y in range(30, Y0, 8)]; _chorrea(r, w, 10, 60, k); [r(0, 8 + i * 5, w, 2, osc(k, (1.2, .74)[i % 2])) for i in range(4)]; y = Y0 - 52
+            while y > 28:
+                for i in range(n): a = i * paso + 9; r(a, y + 4, paso - 18, 40, osc(k, .6)); r(a + 1, y + 5, paso - 20, 38, VI()); r(a + 1, y + 17, paso - 20, 1, osc(k, .7)); r(a + 1, y + 30, paso - 20, 1, osc(k, .7)); r(a, y + 44, paso - 18, 3, osc(k, 1.18))
+                PR.append(y); y -= 52
+    T = tex(w, H, p, .035); lado = una(('medianera', k), lambda: tex(90, 300, lambda r, d: (_piedra(r, 90, 300, osc(k, .9)), _chorrea(r, 90, 0, 120, k), [(r(a, y, 12, 14, osc(k, .5)), r(a + 1, y + 1, 10, 12, (40, 48, 58))) for a in (20, 58) for y in range(26, 220, 48)])))
+    m = {'casona': (0, .06, 1, .5), 'sesenta': (0, .16, 1, .3), 'ladrillo': (0, .1, 1, .4), 'deco': (0, .1, 1, .45)}[estilo]; bloque(x, w, H, T, lado, z=z, m=m); ye = lambda y: G - H - 3 + y; Z = z
+    luces = [(int(azar(0, n)), q) for q in PR if q >= 0 and azar(0, 1) < .22] if luz else []
+    if estilo == 'casona':
+        caja(x - 1, ye(17), w + 2, 5, Z - 8, Z, osc(k, 1.16), m=m); caja(x, ye(Y0 - 3), w, 5, Z - 6, Z, osc(k, 1.16), m=m)
+        for y in PR:
+            if y == PR[0] or w < 150: a, b = (w * .5 - paso - 2, w * .5 + paso + 2) if n % 2 == 0 else (w * .5 - paso * .5 - 2, w * .5 + paso * .5 + 2); [balcon(x + q, ye(y + 51), e - q, osc(k, .94), z=Z, sale=12) for q, e in [(a, b)]]
+            else: [balcon(x + (i + .5) * paso - 16, ye(y + 51), 32, osc(k, .94), z=Z, sale=8) for i in range(n)]
+    elif estilo == 'sesenta':
+        BA = tex(w, 15, lambda r, d: (r(0, 0, w, 15, tinta if nombre else osc(k, 1.05)), r(0, 0, w, 2, osc(HORM, 1.2)), [r(a, 2, 1, 13, osc(HORM, .7)) for a in range(0, w, max(20, round(paso)))]), .03)
+        for i, y in enumerate(PR):
+            if y < -20: continue
+            caja(x, ye(y + 31), w, 15, Z - 13, Z, osc(k, .95), f=BA, m=m)
+        [caja(x + a, ye(PR[-1]), 5, Y0 - PR[-1], Z - 13, Z, osc(HORM, 1.05), m=m) for a in (0, w - 5)]
+    elif estilo == 'ladrillo': [caja(x, ye(y + 40), w, 6, Z - 5, Z, HORM, m=m) for y in PR if y > -40]
+    else:
+        [caja(x + i * paso - 4 + (4 if i == 0 else -4 if i == n else 0), ye(-6 if i in (0, n) else 0), 8, Y0 + (6 if i in (0, n) else 0), Z - 7, Z, osc(k, 1.1), m=m) for i in range(n + 1)]; caja(x + w * .3, ye(-14), w * .4, 16, Z - 9, Z, osc(k, 1.12), m=m); caja(x + w * .38, ye(-24), w * .24, 12, Z - 9, Z, osc(k, 1.06), m=m)
+    for i, y in luces: # alguna ventana con luz
+        a, e, y1, h1 = {'casona': ((i + .5) * paso - 9, 18, y + 2, 46), 'sesenta': (7 + i * paso, paso - 5, y + 5, 25), 'ladrillo': (10 + i * paso, paso - 14, y + 8, 24), 'deco': (i * paso + 10, paso - 20, y + 5, 38)}[estilo]; panel((x + a, ye(y1), Z - .5), (e, 0, 0), (0, h1, 0), (0, 0, -1), una('ventana-luz', lambda: tex(20, 46, lambda r, d: (r(0, 0, 20, 46, (226, 172, 98)), r(0, 0, 5, 46, (196, 134, 74)), r(15, 0, 5, 46, (196, 134, 74)), r(9, 0, 1, 46, (90, 64, 44)), r(0, 14, 20, 1, (90, 64, 44))))), (.5, 0, 1, 0))
+    y = ye(Y0)
+    if toldo: # la lona, a rayas
+        to = tex(w - 8, 30, lambda r, d: [r(a, 0, 11, 30, (toldo, (214, 206, 190))[a // 11 % 2]) for a in range(0, w, 11)]); cara((x + 4, y + 22, Z - 1), (x + w - 4, y + 22, Z - 1), (x + 2, y + 36, Z - 34), (x + w - 2, y + 36, Z - 34), (0, -.92, -.38), to, (0, .05, 1, .2)); panel((x + 2, y + 36, Z - 34), (w - 4, 0, 0), (0, 7, 0), (0, 0, -1), to, (0, 0, 1, 0), (0, 0, w - 8, 7))
+    elif estilo in ('sesenta', 'deco'): caja(x + 2, y - 1, w - 4, 4, Z - 26, Z, osc(HORM, .8), m=(0, .15, 1, .2))
+    if nombre and w > 150 and estilo != 'casona': # el cartel que sale de la pared
+        c = una(('bandera', nombre), lambda: tex(18, 44, lambda r, d: (r(0, 0, 18, 44, osc(tinta, .7)), r(1, 1, 16, 42, tinta), [letrero(r, q, 9 - largo(q) // 2, 4 + i * 10, (240, 232, 212)) for i, q in enumerate(nombre.replace(' ', '')[:4])]))); caja(x + w - 24, y - 48, 18, 44, Z - 20, Z - 17, osc(tinta, .7), f=c, m=(.12, .1, 1, .1)); caja(x + w - 18, y - 40, 3, 2, Z - 17, Z, (70, 72, 76))
+def suelo_del_centro(corta, X0, X1, huecos, AS, cuneta, vereda, MOJA, m=(0, .5, 1, .35), mv=(0, .35, 1, .3)):
+    """La calzada, la cuneta y la vereda de punta a punta; se cortan donde pasa una calle (huecos: los cordones de cada una)."""
+    for i, x in enumerate(range(X0, X1, 480)):
+        corta(x); w = min(480, X1 - x)
+        for z, T, l, yy in ((-146, AS[i % 2], 150, 0), (4, AS[(i + 1) % 2], 46, 80), (-206, AS[(i + 1) % 2], 60, 0)): panel((x, G, z + l), (w, 0, 0), (0, 0, -l), (0, -1, 0), T, MOJA, (0, yy, w, l))
+        cortes = [x] + [min(max(q, x), x + w) for h in huecos for q in h] + [x + w]
+        for a, b in zip(cortes[::2], cortes[1::2]):
+            if b - a < 1: continue
+            cu = cuneta(a) if callable(cuneta) else cuneta
+            panel((a, G - 1, 70), (b - a, 0, 0), (0, 0, -20), (0, -1, 0), cu, m, (a - x, 0, b - a, 20)); panel((a, G - 3, 70), (b - a, 0, 0), (0, 3, 0), (0, 0, -1), cu, (0, 0, 1, .3), (a - x, 0, b - a, 2)); panel((a, G - 3, 124), (b - a, 0, 0), (0, 0, -54), (0, -1, 0), vereda, mv, (a - x, 0, b - a, 54))
+
 # ---------- las calles que cruzan ----------
 def moto(k):
     """Una moto estacionada, de costado."""
@@ -181,20 +277,21 @@ def casas(n=4):
             r(0, H - 72, 150, 3, osc(k, .7)); [(r(a, H - 62, 40, 62, osc(k, .5)), r(a + 2, H - 60, 36, 60, c), [r(a + 2, H - 60 + j, 36, 1, osc(c, .7)) for j in range(0, 60, 5)]) for a, c in ((8, (92, 98, 102)), (56, (104, 78, 56)), (104, (74, 90, 104)))]; r(0, H - 4, 150, 4, osc(k, .5))
         return tex(150, H, q, .04)
     return [p(k, H) for k, H in (((206, 200, 188), 128), ((186, 156, 124), 172), ((168, 170, 168), 148), ((196, 178, 146), 112))][:n]
-def cruza(corta, auto, AS, x0, a, b, x1, izq=(), der=(), HO_=(150, 146, 136), VE=(124, 118, 112), lleno=1., FIN=2500, faroles=(), casas_=None, copas=((), ())):
+def cruza(corta, auto, AS, x0, a, b, x1, izq=(), der=(), HO_=(150, 146, 136), VE=(124, 118, 112), lleno=1., FIN=2500, casas_=None, copas=((), ()), moja=.5, losa=None):
     """Una calle de verdad que cruza España y se va derecho hacia la cordillera. x0, x1: las líneas de los edificios; a, b: los cordones.
     izq, der: desde qué z hay casas de cada lado (antes está el edificio de la esquina). copas: los árboles de cada vereda, [(dibujo, de a cuánto, tamaño, desde)]."""
-    corta((x0 + x1) / 2); w = b - a; MOJA, AN = (0, .5, 1, .2), 214
+    corta((x0 + x1) / 2); w = b - a; MOJA, AN = (0, moja, 1, .2), 214
     def piso(r, d):
         r(0, 0, AN, 300, AS); [r(azar(0, AN - 6), azar(0, 296), azar(2, 9), azar(3, 22), osc(AS, azar(.86, 1.12))) for _ in range(260)]; [r(AN * .56, y, 3, 34, (188, 184, 168)) for y in range(20, 300, 75)]; r(44, 0, 2, 300, (196, 186, 120)); r(AN - 48, 0, 1, 300, osc(AS, 1.3))
         [d.ellipse((x, y, x + azar(16, 40), y + azar(18, 50)), fill=(36, 42, 52)) for x, y in ((azar(6, AN - 50), azar(4, 240)) for _ in range(6))]; [r(azar(0, AN - 5), azar(0, 298), 4, 3, elige([(150, 118, 62), (122, 86, 48), (92, 104, 58)])) for _ in range(60)]
     P = una('calzada', lambda: tex(AN, 300, piso)); w_ = min(w, AN)
-    for z in range(50, FIN, 300): panel((a, G - .5, z + 300), (w, 0, 0), (0, 0, -300), (0, -1, 0), P, MOJA, (0, 0, w_, 300))
+    if losa: tile(losa, x0, x1, 124, FIN, G - 3.4, (0, moja, 1, .3)) # la Peatonal: sin calzada, ni cordón, ni autos
+    for z in range(50, FIN, 300) if not losa else (): panel((a, G - .5, z + 300), (w, 0, 0), (0, 0, -300), (0, -1, 0), P, MOJA, (0, 0, w_, 300))
     senda = una('senda', lambda: tex(AN, 44, lambda r, d: [(r(q, 0, 13, 44, (206, 204, 194)), [r(q + azar(0, 11), azar(0, 40), 2, azar(2, 6), osc((206, 204, 194), .76)) for _ in range(5)]) for q in range(5, AN - 12, 25)], .06))
-    panel((a, G - 1, 122), (w, 0, 0), (0, 0, -44), (0, -1, 0), senda, (.05, .35, 1, .2), (0, 0, w_, 44)); plano((a + 46, G - 1, 142), (w - 46, 0, 0), (0, 0, -8), (0, -1, 0), (206, 204, 194), (.04, .3, 1, .2)) # la senda peatonal y la línea de frenado
+    if not losa: panel((a, G - 1, 122), (w, 0, 0), (0, 0, -44), (0, -1, 0), senda, (.05, .35, 1, .2), (0, 0, w_, 44)); plano((a + 46, G - 1, 142), (w - 46, 0, 0), (0, 0, -8), (0, -1, 0), (206, 204, 194), (.04, .3, 1, .2)) # la senda peatonal y la línea de frenado
     ve = una('baldosas', lambda: tex(60, 240, lambda r, d: [r(q, y, 11, 11, osc(VE, azar(.88, 1.1))) for q in range(0, 60, 12) for y in range(0, 240, 12)])); AM = (212, 172, 54)
     for p, q, c in ((x0, a, a), (b, x1, b)): # las veredas, con el cordón amarillo cerca de la esquina
-        if q - p < 4: continue
+        if q - p < 4 or losa: continue
         for z in range(124, FIN, 240): t = (q - p); panel((p, G - 3, z + 240), (t, 0, 0), (0, 0, -240), (0, -1, 0), ve, (0, .3, 1, .3), (0, 0, min(60, t), 240))
         for z0, z1, k in ((70, 330, AM), (330, FIN, HO_)): caja(c - (4 if c == a else 0), G - 4, 4, 4, z0, z1, k, m=(0, .3, 1, .2))
     C = casas_ or casas()
@@ -205,9 +302,9 @@ def cruza(corta, auto, AS, x0, a, b, x1, izq=(), der=(), HO_=(150, 146, 136), VE
     for (l, xx) in zip(copas, (a - 14, b + 14)): # las dos hileras de árboles
         for T, paso, e, desde in l: [planta(T[i % len(T)], xx + azar(-3, 3), z, e * azar(.92, 1.08), (0, 0, 1, .15)) for i, z in enumerate(np.arange(desde, FIN - 200, paso))]
     AUT = [(150, 154, 158), (62, 80, 112), (138, 52, 46), (206, 204, 196), (44, 46, 52), (92, 112, 98), (172, 164, 148)]
-    for i, z in enumerate(np.arange(560, 560 + 1100 * lleno, 138)): auto_de_atras(auto, b - 24, z, AUT[(i * 3 + 1) % 7])
-    for i, z in enumerate(np.arange(330, 330 + 1300 * lleno, 168)): (i % 4 != 2) and auto_de_atras(auto, a + 24, z, AUT[(i * 2) % 7])
-    auto_de_atras(auto, a + w * .42, 470, (178, 182, 186)) # el que quedó en el medio de la calle, con las puertas cerradas
+    for i, z in enumerate(np.arange(560, 560 + 1100 * lleno, 138)) if not losa else (): auto_de_atras(auto, b - 24, z, AUT[(i * 3 + 1) % 7])
+    for i, z in enumerate(np.arange(330, 330 + 1300 * lleno, 168)) if not losa else (): (i % 4 != 2) and auto_de_atras(auto, a + 24, z, AUT[(i * 2) % 7])
+    if not losa: auto_de_atras(auto, a + w * .42, 470, (178, 182, 186)) # el que quedó en el medio de la calle, con las puertas cerradas
     fondo = una('fondo', lambda: tex(300, 90, lambda r, d: ([r(x, 90 - h, 26, h, osc(k, azar(.8, 1.1))) for x, h, k in ((i * 24, azar(26, 58), elige([(84, 82, 88), (96, 88, 86), (78, 82, 92)])) for i in range(13))], [d.ellipse((x - q, y - q * .7, x + q, y + q * .7), fill=osc((52, 64, 54), azar(.8, 1.15))) for x, y, q in ((azar(0, 300), azar(46, 84), azar(5, 10)) for _ in range(110))])))
     panel((x0 - 60, G - 170, FIN), (x1 - x0 + 120, 0, 0), (0, 170, 0), (0, 0, -1), fondo, (0, 0, 1, .1))
 def lamparon(x, z, brazo):

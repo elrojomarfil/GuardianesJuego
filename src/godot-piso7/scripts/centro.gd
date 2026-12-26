@@ -53,12 +53,8 @@ func _frente() -> float:
 func _placita() -> float:
 	return 0.0 if j.en_portada() or va_por >= 20 else smoothstep(420.0, 190.0, absf(j.josefa.centro() - BANCO))
 
-## Mirando por una calle que cruza: la bruma se corre un poco y se ve hasta el fondo.
-func _cruce() -> float:
-	var f := 0.0
-	for q: Array in CRUCES:
-		f = maxf(f, smoothstep(420.0, 160.0, absf(j.cam_x + j.ancho / 2.0 - (q[0] + q[1]) / 2.0)))
-	return f
+func cruces() -> Array:
+	return CRUCES
 
 func baja_ojo() -> float:
 	return maxf(BAJA * _frente(), BAJA_BANCO * _placita())
@@ -268,5 +264,5 @@ func luces(pone: Callable) -> void:
 func luz() -> Dictionary:
 	var d := _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0)
 	d.uNiebla.x = lerpf(lerpf(d.uNiebla.x, 0.0007, maxf(_cruce(), _placita())), 0.0003, _frente())
-	d.uNiebla.w = lerpf(d.uNiebla.w, d.uNiebla.w * 0.35, _cruce())
+	d.uNiebla.w *= 1.0 - 0.65 * _cruce()
 	return d

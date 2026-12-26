@@ -286,6 +286,17 @@ func _pone_cielo(capas := "cielo") -> void:
 	add_child(n)
 	materiales.append(_cielo)
 
+## Los cordones de las calles que cruzan ([desde, hasta]), si el lugar tiene.
+func cruces() -> Array:
+	return []
+
+## Mirando por una calle que cruza: la bruma se corre un poco y se ve hasta el fondo.
+func _cruce() -> float:
+	var f := 0.0
+	for q: Array in cruces():
+		f = maxf(f, smoothstep(420.0, 160.0, absf(j.cam_x + j.ancho / 2.0 - (q[0] + q[1]) / 2.0)))
+	return f
+
 ## La luz de afuera a cierta hora: 0 la noche, 0.5 rosado. l: hacia dónde va la que calculó Blender.
 func _luz_de_afuera(alba: float, l: Vector3, faro: Vector3, horizonte: float) -> Dictionary:
 	var hora := func(k: String) -> Vector3:
