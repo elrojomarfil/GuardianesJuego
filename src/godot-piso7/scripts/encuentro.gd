@@ -1,7 +1,7 @@
 class_name Encuentro
 extends Cap6
-## Cap. 7, "El encuentro": la San Martín al amanecer. Tomero, el perro y Clara se cruzan con Josefa y Espe en la esquina de la Peatonal; allá
-## en la montaña se enciende la nave, vienen los drones, cae un mecatrónico, y se van los cuatro. Se maneja a uno de los dos (partida.con_quien) y el otro acompaña (companero.gd).
+## Cap. 7, "El encuentro": la San Martín al amanecer. Tomero, el perro y Clara se cruzan con Josefa y Espe en la esquina de la Peatonal;
+## vienen los drones, cae un mecatrónico, y se van los cuatro. Se maneja a uno de los dos (partida.con_quien) y el otro acompaña (companero.gd).
 ## Lo modela herramientas/modelar_cap7.py. En partida.c7: -1 se elige con quién, 0 empieza, 1 ya se encontraron, 2 la bocacalle de los drones,
 ## 3 la plazoleta, 4 cayó la máquina, 5 se van.
 
@@ -9,7 +9,6 @@ const NUMERO := 26
 const ELIGE := -1
 const ESQUINA := 715.0 ## la Peatonal
 const JUNTAN := 640.0 ## dónde se abrazan
-const NAVE := Vector2(206, 0) ## dónde está la nave en el cielo, encima de la cordillera
 const PARA := 1040.0 ## donde la lluvia se queda quieta
 const TIRADOS := [1552.0, 1628.0, 1716.0]
 const MOCHILA := 2102.0
@@ -30,7 +29,6 @@ var _sale := -1.0 ## hace cuánto apareció el otro por la Peatonal
 var _escena := false
 var _para := -1.0 ## hace cuánto la lluvia está quieta
 var _parada := 0.0 ## cuánto estuvo quieta en total
-var _nave := 0.0 ## cuánto se encendió la nave, allá en la montaña, de 0 a 1
 var _pasa := "" ## en qué va la pelea
 var _final := -1.0
 var _hora := 47
@@ -75,8 +73,6 @@ func se_ve(tipo: String) -> bool:
 
 func _puebla() -> void:
 	_pone_cielo()
-	_cielo.set_shader_parameter("uNaveA", load("res://arte/nave-a.png"))
-	_cielo.set_shader_parameter("uNaveB", load("res://arte/nave-b.png"))
 	_llueve(220)
 	for i in 3:
 		tirados.append(_alguien(["c7joven", "c7chica", "c7viejo"][i], TIRADOS[i], [1, -1, 1][i], [34.0, 16.0, 44.0][i]))
@@ -120,11 +116,10 @@ func _solto(d: Dron) -> void:
 func empezar() -> void:
 	j.titulo_de_capitulo(7, "EL\nENCUENTRO", func() -> void: pass, false)
 
-## De fondo en la portada: la esquina vacía, con la nave a lo lejos sobre la cordillera.
+## De fondo en la portada: la esquina vacía.
 func de_adorno() -> void:
 	j.partida.c7 = ELIGE
 	acomodar()
-	_nave = 0.6
 
 func foco() -> float:
 	return ESQUINA if va_por == ELIGE else INF
@@ -169,7 +164,6 @@ func _acomoda() -> void:
 	_hora = 47
 	_poses.clear()
 	_mira = INF
-	_nave = 0.0 if va_por < 1 else 0.45 if va_por == 1 else 1.0
 	_alba = [0.26, 0.3, 0.34, 0.38, 0.42, 0.42][maxi(0, va_por)]
 	j.partida.perro = va_por >= 1 or va_por == 0 and j.partida.con_quien == "tomero"
 	if va_por != ELIGE:
@@ -222,10 +216,6 @@ func paso(dt: float) -> void:
 		j.sonido.sigue("lluvia", j.josefa.centro(), 0.0)
 	(_agua.material_override as ShaderMaterial).set_shader_parameter("uPara", _parada)
 	(_gotas.material_override as ShaderMaterial).set_shader_parameter("uPara", 1.0 if _para >= 0.0 and _para < 1.0 else 0.0)
-	# quieta sobre la cordillera (NAVE se corre lo mismo que los picos); lo que cambia es cuánto se le prenden las luces
-	_cielo.set_shader_parameter("uNaveP", Vector4(roundf(NAVE.x - j.cam_x * 0.05), roundf(NAVE.y + sin(j.tiempo * 0.3)), 1.0, lerpf(0.35, 1.0, _nave) * (0.9 + 0.1 * sin(j.tiempo * 1.1))))
-	if _nave > 0.0:
-		j.sonido.sigue("nave", j.josefa.centro(), 0.2 * _nave * (0.5 if j.en_portada() else 1.0))
 	if j.en_portada() or va_por == ELIGE:
 		return
 	_mueve_poses(dt)
@@ -277,11 +267,7 @@ func _historia(dt: float) -> void:
 	if _final > 0.0:
 		_se_van(dt)
 		return
-	if va_por >= 1 and _para >= 1.0:
-		_nave = move_toward(_nave, 1.0 if va_por > 1 else 0.7, dt * 0.09)
 	_alba = move_toward(_alba, 0.26 + 0.18 * smoothstep(500.0, 2600.0, j.josefa.centro()), dt * 0.02)
-	if va_por >= 2:
-		_nave = move_toward(_nave, 1.0, dt * 0.06)
 	if _pasa == "drones" and _en_pie() == 0:
 		_segunda()
 	elif _pasa == "segunda" and _en_pie() == 0 and not _quedan("calle"):
@@ -305,7 +291,6 @@ func _historia(dt: float) -> void:
 		1:
 			if x > PARA and _para < 0.0:
 				_para = 0.0
-				_nave = 0.02
 			if x > 1350.0:
 				_sigue(2)
 		2:

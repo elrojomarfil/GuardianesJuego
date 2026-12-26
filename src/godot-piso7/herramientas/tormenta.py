@@ -1,11 +1,10 @@
 """El cielo de la invasión: el cumulonimbus del portal, las nubes sueltas de todo el juego y la nave nodriza que sale de la tormenta.
-   python herramientas/tormenta.py [nubes] [tormenta] [nave] [lejos]     (bpy, numpy, Pillow; MUESTRAS=16 para probar rápido)
+   python herramientas/tormenta.py [nubes] [tormenta] [nave]     (bpy, numpy, Pillow; MUESTRAS=16 para probar rápido)
 Las nubes son volúmenes de verdad (Cycles) y cada luz se calcula aparte, así el juego las prende y apaga por separado. Se guarda en gris:
   arte/tormenta-a.png  rojo: la luna · verde: el cielo · azul: el portal · alfa: cuánto tapa
   arte/tormenta-b.png  rojo, verde y azul: tres relámpagos adentro de la nube · alfa: igual
 Filas: la tormenta de atrás (0), la de adelante (136), la nave (272).
 De la nave (herramientas/invasores.py), en -b el verde son sus luces y el azul, el óxido.
-  arte/nave-a.png y -b.png  la misma nave más chica, como se la ve desde la ciudad (Cap. 7), sobre la cordillera: solo con «lejos»
   arte/nubes.png       rojo: la luz de arriba · verde: el cielo · azul: la luz de atrás · alfa. Ocho nubes de 200 x 64, en dos columnas."""
 import bpy, os, sys, math, random
 import numpy as np
@@ -100,11 +99,11 @@ if 'tormenta' in QUE:
         for a, b in zip(h, junta(f, T)): a.paste(b, (0, fila))
     for q, a in zip('ab', h): a.save(f'{D}/arte/tormenta-{q}.png')
 
-for LEJOS in [q == 'lejos' for q in ('nave', 'lejos') if q in QUE]:
-    # La de los diseños de Cris (herramientas/invasores.py). Está allá, en la montaña. Se la mira un poco de abajo y con la proa a la izquierda.
+if 'nave' in QUE:
+    # La de los diseños de Cris (herramientas/invasores.py). Está allá, en la montaña. Va derecha y de costado, con la proa a la izquierda (pedido de Cris).
     from mathutils import Matrix
     import invasores
-    ancho = 134 if LEJOS else 182; s = limpio(); camara(s, *((160, 80) if LEJOS else (400, 104)), 0, 0); r_ = math.radians
+    ancho = 158; s = limpio(); camara(s, 400, 104, 0, 0); r_ = math.radians
     def material(n, claro, oscuro, oxido): # oxido: cuánto. Sirve para la luz (gris) y, con «modo» en 1, para ver solo dónde hay óxido
         m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; p = nt.nodes['Principled BSDF']; p.inputs['Roughness'].default_value = .5; p.inputs['Metallic'].default_value = .2; L = nt.links.new
         t = nt.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = .09; t.inputs['Detail'].default_value = 5; c = nt.nodes.new('ShaderNodeTexCoord'); L(c.outputs['Object'], t.inputs['Vector']); k = nt.nodes.new('ShaderNodeMapRange'); k.inputs[1].default_value = .55; k.inputs[2].default_value = .7; k.inputs[4].default_value = oxido; L(t.outputs[0], k.inputs[0])
@@ -112,7 +111,7 @@ for LEJOS in [q == 'lejos' for q in ('nave', 'lejos') if q in QUE]:
         e = nt.nodes.new('ShaderNodeEmission'); L(k.outputs[0], e.inputs[0]); q = nt.nodes.new('ShaderNodeMixShader'); q.name = 'modo'; q.inputs[0].default_value = 0; L(p.outputs[0], q.inputs[1]); L(e.outputs[0], q.inputs[2]); L(q.outputs[0], nt.nodes['Material Output'].inputs[0]); return m
     chapas, fierro = material('chapas', .62, .3, 1.), material('fierro', .07, .05, .25)
     luz = bpy.data.materials.new('l'); luz.use_nodes = True; nt = luz.node_tree; nt.nodes.clear(); em = nt.nodes.new('ShaderNodeEmission'); em.inputs[1].default_value = 6; o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], o.inputs[0])
-    luces = invasores.nave(chapas, fierro, luz); G = Matrix.Scale(ancho / 220 * E, 4) @ Matrix.Rotation(r_(5), 4, 'Y') @ Matrix.Rotation(r_(-14), 4, 'X') @ Matrix.Rotation(r_(24), 4, 'Z')
+    luces = invasores.nave(chapas, fierro, luz); G = Matrix.Scale(ancho / 220 * E, 4) @ Matrix.Rotation(r_(-4), 4, 'X') @ Matrix.Rotation(r_(7), 4, 'Z')
     for o in s.objects:
         if o.type == 'MESH': o.matrix_world = G @ o.matrix_world
     sols = [sol(s, (-.7, -.45, .7), 3), sol(s, (.8, .45, .15), 4, .3), sol(s, (.1, -.6, .9), 3, .4)]; f = []
@@ -123,7 +122,6 @@ for LEJOS in [q == 'lejos' for q in ('nave', 'lejos') if q in QUE]:
     for l in luces: l.hide_render = True
     f += saca(s, [[]], sols); f[4][..., 3] = f[0][..., 3]
     dos = junta(f, [tope(q) for q in f[:4]] + [3, 1])
-    if LEJOS: c = dos[0].getbbox(); dos[0].crop(c).save(f'{D}/arte/nave-a.png'); dos[1].crop(c).save(f'{D}/arte/nave-b.png'); continue
     h = hojas()
     for a, b in zip(h, dos): a.paste(b, (0, 272))
     for q, a in zip('ab', h): a.save(f'{D}/arte/tormenta-{q}.png')

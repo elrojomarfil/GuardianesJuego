@@ -4,7 +4,6 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled;
 #include "luz.gdshaderinc"
 #include "nubes.gdshaderinc"
-uniform sampler2D uNaveA : filter_nearest, repeat_disable; uniform sampler2D uNaveB : filter_nearest, repeat_disable; uniform vec4 uNaveP = vec4(0.); // la nave, allá en la cordillera (herramientas/tormenta.py lejos): dónde está su esquina, si está (z) y cuánto alumbran sus luces (w)
 uniform sampler2D uCapas : filter_nearest, repeat_disable; // herramientas/cielo.py: la cordillera en la fila 0, los cerros en la 104
 uniform float uAlba; uniform float uSur; uniform float uDist; uniform float uHor = 156.; // uHor: la altura del horizonte
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -38,10 +37,6 @@ void fragment() { vec2 s = floor(SCREEN_UV * uR); s.y = floor(SCREEN_UV.y * uR.y
 	float da = length(s - uAstro.xy); vec4 n = nube(0, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; }
 	if (uSur > .5) for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } }
 	if (uSur < .5) { vec4 t = capa(vec2(s.x + floor(uDist * .05) + 60., s.y - uHor + 100.), 0., 104., 1280.); if (t.a > .5) { vec3 al = hora(vec3(.62), vec3(1.2, .74, .82), vec3(1.16, 1., 1.02)); float alto = smoothstep(uHor - 20., uHor - 86., s.y); c = t.rgb * mix(hora(vec3(.6), vec3(.62, .52, .8), vec3(.86, .88, 1.08)), al, alto); c = mix(c, h / 255., smoothstep(uHor - 46., uHor + 6., s.y) * .5); e = 0.; }
-		if (uNaveP.z > 0.) { ivec2 q = ivec2(s - floor(uNaveP.xy)), tam = textureSize(uNaveA, 0); if (q.x >= 0 && q.y >= 0 && q.x < tam.x && q.y < tam.y) { vec4 l = texelFetch(uNaveB, q, 0); t = texelFetch(uNaveA, q, 0); if (t.a > .5) { // las chapas claras con óxido, y el aire que hay hasta allá
-				vec3 g = (vec3(.21, .2, .27) * (.1 + 1.25 * t.g * t.g) + mix(vec3(.3, .34, .46), vec3(.8, .6, .56), uAlba) * t.r * t.r * .8 + t.b * t.b * .14) * mix(vec3(1.04, 1., .94), vec3(1.1, .66, .48), l.b * l.b); float v = l.g * l.g * uNaveP.w;
-				g = floor(g * 30. + by * .7 + .5) / 30.; c = mix(g, h / 255., .16); e = 0.; if (v > .26) { c = mix(c, vec3(1., .74, .34), min(1., v * 1.4)); e = v * .3; } } }
-			for (int i = 0; i < 10; i++) { float k = float(i), w = uT * (.10 + .09 * hh(vec2(k, 3.))) * (hh(vec2(k, 4.)) > .5 ? 1. : -1.) + k * 1.9; vec2 d = s - floor(uNaveP.xy + vec2(tam) * .5 + vec2(cos(w) * (56. + 34. * hh(vec2(k, 6.))), sin(w * 1.7 + k) * (12. + 18. * hh(vec2(k, 7.))))); if (d.y == 0. && abs(d.x) < 1.5) { c = d.x == 0. ? mix(vec3(.12, .1, .12), vec3(.9, .6, .26), uNaveP.w) : vec3(.11, .1, .13); e = 0.; } } } // los drones, alrededor
 		for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } } // estas pasan delante de los picos
 		t = capa(vec2(s.x + floor(uDist * .1) + 20., s.y - uHor + 44.), 104., 46., 1100.); if (t.a > .5) { c = mix(t.rgb * hora(vec3(.7), vec3(.95, .74, 1.05), vec3(1.25, 1.25, 1.3)), h / 255., .1 + .25 * uAlba + smoothstep(uHor - 22., uHor + 4., s.y) * .3); e = 0.; } }
 	else { for (int i = 0; i < 2; i++) { float k = float(i), x = s.x + floor(uDist * (.03 + .04 * k)); float hg = 5. - k * 2. + floor(ru(vec2(x * .02, k * 9.)) * (5. - k) + (k > .5 ? hh(vec2(x, 4.)) * 2.2 : 0.)); if (s.y > uHor - hg) { c = mix(hora(vec3(9., 15., 26.), vec3(60., 34., 52.), vec3(150., 78., 60.)), h, .28 * uAlba * (1. - k * .5)) / 255. * (1. - .25 * k); e = 0.;

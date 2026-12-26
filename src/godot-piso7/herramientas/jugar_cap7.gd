@@ -72,7 +72,6 @@ func _cruce(con: String) -> void:
 	await _hasta(func() -> bool: return p.c7 == 2, 900)
 	palanca(Vector2.ZERO)
 	bien(p.c7 == 2 and absf(_e().otro.centro() - j.josefa.centro()) < 160.0 and absf(_e().suya.x - j.josefa.centro()) < 260.0, "el que acompaña no se queda atrás (%.0f, %.0f)" % [_e().otro.centro() - j.josefa.centro(), _e().suya.x - j.josefa.centro()])
-	bien(_e()._nave > 0.2, "la nave se acercó")
 
 ## Tira a lo que tenga más cerca, y se corre cuando lo fijan.
 func _pelea7(hasta: Callable, tope: int, dispara := true) -> void:

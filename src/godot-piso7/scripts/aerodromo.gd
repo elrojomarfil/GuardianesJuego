@@ -8,7 +8,7 @@ const AL_LADO := 2724.0 ## donde se para Tomero, junto a la trompa
 const RADIO := 70.0 ## el de la curva
 const CODO := 2873.0 ## el eje de la pista que va a la cordillera
 const NAVE_ADENTRO := 88.0 ## cuánto le falta salir en el Cap. 1
-const NAVE_AFUERA := 27.0 ## y al terminar el 2
+const NAVE_AFUERA := 18.0 ## y al terminar el 2
 const NAVE_SUBE := 4.0 ## para que quede encima de los picos
 
 signal despego(rumbo: String) ## "S" o "N"
