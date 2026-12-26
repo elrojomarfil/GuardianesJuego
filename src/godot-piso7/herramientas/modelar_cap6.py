@@ -10,7 +10,7 @@ from modelar_cap5 import *
 from formas import _g # en qué grupo se está
 
 SALMON, CREMA, ACEITUNA, LILA = (204, 138, 118), (212, 200, 176), (170, 168, 126), (170, 160, 168)
-PIEDRA, LADR, MARMOL, ORO, NOGAL = (196, 178, 148), (146, 92, 72), (206, 204, 198), (198, 154, 70), (84, 56, 38)
+PIEDRA, LADR, MARMOL, NOGAL = (196, 178, 148), (146, 92, 72), (206, 204, 198), (84, 56, 38)
 
 def ladrillos(w, h, k, manchas=6):
     def p(r, d):
@@ -44,10 +44,6 @@ def suelos():
 def frentes(corta):
     """Lo que hace falta para una cuadra: una ventana, las manchas de humedad, un local, un bloque con su medianera y la textura de la medianera."""
     R_ = lambda: azar(0, 1)
-    def ventana(r, x, y, w, h, k, balcon=False, luz=False):
-        r(x - 3, y - 3, w + 6, h + 6, osc(k, 1.14)); r(x, y, w, h, (196, 150, 88) if luz else (28, 34, 46)); b = int(azar(0, h * .9)); r(x, y, w, b, (112, 104, 92)); [r(x, y + j, w, 1, (84, 78, 70)) for j in range(2, b, 3)]; r(x + w // 2, y, 1, h, osc(k, .7)); r(x - 5, y + h + 2, w + 10, 2, osc(k, .66))
-        if balcon: r(x - 7, y + h - 16, w + 14, 1, (24, 24, 28)); [r(x - 7 + a, y + h - 16, 1, 18, (24, 24, 28)) for a in range(0, w + 14, 4)]; r(x - 9, y + h + 2, w + 18, 4, osc(k, .9))
-    def manchas(r, w, h, k): [[r(x + azar(-1, 1), 8 + i * 5, azar(1, 5), 5, osc(k, .8)) for i in range(int(azar(3, h / 9)))] for x in (azar(0, w) for _ in range(w // 18))]
     def local(w, h, k, s=None, tinta=(60, 60, 70), abierto=False):
         """Un frente del Centro: el local con la persiana baja, la marquesina, dos o tres pisos con balcones y la cornisa."""
         def p(r, d):
@@ -92,14 +88,7 @@ def centro():
     caja(AC0 - 12, G - 31, 98, 3, 27, 30, (120, 92, 64)); caja(AC0 - 12, G - 18, 98, 2, 27, 30, (104, 80, 56))
     # los edificios
     ventana, manchas, local, bloque, MED = frentes(corta)
-    # el edificio Gómez, de donde salen: el basamento de granito, las pilastras, las ventanas altas y la puerta de servicio con su lamparita
-    GO, GR = (182, 172, 152), (84, 80, 82)
-    def gomez(r, d):
-        r(0, 0, 520, 236, GO); [r(a, 0, 14, 158, osc(GO, 1.1)) for a in range(0, 520, 84)]; [r(a + 14, 0, 2, 158, osc(GO, .7)) for a in range(0, 520, 84)]; manchas(r, 520, 150, GO)
-        [ventana(r, a + 30, y, 18, 46, GO) or ventana(r, a + 56, y, 18, 46, GO) for a in range(0, 500, 84) for y in (22, 92)]; r(0, 150, 520, 4, osc(GO, 1.25)); r(0, 154, 520, 3, osc(GO, .6)); r(0, 157, 520, 79, GR); [r(a, b, 51, 19, osc(GR, azar(.9, 1.12))) for a in range(0, 520, 52) for b in range(158, 236, 20)]
-        r(296, 163, 96, 73, (30, 30, 34)); [r(302 + i * 22, 168, 18, 68, (60, 66, 74)) for i in range(4)]; [r(302 + i * 22, 168, 18, 2, ORO) for i in range(4)]; r(290, 157, 108, 6, osc(GR, .6)); letrero(r, 'GOMEZ', 330, 166, ORO) # la entrada de siempre, con las hojas trabadas
-        r(134, 164, 44, 72, (26, 22, 22)); r(138, 168, 36, 68, (10, 10, 12)); d.polygon([(138, 168), (150, 172), (150, 232), (138, 236)], fill=(92, 96, 98)); r(140, 194, 6, 2, (150, 152, 150)); cartel(r, 'SERVICIO', 128, 150, 56, 11, (46, 52, 58), (210, 206, 190))
-        [r(x, 166, 38, 26, (40, 46, 54)) for x in (30, 76, 214, 430, 474)]; [r(x + a, 166, 1, 26, (20, 20, 24)) for x in (30, 76, 214, 430, 474) for a in range(0, 38, 5)]
+    # el edificio Gómez, de donde salen: gomez(), en modelar_cap5.py. Encima de la puerta de servicio va su lamparita
     bloque(0, 520, 236, tex(520, 236, gomez, .035)); caja(152, G - 92, 9, 5, 118, 124, (255, 214, 140), m=(1.5, 0, 0, 0))
     MU = [(168, 150, 128), (150, 120, 98), (178, 172, 160), (132, 136, 140), (164, 138, 104), (126, 92, 78), (142, 146, 138)]
     for x, w, h, k, s, t, a in ((-300, 300, 200, 3, 'BANCO', (36, 60, 92), 0), (704, 180, 216, 1, 'ZAPATERIA', (92, 40, 38), 0), (884, 212, 170, 0, 'CAFE', (52, 34, 28), 1), (1096, 190, 232, 6, 'JOYERIA', (34, 44, 60), 0), (1286, 200, 176, 4, 'TELAS', (120, 58, 74), 0), (1780, 188, 226, 2, 'FARMACIA', (36, 104, 76), 0), (1968, 210, 158, 5, 'LIBRERIA', (74, 44, 84), 0), (2178, 212, 212, 3, 'SASTRERIA', (50, 50, 60), 0),

@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|hospital|cartas] [sinpaleta]
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|campanas|hospital|cartas] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -145,7 +145,23 @@ func _corre(cual: String) -> void:
 			await foto("foto-manana")
 		"vuelta":
 			await _va(21, 30, "piso", [3560, 4180, 4640])
-			await _va(21, 31, "piso", [5400, 5800])
+			await _va(21, 31, "piso", [5400, 5560, 5800])
+		"campanas": # llegan al edificio Gómez, suenan, y los zombies los pasan de largo
+			await _va(21, 30, "piso", [5250])
+			j.planta._alba = 0.23
+			j.planta._llovizna = 1.0
+			j.josefa.px = Calle.CASA - 10.0
+			await cuadros(60)
+			await foto("campanas-llegan")
+			j.hud.callar()
+			j.planta._la_campana()
+			j.partida.visto.c5Campanas = true
+			for i in 6:
+				await cuadros(80)
+				await foto("campanas-%d" % i)
+			j.hud.decir("c5Campanas")
+			await cuadros(90)
+			await foto("campanas-dicen")
 		"hospital":
 			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
 			await _va(22, 22, "piso", [620])

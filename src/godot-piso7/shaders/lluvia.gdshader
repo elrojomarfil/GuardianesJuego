@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
 #include "luz.gdshaderinc"
 uniform float uViento = .16; uniform float uPara = 0.; // uPara: cuánto estuvo quieta en el aire (Cap. 7)
+uniform float uCuanta = 1.; // de 0, no llueve, a 1
 
 varying vec3 vC; varying float vA;
 float h1(vec2 p) { vec3 a = fract(vec3(p.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -16,5 +17,5 @@ void vertex() { vec4 a = CUSTOM0; float z = a.z * a.z * 1000. - 230., w0 = 1. + 
 	vC = vec3(.115, .14, .19) * (.5 + a.w * .6) * (z < -90. ? .8 : 1.); for (int i = 0; i < 8; i++) { vec4 g = uLp[i]; if (g.w > 0.) { float e = max(0., 1. - length(p - g.xyz) / g.w); vC += uLc[i].rgb * e * e * .5; } }
 	vA = VERTEX.y; vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(uCamX + p.x, -p.y, -p.z, 1.);
 	vec4 o = PROJECTION_MATRIX * VIEW_MATRIX * vec4(uCamX + uR.x * .5, -uR.y * .5, 0., 1.); // el centro de la pantalla: para saber para qué lado va la y
-	c.xy = vec2(q.x / uR.x * 2. - 1., (q.y / uR.y * 2. - 1.) * -sign(PROJECTION_MATRIX[1][1])) * c.w + o.xy * 0.; POSITION = h1(s + 11.) > tupe ? vec4(9., 9., 9., 1.) : c; }
+	c.xy = vec2(q.x / uR.x * 2. - 1., (q.y / uR.y * 2. - 1.) * -sign(PROJECTION_MATRIX[1][1])) * c.w + o.xy * 0.; POSITION = h1(s + 11.) >= tupe * uCuanta ? vec4(9., 9., 9., 1.) : c; }
 void fragment() { ALBEDO = sale(vC * (.25 + .75 * vA)) * .8; }

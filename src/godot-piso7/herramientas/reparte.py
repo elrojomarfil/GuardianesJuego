@@ -13,7 +13,7 @@ PARTES = {
     'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado', 'musica/ramirez'],
     'cap4': ['piso5', 'piso1', 'piso0', 'esc5', 'vecinos', 'ascensor'],
     'cap5': ['campamento', 'viaje', 'calle', 'hospital', 'negocios', 'cap5', 'ciudad', 'fal', 'foto-espe', 'foto-manana', 'tele-cap5'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'auto-motor', 'choque', 'lona', 'tictac', 'estatica')], # el silbido va en lo común: también se le silba al caballo
-    'cap6': ['centro', 'basilica', 'cap6', 'josefa6'] + ['sonidos/' + s for s in ('lluvia', 'banco', 'murmullo')],
+    'cap6': ['centro', 'basilica', 'cap6', 'josefa6'] + ['sonidos/' + s for s in ('banco', 'murmullo')], # la lluvia va en lo común: también llueve al final del 5
     'cap7': ['encuentro', 'maquinas', 'cap7', 'espe7', 'nave-a', 'nave-b'] + ['sonidos/' + s for s in ('dron', 'dron-ve', 'dron-cae', 'chispa', 'mec-pisa', 'mec-grita', 'mec-abre', 'mec-golpe', 'nave')],
     'cap8': ['pueblo', 'casa', 'tunuyan', 'caballo'] + ['sonidos/' + s for s in ['casco-camina-%d' % i for i in range(8)] + ['casco-trota-%d' % i for i in range(8)] + ['casco-galopa-%d' % i for i in range(6)] + ['bufido-%d' % i for i in range(5)] + ['relincho', 'caballo-asustado-0', 'caballo-asustado-1', 'martillo-0', 'martillo-1', 'fuego']],
 }

@@ -16,6 +16,8 @@ var _tiros := 0
 var _ruido_viene := -1.0
 var _cielo: ShaderMaterial
 var _fondo: MeshInstance3D ## el cielo
+var _agua: MeshInstance3D ## la lluvia, donde llueve
+var _gotas: MeshInstance3D ## y lo que salta cuando pega en el piso
 
 var cual := "c5" ## en qué campo de la partida está por dónde va
 var hoja_gente := "cap5"
@@ -198,6 +200,24 @@ func _llega_por_el_ruido() -> void:
 			z.visible = true
 			z.despertar()
 			return
+
+func _llueve(gotas: int) -> void:
+	_agua = _de_agua("Lluvia", "lluvia", gotas)
+	(_agua.material_override as ShaderMaterial).set_shader_parameter("uViento", j.ajustes.portada_viento)
+	_gotas = _de_agua("Salpica", "salpica", roundi(gotas * 0.6))
+	(_gotas.material_override as ShaderMaterial).set_shader_parameter("uFuerza", j.ajustes.salpica)
+
+func _de_agua(nombre: String, shader: String, gotas: int) -> MeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/%s.gdshader" % shader)
+	var n := MeshInstance3D.new()
+	n.name = nombre
+	n.mesh = Portada.gotas(gotas)
+	n.material_override = m
+	n.custom_aabb = AABB(Vector3(-20000, -3000, -9000), Vector3(60000, 6000, 18000))
+	add_child(n)
+	materiales.append(m)
+	return n
 
 func paso(dt: float) -> void:
 	if _fondo:

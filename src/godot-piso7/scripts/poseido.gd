@@ -317,7 +317,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		else:
 			rival = null
 	_golpe = maxf(0.0, _golpe - dt)
-	hondo = move_toward(hondo, lejos if modo == "quieto" and not vio else 0.0, dt * 55.0) if not rodea else hondo # si venía de más atrás, se acerca al camino
+	hondo = move_toward(hondo, lejos if modo == "quieto" and not vio or llama != INF else 0.0, dt * 55.0) if not rodea else hondo # si venía de más atrás, se acerca al camino
 	_reloj = Time.get_ticks_msec() / 1000.0
 	visible = modo != "nada"
 	if not visible:

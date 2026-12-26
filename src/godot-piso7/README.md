@@ -47,7 +47,7 @@ Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con e
 
 De noche, los Caps. 5 a 7 llevan neblina y luz con volumen, como la primera prueba del piso 7 en 2.5D. Todo está en `shaders/aire.gdshader`: la bruma de la calle, la de adentro (`uBruma`) y el cono de cada farol (`uCono`), que cortan los que pasan por delante. Una luz puesta con `pone.call(...)` es un farol con cono si su último número va de 0,29 a 0,36. Los números están en el grupo "Neblina" de `ajustes.gd`; `_luz_de_afuera()` (`cap5.gd`) los baja a medida que amanece.
 
-Donde llueve, `_llueve()` (`cap6.gd`) suma `shaders/salpica.gdshader`: el chispazo, las gotitas y el anillo de cada gota que pega en el piso. En el Cap. 7, cuando la lluvia se frena en el aire, no salpica nada.
+Donde llueve, `_llueve()` (`cap5.gd`) suma `shaders/salpica.gdshader`: el chispazo, las gotitas y el anillo de cada gota que pega en el piso; `uCuanta` va de no llover a llover del todo. En el Cap. 7, cuando la lluvia se frena en el aire, no salpica nada.
 
 ## Capítulo 5
 
@@ -56,6 +56,8 @@ Es el primero que no sale de `js.html`: los diálogos están en `datos/dialogos-
 Pelea contra varios (en prueba, solo entre el choque y el perro, `partida.c5 == 12`): `rodeo.gd` reparte a los poseídos a los dos lados, da los turnos para atacar, hace que agarren de atrás y que al chocar se caigan; `calle.gd` lo prende y lo apaga. Ahí Tomero no se cansa (Cris descartó el cansancio): lo difícil son ellos, que cuando ya se tiraron encima no se frenan a piñas. Los números, en "Rodeo" de `scripts/ajustes.gd`. Con `-- pelea` el juego abre derecho en esa calle y no guarda.
 
 Los ladridos, el FAL, la trompeta, la campana, el auto, el choque, el arrastre y la lona son provisorios, hechos por código.
+
+La vuelta del hospital llega al edificio Gómez, el de los Caps. 3 y 4 (`gomez()` en `modelar_cap5.py`; la misma fachada está en el Centro del Cap. 6), y ahí suenan las campanas de San Francisco (idea de Cris): son las que toca Josefa al final del Cap. 6, en ese mismo momento. Por eso la hora (`ALBA_CASA`), la lluvia, que empieza unas cuadras antes, y el ritmo de los toques (`_campanadas()` en `calle.gd`) son los de allá: si cambia uno, cambian los dos.
 
 El Hospital Central de la calle (`central()` en `modelar_cap5.py`) está modelado sobre cinco fotos del edificio real que pasó Cris: no cambiarle los cuerpos (dos alas, torres curvas, cuerpo del medio con cuatro aletas, alero con las letras, rampa). Va al fondo del jardín y la cámara baja el ojo al llegar (`baja_ojo()` en `calle.gd`) para que entre entero; las letras miden un píxel de pantalla justo a esa distancia.
 
@@ -110,7 +112,7 @@ Juegan solos, con toques simulados, y dicen "todo bien" o qué falló: `godot --
 
 - `jugar_menu.gd -- menu`: la portada, el paso entre capítulos y CONTINUAR.
 - `jugar_cap1.gd`: `todo`, `ente`, `olas`, `morir`. `jugar_cap2.gd`: `N`, `NM` (con el mapa, elige la Ciudad), `S`, `caer`, `morir`, `volarN`, `volarS`.
-- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `morir`, `ruido`. `jugar_cap6.gd`: `centro6`, `iglesia6`, `horda6`, `quieta6`, `campana6`, `salida6`, `morir6`. `jugar_cap7.gd` (`t` con Tomero, `j` con Josefa): `cruce7t`, `cruce7j`, `drones7t`, `drones7j`, `jefe7t`, `jefe7j`, `final7t`, `final7j`, `quieto7`, `morir7`. `jugar_tunuyan.gd`: `caballo8`, `vuelve8`, `campo8`, `directo8`, `manada8`, `parado8`, `tarde8`, `nada8`, `noche8`, `quieto8`, `alba8`, `guarda8`, `menu8`. `jugar_rodeo.gd` (la pelea contra varios): `reglas`, y con cuántas veces y una semilla, `loco`, `antes`, `piensa`, `distraido`, `empuja`, `quieto`; dice quién gana y cuánto tarda. `probar_rodeo.gd` le saca fotos. Si se corren varias a la vez, cada una necesita su `XDG_DATA_HOME`, porque comparten la partida guardada.
+- `jugar.gd` (pisos 7 y 6): sin modo, `punos`, `empuje`, `empujepunos`, `morir`, `solo`, `seis`, `seispunos`, `seismorir`. `jugar_cap4.gd`: `cinco`, `bajada`, `bajadamal`, `bajadamuere`, `hall`, `solaespe`. `jugar_cap5.gd`: `campamento`, `viaje`, `viajemal`, `calle`, `negocios`, `perro`, `pasea`, `companero`, `hospital`, `vuelta`, `campana`, `morir`, `ruido`. `jugar_cap6.gd`: `centro6`, `iglesia6`, `horda6`, `quieta6`, `campana6`, `salida6`, `morir6`. `jugar_cap7.gd` (`t` con Tomero, `j` con Josefa): `cruce7t`, `cruce7j`, `drones7t`, `drones7j`, `jefe7t`, `jefe7j`, `final7t`, `final7j`, `quieto7`, `morir7`. `jugar_tunuyan.gd`: `caballo8`, `vuelve8`, `campo8`, `directo8`, `manada8`, `parado8`, `tarde8`, `nada8`, `noche8`, `quieto8`, `alba8`, `guarda8`, `menu8`. `jugar_rodeo.gd` (la pelea contra varios): `reglas`, y con cuántas veces y una semilla, `loco`, `antes`, `piensa`, `distraido`, `empuja`, `quieto`; dice quién gana y cuánto tarda. `probar_rodeo.gd` le saca fotos. Si se corren varias a la vez, cada una necesita su `XDG_DATA_HOME`, porque comparten la partida guardada.
 
 Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_cap1.gd`, `probar_cap2.gd`, `probar_cap5.gd`, `probar_cap6.gd`, `probar_tunuyan.gd`, `probar_cielo.gd`, `probar.gd`).
 
