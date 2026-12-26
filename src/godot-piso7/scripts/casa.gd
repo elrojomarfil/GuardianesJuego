@@ -64,6 +64,9 @@ func camara() -> Vector2:
 func paredes() -> Vector2:
 	return PARTES[j.zona]
 
+func baja_ojo() -> float:
+	return Negocios.OJO if j.zona == "piso" else 0.0
+
 func limites() -> Vector2:
 	return Vector2(6, 706) if j.zona == "piso" else Vector2(980, 2150)
 
@@ -75,7 +78,7 @@ func _ventana() -> float:
 	return ENTRADAS[0][0] if j.cam_x + j.ancho / 2.0 < 326.0 else ENTRADAS[1][0]
 
 func ventana() -> Vector4:
-	return Vector4(_ventana() - 26.0, Datos.PISO - 108.0, 52.0, 52.0) if j.zona == "piso" else Vector4.ZERO
+	return Vector4(_ventana() - 17.0, Datos.PISO - 80.0, 34.0, 36.0) if j.zona == "piso" else Vector4.ZERO
 
 func musica() -> String:
 	return "miedo" if va_por == 12 else ""
@@ -576,8 +579,8 @@ func _historia(dt: float) -> void:
 	_golpe_t = maxf(0.0, _golpe_t - dt)
 	_lleva()
 	_llamas.visible = j.zona == "piso" and _fuego > 0.0
-	_llamas.scale = Vector3.ONE * (lerpf(0.35, 1.0, sqrt(_fuego)) if va_por in [11, 12] else 0.5)
-	_llamas.position = Datos.p3(HOGAR + 16.0, Datos.PISO - 6.0 - 26.0 * _llamas.scale.y, 86.0)
+	_llamas.scale = Vector3.ONE * (lerpf(0.28, 0.66, sqrt(_fuego)) if va_por in [11, 12] else 0.36)
+	_llamas.position = Datos.p3(HOGAR + 16.0, Datos.PISO - 5.0 - 26.0 * _llamas.scale.y, 86.0)
 	if j.zona == "piso" and _fuego > 0.0 and (va_por in [11, 12] or junto().lena > 0):
 		j.sonido.sigue("fuego", HOGAR, 0.4 + 0.2 * _fuego)
 	if _en_mesa:
@@ -705,8 +708,8 @@ func luces(pone: Callable) -> void:
 	var hogar := _fuego if de_noche else 0.3
 	pone.call(Vector3(HOGAR + 16.0, Datos.PISO - 16.0, 74), 330.0, Vector3(3.4, 1.7, 0.6) * _llama(0) * (0.12 + 0.88 * smoothstep(0.0, 0.35, hogar)), 0.7)
 	if de_noche:
-		pone.call(Vector3(MESA, 86, 30), 210.0, Vector3(1.5, 1.0, 0.46) * _llama(3) * (1.0 if _fuego > 0.0 else 0.45), 0.4) # la vela de la mesa
-		pone.call(Vector3(566, 84, 60), 160.0, Vector3(1.0, 0.66, 0.3) * _llama(5) * (1.0 if _fuego > 0.0 else 0.4), 0.3)
+		pone.call(Vector3(MESA, 108, 30), 210.0, Vector3(1.5, 1.0, 0.46) * _llama(3) * (1.0 if _fuego > 0.0 else 0.45), 0.4) # la vela de la mesa
+		pone.call(Vector3(566, 106, 60), 160.0, Vector3(1.0, 0.66, 0.3) * _llama(5) * (1.0 if _fuego > 0.0 else 0.4), 0.3)
 
 func luz() -> Dictionary:
 	var a := _alba()
@@ -716,4 +719,4 @@ func luz() -> Dictionary:
 	var i := 0 if _ventana() < 300.0 else 1
 	entra *= 1.0 - 0.24 * junto().tapas[i] # lo que se tapa, deja de alumbrar
 	return {"uLunaD": Vector3(-30, 92, -140), "uLunaC": Vector3(0.24, 0.34, 0.66).lerp(Vector3(1.5, 1.12, 0.78), a) * entra, "uVol": Vector4(lerpf(0.0014, 0.004, a) * entra, 0, 0, 0.1),
-		"uAmb": Vector3(0.125, 0.13, 0.19).lerp(Vector3(0.34, 0.3, 0.27), a), "TECHO": 38.0, "uZF": 108.0, "uNiebla": Vector4(0.0005, 90.0, 60.0, 0.0002)}
+		"uAmb": Vector3(0.125, 0.13, 0.19).lerp(Vector3(0.34, 0.3, 0.27), a), "TECHO": Negocios.TECHO, "uZF": 108.0, "uNiebla": Vector4(0.0005, 90.0, 60.0, 0.0002)}
