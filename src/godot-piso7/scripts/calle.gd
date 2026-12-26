@@ -308,7 +308,7 @@ func _historia(dt: float) -> void:
 		31: _los_vecinos(x)
 		32:
 			_los_vecinos(x)
-			if x > FINAL and _fin < 0.0:
+			if j.partida.visto.get("c5Campanas", false) and x > FINAL and _fin < 0.0:
 				_fin = 0.0
 				j.fin_del_capitulo(5)
 

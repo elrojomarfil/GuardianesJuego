@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [centro|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
+## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [centro|espana|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -23,6 +23,8 @@ func _corre(cual: String) -> void:
 	match cual:
 		"centro":
 			await _va(24, 2, "piso", [240, 700, 1000, 1500, 1640, 1900, 2300, 2600, 2900])
+		"espana": # Av. España, como en las fotos de Cris
+			await _va(24, 2, "piso", [800, 1130, 1290, 1420, 1850, 2060, 2250, 2400])
 		"vecinos":
 			await _va(24, 0, "piso", [])
 			await _habla("vecinos", 250)

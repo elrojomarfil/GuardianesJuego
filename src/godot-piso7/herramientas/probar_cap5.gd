@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|campanas|hospital|cartas] [sinpaleta]
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|campanas|espana|hospital|cartas] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -160,6 +160,9 @@ func _corre(cual: String) -> void:
 				await foto("campanas-%d" % i)
 			await cuadros(400)
 			await foto("campanas-dicen")
+		"espana": # Av. España: el hotel gris, el Gómez y la esquina que sigue en el Cap. 6
+			await _va(21, 30, "piso", [4760, 4930, 5380])
+			await _va(21, 32, "piso", [5800, 5990])
 		"hospital":
 			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
 			await _va(22, 22, "piso", [620])

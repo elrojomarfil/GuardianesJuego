@@ -7,6 +7,7 @@ derecha, porque la cámara va de costado. La sacristía, el patio con la campana
 Las x son las de scripts/centro.gd y scripts/basilica.gd; todo lo que se juega va en z = 0."""
 import sys
 from modelar_cap5 import *
+import espana
 from formas import _g # en qué grupo se está
 
 SALMON, CREMA, ACEITUNA, LILA = (204, 138, 118), (212, 200, 176), (170, 168, 126), (170, 160, 168)
@@ -91,8 +92,14 @@ def centro():
     # el edificio Gómez, de donde salen: gomez(), en modelar_cap5.py. Encima de la puerta de servicio va su lamparita
     bloque(0, 520, 236, tex(520, 236, gomez, .035)); caja(152, G - 92, 9, 5, 118, 124, (255, 214, 140), m=(1.5, 0, 0, 0))
     MU = [(168, 150, 128), (150, 120, 98), (178, 172, 160), (132, 136, 140), (164, 138, 104), (126, 92, 78), (142, 146, 138)]
-    for x, w, h, k, s, t, a in ((-300, 300, 200, 3, 'BANCO', (36, 60, 92), 0), (704, 180, 216, 1, 'ZAPATERIA', (92, 40, 38), 0), (884, 212, 170, 0, 'CAFE', (52, 34, 28), 1), (1096, 190, 232, 6, 'JOYERIA', (34, 44, 60), 0), (1286, 200, 176, 4, 'TELAS', (120, 58, 74), 0), (1780, 188, 226, 2, 'FARMACIA', (36, 104, 76), 0), (1968, 210, 158, 5, 'LIBRERIA', (74, 44, 84), 0), (2178, 212, 212, 3, 'SASTRERIA', (50, 50, 60), 0),
+    for x, w, h, k, s, t, a in ((-300, 300, 200, 3, 'BANCO', (36, 60, 92), 0), (884, 212, 170, 0, 'CAFE', (52, 34, 28), 1), 
             (3820, 190, 168, 0, 'HOTEL', (120, 42, 40), 0), (4010, 210, 224, 5, None, None, 0), (4220, 180, 160, 2, 'MERCERIA', (110, 70, 110), 0), (4580, 200, 214, 1, 'OPTICA', (40, 88, 106), 0), (4780, 180, 172, 4, None, None, 0)): bloque(x, w, h, local(w, h, MU[k], s, t, bool(a)), (0, .06, 1, .5) if not a else (.16, .06, 1, .5))
+    # Av. España, como en las fotos de Cris: entre el café y Gutiérrez, el ex Banco Hipotecario; de ahí a Necochea, el hotel, la torre y el banco de la ochava
+    corta(704); espana.vidrios(704); corta(1096); espana.hipotecario(1096); corta(1780); espana.hotel_blanco(1780); corta(1970); espana.torre_ladrillo(1970); corta(2150); espana.banco_piedra(2150)
+    pb = espana.piedra_bola()
+    for a, b in ((1096, 1486), (1780, 2390)): corta(a); [panel((q, G - 1.3, 70), (min(480, b - q), 0, 0), (0, 0, -20), (0, -1, 0), pb, (0, .5, 1, .4), (0, 0, min(480, b - q), 20)) for q in range(a, b, 480)]; espana.bolardos(a + 20, b, 92)
+    for x in (840, 1150, 1340, 1830, 2010, 2200, 2320): corta(x); espana.rejilla(x)
+    corta(1500); espana.esquina(1520, 'GUTIERREZ', 'AV ESPAÑA'); corta(2376); espana.esquina(2376, 'NECOCHEA', 'AV ESPAÑA')
     # el toldo del café, donde se junta la gente
     corta(890); to = tex(200, 44, lambda r, d: [r(a, 0, 13, 44, ((150, 46, 44), (214, 206, 190))[a // 13 % 2]) for a in range(0, 200, 13)]); cara((888, G - 96, 122), (1088, G - 96, 122), (884, G - 80, 34), (1092, G - 80, 34), (0, -.96, -.2), to, (0, .1, 1, .2)); fl = tex(200, 9, lambda r, d: ([r(a, 0, 13, 9, ((150, 46, 44), (214, 206, 190))[a // 13 % 2]) for a in range(0, 200, 13)], [d.pieslice((a - 1, 2, a + 14, 16), 0, 180, fill=(0, 0, 0, 0)) for a in range(-7, 200, 13)])); panel((884, G - 80, 34), (208, 0, 0), (0, 9, 0), (0, 0, -1), fl, (0, 0, 1, 0))
     for x in (888, 1088): tubo((x, G - 80, 36), (x, G, 36), 1.1, (110, 112, 116))
@@ -105,7 +112,7 @@ def centro():
         else: panel((a, G - .6, 620), (w, 0, 0), (0, 0, -550), (0, -1, 0), AS[0], MOJA, (0, 0, w, 150)); panel((a, G - 1.2, 122), (w, 0, 0), (0, 0, -26), (0, -1, 0), tex(w, 26, lambda r, d: [r(q, 0, 11, 26, (150, 148, 140)) for q in range(6, w, 24)], .1), (0, .3, 1, .2))
         if a != 2390 and a != 3240: panel((a - 40, G - 150, 900), (260 + w - 160, 0, 0), (0, 150, 0), (0, 0, -1), lejos, (0, 0, 1, .2), (0, 40, 300, 150))
         for s, q in ((1, a), (-1, b)):
-            if q in (2650, 3240): continue
+            if q in (2390, 2650, 3240): continue
             for i in range(3): h = (130, 160, 104)[i]; panel((q, G - h, 214 + i * 130 if s > 0 else 344 + i * 130), (0, 0, 130 * s), (0, h, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 130, h))
     fachada(corta)
     # el paredón del convento, con la puertita de la sacristía
@@ -116,16 +123,18 @@ def centro():
     for x in (3690, 3770): planta(copa(130, 150, (56, 78, 46)), x, 168, 1.2)
     # los plátanos, los faroles, los cables y lo que quedó
     AR = [copa(150, 170, k) for k in ((70, 84, 44), (92, 88, 42), (60, 76, 46))]
-    for i, x in enumerate((-190, 604 - 40, 760, 1200, 1330, 1880, 2060, 2300, 3900, 4110, 4300, 4690, 4870)): corta(x); planta(AR[i % 3], x, 60, azar(.96, 1.14), (0, .1, 1, .15))
+    for i, x in enumerate((-190, 604 - 40, 3900, 4110, 4300, 4690, 4870)): corta(x); planta(AR[i % 3], x, 60, azar(.96, 1.14), (0, .1, 1, .15))
+    PL = [espana.platano_alto() for _ in range(3)]
+    for i, x in enumerate((706, 868, 1128, 1262, 1448, 1794, 1958, 2140, 2338)): corta(x); planta(PL[i % 3], x, 62, azar(.96, 1.1), (0, .1, 1, .15))
     P = (-120, 230, 640, 1150, 1420, 1740, 2240, 2520, 3330, 3790, 4060, 4480, 4800)
     for x in P: corta(x); poste(x, 76, 132, x in LUCES_C)
     for a, b in zip(P, P[1:]):
         if a == 2520: continue
         corta(a); cable((a, G - 128, 78), (b, G - 128, 78))
-    for x, z, k, g, ru in ((-60, 30, (146, 150, 154), .05, 0), (420, 30, (62, 80, 112), 0, 0), (1390, 28, (138, 52, 46), -.2, 1), (2110, 30, (190, 186, 172), .05, 0), (3960, 28, (74, 96, 78), -.4, 1), (4700, 30, (120, 116, 124), 0, 0)): corta(x); auto(x, z, k, roto=bool(ru), giro=g, m=(0, .4, 1, .3))
+    for x, z, k, g, ru in ((-60, 30, (146, 150, 154), .05, 0), (420, 30, (62, 80, 112), 0, 0), (560, 28, (138, 52, 46), -.2, 1), (2110, 30, (190, 186, 172), .05, 0), (3960, 28, (74, 96, 78), -.4, 1), (4700, 30, (120, 116, 124), 0, 0)): corta(x); auto(x, z, k, roto=bool(ru), giro=g, m=(0, .4, 1, .3))
     con = tex(74, 44, lambda r, d: (r(0, 0, 74, 44, (52, 96, 66)), r(0, 0, 74, 6, (72, 122, 84)), [r(a, 8, 2, 34, (38, 72, 50)) for a in range(8, 74, 14)], r(26, 18, 22, 10, (206, 206, 190)), r(0, 41, 74, 3, (30, 36, 34)))); bol = tex(30, 18, lambda r, d: (d.ellipse((0, 4, 18, 20), fill=(34, 34, 40)), d.ellipse((12, 2, 29, 20), fill=(44, 44, 52)), d.line([(6, 7), (4, 14)], fill=(84, 84, 96)), d.line([(20, 5), (18, 13)], fill=(96, 96, 108))), 0)
-    for x in (1240, 4240): corta(x); caja(x, G - 46, 74, 44, 20, 46, (52, 96, 66), f=con, m=(0, .3, 1, .3)); planta(bol, x + 92, 24, 1.1); planta(bol, x - 14, 32, 1.1)
-    F = [((x, G - 120, 50), 24000) for x in LUCES_C] + [((156, G - 88, 104), 5000), ((986, G - 60, 100), 20000), ((3484, G - 96, 104), 5000), ((2900, G - 118, 446), 26000), ((2812, G - 100, 446), 9000), ((2988, G - 100, 446), 9000), ((2900, G - 120, 300), 26000)]
+    for x in (1694, 4240): corta(x); caja(x, G - 46, 74, 44, 20, 46, (52, 96, 66), f=con, m=(0, .3, 1, .3)); planta(bol, x + 92, 24, 1.1); planta(bol, x - 14, 32, 1.1)
+    F = [((x, G - 120, 50), 24000) for x in LUCES_C] + [((156, G - 88, 104), 5000), ((986, G - 60, 100), 20000), ((3484, G - 96, 104), 5000), ((1391, G - 70, 158), 9000), ((1948, G - 46, 92), 7000), ((2900, G - 118, 446), 26000), ((2812, G - 100, 446), 9000), ((2988, G - 100, 446), 9000), ((2900, G - 120, 300), 26000)]
     guarda('centro', [('', (44, 60, 40), F, None, True)], 2048, 2048, lambda k, p: .34 if p[:, 2].min() < 300 else .2, MUESTRAS)
 LUCES_C = (230, 1150, 1740, 2520, 3330, 4060)
 
