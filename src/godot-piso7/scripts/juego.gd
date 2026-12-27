@@ -241,7 +241,7 @@ func abrir_portada() -> void:
 	paquetes.pide(EMPIEZA_CON[int(_guardada().get("capitulo", 1))])
 	menu.descubierta = bool(historia().get("tunuyan_visto", false)) or "tunuyan" in OS.get_cmdline_user_args()
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
-	menu.de_la_cama = str(_guardada(DE_LA_CAMA).get("cuando", ""))
+	menu.de_las_camas = CAMAS.keys().filter(func(c: int) -> bool: return not _guardada(CAMAS[c][0]).is_empty()).map(func(c: int) -> Array: return [CAMAS[c][1], str(_guardada(CAMAS[c][0]).get("cuando", "")), "cama", c])
 	menu.abrir()
 	puente.jugando(false)
 	if not menu.tapado:
@@ -271,7 +271,7 @@ func _cierra_portada() -> void:
 func _eligio(que: String, capitulo: int) -> void:
 	if que in ["continuar", "cama"]:
 		_negro_meta = 1.0
-		luego(0.6, _continua if que == "continuar" else _vuelve_a_la_cama)
+		luego(0.6, _continua if que == "continuar" else _vuelve_a_la_cama.bind(capitulo))
 	else:
 		paquetes.cuando_este(EMPIEZA_CON[capitulo], func() -> void: # si falta bajar algo, espera en la torre
 			_arma_para_la_portada(capitulo)
@@ -401,7 +401,8 @@ func _limpia_todo() -> void:
 # ---------- lo que queda guardado ----------
 
 const ARCHIVO := "user://partida.json" ## se pisa sola a cada rato; en la web user:// queda en el navegador de cada uno
-const DE_LA_CAMA := "user://campamento.json" ## la que se guarda durmiendo en el campamento: solo la pisa volver a dormir
+## Las que se guardan durmiendo, por capítulo: Tomero en el campamento y Josefa en la basílica. A cada una solo la pisa volver a dormir ahí.
+const CAMAS := {5: ["user://campamento.json", "VOLVER AL CAMPAMENTO"], 6: ["user://basilica.json", "VOLVER A LA BASÍLICA"]}
 
 ## Guarda dónde va: al empezar un capítulo y cada vez que se llega a un piso.
 func _guarda(capitulo: int, piso: int, de: int) -> void:
@@ -421,12 +422,12 @@ func _como_va(capitulo: int, piso: int, de: int) -> Dictionary:
 	return {"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
 			"nombre": "TUNUYÁN · " + ("LA CASA" if piso == Tunuyan.CASA else "EL PUEBLO") if capitulo == Tunuyan.CAPITULO else "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA", "SAN MARTÍN"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}
 
-## Guarda en la cama del campamento, aparte de la que se pisa sola: así se puede volver aunque después se pruebe otro capítulo.
+## Guarda donde se durmió (la cama del campamento, las frazadas de la basílica), aparte de la que se pisa sola: así se puede volver aunque después se pruebe otro capítulo.
 ## Lleva también lo que pasó en los capítulos de antes. Si el navegador no deja guardar (en incógnito, por ejemplo), devuelve que no.
-func guardar_en_la_cama() -> bool:
+func guardar_en_la_cama(capitulo := 5) -> bool:
 	guardar_cap5(planta.numero)
 	var t := Time.get_datetime_dict_from_system()
-	var pudo := _escribe(DE_LA_CAMA, _como_va(5, planta.numero, planta.numero).merged({"cuando": "GUARDADA EL %d/%d A LAS %d:%02d" % [t.day, t.month, t.hour, t.minute], "historia": historia()}))
+	var pudo := _escribe(CAMAS[capitulo][0], _como_va(capitulo, planta.numero, planta.numero).merged({"cuando": "GUARDADA EL %d/%d A LAS %d:%02d" % [t.day, t.month, t.hour, t.minute], "historia": historia()}))
 	puente.cuidar_lo_guardado()
 	return pudo and OS.is_userfs_persistent()
 
@@ -444,11 +445,11 @@ func _borra_guardada() -> void:
 func _continua() -> void:
 	con_lo_de(EMPIEZA_CON[int(_guardada().get("capitulo", 1))], func() -> void: _retoma(_guardada()))
 
-## Sigue desde la cama del campamento.
-func _vuelve_a_la_cama() -> void:
-	var d := _guardada(DE_LA_CAMA)
+## Sigue desde donde se durmió en ese capítulo.
+func _vuelve_a_la_cama(capitulo: int) -> void:
+	var d := _guardada(CAMAS[capitulo][0])
 	_anota(d.get("historia", {}))
-	con_lo_de(5, _retoma.bind(d))
+	con_lo_de(capitulo, _retoma.bind(d))
 
 func _retoma(d: Dictionary) -> void:
 	var n := int(d.get("capitulo", 1))
@@ -1386,7 +1387,7 @@ func _luces() -> void:
 	var escalera := _escalera()
 	var en_escalera := escalera != null
 	var c := ajustes
-	var pila := _pila() * (escalera.cuanta_luz() if en_escalera else 1.0)
+	var pila := 0.0 if planta.duermen() else _pila() * (escalera.cuanta_luz() if en_escalera else 1.0)
 	var l := josefa.lampara
 	var a := -l.z
 	var lp := PackedVector4Array()
@@ -1428,7 +1429,7 @@ func _luces() -> void:
 		muro -= Vector4(cam_x, cam_x, 0, 0)
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
-		"uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
+		"uVen": v, "uVenR": Vector3(0, 0, -1), "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
 		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "uAstro": Vector4.ZERO, "uClaro": Vector4.ZERO, "uCono": 0.0, "uBruma": 0.0, "uNiebla": Vector4(0.0019, 60.0, 46.0, 0.00062), "uNieC": Vector3(0.052, 0.082, 0.135), "TECHO": -9999.0 if en_escalera else Datos.TECHO}
 	if en_portada():
 		n.merge(portada.luz(), true)
@@ -1475,7 +1476,7 @@ func _luces_pieza() -> void:
 	v.x += ancho / 2.0
 	var l := pieza.linterna()
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x + ancho / 2.0, l.y, l.z, c.linterna_fuerza * 1.15 * _pila()), "uLampC": c.linterna_color,
-		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
+		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uVenR": Vector3(0, 0, -1), "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
 		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uExt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "PISO": Datos.PISO, "uNS": 0.0, "TECHO": Pieza.TECHO}
 	if pieza.cual == "cabina": # abierta: la luna entra por todos lados y no hay piso que refleje
 		n.merge({"uVol": Vector4.ZERO, "uLunaD": Vector3(-60, 80, -90), "uLunaC": c.luna_color * 1.1, "PISO": 9999.0, "TECHO": -400.0}, true)

@@ -59,6 +59,12 @@ func _centro() -> void:
 	bien(j.josefa.estado != "hace" and j.nena.pose == "", "Espe no quiere que la pise, y siguen")
 	await _pelea_con(_nombres("calle"), false)
 	bien(not (j.planta as Cap5)._quedan("calle"), "la calle queda libre")
+	var ojo := j._ojo.y
+	await ir(Centro.IGLESIA)
+	await espera(60)
+	var c := j.planta as Centro
+	bien(c._adentro > Centro.PUERTA_Z - 12.0 and is_equal_approx(c._sube_ya, Centro.ESCALINATA_ALTO), "suben la escalinata hasta la puerta (%.0f, %.0f)" % [c._adentro, c._sube_ya])
+	bien(absf(j._ojo.y - ojo) < 4.0, "el horizonte no se mueve")
 	await usa(Centro.IGLESIA, "ENTRAR")
 	await espera(130)
 	bien(j.planta is Basilica and p.c6 == 10, "entran a la basílica")
@@ -71,27 +77,29 @@ func _iglesia() -> void:
 	await _hasta(func() -> bool: return h.hablando(), 200)
 	palanca(Vector2.ZERO)
 	await oye("c6Adentro")
-	await usa(Basilica.MAUSOLEO, "MAUSOLEO", "c6Mausoleo")
-	for i in 3:
-		await usa(Basilica.PREGUNTA[i][0], "PREGUNTAR", "c6Pide%d" % i)
-	await oye("c6Capaz")
-	await _hasta(func() -> bool: return p.c6 == 11, 300)
-	await espera(90)
-	bien(p.c6 == 11 and j.zona == "piso", "pasan las horas")
-	await usa(Basilica.BIBLIA, "BIBLIA")
-	bien(h.foto and String(h._libro.get("text", "")).contains("los sepulcros se abrieron"), "se ve la Biblia abierta con la cita")
+	await espera(10)
+	bien(h.opciones.size() == 2, "el fraile les ofrece descansar")
+	h._elige(1)
+	await espera(20)
+	bien(h.cartel != "PREGUNTAR" and p.c6 == 10, "si no quieren todavía, siguen en la iglesia")
+	await usa(40, "SALIR", "c6NoSalir")
+	await usa(b.fraile.x, "HABLAR", "c6FraileOtra")
+	await espera(10)
+	p.vida = 2.0
+	h._elige(0)
+	await _hasta(func() -> bool: return b._duerme, 400)
+	await espera(30)
+	bien(j.zona == "sacristia" and not j.josefa.visible and not j.nena.visible and b._frazadas.quien == "c6duermen", "duermen en la sacristía, tapadas")
+	await _hasta(func() -> bool: return p.c6 == 11, 500)
+	await espera(10)
+	bien(j.zona == "sacristia" and p.vida == j.ajustes.vida and j.josefa.visible and j.nena.visible, "se levantan en la sacristía, con toda la vida")
+	bien(int(j._guardada(Juego.CAMAS[6][0]).get("capitulo", 0)) == 6, "y queda guardado aparte: %s" % j._guardada(Juego.CAMAS[6][0]).get("cuando", ""))
+	await oye("c6Durmio", 200)
+	await usa(Basilica.CUADRO, "CUADRO")
+	bien(h.foto, "se ve el cuadro de cerca")
 	await espera(60)
 	await toca(h._salto_c())
-	bien(not h.foto, "la Biblia se cierra tocando")
-	await oye("c6Biblia")
-	await _hasta(func() -> bool: return "trompeta" in sonaron, 300)
-	await usa(510, "HABLAR", "c6Tercera")
-	bien("trompeta" in sonaron, "suena la tercera")
-	await usa(Basilica.CONFESIONARIO, "CONFESIONARIO", "c6Confesionario")
-	await usa(Basilica.A_LA_SACRISTIA, "SACRISTÍA")
-	await espera(110)
-	bien(j.zona == "sacristia" and j.nena.visible, "entran a la sacristía")
-	await usa(Basilica.CUADRO, "CUADRO", "c6Cuadro")
+	await oye("c6Cuadro")
 	var antes := p.balas
 	await usa(Basilica.CAJONERA, "CAJONERA", "c6Cajonera")
 	bien(p.balas > antes, "hay balas en la cajonera")
@@ -99,27 +107,57 @@ func _iglesia() -> void:
 	await usa(Basilica.A_LA_CALLE, "CALLE")
 	await usa(Basilica.A_LA_NAVE, "SALIR")
 	await espera(110)
-	await _hasta(func() -> bool: return h.hablando(), 60 * 70)
-	await oye("c6Golpes")
+	bien(j.zona == "piso", "salen a la iglesia")
+	await usa(Basilica.MAUSOLEO, "MAUSOLEO", "c6Mausoleo")
+	await usa(Basilica.BIBLIA, "BIBLIA")
+	bien(h.foto and String(h._libro.get("text", "")).contains("los sepulcros se abrieron"), "se ve la Biblia abierta con la cita")
+	await espera(60)
+	await toca(h._salto_c())
+	bien(not h.foto, "la Biblia se cierra tocando")
+	await oye("c6Biblia")
+	for i in 2:
+		await usa(Basilica.PREGUNTA[i][0], "PREGUNTAR", "c6Pide%d" % i)
+	await _hasta(func() -> bool: return "trompeta" in sonaron, 300)
+	bien("trompeta" in sonaron, "suena la tercera")
+	await ir(510)
+	if not h.hablando() and h.cartel == "HABLAR": # si está cerca, la señora habla sola
+		await toca(h._salto_c())
+	await oye("c6Tercera", 500)
+	await usa(Basilica.CONFESIONARIO, "CONFESIONARIO", "c6Confesionario")
+	await usa(Basilica.PREGUNTA[2][0], "PREGUNTAR", "c6Pide2")
+	await oye("c6Capaz")
+	await _hasta(func() -> bool: return h.hablando(), 900)
+	bien(absf(b.fraile.x - j.josefa.centro()) < 60.0, "el fraile se acerca")
+	await oye("c6Ayuda")
 	await espera(10)
-	bien(p.c6 == 12 and b._noche == 1.0, "de noche golpean las puertas")
+	bien(p.c6 == 12 and not b._cerro, "van a cerrar la puerta principal, de noche (%.1f)" % b._noche)
 	_suena("basilica", "cuando golpean")
+	await _traba()
+	j.abrir_portada()
+	await espera(200)
+	bien(j.menu.items().any(func(q: Array) -> bool: return q[0] == "VOLVER A LA BASÍLICA"), "la portada ofrece volver a la basílica")
+	j._eligio("cama", 6)
+	await espera(260)
+	bien(j.planta is Basilica and p.c6 == 11 and j.zona == "sacristia" and j.nena.visible and (j.planta as Basilica)._preguntados() == 0, "y vuelve a las frazadas, antes de preguntar")
 
-## Reparte los bancos: dos en la puerta, uno en el vitral y dos al costado.
-func _reparte() -> void:
+## Cierran la puerta entre los dos y la traban con los bancos.
+func _traba() -> void:
 	var b := j.planta as Basilica
-	for i in [2, 2, 1, 0, 0]:
+	await usa(Basilica.PUERTA, "CERRAR")
+	await _hasta(func() -> bool: return j.josefa.estado != "hace", 200)
+	bien(b._cerro and b.fraile.x < 140.0, "cierran la puerta con el fraile")
+	for i in j.ajustes.bancos:
 		var antes := b._bancos()
-		await usa(Basilica.ENTRADAS[i][0], "TAPIAR · %d" % antes)
+		await usa(Basilica.PUERTA, "TRABAR · %d" % antes)
 		await _hasta(func() -> bool: return j.josefa.estado != "hace", 200)
-		bien(b._bancos() == antes - 1, "arrima un banco (%s)" % Basilica.ENTRADAS[i][1])
+		bien(b._bancos() == antes - 1, "arrima un banco")
 
 func _horda() -> void:
 	var p := j.partida
 	await _parte(Cap6.BASILICA, 12, {"balas": 26})
 	var b := j.planta as Basilica
 	await espera(10)
-	await _reparte()
+	await _traba()
 	await _hasta(func() -> bool: return b.va_por == 13, 400)
 	bien(b.va_por == 13 and b.gente.any(func(g: Gente) -> bool: return g.yendo() or g.x > 1400.0), "empieza la horda, con la gente contra el altar")
 	var t0 := reloj
@@ -129,16 +167,12 @@ func _horda() -> void:
 		if not vivos.is_empty():
 			await _pelea_con([String(vivos[0].name)], false)
 			continue
-		var peor := -1
-		for i in 3:
-			if b._aguanta[i] > 0.0 and b._aguanta[i] < b._tope[i] - 0.25 and (peor < 0 or b._aguanta[i] < b._aguanta[peor]):
-				peor = i
-		if peor < 0:
+		if b._aguanta <= 0.0 or b._aguanta >= b._tope - 0.25:
 			await espera(5)
 			continue
-		palanca(Vector2(signf(Basilica.ENTRADAS[peor][0] - j.josefa.centro()) * 0.95, 0))
+		palanca(Vector2(signf(Basilica.PUERTA - j.josefa.centro()) * 0.95, 0))
 		await espera(2)
-		if absf(Basilica.ENTRADAS[peor][0] - j.josefa.centro()) < 8.0:
+		if absf(Basilica.PUERTA - j.josefa.centro()) < 8.0:
 			palanca(Vector2.ZERO)
 			await espera(3)
 			if h.cartel == "SOSTENER":
@@ -146,7 +180,7 @@ func _horda() -> void:
 				await toca(h._salto_c())
 			await espera(66)
 	palanca(Vector2.ZERO)
-	_suena("basilica", "con las entradas rotas")
+	_suena("basilica", "con la puerta rota")
 	bien(b.va_por == 14, "aguanta %.0f s (sostuvo %d veces, %d vidas, Espe con %d)" % [(reloj - t0) / 60.0, sostuvo, p.vidas, j.nena.vida])
 	bien(sostuvo > 0, "se puede poner el cuerpo contra la puerta")
 	await _a_la_sacristia()
@@ -169,11 +203,14 @@ func _a_la_sacristia() -> void:
 	bien(j.zona == "sacristia" and p.c6 == 15, "se meten en la sacristía (%s, momento %d)" % [j.zona, p.c6])
 	await oye("c6Campana", 400)
 
-## Sin hacer nada: las entradas ceden solas y la alcanzan. Al volver, reparte los bancos de nuevo.
+## Cierra y no hace nada más: la puerta cede sola y la alcanzan. Al volver, hay que cerrarla de nuevo.
 func _quieta() -> void:
 	var p := j.partida
 	await _parte(Cap6.BASILICA, 12)
 	var b := j.planta as Basilica
+	await usa(Basilica.PUERTA, "CERRAR")
+	await _hasta(func() -> bool: return j.josefa.estado != "hace", 200)
+	await ir(200)
 	var ok: bool = await _hasta(func() -> bool: return b.va_por == 13, 60 * 60)
 	bien(ok, "si no arrima los bancos, empiezan igual")
 	ok = await _hasta(func() -> bool: return not j.josefa.viva() or j.nena.vida <= 0 or j._cayo_t >= 0.0, 60 * 120)
@@ -181,7 +218,7 @@ func _quieta() -> void:
 	await espera(120)
 	await toca(Vector2(190, 120))
 	await espera(90)
-	bien(p.c6 == 12 and b._bancos() == j.ajustes.bancos and b._aguanta == [1.0, 1.0, 1.0] and p.vidas == 2, "vuelve a repartir los bancos, con %d vidas" % p.vidas)
+	bien(p.c6 == 12 and b._bancos() == j.ajustes.bancos and not b._cerro and p.vidas == 2, "vuelve a trabar la puerta, con %d vidas" % p.vidas)
 	bien(b.enemigos.filter(func(e: Enemigo) -> bool: return e.visible and e.zona == "piso").is_empty(), "y la iglesia está limpia")
 
 func _campana() -> void:

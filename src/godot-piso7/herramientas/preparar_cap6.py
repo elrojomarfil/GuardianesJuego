@@ -5,7 +5,7 @@ import json, subprocess, sys
 import numpy as np
 from preparar_cap5 import D, F, hoja, pasa, ruido, t_
 
-FPS = {'quieto': 5, 'habla': 5, 'camina': 12, 'corre': 20, 'reza': 3, 'sentado': 4, 'tapa': 9, 'duerme': 2, 'rosario': 4, 'senala': 5, 'empuja': 9, 'vela': 5, 'da': 5, 'paraguas': 5, 'celular': 4, 'pega': 15, 'alerta': 7, 'avanza': 13, 'forcejea': 12,
+FPS = {'quieto': 5, 'habla': 5, 'camina': 12, 'corre': 20, 'reza': 3, 'sentado': 4, 'tapa': 9, 'duerme': 2, 'c6duermen': 2, 'rosario': 4, 'senala': 5, 'empuja': 9, 'vela': 5, 'da': 5, 'paraguas': 5, 'celular': 4, 'pega': 15, 'alerta': 7, 'avanza': 13, 'forcejea': 12,
        'alta': 9, 'media': 9, 'baja': 9, 'c6velon': 9, 'banco': 12, 'soga': 11, 'mano': 5, 'manocamina': 10, 'pregunta': 5}
 PROPIO = {'c6fraile_senala': 5, 'espe6_senala': 4, 'espe6_manocamina': 14}
 

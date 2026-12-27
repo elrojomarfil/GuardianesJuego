@@ -1,11 +1,13 @@
 class_name Basilica
 extends Cap6
-## Cap. 6 adentro de San Francisco. Primero es un refugio: Espe pregunta banco por banco y las velas se van gastando. Después hay que arrimar los bancos a
-## las tres entradas y aguantar; cuando no se puede más, la sacristía, el patio y la campana vieja, que se lleva a la horda. herramientas/modelar_cap6.py.
-## En partida.c6: 10 entra, 11 pasan las horas, 12 los bancos, 13 la horda, 14 no se aguanta más, 15 en la sacristía, 16 ya tocó la campana.
+## Cap. 6 adentro de San Francisco. Primero es un refugio: el fraile les ofrece frazadas, duermen en la sacristía (ahí se guarda la partida) y salen a
+## preguntar por Clara mientras oscurece. Después hay que cerrar la puerta principal con él, trabarla con bancos y aguantar; cuando no se puede más, la
+## sacristía, el patio y la campana vieja, que se lleva a la horda. herramientas/modelar_cap6.py.
+## En partida.c6: 10 entra, 11 ya durmió, 12 la puerta, 13 la horda, 14 no se aguanta más, 15 en la sacristía, 16 ya tocó la campana.
 
 const PARTES := {"piso": Vector2(0, 1700), "sacristia": Vector2(1900, 2340), "patio": Vector2(2500, 3340)}
-const ENTRADAS := [[62.0, "PUERTA", 0.0, 14.0], [630.0, "VITRAL", 88.0, 630.0], [1224.0, "COSTADO", 88.0, 1224.0]] ## dónde se la tapa, cómo se llama, qué tan al fondo aparecen y en qué x
+const PUERTA := 62.0 ## la principal
+const POR_LA_PUERTA := 14.0 ## dónde aparecen los que entran
 const A_LA_SACRISTIA := 1352.0
 const ALTAR := 1532.0
 const BIBLIA := 571.0
@@ -13,6 +15,7 @@ const MAUSOLEO := 430.0
 const CONFESIONARIO := 982.0
 const CUADRO := 2160.0
 const CAJONERA := 2112.0
+const FRAZADAS := 2078.0
 const A_LA_NAVE := 1948.0
 const A_LA_CALLE := 2024.0
 const AL_PATIO := 2290.0
@@ -20,7 +23,7 @@ const DEL_PATIO := 2562.0
 const SOGA := 3100.0
 const PREGUNTA := [[704.0, "c6oficinista", "OFICINISTA"], [880.0, "c6joven", "CHICA"], [1030.0, "c6obrero", "OBRERO"]]
 const LAMPARAS := [330.0, 730.0, 1130.0]
-const VITRALES := [230.0, 430.0, 630.0, 1030.0]
+const VITRALES := Vector4(192, 200, 6, 3) ## dónde empieza el primero, cada cuánto están, hasta cuántos y cuál falta (ahí va el altar del costado)
 const BAJA := [34.0, 59.0] ## cuánto baja el ojo de la cámara para que entren los arcos y, frente al altar, el retablo
 const VELAS := [[1524.0, 60.0, 34.0], [1566.0, 60.0, 34.0], [430.0, 176.0, 0.0], [150.0, 60.0, 0.0], [830.0, 194.0, 36.0]] ## x, al fondo y a qué altura
 
@@ -31,15 +34,19 @@ var padre: Peleador
 var heridos: Array[Gente] = []
 var _refugiados: Array[Gente] = []
 var _velas: Array[Gente] = []
-var _horas := 0.0 ## cuánto hace que esperan
+var _frazadas: Gente
+var _duerme := false
+var _espera := INF ## cuánto falta para que suene la tercera
+var _busca := false ## el fraile viene a pedir ayuda
 var _t := 0.0 ## cuánto hace que empezó lo que está pasando
-var _tapas := [0, 0, 0] ## cuántos bancos tiene cada entrada
-var _aguanta := [1.0, 1.0, 1.0]
-var _tope := [1.0, 1.0, 1.0]
-var _le_dan := [false, false, false]
-var _entra_t := [0.0, 0.0, 0.0]
+var _cerro := false ## ya cerraron la puerta
+var _tapas := 0 ## cuántos bancos tiene la puerta
+var _aguanta := 1.0
+var _tope := 1.0
+var _le_dan := false
+var _entra_t := 0.0
 var _golpe_t := 0.0
-var _arrima := -1 ## a qué entrada está arrimando un banco
+var _arrima := false ## está empujando un banco
 var _camp := 0 ## las veces que tiró de la soga
 var _hamaca := 0.0 ## cuánto se mueve la campana
 var _noche := 0.0 ## de 0, de día, a 1
@@ -65,14 +72,6 @@ func limites() -> Vector2:
 func topes() -> Array:
 	return [6, 1690, 1910, 2330, 2510, 3330]
 
-## La luz de afuera entra por el vitral que está más al medio de la pantalla.
-func _vitral() -> float:
-	var medio := j.cam_x + j.ancho / 2.0
-	return VITRALES.reduce(func(a: float, b: float) -> float: return b if absf(b - medio) < absf(a - medio) else a)
-
-func ventana() -> Vector4:
-	return Vector4(_vitral() - 38.0, Datos.PISO - 206.0, 76.0, 114.0) if j.zona == "piso" else Vector4.ZERO
-
 func baja_ojo() -> float:
 	return lerpf(BAJA[0], BAJA[1], smoothstep(1330.0, 1480.0, j.josefa.centro())) if j.zona == "piso" else Negocios.OJO if j.zona == "sacristia" else 0.0
 
@@ -94,6 +93,7 @@ func _puebla() -> void:
 	for q: Array in [["c6madre", 300.0, 28.0], ["c6viejo", 212.0, 26.0], ["c6senora", 768.0, 80.0], ["c6obrero", 960.0, 78.0], ["c6rubia", 402.0, 30.0]]:
 		_refugiados.append(_alguien(q[0], q[1], 1, q[2]))
 	heridos = [_cosa("c6herido", 1150.0, 30.0), _cosa("c6herida", 1268.0, 44.0)]
+	_frazadas = _cosa("c6frazadas", FRAZADAS, 34.0, "sacristia")
 	for q: Array in VELAS:
 		var v := _cosa("c6velas", q[0], q[1], "piso", "alta")
 		v.alto = q[2]
@@ -110,20 +110,16 @@ func se_ve(tipo: String) -> bool:
 		return j.zona == ("sacristia" if tipo == "sacristia" else "patio")
 	if j.zona != "piso":
 		return false
-	var de_noche := _noche > 0.5
 	match tipo:
-		"piso": return true
-		"ventanadia": return not de_noche
-		"ventananoche": return de_noche
-		"vidriodia": return not de_noche and _aguanta[1] > 0.0
-		"vidrionoche": return de_noche and _aguanta[1] > 0.0
-		"vidrioroto": return _aguanta[1] <= 0.0
-		"puerta0", "puerta2": return _aguanta[int(tipo)] > 0.0
-		"vencida0", "vencida2": return _aguanta[int(tipo)] <= 0.0
-		"empujado": return _arrima >= 0
-	if tipo.begins_with("tapa"): # tapa21: la entrada 2, el primer banco
-		var i := int(tipo[4])
-		return _tapas[i] >= int(tipo[5]) and (_aguanta[i] > 0.0 or i == 0 and int(tipo[5]) == 3)
+		"abierta": return not _cerro
+		"puerta": return _cerro and _aguanta > 0.0
+		"vencida": return _cerro and _aguanta <= 0.0
+		"empujado": return _arrima
+	if tipo.begins_with("vidrio"): # de vidrio0, de día, a vidrio6, de noche
+		return int(tipo.right(1)) == roundi(_noche * 6.0)
+	if tipo.begins_with("tapa"): # tapa1 es el primer banco; con la puerta vencida queda uno tirado
+		var n := int(tipo.right(1))
+		return _tapas >= n and (_aguanta > 0.0 or n == 3)
 	return true
 
 func mover_puertas(dt: float) -> void:
@@ -134,21 +130,22 @@ func mover_puertas(dt: float) -> void:
 			"campana": n.rotation.z = sin(j.tiempo * 5.2) * 0.5 * _hamaca
 			"soga": n.position = (g.pivote as Vector3) + Vector3(0, sin(j.tiempo * 5.2) * 7.0 * _hamaca, 0)
 			"empujado":
-				if _arrima >= 0:
+				if _arrima:
 					n.position = Datos.p3(j.josefa.centro() + j.josefa.mirando * 30.0 - 14.0, Datos.PISO, 0)
-			"puerta0", "puerta2", "tapa01", "tapa02", "tapa03", "tapa11", "tapa12", "tapa13", "tapa21", "tapa22", "tapa23": # tiembla cuando le dan
-				var i := int((g.tipo as String)[(g.tipo as String).length() - (1 if (g.tipo as String).begins_with("p") else 2)])
-				n.position = (g.pivote as Vector3) + (Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * maxf(0.0, _golpe_t) * 4.0 if _le_dan[i] else Vector3.ZERO)
+			"puerta", "tapa1", "tapa2", "tapa3": # tiembla cuando le dan
+				n.position = (g.pivote as Vector3) + (Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * maxf(0.0, _golpe_t) * 4.0 if _le_dan else Vector3.ZERO)
 
 # ---------- quién está y dónde ----------
 
 func punto() -> Array:
 	if va_por >= 15:
 		return ["sacristia", A_LA_NAVE + 26.0, 1]
-	return ["piso", 90.0 if va_por < 11 else 700.0, 1]
+	if va_por == 11: # se levanta al lado de las frazadas
+		return ["sacristia", FRAZADAS - 34.0, -1]
+	return ["piso", 90.0, 1] if va_por < 11 else ["piso", 170.0, -1]
 
 func acomodar() -> void:
-	if va_por in [13, 14]: # si la alcanzan, vuelve a repartir los bancos
+	if va_por in [13, 14]: # si la alcanzan, vuelve a trabar la puerta
 		va_por = 12
 	elif va_por == 16:
 		va_por = 15
@@ -159,16 +156,23 @@ func acomodar() -> void:
 
 func _acomoda() -> void:
 	_t = 0.0
-	_horas = 0.0
 	_camp = 0
 	_hamaca = 0.0
-	_arrima = -1
+	_arrima = false
 	_golpe_t = 0.0
-	_tapas = [0, 0, 0]
-	_aguanta = [1.0, 1.0, 1.0]
-	_tope = [1.0, 1.0, 1.0]
-	_le_dan = [false, false, false]
-	_entra_t = [0.0, 0.0, 0.0]
+	_cerro = va_por >= 13
+	_tapas = 0
+	_aguanta = 1.0
+	_tope = 1.0
+	_le_dan = false
+	_entra_t = 0.0
+	_espera = INF
+	_busca = va_por == 11 and _preguntados() == 3
+	_duerme = false
+	_frazadas.quien = "c6frazadas"
+	_frazadas.visible = va_por < 15
+	if j.nena.queda == "durmiendo":
+		j.nena.queda = ""
 	_noche = 1.0 if va_por >= 12 else 0.0
 	for v in _velas:
 		v.hace("alta" if va_por < 11 else "media" if va_por < 12 else "baja")
@@ -194,19 +198,18 @@ func _en_paz() -> void:
 	senora.hace("rosario")
 	muchacho.planta_en(620, -1)
 	padre.planta_en(268, 1)
-	var donde := [704.0, 880.0, 1030.0, 300.0, 212.0, 768.0, 960.0, 402.0] if va_por < 11 else [690.0, 926.0, 1000.0, 300.0, 236.0, 1450.0, 1480.0, 362.0]
+	var donde := [704.0, 880.0, 1030.0, 300.0, 212.0, 768.0, 960.0, 402.0] if va_por < 11 else [704.0, 880.0, 1030.0, 300.0, 236.0, 1450.0, 1480.0, 362.0]
 	for i in _refugiados.size():
 		_refugiados[i].planta_en(donde[i], [-1, 1][i % 2] if i > 2 else -1)
 	if va_por >= 11:
-		for q: Array in [[0, "sentado"], [1, "celular"], [2, "sentado"], [4, "duerme"], [3, "sentado"], [5, "reza"], [6, "reza"]]:
-			_refugiados[q[0]].voz = ""
+		for q: Array in [[4, "duerme"], [3, "sentado"], [5, "reza"], [6, "reza"]]:
 			_refugiados[q[0]].hace(q[1])
 	else:
-		for i in 3:
-			_refugiados[i].voz = PREGUNTA[i][2]
 		_refugiados[4].hace("sentado")
 		_refugiados[3].hace("sentado")
 		_refugiados[5].hace("reza")
+	for i in 3:
+		_refugiados[i].voz = PREGUNTA[i][2]
 
 ## Todos atrás, contra el altar. ya: están ahí de entrada.
 func _al_altar(ya := false) -> void:
@@ -222,11 +225,11 @@ func _al_altar(ya := false) -> void:
 		else:
 			g.va(x, true, _se_tapa.bind(g), 20.0 + (i % 3) * 9.0)
 	if ya:
-		fraile.planta_en(A_LA_SACRISTIA + 26.0, -1)
+		fraile.planta_en(PUERTA + 58.0, -1)
 		muchacho.planta_en(1080, -1)
 		padre.planta_en(150, -1)
 	else:
-		fraile.va(A_LA_SACRISTIA + 26.0, true)
+		fraile.va(PUERTA + 58.0, true, func() -> void: fraile.cara = -1, 16.0)
 		muchacho.va(1080, true)
 		padre.va(150, true)
 	muchacho.en_guardia = true
@@ -270,13 +273,16 @@ func _historia(dt: float) -> void:
 		10:
 			if j.josefa.centro() > 104.0 and not j.partida.visto.get("c6Adentro", false):
 				j.partida.visto.c6Adentro = true
-				j.hud.decir("c6Adentro")
+				j.hud.decir("c6Adentro", _elige_si_descansa)
 		11: _esperan(dt)
 		12:
+			_noche = move_toward(_noche, 1.0, dt * 0.12)
+			if not _cerro:
+				return
 			_t += dt
 			if _golpe_t <= 0.0 and fmod(_t, 4.5) < dt:
-				_golpean(int(_t / 4.5) % 3, 0.5)
-			if _bancos() == 0 and _arrima < 0 or _t > 48.0:
+				_golpean(0.5)
+			if _bancos() == 0 and not _arrima or _t > 40.0:
 				_empieza_la_horda()
 		13: _resisten(dt)
 		14:
@@ -290,6 +296,51 @@ func _historia(dt: float) -> void:
 				_golpe_t = 0.4
 				j.sonido.toca_en("portazos", A_LA_NAVE, 0.7)
 				j.sacudir(0.06)
+
+## Las frazadas de la sacristía: se puede ir a dormir ya, o cuando se quiera. Hasta que no duermen, no pasan las horas.
+func _elige_si_descansa() -> void:
+	j.hud.elegir([["DESCANSAR", func() -> void: j.cambiar_zona("sacristia", FRAZADAS - 34.0, 1, func() -> void:
+			j.nena.venir()
+			_se_acuestan())],
+		["TODAVÍA NO", func() -> void: fraile.hace("quieto")]])
+
+## Duermen las dos: se las ve tapadas, y al despertar Josefa tiene toda la vida y la partida guardada.
+func _se_acuestan() -> void:
+	j._negro_meta = 1.0
+	_mira = FRAZADAS
+	j.luego(0.6, func() -> void:
+		_duerme = true
+		_frazadas.quien = "c6duermen"
+		_frazadas._t = 0.0
+		j.nena.queda = "durmiendo"
+		j._negro_meta = 0.0)
+	j.luego(4.4, func() -> void: j._negro_meta = 1.0)
+	j.luego(5.3, func() -> void:
+		_mira = INF
+		_duerme = false
+		_frazadas.quien = "c6frazadas"
+		if j.nena.queda == "durmiendo":
+			j.nena.queda = ""
+		if j.planta != self or j.en_portada(): # se fue al menú mientras dormían
+			return
+		var primera := va_por < 11
+		if primera:
+			_sigue(11)
+			acomodar()
+		j._negro_meta = 0.0
+		j.partida.vida = j.ajustes.vida
+		j.josefa.px = FRAZADAS - 34.0 - 22.0
+		j.josefa.mirando = -1
+		j.nena.venir(true)
+		j.hud.avisar("PARTIDA GUARDADA" if j.guardar_en_la_cama(6) else "ESTE NAVEGADOR NO DEJA GUARDAR")
+		if primera:
+			j.despues(1.0, _di("c6Durmio")))
+
+func duermen() -> bool:
+	return _duerme
+
+func foco() -> float:
+	return FRAZADAS if _duerme else super()
 
 func _pregunta(i: int) -> void:
 	var k := "c6Pide%d" % i
@@ -305,91 +356,109 @@ func _pregunta(i: int) -> void:
 	j.nena.t = 0.0
 	j.hud.decir(k, func() -> void:
 		j.nena.pose = ""
+		if _preguntados() == 2:
+			_espera = 3.0
 		if _preguntados() == 3:
-			j.despues(0.7, func() -> void: j.hud.decir("c6Capaz", _pasan_las_horas))
+			j.despues(0.7, func() -> void: j.hud.decir("c6Capaz", func() -> void: j.despues(3.0, _llaman_a_la_puerta)))
 		else:
 			j.hud.avisar("%d DE 3" % _preguntados()))
 
 func _preguntados() -> int:
 	return range(3).filter(func(i: int) -> bool: return j.partida.hecho.get("c6Pide%d" % i, false)).size()
 
-func _pasan_las_horas() -> void:
-	j._negro_meta = 1.0
-	j.luego(1.3, func() -> void:
-		if j.planta != self: # justo se volvió al menú
-			return
-		_sigue(11)
-		acomodar()
-		j.josefa.reiniciar(678.0)
-		j.nena.venir()
-		j._negro_meta = 0.0)
-
-## Las velas se gastan y afuera oscurece. Suena por tercera vez, y cada uno lo lee a su manera.
+## Mientras preguntan, las velas se gastan y afuera oscurece. Suena por tercera vez, y cada uno lo lee a su manera. Al final, el fraile viene a pedir ayuda.
 func _esperan(dt: float) -> void:
-	var antes := _horas
-	_horas += dt
-	if antes < 4.0 and _horas >= 4.0:
-		j.sonido.toca("trompeta", 0.8)
-		j.sacudir(0.12)
-	if antes < 9.0 and _horas >= 9.0 and j.zona == "piso" and absf(j.josefa.centro() - 570.0) < 190.0:
-		_la_tercera()
-	_noche = smoothstep(16.0, 34.0, _horas)
-	if antes < 24.0 and _horas >= 24.0:
+	_noche = move_toward(_noche, [0.0, 0.3, 0.6, 0.9][_preguntados()], dt * 0.04)
+	if _noche > 0.5 and _velas[0].haciendo != "baja":
 		for v in _velas:
 			v.hace("baja")
-	var vio: bool = j.partida.hecho.get("c6Biblia", false) and j.partida.hecho.get("c6Cuadro", false)
-	if j.zona == "piso" and _horas > (36.0 if vio else 62.0):
-		_golpean(0, 1.0)
-		j.despues(1.4, func() -> void: j.hud.decir("c6Golpes", _a_los_bancos))
-		va_por = 12
-		_t = -99.0 # todavía no: primero habla el fraile
+	if _espera != INF:
+		_espera -= dt
+		if _espera <= 0.0 and _espera + dt > 0.0:
+			j.sonido.toca("trompeta", 0.8)
+			j.sacudir(0.12)
+		if _espera < -4.0:
+			if j.zona == "piso" and absf(j.josefa.centro() - 570.0) < 190.0:
+				_la_tercera()
+	if _busca and j.zona == "piso" and not fraile.yendo():
+		if absf(fraile.x - j.josefa.centro()) < 48.0:
+			_busca = false
+			fraile.cara = 1 if j.josefa.centro() > fraile.x else -1
+			j.josefa.mirando = -fraile.cara
+			fraile.hace("habla")
+			j.hud.decir("c6Ayuda", _a_la_puerta)
+		else:
+			fraile.va(j.josefa.centro() + (34.0 if fraile.x > j.josefa.centro() else -34.0), true, func() -> void: fraile.hace("quieto"), 6.0)
+
+func _llaman_a_la_puerta() -> void:
+	_golpean(0.8)
+	_busca = true
 
 func _la_tercera() -> void:
 	if j.partida.hecho.get("c6Tercera", false):
 		return
 	j.partida.hecho.c6Tercera = true
+	_espera = INF
 	senora.hace("habla")
 	j.hud.decir("c6Tercera", func() -> void: senora.hace("rosario"))
 
-func _a_los_bancos() -> void:
-	_noche = 1.0
+func _a_la_puerta() -> void:
 	_t = 0.0
 	_sigue(12)
 	_al_altar()
-	j.hud.avisar("%d BANCOS · TRES ENTRADAS" % j.ajustes.bancos)
+	j.hud.avisar("A LA PUERTA PRINCIPAL")
 
-# ---------- los bancos ----------
+# ---------- la puerta y los bancos ----------
 
 func _bancos() -> int:
-	return j.ajustes.bancos - int(_tapas[0]) - int(_tapas[1]) - int(_tapas[2]) - (1 if _arrima >= 0 else 0)
+	return j.ajustes.bancos - _tapas - (1 if _arrima else 0)
 
-func _tapia(i: int) -> void:
-	if _tapas[i] >= 3:
-		j.hud.decir("c6Llenos")
-		return
-	_arrima = i
-	j.josefa.px = float(ENTRADAS[i][0]) - 22.0 + (34.0 if i == 0 else -34.0)
-	j.sonido.toca_en("banco", ENTRADAS[i][0])
+## El fraile empuja al lado de ella.
+func _ayuda_el_fraile() -> void:
+	fraile.planta_en(PUERTA + 46.0, -1)
+	fraile.hondo = 20.0
+	fraile._hondo = 20.0
+	fraile.hace("empuja")
+
+## Entre los dos cierran las hojas.
+func _cierra() -> void:
+	j.josefa.px = PUERTA + 12.0
+	_ayuda_el_fraile()
+	j.sonido.toca_en("banco", PUERTA, 0.6, 0.8)
+	j.josefa.hacer("josefa6_banco", 1.3, func() -> void:
+		_cerro = true
+		_t = 0.0
+		fraile.hace("quieto")
+		j.sonido.toca_en("puerta-cierra", PUERTA)
+		_golpean(0.7)
+		j.hud.avisar("%d BANCOS PARA TRABARLA" % _bancos()), -1)
+
+func _tapia() -> void:
+	_arrima = true
+	_ayuda_el_fraile()
+	j.josefa.px = PUERTA + 12.0
+	j.sonido.toca_en("banco", PUERTA)
 	j.josefa.hacer("josefa6_banco", j.ajustes.banco_tarda, func() -> void:
-		_arrima = -1
-		_tapas[i] += 1
-		_aguanta[i] = minf(1.0, _aguanta[i] + 0.35)
-		j.sonido.toca_en("golpe", ENTRADAS[i][0])
+		_arrima = false
+		_tapas += 1
+		_aguanta = minf(1.0, _aguanta + 0.35)
+		fraile.hace("quieto")
+		j.sonido.toca_en("golpe", PUERTA)
 		if _bancos() > 0:
-			j.hud.avisar("QUEDAN %d BANCOS" % _bancos() if _bancos() > 1 else "QUEDA UN BANCO"), -1 if i == 0 else 1)
+			j.hud.avisar("QUEDAN %d BANCOS" % _bancos() if _bancos() > 1 else "QUEDA UN BANCO"), -1)
 
-## Pone el cuerpo contra la entrada: aguanta un rato más, pero cada vez menos.
-func _sostiene(i: int) -> void:
-	j.sonido.toca_en("banco", ENTRADAS[i][0], 0.5, 1.2)
+## Pone el cuerpo contra la puerta: aguanta un rato más, pero cada vez menos.
+func _sostiene() -> void:
+	j.sonido.toca_en("banco", PUERTA, 0.5, 1.2)
 	j.josefa.hacer("josefa6_banco", 1.0, func() -> void:
-		if _aguanta[i] > 0.0:
-			_tope[i] = maxf(0.3, _tope[i] - j.ajustes.entrada_cede)
-			_aguanta[i] = clampf(_aguanta[i] + j.ajustes.entrada_sostiene, 0.0, _tope[i]), -1 if i == 0 else 1)
+		if _aguanta > 0.0:
+			_tope = maxf(0.3, _tope - j.ajustes.entrada_cede)
+			_aguanta = clampf(_aguanta + j.ajustes.entrada_sostiene, 0.0, _tope), -1)
 
-func _golpean(i: int, vol: float) -> void:
+func _golpean(vol: float) -> void:
 	_golpe_t = 0.35
-	j.sonido.toca_en("portazos", ENTRADAS[i][0], vol)
-	if absf(j.josefa.centro() - float(ENTRADAS[i][0])) < 260.0:
+	j.sonido.toca_en("portazos", PUERTA, vol)
+	if absf(j.josefa.centro() - PUERTA) < 260.0:
 		j.sacudir(0.12 * vol)
 
 # ---------- la horda ----------
@@ -397,46 +466,38 @@ func _golpean(i: int, vol: float) -> void:
 func _empieza_la_horda() -> void:
 	_t = 0.0
 	va_por = 13
+	_ayuda_el_fraile()
 	j.hud.avisar("AGUANTEN")
 	j.sonido.toca("grito-lejos")
-
-## Cuáles golpean en cada momento.
-func _golpeadas() -> Array:
-	return [0, 1] if _t < 22.0 else [1, 2] if _t < 44.0 else [0, 2] if _t < 62.0 else [0, 1, 2]
 
 func _resisten(dt: float) -> void:
 	var antes := _t
 	_t += dt
-	var ya := _golpeadas()
-	for i in 3:
-		_le_dan[i] = i in ya and _aguanta[i] > 0.0
-		if _le_dan[i]:
-			_aguanta[i] = maxf(0.0, _aguanta[i] - dt / (j.ajustes.entrada_aguanta + j.ajustes.entrada_banco * _tapas[i]))
-			if _aguanta[i] <= 0.0:
-				_cede(i)
-	if int(antes / 1.7) != int(_t / 1.7):
-		var l := range(3).filter(func(i: int) -> bool: return _le_dan[i])
-		if not l.is_empty():
-			_golpean(l[int(_t / 1.7) % l.size()], 0.75)
-	if antes < 40.0 and _t >= 40.0: # el que está peor se muere. Y acá los que mueren se levantan
+	_le_dan = _aguanta > 0.0
+	if _le_dan:
+		_aguanta = maxf(0.0, _aguanta - dt / (j.ajustes.entrada_aguanta + j.ajustes.entrada_banco * _tapas))
+		if int(antes / 1.7) != int(_t / 1.7):
+			_golpean(0.75)
+		if _aguanta <= 0.0 or _t > j.ajustes.horda_dura * j.ajustes.horda_rompe:
+			_cede()
+	if antes < 14.0 and _t >= 14.0: # el que está peor se muere. Y acá los que mueren se levantan
 		heridos[0].hace("quieto")
-	if antes < 47.0 and _t >= 47.0:
+	if antes < 21.0 and _t >= 21.0:
 		_se_levanta(0)
-	if antes < 70.0 and _t >= 70.0:
+	if antes < 58.0 and _t >= 58.0:
 		_se_levanta(1)
-	if _t > j.ajustes.horda_dura * j.ajustes.horda_rompe and not _aguanta.any(func(a: float) -> bool: return a <= 0.0):
-		_cede(_aguanta.find(_aguanta.min()))
 	_entran(dt, clampf(_t / j.ajustes.horda_dura, 0.0, 1.0))
-	if _t >= j.ajustes.horda_dura or _aguanta.all(func(a: float) -> bool: return a <= 0.0) and _t > 60.0:
+	if _t >= j.ajustes.horda_dura:
 		_no_se_puede_mas()
 
-func _cede(i: int) -> void:
-	_aguanta[i] = 0.0
-	_le_dan[i] = false
-	_entra_t[i] = 0.7
+func _cede() -> void:
+	_aguanta = 0.0
+	_le_dan = false
+	_entra_t = 0.7
 	j.sacudir(0.35)
-	j.sonido.toca_en("vidrio" if i == 1 else "madera", ENTRADAS[i][0], 1.0)
-	j.hud.avisar(["¡CEDIÓ LA PUERTA!", "¡REVENTARON EL VITRAL!", "¡CEDIÓ LA DEL COSTADO!"][i])
+	j.sonido.toca_en("madera", PUERTA, 1.0)
+	j.hud.avisar("¡CEDIÓ LA PUERTA!")
+	fraile.va(A_LA_SACRISTIA + 26.0, true, func() -> void: fraile.cara = -1, 6.0)
 
 func _se_levanta(i: int) -> void:
 	heridos[i].visible = false
@@ -445,17 +506,16 @@ func _se_levanta(i: int) -> void:
 	z.visible = true
 	z.levantarse()
 
-## Por cada entrada vencida van entrando, y nunca hay más de unos pocos a la vez.
+## Por la puerta vencida van entrando, y nunca hay más de unos pocos a la vez.
 func _entran(dt: float, cuanto: float) -> void:
-	for i in 3:
-		if _aguanta[i] > 0.0:
-			continue
-		_entra_t[i] -= dt
-		if _entra_t[i] > 0.0:
-			continue
-		_entra_t[i] = lerpf(j.ajustes.horda_cada.x, j.ajustes.horda_cada.y, cuanto) * randf_range(0.85, 1.15)
-		if enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.zona == "piso").size() < j.ajustes.horda_juntos:
-			_mete("horda", ENTRADAS[i][3], ENTRADAS[i][2])
+	if _aguanta > 0.0:
+		return
+	_entra_t -= dt
+	if _entra_t > 0.0:
+		return
+	_entra_t = lerpf(j.ajustes.horda_cada.x, j.ajustes.horda_cada.y, cuanto) * randf_range(0.85, 1.15)
+	if enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.zona == "piso").size() < j.ajustes.horda_juntos:
+		_mete("horda", POR_LA_PUERTA, 0.0)
 
 ## Uno más. Son los mismos catorce, que vuelven cuando ya nadie los mira.
 func _mete(tanda: String, x: float, lejos: float) -> Poseido:
@@ -471,9 +531,8 @@ func _mete(tanda: String, x: float, lejos: float) -> Poseido:
 	return null
 
 func _no_se_puede_mas() -> void:
-	for i in 3:
-		if _aguanta[i] > 0.0:
-			_cede(i)
+	if _aguanta > 0.0:
+		_cede()
 	va_por = 14
 	_t = 0.0
 	j.nena.refugio = A_LA_SACRISTIA # corre con los demás
@@ -572,9 +631,8 @@ func paso(dt: float) -> void:
 	if va_por == 16 and not j.josefa.quieta:
 		_campana_sola(dt)
 	if va_por in [12, 13] and j.zona == "piso" and not j.josefa.quieta:
-		for i in 3:
-			var x: float = ENTRADAS[i][0]
-			j.hud.entradas.append([ENTRADAS[i][1], _aguanta[i], _le_dan[i], -1 if x < j.cam_x else 1 if x > j.cam_x + j.ancho else 0])
+		if _cerro:
+			j.hud.entradas.append(["PUERTA", _aguanta, _le_dan, -1 if PUERTA < j.cam_x else 0])
 
 # ---------- lo que se puede usar ----------
 
@@ -583,13 +641,15 @@ func _biblia() -> void:
 	j.sonido.toca("papel")
 	j.hud.mostrar_libro("c6Versiculo", _di("c6Biblia"))
 
+## Se lo ve de cerca, y después lo que dicen (las palabras son de Cris).
 func _cuadro() -> void:
 	j.partida.hecho.c6Cuadro = true
-	j.nena.pose = "espe6_senala"
-	j.nena.junto = 18.0
-	j.nena.cara = 1 if CUADRO > j.nena.x else -1
-	j.nena.t = 0.0
-	j.hud.decir("c6Cuadro", func() -> void: j.nena.pose = "")
+	j.hud.mostrar_foto(func() -> void:
+		j.nena.pose = "espe6_senala"
+		j.nena.junto = 18.0
+		j.nena.cara = 1 if CUADRO > j.nena.x else -1
+		j.nena.t = 0.0
+		j.hud.decir("c6Cuadro", func() -> void: j.nena.pose = ""), "cuadro-1861")
 
 func _cajonera() -> void:
 	_una_vez("c6Cajonera", "c6Cajonera", "c6Vacio", func() -> void:
@@ -606,23 +666,29 @@ func lugares() -> Array:
 				l.append([A_LA_NAVE - 2.0, "HABLAR", _di("c6CampanaOtra")])
 			if va_por < 15:
 				l.append([A_LA_NAVE, "SALIR", _ir("piso", A_LA_SACRISTIA, -1)])
+			if va_por < 12:
+				l.append([FRAZADAS, "DORMIR", _se_acuestan])
 			return l
 		"patio":
 			return [[DEL_PATIO, "ENTRAR", _ir("sacristia", AL_PATIO, -1)]] + ([[SOGA, "TOCAR", _toca_la_campana]] if va_por == 15 else [])
 	match va_por:
 		10:
-			return [[40.0, "SALIR", _cerrada], [MAUSOLEO, "MAUSOLEO", _di("c6Mausoleo")]] + ([[fraile.x, "HABLAR", _di("c6FraileOtra")]] if j.partida.visto.get("c6Adentro", false) else []) \
-				+ range(3).map(func(i: int) -> Array: return [PREGUNTA[i][0], "PREGUNTAR", _pregunta.bind(i)])
+			return [[40.0, "SALIR", _di("c6NoSalir")], [MAUSOLEO, "MAUSOLEO", _di("c6Mausoleo")], [A_LA_SACRISTIA, "SACRISTÍA", _ir("sacristia", A_LA_NAVE, 1)]] \
+				+ ([[fraile.x, "HABLAR", func() -> void: j.hud.decir("c6FraileOtra", _elige_si_descansa)]] if j.partida.visto.get("c6Adentro", false) else [])
 		11:
-			return [[MAUSOLEO, "MAUSOLEO", _di("c6Mausoleo")], [BIBLIA, "BIBLIA", _biblia], [CONFESIONARIO, "CONFESIONARIO", _di("c6Confesionario")], [A_LA_SACRISTIA, "SACRISTÍA", _ir("sacristia", A_LA_NAVE, 1)]] \
-				+ ([] if j.partida.hecho.get("c6Tercera", false) else [[510.0, "HABLAR", _la_tercera]])
-		12:
-			if _bancos() <= 0 or _t < 0.0:
+			if _busca:
 				return []
-			return range(3).map(func(i: int) -> Array: return [ENTRADAS[i][0], "TAPIAR · %d" % _bancos(), _tapia.bind(i)])
+			return [[40.0, "SALIR", _di("c6NoSalir")], [MAUSOLEO, "MAUSOLEO", _di("c6Mausoleo")], [BIBLIA, "BIBLIA", _biblia], [CONFESIONARIO, "CONFESIONARIO", _di("c6Confesionario")], [A_LA_SACRISTIA, "SACRISTÍA", _ir("sacristia", A_LA_NAVE, 1)]] \
+				+ range(3).map(func(i: int) -> Array: return [PREGUNTA[i][0], "PREGUNTAR", _pregunta.bind(i)]) \
+				+ ([[510.0, "HABLAR", _la_tercera]] if _espera < 0.0 else [])
+		12:
+			if not _cerro:
+				return [[PUERTA, "CERRAR", _cierra]]
+			return [[PUERTA, "TRABAR · %d" % _bancos(), _tapia]] if _bancos() > 0 else []
 		13:
-			return range(3).filter(func(i: int) -> bool: return _aguanta[i] > 0.0 and _aguanta[i] < _tope[i] - 0.05).map(func(i: int) -> Array:
-				return [ENTRADAS[i][0], "TAPIAR", _tapia.bind(i)] if _bancos() > 0 and _tapas[i] < 3 else [ENTRADAS[i][0], "SOSTENER", _sostiene.bind(i)])
+			if _aguanta <= 0.0 or _aguanta >= _tope - 0.05:
+				return []
+			return [[PUERTA, "TRABAR", _tapia] if _bancos() > 0 else [PUERTA, "SOSTENER", _sostiene]]
 		14:
 			return [[A_LA_SACRISTIA, "SACRISTÍA", _ir("sacristia", A_LA_NAVE + 26.0, 1)]]
 	return []
@@ -635,6 +701,8 @@ func _llama(i: int) -> float:
 func luces(pone: Callable) -> void:
 	_fogonazos(pone)
 	if j.zona == "sacristia":
+		if _duerme: # una vela al lado de las frazadas
+			pone.call(Vector3(FRAZADAS + 30.0, Datos.PISO - 30.0, 6), 150.0, Vector3(2.4, 1.4, 0.6) * _llama(3), 0.7)
 		pone.call(Vector3(2080, 93, 16), 230.0, Vector3(2.3, 1.5, 0.75) * _llama(0), 0.5)
 		return
 	if j.zona == "patio":
@@ -656,6 +724,6 @@ func luz() -> Dictionary:
 		return _luz_de_afuera(0.05, Vector3(40, 62, -30), Vector3(1.0, 0.7, 0.4), 60.0)
 	if j.zona == "sacristia":
 		return {"TECHO": Negocios.TECHO, "uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.12, 0.09, 0.06), "uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
-	var entra := smoothstep(100.0, 56.0, absf(_vitral() - j.cam_x - j.ancho / 2.0)) # al pasar de un vitral a otro se apaga, así no salta
-	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.15, 0.11, 0.065).lerp(Vector3(0.05, 0.08, 0.14), _noche), "uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.2, 0.9, 0.52).lerp(Vector3(0.3, 0.42, 0.8), _noche) * entra, "uVol": Vector4(lerpf(0.0046, 0.004, _noche) * entra, 0, 0, 0.1),
+	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.15, 0.11, 0.065).lerp(Vector3(0.05, 0.08, 0.14), _noche), "uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.2, 0.9, 0.52).lerp(Vector3(0.3, 0.42, 0.8), _noche), "uVol": Vector4(lerpf(0.0046, 0.004, _noche), 0, 0, 0.1),
+		"uVen": Vector4(VITRALES.x - j.cam_x, Datos.PISO - 206.0, 76, 114), "uVenR": Vector3(VITRALES.y, VITRALES.z, VITRALES.w), # todos los vitrales dan luz a la vez, y siempre
 		"uAmb": Vector3(0.46, 0.41, 0.4).lerp(Vector3(0.1, 0.105, 0.15), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}

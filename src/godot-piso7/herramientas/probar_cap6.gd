@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [titulo|biblia|centro|espana|vecinos|iglesia|horas|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
+## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [titulo|biblia|centro|espana|llega|vecinos|iglesia|duerme|cuadro|horas|ayuda|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -27,6 +27,22 @@ func _corre(cual: String) -> void:
 			await _va(24, 2, "piso", [240, 620, 1000, 1500, 1990, 2300, 2600, 2900, 3310, 3680])
 		"espana": # Av. España, como en las fotos de Cris
 			await _va(24, 2, "piso", [430, 640, 860, 1210, 1400, 1560, 1720, 1960, 2250, 2400, 2550, 2700, 2850, 3000, 3150, 3290, 3420])
+		"llega": # caminando de verdad hasta la puerta de la basílica: el horizonte no se mueve
+			await _va(24, 2, "piso", [3250])
+			for e: Enemigo in j.planta.enemigos:
+				e.visible = false
+				e.modo = "nada"
+			_derecha(true)
+			var hasta := Time.get_ticks_msec() + 300000
+			var n := 0
+			while j.josefa.centro() < Centro.IGLESIA - 3.0 and Time.get_ticks_msec() < hasta:
+				await cuadros(3)
+				await foto("llega%03d" % n)
+				n += 1
+			_derecha(false)
+			for i in 16:
+				await cuadros(3)
+				await foto("llega%03d" % (n + i))
 		"cuadra": # la cuadra entera, de a tiritas, para pegarlas una al lado de la otra
 			await _va(24, 2, "piso", [])
 			j.hud.visible = false
@@ -61,16 +77,65 @@ func _corre(cual: String) -> void:
 			j.hud.mostrar_libro("c6Versiculo", Callable())
 			await cuadros(80)
 			await foto("biblia")
-		"horas":
-			await _va(25, 11, "piso", [560, 900])
-			j.planta._horas = 50.0
-			await _va(25, 11, "piso", [1200], 50.0)
+		"duerme":
+			await _va(25, 10, "sacristia", [2060])
+			j.planta._se_acuestan()
+			while not j.planta._duerme or j._negro > 0.03:
+				await cuadros(1)
+			await cuadros(6)
+			await foto("duerme")
+		"cuadro":
+			await _va(25, 11, "sacristia", [2160])
+			j.planta._cuadro()
+			await cuadros(80)
+			await foto("cuadro-cerca")
+			var f: Callable = j.hud._al_cerrar
+			j.hud.foto = false
+			f.call()
+			await cuadros(60)
+			j.hud._letras = 999.0
+			await cuadros(3)
+			await foto("cuadro-dicen")
+		"horas": # la luz de los vitrales no se mueve ni se apaga mientras camina, a ninguna hora
+			for n: int in [0, 2, 3]:
+				for i in n:
+					j.partida.hecho["c6Pide%d" % i] = true
+				await _va(25, 11, "piso", [])
+				j.planta._busca = false
+				j.planta._noche = [0.0, 0.3, 0.6, 0.9][n]
+				for x: int in [430, 530, 630, 730, 1130]:
+					j.josefa.px = x - 22.0
+					j.nena.venir(true)
+					j.cam_x = x - 170.0
+					await cuadros(30)
+					j.hud.callar()
+					await foto("horas%d-%04d" % [n, x])
 		"bancos":
-			await _va(25, 12, "piso", [])
-			await _tapia()
+			await _va(25, 12, "piso", [130])
+			await _espera_al_fraile()
+			j.planta._cierra()
+			await cuadros(40)
+			await foto("cierra")
+			await cuadros(70)
+			await foto("cerrada")
+			for i in 3:
+				j.planta._tapia()
+				await cuadros(40)
+				await foto("tapia%d" % i)
+				await cuadros(90)
+			await foto("trabada")
+		"ayuda":
+			for i in 3:
+				j.partida.hecho["c6Pide%d" % i] = true
+			await _va(25, 11, "piso", [])
+			await _sano(300)
+			j.hud._letras = 999.0
+			await cuadros(3)
+			await foto("ayuda")
 		"horda":
 			await _va(25, 12, "piso", [])
-			j.planta._tapas = [1, 2, 2]
+			j.planta._cerro = true
+			j.planta._tapas = 1
 			j.planta._empieza_la_horda()
 			for i in 16:
 				await _sano(150)
@@ -101,6 +166,13 @@ func _corre(cual: String) -> void:
 					j.hud._al_terminar.call()
 	quit()
 
+func _derecha(si: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = KEY_RIGHT
+	e.physical_keycode = KEY_RIGHT
+	e.pressed = si
+	Input.parse_input_event(e)
+
 func _sano(n: int) -> void:
 	for i in n:
 		j.partida.vida = 6.0
@@ -120,20 +192,11 @@ func _habla(n: String, x: float) -> void:
 	if f.is_valid():
 		f.call()
 
-func _tapia() -> void:
-	for i in 3:
-		j.josefa.px = float(Basilica.ENTRADAS[i][0]) - 22.0
-		j.cam_x = j.josefa.px - 180.0
-		await cuadros(50)
-		j.planta._tapia(i)
-		await cuadros(22)
-		await foto("tapia%d-a" % i)
-		j.planta._tapas = [3, 3, 3]
-		await cuadros(60)
-		await foto("tapia%d-b" % i)
-		j.planta._tapas = [0, 0, 0]
+func _espera_al_fraile() -> void:
+	j.planta._al_altar()
+	await _sano(130)
 
-func _va(piso: int, n: int, zona: String, xs: Array, horas := 0.0) -> void:
+func _va(piso: int, n: int, zona: String, xs: Array) -> void:
 	j.partida.c6 = n
 	j._llega_al_cap5(piso)
 	j._negro = 0.0
@@ -145,8 +208,6 @@ func _va(piso: int, n: int, zona: String, xs: Array, horas := 0.0) -> void:
 		j.nena.venir(true)
 		j._ojo_x = 0.0
 		j.cam_x = x - 170.0
-		if horas > 0.0:
-			j.planta._horas = horas
 		await cuadros(26)
 		j.hud.callar()
 		j._negro = 0.0

@@ -127,6 +127,10 @@ func mover_puertas(dt: float) -> void:
 func foco() -> float:
 	return INF
 
+## Mientras duermen, la linterna está apagada.
+func duermen() -> bool:
+	return false
+
 ## Dónde se centra la cámara mientras se sigue jugando, para que entre algo grande además del que se maneja, o INF.
 func encuadre() -> float:
 	return INF
