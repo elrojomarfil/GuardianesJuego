@@ -367,8 +367,8 @@ extends Resource
 @export var horda_atras := 22 ## y cuántos más van llenando la nave por atrás, sin llegar a pelear
 @export var horda_atras_cada := 1.0
 @export var horda_demora := Vector2(16.0, 2.5) ## si no se va a la sacristía: a los cuántos segundos empiezan a adelantarse los de atrás, y cada cuánto uno
-@export var horda_musica := 1.6 ## cuánto sube la música con la iglesia llena
-@export var horda_con_campana := 0.75 ## y cuánto queda cuando suena la campana: con "lamento", que es más suave, llega igual que antes la horda
+@export var horda_musica := 1.25 ## cuánto sube la música con la iglesia llena ("lacrimosa" ya es más fuerte que "basilica")
+@export var horda_con_campana := 0.55 ## y cuánto queda cuando suena la campana
 @export var tirones := 4 ## las veces que Josefa tira de la soga
 @export var campanadas := 8 ## las que oye Tomero en el Cap. 5
 @export var soga_vuelve := 1.3 ## lo que tarda la soga en subir entre tirón y tirón

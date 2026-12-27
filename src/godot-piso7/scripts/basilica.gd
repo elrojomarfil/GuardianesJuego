@@ -65,6 +65,8 @@ var _arrima := false ## está empujando un banco
 var _empuje := {} ## de dónde viene Josefa, hasta dónde van las manos, desde qué lejos empujan, cuánto dura y cuánto tarda en llegar
 var _manos_x := 0.0 ## dónde están apoyadas las manos de Josefa
 var _puesto := [] ## el lugar del fraile mientras ayuda: dónde, para qué lado mira y qué hace
+## La música de la iglesia repite el mismo bajo cada 32 segundos, desde el 24: "lacrimosa" lo tiene igual desde el principio (tools/music/capitulos.py).
+const VUELTA := Vector2(24.0, 32.0)
 var _camp := 0 ## las veces que tiró de la soga
 var _soga_t := 0.0 ## cuánto falta para que la soga esté arriba de nuevo
 var _van_tiros := 0 ## los que ya tiró el fraile
@@ -101,9 +103,9 @@ func baja_ojo() -> float:
 func escapan() -> bool: # Espe corre a la sacristía con los demás
 	return va_por == 14
 
-## Cuando ceden las puertas entra el segundo movimiento, "lamento" (pedido de Cris: drama y tensión, no acción), y sigue por la sacristía y la campana hasta que salen a la calle.
+## Cuando cede la puerta, a la música de la iglesia se le suma un coro ("lacrimosa", pedido de Cris: drama y tensión, no acción), que sigue por la sacristía y la campana hasta que salen a la calle.
 func musica() -> String:
-	return "lamento" if va_por >= 14 or va_por == 13 and _aguanta <= 0.0 else "basilica"
+	return "lacrimosa" if va_por >= 14 or va_por == 13 and _aguanta <= 0.0 else "basilica"
 
 func _puebla() -> void:
 	_pone_cielo()
@@ -606,7 +608,7 @@ func _cede() -> void:
 	_entra_t = 0.7
 	j.sacudir(0.35)
 	j.sonido.toca_en("madera", PUERTA, 1.0)
-	j.sonido.musica(musica())
+	j.sonido.se_suma(musica(), VUELTA.x, VUELTA.y)
 	j.hud.avisar("¡CEDIÓ LA PUERTA!")
 	_puesto = []
 	fraile.va(PUERTA + 70.0, true, func() -> void: fraile.cara = -1, 16.0) # agarra el cirial y se queda a pelear
