@@ -92,7 +92,7 @@ def centro():
     # las calles que cruzan, hasta la cordillera
     PL, VERDE, RALO = [espana.platano_alto() for _ in range(3)], [copa(150, 170, k) for k in ((62, 96, 44), (72, 104, 48), (54, 86, 42))], [espana.platano_alto(((134, 108, 62), (120, 104, 60))) for _ in range(2)]; CASAS = espana.casas()
     espana.cruza(corta, ASF, *GUT, izq=1008, der=214, casas_=CASAS, copas=([(PL, 210, 1.15, 760)], [(PL, 200, 1.15, 250)]), medio=None) # Gutiérrez: el túnel de plátanos
-    espana.cruza(corta, ASF, *NEC, izq=660, der=1098, casas_=CASAS, copas=([(RALO, 230, .95, 330)], [(VERDE, 170, 1.05, 430)]), medio='verde') # Necochea: pelados a la izquierda, verdes del lado de la basílica
+    espana.cruza(corta, ASF, *NEC, izq=660, der=928, casas_=CASAS, copas=([(RALO, 230, .95, 330)], [(VERDE, 170, 1.05, 430)]), medio='verde') # Necochea: pelados a la izquierda, verdes del lado de la basílica
     espana.cruza(corta, ASF, *SUR, izq=214, der=214, lleno=.35, casas_=CASAS, copas=([(PL, 260, .9, 300)], [(VERDE, 260, .9, 360)]), medio=None)
     MOTOS = [espana.moto(k) for k in ((150, 40, 38), (44, 60, 104), (40, 42, 46), (186, 180, 168))]; corta(3338)
     for i in range(9): planta(MOTOS[(i + 2) % 4], NEC[2] - 27 + (i * 3 % 4) * 4, 190 + i * 36, 1., (0, .2, 1, .2)) # la fila de motos contra el cordón
@@ -118,7 +118,7 @@ def centro():
     for x, z, n, k, g, ro, ca in ((-60, 30, 'corola', None, math.pi, 0, 0), (326, 30, 'bora', None, 0, 0, 0), (470, 28, 'argo', None, -.2, 1, 0), (2478, 30, 'doce', (196, 192, 178), .05, 0, 2), (4740, 28, 'chata', (92, 104, 96), -.4, 1, 0), (5480, 30, 'dos07', None, math.pi, 0, 0)): corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, carga=ca)
     con = tex(74, 44, lambda r, d: (r(0, 0, 74, 44, (52, 96, 66)), r(0, 0, 74, 6, (72, 122, 84)), [r(a, 8, 2, 34, (38, 72, 50)) for a in range(8, 74, 14)], r(26, 18, 22, 10, (206, 206, 190)), r(0, 41, 74, 3, (30, 36, 34)))); bol = tex(30, 18, lambda r, d: (d.ellipse((0, 4, 18, 20), fill=(34, 34, 40)), d.ellipse((12, 2, 29, 20), fill=(44, 44, 52)), d.line([(6, 7), (4, 14)], fill=(84, 84, 96)), d.line([(20, 5), (18, 13)], fill=(96, 96, 108))), 0)
     for x in (2220, 5020): corta(x); caja(x, G - 46, 74, 44, 20, 46, (52, 96, 66), f=con, m=(0, .3, 1, .3)); planta(bol, x + 92, 24, 1.1); planta(bol, x - 14, 32, 1.1)
-    F = [((x, G - 120, 50), 24000) for x in LUCES_C] + [((156, G - 88, 104), 5000), ((990, G - 56, 100), 20000), ((4264, G - 96, 104), 5000), ((2318, G - 46, 92), 7000), ((3680, G - 118, 446), 26000), ((3592, G - 100, 446), 9000), ((3768, G - 100, 446), 9000), ((3680, G - 120, 300), 26000)] + luces
+    F = [((x, G - 120, 50), 24000) for x in LUCES_C] + [((156, G - 88, 104), 5000), ((990, G - 56, 100), 20000), ((4264, G - 96, 104), 5000), ((2318, G - 46, 92), 7000), ((3680, G - 130, 276), 26000), ((3592, G - 112, 276), 9000), ((3768, G - 112, 276), 9000), ((3680, G - 132, 130), 26000)] + luces
     guarda('centro', [('', (44, 60, 40), F, None, True)], 2048, 2048, lambda k, p: .34 if p[:, 2].min() < 300 else .2, MUESTRAS)
 LUCES_C = (230, 744, 1170, 1620, 3434, 4110, 4840)
 
@@ -139,7 +139,7 @@ def platano(w, h):
     return tex(w, h, p)
 def fachada(corta):
     """La Basílica de San Francisco como en las fotos, en su esquina. Las medidas del dibujo van en píxeles (U: lo que mide uno); a: desde el medio, b: desde el piso del atrio."""
-    CX, ZF, U, ALTO = 3680, 420, 1.8, 24; OS, VEN, PU_ = osc(SALMON, .62), (30, 30, 40), (58, 36, 28); mate = (0, .05, 1, .25); LUZ = (240, 176, 96)
+    CX, ZF, U, ALTO = 3680, 250, 1.8, 36; OS, VEN, PU_ = osc(SALMON, .62), (30, 30, 40), (58, 36, 28); mate = (0, .05, 1, .25); LUZ = (240, 176, 96)
     corta(3480); X = lambda a: CX + a * U; Y = lambda b: G - ALTO - b * U
     def pone(a, b, T, z, m=mate): panel((X(a), Y(b + T[3]), z), (T[2] * U, 0, 0), (0, T[3] * U, 0), (0, 0, -1), T, m)
     def bulto(a, b, w, h, z0, z1, k, T=None): caja(X(a), Y(b + h), w * U, h * U, z0, z1, k, f=T, m=mate)
@@ -207,9 +207,9 @@ def fachada(corta):
     pone(93, -8, tex(34, 78, capilla, .03), ZF + 20)
     ta = tex(64, 60, lambda r, d: (d.polygon([(0, 0), (63, 10), (63, 59), (0, 59)], fill=SALMON), d.line([(0, 0), (63, 10)], fill=CREMA, width=3), r(0, 48, 64, 12, osc(CREMA, .84)), [r(azar(0, 54), azar(14, 44), azar(5, 14), 2, osc(SALMON, azar(.9, 1.08))) for _ in range(24)]), .03); pone(127, -12, ta, ZF + 14)
     # la escalinata de piedra, que da la vuelta en la esquina, y el atrio de arriba
-    N = 5
+    N = 7 # los siete de la foto: el de abajo casi llega al cordón
     for i in range(N):
-        r_ = 34 + i * 3; x0, x1, z0 = X(-84) - i * 14, X(90) + i * 2, ZF - 32 - i * 14; y0, h = G - ALTO + i * ALTO / N, ALTO / N; k = osc((138, 128, 120), azar(.96, 1.03)); kt = liso(osc((206, 196, 180), azar(.96, 1.03))); ms = (0, .1, 1, .1); kc = liso(k)
+        r_ = 34 + i * 3; x0, x1, z0 = X(-84) - i * 13, X(90) + i * 2, ZF - 32 - i * 12; y0, h = G - ALTO + i * ALTO / N, ALTO / N; k = osc((138, 128, 120), azar(.96, 1.03)); kt = liso(osc((206, 196, 180), azar(.96, 1.03))); ms = (0, .1, 1, .1); kc = liso(k)
         caja(x0 + r_, y0, x1 - x0 - r_, h, z0, ZF + (50 if i == 0 else -20 - i * 8), k, f=kc, t=kt, m=ms); caja(x0, y0, r_, h, z0 + r_, ZF + 30, k, f=kc, s=kc, t=kt, m=ms); torre(x0 + r_, z0 + r_, y0, y0 + h, r_, r_, k, 24, True, None, ms)
     la = tex(320, 150, lambda r, d: (r(0, 0, 320, 150, (170, 148, 110)), [r(a, b, 15, 7, osc((170, 148, 110), azar(.88, 1.1))) for a in range(0, 320, 16) for b in range(0, 150, 8)], [r(a, 0, 22, 150, osc((120, 118, 114), azar(.94, 1.06))) for a in (40, 200)], [r(azar(0, 280), azar(0, 146), azar(14, 50), 2, (84, 86, 90)) for _ in range(16)])); panel((3430, G - 3.3, 420), (590, 0, 0), (0, 0, -296), (0, -1, 0), la, (0, .45, 1, .2))
     plano((3430, G - 2, 1000), (590, 0, 0), (0, 0, -580), (0, -1, 0), (84, 80, 78), mate)
@@ -225,7 +225,7 @@ def fachada(corta):
     x = 3448; espana.semaforo(x)
     c = tex(58, 13, lambda r, d: (r(0, 0, 58, 13, (34, 76, 130)), d.rectangle((0, 0, 57, 12), outline=(206, 212, 220)), letrero(r, 'NECOCHEA', 5, 3, (232, 234, 236)))); panel((x + 3, G - 92, 65), (58, 0, 0), (0, 13, 0), (0, 0, -1), c, (.12, 0, 1, 0))
     for i in range(5): torre(3488 + i * 34, 62, G - 14, G - 3, 3.4, 4, (52, 52, 56), 8)
-    P1, P2 = platano(150, 200), platano(150, 200); planta(P1, 3470, 250, 1.4); planta(P2, 3976, 190, 1.35)
+    P1, P2 = platano(150, 200), platano(150, 200); planta(P1, 3440, 330, 1.4); planta(P2, 3976, 190, 1.35)
     pal = tex(90, 150, lambda r, d: ([r(42 + math.sin(y * .03) * 2, y, 6, 1, osc((104, 84, 62), .8 + .3 * (y // 4 % 2))) for y in range(44, 150)], [d.line([(45, 44), (45 + math.cos(q) * 26, 34 - math.sin(q) * 24), (45 + math.cos(q) * 42, 44 - math.sin(q) * 20 + 14)], fill=osc((72, 104, 62), azar(.7, 1.2)), width=3) for q in np.arange(-.3, 3.5, .24)])); planta(pal, 3930, 560, 2.) # la palmera de atrás
 
 # ---------- la basílica por dentro ----------

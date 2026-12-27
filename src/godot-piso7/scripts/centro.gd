@@ -8,11 +8,16 @@ const SERVICIO := 156.0
 const IGLESIA := 3680.0
 const SACRISTIA := 4300.0
 const BAJA := 59.0 ## cuánto baja el ojo en la portada, para que la basílica entre entera
-## El camino a la basílica no sigue derecho por la vereda: desde acá se mete hacia el fondo y sube la escalinata hasta la puerta (pedido de Cris).
-const SUBE_DESDE := 3446.0
-const PUERTA_Z := 396.0 ## a qué distancia de la calle queda parada frente a la puerta
-const ESCALINATA := Vector2(332, 388) ## dónde empieza y dónde termina, hacia el fondo, y cuánto sube
-const ESCALINATA_ALTO := 24.0
+## El camino a la basílica no sigue derecho: desde antes de Necochea va doblando de a poco hacia el fondo, y termina de frente a la puerta, arriba de la
+## escalinata (idea de Cris).
+const DOBLA_DESDE := 2940.0
+const DOBLA := 1.7 ## 1: derecho en diagonal; más: al principio casi no se nota y al final dobla más
+const PUERTA_Z := 226.0 ## a qué distancia de la calle queda parada frente a la puerta
+const ESCALINATA := Vector2(146, 218) ## dónde empieza y dónde termina, hacia el fondo
+const ESCALINATA_X := 3455.0 ## y dónde empieza de costado, contra Necochea
+const ESCALINATA_ALTO := 36.0
+const ESCALONES := 7.0
+const MIRA_DE_ABAJO := 46.0 ## cuánto baja la cámara en ese trayecto, para que la iglesia se vea más grande. El horizonte del cielo baja con ella
 const BAJA_BANCO := 74.0
 const VECINOS := 316.0
 const TOLDO := 990.0 ## debajo del marquesón del Súper Express
@@ -68,40 +73,53 @@ func cruces() -> Array:
 	return CRUCES
 
 func baja_ojo() -> float:
-	return BAJA_BANCO * _placita() # frente a la basílica no: el horizonte se queda quieto
+	return BAJA_BANCO * _placita() + _baja_de_a_poco()
 
 # ---------- el camino hasta la puerta de la basílica ----------
 
+## De 0, donde empieza a doblar, a 1, frente a la puerta.
+func _trayecto(x: float) -> float:
+	return clampf((x - DOBLA_DESDE) / (IGLESIA - 6.0 - DOBLA_DESDE), 0.0, 1.0) if va_por < 20 and not j.en_portada() else 0.0
+
 ## Cuánto se mete hacia el fondo el camino en cada x.
 func _camino(x: float) -> float:
-	return PUERTA_Z * clampf((x - SUBE_DESDE) / (IGLESIA - 6.0 - SUBE_DESDE), 0.0, 1.0) if va_por < 20 and not j.en_portada() else 0.0
+	return PUERTA_Z * pow(_trayecto(x), DOBLA)
 
-## Cuánto sube el piso a esa distancia: el escalón en el que se está parado.
-func _escalon(z: float) -> float:
-	return ESCALINATA_ALTO * ceilf(clampf((z - ESCALINATA.x) / (ESCALINATA.y - ESCALINATA.x), 0.0, 1.0) * 5.0) / 5.0
+## Cuánto baja la cámara: a lo largo de todo el trayecto, así no se nota.
+func _baja_de_a_poco() -> float:
+	return MIRA_DE_ABAJO * smoothstep(0.0, 1.0, _trayecto(j.josefa.centro()))
+
+## Cuánto sube el piso ahí: el escalón en el que se está parado. La escalinata da la vuelta en la esquina, así que también cuenta de costado.
+func _escalon(x: float, z: float) -> float:
+	var sube := minf(z - ESCALINATA.x, x - ESCALINATA_X) / (ESCALINATA.y - ESCALINATA.x)
+	return ESCALINATA_ALTO * ceilf(clampf(sube, 0.0, 1.0) * ESCALONES) / ESCALONES
 
 ## Josefa se queda en su plano, así se la dibuja y apunta como siempre, y lo que se le acerca es la calle: la cámara va con ella hacia la puerta y sube con los
-## escalones. El cielo no se mueve. Como además de avanzar se mete, de costado avanza menos.
+## escalones. Como además de avanzar se mete, de costado avanza un poco menos.
 func _sube(dt: float) -> void:
 	var x := j.josefa.centro()
 	if _de_x != INF and absf(x - _de_x) < 12.0 and not j.josefa.quieta:
-		var largo := PUERTA_Z / (IGLESIA - 6.0 - SUBE_DESDE)
-		if _camino(x) > 0.0 and _camino(x) < PUERTA_Z:
-			j.josefa.px -= (x - _de_x) * (1.0 - 1.0 / sqrt(1.0 + largo * largo))
+		var dobla := (_camino(x + 1.0) - _camino(x - 1.0)) / 2.0
+		j.josefa.px -= (x - _de_x) * (1.0 - 1.0 / sqrt(1.0 + dobla * dobla))
 	_de_x = j.josefa.centro()
-	_adentro = lerpf(_adentro, _camino(_de_x), minf(1.0, dt * 7.0))
+	_adentro = lerpf(_adentro, _camino(_de_x), minf(1.0, dt * 9.0))
 	if _adentro < 0.05:
 		_adentro = 0.0
-	_sube_ya = move_toward(_sube_ya, _escalon(_adentro), dt * 46.0)
+	_sube_ya = move_toward(_sube_ya, _escalon(_de_x, _adentro), dt * 46.0)
 	position = Vector3(0, -_sube_ya, _adentro)
 	var z := _camino(j.nena.x)
-	j.nena.hondo = z - _adentro if _adentro > 0.0 else 0.0
-	j.nena.baja = _sube_ya - _escalon(z) if _adentro > 0.0 else 0.0
-	for g in _van: # los que llegan a pie también suben
-		g.alto = _escalon(g.hondo)
+	j.nena.metido = z - _adentro if _adentro > 0.0 else 0.0
+	j.nena.baja = _sube_ya - _escalon(j.nena.x, z) if _adentro > 0.0 else 0.0
+	for e in enemigos: # doblan por el mismo camino
+		e.metido = _camino(e.x)
+	for g in _van: # los que llegan a pie también doblan y suben
+		g.metido = _camino(g.x)
+		g.alto = _escalon(g.x, g.hondo + g.metido)
 
+## De a poco, la cámara deja de seguirla y pone la puerta en el medio.
 func encuadre() -> float:
-	return IGLESIA if _adentro > PUERTA_Z * 0.3 else super()
+	var va := smoothstep(0.55, 1.0, _trayecto(j.josefa.centro()))
+	return lerpf(j.josefa.centro() + j.ancho * 0.08 + j.josefa.mirando * 20.0, IGLESIA, va) if va > 0.0 else super()
 
 func musica() -> String:
 	return ""
@@ -208,7 +226,7 @@ func _historia(dt: float) -> void:
 			if x > 3020.0:
 				for g in _van:
 					if g.visible and not g.yendo():
-						g.va(IGLESIA + 8.0, false, _se_fue.bind(g), PUERTA_Z + 10.0)
+						g.va(IGLESIA + 8.0, false, _se_fue.bind(g), 14.0)
 		20:
 			_campana -= dt
 			if _campana <= 0.0:
@@ -310,12 +328,12 @@ func luces(pone: Callable) -> void:
 		if absf(FAROLES[i] - medio) < j.ancho / 2.0 + 110.0:
 			var f := 0.86 + 0.1 * sin(j.tiempo * 7.0 + i * 5.0) if i % 3 != 1 or sin(j.tiempo * 9.0 + i) * sin(j.tiempo * 3.1) < 0.5 else 0.2
 			pone.call(aca + Vector3(FAROLES[i], Datos.PISO - 116.0, 50), 220.0, Vector3(2.2, 1.6, 0.85) * f * de_noche, 0.35)
-	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [990.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 36.0, 94.0, 104.0, 90.0, Vector3(1.8, 1.1, 0.5)], [IGLESIA, 96.0, 400.0, 280.0, Vector3(2.4, 1.6, 0.8)]]:
+	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [990.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 36.0, 94.0, 104.0, 90.0, Vector3(1.8, 1.1, 0.5)], [IGLESIA, 108.0, 230.0, 280.0, Vector3(2.4, 1.6, 0.8)]]:
 		if absf(q[0] - medio) < j.ancho / 2.0 + 140.0:
 			pone.call(aca + Vector3(q[0], Datos.PISO - q[1], q[2]), q[3], q[4], 0.4)
 
 func luz() -> Dictionary:
-	var d := _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0)
+	var d := _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0 + _baja_de_a_poco())
 	d.uNiebla.x = lerpf(lerpf(d.uNiebla.x, 0.0007, maxf(_cruce(), _placita())), 0.0003, _frente())
 	d.uNiebla.w *= 1.0 - 0.65 * _cruce()
 	return d
