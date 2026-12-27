@@ -138,9 +138,44 @@ func _corre(cual: String) -> void:
 			j.planta._cerro = true
 			j.planta._tapas = 1
 			j.planta._empieza_la_horda()
-			for i in 16:
-				await _sano(150)
+			for i in 24:
+				for n in 240: # se la sacan de encima, para que siga
+					j.partida.vida = 6.0
+					if j.josefa.agarre and n % 60 == 0:
+						j.josefa.agarre.empujar(-1, 95.0)
+					await cuadros(1)
 				await foto("horda%02d" % i)
+				print(i, " lleno ", j.planta._lleno, " música ", j.sonido._baja, " va por ", j.planta.va_por)
+				if j.planta.va_por == 14:
+					break
+		"peli1": # para filmar: la iglesia llena y lo de la campana. Con --fixed-fps 60, un cuadro de cada tres
+			await _va(25, 12, "piso", [])
+			var b := j.planta as Basilica
+			b._cerro = true
+			b._tapas = 1
+			b._empieza_la_horda()
+			b._cede()
+			b._t = 50.0
+			j.josefa.px = 330.0
+			await _sano(60 * 9)
+			await _filma("p1_", 60 * 34, func() -> bool: return j.zona == "sacristia" and j.hud._dialogo.is_empty() and b.va_por == 15)
+		"peli2": # tocan la campana y vuelven
+			await _va(25, 15, "patio", [])
+			j.planta._se_queda()
+			j.josefa.px = Basilica.SOGA - 22.0
+			for i in 5:
+				j.planta._toca_la_campana()
+				await _filma("p2_%d" % i, 60)
+			j.josefa.px = Basilica.DEL_PATIO - 22.0
+			await _filma("p2_5", 40)
+			j.planta._ir("sacristia", Basilica.AL_PATIO, -1).call()
+			await _filma("p2_6", 60 * 5)
+		"peli3": # la corrida por Necochea
+			await _va(24, 20, "piso", [])
+			_derecha(true, true)
+			await _filma("p3_", 60 * 22, func() -> bool: return j.planta._final >= 0.0 and j.josefa.clave().begins_with("josefa6_manocamina"))
+			_derecha(false, true)
+			await _filma("p3_z", 60 * 4)
 		"sacristia":
 			await _va(25, 11, "sacristia", [2060, 2160, 2280])
 			await _va(25, 15, "sacristia", [2010, 2160])
@@ -156,8 +191,8 @@ func _corre(cual: String) -> void:
 			await _sano(120)
 			await foto("campana-vienen")
 		"salida":
-			await _va(24, 20, "piso", [4300, 4680])
-			j.josefa.px = 5010.0
+			await _va(24, 20, "piso", [5040, 5300, 5520, 5700])
+			j.josefa.px = 5790.0
 			await cuadros(20)
 			for i in 9:
 				await cuadros(24)
@@ -167,12 +202,43 @@ func _corre(cual: String) -> void:
 					j.hud._al_terminar.call()
 	quit()
 
-func _derecha(si: bool) -> void:
-	var e := InputEventKey.new()
-	e.keycode = KEY_RIGHT
-	e.physical_keycode = KEY_RIGHT
-	e.pressed = si
-	Input.parse_input_event(e)
+## Un cuadro de cada tres, pasando los diálogos a un ritmo que se lea. En la nave, cuando el fraile dice lo de la campana, corre a la sacristía.
+func _filma(n: String, dura: int, basta := Callable()) -> void:
+	var dice := 0
+	var corre := false
+	for i in dura:
+		j.partida.vida = maxf(j.partida.vida, 3.0)
+		RenderingServer.render_loop_enabled = i % 3 == 0
+		await process_frame
+		if i % 3 == 0:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s/%s%04d.jpg" % [dir, n, i / 3], 0.93)
+		dice = dice + 1 if j.hud.hablando() else 0
+		if dice > 100:
+			dice = 0
+			j.hud._letras = 999.0
+			j.hud._avanza()
+		if j.planta is Basilica and j.zona == "piso" and j.planta.va_por == 14 and not j.hud.hablando():
+			if not corre:
+				_derecha(true, true)
+				corre = true
+			if j.josefa.agarre and i % 30 == 0:
+				j.josefa.agarre.empujar(-1, 95.0)
+			if j.josefa.centro() > Basilica.A_LA_SACRISTIA - 6.0:
+				_derecha(false, true)
+				j.planta.lugares().filter(func(q: Array) -> bool: return q[1] == "SACRISTÍA")[0][2].call()
+				corre = false
+				await process_frame
+		if basta.is_valid() and basta.call():
+			break
+
+func _derecha(si: bool, corriendo := false) -> void:
+	for k: Key in [KEY_RIGHT, KEY_SHIFT] if corriendo else [KEY_RIGHT]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = si
+		Input.parse_input_event(e)
 
 func _sano(n: int) -> void:
 	for i in n:

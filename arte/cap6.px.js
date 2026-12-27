@@ -70,8 +70,10 @@ g6("c6joven_paraguas", { ...V, h: 60, frames: 6, fps: 5 }, (c) => persona(c, { .
 // el que pelea con un candelabro: el muchacho; el padre, con la barreta de la mochila
 ARMAS.muchacho = (c, L) => { L(-4, 17, "#c8a04a", 2); L(-3, 15, "#ecca78", 1); L(16, 18, "#c8a04a", 5) }
 ARMAS.padre = (c, L) => { L(-2, 16, "#5c636c", 2); L(14, 16, "#7d8692", 3) }
-G5.muchacho = G6.muchacho; G5.padre = G6.padre
-for (const n of ["muchacho", "padre"]) { const k = G6[n]
+// el fraile, con un cirial de bronce
+ARMAS.fraile = (c, L) => { L(-9, 18, "#a8843c", 2); L(-8, 16, "#d8b060", 1); L(15, 18, "#ecca78", 4); L(18, 22, "#efe6cc", 2) }
+G5.muchacho = G6.muchacho; G5.padre = G6.padre; G5.fraile = G6.fraile
+for (const n of ["muchacho", "padre", "fraile"]) { const k = G6[n]
   g6("c6" + n + "_pega", { ...AN, h: 66, frames: 8, fps: 15, loop: false }, (c) => { const [s, e, w, l] = GOLPE[c.frame], q = c.frame > 3 && c.frame < 7; persona(c, { ...an({ lean: l, hx: q ? 3 : -1, hy: 2, legs: q ? [[0.75, 0.5], [-0.6, 0.2]] : [[0.35, 0.3], [-0.45, 0.35]], arms: [[s, e], [s - 0.2, e + 0.1]], boca: q ? 2 : 1, mano: arma(n, w) }), oy: 16 }, k) })
   g6("c6" + n + "_alerta", { ...AN, h: 66, frames: 6, fps: 7 }, (c) => { const s = SEN(c); persona(c, { ...an({ lean: 0.16, hy: 2, legs: [[0.45, 0.45], [-0.4, 0.3]], arms: [[1.25 + 0.06 * s, 1.15], [0.95, 1.3]], head: s > 0 ? 1 : 0, mano: arma(n, 2.75 + 0.08 * s) }), oy: 16 }, k) })
   g6("c6" + n + "_avanza", { ...AN, h: 66, frames: 12, fps: 13 }, (c) => persona(c, { ...an(camina(c.frame, { lean: 0.18, arms: [[1.15, 1.2], [0.85, 1.35]], mano: arma(n, 2.7 + 0.08 * Math.sin(c.phase * 12.56)) })), oy: 16 }, k))

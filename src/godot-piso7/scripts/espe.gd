@@ -75,7 +75,7 @@ func venir(entera := false) -> void:
 
 ## Si la pueden ver y agarrar: escondida atrás de algo solo la encuentra el que pasa al lado.
 func expuesta(q: Enemigo) -> bool:
-	return esta() and not en_el_aire and alto <= 0.0 and vida > 0 and _libre <= 0.0 and _donde == _lugar() and quien == null and not (modo == "esconde" and _de_verdad and absf(q.x - x) > 26.0)
+	return esta() and not j.planta.escapan() and not en_el_aire and alto <= 0.0 and vida > 0 and _libre <= 0.0 and _donde == _lugar() and quien == null and not (modo == "esconde" and _de_verdad and absf(q.x - x) > 26.0)
 
 ## Un poseído la agarró.
 func agarrada(q: Enemigo) -> void:
@@ -244,10 +244,14 @@ func _va(dt: float, hacia: float, cuanto: float, corre: bool) -> void:
 
 ## Dónde está lo que le da miedo, o INF.
 func _peligro() -> float:
+	if j.planta.escapan():
+		return INF
 	var jx := _lider().centro()
 	var mejor := INF
 	var cerca := INF
 	for q in j.rivales():
+		if q.hondo < -20.0: # pasa por la calle, en otro plano, y va a lo suyo
+			continue
 		if not q.vivo() or not q.alerta(jx) and absf(q.x - x) > 60.0:
 			continue
 		var d := minf(absf(q.x - x), absf(q.x - jx) + 20.0)

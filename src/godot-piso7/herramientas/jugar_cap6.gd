@@ -20,7 +20,7 @@ func _corre() -> void:
 	_fin()
 
 func _suena(tema: String, donde: String, cuanto := 1.0) -> void:
-	bien(j.sonido._tema == tema and is_equal_approx(j.sonido._baja, cuanto), "%s suena %s (%s, a %.1f)" % [donde, tema, j.sonido._tema, j.sonido._baja])
+	bien(j.sonido._tema == tema and absf(j.sonido._baja - cuanto) < 0.06, "%s suena %s (%s, a %.1f)" % [donde, tema, j.sonido._tema, j.sonido._baja])
 
 func _parte(piso: int, momento: int, mas := {}) -> void:
 	j.partida.de_cero()
@@ -186,7 +186,7 @@ func _horda() -> void:
 	var t0 := reloj
 	var sostuvo := 0
 	while b.va_por == 13 and reloj - t0 < 60 * 200:
-		var vivos := b.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "piso" and (e as Poseido).modo != "nada")
+		var vivos := b.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and not e.de_relleno and e.zona == "piso" and (e as Poseido).modo != "nada")
 		if not vivos.is_empty():
 			await _pelea_con([String(vivos[0].name)], false)
 			continue
@@ -203,7 +203,15 @@ func _horda() -> void:
 				await toca(h._salto_c())
 			await espera(66)
 	palanca(Vector2.ZERO)
-	_suena("basilica", "con la puerta rota")
+	await _hasta(func() -> bool: return h.hablando(), 100)
+	var pelean := b.peleadores.filter(func(g: Peleador) -> bool: return g.visible and g.en_guardia)
+	var hay := b.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "piso")
+	bien(hay.size() >= 14, "la iglesia se llenó: %d adentro" % hay.size())
+	bien(b._lleno > 0.6, "y la música subió con ellos (%.2f)" % j.sonido._baja)
+	bien(pelean.size() == 3, "el fraile, el muchacho y el vecino siguen peleando (%d)" % pelean.size())
+	if h.hablando():
+		await lee()
+	bien(Datos.textos.c6Campana[1].text in salio, "el fraile dice lo de la campana")
 	bien(b.va_por == 14, "aguanta %.0f s (sostuvo %d veces, %d vidas, Espe con %d)" % [(reloj - t0) / 60.0, sostuvo, p.vidas, j.nena.vida])
 	bien(sostuvo > 0, "se puede poner el cuerpo contra la puerta")
 	await _a_la_sacristia()
@@ -214,7 +222,7 @@ func _a_la_sacristia() -> void:
 		print("    x %.0f, %d corazones, Espe %.0f con %d, %s" % [j.josefa.centro(), p.vida, j.nena.x, j.nena.vida, j.josefa.estado])
 		if j.zona == "sacristia":
 			break
-		var cerca := j.planta.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "piso" and absf(e.x - j.josefa.centro()) < 90.0)
+		var cerca := j.planta.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and not e.de_relleno and e.zona == "piso" and absf(e.x - j.josefa.centro()) < 60.0 and (e as Poseido).modo.begins_with("tiene"))
 		if not cerca.is_empty():
 			await _pelea_con([String(cerca[0].name)], false)
 		await ir(Basilica.A_LA_SACRISTIA)
@@ -223,8 +231,9 @@ func _a_la_sacristia() -> void:
 			await espera(110)
 	if j.partida.vidas < 3:
 		print("  cayó en el camino: %d corazones, Espe %d" % [p.vida, j.nena.vida])
-	bien(j.zona == "sacristia" and p.c6 == 15, "se meten en la sacristía (%s, momento %d)" % [j.zona, p.c6])
-	await oye("c6Campana", 400)
+	bien(j.zona == "sacristia" and p.c6 == 15, "se mete en la sacristía (%s, momento %d)" % [j.zona, p.c6])
+	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "piso"), "los tres se quedaron aguantando")
+	await oye("c6Quedate", 400)
 
 ## Cierra y no hace nada más: la puerta cede sola y la alcanzan. Al volver, hay que cerrarla de nuevo.
 func _quieta() -> void:
@@ -248,14 +257,12 @@ func _campana() -> void:
 	var p := j.partida
 	await _parte(Cap6.BASILICA, 15, {"balas": 20})
 	bien(j.zona == "sacristia", "sigue en la sacristía")
-	_suena("basilica", "en la sacristía")
-	await usa(Basilica.AL_PATIO, "PATIO", "c6Campana")
-	await espera(20)
+	_suena("basilica", "en la sacristía, lo más alto", j.ajustes.horda_musica)
 	await usa(Basilica.A_LA_CALLE, "CALLE", "c6Calle")
 	await usa(Basilica.AL_PATIO, "PATIO")
 	await espera(110)
 	bien(j.zona == "patio" and j.nena.queda == "sacristia", "sale sola al patio")
-	_suena("horda", "en el patio, antes de tocar", 1.0)
+	_suena("horda", "en el patio, antes de tocar", j.ajustes.horda_musica)
 	var b := j.planta as Basilica
 	for i in 60:
 		if p.c6 == 16:
@@ -268,7 +275,7 @@ func _campana() -> void:
 			await toca(h._salto_c())
 			await espera(62)
 	bien(p.c6 == 16 and sonaron["campana"][0] >= j.ajustes.campanadas, "toca la campana (%d tirones, %d corazones)" % [b._camp, p.vida])
-	_suena("horda", "con la campana", j.ajustes.horda_de_fondo)
+	_suena("horda", "con la campana", j.ajustes.horda_con_campana)
 	await espera(60)
 	await _vuelve_y_sale()
 
@@ -284,7 +291,9 @@ func _vuelve_y_sale() -> void:
 			await toca(h._salto_c())
 			await espera(110)
 	bien(j.zona == "sacristia", "vuelve a la sacristía")
-	_suena("horda", "al volver a la sacristía", j.ajustes.horda_de_fondo)
+	_suena("horda", "al volver a la sacristía", j.ajustes.horda_con_campana)
+	await oye("c6SeFueron", 300)
+	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "sacristia"), "los tres volvieron")
 	await usa(Basilica.A_LA_CALLE, "CALLE")
 	await espera(130)
 	bien(j.planta is Centro and j.partida.c6 == 20 and j.nena.visible, "salen a la calle, las dos")
@@ -295,7 +304,7 @@ func _salida() -> void:
 	palanca(Vector2(0.95, 0))
 	var ok: bool = await _hasta(func() -> bool: return c._final >= 0.0, 1800)
 	palanca(Vector2.ZERO)
-	bien(ok, "corren con los demás hasta el contenedor")
+	bien(ok, "corren por Necochea con los demás hasta la esquina")
 	bien(j.josefa.viva(), "los de la calle van para la campana (%d corazones)" % j.partida.vida)
 	await oye("c6Afuera")
 	await espera(260)
@@ -325,7 +334,7 @@ func _se_muere() -> void:
 		await espera(80)
 		await lee()
 		if q[0] == Cap6.BASILICA:
-			_suena("basilica", "otra vez en la sacristía", 1.0)
+			_suena("basilica", "otra vez en la sacristía", j.ajustes.horda_musica)
 		bien(j.josefa.viva() and p.vida >= 3.0 and p.c6 == q[1] and p.vidas == 2 and j.planta.numero == q[0] and p.balas >= j.ajustes.cap6_minimas, "vuelve cerca, con %d vidas y %d balas" % [p.vidas, p.balas])
 	j.abrir_portada()
 	await espera(200)

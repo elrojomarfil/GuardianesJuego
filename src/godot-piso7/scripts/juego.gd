@@ -888,7 +888,7 @@ func sacudir(cuanto: float) -> void:
 
 ## Los enemigos que están en la misma parte del piso que Josefa y pueden pelear.
 func rivales() -> Array[Enemigo]:
-	return planta.enemigos.filter(func(e: Enemigo) -> bool: return e.zona == zona and e.visible)
+	return planta.enemigos.filter(func(e: Enemigo) -> bool: return e.zona == zona and e.visible and not e.de_relleno)
 
 ## El más cercano de los que cumplen algo, o null.
 func _cercano(sirve: Callable) -> Enemigo:
@@ -1365,6 +1365,8 @@ func _camara(dt: float) -> void:
 	for q in planta.enemigos:
 		q.acomodar_silueta(cam_x)
 		q.silueta.visible = q.silueta.visible and q.hondo < 14.0 # la sombra es para los del camino
+		if q.hondo < -20.0:
+			q.silueta_adelante(cam_x, _ojo)
 	_cerca = lerpf(_cerca, _cerca_meta, 1.0 - exp(-dt * (9.0 if _cerca_meta > _cerca else 5.0)))
 	if _cerca < 1.004 and _cerca_meta == 1.0:
 		_cerca = 1.0

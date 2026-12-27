@@ -15,6 +15,7 @@ const ENTRE_TIROS := Vector2(1.9, 2.9)
 var tira := false ## tiene fusil
 var entre := Vector2(-INF, INF) ## hasta dónde va
 var en_guardia := true
+var firme := false ## se queda pase lo que pase
 var aguanta := VIDA
 var agarrado: Poseido
 var blanco: Poseido
@@ -77,7 +78,9 @@ func lo_agarra(z: Poseido) -> void:
 func le_pega(danio: int) -> void:
 	aguanta -= danio
 	j.manchas.salpica(x, Datos.PISO - 34.0, 5, 0.5, "josefa")
-	if aguanta <= 0:
+	if aguanta <= 0 and firme:
+		aguanta = 1
+	elif aguanta <= 0:
 		_se_va()
 
 func _se_va() -> void:
@@ -130,7 +133,7 @@ func _encara(dt: float) -> void:
 	if tira:
 		_con_fusil(d)
 	elif d > LLEGA - 5.0:
-		x = clampf(x + cara * 50.0 * dt, entre.x, entre.y)
+		x = move_toward(x, clampf(x + cara * 50.0 * dt, entre.x, entre.y), 50.0 * dt)
 		hace("avanza")
 	elif _espera <= 0.0:
 		hace("pega", true)

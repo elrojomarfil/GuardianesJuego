@@ -503,6 +503,10 @@ func _va_a_lo_que_oye(dt: float) -> void:
 	if en_el_suelo():
 		levantarse()
 		return
+	if absf(llama - x) < 3.0: # llegó, y no puede pasar
+		if modo != "quieto":
+			_a("quieto")
+		return
 	_camina(dt, 1 if llama > x else -1, 1.6)
 
 func _camina(dt: float, hacia: int, cuanto: float) -> void:

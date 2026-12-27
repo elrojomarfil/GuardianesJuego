@@ -200,6 +200,10 @@ func topes() -> Array:
 func pisa(_x: float, _corre: bool, _vol := 1.0) -> void:
 	pass
 
+## Se están escapando: Espe corre con ellos sin frenarse a mirar, y no se quedan con ella.
+func escapan() -> bool:
+	return false
+
 ## Algo del piso, que no es un enemigo suelto, le da miedo a Espe: dónde está, o INF.
 func miedo_de_espe() -> float:
 	return INF

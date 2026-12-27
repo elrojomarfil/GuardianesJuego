@@ -72,10 +72,12 @@ func _draw() -> void:
 		punto(q[0] + o, (q[2] as Color) * 2.0)
 	if juego.en_escalera() or juego.volando() or juego.en_portada() and not juego.planta.visible:
 		return
-	for q: Enemigo in juego.rivales():
+	for q: Enemigo in juego.planta.enemigos:
+		if not q.visible or q.zona != juego.zona:
+			continue
 		if q.ojos() == Vector2.INF:
 			continue
-		var c := q.ojos() + o
+		var c := juego.al_plano(Vector4(q.ojos().x, q.ojos().y, q.hondo, 0.0)) + o # con lo cerca o lejos que esté
 		var luz := juego.alumbra(q.ojos()) # como los de un animal: devuelven la luz de la linterna
 		if q is Ramirez:
 			for i in 5:

@@ -360,8 +360,12 @@ extends Resource
 @export var entrada_cede := 0.1 ## y cuánto se gasta para siempre cada vez
 @export var horda_dura := 80.0 ## cuándo no se puede más
 @export var horda_rompe := 0.55 ## a esta parte de la horda la puerta cede igual, por más que la sostengan
-@export var horda_cada := Vector2(4.6, 3.2) ## cada cuánto entra uno por la puerta vencida, al principio y al final
-@export var horda_juntos := 5 ## cuántos hay adentro a la vez, como mucho
+@export var horda_cada := Vector2(3.4, 1.7) ## cada cuánto entra uno por la puerta vencida, al principio y al final
+@export var horda_juntos := Vector2(3, 8) ## cuántos vienen a pelear a la vez, cuando cede la puerta y al final
+@export var horda_atras := 22 ## y cuántos más van llenando la nave por atrás, sin llegar a pelear
+@export var horda_atras_cada := 1.0
+@export var horda_musica := 1.6 ## cuánto sube la música con la iglesia llena
+@export var horda_con_campana := 0.55 ## y cuánto queda cuando suena la campana
 @export var campanadas := 5 ## las veces que hay que tirar de la soga
 @export var campana_cada := 3.0 ## segundos entre toque y toque cuando sigue sola: los de la grabación
 

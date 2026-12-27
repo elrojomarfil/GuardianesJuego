@@ -82,7 +82,7 @@ func _reparte_rivales() -> void:
 	var cuantos := {}
 	for e in enemigos:
 		var z := e as Poseido
-		if z == null or not z.vivo() or not z.visible:
+		if z == null or not z.vivo() or not z.visible or z.llama != INF: # el que va para donde suena no pelea con nadie
 			if z:
 				z.rival = null
 			continue

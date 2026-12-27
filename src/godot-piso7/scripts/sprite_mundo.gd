@@ -82,3 +82,10 @@ func medida(clave: String) -> Array:
 func acomodar_silueta(cam_x: float) -> void:
 	silueta.visible = visible
 	silueta.position = Vector2(roundf(esquina.x - cam_x), esquina.y)
+
+## Los que pasan más cerca de la cámara que el camino se ven más grandes y más abajo: su silueta también, y no le corta la luz a la linterna.
+func silueta_adelante(cam_x: float, ojo: Vector3) -> void:
+	var e := 400.0 / (400.0 + hondo)
+	silueta.scale = Vector2(e, e)
+	silueta.position = Vector2(ojo.x + (esquina.x - cam_x - ojo.x) * e, ojo.y + (esquina.y + baja - ojo.y) * e)
+	(silueta.material as ShaderMaterial).set_shader_parameter("uTinta", Color(0, 1, 0))

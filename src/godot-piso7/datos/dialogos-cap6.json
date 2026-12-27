@@ -250,25 +250,39 @@
  "c6Campana": [
   {
    "who": "FRAILE",
-   "text": "En la calle son demasiados."
-  },
-  {
-   "who": "JOSEFA",
-   "text": "¿Esa campana del patio suena?"
+   "text": "Son demasiados. No los vamos a parar."
   },
   {
    "who": "FRAILE",
-   "text": "Hace años que no la toca nadie."
+   "text": "Van para donde hay ruido. ¡La campana del patio!"
   },
   {
    "who": "JOSEFA",
-   "text": "Espe, quedate con él. Ya vengo."
+   "text": "¿Todavía suena?"
+  },
+  {
+   "who": "FRAILE",
+   "text": "Hace años que no la toca nadie. Tocala fuerte."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Y ustedes?"
+  },
+  {
+   "who": "FRAILE",
+   "text": "Nosotros los aguantamos acá. ¡Andá!"
   }
  ],
- "c6CampanaOtra": [
+ "c6Quedate": [
+  {
+   "who": "JOSEFA",
+   "text": "Espe, quedate con ellos. Ya vengo."
+  }
+ ],
+ "c6SeFueron": [
   {
    "who": "FRAILE",
-   "text": "Dios me perdone. Tocala fuerte."
+   "text": "Se fueron todos al patio. ¡Ahora, a la calle!"
   }
  ],
  "c6Afuera": [
