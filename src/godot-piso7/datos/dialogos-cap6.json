@@ -244,7 +244,7 @@
  "c6Calle": [
   {
    "who": "JOSEFA",
-   "text": "Está lleno de ellos."
+   "text": "Si no suena la campana, los siguen a ellos."
   }
  ],
  "c6Campana": [
@@ -254,35 +254,47 @@
   },
   {
    "who": "FRAILE",
-   "text": "Van para donde hay ruido. ¡La campana del patio!"
-  },
-  {
-   "who": "JOSEFA",
-   "text": "¿Todavía suena?"
+   "text": "Van hacia donde hay sonido. Que los demás salgan por la puerta del costado."
   },
   {
    "who": "FRAILE",
-   "text": "Hace años que no la toca nadie. Tocala fuerte."
+   "text": "Vos tocá la campana del patio."
   },
   {
    "who": "JOSEFA",
-   "text": "¿Y ustedes?"
-  },
-  {
-   "who": "FRAILE",
-   "text": "Nosotros los aguantamos acá. ¡Andá!"
+   "text": "Tome, padre. La va a necesitar."
   }
  ],
  "c6Quedate": [
   {
    "who": "JOSEFA",
-   "text": "Espe, quedate con ellos. Ya vengo."
+   "text": "Salgan por esa puerta. A la calle, y no hagan ruido."
+  },
+  {
+   "who": "ESPE",
+   "text": "Yo me quedo con vos."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Entonces sosteneme esta. Toco la campana y vuelvo."
   }
  ],
  "c6SeFueron": [
   {
-   "who": "FRAILE",
-   "text": "Se fueron todos al patio. ¡Ahora, a la calle!"
+   "who": "ESPE",
+   "text": "Dejaron de golpear."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Se fueron con la campana. Ahora nosotras."
+  },
+  {
+   "who": "ESPE",
+   "text": "¿Y el padre?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vamos, Espe."
   }
  ],
  "c6Afuera": [

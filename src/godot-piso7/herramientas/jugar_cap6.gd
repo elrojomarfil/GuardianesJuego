@@ -177,7 +177,7 @@ func _traba() -> void:
 
 func _horda() -> void:
 	var p := j.partida
-	await _parte(Cap6.BASILICA, 12, {"balas": 26})
+	await _parte(Cap6.BASILICA, 12, {"balas": 26, "revolver": true, "balas38": 6})
 	var b := j.planta as Basilica
 	await espera(10)
 	await _traba()
@@ -212,6 +212,7 @@ func _horda() -> void:
 	if h.hablando():
 		await lee()
 	bien(Datos.textos.c6Campana[1].text in salio, "el fraile dice lo de la campana")
+	bien(not p.revolver and b.fraile.tira, "Josefa le da el revólver")
 	bien(b.va_por == 14, "aguanta %.0f s (sostuvo %d veces, %d vidas, Espe con %d)" % [(reloj - t0) / 60.0, sostuvo, p.vidas, j.nena.vida])
 	bien(sostuvo > 0, "se puede poner el cuerpo contra la puerta")
 	await _a_la_sacristia()
@@ -233,7 +234,14 @@ func _a_la_sacristia() -> void:
 		print("  cayó en el camino: %d corazones, Espe %d" % [p.vida, j.nena.vida])
 	bien(j.zona == "sacristia" and p.c6 == 15, "se mete en la sacristía (%s, momento %d)" % [j.zona, p.c6])
 	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "piso"), "los tres se quedaron aguantando")
+	await _espe_se_queda()
+
+func _espe_se_queda() -> void:
+	var b := j.planta as Basilica
 	await oye("c6Quedate", 400)
+	await _hasta(func() -> bool: return not (b._refugiados + [b.senora]).any(func(g: Gente) -> bool: return g.visible), 700)
+	bien(not b._refugiados.any(func(g: Gente) -> bool: return g.visible) and not b.senora.visible, "los demás salen a la calle")
+	bien(j.nena.modo == "esconde" and j.nena.mientras == "espe6_sostiene" and absf(j.nena.x - Basilica.A_LA_NAVE) < 8.0, "Espe se queda sosteniendo la puerta")
 
 ## Cierra y no hace nada más: la puerta cede sola y la alcanzan. Al volver, hay que cerrarla de nuevo.
 func _quieta() -> void:
@@ -258,15 +266,27 @@ func _campana() -> void:
 	await _parte(Cap6.BASILICA, 15, {"balas": 20})
 	bien(j.zona == "sacristia", "sigue en la sacristía")
 	_suena("basilica", "en la sacristía, lo más alto", j.ajustes.horda_musica)
+	await _espe_se_queda()
 	await usa(Basilica.A_LA_CALLE, "CALLE", "c6Calle")
 	await usa(Basilica.AL_PATIO, "PATIO")
 	await espera(110)
 	bien(j.zona == "patio" and j.nena.queda == "sacristia", "sale sola al patio")
-	_suena("horda", "en el patio, antes de tocar", j.ajustes.horda_musica)
 	var b := j.planta as Basilica
-	for i in 60:
-		if p.c6 == 16:
+	bien(not b.enemigos.any(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "patio"), "el patio está vacío")
+	var ayudo := 0
+	var cerraron := j.nena.vida
+	for i in 90:
+		if p.c6 == 16 or not j.josefa.viva():
 			break
+		if j.zona == "patio" and b._firme < 0.3 and b._camp < 7: # la puerta no da más: vuelve a ayudarla
+			await usa(Basilica.DEL_PATIO, "ENTRAR")
+			await espera(110)
+			await usa(Basilica.A_LA_NAVE + 24.0, "SOSTENER")
+			await espera(80)
+			ayudo += 1
+			bien(b._firme > 0.4, "la sostienen entre las dos (%.2f)" % b._firme)
+			await usa(Basilica.AL_PATIO, "PATIO")
+			await espera(110)
 		var cerca := b.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "patio" and absf(e.x - j.josefa.centro()) < 80.0)
 		if not cerca.is_empty():
 			await _pelea_con([String(cerca[0].name)], false)
@@ -274,9 +294,10 @@ func _campana() -> void:
 		if h.cartel == "TOCAR":
 			await toca(h._salto_c())
 			await espera(62)
-	bien(p.c6 == 16 and sonaron["campana"][0] >= j.ajustes.campanadas, "toca la campana (%d tirones, %d corazones)" % [b._camp, p.vida])
+	bien(p.c6 == 16 and sonaron["campana"][0] >= j.ajustes.campanadas, "toca la campana (%d tirones, %d corazones; ayudó %d veces, Espe %d de %d)" % [b._camp, p.vida, ayudo, j.nena.vida, cerraron])
+	bien(b._van_tiros == 6 and b._callo_t >= 0.0, "se oyen seis tiros del fraile y no más (%d)" % b._van_tiros)
+	await espera(330)
 	_suena("horda", "con la campana", j.ajustes.horda_con_campana)
-	await espera(60)
 	await _vuelve_y_sale()
 
 func _vuelve_y_sale() -> void:
@@ -290,22 +311,26 @@ func _vuelve_y_sale() -> void:
 		if h.cartel == "ENTRAR":
 			await toca(h._salto_c())
 			await espera(110)
-	bien(j.zona == "sacristia", "vuelve a la sacristía")
-	_suena("horda", "al volver a la sacristía", j.ajustes.horda_con_campana)
+	bien(j.zona == "sacristia" and j.nena.visible, "vuelve a la sacristía, con Espe")
 	await oye("c6SeFueron", 300)
-	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "sacristia"), "los tres volvieron")
+	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "piso"), "del fraile y los otros dos no se sabe nada")
 	await usa(Basilica.A_LA_CALLE, "CALLE")
 	await espera(130)
 	bien(j.planta is Centro and j.partida.c6 == 20 and j.nena.visible, "salen a la calle, las dos")
+	_suena("", "en Necochea no")
 
 func _salida() -> void:
 	await _parte(Cap6.CENTRO, 20)
 	var c := j.planta as Centro
+	bien(not c.enemigos.any(func(e: Enemigo) -> bool: return e.visible and e.x > 4600.0), "la calle está vacía")
+	bien(c._entran.any(func(g: Gente) -> bool: return g.visible and g.hondo > 100.0), "y a lo lejos entran por España")
 	palanca(Vector2(0.95, 0))
-	var ok: bool = await _hasta(func() -> bool: return c._final >= 0.0, 1800)
+	await espera(60)
+	bien(j.josefa.estado == "camina", "van sin correr (%s)" % j.josefa.estado)
+	var ok: bool = await _hasta(func() -> bool: return c._final >= 0.0, 3000)
 	palanca(Vector2.ZERO)
-	bien(ok, "corren por Necochea con los demás hasta la esquina")
-	bien(j.josefa.viva(), "los de la calle van para la campana (%d corazones)" % j.partida.vida)
+	bien(ok, "llegan a la esquina")
+	bien(not c._entran.any(func(g: Gente) -> bool: return g.visible), "cuando ya entraron todos")
 	await oye("c6Afuera")
 	await espera(260)
 	bien(j.josefa.clave().begins_with("josefa6_manocamina"), "se van de la mano (%s)" % j.josefa.clave())
@@ -315,13 +340,13 @@ func _salida() -> void:
 func _se_muere() -> void:
 	var p := j.partida
 	for q: Array in [[Cap6.CENTRO, 2], [Cap6.BASILICA, 15]]:
-		await _parte(q[0], q[1], {"hecho": {"c6Campana": true}})
+		await _parte(q[0], q[1], {"hecho": {"c6Campana": true, "c6Quedate": true}})
 		if q[0] == Cap6.BASILICA:
 			await usa(Basilica.AL_PATIO, "PATIO")
 			await espera(110)
-			for i in 3:
+			for i in 6:
 				await usa(Basilica.SOGA, "TOCAR")
-				await espera(66)
+				await espera(120)
 		else:
 			palanca(Vector2(0.95, 0))
 			await _hasta(func() -> bool: return j.josefa.centro() > 2690.0 or not j.josefa.viva(), 60 * 60) # se queda parada entre los de la calle: corriendo los pasa

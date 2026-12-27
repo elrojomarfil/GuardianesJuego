@@ -13,6 +13,8 @@ const CANIO := Vector2(29, 33) ## dónde queda la punta del fusil, desde los pie
 const ENTRE_TIROS := Vector2(1.9, 2.9)
 
 var tira := false ## tiene fusil
+var suena := "fal"
+var canio := CANIO
 var entre := Vector2(-INF, INF) ## hasta dónde va
 var en_guardia := true
 var firme := false ## se queda pase lo que pase
@@ -167,7 +169,7 @@ func dispara(z: Poseido, a_la_cabeza: bool, saca := 2) -> void:
 	cara = 1 if z.x > x else -1
 	hace("dispara", true, func() -> void: hace("apunta"))
 	destello = 1.0
-	j.sonido.toca_en("fal", x)
+	j.sonido.toca_en(suena, x)
 	var desde := boca()
 	var hasta := Vector2(z.x, Datos.PISO - (41.0 if a_la_cabeza and z.piernas == 2 else 8.0 if z.piernas == 0 else 29.0))
 	z.herir(saca, hasta, cara, false, true)
@@ -175,4 +177,4 @@ func dispara(z: Poseido, a_la_cabeza: bool, saca := 2) -> void:
 	j.brillos.tiros.append({"a": desde, "b": hasta, "d": (hasta - desde).normalized(), "vida": 0.09})
 
 func boca() -> Vector2:
-	return Vector2(x + cara * CANIO.x, Datos.PISO - CANIO.y)
+	return Vector2(x + cara * canio.x, Datos.PISO - canio.y)

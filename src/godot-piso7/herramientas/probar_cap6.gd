@@ -44,6 +44,8 @@ func _corre(cual: String) -> void:
 			for i in 16:
 				await cuadros(3)
 				await foto("llega%03d" % (n + i))
+		"frente": # la basílica de lejos y de cerca, sin caminar
+			await _va(24, 2, "piso", [3000, 3200, 3400, 3560, 3676])
 		"cuadra": # la cuadra entera, de a tiritas, para pegarlas una al lado de la otra
 			await _va(24, 2, "piso", [])
 			j.hud.visible = false
@@ -159,22 +161,38 @@ func _corre(cual: String) -> void:
 			j.josefa.px = 330.0
 			await _sano(60 * 9)
 			await _filma("p1_", 60 * 34, func() -> bool: return j.zona == "sacristia" and j.hud._dialogo.is_empty() and b.va_por == 15)
-		"peli2": # tocan la campana y vuelven
-			await _va(25, 15, "patio", [])
-			j.planta._se_queda()
+		"peli2": # en la sacristía, y después la campana con los tiros del fraile y la puerta
+			await _va(25, 15, "sacristia", [])
+			await _filma("p2_0", 60 * 14, func() -> bool: return j.partida.hecho.get("c6Quedate", false) and not j.planta.senora.visible)
+			j.planta._al_patio()
+			await _filma("p2_1", 90)
 			j.josefa.px = Basilica.SOGA - 22.0
-			for i in 5:
-				j.planta._toca_la_campana()
-				await _filma("p2_%d" % i, 60)
+			var b := j.planta as Basilica
+			for i in 4:
+				b._toca_la_campana()
+				await _filma("p2_2%d" % i, 130)
+			b._ir("sacristia", Basilica.AL_PATIO, -1).call()
+			await _filma("p2_3", 70)
+			j.josefa.px = Basilica.A_LA_NAVE + 30.0
+			await _filma("p2_4", 80)
+			b._ayuda_a_espe()
+			await _filma("p2_5", 100)
+			b._al_patio()
+			await _filma("p2_6", 80)
+			j.josefa.px = Basilica.SOGA - 22.0
+			for i in 4:
+				b._toca_la_campana()
+				await _filma("p2_7%d" % i, 130)
+			await _filma("p2_8", 80)
 			j.josefa.px = Basilica.DEL_PATIO - 22.0
-			await _filma("p2_5", 40)
-			j.planta._ir("sacristia", Basilica.AL_PATIO, -1).call()
-			await _filma("p2_6", 60 * 5)
-		"peli3": # la corrida por Necochea
+			await _filma("p2_9", 30)
+			b._ir("sacristia", Basilica.AL_PATIO, -1).call()
+			await _filma("p2_a", 60 * 11)
+		"peli3": # Necochea vacía, y en silencio
 			await _va(24, 20, "piso", [])
-			_derecha(true, true)
-			await _filma("p3_", 60 * 22, func() -> bool: return j.planta._final >= 0.0 and j.josefa.clave().begins_with("josefa6_manocamina"))
-			_derecha(false, true)
+			_derecha(true)
+			await _filma("p3_", 60 * 34, func() -> bool: return j.planta._final >= 0.0 and j.josefa.clave().begins_with("josefa6_manocamina"))
+			_derecha(false)
 			await _filma("p3_z", 60 * 4)
 		"sacristia":
 			await _va(25, 11, "sacristia", [2060, 2160, 2280])
@@ -219,7 +237,7 @@ func _filma(n: String, dura: int, basta := Callable()) -> void:
 			j.hud._letras = 999.0
 			j.hud._avanza()
 		if j.planta is Basilica and j.zona == "piso" and j.planta.va_por == 14 and not j.hud.hablando():
-			if not corre:
+			if not corre and j.planta._t > 1.9:
 				_derecha(true, true)
 				corre = true
 			if j.josefa.agarre and i % 30 == 0:

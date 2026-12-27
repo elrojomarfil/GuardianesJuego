@@ -373,7 +373,7 @@ func _sigue(n: int) -> void:
 			_anota({"balasFal": partida.balas_fal, "cartuchos5": partida.cartuchos, "recortada": partida.recortada, "perro": partida.nombre_perro, "confianza": partida.confianza})
 			con_lo_de(6, _cap6)
 		6:
-			_anota({"balas6": partida.balas, "balas386": partida.balas38, "pilas6": partida.pilas})
+			_anota({"balas6": partida.balas, "balas386": partida.balas38, "revolver6": partida.revolver, "pilas6": partida.pilas})
 			con_lo_de(7, _cap7)
 		7:
 			_borra_guardada()
@@ -657,7 +657,7 @@ func _elige_con(quien: String) -> void:
 		partida.de_dic({"con_quien": quien, "vida": a.vida, "vidas": a.vidas, "bateria": a.bateria, "linterna": quien == "josefa", "mochila": true, "botiquines": 2, "espe": true, "clara": true, "barreta": true,
 			"nombre_perro": h.get("perro", "") if h.get("perro", "") else "Perro", "confianza": maxf(0.5, float(h.get("confianza", 0.6))), "campera": bool(h.get("campera", false)),
 			"escopeta": quien == "tomero", "recortada": quien == "tomero" and bool(h.get("recortada", false)), "cartuchos": clampi(int(h.get("cartuchos5", a.cap7_cartuchos)), 3, 10), "fal": quien == "tomero", "con_fal": quien == "tomero", "balas_fal": clampi(int(h.get("balasFal", a.cap7_fal)), a.cap7_fal, 24),
-			"pistola": quien == "josefa", "armada": quien == "josefa", "revolver": bool(h.get("revolver", true)), "balas": clampi(int(h.get("balas6", a.cap7_balas)), a.cap7_balas, 40), "balas38": clampi(int(h.get("balas386", 4)), 0, 12), "pilas": clampi(int(h.get("pilas6", 1)), 0, 3)})
+			"pistola": quien == "josefa", "armada": quien == "josefa", "revolver": bool(h.get("revolver6", false)), "balas": clampi(int(h.get("balas6", a.cap7_balas)), a.cap7_balas, 40), "balas38": clampi(int(h.get("balas386", 4)), 0, 12), "pilas": clampi(int(h.get("pilas6", 1)), 0, 3)})
 		_al_cap7()
 		(planta as Encuentro).empezar())
 
@@ -1289,6 +1289,7 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		(usa.hace as Callable).call()
 		josefa.quieta = true
 	josefa.limites = planta.limites()
+	josefa.despacio = planta.despacio()
 	josefa.paso(dt, e)
 	if planta.foco() != INF: # va arriba de algo: no se lo ve
 		josefa.visible = false

@@ -366,7 +366,13 @@ extends Resource
 @export var horda_atras_cada := 1.0
 @export var horda_musica := 1.6 ## cuánto sube la música con la iglesia llena
 @export var horda_con_campana := 0.55 ## y cuánto queda cuando suena la campana
-@export var campanadas := 5 ## las veces que hay que tirar de la soga
+@export var campanadas := 8 ## las veces que hay que tirar de la soga
+@export var soga_vuelve := 0.9 ## lo que tarda la soga en subir entre tirón y tirón
+@export var tiros_fraile: Array[int] = [2, 3, 3, 4, 5, 5, 6, 6, 6] ## cuántos tiros del revólver se oyeron ya con cada campanada: seis, y nada más
+@export var tiros_cada := Vector2(1.5, 2.3) ## como mucho, uno cada tanto
+@export var sacristia_aguanta := 30.0 ## segundos que Espe sola sostiene la puerta de la sacristía
+@export var sacristia_apura := 1.7 ## y cuánto más rápido cede cuando el fraile ya no tira
+@export var sacristia_sostiene := 0.55 ## cuánto se recupera si Josefa vuelve a ayudarla
 @export var campana_cada := 3.0 ## segundos entre toque y toque cuando sigue sola: los de la grabación
 
 @export_group("Capítulo 7")

@@ -2,7 +2,7 @@ class_name Centro
 extends Cap6
 ## Cap. 6 en la calle: sale del edificio Gómez con Espe, los vecinos que escaparon le dan lo que tienen, unos hablan de la basílica, cruzan Gutiérrez y
 ## Necochea y va amaneciendo. Al final salen por la puertita de la sacristía a Necochea (pedido de Cris): se mira al norte,
-## al costado rosado de la iglesia, y se corre por la vereda hasta la esquina mientras los otros vienen por la calle, más cerca de la cámara. Lo modela herramientas/modelar_cap6.py.
+## al costado rosado de la iglesia, y se va sin hacer ruido hasta la esquina: la calle está vacía, porque todos están entrando por la puerta de España. Lo modela herramientas/modelar_cap6.py.
 ## En partida.c6: 0 sale, 1 le dieron las cosas, 2 sabe a dónde ir, 20 escapó de la iglesia.
 
 const SERVICIO := 156.0
@@ -27,15 +27,13 @@ const BANCO := 1560.0 ## la placita del ex Banco Hipotecario: ahí también baja
 const CORDON := 1850.0 ## la esquina de Gutiérrez, donde corre agua por la acequia del cordón
 const CRUCES := [[1882.0, 2096.0], [3210.0, 3410.0], [5866.0, 6076.0]] ## las calles que cruzan (GUT, NEC, ESP en modelar_cap6.py)
 const FIN := 5800.0
-## Los que atrae la campana vienen por la calzada: a qué distancia de la vereda, cuánto más abajo y hasta dónde siguen llegando
-const POR_LA_CALLE := [-76.0, -92.0, -84.0, -100.0]
-const CORDON_ALTO := 4.0
-const DEJAN_DE_LLEGAR := 5430.0
 const MIRA_AL_COSTADO := 22.0 ## cuánto baja la cámara ahí, para que entre la torre
 const FAROLES := [230.0, 744.0, 1170.0, 1620.0, 3434.0, 4110.0, 5170.0, 5450.0, 5838.0] ## LUCES_C, en modelar_cap6.py
 
-## los que salen corriendo con ellas: quién, a cuánto de la puertita y qué tan al fondo
-const SALEN := [["c6madre", 66.0, 34.0], ["c6oficinista", 40.0, 50.0], ["c6viejo", 96.0, 26.0], ["c6joven", 8.0, 40.0], ["c6fraile", -14.0, 16.0], ["c6muchacho", -34.0, 30.0]]
+## Los que se ven a lo lejos, de espaldas, desde la esquina de España hasta el pórtico: x, qué tan al fondo y a qué altura
+const ENTRAN_POR := [Vector3(5905, 70, 0), Vector3(5850, 130, 0), Vector3(5812, 210, 0), Vector3(5742, 250, 36), Vector3(5716, 320, 36), Vector3(5692, 350, 36)]
+const ENTRAN_VEL := 38.0
+const ENTRAN_DESDE := 5400.0 ## empiezan a moverse cuando Josefa pasa por acá, así los alcanza a ver
 
 var padre: Gente
 var madre: Gente
@@ -43,10 +41,8 @@ var rubia: Gente
 var grupo: Array[Gente] = []
 var _alba := 0.0
 var _van: Array[Gente] = [] ## los que van llegando a la iglesia
-var _salen: Array[Gente] = [] ## los que escapan al final
+var _entran: Array[Gente] = [] ## los que entran por España mientras ellas se van
 var _final := -1.0
-var _campana := 2.0
-var _afuera_t := 0.0 ## cuánto hace que salieron por la puertita
 var _adentro := 0.0 ## cuánto se metió Josefa hacia el fondo, camino a la puerta de la basílica
 var _de_x := INF
 var _sube_ya := 0.0 ## y cuánto subió
@@ -145,14 +141,10 @@ func _puebla() -> void:
 	_alguien("c6senora", 1062, -1, 44.0).hace("rosario")
 	for q: Array in [["c6obrero", 3340.0, 30.0], ["c6senora", 3260.0, 40.0], ["c6joven", 3420.0, 36.0], ["c6muchacho", 3210.0, 26.0]]:
 		_van.append(_alguien(q[0], q[1], 1, q[2]))
-	for q: Array in SALEN:
-		_salen.append(_alguien(q[0], SACRISTIA + q[1], 1, q[2]))
+	for i in 7:
+		_entran.append(_alguien("c6espalda", 0, 1))
 	for q: Array in [["mujer", 2330.0], ["poseido", 2500.0], ["marido", 2690.0], ["gordo", 2870.0], ["poseido", 3030.0]]:
 		_uno("calle%d" % enemigos.size(), q[0], q[1], "calle", -1, 165.0, "piso", Vector2(2070, 3340))
-	for i in 10: # los que se lleva la campana: por la calle, del otro lado del cordón
-		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido", "viejita"][i % 6], SACRISTIA + 190.0 + i * 62.0, "oyen", -1, 40.0, "piso", Vector2(4600, 6500))
-	for i in 4: # y los que ya llegaron: se suben a la vereda atrás de ellas
-		_uno("atras%d" % i, ["mujer", "poseido", "mujer", "poseido"][i], SACRISTIA - 150.0 - i * 34.0, "atras", 1, 900.0, "piso", Vector2(4600, 6500))
 
 func empezar() -> void:
 	j.titulo_de_capitulo(6, "MATEO\n27:52-53", _di("c6Sale"), false)
@@ -176,71 +168,53 @@ func punto() -> Array:
 
 func _acomoda() -> void:
 	_final = -1.0
-	_campana = 2.0
 	_adentro = 0.0
 	_sube_ya = 0.0
 	_de_x = INF
 	position = Vector3.ZERO
 	var antes := va_por < 20
 	for g in gente:
-		g.visible = antes and g not in _van and g not in _salen
+		g.visible = antes and g not in _van and g not in _entran
 	rubia.visible = antes and j.partida.hecho.get("rubiaSalvada", false)
 	padre.planta_en(VECINOS, -1)
 	rubia.planta_en(470, -1)
 	for i in _van.size():
 		_van[i].planta_en([3340.0, 3260.0, 3420.0, 3210.0][i], 1)
 		_van[i].visible = antes
-	for i in _salen.size():
-		_salen[i].planta_en(SACRISTIA + float(SALEN[i][1]), 1)
-		_salen[i].visible = not antes
-		if not antes:
-			_salen[i].va(6440.0, true, _se_fue.bind(_salen[i]))
-	_afuera_t = 0.0
+	for i in _entran.size():
+		_entran[i].visible = not antes
+		_entran[i].hace("abc"[i % 3])
+		_entran[i].set_meta("va", 160.0 - i * 21.0 - (i % 2) * 8.0)
 	if _cielo: # al norte está la ciudad, no la cordillera
 		_cielo.set_shader_parameter("uCapas", load("res://arte/%s.png" % ("cielo" if antes else "ciudad")))
 	if antes:
 		_larga("calle", false)
-	else:
-		for t: String in ["oyen", "atras"]:
-			_larga(t, false)
-		for i in _de("oyen").size():
-			_por_la_calle(_de("oyen")[i], i)
-		for i in _de("atras").size():
-			_por_la_calle(_de("atras")[i], i)
-			(_de("atras")[i] as Poseido).llama = SACRISTIA - 20.0
 	_alba = _hora()
 
-## Va para donde suena, sin mirar a nadie.
-func _por_la_calle(z: Poseido, i: int) -> void:
-	z.lejos = POR_LA_CALLE[i % POR_LA_CALLE.size()]
-	z.hondo = z.lejos
-	z.baja = CORDON_ALTO
-	z.llama = 4500.0
-	z.prisa = randf_range(1.7, 2.4)
-
-## Mientras corren, por la calle siguen llegando; y los que ya estaban en la puerta se suben a la vereda.
-func _los_de_la_calle(dt: float) -> void:
-	var antes := _afuera_t
-	_afuera_t += dt
-	var fin := j.cam_x + j.ancho
-	for z: Poseido in _de("oyen"):
-		if z.vivo() and z.x < j.cam_x - 70.0 and j.josefa.centro() < DEJAN_DE_LLEGAR:
-			z.x = fin + randf_range(50.0, 190.0)
-	for z: Poseido in _de("atras"):
-		if antes < 2.2 and _afuera_t >= 2.2:
-			z.llama = INF
-			z.lejos = 0.0
-			z.prisa = 1.5
-			z.despertar()
-		z.baja = CORDON_ALTO * clampf(-z.hondo / 26.0, 0.0, 1.0)
-		if z.hondo > -20.0:
-			z.silueta.scale = Vector2.ONE
+## Van llegando por España y se meten en la iglesia, detrás de los otros. Ninguno mira para Necochea.
+func _entran_por_espana(dt: float) -> void:
+	for g in _entran:
+		var va: float = g.get_meta("va") + (ENTRAN_VEL * dt if j.josefa.centro() > ENTRAN_DESDE else 0.0)
+		g.set_meta("va", va)
+		var falta := maxf(0.0, va)
+		var i := 0
+		while i < ENTRAN_POR.size() - 1 and falta > ENTRAN_POR[i].distance_to(ENTRAN_POR[i + 1]):
+			falta -= ENTRAN_POR[i].distance_to(ENTRAN_POR[i + 1])
+			i += 1
+		g.visible = i < ENTRAN_POR.size() - 1
+		if not g.visible:
+			continue
+		var p: Vector3 = ENTRAN_POR[i].move_toward(ENTRAN_POR[i + 1], falta)
+		g.x = p.x
+		g.hondo = p.y
+		g._hondo = p.y
+		g.alto = ceilf(p.z / ESCALINATA_ALTO * ESCALONES) * ESCALINATA_ALTO / ESCALONES
 
 func _se_fue(g: Gente) -> void:
 	g.visible = false
 
-func escapan() -> bool:
-	return va_por >= 20
+func despacio() -> bool:
+	return va_por >= 20 and _final < 0.0
 
 ## Va amaneciendo a medida que se camina.
 func _hora() -> float:
@@ -251,6 +225,8 @@ func _hora() -> float:
 func _historia(dt: float) -> void:
 	if j.en_portada():
 		return
+	if va_por >= 20:
+		_entran_por_espana(dt)
 	if _final >= 0.0:
 		_se_van(dt)
 		return
@@ -277,11 +253,6 @@ func _historia(dt: float) -> void:
 					if g.visible and not g.yendo():
 						g.va(IGLESIA + 8.0, false, _se_fue.bind(g), 14.0)
 		20:
-			_los_de_la_calle(dt)
-			_campana -= dt
-			if _campana <= 0.0:
-				_campana = j.ajustes.campana_cada
-				j.sonido.toca_en("campana", SACRISTIA - 80.0, clampf(1.0 - (x - SACRISTIA) / 1400.0, 0.35, 0.8))
 			if x > FIN:
 				_y_si_llega()
 

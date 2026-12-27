@@ -80,6 +80,21 @@ for (const n of ["muchacho", "padre", "fraile"]) { const k = G6[n]
   g6("c6" + n + "_forcejea", { frames: 8, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, j = Math.sin(p), q = Math.sin(p * 2)
     persona(c, { lean: -0.1 + 0.16 * j, hx: R(-1 + j), hy: 2, legs: [[0.5 + 0.12 * q, 0.4], [-0.55, 0.3 + 0.15 * j]], arms: [[1.5 + 0.16 * j, 0.35], [1.35 - 0.2 * q, 0.5]], boca: c.frame % 4 < 3 ? 2 : 1, ojos: c.frame % 4 === 3 ? 0 : 1 }, k) }) }
 
+// el fraile con el revólver que le da Josefa: a dos manos
+const revolver = (flash, a = 0) => (c, m) => { const F = (u, v) => [R(m[0] + 1 + Math.cos(a) * u + Math.sin(a) * v), R(m[1] - 1 - Math.sin(a) * u + Math.cos(a) * v)], L = (u0, v0, u1, v1, k, w = 1) => c.line(...F(u0, v0), ...F(u1, v1), k, w)
+  L(-1, 0, 0, 3, "#6b4426", 2); L(0, -1, 3, -1, "#3a3c46", 3); L(3, -2, 9, -2, "#565a66", 2); L(3, -2, 8, -2, "#7d8692"); if (flash) { const q = F(11, -2); c.ellipse(q[0] + 1, q[1], 4, 2, "#ffcf6a"); c.ellipse(q[0], q[1], 2, 1, "#fff6d8"); const u = F(14, -5), d = F(14, 1); c.px(u[0], u[1], "#ffb648"); c.px(d[0], d[1], "#ffb648") } }
+const apunta = (o = {}) => ({ ...an({ lean: 0.06, hy: 2, legs: [[0.4, 0.3], [-0.42, 0.2]], arms: [[1.52, 0.04], [1.34, 0.3]], head: 0, mano: revolver(o.flash, o.a), ...o }), oy: 16 })
+g6("c6fraile_apunta", { ...AN, h: 66, frames: 4, fps: 4 }, (c) => persona(c, apunta({ hy: 2 + (c.frame > 2 ? 1 : 0) }), G6.fraile))
+g6("c6fraile_dispara", { ...AN, h: 66, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame; persona(c, apunta({ flash: f === 0, hx: [-1, -2, -1, 0, 0][f], a: [0, 0.5, 0.35, 0.15, 0][f], arms: [[[1.52, 1.75, 1.66, 1.58, 1.52][f], 0.1], [[1.34, 1.55, 1.48, 1.4, 1.34][f], 0.35]], boca: 1 }), G6.fraile) })
+// los que se ven de espaldas, a lo lejos, entrando a la iglesia: arrastran los pies, con la cabeza caída y los bultos verdes en la espalda
+for (const [n, piel, pelo, ropa, pant, largo] of [["a", "#6f8a72", "#2a2024", ["#7a7468", "#5c574e", "#918b7e"], ["#3c4252", "#2a2e3a"], 0], ["b", "#7b9680", "#3c2a22", ["#6a4a70", "#4e3654", "#83608a"], ["#6a4a70", "#4e3654"], 6], ["c", "#66806a", "#1c1a20", ["#48586c", "#344252", "#5e7086"], ["#4a4036", "#342c26"], 0]])
+  g6("c6espalda_" + n, { w: 28, h: 50, outline: "k", frames: 10, fps: 8 }, (c) => { const s = SEN(c), b = Math.abs(s) > 0.6 ? 0 : 1, x = 14 + R(s), a = s > 0.2 ? 2 : 0, d = s < -0.2 ? 2 : 0, y = 13 + b
+    c.rect(x - 5, 31, 4, 16 - a, pant[0]); c.rect(x + 1, 31, 4, 16 - d, pant[1]); c.hline(x - 5, 46 - a, 4, "#1c1a1c"); c.hline(x + 1, 46 - d, 4, "#1c1a1c")
+    c.rect(x - 6, y, 12, 18, ropa[0]); c.vline(x - 6, y + 1, 17, ropa[2]); c.rect(x + 3, y + 1, 3, 17, ropa[1]); c.hline(x - 3, y + 9, 5, ropa[1]); if (largo) c.poly([x - 6, y + 17, x + 5, y + 17, x + 6, 38, x - 7, 38], ropa[0])
+    c.rect(x - 9, y + 1, 3, 12, ropa[0]); c.rect(x - 9 + (a ? 1 : 0), y + 13, 3, 6, piel); c.rect(x + 6, y + 2, 3, 12, ropa[1]); c.rect(x + 6 - (d ? 1 : 0), y + 14, 3, 6, piel)
+    for (const [u, v] of [[-3, 4], [0, 3], [-1, 7], [2, 6]]) { c.rect(x + u, y + v, 2, 2, "#5f9a4c"); c.px(x + u, y + v, "#a4d878") }
+    const h = x + (n === "b" ? -2 : 2); c.rect(h - 1, y - 2, 3, 3, piel); c.rect(h - 4, y - 10, 8, 9, pelo); c.hline(h - 3, y - 11, 6, pelo); if (largo) c.rect(h - 4, y - 2, 8, 6, pelo) })
+
 // ---------------- los heridos: acostados sobre un banco, tapados ----------------
 const H6 = { w: 60, h: 18, outline: "k" }, tendido = (c, resp, e) => { c.clip([0, 0, 60, 18], () => 0); acostado(c, 14 - resp, ...e); c.line(46, 11 - resp, 50, 10 - resp, "#e6e0d0", 2); c.px(48, 10 - resp, "#a83232") }
 g6("c6herido", { ...H6, frames: 6, fps: 3 }, (c) => tendido(c, RESPIRA(c.frame), ENF[0]))

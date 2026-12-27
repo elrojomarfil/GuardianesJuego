@@ -22,6 +22,7 @@ var en_el_aire := false ## la tiene el tentáculo: la mueve la planta baja
 var pose := "" ## un dibujo suelto, en las escenas: va al lado de Josefa, a junto
 var junto := 14.0
 var refugio := INF ## se queda escondida ahí
+var mientras := "" ## lo que hace en el refugio, si no se esconde
 var queda := "" ## en qué parte la dejó Josefa
 var guia: Josefa ## a quién sigue, si no es al que se maneja (Cap. 7)
 var _donde := "" ## en qué piso y parte está
@@ -279,7 +280,7 @@ func _dibuja() -> void:
 	if en_el_aire: # enroscada en el tentáculo: la dibuja la planta baja
 		visible = false
 		return
-	var que := pose if pose != "" else prefijo + modo
+	var que := pose if pose != "" else mientras if mientras != "" and modo == "esconde" else prefijo + modo
 	var a: Array = Datos.cuadros.anims[que]
 	var i := int(t * a[1])
 	i = mini(int(a[0]) - 1, i) if modo == "agacha" else i % int(a[0])

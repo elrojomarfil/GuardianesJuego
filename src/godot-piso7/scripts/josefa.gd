@@ -27,6 +27,7 @@ const ANGULOS_AGACHADA: Array[float] = [-0.2, 0.0, 0.3, 0.6, 0.9, 1.2, 1.5]
 const ANGULOS_TIERRA: Array[float] = [0.0, 0.18]
 const PASA := 0.34 ## lo que tarda en tirarse al piso o levantarse
 
+var despacio := false ## no puede correr: hay que pasar sin hacer ruido
 var ajustes: Ajustes
 var sonido: Sonido
 var partida: Partida
@@ -219,7 +220,7 @@ func paso(dt: float, e: Dictionary) -> void:
 			estado = "agachado"
 	elif dir != 0:
 		mirando = dir
-		estado = "corre" if absf(palanca.x) > 0.82 and absf(angulo) < 0.35 or e.corre else "camina"
+		estado = "corre" if not despacio and (absf(palanca.x) > 0.82 and absf(angulo) < 0.35 or e.corre) else "camina"
 	elif estado != "guardia" or t > 0.9:
 		estado = "quieto"
 	_mueve(dt, dir, aire)

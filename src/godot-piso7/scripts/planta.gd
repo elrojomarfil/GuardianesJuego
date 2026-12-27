@@ -200,6 +200,10 @@ func topes() -> Array:
 func pisa(_x: float, _corre: bool, _vol := 1.0) -> void:
 	pass
 
+## Se anda sin hacer ruido: no se corre.
+func despacio() -> bool:
+	return false
+
 ## Se están escapando: Espe corre con ellos sin frenarse a mirar, y no se quedan con ella.
 func escapan() -> bool:
 	return false

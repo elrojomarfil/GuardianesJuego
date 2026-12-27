@@ -12,4 +12,6 @@ e6("mano", { frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI 
 e6("manocamina", { frames: 12, fps: 14 }, (c) => { const w = kidWalk(c.frame, 12, 1); nena(c, { legs: [w.a, w.b], arms: [[0.05 - w.sn * 0.45, 0.35], [2.0, 0.1]], lean: 0.08, pelo: 0.3 + w.s2 * .08, onda: c.phase * 12, vuelo: 1 + Math.abs(w.sn) * .5 }) })
 e6("pregunta", { frames: 6, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2); nena(c, { legs: [[0.08, 0.04], [-0.08, 0.04]], arms: [[1.5 + 0.12 * s, 0.7 + 0.15 * s], [0.2, 0.5]], head: -1, boca: c.frame % 3 === 1 ? 1 : 0, pelo: 0.16, onda: c.phase * 6 }) })
 e6("senala", { frames: 4, fps: 4 }, (c) => nena(c, { legs: [[0.1, 0.05], [-0.1, 0.05]], arms: [[1.75, 0.05], [0.1, 0.3]], head: c.frame > 1 ? 0 : -1, pelo: 0.14, onda: c.frame }))
+// de espaldas contra la puerta, con los pies trabados: la sostiene
+e6("sostiene", { frames: 8, fps: 10 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2), q = c.frame % 4 === 1 ? 1 : 0; nena(c, { legs: [[0.75 + 0.05 * s, 0.1], [0.42 - 0.06 * s, 0.25]], arms: [[-0.7, 0.35], [-0.95, 0.3]], lean: -0.3 + 0.05 * q, hx: q, hy: 3, head: q, boca: c.frame % 4 < 2 ? 1 : 0, pelo: 0.1 + 0.08 * q, onda: c.phase * 12 }) })
 sheet("josefa6", N7, { pad: 1 })
