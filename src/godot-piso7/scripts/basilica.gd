@@ -101,9 +101,9 @@ func baja_ojo() -> float:
 func escapan() -> bool: # Espe corre a la sacristía con los demás
 	return va_por == 14
 
-## La iglesia sigue con lo suyo aunque la rompan (pedido de Cris): la horda entra recién al salir al patio de la campana, y sigue hasta que se van a la calle.
+## Cuando ceden las puertas entra el segundo movimiento, "lamento" (pedido de Cris: drama y tensión, no acción), y sigue por la sacristía y la campana hasta que salen a la calle.
 func musica() -> String:
-	return "horda" if va_por >= 16 or j.zona == "patio" else "basilica"
+	return "lamento" if va_por >= 14 or va_por == 13 and _aguanta <= 0.0 else "basilica"
 
 func _puebla() -> void:
 	_pone_cielo()
@@ -606,6 +606,7 @@ func _cede() -> void:
 	_entra_t = 0.7
 	j.sacudir(0.35)
 	j.sonido.toca_en("madera", PUERTA, 1.0)
+	j.sonido.musica(musica())
 	j.hud.avisar("¡CEDIÓ LA PUERTA!")
 	_puesto = []
 	fraile.va(PUERTA + 70.0, true, func() -> void: fraile.cara = -1, 16.0) # agarra el cirial y se queda a pelear

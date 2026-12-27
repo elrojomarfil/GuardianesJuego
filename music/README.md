@@ -57,10 +57,12 @@ Estos temas solo existen en Godot; también están copiados en `src/godot-piso7/
 | `tunuyan.mp3` | Tunuyán, en el campo (si viene la manada, `ente`; en la casa, silencio) |
 | `gambarte.mp3` | Cap. 5, el campamento |
 | `hospital.mp3` | Cap. 5, el hospital (la morgue queda en silencio) |
-| `basilica.mp3` | Cap. 6, la iglesia y la sacristía, sin corte aunque entre la horda, hasta que Josefa sale al patio de la campana |
-| `horda.mp3` | Cap. 6, desde que Josefa sale al patio de la campana hasta que salen a la calle; Cap. 5, cuando rodean a Tomero en el edificio Gómez, hasta que se van. Baja cuando suenan las campanas (`horda_de_fondo`) |
+| `basilica.mp3` | Cap. 6, la iglesia y la sacristía, hasta que cede la puerta |
+| `lamento.mp3` | Cap. 6, el segundo movimiento de `basilica`: entra de golpe cuando cede la puerta, crece con la horda (`horda_musica`), baja con la campana (`horda_con_campana`) y termina cuando salen a Necochea |
+| `horda.mp3` | Cap. 5, cuando rodean a Tomero en el edificio Gómez, hasta que se van. Baja cuando suenan las campanas (`horda_de_fondo`) |
 | `encuentro.mp3` | Cap. 7, desde que Espe y Clara se abrazan hasta los drones, y otra vez al irse, desde donde las dos melodías van juntas (`encuentro_juntos` en `ajustes.gd`) |
 
+`lamento` (pedido de Cris: drama y tensión, no acción) sigue en re menor con el mismo coro, órgano y cuerdas, a 56: el bajo de `basilica` ya no descansa en re y queda en la dominante; en el medio sube de a medio tono mientras las voces entran de a una; después cantan todos, y al final queda una voz sola con los susurros, que empuja de vuelta al principio.
 `encuentro` es un quodlibet: la melodía de Tomero (`camino`) y la de Josefa (`miedo`), las dos en re menor, sobre el bajo de `basilica`.
 Cris probó también una versión con Tomero en fa mayor y eligió esta (2026-12-26). El programa hace además `mecatronico`, que no está en el juego: Cris quizás cambie esa escena.
 El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.

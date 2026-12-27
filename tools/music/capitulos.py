@@ -12,7 +12,8 @@ Los une lo que ya sonaba en el juego: el motivo de TOMERO sale de `camino` y el 
   gambarte     Cap. 5  76        el campamento: cansancio y algo de calor, piano y un pulso de sintetizador
   hospital     Cap. 5  54        sin ritmo: zumbido de tubo, un respirador, cuerdas que se rozan
   basilica     Cap. 6  60        susurros, un mantra grave y un coro barroco oscuro con cuerdas (pedido de Cris)
-  horda        Cap. 6  84        resistir en la iglesia: el mismo lamento con todo el coro, el órgano y las cuerdas corriendo
+  lamento      Cap. 6  56        el segundo movimiento de `basilica`: rompen la puerta y la campana. Drama y tensión, sin ritmo de acción
+  horda        Cap. 5  84        rodeados en el edificio Gómez: el mismo lamento con todo el coro, el órgano y las cuerdas corriendo
   encuentro    Cap. 7  84        quodlibet: Tomero solo, Josefa sola, las dos melodías a la vez y después cambiadas de lugar
   mecatronico  Cap. 7  120       la pelea con el mecatrónico: el quodlibet otra vez, sobre un bajo de sintetizador que no para
 """
@@ -443,6 +444,137 @@ def horda():
     m.cierra('horda', wet=.55, rt=3.8, rms=.135)
 
 
+# El segundo movimiento (pedido de Cris: drama y tensión, no acción; el mismo estilo y la misma tonalidad). El lamento ya no descansa en re:
+# baja por el mismo camino, sigue hasta el sol, dobla por la napolitana y queda colgado de la dominante. En el medio, el camino al revés: el
+# bajo sube de a medio tono mientras las voces entran de a una con la misma queja, una nota que se repite y sube apenas.
+L_BAJO = [('D3', 4), ('C#3', 4), ('C3', 4), ('B2', 4), ('Bb2', 4), ('A2', 4), ('G2', 2), ('G#2', 2), ('A2', 4)]
+L_TENOR = [('D4', 4), ('E4', 4), ('D4', 14), ('C#4', 2), ('Bb3', 2), ('B3', 2), ('A3', 2), ('G3', 2)]
+L_ALTO = [('A4', 6), ('G4', 3), ('F#4', 3), ('G4', 6), ('Bb4', 2), ('A4', 4), ('G4', 2), ('F4', 4), ('E4', 2)]
+L_SOPRANO = [('F5', 6), ('E5', 3), ('D5', 9), ('G5', 4), ('F5', 1), ('E5', 1), ('Eb5', 2), ('D5', 4), ('C#5', 2)]
+L_CANTO = [('A5', 3), ('Bb5', 1), ('A5', 2), ('G5', 3), ('F#5', 1), ('A5', 2), ('B5', 2), ('G5', 2), ('Bb5', 4), ('A5', 2), ('C#6', 2), ('Bb5', 2), ('G#5', 1), ('B5', 1), ('A5', 4)]
+S_BAJO = [('D3', 8), ('E3', 4), ('F3', 4), ('F#3', 4), ('G3', 4), ('G#3', 4), ('A3', 4)]
+S_TENOR = [('A3', 1.5), ('A3', .5), ('Bb3', 1), ('A3', 1), ('Bb3', 3), ('D4', 1), ('C#4', 4), ('D4', 4), ('C4', 4), ('Bb3', 4), ('B3', 4), ('A3', 2), ('G3', 2)]
+S_ALTO = [(None, 4), ('D4', 1.5), ('D4', .5), ('Eb4', 1), ('D4', 1), ('E4', 4), ('F4', 4), ('A4', 4), ('G4', 4), ('F4', 2), ('D4', 4), ('C#4', 2)]
+S_SOPRANO = [(None, 8), ('A4', 1.5), ('A4', .5), ('Bb4', 1), ('A4', 1), ('A4', 2), ('D5', 2), ('D5', 1.5), ('D5', .5), ('Eb5', 1), ('D5', 1), ('D5', 2), ('G5', 2),
+             ('F5', 1.5), ('F5', .5), ('G#5', 1), ('F5', 1), ('E5', 4)]
+V_BAJO = [('D3', 16), ('G2', 4), ('G#2', 4), ('A2', 8)]
+V_ACORDES = [([], 4), (['A3', 'D4', 'F4'], 4), (['Bb3', 'D4', 'G4'], 4), (['A3', 'D4', 'F4'], 4), (['Bb3', 'Eb4', 'G4'], 4), (['B3', 'D4', 'F4'], 4), (['A3', 'D4', 'E4'], 2), (['A3', 'C#4', 'E4'], 2), (['A3', 'C#4', 'E4', 'G4'], 4)]
+V_SOLA = [(None, 4), ('A4', 1.5), ('A4', .5), ('Bb4', 1), ('A4', 1), ('D5', 2), ('Bb4', 2), ('A4', 4), ('Bb4', 3), ('G4', 1), ('F4', 2), ('G#4', 1), ('B4', 1), ('D5', 2), ('C#5', 2), ('E5', 4)]
+
+
+def tremolo(f, dur, de=.4, a=1.0, brillo=2600, a_t=.12, r=.6, voces=5):
+    """Cuerdas que tiemblan sobre la misma nota, cada músico a su aire, y crecen (o se van) de `de` a `a`."""
+    sal = []
+    for s in cuerdas(f, dur, a=a_t, r=r, brillo=brillo, voces=voces, vib=.0012):
+        n = len(s)
+        t = np.arange(n) / SR
+        arco = np.abs(np.sin(np.pi * RNG.uniform(10.5, 13) * t + RNG.uniform(0, 3.14) + .5 * np.sin(2 * np.pi * RNG.uniform(.4, .9) * t))) ** .7
+        sal.append(s * (.42 + .58 * arco) * (de + (a - de) * np.minimum(1, t / dur) ** 1.5))
+    return sal
+
+
+def redoble(dur, de=.1, a=1.0):
+    """Bombo con dos mazas, de lejos a cerca."""
+    n = int((dur + 1.5) * SR)
+    s = np.zeros(n)
+    t = 0.0
+    while t < dur:
+        g = bombo((de + (a - de) * (t / dur) ** 1.8) * RNG.uniform(.8, 1.1) * .34)
+        i = int(t * SR)
+        k = min(len(g), n - i)
+        s[i:i + k] += g[:k]
+        t += RNG.uniform(.075, .1)
+    return s
+
+
+def lamento():
+    q = 60 / 56
+    c = 4 * q
+    m = Mezcla(32 * c, 8)
+    def canta(linea, t0, vocal, v, donde, o=1.0, voces=6, a=.22):
+        m.linea(linea, t0, q, lambda f, d, t, i: m.grupo(coro(f * o, d * .98, vocal, a=a, r=.7, voces=voces), t, v, .4, donde), .02)
+    def tiembla(linea, t0, v, donde, br, o=1.0, sube=1.0):
+        m.linea(linea, t0, q, lambda f, d, t, i: m.grupo(tremolo(f * o, d, .55, sube, br), t, v, .5, donde), .01)
+    def arcos(linea, t0, v, donde, br, o=1.0, a=.3):
+        m.linea(linea, t0, q, lambda f, d, t, i: m.grupo(cuerdas(f * o, d, a=a, r=.7, brillo=br), t, v, .4, donde), .02)
+    def fondo(linea, t0, v, tubos):
+        arcos(linea, t0, v, -.1, 900, .5)
+        arcos(linea, t0, v * .8, .1, 1300)
+        m.linea(linea, t0, q, lambda f, d, t, i: m.grupo(organo(f / 2, d * .98, .04, r=.6), t, tubos, .2), .005)
+    def cae(t0, v, dur=6.0): # el golpe con que entra: toda la iglesia de una vez, y se va apagando
+        for nt in ('D2', 'A2', 'D3'):
+            m.grupo([s * np.exp(-np.arange(len(s)) / SR / 1.9) for s in cuerdas(hz(nt), dur, a=.012, r=1, brillo=2400)], t0, 1.5 * v, .5)
+        for nt in ('A3', 'D4', 'F4', 'A4'):
+            m.grupo([s * np.exp(-np.arange(len(s)) / SR / 1.5) for s in coro(hz(nt), dur, 'a', a=.03, r=1)], t0, .9 * v, .8)
+            m.grupo([s * np.exp(-np.arange(len(s)) / SR / 1.3) for s in organo(hz(nt), dur, .5, r=1)], t0, .55 * v, .6)
+        m.put(bombo(1.5 * v), t0)
+    # 1. se abre la puerta: el golpe, y abajo el lamento que tiembla
+    cae(0, 1.0)
+    fondo(L_BAJO, 0, .75, .5)
+    for linea, donde in ((L_TENOR, .4), (L_ALTO, -.3)):
+        tiembla(linea, 0, .55, donde, 1500)
+    canta(L_SOPRANO, 0, 'u', .62, .1, .5)
+    canta(L_TENOR, 0, 'o', .5, .35)
+    arcos(L_CANTO, 0, .8, -.25, 2300, .5, .25) # el canto, abajo, en los chelos
+    for b in range(0, 8, 2):
+        m.put(bombo(.5), b * c)
+        m.put(bombo(.28), b * c + .42)
+    # 2. el bajo sube de a medio tono y las voces entran de a una
+    t0 = 8 * c
+    fondo(S_BAJO, t0, .8, .55)
+    tiembla(S_BAJO, t0, .5, -.2, 1200)
+    for linea, donde, v in ((S_TENOR, .4, .95), (S_ALTO, -.35, .95), (S_SOPRANO, .1, 1.0)):
+        canta(linea, t0, 'a', v, donde)
+        tiembla(linea, t0, .42, donde, 2400)
+    m.linea(S_SOPRANO, t0, q, lambda f, d, t, i: m.grupo(tremolo(f * 2, d, .5, 1, 4200, voces=4), t, .16, .8), .01)
+    for b in range(8):
+        v = .45 + .06 * b
+        m.put(bombo(v), t0 + b * c)
+        m.put(bombo(v * .55), t0 + b * c + .42)
+    m.put(redoble(1.5 * c, .1, 1.0), t0 + 6.5 * c)
+    # 3. todos: el lamento entero, con el órgano lleno y el canto arriba
+    t0 = 16 * c
+    cae(t0, .8)
+    fondo(L_BAJO, t0, 1.0, .85)
+    m.linea(L_BAJO, t0, q, lambda f, d, t, i: m.grupo(trompa(f, d * .97, 1000, a=.15, r=.5), t, .6, .4), .01)
+    for linea, donde in ((L_BAJO, -.4), (L_TENOR, .45), (L_ALTO, -.2), (L_SOPRANO, .15)):
+        canta(linea, t0, 'a', 1.25, donde, voces=7)
+        m.linea(linea, t0, q, lambda f, d, t, i: m.grupo(organo(f, d * .98, .3), t, .34, .6), .005)
+        tiembla(linea, t0, .5, donde, 2800)
+    canta(L_CANTO, t0, 'a', .55, .2, voces=4)
+    arcos(L_CANTO, t0, .75, .3, 3600, a=.15)
+    for b in range(8):
+        m.put(bombo(.95), t0 + b * c)
+    m.put(redoble(1.9 * c, .15, 1.1), t0 + 6 * c)
+    # 4. se corta de golpe. Queda la nota del mantra, los que rezan, y una voz sola con la misma queja; el final empuja de vuelta al principio
+    t0 = 24 * c
+    m.put(bombo(1.1), t0)
+    fondo(V_BAJO, t0, .5, .4)
+    for k in range(0, 8, 2):
+        if k < 4:
+            m.grupo(coro(hz('D2'), 2 * c, 'o', a=.8, r=2.0, voces=4), t0 + k * c, .9, .5)
+            m.grupo(coro(hz('D3'), 2 * c, 'u', a=1.2, r=2.0, voces=4), t0 + k * c, .5, .5)
+    t = t0
+    for i, (notas, d) in enumerate(V_ACORDES):
+        fuerte = (.3, .3, .32, .32, .4, .48, .6, .62, .8)[i]
+        for k, nt in enumerate(notas):
+            m.grupo(tremolo(hz(nt), d * q, .5, 1.0 if i < 8 else 1.6, 1300 + 200 * i), t, fuerte, .5, (-.4, 0, .4, .2)[k])
+            if i > 5:
+                m.grupo(coro(hz(nt), d * q, 'a', a=.3, r=.5), t, .4 + .25 * (i > 7), .6)
+        t += d * q
+    canta(V_SOLA, t0, 'a', 1.0, .05, voces=2)
+    arcos(V_SOLA, t0, .3, .3, 2200)
+    m.put(redoble(2 * c, .05, 1.2), t0 + 6 * c)
+    # los susurros, más apurados que antes, sobre todo donde queda lugar
+    t, lado = .8, 1
+    while t < 32 * c - 3:
+        solo = t > 24 * c
+        m.put(susurro(int(RNG.integers(7, 15)), RNG.uniform(.6, 1.0) * (3.0 if solo else 1.7)), t, lado * RNG.uniform(.35, .95))
+        lado = -lado
+        t += RNG.uniform(.9, 2.2) if solo else RNG.uniform(2.6, 4.6)
+    m.cierra('lamento', wet=.7, rt=5.0, brillo=4600, rms=.115)
+
+
 # ======================= Cap. 7 =======================
 # Quodlibet (pedido de Cris): las melodías de los dos, tal como suenan en sus capítulos y las dos en re menor, sobre el bajo de la iglesia.
 # El lugar de cada entrada no es casual: el sol# de Josefa, que en `miedo` queda colgado, acá cae sobre un si bemol con séptima y resuelve.
@@ -543,7 +675,7 @@ def mecatronico():
     m.cierra('mecatronico', wet=.24, rt=2.2, rms=.145)
 
 
-TEMAS = [tunuyan, gambarte, hospital, basilica, horda, encuentro, mecatronico]
+TEMAS = [tunuyan, gambarte, hospital, basilica, horda, encuentro, mecatronico, lamento] # los nuevos, al final: el lugar en la lista es la semilla
 
 if __name__ == '__main__':
     for i, tema in enumerate(TEMAS):

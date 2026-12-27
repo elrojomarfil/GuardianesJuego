@@ -186,7 +186,13 @@ func _horda() -> void:
 	bien(b.va_por == 13 and b.gente.any(func(g: Gente) -> bool: return g.yendo() or g.x > 1400.0), "empieza la horda, con la gente contra el altar")
 	var t0 := reloj
 	var sostuvo := 0
+	var trabada := ""
+	var vencida := ""
 	while b.va_por == 13 and reloj - t0 < 60 * 200:
+		if b._aguanta > 0.0:
+			trabada = j.sonido._tema
+		else:
+			vencida = j.sonido._tema
 		var vivos := b.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and not e.de_relleno and e.zona == "piso" and (e as Poseido).modo != "nada")
 		if not vivos.is_empty():
 			await _pelea_con([String(vivos[0].name)], false)
@@ -204,6 +210,7 @@ func _horda() -> void:
 				await toca(h._salto_c())
 			await espera(66)
 	palanca(Vector2.ZERO)
+	bien(trabada == "basilica" and vencida == "lamento", "con la puerta trabada suena %s, y cuando cede, %s" % [trabada, vencida])
 	await _hasta(func() -> bool: return h.hablando(), 100)
 	var pelean := b.peleadores.filter(func(g: Peleador) -> bool: return g.visible and g.en_guardia)
 	var hay := b.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "piso")
@@ -260,6 +267,7 @@ func _quieta() -> void:
 	await espera(120)
 	await toca(Vector2(190, 120))
 	await espera(90)
+	_suena("basilica", "de nuevo con la puerta sin trabar")
 	bien(p.c6 == 12 and b._bancos() == j.ajustes.bancos and not b._cerro and p.vidas == 2, "vuelve a trabar la puerta, con %d vidas" % p.vidas)
 	bien(b.enemigos.filter(func(e: Enemigo) -> bool: return e.visible and e.zona == "piso").is_empty(), "y la iglesia está limpia")
 
@@ -267,7 +275,7 @@ func _campana() -> void:
 	var p := j.partida
 	await _parte(Cap6.BASILICA, 15, SIN_PISTOLA)
 	bien(j.zona == "sacristia", "sigue en la sacristía")
-	_suena("basilica", "en la sacristía, lo más alto", j.ajustes.horda_musica)
+	_suena("lamento", "en la sacristía, lo más alto", j.ajustes.horda_musica)
 	await _espe_se_queda()
 	await usa(Basilica.A_LA_CALLE, "CALLE", "c6Calle")
 	await usa(Basilica.AL_PATIO, "PATIO")
@@ -291,7 +299,7 @@ func _campana() -> void:
 	bien(b._van_tiros == 8 and b._callo_t >= 0.0, "se oyen ocho tiros del fraile y no más (%d)" % b._van_tiros)
 	await espera(330)
 	bien(sonaron["campana"][0] == j.ajustes.tirones, "y después no suena más")
-	_suena("horda", "con la campana", j.ajustes.horda_con_campana)
+	_suena("lamento", "con la campana", j.ajustes.horda_con_campana)
 	await _vuelve_y_sale()
 
 func _vuelve_y_sale() -> void:
@@ -352,7 +360,7 @@ func _se_muere() -> void:
 		await espera(80)
 		await lee()
 		if q[0] == Cap6.BASILICA:
-			_suena("basilica", "otra vez en la sacristía", j.ajustes.horda_musica)
+			_suena("lamento", "otra vez en la sacristía", j.ajustes.horda_musica)
 		bien(j.josefa.viva() and p.vida >= 3.0 and p.c6 == q[1] and p.vidas == 2 and j.planta.numero == q[0] and j.josefa.balas() >= (j.ajustes.cap6_minimas if p.pistola else j.ajustes.cap6_minimas38), "vuelve cerca, con %d vidas y %d balas" % [p.vidas, j.josefa.balas()])
 	j.abrir_portada()
 	await espera(200)

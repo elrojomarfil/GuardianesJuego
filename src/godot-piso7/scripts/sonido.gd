@@ -190,7 +190,7 @@ func _pone_musica() -> void:
 	_musica = AudioStreamPlayer.new()
 	_musica.stream = s
 	_musica.volume_linear = 0.0
-	_musica.set_meta("entra", 0.4 if _tema in ["ramirez", "horda"] else 3.0)
+	_musica.set_meta("entra", 0.05 if _tema == "lamento" else 0.4 if _tema in ["ramirez", "horda"] else 3.0) # "lamento" empieza con un golpe, justo cuando cede la puerta
 	add_child(_musica)
 	_musica.play(_desde)
 
