@@ -28,7 +28,7 @@ static func de(j: Juego) -> Array:
 	if j.en_portada():
 		n = PORTADA.get(j.portada.puesta(), "portada")
 	elif j.pieza.abierta():
-		n = j.pieza.cual
+		n = "hospital" if j.pieza.cual == "farmacia" else j.pieza.cual
 	elif j.escalera and j.escalera.visible or j.bajada and j.bajada.visible:
 		n = "escalera"
 	elif j.planta is Campamento:

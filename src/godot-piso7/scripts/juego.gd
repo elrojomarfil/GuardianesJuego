@@ -724,6 +724,10 @@ func _viste(piso: int) -> void:
 		return
 	if piso >= Cap5.CAMPAMENTO:
 		_viste_a_tomero()
+		if piso == Cap5.HOSPITAL:
+			_una_vez("farmacia", func() -> void:
+				_arma_piezas("farmacia")
+				pieza.lleva.connect(func(k: String) -> void: (planta as Hospital).saca(k)))
 		return
 	_viste_a_josefa()
 	if piso >= 5:

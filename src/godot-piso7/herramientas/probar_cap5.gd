@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|campanas|espana|hospital|cartas] [sinpaleta]
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|atropello|cuadras|manzana|vuelta|campanas|espana|hospital|cartas] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -34,12 +34,6 @@ func _corre(cual: String) -> void:
 			j.menu.empezo.emit()
 			await cuadros(120)
 			await foto("menu")
-		"cruce":
-			await _va(21, 11, "piso", [1560])
-			j.planta._salen_del_cruce()
-			for i in 12:
-				await cuadros(45)
-				await foto("cruce%d" % i)
 		"perro":
 			await _va(21, 13, "piso", [2700])
 			for i in 8:
@@ -120,8 +114,22 @@ func _corre(cual: String) -> void:
 			for e: Enemigo in j.planta.enemigos:
 				e.modo = "nada"
 				e.visible = false
-			await _va(21, 13, "piso", [1200, 1760, 2050, 2400, 2700, 2960])
 			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6000, 6200])
+		"cuadras", "manzana": # las cuatro cuadras, y la del hospital desde la esquina
+			j.partida.visto.c5Pelea = true
+			j.partida.visto.c5Sigan = cual == "manzana"
+			await _va(21, 13, "piso", [])
+			for e: Enemigo in j.planta.enemigos:
+				e.modo = "nada"
+				e.visible = false
+			var xs: Array = range(2140, 4200, 150) if cual == "manzana" else range(-1500, 2300, 200)
+			await _va(21, 13, "piso", xs)
+		"atropello":
+			await _va(21, 10, "piso", [])
+			await cuadros(490)
+			for i in 45:
+				await cuadros(5)
+				await foto("atropello-%02d" % i)
 		"mordidas":
 			await _va(21, 13, "piso", [2300])
 			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:
@@ -174,7 +182,7 @@ func _corre(cual: String) -> void:
 			await cuadros(20)
 			await foto("recortada-mochila")
 		"negocios":
-			await _va(21, 13, "piso", [1892, 2092, 2744])
+			await _va(21, 13, "piso", [-1235, -125, 1790])
 			await _va(21, 30, "piso", [4340, 4506])
 			for q: Array in [["reloj", 7110], ["reloj", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["kiosco", 8500], ["super", 10080], ["super", 10240], ["super", 10400], ["super", 10560], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
 				await _va(21, 13, q[0], [q[1]])
@@ -206,10 +214,28 @@ func _corre(cual: String) -> void:
 			await _va(21, 30, "piso", [4760, 4930, 5380])
 			await _va(21, 32, "piso", [5800, 5990])
 		"hospital":
-			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
-			await _va(22, 22, "piso", [620])
-			await _va(22, 21, "farmacia", [1900])
-			await _va(22, 21, "morgue", [2500, 2800, 3140])
+			await _va(22, 20, "piso", [160, 420, 740])
+			await _va(22, 21, "piso", [890, 1100, 1190, 1450])
+			await _va(22, 21, "subsuelo", [2500, 2760, 3020, 3180])
+			await _va(22, 21, "morgue", [3680, 3860, 4120, 4380, 4560])
+			await _va(22, 21, "farmacia2", [5140, 5260])
+		"farmacia": # en primera persona
+			await _va(22, 21, "piso", [1010])
+			j.pieza.entrar("farmacia")
+			for i in 8:
+				j.pieza.elegida = i
+				await cuadros(60)
+				await foto("farmacia%d" % i)
+			j.pieza.elegida = 0
+			j.pieza._acciones_de_la_farmacia("fmSuero")[0][1].call()
+			await cuadros(60)
+			await foto("farmacia-suero")
+			j.hud._dialogo = []
+			j.pieza._acciones_de_la_farmacia("fmVendas")[0][1].call()
+			j.hud._dialogo = []
+			j.pieza._la_otra()
+			await cuadros(90)
+			await foto("farmacia-dice")
 		"pelea":
 			await _va(20, 6, "carpa", [2900])
 			for i in 5:
