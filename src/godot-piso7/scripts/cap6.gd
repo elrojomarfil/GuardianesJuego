@@ -1,6 +1,6 @@
 class_name Cap6
 extends Cap5
-## Lo que comparten los dos lugares del Cap. 6, "Mateo 27:52" (centro.gd y basilica.gd): Josefa y Espe, la gente que escapó, la lluvia y desde dónde
+## Lo que comparten los dos lugares del Cap. 6, "Mateo 27:52-53" (centro.gd y basilica.gd): Josefa y Espe, la gente que escapó, la lluvia y desde dónde
 ## se vuelve. Las tandas, los que pelean y el guardado son los del Cap. 5; por dónde va la historia está en partida.c6.
 
 const CENTRO := 24

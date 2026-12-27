@@ -13,9 +13,9 @@ const VECINOS := 316.0
 const TOLDO := 990.0
 const BANCO := 1560.0 ## la placita del ex Banco Hipotecario: ahí también baja el ojo
 const CORDON := 1850.0 ## la esquina de Gutiérrez, donde corre agua por la acequia del cordón
-const CRUCES := [[740.0, 862.0], [1882.0, 2096.0], [2800.0, 3000.0], [4800.0, 4920.0]] ## las calles que cruzan (GOM, GUT, NEC, SUR en modelar_cap6.py)
+const CRUCES := [[1882.0, 2096.0], [2800.0, 3000.0], [4800.0, 4920.0]] ## las calles que cruzan (GUT, NEC, SUR en modelar_cap6.py)
 const FIN := 4610.0
-const FAROLES := [230.0, 1170.0, 1620.0, 3024.0, 3700.0, 4430.0] ## LUCES_C, en modelar_cap6.py
+const FAROLES := [230.0, 712.0, 1170.0, 1620.0, 3024.0, 3700.0, 4430.0] ## LUCES_C, en modelar_cap6.py
 
 var padre: Gente
 var madre: Gente
@@ -83,7 +83,7 @@ func _puebla() -> void:
 		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido"][i], 4230.0 + i * 74.0, "oyen", -1, 40.0, "piso", Vector2(3670, 5370))
 
 func empezar() -> void:
-	j.titulo_de_capitulo(6, "MATEO\n27:52", _di("c6Sale"), false)
+	j.titulo_de_capitulo(6, "MATEO\n27:52-53", _di("c6Sale"), false)
 
 ## De fondo en la portada: la basílica al alba.
 func de_adorno() -> void:

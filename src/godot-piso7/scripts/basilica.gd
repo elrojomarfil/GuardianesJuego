@@ -581,7 +581,7 @@ func paso(dt: float) -> void:
 func _biblia() -> void:
 	j.partida.hecho.c6Biblia = true
 	j.sonido.toca("papel")
-	j.hud.decir("c6Biblia")
+	j.hud.mostrar_libro("c6Versiculo", _di("c6Biblia"))
 
 func _cuadro() -> void:
 	j.partida.hecho.c6Cuadro = true

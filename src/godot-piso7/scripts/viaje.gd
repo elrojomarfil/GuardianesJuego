@@ -17,7 +17,7 @@ const RECORRIDO := [[910, 0, "mujer"], [1260, 1, "auto0"], [1600, 0, "poseido"],
 	[7480, 0, "contenedor"], [7560, 1, "gordo"], [7920, 1, "tronco"], [8260, 0, "auto2"], [8280, 1, "poseido"], [8590, 1, "bondi"], [8580, 0, "valla"], [8710, 0, "mujer"], [9170, 0, "gomas"], [9220, 1, "caja"], [9580, 1, "auto0"], [9910, 0, "auto1"],
 	[10200, 0, "poseido"], [10220, 1, "mujer"], [10270, 0, "gordo"], [10320, 1, "poseido"], [10370, 0, "mujer"], [10420, 1, "marido"], [10460, 1, "poseido"], [10870, 1, "contenedor"], [11200, 0, "tronco"], [11230, 1, "poseido"], [11570, 1, "auto2"], [11660, 0, "mujer"], [11740, 0, "poseido"]]
 const FICHA := { ## cuánto rompe, cuánto mide de medio largo, cuánto la frena, si sale despedido
-	"auto0": [3, 54, 0.35, true], "auto1": [3, 54, 0.35, true], "auto2": [3, 54, 0.35, true], "contenedor": [2, 36, 0.45, true], "bondi": [3, 124, 0.3, false], "tronco": [3, 50, 0.35, false], "gomas": [2, 22, 0.7, true], "valla": [1, 30, 0.8, true]}
+	"auto0": [3, 54, 0.35, true], "auto1": [3, 54, 0.35, true], "auto2": [3, 54, 0.35, true], "contenedor": [2, 36, 0.45, true], "bondi": [3, 142, 0.3, false], "tronco": [3, 50, 0.35, false], "gomas": [2, 22, 0.7, true], "valla": [1, 30, 0.8, true]}
 const ORDEN := [0, 1, 2, 3, 4, 2, 0, 3, 1, 4]
 const HORDA := 10080.0
 
