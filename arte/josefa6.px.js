@@ -14,4 +14,7 @@ e6("pregunta", { frames: 6, fps: 5 }, (c) => { const s = Math.sin(c.phase * Math
 e6("senala", { frames: 4, fps: 4 }, (c) => nena(c, { legs: [[0.1, 0.05], [-0.1, 0.05]], arms: [[1.75, 0.05], [0.1, 0.3]], head: c.frame > 1 ? 0 : -1, pelo: 0.14, onda: c.frame }))
 // de espaldas contra la puerta, con los pies trabados: la sostiene
 e6("sostiene", { frames: 8, fps: 10 }, (c) => { const s = Math.sin(c.phase * Math.PI * 2), q = c.frame % 4 === 1 ? 1 : 0; nena(c, { legs: [[0.75 + 0.05 * s, 0.1], [0.42 - 0.06 * s, 0.25]], arms: [[-0.7, 0.35], [-0.95, 0.3]], lean: -0.3 + 0.05 * q, hx: q, hy: 3, head: q, boca: c.frame % 4 < 2 ? 1 : 0, pelo: 0.1 + 0.08 * q, onda: c.phase * 12 }) })
+// le da la pistola al fraile: el brazo estirado, con la culata para él
+j6("da", { frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2) > 0.3 ? 1 : 0; tomero(c, { hy: b, lean: 0.1, legs: [[0.3, 0.1], [-0.25, 0.1]], arms: [[1.45, 0.1], [-0.15, 0.4]], head: 0 })
+  const x = 33, y = 17 + b; c.rect(x, y, 8, 2, "#3a3c46"); c.hline(x, y, 8, "#6a6e7a"); c.rect(x + 6, y + 2, 2, 4, "#26262e") })
 sheet("josefa6", N7, { pad: 1 })

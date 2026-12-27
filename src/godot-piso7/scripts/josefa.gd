@@ -73,10 +73,10 @@ func tirada() -> bool:
 	return estado in ["tierra", "pecho", "repta", "levanta"] or (estado in ["apunta", "dispara"] and _pose == "tierra")
 
 func con_pistola() -> bool:
-	return partida.pistola and partida.armada
+	return partida.arma() and partida.armada
 
 func con_revolver() -> bool:
-	return con_pistola() and partida.revolver and partida.con_revolver
+	return con_pistola() and partida.revolver and (partida.con_revolver or not partida.pistola)
 
 ## Con la linterna en la mano, el brazo sigue a la palanca aunque no esté apuntando.
 func alumbra_al_andar() -> bool:

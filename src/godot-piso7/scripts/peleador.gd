@@ -13,6 +13,7 @@ const CANIO := Vector2(29, 33) ## dónde queda la punta del fusil, desde los pie
 const ENTRE_TIROS := Vector2(1.9, 2.9)
 
 var tira := false ## tiene fusil
+var a_pedido := false ## tira solo cuando se lo dicen: le quedan pocas
 var suena := "fal"
 var canio := CANIO
 var entre := Vector2(-INF, INF) ## hasta dónde va
@@ -158,7 +159,7 @@ func _con_fusil(d: float) -> void:
 		blanco.empujar(cara, 95.0)
 		j.sonido.toca_en("golpe", x, 0.8)
 		_espera = 0.5
-	elif _espera <= 0.0:
+	elif _espera <= 0.0 and not a_pedido:
 		dispara(blanco, randf() < 0.2)
 		_espera = randf_range(ENTRE_TIROS.x, ENTRE_TIROS.y)
 	elif haciendo != "dispara":

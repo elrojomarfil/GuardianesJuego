@@ -2,6 +2,7 @@ extends "res://herramientas/jugar_cap5.gd"
 ## Juega el Cap. 6 con toques simulados, por partes:
 ##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap6.gd -- centro6 | iglesia6 | horda6 | quieta6 | campana6 | salida6 | morir6
 const LLEGA := {"vida": 6.0, "vidas": 3, "armada": true, "pistola": true, "linterna": true, "bateria": 200.0, "balas": 12, "mochila": true, "botiquines": 1, "espe": true}
+const SIN_PISTOLA := {"pistola": false, "revolver": true, "con_revolver": true, "balas": 0, "balas38": 10}
 
 func _capitulo() -> int:
 	return 6
@@ -212,7 +213,8 @@ func _horda() -> void:
 	if h.hablando():
 		await lee()
 	bien(Datos.textos.c6Campana[1].text in salio, "el fraile dice lo de la campana")
-	bien(not p.revolver and b.fraile.tira, "Josefa le da el revólver")
+	bien(Datos.textos.c6TomePadre[0].text in salio, "y Josefa se lo dice al dárselo")
+	bien(not p.pistola and p.balas == 0 and p.revolver and j.josefa.con_revolver() and p.balas38 > 3 and b.fraile.tira, "le da la pistola y se queda con el revólver (%d balas)" % p.balas38)
 	bien(b.va_por == 14, "aguanta %.0f s (sostuvo %d veces, %d vidas, Espe con %d)" % [(reloj - t0) / 60.0, sostuvo, p.vidas, j.nena.vida])
 	bien(sostuvo > 0, "se puede poner el cuerpo contra la puerta")
 	await _a_la_sacristia()
@@ -263,7 +265,7 @@ func _quieta() -> void:
 
 func _campana() -> void:
 	var p := j.partida
-	await _parte(Cap6.BASILICA, 15, {"balas": 20})
+	await _parte(Cap6.BASILICA, 15, SIN_PISTOLA)
 	bien(j.zona == "sacristia", "sigue en la sacristía")
 	_suena("basilica", "en la sacristía, lo más alto", j.ajustes.horda_musica)
 	await _espe_se_queda()
@@ -295,7 +297,7 @@ func _campana() -> void:
 			await toca(h._salto_c())
 			await espera(62)
 	bien(p.c6 == 16 and sonaron["campana"][0] >= j.ajustes.campanadas, "toca la campana (%d tirones, %d corazones; ayudó %d veces, Espe %d de %d)" % [b._camp, p.vida, ayudo, j.nena.vida, cerraron])
-	bien(b._van_tiros == 6 and b._callo_t >= 0.0, "se oyen seis tiros del fraile y no más (%d)" % b._van_tiros)
+	bien(b._van_tiros == 8 and b._callo_t >= 0.0, "se oyen ocho tiros del fraile y no más (%d)" % b._van_tiros)
 	await espera(330)
 	_suena("horda", "con la campana", j.ajustes.horda_con_campana)
 	await _vuelve_y_sale()
@@ -340,7 +342,7 @@ func _salida() -> void:
 func _se_muere() -> void:
 	var p := j.partida
 	for q: Array in [[Cap6.CENTRO, 2], [Cap6.BASILICA, 15]]:
-		await _parte(q[0], q[1], {"hecho": {"c6Campana": true, "c6Quedate": true}})
+		await _parte(q[0], q[1], ({} if q[0] == Cap6.CENTRO else SIN_PISTOLA).merged({"hecho": {"c6Campana": true, "c6Quedate": true}}))
 		if q[0] == Cap6.BASILICA:
 			await usa(Basilica.AL_PATIO, "PATIO")
 			await espera(110)
@@ -360,7 +362,7 @@ func _se_muere() -> void:
 		await lee()
 		if q[0] == Cap6.BASILICA:
 			_suena("basilica", "otra vez en la sacristía", j.ajustes.horda_musica)
-		bien(j.josefa.viva() and p.vida >= 3.0 and p.c6 == q[1] and p.vidas == 2 and j.planta.numero == q[0] and p.balas >= j.ajustes.cap6_minimas, "vuelve cerca, con %d vidas y %d balas" % [p.vidas, p.balas])
+		bien(j.josefa.viva() and p.vida >= 3.0 and p.c6 == q[1] and p.vidas == 2 and j.planta.numero == q[0] and j.josefa.balas() >= (j.ajustes.cap6_minimas if p.pistola else j.ajustes.cap6_minimas38), "vuelve cerca, con %d vidas y %d balas" % [p.vidas, j.josefa.balas()])
 	j.abrir_portada()
 	await espera(200)
 	j._continua()

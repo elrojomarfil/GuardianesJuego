@@ -80,10 +80,10 @@ for (const n of ["muchacho", "padre", "fraile"]) { const k = G6[n]
   g6("c6" + n + "_forcejea", { frames: 8, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, j = Math.sin(p), q = Math.sin(p * 2)
     persona(c, { lean: -0.1 + 0.16 * j, hx: R(-1 + j), hy: 2, legs: [[0.5 + 0.12 * q, 0.4], [-0.55, 0.3 + 0.15 * j]], arms: [[1.5 + 0.16 * j, 0.35], [1.35 - 0.2 * q, 0.5]], boca: c.frame % 4 < 3 ? 2 : 1, ojos: c.frame % 4 === 3 ? 0 : 1 }, k) }) }
 
-// el fraile con el revólver que le da Josefa: a dos manos
-const revolver = (flash, a = 0) => (c, m) => { const F = (u, v) => [R(m[0] + 1 + Math.cos(a) * u + Math.sin(a) * v), R(m[1] - 1 - Math.sin(a) * u + Math.cos(a) * v)], L = (u0, v0, u1, v1, k, w = 1) => c.line(...F(u0, v0), ...F(u1, v1), k, w)
-  L(-1, 0, 0, 3, "#6b4426", 2); L(0, -1, 3, -1, "#3a3c46", 3); L(3, -2, 9, -2, "#565a66", 2); L(3, -2, 8, -2, "#7d8692"); if (flash) { const q = F(11, -2); c.ellipse(q[0] + 1, q[1], 4, 2, "#ffcf6a"); c.ellipse(q[0], q[1], 2, 1, "#fff6d8"); const u = F(14, -5), d = F(14, 1); c.px(u[0], u[1], "#ffb648"); c.px(d[0], d[1], "#ffb648") } }
-const apunta = (o = {}) => ({ ...an({ lean: 0.06, hy: 2, legs: [[0.4, 0.3], [-0.42, 0.2]], arms: [[1.52, 0.04], [1.34, 0.3]], head: 0, mano: revolver(o.flash, o.a), ...o }), oy: 16 })
+// el fraile con la pistola que le da Josefa: a dos manos
+const pistola = (flash, a = 0) => (c, m) => { const F = (u, v) => [R(m[0] + 1 + Math.cos(a) * u + Math.sin(a) * v), R(m[1] - 1 - Math.sin(a) * u + Math.cos(a) * v)], L = (u0, v0, u1, v1, k, w = 1) => c.line(...F(u0, v0), ...F(u1, v1), k, w)
+  L(-1, 0, 0, 4, "#26262e", 2); L(-1, -2, 8, -2, "#3a3c46", 3); L(-1, -3, 8, -3, "#6a6e7a"); if (flash) { const q = F(11, -2); c.ellipse(q[0] + 1, q[1], 4, 2, "#ffcf6a"); c.ellipse(q[0], q[1], 2, 1, "#fff6d8"); const u = F(14, -5), d = F(14, 1); c.px(u[0], u[1], "#ffb648"); c.px(d[0], d[1], "#ffb648") } }
+const apunta = (o = {}) => ({ ...an({ lean: 0.06, hy: 2, legs: [[0.4, 0.3], [-0.42, 0.2]], arms: [[1.52, 0.04], [1.34, 0.3]], head: 0, mano: pistola(o.flash, o.a), ...o }), oy: 16 })
 g6("c6fraile_apunta", { ...AN, h: 66, frames: 4, fps: 4 }, (c) => persona(c, apunta({ hy: 2 + (c.frame > 2 ? 1 : 0) }), G6.fraile))
 g6("c6fraile_dispara", { ...AN, h: 66, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame; persona(c, apunta({ flash: f === 0, hx: [-1, -2, -1, 0, 0][f], a: [0, 0.5, 0.35, 0.15, 0][f], arms: [[[1.52, 1.75, 1.66, 1.58, 1.52][f], 0.1], [[1.34, 1.55, 1.48, 1.4, 1.34][f], 0.35]], boca: 1 }), G6.fraile) })
 // los que se ven de espaldas, a lo lejos, entrando a la iglesia: arrastran los pies, con la cabeza caída y los bultos verdes en la espalda

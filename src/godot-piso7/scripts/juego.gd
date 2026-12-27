@@ -373,7 +373,7 @@ func _sigue(n: int) -> void:
 			_anota({"balasFal": partida.balas_fal, "cartuchos5": partida.cartuchos, "recortada": partida.recortada, "perro": partida.nombre_perro, "confianza": partida.confianza})
 			con_lo_de(6, _cap6)
 		6:
-			_anota({"balas6": partida.balas, "balas386": partida.balas38, "revolver6": partida.revolver, "pilas6": partida.pilas})
+			_anota({"balas386": partida.balas38, "pilas6": partida.pilas})
 			con_lo_de(7, _cap7)
 		7:
 			_borra_guardada()
@@ -617,7 +617,7 @@ func guardar_cap5(n: int) -> void:
 func _cap6() -> void:
 	var h := historia()
 	partida.de_cero()
-	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "linterna": true, "pistola": true, "armada": true, "espe": true, "barreta": bool(h.get("barreta", true)), "revolver": bool(h.get("revolver", true)),
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "linterna": true, "pistola": true, "armada": true, "espe": true, "barreta": bool(h.get("barreta", true)), "revolver": true, # si no lo encontró en el 1, lo tiene igual: en la basílica le deja la pistola al fraile
 		"balas": clampi(int(h.get("balas", 12)), ajustes.cap6_balas.x, ajustes.cap6_balas.y), "balas38": clampi(int(h.get("balas38", 4)), 0, 12), "pilas": clampi(int(h.get("pilas", 1)), 0, 3), "botiquines": clampi(int(h.get("vendas", 0)), 0, 3), "hecho": {"rubiaSalvada": bool(h.get("rubia", true))}})
 	_al_cap6(Cap6.CENTRO)
 	(planta as Centro).empezar()
@@ -657,7 +657,7 @@ func _elige_con(quien: String) -> void:
 		partida.de_dic({"con_quien": quien, "vida": a.vida, "vidas": a.vidas, "bateria": a.bateria, "linterna": quien == "josefa", "mochila": true, "botiquines": 2, "espe": true, "clara": true, "barreta": true,
 			"nombre_perro": h.get("perro", "") if h.get("perro", "") else "Perro", "confianza": maxf(0.5, float(h.get("confianza", 0.6))), "campera": bool(h.get("campera", false)),
 			"escopeta": quien == "tomero", "recortada": quien == "tomero" and bool(h.get("recortada", false)), "cartuchos": clampi(int(h.get("cartuchos5", a.cap7_cartuchos)), 3, 10), "fal": quien == "tomero", "con_fal": quien == "tomero", "balas_fal": clampi(int(h.get("balasFal", a.cap7_fal)), a.cap7_fal, 24),
-			"pistola": quien == "josefa", "armada": quien == "josefa", "revolver": bool(h.get("revolver6", false)), "balas": clampi(int(h.get("balas6", a.cap7_balas)), a.cap7_balas, 40), "balas38": clampi(int(h.get("balas386", 4)), 0, 12), "pilas": clampi(int(h.get("pilas6", 1)), 0, 3)})
+			"armada": quien == "josefa", "revolver": quien == "josefa", "con_revolver": quien == "josefa", "balas38": clampi(int(h.get("balas386", a.cap7_balas)), a.cap7_balas, 40), "pilas": clampi(int(h.get("pilas6", 1)), 0, 3)})
 		_al_cap7()
 		(planta as Encuentro).empezar())
 
@@ -1432,7 +1432,7 @@ func _luces() -> void:
 		muro -= Vector4(cam_x, cam_x, 0, 0)
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x - cam_x, l.y, a, c.linterna_fuerza * pila), "uLampC": col,
 		"uMuro": muro, "uMuroP": Vector2(-400, 14), "uLim": lim - Vector2(cam_x, cam_x),
-		"uVen": v, "uVenR": Vector3(0, 0, -1), "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
+		"uVen": v, "uVenR": Vector3(0, 0, -1), "uFach": 0.0, "uLunaD": c.luna_dir, "uLunaC": c.luna_color, "uDer": 0.3, "uDerA": 0.95, "uLp": lp, "uLc": lc, "uAmb": c.escalera_ambiente if en_escalera else c.ambiente, "uCie": c.cielo, "uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(c.linterna_largo, c.hacia_fondo),
 		"uVol": Vector4(c.luna_volumen, 0, 0, 0.1), "uFlo": c.linterna_volumen * (escalera.cuanta_luz() if en_escalera else 1.0), "uHurt": clampf((josefa.inmune - 0.5) / 0.6, 0.0, 1.0), "uFlash": fogonazo, "uNegro": _negro, "uZF": Escalera.FONDO if en_escalera else Datos.FONDO, "PISO": 9999.0 if en_escalera else Datos.PISO, "uNS": 10.0 if en_escalera else 0.0, "uLampZ": 0.0, "uLampA": 1.0, "uHondo": 0.5, "uSombra": c.linterna_sombra, "uExt": 0.0, "uAstro": Vector4.ZERO, "uClaro": Vector4.ZERO, "uCono": 0.0, "uBruma": 0.0, "uNiebla": Vector4(0.0019, 60.0, 46.0, 0.00062), "uNieC": Vector3(0.052, 0.082, 0.135), "TECHO": -9999.0 if en_escalera else Datos.TECHO}
 	if en_portada():
 		n.merge(portada.luz(), true)
@@ -1479,7 +1479,7 @@ func _luces_pieza() -> void:
 	v.x += ancho / 2.0
 	var l := pieza.linterna()
 	var n := {"uEye": _ojo, "uR": Vector2(ancho, Datos.ALTO), "uT": tiempo, "uCamX": cam_x, "uLamp": Vector4(l.x + ancho / 2.0, l.y, l.z, c.linterna_fuerza * 1.15 * _pila()), "uLampC": c.linterna_color,
-		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uVenR": Vector3(0, 0, -1), "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
+		"uMuro": Vector4.ZERO, "uLim": Vector2(-1000, 2000), "uVen": v, "uVenR": Vector3(0, 0, -1), "uFach": 0.0, "uLunaD": c.luna_dir, "uLunaC": c.luna_color * (0.8 if pieza.cual == "josefa" else 0.55), "uDer": 0.45, "uDerA": 0.8, "uLp": lp, "uLc": lc, "uAmb": pieza.ambiente(), "uCie": c.cielo * 0.6,
 		"uRebote": c.rebote, "uRincon": c.rincones, "uLampK": Vector2(1000, l.w), "uLampZ": Pieza.LINTERNA_Z, "uLampA": 0.36, "uHondo": 1.0, "uSombra": 0.0, "uVol": Vector4(c.luna_volumen * 0.16, 0, 0, 0.1), "uFlo": 0.0, "uHurt": 0.0, "uExt": 0.0, "uFlash": 0.0, "uNegro": _negro, "uZF": Pieza.FONDO, "PISO": Datos.PISO, "uNS": 0.0, "TECHO": Pieza.TECHO}
 	if pieza.cual == "cabina": # abierta: la luna entra por todos lados y no hay piso que refleje
 		n.merge({"uVol": Vector4.ZERO, "uLunaD": Vector3(-60, 80, -90), "uLunaC": c.luna_color * 1.1, "PISO": 9999.0, "TECHO": -400.0}, true)
@@ -1526,8 +1526,14 @@ func _cambia_arma() -> void:
 			sonido.toca("amartilla" if partida.con_escopeta else "aire")
 			hud.avisar(_nombre_escopeta() + " EN MANO" if partida.con_escopeta else "A LOS PUÑOS")
 		return
-	if not partida.pistola:
+	if not partida.arma():
 		hud.avisar("NO TENGO ARMA")
+		return
+	if not partida.pistola: # le dio la pistola al fraile: puños o revólver
+		partida.armada = not partida.armada
+		partida.con_revolver = partida.armada
+		sonido.toca("revolver-equipa" if partida.armada else "aire")
+		hud.avisar("REVÓLVER EN MANO" if partida.armada else "A LOS PUÑOS")
 		return
 	if partida.armada and partida.revolver and not partida.con_revolver: # puños, pistola, revólver
 		partida.con_revolver = true

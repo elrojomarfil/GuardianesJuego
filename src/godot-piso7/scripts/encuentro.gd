@@ -502,7 +502,7 @@ func _la_mochila() -> void:
 	var p := j.partida
 	var da := j.ajustes.mochila_soldado
 	var con_tomero := j.josefa == j.tomero
-	var tiene := p.balas_fal if con_tomero else p.balas
+	var tiene := p.balas_fal if con_tomero else p.balas38
 	if tiene >= da:
 		j.hud.avisar("CON LO QUE TENÉS ALCANZA")
 		return
@@ -510,7 +510,7 @@ func _la_mochila() -> void:
 		p.balas_fal = da
 		p.con_fal = true
 	else:
-		p.balas = da
+		p.balas38 = da
 	j.sonido.toca("agarra")
 	j.hud.avisar("%d BALAS" % (da - tiene))
 

@@ -2,7 +2,7 @@ class_name Basilica
 extends Cap6
 ## Cap. 6 adentro de San Francisco. Primero es un refugio: el fraile les ofrece frazadas, duermen en la sacristía (ahí se guarda la partida) y salen a
 ## preguntar por Clara mientras oscurece. Después hay que cerrar la puerta principal con él, trabarla con bancos y aguantar: la iglesia se va
-## llenando y la música sube con ella. Cuando ya son demasiados, el fraile dice lo de la campana, Josefa le da el revólver y él se queda peleando con el
+## llenando y la música sube con ella. Cuando ya son demasiados, el fraile dice lo de la campana, Josefa le da la pistola y él se queda peleando con el
 ## muchacho y el vecino. En la sacristía los demás salen a la calle y Espe se queda sosteniendo la puerta. Josefa toca la campana, mientras se oyen, contados,
 ## los tiros del fraile. Cuando la horda se va para el patio, salen las dos solas a Necochea. herramientas/modelar_cap6.py.
 ## En partida.c6: 10 entra, 11 ya durmió, 12 la puerta, 13 la horda, 14 va a tocar la campana, 15 en la sacristía, 16 ya la tocó.
@@ -25,9 +25,10 @@ const DEL_PATIO := 2562.0
 const SOGA := 3100.0
 const PREGUNTA := [[704.0, "c6oficinista", "OFICINISTA"], [880.0, "c6joven", "CHICA"], [1030.0, "c6obrero", "OBRERO"]]
 const LAMPARAS := [330.0, 730.0, 1130.0]
-const VITRALES := Vector4(192, 200, 6, 3) ## dónde empieza el primero, cada cuánto están, hasta cuántos y cuál falta (ahí va el altar del costado)
+const VENTANALES := [285.0, 195.0, 20.0] ## los de la fachada, por donde entra la luz: desde qué altura, hasta cuál y el centro de la nave
+const LUZ_VA := Vector3(100, 28, 5) ## cae de lejos, a lo largo de la nave
 const BAJA := [34.0, 59.0] ## cuánto baja el ojo de la cámara para que entren los arcos y, frente al altar, el retablo
-const TIROS := ["UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS"]
+const TIROS := ["UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO"]
 const HOJA_Z := 62.0 ## qué tan al fondo está la puerta de la nave en la sacristía
 const VELAS := [[1524.0, 60.0, 34.0], [1566.0, 60.0, 34.0], [430.0, 176.0, 0.0], [150.0, 60.0, 0.0], [830.0, 194.0, 36.0]] ## x, al fondo y a qué altura
 
@@ -137,8 +138,6 @@ func se_ve(tipo: String) -> bool:
 		"puerta": return _cerro and _aguanta > 0.0
 		"vencida": return _cerro and _aguanta <= 0.0
 		"empujado": return _arrima
-	if tipo.begins_with("vidrio"): # de vidrio0, de día, a vidrio6, de noche
-		return int(tipo.right(1)) == roundi(_noche * 6.0)
 	if tipo.begins_with("tapa"): # tapa1 es el primer banco; con la puerta vencida queda uno tirado
 		var n := int(tipo.right(1))
 		return _tapas >= n and (_aguanta > 0.0 or n == 3)
@@ -177,10 +176,11 @@ func acomodar() -> void:
 	if va_por == 12: # y la horda, entera de nuevo
 		j.partida.visto.erase("muertos%d" % numero)
 		j.partida.visto.erase("tandas%d" % numero)
-		if j.partida.hecho.has("c6Revolver"): # el fraile todavía no lo necesita
-			j.partida.revolver = true
-			j.partida.balas38 = int(j.partida.hecho.c6Revolver)
-			j.partida.hecho.erase("c6Revolver")
+		if j.partida.hecho.has("c6Pistola"): # el fraile todavía no la necesita
+			j.partida.pistola = true
+			j.partida.con_revolver = false
+			j.partida.balas = int(j.partida.hecho.c6Pistola)
+			j.partida.hecho.erase("c6Pistola")
 	super()
 
 func _acomoda() -> void:
@@ -330,6 +330,9 @@ func _historia(dt: float) -> void:
 			if absf(j.nena.x - A_LA_SACRISTIA) < 6.0 and j.nena.vida > 0 and j.nena.queda == "":
 				j.nena.queda = "sacristia"
 			_entran(dt, 1.0)
+			var demora: Vector2 = j.ajustes.horda_demora
+			if _t > demora.x and fmod(_t - demora.x, demora.y) < dt:
+				_se_adelanta()
 			_los_tiros(dt, 2 if _t > 4.0 else 1)
 		15:
 			_t += dt
@@ -574,7 +577,7 @@ func _entran(dt: float, cuanto: float) -> void:
 				z.prisa = randf_range(1.2, 1.9)
 				z.vio = false
 				z.llama = z.x
-	for z: Poseido in atras: # se van juntando atrás de los bancos, a la altura de Josefa
+	for z: Poseido in atras.filter(func(e: Enemigo) -> bool: return e.de_relleno): # se van juntando atrás de los bancos, a la altura de Josefa
 		var i := int(String(z.name).trim_prefix("atras"))
 		var va_a := clampf(j.josefa.centro() + ((i * 97) % 440) - 230.0, 40.0, 1290.0)
 		if absf(va_a - z.llama) > 50.0:
@@ -590,6 +593,18 @@ func _la_cubren() -> void:
 		if p.en_guardia and not p.ocupado() and not p.yendo() and absf(p.x - x) > 60.0:
 			p.va(x, true, func() -> void: p.cara = -1, 6.0)
 
+## Si Josefa se demora después de que la mandan a la campana, los que llenaban la nave por atrás se le vienen encima: los tres hombres ya no alcanzan.
+func _se_adelanta() -> void:
+	var cerca: Poseido = null
+	for z: Poseido in _de("atras"):
+		if z.vivo() and z.visible and z.de_relleno and (cerca == null or absf(z.x - j.josefa.centro()) < absf(cerca.x - j.josefa.centro())):
+			cerca = z
+	if cerca:
+		cerca.de_relleno = false
+		cerca.lejos = 0.0
+		cerca.llama = INF
+		cerca.despertar()
+
 ## Uno más. Son siempre los mismos, que vuelven cuando ya nadie los mira.
 func _mete(tanda: String, x: float, lejos: float) -> Poseido:
 	for e: Enemigo in _de(tanda):
@@ -597,6 +612,7 @@ func _mete(tanda: String, x: float, lejos: float) -> Poseido:
 			var z := e as Poseido
 			z.casa = x
 			z.volver(true)
+			z.de_relleno = tanda == "atras"
 			z.hondo = lejos
 			z.visible = true
 			z.despertar()
@@ -611,33 +627,56 @@ func _la_idea() -> void:
 	_t = 0.0
 	_van_tiros = 0
 	_tiro_t = 0.0
-	fraile.cara = 1 if j.josefa.centro() > fraile.x else -1
-	j.hud.decir("c6Campana", func() -> void:
-		_le_da_el_revolver()
+	_se_le_acerca()
+	j.hud.decir("c6Campana", _toma_padre)
+	j.hud.cada_linea = 1.3
+
+## El fraile deja lo que está haciendo y viene al lado de ella.
+func _se_le_acerca() -> void:
+	if fraile.agarrado:
+		fraile.agarrado.empujar(-1, 95.0)
+	fraile.agarrado = null
+	fraile.blanco = null
+	fraile._golpe_t = -1.0
+	fraile.va(j.josefa.centro() - 25.0, true, func() -> void: fraile.cara = 1, 0.0)
+
+## Antes de ir a la campana, Josefa le da la pistola (las palabras son de Cris). Va aparte, y con el gesto, para que no se pierda en la pelea.
+func _toma_padre() -> void:
+	fraile.planta_en(j.josefa.centro() - 25.0, 1)
+	j.josefa.hacer("josefa6_da", 1e6, Callable(), -1)
+	j.sonido.toca("amartilla")
+	j.hud.decir("c6TomePadre", func() -> void:
+		j.josefa._pasa("quieto")
+		_le_da_la_pistola()
+		j.hud.avisar("LE DISTE LA PISTOLA · TE QUEDA EL REVÓLVER")
+		_tiro_t = 1.5
 		j.partida.hecho.c6Campana = true
-		j.despues(1.7, func() -> void:
+		j.despues(3.2, func() -> void:
 			if va_por == 14:
 				j.hud.avisar("CRUZÁ LA SACRISTÍA · TOCÁ LA CAMPANA"))
 		j.nena.refugio = A_LA_SACRISTIA # corre con los demás
 		for g: Gente in _refugiados + ([senora] as Array[Gente]):
 			if g.visible:
 				g.va(A_LA_SACRISTIA, true, _se_mete.bind(g), 70.0))
+	j.hud.cada_linea = 1.6
 
-## El revólver, con todas las balas, queda para el fraile (pedido de Cris): Josefa sigue con la pistola.
-func _le_da_el_revolver() -> void:
+## La pistola, con todas las balas, queda para el fraile, y Josefa sigue con el revólver (pedido de Cris).
+func _le_da_la_pistola() -> void:
 	var p := j.partida
-	if p.revolver:
-		p.hecho.c6Revolver = p.balas38
-	p.revolver = false
-	p.con_revolver = false
-	p.balas38 = 0
+	p.hecho.c6Pistola = p.balas
+	p.pistola = false
+	p.balas = 0
+	p.revolver = true
+	p.con_revolver = true
+	p.armada = true
+	p.balas38 = maxi(p.balas38, j.ajustes.cap6_minimas38)
 	j.sonido.toca("revolver-equipa")
 	fraile.tira = true # apunta; cuándo tira lo dice _los_tiros
-	fraile.suena = "revolver"
+	fraile.suena = "pistola"
 	fraile.canio = Vector2(24, 32)
-	fraile._espera = INF
+	fraile.a_pedido = true
 
-## Los tiros del fraile, contados: van juntos en el tambor seis. Desde el patio se oyen de lejos, y después no se oye más nada.
+## Los tiros del fraile, contados. Desde el patio se oyen de lejos, y después no se oye más nada.
 func _los_tiros(dt: float, van: int) -> void:
 	_tiro_t -= dt
 	if _van_tiros >= van or _tiro_t > 0.0:
@@ -653,11 +692,11 @@ func _los_tiros(dt: float, van: int) -> void:
 	_van_tiros += 1
 	if z:
 		fraile.dispara(z, true)
-		fraile._espera = INF
 	else:
-		j.sonido.toca_en("revolver", A_LA_NAVE if j.zona == "sacristia" else 2510.0, 0.75 if j.zona == "sacristia" else 0.5, 0.86)
+		j.sonido.toca_en("pistola", A_LA_NAVE if j.zona == "sacristia" else 2510.0, 0.75 if j.zona == "sacristia" else 0.5, 0.86)
 	j.hud.avisar(TIROS[_van_tiros - 1])
 	if _van_tiros == TIROS.size():
+		fraile.tira = false # sin balas, sigue a los golpes
 		_callo_t = 0.0
 
 func _se_mete(g: Gente) -> void:
@@ -907,6 +946,6 @@ func luz() -> Dictionary:
 		return _luz_de_afuera(0.05, Vector3(40, 62, -30), Vector3(1.0, 0.7, 0.4), 60.0)
 	if j.zona == "sacristia":
 		return {"TECHO": Negocios.TECHO, "uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.12, 0.09, 0.06), "uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
-	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.15, 0.11, 0.065).lerp(Vector3(0.05, 0.08, 0.14), _noche), "uLunaD": Vector3(-46, 96, -150), "uLunaC": Vector3(1.2, 0.9, 0.52).lerp(Vector3(0.3, 0.42, 0.8), _noche), "uVol": Vector4(lerpf(0.0046, 0.004, _noche), 0, 0, 0.1),
-		"uVen": Vector4(VITRALES.x - j.cam_x, Datos.PISO - 206.0, 76, 114), "uVenR": Vector3(VITRALES.y, VITRALES.z, VITRALES.w), # todos los vitrales dan luz a la vez, y siempre
-		"uAmb": Vector3(0.46, 0.41, 0.4).lerp(Vector3(0.1, 0.105, 0.15), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}
+	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.15, 0.11, 0.065).lerp(Vector3(0.05, 0.08, 0.14), _noche), "uFach": 1.0, "uLunaD": LUZ_VA, "uLunaC": Vector3(2.6, 1.95, 1.15).lerp(Vector3(0.75, 1.0, 1.8), _noche), "uVol": Vector4(lerpf(0.0016, 0.0017, _noche), 0, 0, 0.1),
+		"uVen": Vector4(-j.cam_x, Datos.PISO - VENTANALES[0], Datos.PISO - VENTANALES[1], VENTANALES[2]), # está siempre: no depende de dónde esté Josefa
+		"uAmb": Vector3(0.46, 0.41, 0.4).lerp(Vector3(0.115, 0.12, 0.165), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}

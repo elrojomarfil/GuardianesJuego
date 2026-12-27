@@ -63,6 +63,10 @@ var visto := {} ## textos que salen una sola vez, y muertos6: qué poseídos del
 
 const _CAMPOS := ["vidas", "vida", "balas", "armada", "bateria", "pilas", "botiquines", "linterna", "pistola", "barreta", "llaves", "apagado", "puerta_b", "puerta_a", "banio", "piso6", "puerta_6a", "cap4", "piso5", "puerta_5b", "espe", "ramirez5", "hall", "ascensor", "piso1", "puerta_1b", "revolver", "con_revolver", "balas38", "llaves_servicio", "etapa", "escopeta", "recortada", "con_escopeta", "cartuchos", "mochila", "mapa", "campera", "bidon", "bidones", "cargados", "fal", "con_fal", "balas_fal", "perro", "nombre_perro", "confianza", "clara", "c5", "c6", "c7", "c8", "con_quien", "hecho", "tomado", "visto"]
 
+## Josefa tiene con qué tirar: la pistola, el revólver o los dos.
+func arma() -> bool:
+	return pistola or revolver
+
 func a_dic() -> Dictionary:
 	var d := {}
 	for c: String in _CAMPOS:

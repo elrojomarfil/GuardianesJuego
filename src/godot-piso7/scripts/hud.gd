@@ -72,6 +72,8 @@ var tactil := DisplayServer.is_touchscreen_available()
 var _dialogo: Array = []
 var _al_terminar := Callable()
 var _letras := 0.0
+var cada_linea := 0.0 ## lo mínimo que queda cada renglón: en plena pelea, los toques no se saltean lo que dicen
+var _linea_t := 0.0
 var _dedo_palanca := -1
 var _dedo_accion := -1
 var _palanca := Vector2.ZERO
@@ -133,7 +135,7 @@ func _es_tomero() -> bool: return quien == "TOMERO"
 ## Cuántos van con el que se maneja: cada uno ocupa un renglón bajo los corazones.
 func _renglones() -> int: return int(espe.esta()) + int(partida.perro and _es_tomero())
 func _lleva_bolso() -> bool: return partida.mochila or not _es_tomero()
-func _tiene_arma() -> bool: return partida.escopeta if _es_tomero() else partida.pistola
+func _tiene_arma() -> bool: return partida.escopeta if _es_tomero() else partida.arma()
 
 func hablando() -> bool:
 	return not _dialogo.is_empty()
@@ -159,6 +161,8 @@ func decir(clave: String, al_terminar := Callable()) -> void:
 		mochila.sonido.toca("radio")
 	_al_terminar = al_terminar
 	_letras = 0.0
+	_linea_t = 0.0
+	cada_linea = 0.0
 
 func decir_texto(s: String) -> void:
 	decir_varios([s])
@@ -228,13 +232,16 @@ func soltar() -> void:
 	_toque = Vector2(-1, -1)
 
 func _avanza() -> void:
-	if not hablando():
+	if not hablando() or _linea_t < cada_linea:
 		return
 	if _letras < (_dialogo[0].text as String).length():
 		_letras = 999.0
 		return
 	_dialogo.pop_front()
 	_letras = 0.0
+	_linea_t = 0.0
+	if _dialogo.is_empty():
+		cada_linea = 0.0
 	if _dialogo.is_empty() and _al_terminar.is_valid():
 		var f := _al_terminar
 		_al_terminar = Callable()
@@ -431,6 +438,7 @@ func _process(dt: float) -> void:
 	_tutorial_t += dt
 	_foto_t += dt
 	_letras += dt * 48.0
+	_linea_t += dt
 	_pasa_capitulo(dt)
 	queue_redraw()
 
@@ -796,7 +804,7 @@ func _dibuja_arma() -> void:
 			_bolso("MOCHILA")
 		return
 	var puno := "BARRETA" if p.barreta else "PUÑOS"
-	_texto("REVÓLVER · %d" % p.balas38 if p.armada and p.con_revolver else "PISTOLA · %d" % p.balas if p.armada and p.pistola else "%s · pistola %d" % [puno, p.balas] if p.pistola else puno, 8, 15, Color8(255, 216, 144) if p.armada else Color8(184, 196, 208))
+	_texto("REVÓLVER · %d" % p.balas38 if p.armada and p.revolver and (p.con_revolver or not p.pistola) else "PISTOLA · %d" % p.balas if p.armada and p.pistola else "%s · pistola %d" % [puno, p.balas] if p.pistola else "%s · revólver %d" % [puno, p.balas38] if p.revolver else puno, 8, 15, Color8(255, 216, 144) if p.armada else Color8(184, 196, 208))
 	_bolso("BANDOLERA")
 
 func _bolso(nombre: String) -> void:

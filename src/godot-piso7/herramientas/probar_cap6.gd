@@ -99,7 +99,7 @@ func _corre(cual: String) -> void:
 			j.hud._letras = 999.0
 			await cuadros(3)
 			await foto("cuadro-dicen")
-		"horas": # la luz de los vitrales no se mueve ni se apaga mientras camina, a ninguna hora
+		"horas": # la luz de la fachada no se mueve ni se apaga mientras camina, a ninguna hora
 			for n: int in [0, 2, 3]:
 				for i in n:
 					j.partida.hecho["c6Pide%d" % i] = true
@@ -163,6 +163,7 @@ func _corre(cual: String) -> void:
 			await _filma("p1_", 60 * 34, func() -> bool: return j.zona == "sacristia" and j.hud._dialogo.is_empty() and b.va_por == 15)
 		"peli2": # en la sacristía, y después la campana con los tiros del fraile y la puerta
 			await _va(25, 15, "sacristia", [])
+			_sin_pistola()
 			await _filma("p2_0", 60 * 14, func() -> bool: return j.partida.hecho.get("c6Quedate", false) and not j.planta.senora.visible)
 			j.planta._al_patio()
 			await _filma("p2_1", 90)
@@ -190,6 +191,7 @@ func _corre(cual: String) -> void:
 			await _filma("p2_a", 60 * 11)
 		"peli3": # Necochea vacía, y en silencio
 			await _va(24, 20, "piso", [])
+			_sin_pistola()
 			_derecha(true)
 			await _filma("p3_", 60 * 34, func() -> bool: return j.planta._final >= 0.0 and j.josefa.clave().begins_with("josefa6_manocamina"))
 			_derecha(false)
@@ -298,3 +300,10 @@ func _va(piso: int, n: int, zona: String, xs: Array) -> void:
 		j._negro = 0.0
 		await cuadros(2)
 		await foto("%s-%d-%s-%d" % [piso, n, zona, x])
+
+
+## Como queda después de dársela al fraile: con el revólver.
+func _sin_pistola() -> void:
+	j.partida.pistola = false
+	j.partida.con_revolver = true
+	j.partida.balas38 = 8

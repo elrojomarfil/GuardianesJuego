@@ -259,10 +259,12 @@
   {
    "who": "FRAILE",
    "text": "Vos tocá la campana del patio."
-  },
+  }
+ ],
+ "c6TomePadre": [
   {
    "who": "JOSEFA",
-   "text": "Tome, padre. La va a necesitar."
+   "text": "Tome, padre. Necesitará esto."
   }
  ],
  "c6Quedate": [

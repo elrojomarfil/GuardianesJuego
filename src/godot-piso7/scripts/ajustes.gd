@@ -350,6 +350,7 @@ extends Resource
 @export_group("Capítulo 6")
 @export var cap6_balas := Vector2i(10, 24) ## entre cuántas balas de pistola se llega
 @export var cap6_minimas := 10 ## con las que vuelve si la alcanzan
+@export var cap6_minimas38 := 8 ## y las del revólver, cuando ya no tiene la pistola
 @export var cap6_rubia := 14 ## las que da la rubia, si se la salvó
 @export var cap6_cajonera := 6 ## las del .38 que hay en la sacristía
 @export var bancos := 3 ## los que hay para trabar la puerta principal
@@ -364,19 +365,20 @@ extends Resource
 @export var horda_juntos := Vector2(3, 8) ## cuántos vienen a pelear a la vez, cuando cede la puerta y al final
 @export var horda_atras := 22 ## y cuántos más van llenando la nave por atrás, sin llegar a pelear
 @export var horda_atras_cada := 1.0
+@export var horda_demora := Vector2(16.0, 2.5) ## si no se va a la sacristía: a los cuántos segundos empiezan a adelantarse los de atrás, y cada cuánto uno
 @export var horda_musica := 1.6 ## cuánto sube la música con la iglesia llena
 @export var horda_con_campana := 0.55 ## y cuánto queda cuando suena la campana
 @export var campanadas := 8 ## las veces que hay que tirar de la soga
 @export var soga_vuelve := 0.9 ## lo que tarda la soga en subir entre tirón y tirón
-@export var tiros_fraile: Array[int] = [2, 3, 3, 4, 5, 5, 6, 6, 6] ## cuántos tiros del revólver se oyeron ya con cada campanada: seis, y nada más
-@export var tiros_cada := Vector2(1.5, 2.3) ## como mucho, uno cada tanto
+@export var tiros_fraile: Array[int] = [2, 3, 4, 5, 6, 7, 8, 8, 8] ## cuántos tiros de la pistola se oyeron ya con cada campanada: ocho, y nada más
+@export var tiros_cada := Vector2(1.3, 2.0) ## como mucho, uno cada tanto
 @export var sacristia_aguanta := 30.0 ## segundos que Espe sola sostiene la puerta de la sacristía
 @export var sacristia_apura := 1.7 ## y cuánto más rápido cede cuando el fraile ya no tira
 @export var sacristia_sostiene := 0.55 ## cuánto se recupera si Josefa vuelve a ayudarla
 @export var campana_cada := 3.0 ## segundos entre toque y toque cuando sigue sola: los de la grabación
 
 @export_group("Capítulo 7")
-@export var cap7_balas := 20 ## con las que se llega, si se maneja a Josefa
+@export var cap7_balas := 20 ## las del revólver con las que se llega, si se maneja a Josefa
 @export var cap7_fal := 16 ## y a Tomero
 @export var cap7_cartuchos := 6
 @export var mochila_soldado := 10 ## las que da cada vez, si quedan menos que esas

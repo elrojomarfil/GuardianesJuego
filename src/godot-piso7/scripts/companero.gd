@@ -21,7 +21,7 @@ func _init(juego: Juego, quien: Josefa) -> void:
 	j = juego
 	q = quien
 	var p := Partida.new()
-	p.de_dic({"vida": 6, "vidas": 3, "fal": true, "con_fal": true, "escopeta": true, "mochila": true, "campera": j.partida.campera, "pistola": true, "armada": true, "barreta": true, "linterna": true, "bateria": 300.0})
+	p.de_dic({"vida": 6, "vidas": 3, "fal": true, "con_fal": true, "escopeta": true, "mochila": true, "campera": j.partida.campera, "revolver": true, "armada": true, "barreta": true, "linterna": true, "bateria": 300.0})
 	q.partida = p
 
 ## Lo pone en x.
@@ -47,7 +47,7 @@ func paso(dt: float, parado: bool) -> void:
 	destello = maxf(0.0, destello - dt * 8.0)
 	_empujo -= dt
 	q.partida.vida = 6.0
-	q.partida.balas = 99
+	q.partida.balas38 = 99
 	q.partida.balas_fal = 99
 	var e := {"palanca": Vector2.ZERO, "accion": false, "accion_toco": false, "salto": false, "corre": false, "empuja": false, "toque": Vector2(-1, -1)}
 	if va != INF:
