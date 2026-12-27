@@ -11,7 +11,7 @@ from PIL import Image
 import conglomerado as c
 D = c.D; SALE = f'{D}/modelos/conglomerado'; BLEND = os.environ.get('BLEND', c.BLEND)
 AN, AL, LUPA, X0, BAJO = 300, 188, 4, -146, 5 # el cuadro antes de recortarlo: x de X0 a X0 + AN; BAJO: cuánto se ve por debajo del piso
-PALETA = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in ('0d0a0f 1b1015 2a161c 3c1f26 512c34 5f3c45 754f58 8a636a a07a7e b99b99 2a2624 443d38 5f554d 7a6e63 958879 b1a594 cdc3ae e8dfc6 5a1a1e 862a2c b4504a 1c2329 2c3640 42505c 5a6a74 2a3318 48562a 6c7e3a 93a84a b8cc66 d6e88e f0fac4 5e4a2c 86703f b09a62').split()], float)
+PALETA = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in ('0d0a0f 1b1015 2a161c 33202c 44303c 524350 655562 7a6a77 918390 aba0a6 2a2624 443d38 5f554d 7a6e63 958879 b1a594 cdc3ae e8dfc6 5a1a1e 862a2c b4504a 1c2329 2c3640 42505c 5a6a74 12301f 1c4a30 10683a 20a050 48e078 78f8a0 d0ffe0 5e4a2c 86703f b09a62').split()], float)
 FPS = {'quieto': 7, 'camina': 9, 'grita': 10, 'mazazo': 12, 'suelta': 10, 'agarra': 12, 'tiene': 8, 'duele': 12, 'muere': 9, 'yace': 3}
 CICLO = {'quieto', 'camina', 'tiene'}
 
@@ -135,10 +135,15 @@ def pixeles(luz, sin=0.):
     B = I.copy(); B[(dat[..., 1] < .15) | (nod[..., 0] < .3) | (al == 0)] = 0; de = np.stack([f(((G == k) & (w > 0)).astype('f4'))[..., 0] for k in range(4)]).argmax(0); return I, R, B, de
 
 def cuadros(): return [f'{a}_{i}' for a, (n, _) in POSES.items() for i in range(n)] + ['yace_0']
+def punto_de(s, h, p, hs, ws, r):
+    """Dónde queda un nódulo en el dibujo (x, y y radio), con el cuerpo en esa pose."""
+    q = sum(w * (s.G[n] @ (np.array(p) - h[n][1]) + s.N[n]) for n, w in zip(hs, ws)); return [round(float(q[0]) - X0, 1), round(AL - BAJO - float(q[2]), 1), round(r, 1)]
 def saca(lista):
-    h = abre(); prepara()
+    import bpy
+    h = abre(); prepara(); nodos = json.loads(bpy.data.objects['conglomerado']['nodos'])
     for k in lista:
         a, _, i = k.rpartition('_'); s, luz = posa(a, int(i), h); coloca(s)
+        json.dump([punto_de(s, h, *q) for q in nodos], open(f'{SALE}/{k}.json', 'w'))
         T = pixeles(luz); solo = pixeles(luz, 1.)
         for g in range(1, 4): # cada uno de los que se despegan, solo lo que se ve de él: va encima del cuerpo mientras sigue pegado
             for im, x in zip(T[:2], ('', '-n')): u = im.copy(); u[T[3] != g] = 0; Image.fromarray(u).save(f'{SALE}/{k}_p{g}{x}.png')
@@ -168,4 +173,4 @@ if __name__ == '__main__':
         o = Image.new('RGBA', (W, y + alto))
         for k, a, b in put: o.paste(Image.open(f'{SALE}/{k}{suf}.png').crop(caja[k]), (a, b))
         o.save(f'{D}/arte/conglomerado{suf}.png')
-    json.dump({'cuadros': {f'cong_{k}': v for k, v in fr.items()}, 'eje': -X0, 'suelo': AL - BAJO, 'anims': {f'cong_{a}': [POSES[a][0] if a in POSES else 1, FPS[a]] for a in FPS}}, open(f'{D}/datos/conglomerado.json', 'w')); print('conglomerado', W, y + alto, len(fr))
+    json.dump({'cuadros': {f'cong_{k}': v for k, v in fr.items()}, 'nodos': {f'cong_{k}': json.load(open(f'{SALE}/{k}.json')) for k in Q}, 'eje': -X0, 'suelo': AL - BAJO, 'anims': {f'cong_{a}': [POSES[a][0] if a in POSES else 1, FPS[a]] for a in FPS}}, open(f'{D}/datos/conglomerado.json', 'w')); print('conglomerado', W, y + alto, len(fr))

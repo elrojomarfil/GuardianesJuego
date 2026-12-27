@@ -127,6 +127,10 @@ func mover_puertas(dt: float) -> void:
 func foco() -> float:
 	return INF
 
+## Dónde se centra la cámara mientras se sigue jugando, para que entre algo grande además del que se maneja, o INF.
+func encuadre() -> float:
+	return INF
+
 ## Algo que la cámara muestra un momento, con el que se maneja quieto pero a la vista, o INF.
 func mira() -> float:
 	return INF

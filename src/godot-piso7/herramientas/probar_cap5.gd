@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|atropello|cuadras|manzana|vuelta|campanas|espana|hospital|cartas] [sinpaleta]
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|atropello|cuadras|manzana|vuelta|campanas|espana|hospital|jefe|cartas] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -219,6 +219,21 @@ func _corre(cual: String) -> void:
 			await _va(22, 21, "subsuelo", [2500, 2760, 3020, 3180])
 			await _va(22, 21, "morgue", [3680, 3860, 4120, 4380, 4560])
 			await _va(22, 21, "farmacia2", [5140, 5260])
+		"jefe": # el Conglomerado, en cada cosa que hace
+			await _va(22, 21, "morgue", [3950])
+			var m := (j.planta as Hospital).jefe
+			m.activo = true
+			m.x = 4120.0
+			for q: Array in [["quieto", 0.2, []], ["mazazo", 0.3, []], ["mazazo", 0.74, []], ["agarra", 0.5, []], ["suelta", 0.7, ["pierna", "panza"]], ["quieto", 0.2, ["pierna", "panza", "brazo"]], ["muere", 1.2, ["pierna", "panza", "brazo", "lomo", "hombro"]]]:
+				for g: String in Conglomerado.GRUPOS:
+					m.le_queda[g] = 0 if g in q[2] else j.ajustes.cong_grupo
+				j.partida.vida = 6.0
+				m._pego = true
+				m._a(q[0])
+				m._espera = 9.0
+				m.t = q[1]
+				await cuadros(3)
+				await foto("jefe-%s-%.0f-%d" % [q[0], q[1] * 100.0, q[2].size()])
 		"farmacia": # en primera persona
 			await _va(22, 21, "piso", [1010])
 			j.pieza.entrar("farmacia")

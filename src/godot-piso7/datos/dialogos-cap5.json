@@ -588,5 +588,23 @@
    "who": "TOMERO",
    "text": "Da al patio. No hay nadie."
   }
+ ],
+ "c5Jefe": [
+  {
+   "who": "TOMERO",
+   "text": "Ahí están los catorce."
+  }
+ ],
+ "c5JefeCae": [
+  {
+   "who": "TOMERO",
+   "text": "Descansen."
+  }
+ ],
+ "c5Cargador": [
+  {
+   "who": "TOMERO",
+   "text": "El que cuidaba la puerta dejó un cargador."
+  }
  ]
 }

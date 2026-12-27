@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar.gd"
 ## Juega el Cap. 5 con toques simulados, por partes:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | vuelta | campana | morir | ruido | negocios | perro
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | jefe | jefemorir | jefepunos | vuelta | campana | morir | ruido | negocios | perro
 const CON := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": false, "mochila": true, "cartuchos": 8, "botiquines": 1}
 const SOLOS := {"fal": true, "con_fal": true, "balas_fal": 12, "perro": true, "nombre_perro": "Moro", "visto": {"c5Sigan": true, "c5Pelea": true}} ## frente al hospital, ya sin los voluntarios
 const FUSIL := {"fal": true, "con_fal": true, "balas_fal": 12}
@@ -17,6 +17,9 @@ func _corre() -> void:
 		"calle": await _calle()
 		"hospital": await _hospital()
 		"vuelta": await _vuelta()
+		"jefe": await _jefe("tiros")
+		"jefepunos": await _jefe("punos")
+		"jefemorir": await _jefe("morir")
 		"campana": await _campana()
 		"morir": await _morir()
 		"ruido": await _ruido()
@@ -279,6 +282,122 @@ func _calle() -> void:
 	await espera(60)
 	bien(j.planta is Hospital and p.c5 == 20 and not j.perro.visible, "entra al hospital sin el perro")
 
+## La pelea con el Conglomerado, desde que lo ve.
+func _pelea_con_el_jefe(como: String) -> void:
+	var m := (j.planta as Hospital).jefe
+	var p := j.partida
+	var t0 := reloj
+	var visto := {}
+	var comio := 0
+	var antes := p.vida
+	while m.vivo() and reloj - t0 < 60 * 240:
+		visto[m.modo] = visto.get(m.modo, 0) + 1
+		for d in m.sueltos:
+			visto["%s %s" % [d.tipo, d.modo]] = 1
+		if p.vida < antes:
+			comio += 1
+			if "dbg" in OS.get_cmdline_user_args():
+				print("   . %.1f s: %s en %.2f, él %s a %.0f, alto %.0f, le queda %s, balas %d y %d" % [(reloj - t0) / 60.0, m.modo, m.t, j.josefa.estado, m.x - j.josefa.centro(), j.josefa.alto, m.le_queda, p.balas_fal, p.cartuchos])
+		antes = p.vida
+		if "dbg" in OS.get_cmdline_user_args() and reloj % 600 < 2:
+			print("   : %.1f s: %s, él %s a %.0f mira %d, x %.0f, %s, habla %s" % [(reloj - t0) / 60.0, m.modo, j.josefa.estado, m.x - j.josefa.centro(), j.josefa.mirando, m.x, m.le_queda, h.hablando()])
+		if h.hablando():
+			await lee()
+		if not j.josefa.viva():
+			if como == "morir":
+				return
+			await espera(100)
+			await toca(Vector2(190, 120))
+			await espera(90)
+			palanca(Vector2(0.95, 0))
+			await _hasta(func() -> bool: return m.activo, 600)
+			palanca(Vector2.ZERO)
+			continue
+		if como == "morir":
+			await espera(1)
+			continue
+		if j.josefa.estado == "agarrada":
+			dedo(1, h._accion_c(), false)
+			palanca(Vector2(0.9 * h.tira, 0))
+			await espera(7)
+			palanca(Vector2(0.05, 0))
+			await espera(7)
+			continue
+		if m.modo == "mazazo" and m.t > 0.3 and m.t < 0.95:
+			dedo(1, h._accion_c(), false)
+			palanca(Vector2(0, 0.95))
+			await espera(2)
+			if m.t > 0.7 and visto.get("abajo", 0) == 0:
+				visto["abajo"] = 1
+			continue
+		if m.modo == "agarra" and m.t > 0.24 and m.t < 0.5 and j.josefa.alto <= 0.0:
+			palanca(Vector2.ZERO)
+			dedo(1, h._accion_c(), false)
+			await toca(h._salto_c())
+			continue
+		var z: Enemigo = m
+		for d in m.sueltos:
+			if d.vivo() and absf(d.x - j.josefa.centro()) < absf(z.x - j.josefa.centro()):
+				z = d
+		var lejos := z.x - j.josefa.centro()
+		if como == "punos" or not j.josefa.con_pistola():
+			if absf(lejos) > 26.0 + z.medio() - 2.0 or signf(lejos) != j.josefa.mirando:
+				palanca(Vector2(signf(lejos) * 0.95, 0))
+			else:
+				palanca(Vector2.ZERO)
+				await toca(h._accion_c())
+			await espera(3)
+			continue
+		var a := Vector2(z.x, Datos.PISO - 8.0)
+		if z == m:
+			for g: String in Conglomerado.GRUPOS:
+				if m.le_queda[g] > 0:
+					a = Vector2(m.x - 34.0, m.nodo(Conglomerado.GRUPOS[g][0]).y)
+					break
+		palanca((a - Vector2(j.josefa.centro() + 14.0, Datos.PISO - 28.0)).normalized())
+		if h._dedo_accion < 0:
+			dedo(1, h._accion_c(), true)
+			await espera(12)
+		dedo(1, h._accion_c(), false)
+		palanca(Vector2.ZERO)
+		await espera(14)
+	palanca(Vector2.ZERO)
+	dedo(1, h._accion_c(), false)
+	print("    %.0f s, lo lastimó %d veces, %s corazones, %d vidas, %d balas y %d cartuchos; se vio %s" % [(reloj - t0) / 60.0, comio, p.vida, p.vidas, p.balas_fal, p.cartuchos, visto])
+	bien(not m.vivo() and p.visto.get("c5Jefe", false), "cae el Conglomerado")
+	bien(visto.has("suelta") and visto.has("mujer sale") and visto.has("medio sale") and visto.has("parado sale"), "se le despegan los tres")
+	await oye("c5JefeCae", 400)
+	await espera(120)
+	bien(m.modo == "yace" and m.sueltos.all(func(d: Desprendido) -> bool: return not d.vivo()), "queda tirado, y los que soltó también")
+
+## tiros: como corresponde. punos: sin balas. morir: no se defiende.
+func _jefe(como: String) -> void:
+	var p := j.partida
+	await _desde(Cap5.HOSPITAL, 21, (FUSIL if como != "punos" else {"cartuchos": 0}).merged({"perro": true, "nombre_perro": "Moro", "visto": {"c5Abajo": true}}))
+	var hosp := j.planta as Hospital
+	j.cambiar_zona("morgue", 3660.0, 1, hosp._al_cambiar)
+	await espera(110)
+	p.balas_fal += j.ajustes.cong_cargador if como == "tiros" else 0
+	bien(hosp.jefe.visible and hosp.jefe.modo == "quieto" and not hosp.jefe.activo, "el Conglomerado está en la morgue, quieto")
+	palanca(Vector2(0.95, 0))
+	await oye("c5Jefe", 600)
+	palanca(Vector2.ZERO)
+	bien(hosp.jefe.activo and h.cartel == "", "empieza la pelea")
+	await _pelea_con_el_jefe(como)
+	if como == "morir":
+		bien(not j.josefa.viva(), "si no se defiende, lo mata")
+		await espera(100)
+		await toca(Vector2(190, 120))
+		await espera(90)
+		bien(j.josefa.viva() and j.zona == "morgue" and not hosp.jefe.activo and hosp.jefe.vida == j.ajustes.cong_grupo * 5 and p.balas_fal >= j.ajustes.cong_balas, "vuelve a la puerta de la morgue, con balas y el monstruo entero")
+		return
+	await usa(4580, "FARMACIA")
+	await espera(110)
+	bien(j.zona == "farmacia2", "y se puede pasar")
+	await usa(5046, "SALIR")
+	await espera(110)
+	bien(hosp.jefe.modo == "yace", "al volver sigue ahí, muerto")
+
 func _hospital() -> void:
 	var p := j.partida
 	await _desde(Cap5.HOSPITAL, 20, FUSIL.merged({"perro": true, "nombre_perro": "Moro"}))
@@ -291,7 +410,7 @@ func _hospital() -> void:
 	await usa(70, "SALIR", "c5Falta")
 	await usa(723, "ARMARIO", "c5Armario")
 	await usa(723, "ARMARIO", "c5Vacio")
-	bien(j.planta.enemigos.is_empty(), "adentro no hay ningún zombie")
+	bien(j.planta.enemigos.all(func(e: Enemigo) -> bool: return e.zona == "morgue"), "arriba no hay ningún zombie")
 	bien(not j.perro.visible, "ni está el perro")
 	var hosp := j.planta as Hospital
 	await ir(930)
@@ -332,7 +451,13 @@ func _hospital() -> void:
 	await usa(Hospital.MORGUE, "MORGUE")
 	await espera(110)
 	bien(j.zona == "morgue", "entra a la morgue")
+	var b0 := p.balas_fal
 	await usa(3755, "PLANILLA", "c5Planilla")
+	bien(p.balas_fal == b0 + j.ajustes.cong_cargador, "y encuentra un cargador (%d balas)" % p.balas_fal)
+	palanca(Vector2(0.95, 0))
+	await oye("c5Jefe")
+	palanca(Vector2.ZERO)
+	await _pelea_con_el_jefe("tiros")
 	await usa(4580, "FARMACIA")
 	await espera(110)
 	bien(j.zona == "farmacia2", "y llega a la otra farmacia")

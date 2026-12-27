@@ -1348,6 +1348,8 @@ func _camara(dt: float) -> void:
 	var r := planta.camara() - Vector2(0, ancho)
 	var f := planta.foco() if planta.mira() == INF else planta.mira()
 	var va := josefa.centro() - ancho * 0.42 + josefa.mirando * 20.0 if f == INF else f - ancho * 0.5
+	if f == INF and planta.encuadre() != INF:
+		va = planta.encuadre() - ancho * 0.5
 	cam_x = clampf(lerpf(cam_x, va, minf(1.0, dt * (3.0 if f == INF else 2.0))), r.x, r.y)
 	var c := ajustes
 	var meta := ((josefa.centro() - cam_x - ancho / 2.0) * c.sigue + josefa.mirando * c.mira if f == INF else 0.0) + sin(tiempo * 0.35) * c.deriva

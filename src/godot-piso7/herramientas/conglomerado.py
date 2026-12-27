@@ -2,13 +2,13 @@
 que se funden entre sí, cada uno atado a un hueso, y se arma en Blender con su esqueleto. Cómo se mueve está en conglomerado_anda.py, que además saca los dibujos.
     python herramientas/conglomerado.py [grano]     arma modelos/conglomerado.blend (grano: tamaño del detalle en píxeles; .5, el definitivo)
 Casi todo se ubica con R(x, y): el punto de la lámina, mirándola de 2000 de ancho. Una unidad es un píxel del juego; x a la derecha, z para arriba, -y hacia la cámara."""
-import math, os, sys
+import json, math, os, sys
 import numpy as np
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); BLEND = f'{D}/modelos/conglomerado.blend'
 S = 6.04 # píxeles de la lámina por unidad: la persona de 1,80 mide 48
 def R(x, y, hondo=0.): return np.array(((x - 1000) / S, hondo, (1045 - y) / S))
 hexa = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], 'f4') / 255
-CARNE, CARNE2, HONDO, GENTE, GRIS, HUESO, VERDE, NODO, PANO, PELO, UNA = map(hexa, ('8a646a', '6c444e', '2a1016', '9c8c7e', '605a5e', 'd0c29c', '78875a', 'ccdc8c', '3a4452', '2c211c', '9c8458'))
+CARNE, CARNE2, HONDO, GENTE, GRIS, HUESO, VERDE, NODO, PANO, PELO, UNA = map(hexa, ('6f5d69', '4d3b49', '22101a', '918880', '605a5e', 'd0c29c', '2a7a48', '4ce080', '3a4452', '2c211c', '9c8458'))
 
 # ---------- los huesos: nombre: (padre, dónde nace, hacia dónde va) ----------
 HUESOS = {}
@@ -154,7 +154,7 @@ def bolita(c, r, n=14):
 SUELTOS = [('mujer', 'b16', 'b16b', 'b16c', 'k15', 'k15m'), ('sentado', 'sentP', 'sentQ', 'b12', 'b12b', 'b12c', 'k13', 'k13m'), ('atras', 'k16', 'k16m')] # los que se le desprenden en la pelea, con sus huesos
 class Todo:
     """Junta las mallas con su color (rgb), sus datos (brillo, luz propia, si es nódulo) y el peso de cada hueso (cuatro por punto)."""
-    def __init__(s): s.V, s.F, s.C, s.Q, s.H, s.W, s.n, s.nom = [], [], [], [], [], [], 0, None
+    def __init__(s): s.V, s.F, s.C, s.Q, s.H, s.W, s.n, s.nom = [], [], [], [], [], [], 0, None; s.nodos = [] # y dónde está cada nódulo, con sus huesos
     def mete(s, V, F, C, Q, H, W=None):
         n = len(V); s.V.append(np.asarray(V, 'f4')); s.F.append(np.asarray(F) + s.n); s.n += n; s.C.append(np.broadcast_to(C, (n, 3)).astype('f4')); s.Q.append(np.broadcast_to(Q, (n, 3)).astype('f4'))
         if isinstance(H, str): H = np.full((n, 4), s.nom.index(H)); W = np.tile((1., 0, 0, 0), (n, 1))
@@ -212,7 +212,7 @@ def cabeza(t, nombre, centro, alto, g, pelo, boca, col, grano, az, monstruo=Fals
     mete(V, F, K, (.22, 0, 0))
     for s in (-1, 1):
         if s == tuerto: continue
-        r = .74 if not monstruo else .82; P = np.array((s * (1.5 if not monstruo else 1.62), -2.95, .3)); E, f = bolita(P, r, 10); q = E[:, 2] - P[2] + .16 * s * (E[:, 0] - P[0]); lid = np.maximum(suave(q + .22 * r * s * cen * (E[:, 0] - P[0]) / r, .3 * r, .5 * r), suave(-q, .55 * r, .75 * r))[:, None]; mete(E, f, hexa('e2d6a4') * (1 - lid) + (col * .4 + HONDO * .5) * lid, np.hstack([.8 - .4 * lid, .62 * (1 - lid), 0 * lid])); not monstruo and mete(*bolita(P + (az.uniform(-.12, .12), -r * .88, az.uniform(-.1, .15)), (.15, .12, .15), 6), hexa('7a5c3c'), (.9, 0, 0))
+        r = .7 if not monstruo else .8; P = np.array((s * (1.5 if not monstruo else 1.62), -2.6, .3)); E, f = bolita(P, r, 10); q = E[:, 2] - P[2] + .16 * s * (E[:, 0] - P[0]); lid = np.maximum(suave(q + .22 * r * s * cen * (E[:, 0] - P[0]) / r, .1 * r, .3 * r), suave(-q, .45 * r, .65 * r))[:, None]; mete(E, f, hexa('8c8a78') * (1 - lid) + (col * .4 + HONDO * .5) * lid, np.hstack([.8 - .4 * lid, 0 * lid, 0 * lid])); not monstruo and mete(*bolita(P + (az.uniform(-.12, .12), -r * .88, az.uniform(-.1, .15)), (.2, .14, .2), 6), hexa('2e2a26'), (.9, 0, 0))
     n = 7 if not monstruo else 9; W = 1.25 + .3 * monstruo
     for lado in (1, -1): # las dos hileras de dientes
         for i in range(n):
@@ -247,18 +247,23 @@ def modela(grano=.5):
     red *= libre * suave(-N[:, 1], -.35, .15); ang = np.stack([V[:, 0] * .95 + V[:, 2] * .35, V[:, 1] * .7, V[:, 2] * .62 - V[:, 0] * .3], 1); u = ang / 6.2 + .28 * np.stack([azar(V * .16, 21), azar(V * .16, 22), azar(V * .16, 23)], 1); ce = celdas(u, 4)
     pozo = suave(ce, .16, .42) * red; grueso = azar(V * .085, 1) * 1.3 + azar(V * .2, 2) * .55; fib, ten = fibras(V)
     arr = -np.abs(azar(V * .34, 12)) * .7; V2 = V + N * ((grueso * .75 + fib * .3 + ten * 1.15 + arr) * libre + azar(V * .5, 8) * .18 - 3.4 * pozo + .55 * red * (1 - suave(ce, .05, .2)))[:, None]
-    v = suave(azar(V * .07, 31), -.1, .5)[:, None] * libre[:, None]; C = C * (1 - .35 * v) + CARNE2 * .35 * v; r = suave(np.abs(azar(V * .15, 33)), .1, .0)[:, None] * .5; C = C * (1 - r) + hexa('6a2832') * r; pal = suave(azar(V * .1, 35), .15, .6)[:, None] * .35 * libre[:, None]; C = C * (1 - pal) + hexa('b48c8c') * pal; C = C * (1 - pozo[:, None]) + HONDO * pozo[:, None]; f = (suave(fib, .3, -.9) * .24 * libre)[:, None]; C = C * (1 - f); f = (ten * .5 * libre * (1 - pozo))[:, None]; C = C * (1 - f) + hexa('b08e88') * f; f = (suave(azar(V * .11, 51), .05, .55) * .4 * libre)[:, None]; C = C * (1 - f) + hexa('4c3a38') * f; f = (suave(azar(V * .6, 53), .45, .75) * .45)[:, None]; C = C * (1 - f) + hexa('3a2026') * f # tendones claros, mugre y costras
-    pv = suave(azar(V * .2, 40), .0, .6)[:, None] * (1 - libre[:, None]) * .45; C = C * (1 - pv) + hexa('6e4a50') * pv; mug = suave(V[:, 2], 14, 0)[:, None] * .35; C = C * (1 - mug) + hexa('4a3434') * mug
-    t.mete(V2, F, C, np.stack([.18 + .14 * pozo, V[:, 0] * 0, V[:, 0] * 0], 1), H, W); arbol = cKDTree(V2)
+    v = suave(azar(V * .07, 31), -.1, .5)[:, None] * libre[:, None]; C = C * (1 - .35 * v) + CARNE2 * .35 * v; r = suave(np.abs(azar(V * .15, 33)), .1, .0)[:, None] * .7; C = C * (1 - r) + hexa('45263e') * r; pal = suave(azar(V * .1, 35), .15, .6)[:, None] * .35 * libre[:, None]; C = C * (1 - pal) + hexa('8d7f88') * pal; C = C * (1 - pozo[:, None]) + HONDO * pozo[:, None]; f = (suave(fib, .3, -.9) * .24 * libre)[:, None]; C = C * (1 - f); f = (ten * .5 * libre * (1 - pozo))[:, None]; C = C * (1 - f) + hexa('8b7b84') * f; f = (suave(azar(V * .11, 51), .05, .5) * .6 * libre)[:, None]; C = C * (1 - f) + hexa('3b3440') * f; f = (suave(azar(V * .6, 53), .45, .75) * .45)[:, None]; C = C * (1 - f) + hexa('3a2026') * f # tendones claros, mugre y costras
+    pv = suave(azar(V * .2, 40), .0, .6)[:, None] * (1 - libre[:, None]) * .45; C = C * (1 - pv) + hexa('5a4654') * pv; mug = suave(V[:, 2], 14, 0)[:, None] * .35; C = C * (1 - mug) + hexa('4a3434') * mug
     # lo que va pegado a la piel sigue al punto más cercano
     prof = {}; gx = np.round(V2[:, 0]).astype(int); gz = np.round(V2[:, 2]).astype(int)
     for a, b, y in zip(gx, gz, V2[:, 1]):
         if y < prof.get((a, b), 99): prof[a, b] = y
     def piel(x, y, sube=0.): p = R(x, y); q = prof.get((int(round(p[0])), int(round(p[2]))), -10.); return np.array((p[0], q - sube, p[2]))
+    # los nódulos están adentro: la piel se hincha alrededor, se abre arriba, y la luz le sale de abajo
+    luz = np.zeros(len(V), 'f4'); sitios = [piel(x, y) for x, y, _ in NODOS]
+    for p, (_, _, r) in zip(sitios, NODOS):
+        r = r / S; d = np.hypot(V2[:, 0] - p[0], V2[:, 2] - p[2]) / r; i = np.where((d < 3.2) & (np.abs(V2[:, 1] - p[1]) < 2.2 * r + 1.5))[0]; d = d[i] * (1 + .14 * azar(V2[i] * 1.1, 61)); V2[i, 1] += r * (.42 * (1 - suave(d, .62, .98)) - .4 * np.exp(-((d - 1.2) / .42) ** 2)); g = (.8 * (1 - suave(d, .95, 2.3)) * (.75 + .5 * azar(V2[i] * .9, 62)).clip(0, 1))[:, None]; C[i] = C[i] * (1 - g) + (VERDE * .8 + NODO * .1) * g; luz[i] = np.maximum(luz[i], .34 * (1 - suave(d, .9, 1.9)))
+    t.mete(V2, F, C, np.stack([.18 + .14 * pozo, luz, V[:, 0] * 0], 1), H, W); arbol = cKDTree(V2)
     def pega(P, f, col, dat): _, i = arbol.query(P); t.mete(P, f, col, dat, H[i], W[i])
     def hebra(pts, r0, r1, col, dat, sube=.2, lados=7): P = curva([piel(*p, sube) for p in pts], 7); n = len(P); pega(*tubo(P, np.linspace(r0, r1, n) * (1 + .18 * np.sin(np.arange(n) * 1.9)), lados), col, dat)
-    for x, y, r in NODOS:
-        r = r / S; p = piel(x, y); P, f = bolita(p + (0, .25 * r, 0), (r * az.uniform(.9, 1.08), r * .8, r * az.uniform(.88, 1.1)), 12); q = suave((P - p) @ np.array((-.35, -.6, .7)) / r, -.7, .9)[:, None]; pega(P, f, VERDE * (1 - q) + NODO * q, (1., .8, 1)); a = np.linspace(0, 2 * np.pi, 21); pega(*tubo(np.stack([p[0] + np.cos(a) * r * 1.02, p[1] + 0 * a + .1, p[2] + np.sin(a) * r * 1.02], 1), (.16 * r + .2) * (1 + .35 * np.sin(a * 3 + x)), 7), CARNE * .72 + VERDE * .28, (.6, 0, 0))
+    for p, (x, y, r) in zip(sitios, NODOS):
+        r = r / S; _, i = arbol.query(p); t.nodos.append([[float(v) for v in p], [t.nom[k] for k in H[i]], [float(v) for v in W[i]], float(r)]); P, f = bolita(p + (0, .62 * r, 0), (r * az.uniform(.95, 1.1), r * .72, r * az.uniform(.92, 1.1)), 12); q = suave(np.hypot(P[:, 0] - p[0] + .12 * r, P[:, 2] - p[2] - .12 * r) / r, .95, .2)[:, None]; q = q * (.86 + .14 * np.sign(azar(P * 2.2 / r, 63)))[:, None]; pega(P, f, VERDE * .8 * (1 - q) + NODO * q, (1., .8, 1))
+        for k in range(int(r > 3.4)): a = az.uniform(0, 3.14); b = az.uniform(-.3, .3); q = np.linspace(-1.15, 1.15, 9); P = np.stack([p[0] + r * (math.cos(a) * q - math.sin(a) * b), p[1] + r * (.02 - .2 * (1 - q * q)), p[2] + r * (math.sin(a) * q + math.cos(a) * b)], 1); pega(*tubo(P, .07 * r + .1 + .1 * r * q * q, 6), CARNE * .8 + VERDE * .1, (.6, 0, 0)) # una tira de piel que lo cruza
         for k in range(5 if r > 2 else 3): b = az.uniform(0, 6.28); l = az.uniform(1.7, 2.6) * r; hebra([(x + math.cos(b) * r * S, y + math.sin(b) * r * S), (x + math.cos(b + .2) * l * S, y + math.sin(b + .2) * l * S)], .42, .1, VERDE * .55 + CARNE * .45, (.6, .15, 1), -.15, 6)
     for v in VENAS: hebra(v, .75, .3, VERDE, (.4, .1, 1), .0)
     for v in COSTILLAS: hebra(v, 1.5, 1., HUESO * .55 + CARNE * .45, (.6, 0, 0), .9, 9)
@@ -269,7 +274,7 @@ def modela(grano=.5):
     for a, b, c, r, h in UNAS: P = curva([a, b, c], 7); n = len(P); T, f = tubo(P, r * 1.1 * (1 - np.linspace(0, 1, n)) ** .7 + .1, 10); s = np.append(np.repeat(np.linspace(0, 1, n), 10), (0, 1))[:, None]; t.mete(T, f, UNA * (1 - s) + hexa('5a4630') * s, (.8, 0, 0), h)
     for i in range(5): x = 677 + i * 31; t.mete(*bolita(R(x, 1022, -23.5 - (i in (2, 3, 4)) * 1.5), (1.5 + i * .12, .9, 1.1), 7), UNA * .8, (.7, 0, 0), 'pieI') # las uñas del pie
     for n, h, c, alto, yw, pi, ro, pelo, boca, col, cu in CABEZAS: cabeza(t, n, c, alto, giro(yw, pi, ro), pelo, boca, col, grano, az)
-    c, alto, g, boca = CARA; cabeza(t, 'cara', c, alto, g, '', boca, CARNE * .45 + hexa('b09088') * .55, grano, az, True)
+    c, alto, g, boca = CARA; cabeza(t, 'cara', c, alto, g, '', boca, CARNE * .45 + hexa('98888e') * .55, grano, az, True)
     return t
 
 def arma(t):
@@ -278,7 +283,7 @@ def arma(t):
     bpy.ops.wm.read_factory_settings(use_empty=True); V, F, C, Q, H, W = (np.concatenate(a) for a in (t.V, t.F, t.C, t.Q, t.H, t.W)); me = bpy.data.meshes.new('conglomerado'); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.ravel()); me.loops.add(len(F) * 3); me.loops.foreach_set('vertex_index', F.ravel().astype('i4')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, len(F) * 3, 3, dtype='i4')); me.update(calc_edges=True); me.validate()
     me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
     for n, a in (('color', C), ('datos', Q)): me.attributes.new(n, 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.hstack([a, np.ones((len(a), 1), 'f4')]).ravel())
-    q = t.quien(); me.attributes.new('quien', 'FLOAT', 'POINT').data.foreach_set('value', q.astype('f4')); o = bpy.data.objects.new('conglomerado', me); sc = bpy.context.scene; sc.collection.objects.link(o); ar = bpy.data.armatures.new('huesos'); ob = bpy.data.objects.new('huesos', ar); sc.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT')
+    q = t.quien(); me.attributes.new('quien', 'FLOAT', 'POINT').data.foreach_set('value', q.astype('f4')); o = bpy.data.objects.new('conglomerado', me); o['nodos'] = json.dumps(t.nodos); sc = bpy.context.scene; sc.collection.objects.link(o); ar = bpy.data.armatures.new('huesos'); ob = bpy.data.objects.new('huesos', ar); sc.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT')
     for n, (p, a, b) in HUESOS.items(): e = ar.edit_bones.new(n); e.head = a; e.tail = b if np.linalg.norm(b - a) > .5 else a + (0, 0, 1); e.parent = ar.edit_bones[p] if p else None
     bpy.ops.object.mode_set(mode='OBJECT')
     for k, n in enumerate(t.nom):
