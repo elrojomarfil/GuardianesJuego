@@ -12,12 +12,12 @@ const PORTON := HOSPITAL_X + 40.0 ## el portero
 const HOSPITAL_X := 3500.0
 const CASA := 5400.0 ## frente al edificio Gómez, el de Espe y Josefa (Caps. 3 y 4)
 const SERVICIO := 5356.0 ## su puerta de servicio, por donde salieron
-const FINAL := 6000.0
+const FINAL := 6380.0
 const ALBA_CASA := 0.24 ## la hora a la que Josefa escapa de la basílica (Centro._hora)
 const MEDIO := 60.0 ## de la cola de la camioneta al medio (ver herramientas/camioneta.py)
 const RUEDA := 13.0
 const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0, "chofer"], ["ventana_pibe", 21.0, -9.0, 42.0, "pibe"], ["ventana_voluntaria", 37.0, -9.0, 42.0, "voluntaria"], ["ventana_tomero_0", 63.0, -27.0, 41.0, "tomero"], ["ventana_soldado_0", 22.0, -27.0, 42.0, "soldado"]]
-const FAROLES := [-3300.0, -2900.0, -2100.0, -1300.0, -900.0, -500.0, -100.0, 500.0, 900.0, 1500.0, 2100.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0, 5930.0]
+const FAROLES := [-3300.0, -2900.0, -2100.0, -1300.0, -900.0, -500.0, -100.0, 500.0, 900.0, 1500.0, 2100.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0, 5880.0, 6320.0]
 const CRUCES := [[-2565.0, -2435.0], [-1760.0, -1630.0], [-750.0, -620.0], [240.0, 370.0], [1250.0, 1380.0], [2250.0, 2390.0], [4162.0, 4268.0], [5030.0, 5168.0]] ## CRUZAN, en modelar_cuadras.py y modelar_cap5.py
 const FUEGOS := [-1090.0, -680.0, 40.0, 760.0, 1316.0, 1700.0, 4220.0, 5110.0]
 
@@ -66,7 +66,7 @@ func exterior() -> bool:
 func camara() -> Vector2:
 	if j.zona != "piso":
 		return negocios.camara()
-	return Vector2(-3490, 6260)
+	return Vector2(-3490, 6640)
 
 ## Frente al Hospital Central: 1 adentro del jardín, 0 en el resto de la calle.
 func _frente() -> float:
@@ -83,7 +83,7 @@ func paredes() -> Vector2:
 	return Vector2(-3490, 6800)
 
 func topes() -> Array:
-	return [-3490, 6400]
+	return [-3490, 6780]
 
 func limites() -> Vector2:
 	return rodeo.limites(_hasta_donde())
@@ -96,7 +96,7 @@ func _hasta_donde() -> Vector2:
 		13: return Vector2(Asalto.LUGAR.x - 60.0, HOSPITAL_X + 260.0)
 	if asedio.activo:
 		return Vector2(CASA - 190.0, CASA + 190.0) # frente al edificio, que entra en la pantalla
-	return Vector2(HOSPITAL_X - 60.0, 6200)
+	return Vector2(HOSPITAL_X - 60.0, 6580)
 
 func _puebla() -> void:
 	rodeo = Rodeo.new(j)

@@ -7,7 +7,7 @@ extends Node3D
 const MORSA := 9032.0 ## el banco de la ferretería, donde se corta la escopeta
 const DESDE := 6900.0 ## de acá para adelante, las x son de adentro
 const CUARTOS := {"reloj": Vector2(7000, 7400), "tele": Vector2(7600, 8040), "kiosco": Vector2(8200, 8640), "ferre": Vector2(8800, 9220), "foto": Vector2(9400, 9820), "super": Vector2(10000, 10660)}
-const PUERTAS := {"reloj": [-1235.0, "RELOJERÍA"], "ferre": [-125.0, "FERRETERÍA"], "kiosco": [1790.0, "KIOSCO"], "tele": [4340.0, "AUDIO TV"], "foto": [4506.0, "FOTO"], "super": [5866.0, "SÚPER EXPRESS"]}
+const PUERTAS := {"reloj": [-1235.0, "RELOJERÍA"], "ferre": [-125.0, "FERRETERÍA"], "kiosco": [1790.0, "KIOSCO"], "tele": [4340.0, "AUDIO TV"], "foto": [4506.0, "FOTO"], "super": [6246.0, "SÚPER EXPRESS"]}
 const SALIDA := 46.0 ## de la pared a la puerta, por dentro
 const RELOJ := 7296.0 ## el que anda
 const TELE := 7838.0

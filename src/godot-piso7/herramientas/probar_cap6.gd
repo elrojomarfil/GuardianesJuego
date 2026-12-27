@@ -24,9 +24,27 @@ func _corre(cual: String) -> void:
 	j.hud.capitulo_t = -1.0
 	match cual:
 		"centro":
-			await _va(24, 2, "piso", [240, 620, 1000, 1500, 1990, 2300, 2600, 2900, 3270])
+			await _va(24, 2, "piso", [240, 620, 1000, 1500, 1990, 2300, 2600, 2900, 3310, 3680])
 		"espana": # Av. España, como en las fotos de Cris
-			await _va(24, 2, "piso", [430, 640, 860, 1210, 1400, 1560, 1720, 1960, 2250, 2400, 2550, 2700, 2880, 3010])
+			await _va(24, 2, "piso", [430, 640, 860, 1210, 1400, 1560, 1720, 1960, 2250, 2400, 2550, 2700, 2850, 3000, 3150, 3290, 3420])
+		"cuadra": # la cuadra entera, de a tiritas, para pegarlas una al lado de la otra
+			await _va(24, 2, "piso", [])
+			j.hud.visible = false
+			for e: Enemigo in j.planta.enemigos:
+				e.visible = false
+				e.modo = "nada"
+			for q: Node in [j.josefa, j.nena, j.josefa.silueta, j.nena.silueta].filter(func(n: Variant) -> bool: return n != null):
+				for m: Node in [q] + q.find_children("*", "VisualInstance3D", true, false):
+					if m is VisualInstance3D:
+						(m as VisualInstance3D).layers = 0
+				if q is CanvasItem:
+					(q as CanvasItem).self_modulate.a = 0.0
+			for i in 143:
+				j.josefa.px = 200.0 + i * 24.0
+				j.cam_x = 200.0 + i * 24.0 - j.ancho / 2.0
+				j.josefa.quieta = true
+				await cuadros(3)
+				await foto("tira%03d_%d" % [i, roundi(j.cam_x * 10.0)])
 		"vecinos":
 			await _va(24, 0, "piso", [])
 			await _habla("vecinos", 250)
@@ -72,8 +90,8 @@ func _corre(cual: String) -> void:
 			await _sano(120)
 			await foto("campana-vienen")
 		"salida":
-			await _va(24, 20, "piso", [3890, 4270])
-			j.josefa.px = 4600.0
+			await _va(24, 20, "piso", [4300, 4680])
+			j.josefa.px = 5010.0
 			await cuadros(20)
 			for i in 9:
 				await cuadros(24)

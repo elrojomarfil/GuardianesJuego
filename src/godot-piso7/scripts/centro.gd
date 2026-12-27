@@ -5,17 +5,17 @@ extends Cap6
 ## En partida.c6: 0 sale, 1 le dieron las cosas, 2 sabe a dónde ir, 20 escapó de la iglesia.
 
 const SERVICIO := 156.0
-const IGLESIA := 3270.0
-const SACRISTIA := 3890.0
+const IGLESIA := 3680.0
+const SACRISTIA := 4300.0
 const BAJA := 59.0 ## cuánto baja el ojo de la cámara para que la basílica entre entera
 const BAJA_BANCO := 74.0
 const VECINOS := 316.0
-const TOLDO := 990.0
+const TOLDO := 990.0 ## debajo del marquesón del Súper Express
 const BANCO := 1560.0 ## la placita del ex Banco Hipotecario: ahí también baja el ojo
 const CORDON := 1850.0 ## la esquina de Gutiérrez, donde corre agua por la acequia del cordón
-const CRUCES := [[1882.0, 2096.0], [2800.0, 3000.0], [4800.0, 4920.0]] ## las calles que cruzan (GUT, NEC, SUR en modelar_cap6.py)
-const FIN := 4610.0
-const FAROLES := [230.0, 712.0, 1170.0, 1620.0, 3024.0, 3700.0, 4430.0] ## LUCES_C, en modelar_cap6.py
+const CRUCES := [[1882.0, 2096.0], [3210.0, 3410.0], [5210.0, 5330.0]] ## las calles que cruzan (GUT, NEC, SUR en modelar_cap6.py)
+const FIN := 5020.0
+const FAROLES := [230.0, 744.0, 1170.0, 1620.0, 3434.0, 4110.0, 4840.0] ## LUCES_C, en modelar_cap6.py
 
 var padre: Gente
 var madre: Gente
@@ -35,16 +35,16 @@ func exterior() -> bool:
 	return true
 
 func camara() -> Vector2:
-	return Vector2(3670, 5310) if va_por >= 20 else Vector2(-60, 3630)
+	return Vector2(4080, 5720) if va_por >= 20 else Vector2(-60, 4040)
 
 func paredes() -> Vector2:
-	return Vector2(-400, 5370)
+	return Vector2(-400, 5780)
 
 func limites() -> Vector2:
-	return Vector2(3780, 5070) if va_por >= 20 else Vector2(20, 3380)
+	return Vector2(4190, 5480) if va_por >= 20 else Vector2(20, 3790)
 
 func topes() -> Array:
-	return [-300, 5330]
+	return [-300, 5740]
 
 func _frente() -> float:
 	return 1.0 if j.en_portada() else smoothstep(560.0, 260.0, absf(j.josefa.centro() - IGLESIA)) if va_por < 20 else 0.0
@@ -73,14 +73,14 @@ func _puebla() -> void:
 	rubia = _alguien("c6rubia", 470, -1, 4.0, "RUBIA")
 	grupo = [_alguien("c6obrero", TOLDO, -1, 10.0, "OBRERO"), _alguien("c6oficinista", TOLDO - 44.0, 1, 16.0, "OFICINISTA"), _alguien("c6joven", TOLDO + 36.0, -1, 24.0, "CHICA"), _alguien("c6viejo", TOLDO + 66.0, -1, 40.0)]
 	_alguien("c6senora", 1062, -1, 44.0).hace("rosario")
-	for q: Array in [["c6obrero", 2930.0, 30.0], ["c6senora", 2850.0, 40.0], ["c6joven", 3010.0, 36.0], ["c6muchacho", 2800.0, 26.0]]:
+	for q: Array in [["c6obrero", 3340.0, 30.0], ["c6senora", 3260.0, 40.0], ["c6joven", 3420.0, 36.0], ["c6muchacho", 3210.0, 26.0]]:
 		_van.append(_alguien(q[0], q[1], 1, q[2]))
-	for q: Array in [["c6madre", 3910.0, 14.0], ["c6oficinista", 3870.0, 24.0], ["c6viejo", 3940.0, 20.0], ["c6joven", 3840.0, 10.0]]:
+	for q: Array in [["c6madre", 4320.0, 14.0], ["c6oficinista", 4280.0, 24.0], ["c6viejo", 4350.0, 20.0], ["c6joven", 4250.0, 10.0]]:
 		_salen.append(_alguien(q[0], q[1], 1, q[2]))
-	for q: Array in [["mujer", 2330.0], ["poseido", 2460.0], ["marido", 2600.0], ["gordo", 2720.0]]:
-		_uno("calle%d" % enemigos.size(), q[0], q[1], "calle", -1, 165.0, "piso", Vector2(2070, 2930))
+	for q: Array in [["mujer", 2330.0], ["poseido", 2500.0], ["marido", 2690.0], ["gordo", 2870.0], ["poseido", 3030.0]]:
+		_uno("calle%d" % enemigos.size(), q[0], q[1], "calle", -1, 165.0, "piso", Vector2(2070, 3340))
 	for i in 5: # los que se lleva la campana
-		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido"][i], 4230.0 + i * 74.0, "oyen", -1, 40.0, "piso", Vector2(3670, 5370))
+		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido"][i], 4640.0 + i * 74.0, "oyen", -1, 40.0, "piso", Vector2(4080, 5780))
 
 func empezar() -> void:
 	j.titulo_de_capitulo(6, "MATEO\n27:52-53", _di("c6Sale"), false)
@@ -112,19 +112,19 @@ func _acomoda() -> void:
 	padre.planta_en(VECINOS, -1)
 	rubia.planta_en(470, -1)
 	for i in _van.size():
-		_van[i].planta_en([2930.0, 2850.0, 3010.0, 2800.0][i], 1)
+		_van[i].planta_en([3340.0, 3260.0, 3420.0, 3210.0][i], 1)
 		_van[i].visible = antes
 	for i in _salen.size():
-		_salen[i].planta_en([3910.0, 3870.0, 3940.0, 3840.0][i], 1)
+		_salen[i].planta_en([4320.0, 4280.0, 4350.0, 4250.0][i], 1)
 		_salen[i].visible = not antes
 		if not antes:
-			_salen[i].va(5270.0, true, _se_fue.bind(_salen[i]))
+			_salen[i].va(5680.0, true, _se_fue.bind(_salen[i]))
 	if antes:
 		_larga("calle", false)
 	else:
 		_larga("oyen", false)
 		for z in _de("oyen"):
-			(z as Poseido).llama = 2600.0
+			(z as Poseido).llama = 3110.0
 	_alba = _hora()
 
 func _se_fue(g: Gente) -> void:
@@ -134,7 +134,7 @@ func _se_fue(g: Gente) -> void:
 func _hora() -> float:
 	if va_por >= 20:
 		return 0.24
-	return 0.03 + 0.27 * smoothstep(900.0, 3170.0, j.josefa.centro()) if va_por >= 2 else 0.03
+	return 0.03 + 0.27 * smoothstep(900.0, 3580.0, j.josefa.centro()) if va_por >= 2 else 0.03
 
 func _historia(dt: float) -> void:
 	if j.en_portada():
@@ -160,7 +160,7 @@ func _historia(dt: float) -> void:
 		2:
 			if x > CORDON - 30.0 and not j.partida.visto.get("c6Acequia", false):
 				_no_la_pises()
-			if x > 2610.0:
+			if x > 3020.0:
 				for g in _van:
 					if g.visible and not g.yendo():
 						g.va(IGLESIA + 8.0, false, _se_fue.bind(g), 90.0)
@@ -168,7 +168,7 @@ func _historia(dt: float) -> void:
 			_campana -= dt
 			if _campana <= 0.0:
 				_campana = j.ajustes.campana_cada
-				j.sonido.toca_en("campana", 3000.0, clampf(1.0 - (x - 3870.0) / 1400.0, 0.3, 0.8))
+				j.sonido.toca_en("campana", 3410.0, clampf(1.0 - (x - 4280.0) / 1400.0, 0.3, 0.8))
 			if x > FIN:
 				_y_si_llega()
 
@@ -260,7 +260,7 @@ func luces(pone: Callable) -> void:
 		if absf(FAROLES[i] - medio) < j.ancho / 2.0 + 110.0:
 			var f := 0.86 + 0.1 * sin(j.tiempo * 7.0 + i * 5.0) if i % 3 != 1 or sin(j.tiempo * 9.0 + i) * sin(j.tiempo * 3.1) < 0.5 else 0.2
 			pone.call(Vector3(FAROLES[i], Datos.PISO - 116.0, 50), 220.0, Vector3(2.2, 1.6, 0.85) * f * de_noche, 0.35)
-	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [986.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 36.0, 94.0, 104.0, 90.0, Vector3(1.8, 1.1, 0.5)], [IGLESIA, 96.0, 400.0, 280.0, Vector3(2.4, 1.6, 0.8)]]:
+	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [990.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 36.0, 94.0, 104.0, 90.0, Vector3(1.8, 1.1, 0.5)], [IGLESIA, 96.0, 400.0, 280.0, Vector3(2.4, 1.6, 0.8)]]:
 		if absf(q[0] - medio) < j.ancho / 2.0 + 140.0:
 			pone.call(Vector3(q[0], Datos.PISO - q[1], q[2]), q[3], q[4], 0.4)
 
