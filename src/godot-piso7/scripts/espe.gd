@@ -35,6 +35,7 @@ var _mordida := 0.0
 var _tiempo := 0.0
 var _vy := 0.0
 var _anda := false
+var _trota := false ## viene corriendo a alcanzarla: no afloja hasta estar cerca
 var _paso := 0.0
 
 func esta() -> bool:
@@ -67,6 +68,7 @@ func venir(entera := false) -> void:
 	_susto = 0.0
 	_libre = 0.0
 	_anda = false
+	_trota = false
 	_a("quieto")
 	if entera:
 		vida = j.ajustes.e_vida
@@ -129,6 +131,9 @@ func paso(dt: float) -> void:
 	if queda != "" and _lugar() != queda:
 		visible = false
 		return
+	if pose != "" and _lider().estado in ["camina", "corre"] and not j.hud.hablando(): # la escena se cortó y Josefa ya se va: la sigue
+		pose = ""
+		_anda = true
 	if pose != "":
 		t += dt
 		_susto = 0.0
@@ -218,7 +223,8 @@ func _actua(dt: float) -> void:
 	if _anda and absf(d) < 2.0:
 		_anda = false
 	if _anda:
-		var corre := absf(d) > c.e_lejos or _lider().estado == "corre"
+		_trota = absf(d) > (c.e_cerca if _trota else c.e_lejos) # sin este margen cambia de paso en cada cuadro y se desliza con los pies quietos
+		var corre := _trota or _lider().estado == "corre"
 		_va(dt, signf(d), minf(absf(d), (c.e_corre if corre else c.e_camina) * ritmo * dt), corre)
 		return
 	cara = 1 if jx > x else -1

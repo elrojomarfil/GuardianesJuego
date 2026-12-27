@@ -28,6 +28,7 @@ func _corre(cual: String) -> void:
 		"espana": # Av. España, como en las fotos de Cris
 			await _va(24, 2, "piso", [430, 640, 860, 1210, 1400, 1560, 1720, 1960, 2250, 2400, 2550, 2700, 2850, 3000, 3150, 3290, 3420])
 		"llega": # caminando de verdad hasta la puerta de la basílica: el horizonte no se mueve
+			j.partida.visto.c6Acequia = true # si no, la charla de la acequia se corta y Espe queda señalando
 			await _va(24, 2, "piso", [2900])
 			for e: Enemigo in j.planta.enemigos:
 				e.visible = false

@@ -61,11 +61,24 @@ func _centro() -> void:
 	bien(not (j.planta as Cap5)._quedan("calle"), "la calle queda libre")
 	var antes := j._ojo.y
 	var salto := 0.0
-	palanca(Vector2(0.95, 0))
-	for i in 1500:
+	var nena := j.nena
+	var cuadro := -1
+	var desliza := 0.0 # lo que Espe avanzó sin cambiar de dibujo
+	var peor := 0.0
+	var adelante := 0
+	palanca(Vector2(0.6, 0)) # caminando, que es como más se le ven los pies
+	for i in 3600:
+		var nx := nena.x
 		await espera(1)
 		salto = maxf(salto, absf(j._ojo.y - antes))
 		antes = j._ojo.y
+		var a: Array = Datos.cuadros.anims[nena.prefijo + nena.modo]
+		var k := int(nena.t * a[1]) % int(a[0]) # sin el modo: pasar de caminar a correr en cada cuadro también le deja los pies quietos
+		desliza = desliza + absf(nena.x - nx) if k == cuadro else 0.0
+		cuadro = k
+		peor = maxf(peor, desliza)
+		if i > 120 and nena.x > j.josefa.centro():
+			adelante += 1
 		if j.josefa.centro() > Centro.IGLESIA - 30.0:
 			break
 	palanca(Vector2.ZERO)
@@ -74,6 +87,7 @@ func _centro() -> void:
 	var c := j.planta as Centro
 	bien(c._adentro > Centro.PUERTA_Z - 12.0 and is_equal_approx(c._sube_ya, Centro.ESCALINATA_ALTO), "suben la escalinata hasta la puerta (%.0f, %.0f)" % [c._adentro, c._sube_ya])
 	bien(salto < 0.5, "el horizonte baja de a poco, sin saltos (%.2f por cuadro)" % salto)
+	bien(peor < 12.0 and adelante == 0, "Espe va atrás de Josefa y mueve los pies (%.1f px sin cambiar de dibujo, %d cuadros adelante)" % [peor, adelante])
 	await usa(Centro.IGLESIA, "ENTRAR")
 	await espera(130)
 	bien(j.planta is Basilica and p.c6 == 10, "entran a la basílica")
