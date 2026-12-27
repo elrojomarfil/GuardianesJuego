@@ -48,7 +48,7 @@ func _centro() -> void:
 	palanca(Vector2(0.95, 0))
 	await _hasta(func() -> bool: return p.c6 == 2, 1500)
 	palanca(Vector2.ZERO)
-	bien(p.c6 == 2, "el grupo del toldo le dice de la basílica")
+	bien(p.c6 == 2, "el grupo del Súper le dice de la basílica")
 	await lee()
 	await espera(20)
 	palanca(Vector2(0.95, 0))
@@ -255,6 +255,8 @@ func _se_muere() -> void:
 				await espera(66)
 		else:
 			palanca(Vector2(0.95, 0))
+			await _hasta(func() -> bool: return j.josefa.centro() > 2690.0 or not j.josefa.viva(), 60 * 60) # se queda parada entre los de la calle: corriendo los pasa
+			palanca(Vector2.ZERO)
 		var ok: bool = await _hasta(func() -> bool: return not j.josefa.viva() or j._cayo_t >= 0.0, 60 * 100)
 		palanca(Vector2.ZERO)
 		bien(ok, "cae en %d · %d (x %.0f, %s)" % [q[0], q[1], j.josefa.centro(), j.josefa.estado])

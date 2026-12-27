@@ -365,7 +365,7 @@ def vereda_del_hospital():
 
 # ---------- la calle ----------
 def calle():
-    nuevo(1861); PUERTAS = (4340, 4506, 5866); X0, X1 = 2420, 6500; corta = lambda x: grupo(f'afuera{int((x - X0) // 480)}'); ASF, VER, HO = (74, 76, 82), (150, 142, 130), (150, 146, 138); PRENDE = (2880, 3330, 4100, 4760, 5480, 5580, 5930)
+    nuevo(1861); PUERTAS = (4340, 4506, 6246); X0, X1 = 2420, 6880; corta = lambda x: grupo(f'afuera{int((x - X0) // 480)}'); ASF, VER, HO = (74, 76, 82), (150, 142, 130), (150, 146, 138); PRENDE = (2880, 3330, 4100, 4760, 5480, 5580, 5880, 6320)
     def asfalto(r, d):
         r(0, 0, 480, 150, ASF); [r(azar(0, 470), azar(0, 148), azar(4, 26), azar(1, 3), osc(ASF, azar(.86, 1.12))) for _ in range(420)]; [r(a, 72, 46, 3, (196, 190, 168)) for a in range(20, 480, 96)]
         for _ in range(6): # grietas y parches
@@ -378,15 +378,8 @@ def calle():
     # las calles que cruzan: entre qué edificios y dónde están los cordones. A los costados del hospital está su reja; la del oeste la hace modelar_cuadras.py
     CRUZAN = ((4140, 4162, 4268, 4300), (5000, 5030, 5168, 5200)) # después del Gómez ya no cruza ninguna hasta Gutiérrez
     espana.suelo_del_centro(corta, X0, X1, [c[1:3] for c in CRUZAN], AS, espana.piedra_bola(), vereda, (0, .12, 1, .3), (0, .25, 1, .3), (0, 0, 1, .3))
-    MUROS = [(196, 176, 148), (170, 130, 100), (206, 198, 184), (158, 160, 156), (186, 154, 110), (142, 96, 78), (134, 148, 144), (178, 150, 142)]
-    NEG = [('KIOSCO', (150, 46, 42)), ('PANADERIA', (170, 112, 40)), ('GOMERIA', (44, 60, 96)), ('FERRETERIA', (40, 96, 66)), ('VERDULERIA', (58, 104, 48)), ('LIBRERIA', (104, 52, 98)), ('CERRAJERIA', (148, 100, 36)), ('TALLER', (70, 74, 82)), ('DESPENSA', (36, 92, 104)), ('BICICLETAS', (160, 60, 44)), (None, None), (None, None)]
-    CAT = [(184, 'casona', MUROS[0], 1), (196, 'sesenta', (176, 172, 160), 0), (170, 'casona', MUROS[2], 0), (188, 'ladrillo', (150, 90, 72), 0), (178, 'casona', MUROS[4], 0), (200, 'deco', (190, 178, 150), 1), (172, 'casona', MUROS[6], 0), (186, 'sesenta', (188, 160, 124), 0), (176, 'deco', (170, 172, 168), 0), (180, 'casona', MUROS[1], 1), (96, 'ladrillo', (136, 84, 70), 0), (184, 'ladrillo', (166, 104, 78), 0)]
     MED = tex(150, 230, lambda r, d: (r(0, 0, 150, 230, (142, 118, 98)), [(r(a, y, 13, 5, osc((142, 118, 98), azar(.84, 1.1)))) for y in range(0, 230, 6) for a in range(-(y // 6 % 2) * 7, 150, 14)]))
     losa = tex(200, 90, lambda r, d: (r(0, 0, 200, 90, (112, 108, 102)), [r(azar(0, 180), azar(0, 86), azar(8, 40), 3, osc((112, 108, 102), azar(.8, 1.15))) for _ in range(40)]))
-    def fila(a, b, orden):
-        """Una cuadra de frentes del centro (edificio(), en espana.py), pegados uno al otro."""
-        x = a; i = 0
-        while x < b - 60: n = orden[i % len(orden)]; w, estilo, k, ab = CAT[n]; i += 1; w = min(w, b - x); corta(x); espana.edificio(x, w, estilo, k, *NEG[n], abierto=bool(ab), toldo=NEG[n][1] if n in (1, 4, 8) else None); x += w
     # los negocios a los que se puede entrar (por dentro, modelar_negocios.py): la puerta abierta con luz adentro y la vidriera con lo que venden
     def local(x, w, h, k, nombre, tinta, px, vende, e=2):
         corta(x); y = h - 56; a = int(px - x - 17); LUZ = (232, 168, 92); PISOS = range(18, y - 68, 56)
@@ -410,13 +403,12 @@ def calle():
     v_foto = lambda r, d, x, y, w, h: [(r(x + 5 + i * 20, y + 3 + j * 20, 15, 17, (214, 206, 190)), r(x + 6 + i * 20, y + 4 + j * 20, 13, 15, elige([(112, 134, 156), (150, 130, 104), (92, 112, 92)])), d.ellipse((x + 10 + i * 20, y + 7 + j * 20, x + 14 + i * 20, y + 11 + j * 20), fill=(214, 172, 140)), r(x + 9 + i * 20, y + 12 + j * 20, 6, 7, elige(COLG))) for i in range((w - 4) // 20) for j in range(2)]
     local(4300, 176, 214, (158, 160, 156), 'AUDIO TV', (34, 66, 142), PUERTAS[0], v_tele); local(4476, 178, 162, (178, 150, 142), 'FOTO', (150, 52, 70), PUERTAS[1], v_foto)
     # las manzanas, y entre una y otra la calle que se va para el fondo
-    fila(6284, 6500, (5, 3))
     # el edificio Gómez, en su esquina: el de los Caps. 3 y 4, igual que en el Centro del Cap. 6
-    GOM = 5200; corta(GOM + 520); luces_super = espana.super_express(GOM + 520); corta(GOM); panel((GOM, G - 239, 124), (520, 0, 0), (0, 236, 0), (0, 0, -1), tex(520, 236, gomez, .035), (0, .06, 1, .5), (0, 0, 520, 236)); panel((GOM, G - 239, 214), (520, 0, 0), (0, 0, -90), (0, -1, 0), losa, (0, 0, 1, .2), (0, 0, 200, 90))
+    GOM = 5200; corta(GOM + 520); luces_super = espana.gremial(GOM + 520); corta(GOM + 896); luces_super += espana.super_express(GOM + 896); corta(GOM + 1096); luces_super += espana.hipotecario(GOM + 1096); corta(GOM); panel((GOM, G - 239, 124), (520, 0, 0), (0, 236, 0), (0, 0, -1), tex(520, 236, gomez, .035), (0, .06, 1, .5), (0, 0, 520, 236)); panel((GOM, G - 239, 214), (520, 0, 0), (0, 0, -90), (0, -1, 0), losa, (0, 0, 1, .2), (0, 0, 200, 90))
     for q, s in ((GOM, -1), (GOM + 520, 1)): panel((q, G - 239, 124 + (90 if s < 0 else 0)), (0, 0, -90 if s < 0 else 90), (0, 236, 0), (s, 0, 0), MED, (0, 0, 1, .3), (0, 0, 90, 230))
     caja(GOM + 152, G - 92, 9, 5, 118, 124, (255, 214, 140), m=(1.5, 0, 0, 0))
     # Av. España, como en las fotos de Cris: antes del Gómez, el hotel de ladrillo gris; después, la misma esquina que en el Centro del Cap. 6
-    corta(4654); espana.hotel_gris(4654); corta(6104); espana.vidrios(6104); corta(5920); luces_super = luces_super + espana.torre_ladrillo(5920, 184); PL = [espana.platano_alto() for _ in range(3)]
+    corta(4654); espana.hotel_gris(4654); PL = [espana.platano_alto() for _ in range(3)]
     lejos = tex(300, 190, lambda r, d: [(r(a, 190 - h, w, h, k), [r(a + 3 + i * 9, 190 - h + 5 + j * 11, 5, 6, elige([(40, 48, 62), (40, 48, 62), (70, 78, 90)])) for i in range(int((w - 4) // 9)) for j in range(int((h - 6) // 11))]) for a, w, h, k in ((0, 62, 96, (104, 98, 96)), (58, 40, 142, (118, 112, 108)), (96, 70, 78, (92, 84, 80)), (160, 52, 170, (110, 108, 112)), (208, 48, 90, (96, 90, 86)), (252, 48, 126, (120, 110, 100)))], .04)
     VERDE, CASAS, luces = [copa(150, 170, k) for k in ((62, 88, 44), (74, 100, 48))], espana.casas(), []
     for i, (c, izq, der) in enumerate(zip(CRUZAN, (None, 214), (214, 214))):
@@ -425,16 +417,16 @@ def calle():
         if i: espana.semaforo(c[2] + 9)
     # la arboleda de las acequias, los postes y los cables
     for i, x in enumerate(np.arange(X0 + 40, X1, 150)):
-        if any(a - 34 < x < b + 34 for a, b in ((2420, 4140), (4140, 4300), (5000, 5200), (5700, 6104))) or azar(0, 1) < .12 or any(abs(x - q) < 84 for q in (*PUERTAS, 5356, 5544)): continue
+        if any(a - 34 < x < b + 34 for a, b in ((2420, 4140), (4140, 4300), (5000, 5200), (6080, 6330))) or azar(0, 1) < .12 or any(abs(x - q) < 84 for q in (*PUERTAS, 5356, 5544)): continue
         x += azar(-14, 14); corta(x); planta(PL[i % 3], x, 62, azar(.94, 1.12))
-    P = [{3480: 3330, 5880: 5930}.get(x, x) for x in range(2580, X1, 300)] # el del hospital, corrido para que no tape la entrada; el del Súper Express, tampoco
+    P = [{3480: 3330, 6180: 6320}.get(x, x) for x in range(2580, X1, 300)] # el del hospital, corrido para que no tape la entrada; el del Súper Express, tampoco
     for x in P: corta(x); poste(x, 78, 128, any(abs(x - q) < 1 for q in PRENDE))
     for a, b in zip(P, P[1:]):
         if 2800 < a < 3780: continue # frente al hospital van enterrados
         corta(a); cable((a, G - 124, 78), (b, G - 124, 78)); cable((a, G - 117, 80), (b, G - 117, 80), 11)
     # lo que quedó tirado: autos, un micro, contenedores, vallas, bolsas y papeles
     PI = math.pi # la trompa a la izquierda
-    for x, z, n, k, g, ro, ca in ((3920, 30, 'chata', None, PI + .05, 1, 0), (4076, 28, 'toro', None, -.3, 1, 0), (4712, 28, 'corola', None, .04, 0, 0), (4880, 26, 'fitito', (150, 178, 160), -.6, 1, 0), (5640, 30, 'furgon', None, PI, 0, 0), (6170, 28, 'bora', None, .08, 1, 0), (6352, 30, 'ciento', None, PI, 0, 1)):
+    for x, z, n, k, g, ro, ca in ((3920, 30, 'chata', None, PI + .05, 1, 0), (4076, 28, 'toro', None, -.3, 1, 0), (4712, 28, 'corola', None, .04, 0, 0), (4880, 26, 'fitito', (150, 178, 160), -.6, 1, 0), (5640, 30, 'furgon', None, PI, 0, 0), (6440, 28, 'bora', None, .08, 1, 0), (6660, 30, 'ciento', None, PI, 0, 1)):
         corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, m=(0, .25, 1, .3), carga=ca)
     vereda_del_hospital()
     con = tex(62, 36, lambda r, d: (r(0, 0, 62, 36, (52, 96, 66)), r(0, 0, 62, 5, (72, 122, 84)), [r(a, 7, 2, 27, (38, 72, 50)) for a in range(6, 62, 12)], r(21, 14, 20, 9, (206, 206, 190)), r(0, 33, 62, 3, (30, 36, 34))))

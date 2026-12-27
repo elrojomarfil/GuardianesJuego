@@ -756,7 +756,10 @@ func _negocios() -> void:
 	for e in calle.enemigos:
 		if e.zona == "piso":
 			e.modo = "nada"
-	await usa(5866, "SÚPER EXPRESS")
+	for i in 3: # en el camino hablan, y mientras hablan no camina
+		await ir(6246)
+		await lee()
+	await usa(6246, "SÚPER EXPRESS")
 	await espera(110)
 	bien(j.zona == "super" and j.clara.visible, "entra al Súper Express con Clara")
 	await _pelea_con(["cajera"], false)
@@ -775,7 +778,7 @@ func _negocios() -> void:
 	bien(p.cartuchos == c + j.ajustes.negocio_cartuchos, "y cartuchos en el depósito")
 	await usa(10046, "SALIR")
 	await espera(110)
-	bien(j.zona == "piso" and calle.va_por == 32 and absf(j.josefa.centro() - 5866.0) < 30.0, "y vuelve a la misma puerta")
+	bien(j.zona == "piso" and calle.va_por == 32 and absf(j.josefa.centro() - 6246.0) < 30.0, "y vuelve a la misma puerta")
 
 func _aguja(calle: Calle, cual: String) -> float:
 	for g in calle._grupos:
@@ -797,7 +800,7 @@ func _perro() -> void:
 				z = e
 				break
 		z.volver(true)
-		z.entre = Vector2(-3400, 6000)
+		z.entre = Vector2(-3400, 6380)
 		z.visible = true
 		z.modo = "quieto"
 		z.x = j.josefa.centro() + 150.0
@@ -823,7 +826,7 @@ func _perro() -> void:
 	var q: Poseido = calle._de("galeria")[0]
 	q.visible = true
 	q.volver(true)
-	q.entre = Vector2(-3400, 6000)
+	q.entre = Vector2(-3400, 6380)
 	q.x = j.josefa.centro() + 30.0
 	q.despertar()
 	j.perro._descansa = 5.0
@@ -895,7 +898,7 @@ func _manda(que: String) -> void:
 
 func _llama_a(z: Poseido, x: float) -> void:
 	z.volver(true)
-	z.entre = Vector2(-3400, 6000)
+	z.entre = Vector2(-3400, 6380)
 	z.visible = true
 	z.x = x
 	z.hondo = 0.0

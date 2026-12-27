@@ -114,7 +114,7 @@ func _corre(cual: String) -> void:
 			for e: Enemigo in j.planta.enemigos:
 				e.modo = "nada"
 				e.visible = false
-			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6000, 6200])
+			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6000, 6200, 6400])
 		"cuadras", "manzana": # las cuatro cuadras, y la del hospital desde la esquina
 			j.partida.visto.c5Pelea = true
 			j.partida.visto.c5Sigan = cual == "manzana"
@@ -137,7 +137,7 @@ func _corre(cual: String) -> void:
 					e.modo = "nada"
 				var z: Poseido = j.planta.enemigos.filter(func(e: Enemigo) -> bool: return e.tipo == q[0] and e.zona == "piso")[0]
 				z.volver(true)
-				z.entre = Vector2(1300, 6000)
+				z.entre = Vector2(1300, 6380)
 				z.x = 2390.0
 				z.hondo = 0.0
 				z.despertar()
@@ -195,7 +195,7 @@ func _corre(cual: String) -> void:
 			await foto("foto-manana")
 		"vuelta":
 			await _va(21, 30, "piso", [3560, 4180, 4640])
-			await _va(21, 31, "piso", [5400, 5560, 5800])
+			await _va(21, 31, "piso", [5400, 5560, 5800, 6000])
 		"campanas": # la horda los rodea frente al edificio Gómez, suenan, y se van de a poco
 			j.partida.visto.c5Vecino = true
 			await _va(21, 31, "piso", [])
@@ -212,7 +212,7 @@ func _corre(cual: String) -> void:
 			await foto("campanas-dicen")
 		"espana": # Av. España: el hotel gris, el Gómez y la esquina que sigue en el Cap. 6
 			await _va(21, 30, "piso", [4760, 4930, 5380])
-			await _va(21, 32, "piso", [5800, 5990])
+			await _va(21, 32, "piso", [5900, 6200, 6370])
 		"hospital":
 			await _va(22, 20, "piso", [160, 420, 740])
 			await _va(22, 21, "piso", [890, 1100, 1190, 1450])
