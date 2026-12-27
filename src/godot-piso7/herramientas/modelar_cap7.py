@@ -62,7 +62,7 @@ def encuentro():
     for x in P: corta(x); poste(x, 76, 124, x in LUCES_E)
     for a, b in zip(P, P[1:]):
         if a not in (470, 2060): corta(a); cable((a, G - 120, 78), (b, G - 120, 78))
-    for x, z, n, k, g, ro, ca in ((130, 30, 'clasico', None, .3, 1, 0), (420, 29, 'cientocuarenta', None, math.pi, 0, 1), (1130, 30, 'bora', None, -.25, 1, 0), (1880, 31, 'toro', None, .05, 0, 0), (2680, 30, 'argo', (74, 96, 78), .4, 1, 0), (3230, 30, 'fitito', None, math.pi, 0, 0)): corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, carga=ca)
+    for x, z, n, k, g, ro, ca in ((130, 30, 'clasico', None, .3, 1, 0), (420, 29, 'ciento', None, math.pi, 0, 1), (1130, 30, 'bora', None, -.25, 1, 0), (1880, 31, 'toro', None, .05, 0, 0), (2680, 30, 'argo', (74, 96, 78), .4, 1, 0), (3230, 30, 'fitito', None, math.pi, 0, 0)): corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, carga=ca)
     # la mochila del soldado, donde quedan balas
     corta(2100); caja(2092, G - 21, 20, 18, 34, 46, (76, 86, 54), m=(0, .05, 1, .5)); caja(2094, G - 12, 16, 9, 31, 34, (64, 72, 46)); caja(2092, G - 24, 20, 4, 33, 47, (92, 102, 68)); caja(2114, G - 5, 22, 5, 30, 40, (62, 70, 44))
     F = [((x, G - 112, 50), 20000) for x in LUCES_E] + [((2843, G - 44, 100), 16000)] + luces

@@ -389,7 +389,7 @@ def calle():
         corta(a); cable((a, G - 124, 78), (b, G - 124, 78)); cable((a, G - 117, 80), (b, G - 117, 80), 11)
     # lo que quedó tirado: autos, un micro, contenedores, vallas, bolsas y papeles
     PI = math.pi # la trompa a la izquierda
-    for x, z, n, k, g, ro, ca in ((-260, 28, 'clasico', (150, 58, 50), .06, 1, 0), (96, 30, 'etio', None, PI, 0, 0), (436, 30, 'doce', None, 0, 0, 2), (980, 27, 'cronos', None, -.09, 1, 0), (3920, 30, 'pickup', None, PI + .05, 1, 0), (4076, 28, 'toro', None, -.3, 1, 0), (4712, 28, 'corola', None, .04, 0, 0), (4880, 26, 'fitito', (150, 178, 160), -.6, 1, 0), (5640, 30, 'furgon', None, PI, 0, 0), (6170, 28, 'bora', None, .08, 1, 0), (6352, 30, 'cientocuarenta', None, PI, 0, 1)):
+    for x, z, n, k, g, ro, ca in ((-260, 28, 'clasico', (150, 58, 50), .06, 1, 0), (96, 30, 'etio', None, PI, 0, 0), (436, 30, 'doce', None, 0, 0, 2), (980, 27, 'cronos', None, -.09, 1, 0), (3920, 30, 'chata', None, PI + .05, 1, 0), (4076, 28, 'toro', None, -.3, 1, 0), (4712, 28, 'corola', None, .04, 0, 0), (4880, 26, 'fitito', (150, 178, 160), -.6, 1, 0), (5640, 30, 'furgon', None, PI, 0, 0), (6170, 28, 'bora', None, .08, 1, 0), (6352, 30, 'ciento', None, PI, 0, 1)):
         corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, m=(0, .25, 1, .3), carga=ca)
     corta(2315); micro(2315, 31, 'rojo', m=(0, .2, 1, .3)) # el micro que quedó parado
     con = tex(62, 36, lambda r, d: (r(0, 0, 62, 36, (52, 96, 66)), r(0, 0, 62, 5, (72, 122, 84)), [r(a, 7, 2, 27, (38, 72, 50)) for a in range(6, 62, 12)], r(21, 14, 20, 9, (206, 206, 190)), r(0, 33, 62, 3, (30, 36, 34))))

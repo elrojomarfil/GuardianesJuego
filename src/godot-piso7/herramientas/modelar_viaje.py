@@ -102,7 +102,7 @@ def tramos():
 def estorbos():
     """Lo que está cruzado en la calle: cada cosa en su grupo, con el medio en x = 4000, 4400... El juego las repite."""
     MA = (0, .25, 1, .3); piv = {}; quien = lambda n, x: (grupo(n), piv.update({n: (x, 0, 0)}), n.startswith('auto') and plano((x - 54, G - .3, 22), (108, 0, 0), (0, 0, -44), (0, -1, 0), (18, 19, 24), (0, 0, 1, 0)))
-    quien('auto0', 4000); auto(4000, 0, (150, 58, 50), 'clasico', roto=True, giro=.1, m=MA); quien('auto1', 4400); auto(4400, 0, None, 'cientocuarenta', roto=True, giro=-.22, m=MA, carga=1); quien('auto2', 4800); auto(4800, 0, (84, 112, 134), 'furgon', roto=True, giro=.04, m=MA)
+    quien('auto0', 4000); auto(4000, 0, (150, 58, 50), 'clasico', roto=True, giro=.1, m=MA); quien('auto1', 4400); auto(4400, 0, None, 'ciento', roto=True, giro=-.22, m=MA, carga=1); quien('auto2', 4800); auto(4800, 0, (84, 112, 134), 'furgon', roto=True, giro=.04, m=MA)
     quien('contenedor', 5200); con = tex(74, 44, lambda r, d: (r(0, 0, 74, 44, (52, 96, 66)), r(0, 0, 74, 6, (72, 122, 84)), [r(a, 8, 2, 34, (38, 72, 50)) for a in range(8, 74, 14)], r(26, 18, 22, 10, (206, 206, 190)), r(0, 41, 74, 3, (30, 36, 34)))); caja(5163, G - 46, 74, 44, -16, 16, (52, 96, 66), f=con)
     quien('valla', 5600); val = tex(64, 34, lambda r, d: (r(0, 0, 64, 6, (226, 220, 206)), [r(a, 0, 8, 6, ROJO) for a in range(0, 64, 16)], r(0, 14, 64, 6, (226, 220, 206)), [r(a + 8, 14, 8, 6, ROJO) for a in range(0, 64, 16)], r(4, 0, 3, 34, HIERRO), r(57, 0, 3, 34, HIERRO)), 0)
     for z in (-14, 8): panel((5568, G - 34, z), (64, 0, 0), (0, 34, 0), (0, 0, -1), val, (0, 0, 1, 0))

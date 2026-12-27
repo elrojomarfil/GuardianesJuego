@@ -260,7 +260,7 @@ def moto(k):
         d.polygon([(10, 16), (16, 8), (28, 8), (32, 17), (24, 21), (16, 21)], fill=k); r(14, 5, 14, 4, (30, 28, 30)); d.line([(30, 4), (35, 18)], fill=(150, 152, 156), width=2); d.line([(28, 2), (33, 4)], fill=(40, 40, 44), width=2); r(16, 16, 10, 5, (86, 88, 94)); r(32, 6, 4, 4, (226, 214, 170)); r(3, 9, 4, 3, (170, 40, 36)); d.line([(18, 21), (14, 27)], fill=(60, 60, 64))
     return tex(44, 28, p, .03)
 # lo que quedó estacionado en las calles que cruzan (modelos de autos.py): se repite, con otro color y en otro orden de cada lado
-ESTACIONADOS = [('corola', (150, 154, 158)), ('bora', (62, 80, 112)), ('argo', (138, 52, 46)), ('cronos', (206, 204, 196)), ('pickup', (92, 96, 104)), ('doce', (92, 112, 98)), ('furgon', (196, 196, 190)), ('clasico', (172, 164, 148)), ('compacto', (74, 78, 88)), ('fitito', (206, 178, 104)), ('etio', (160, 70, 56))]
+ESTACIONADOS = [('corola', (150, 154, 158)), ('bora', (62, 80, 112)), ('argo', (138, 52, 46)), ('cronos', (206, 204, 196)), ('chata', (92, 96, 104)), ('doce', (92, 112, 98)), ('furgon', (196, 196, 190)), ('clasico', (172, 164, 148)), ('dos07', (74, 78, 88)), ('fitito', (206, 178, 104)), ('etio', (160, 70, 56))]
 def auto_de_atras(x, z, cual, m=(0, .4, 1, .3)):
     """Un auto estacionado a lo largo de la calle que se va: lo que se ve es la cola."""
     n, k = ESTACIONADOS[cual % len(ESTACIONADOS)]; lejos = z > 480; repite(('auto', n, lejos), lambda: auto(0, 0, k, n, giro=math.pi / 2, m=m, lejos=lejos), x, z)
