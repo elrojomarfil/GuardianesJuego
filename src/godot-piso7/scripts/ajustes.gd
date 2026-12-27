@@ -313,6 +313,7 @@ extends Resource
 @export var viaje_espera := 0.5 ## entre tiro y tiro del Tomero
 @export var viaje_arregla := 3.0 ## lo que recupera con una caja
 @export var viaje_premio := 4 ## balas del FAL, si llega con más de la mitad
+@export var cap5_vida := 3.0 ## con la que llega al campamento si se empieza directo ahí: cansado, para que la cama sirva. Si viene del 2, con la que traía
 @export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
 
 @export_subgroup("Rodeo: la pelea contra varios (prueba en la calle, rodeo.gd)")

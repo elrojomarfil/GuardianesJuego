@@ -15,22 +15,25 @@ func _corre(cual: String) -> void:
 			await _va(20, 4, "piso", [900, 1300, 1700])
 			await _va(20, 8, "piso", [1200, 1700, 1940])
 		"carpa":
-			await _va(20, 4, "carpa", [2800, 3100])
+			await _va(20, 4, "carpa", [2800, 3100, 3340])
+			j.partida.c5 = 8
+			j.planta.acomodar()
 			j.hud.callar()
-			j.planta._sigue(5)
-			j.planta._escena = 0.0
-			j.planta._mira = 3136.0
-			for i in 14:
-				for k in 30:
-					await cuadros(1)
-					if j.planta.guardias.any(func(g: Peleador) -> bool: return g.destello > 0.8):
-						await foto("tiro%d" % i)
-				if j.hud.hablando():
-					await foto("tapado%d-habla" % i)
-					j.hud._dialogo = []
-					j.hud._al_terminar.call()
-				else:
-					await foto("tapado%d" % i)
+			j.planta._se_acuesta()
+			await cuadros(110)
+			await foto("duerme")
+			await cuadros(260)
+			await foto("despierta")
+			j.hud.callar()
+			j.hud.elegir([["DESCANSAR", func() -> void: pass], ["DAR UNA MANO", func() -> void: pass]])
+			await cuadros(5)
+			await foto("elige")
+			j.hud.opciones = []
+			j.abrir_portada()
+			j.menu.tapado = false
+			j.menu.empezo.emit()
+			await cuadros(120)
+			await foto("menu")
 		"cruce":
 			await _va(21, 11, "piso", [1560])
 			j.planta._salen_del_cruce()

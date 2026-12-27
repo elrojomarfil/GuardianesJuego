@@ -518,7 +518,7 @@ func _guarda() -> void:
 	bien(g.nombre == "TUNUYÁN · LA CASA" and int(g.capitulo) == 8, "se guarda como %s" % g.nombre)
 	j.abrir_portada()
 	await espera(60)
-	j._retoma()
+	j._retoma(j._guardada())
 	await espera(60)
 	var c := j.planta as Casa
 	bien(c != null and j.partida.c8 == 10 and c.junto().tapas[0] == 2 and j.zona == "piso", "y se retoma con lo que había juntado")
@@ -528,7 +528,7 @@ func _guarda() -> void:
 	for n: int in [11, 12, 13]:
 		j.partida.c8 = n
 		j.guardar_cap5(Tunuyan.CASA)
-		j._retoma()
+		j._retoma(j._guardada())
 		await espera(80)
 		bien(j.planta is Casa and j.partida.c8 == n and j.josefa.visible and j.zona == "piso", "se retoma en el momento %d" % n)
 
