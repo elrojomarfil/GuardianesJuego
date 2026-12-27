@@ -30,18 +30,12 @@ const FIN := 5800.0
 const MIRA_AL_COSTADO := 22.0 ## cuánto baja la cámara ahí, para que entre la torre
 const FAROLES := [230.0, 744.0, 1170.0, 1620.0, 3434.0, 4110.0, 5170.0, 5450.0, 5838.0] ## LUCES_C, en modelar_cap6.py
 
-## Los que se ven a lo lejos, de espaldas, desde la esquina de España hasta el pórtico: x, qué tan al fondo y a qué altura
-const ENTRAN_POR := [Vector3(5905, 70, 0), Vector3(5850, 130, 0), Vector3(5812, 210, 0), Vector3(5742, 250, 36), Vector3(5716, 320, 36), Vector3(5692, 350, 36)]
-const ENTRAN_VEL := 38.0
-const ENTRAN_DESDE := 5400.0 ## empiezan a moverse cuando Josefa pasa por acá, así los alcanza a ver
-
 var padre: Gente
 var madre: Gente
 var rubia: Gente
 var grupo: Array[Gente] = []
 var _alba := 0.0
 var _van: Array[Gente] = [] ## los que van llegando a la iglesia
-var _entran: Array[Gente] = [] ## los que entran por España mientras ellas se van
 var _final := -1.0
 var _adentro := 0.0 ## cuánto se metió Josefa hacia el fondo, camino a la puerta de la basílica
 var _de_x := INF
@@ -141,8 +135,6 @@ func _puebla() -> void:
 	_alguien("c6senora", 1062, -1, 44.0).hace("rosario")
 	for q: Array in [["c6obrero", 3340.0, 30.0], ["c6senora", 3260.0, 40.0], ["c6joven", 3420.0, 36.0], ["c6muchacho", 3210.0, 26.0]]:
 		_van.append(_alguien(q[0], q[1], 1, q[2]))
-	for i in 7:
-		_entran.append(_alguien("c6espalda", 0, 1))
 	for q: Array in [["mujer", 2330.0], ["poseido", 2500.0], ["marido", 2690.0], ["gordo", 2870.0], ["poseido", 3030.0]]:
 		_uno("calle%d" % enemigos.size(), q[0], q[1], "calle", -1, 165.0, "piso", Vector2(2070, 3340))
 
@@ -174,47 +166,21 @@ func _acomoda() -> void:
 	position = Vector3.ZERO
 	var antes := va_por < 20
 	for g in gente:
-		g.visible = antes and g not in _van and g not in _entran
+		g.visible = antes and g not in _van
 	rubia.visible = antes and j.partida.hecho.get("rubiaSalvada", false)
 	padre.planta_en(VECINOS, -1)
 	rubia.planta_en(470, -1)
 	for i in _van.size():
 		_van[i].planta_en([3340.0, 3260.0, 3420.0, 3210.0][i], 1)
 		_van[i].visible = antes
-	for i in _entran.size():
-		_entran[i].visible = not antes
-		_entran[i].hace("abc"[i % 3])
-		_entran[i].set_meta("va", 160.0 - i * 21.0 - (i % 2) * 8.0)
 	if _cielo: # al norte está la ciudad, no la cordillera
 		_cielo.set_shader_parameter("uCapas", load("res://arte/%s.png" % ("cielo" if antes else "ciudad")))
 	if antes:
 		_larga("calle", false)
 	_alba = _hora()
 
-## Van llegando por España y se meten en la iglesia, detrás de los otros. Ninguno mira para Necochea.
-func _entran_por_espana(dt: float) -> void:
-	for g in _entran:
-		var va: float = g.get_meta("va") + (ENTRAN_VEL * dt if j.josefa.centro() > ENTRAN_DESDE else 0.0)
-		g.set_meta("va", va)
-		var falta := maxf(0.0, va)
-		var i := 0
-		while i < ENTRAN_POR.size() - 1 and falta > ENTRAN_POR[i].distance_to(ENTRAN_POR[i + 1]):
-			falta -= ENTRAN_POR[i].distance_to(ENTRAN_POR[i + 1])
-			i += 1
-		g.visible = i < ENTRAN_POR.size() - 1
-		if not g.visible:
-			continue
-		var p: Vector3 = ENTRAN_POR[i].move_toward(ENTRAN_POR[i + 1], falta)
-		g.x = p.x
-		g.hondo = p.y
-		g._hondo = p.y
-		g.alto = ceilf(p.z / ESCALINATA_ALTO * ESCALONES) * ESCALINATA_ALTO / ESCALONES
-
 func _se_fue(g: Gente) -> void:
 	g.visible = false
-
-func despacio() -> bool:
-	return va_por >= 20 and _final < 0.0
 
 ## Va amaneciendo a medida que se camina.
 func _hora() -> float:
@@ -225,8 +191,6 @@ func _hora() -> float:
 func _historia(dt: float) -> void:
 	if j.en_portada():
 		return
-	if va_por >= 20:
-		_entran_por_espana(dt)
 	if _final >= 0.0:
 		_se_van(dt)
 		return

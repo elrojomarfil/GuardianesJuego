@@ -23,6 +23,7 @@ var _ultima := {}
 var _por_cargar: Array[AudioStream] = []
 var _musica: AudioStreamPlayer
 var _baja := 1.0 ## cuánto queda de la música cuando algo tiene que oírse por encima
+var _despeja := 0.0 ## cuánto más queda baja del todo, para que se oiga algo
 var _desde := 0.0 ## desde qué segundo arranca el tema
 var _tema := ""
 var _con_musica := true
@@ -111,6 +112,7 @@ func _toma(nombre: String) -> AudioStream:
 func _suena(v: Node, nombre: String, vol: float, tono: float) -> void:
 	var c: Array = VARIA.get(nombre, [0.0, 0.0])
 	v.stream = _toma(nombre)
+	v.set_meta("que", nombre)
 	v.volume_linear = vol * (1.0 + randf_range(-c[1], c[1]))
 	v.pitch_scale = tono * (1.0 + randf_range(-c[0], c[0]))
 	v.play()
@@ -217,13 +219,14 @@ func _paso_noche(dt: float) -> void:
 
 func _physics_process(dt: float) -> void: # el volumen de la música: entra de a poco, baja adentro de las piezas y se apaga con el botón
 	_paso_noche(dt)
+	_despeja = maxf(0.0, _despeja - dt)
 	for q: Array in _siguen.values():
 		q[1] -= dt
 		if q[1] <= 0.0 and q[0].playing:
 			q[0].stop()
 	if _musica == null:
 		return
-	var meta := (ajustes.musica_vol * _baja * (ajustes.musica_pieza if _en_pieza else 1.0)) if _con_musica else 0.0
+	var meta := (ajustes.musica_vol * _baja * (ajustes.musica_despeja if _despeja > 0.0 else 1.0) * (ajustes.musica_pieza if _en_pieza else 1.0)) if _con_musica else 0.0
 	var v := _musica.volume_linear
 	var entra: float = _musica.get_meta("entra")
 	if entra > 0.0:
@@ -235,6 +238,15 @@ func _physics_process(dt: float) -> void: # el volumen de la música: entra de a
 ## La música sigue, más baja: 1 es como siempre. Vale hasta que cambia el tema.
 func baja(cuanto: float) -> void:
 	_baja = cuanto
+
+## Por un momento, la música y lo que esté sonando de esos nombres bajan para que se oiga otra cosa.
+func despeja(cuanto: float, tapan: Array[String]) -> void:
+	_despeja = cuanto
+	if _musica:
+		_musica.volume_linear *= ajustes.musica_despeja
+	for v: Node in _voces + _voces_lado:
+		if v.playing and v.get_meta("que", "") in tapan:
+			create_tween().tween_property(v, "volume_linear", v.volume_linear * ajustes.musica_despeja, 0.05)
 
 ## En las piezas la música baja a un segundo plano.
 func de_fondo(si: bool) -> void:

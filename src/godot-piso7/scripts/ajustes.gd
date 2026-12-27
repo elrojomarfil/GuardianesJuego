@@ -66,6 +66,7 @@ extends Resource
 @export var ascensor_cada := Vector2(9, 16) ## cada cuántos segundos se oye el ruido del hueco
 @export var musica_vol := 0.565 ## lo mismo que en el juego de siempre (lo mide herramientas/grabar_sonidos.js)
 @export var encuentro_juntos := 45.7 ## el segundo de "encuentro" donde las dos melodías suenan a la vez: por ahí arranca al irse
+@export var musica_despeja := 0.3 ## cuánto queda de lo que suena cuando un tiro de lejos se tiene que oír
 @export var horda_de_fondo := 0.4 ## cuánto queda de la música de la horda cuando suenan las campanas
 @export var musica_pieza := 0.4 ## cuánto queda de la música adentro de las piezas
 @export var de_costado := 0.75 ## cuánto se corren los sonidos hacia su lado: 0 todo al medio, 1 del todo a un parlante
@@ -368,13 +369,15 @@ extends Resource
 @export var horda_demora := Vector2(16.0, 2.5) ## si no se va a la sacristía: a los cuántos segundos empiezan a adelantarse los de atrás, y cada cuánto uno
 @export var horda_musica := 1.6 ## cuánto sube la música con la iglesia llena
 @export var horda_con_campana := 0.55 ## y cuánto queda cuando suena la campana
-@export var campanadas := 8 ## las veces que hay que tirar de la soga
-@export var soga_vuelve := 0.9 ## lo que tarda la soga en subir entre tirón y tirón
-@export var tiros_fraile: Array[int] = [2, 3, 4, 5, 6, 7, 8, 8, 8] ## cuántos tiros de la pistola se oyeron ya con cada campanada: ocho, y nada más
+@export var tirones := 4 ## las veces que Josefa tira de la soga
+@export var campanadas := 8 ## las que oye Tomero en el Cap. 5
+@export var soga_vuelve := 1.3 ## lo que tarda la soga en subir entre tirón y tirón
+@export var tiros_fraile: Array[int] = [2, 4, 6, 8, 8] ## cuántos tiros de la pistola se oyeron ya con cada campanada: ocho, y nada más
+@export var tiro_tras_campana := 0.75 ## cuánto después de cada campanada se oye el primero: así no lo tapa
+@export var tiros_lejos_cada := Vector2(0.75, 0.85) ## y cuánto después el segundo, antes de la campanada que sigue
+@export var tiro_lejos := 1.0 ## qué tan fuerte llegan desde el patio y la sacristía
+@export var tiro_despeja := 0.8 ## segundos en que la música y la campana bajan para que se oiga
 @export var tiros_cada := Vector2(1.3, 2.0) ## como mucho, uno cada tanto
-@export var sacristia_aguanta := 30.0 ## segundos que Espe sola sostiene la puerta de la sacristía
-@export var sacristia_apura := 1.7 ## y cuánto más rápido cede cuando el fraile ya no tira
-@export var sacristia_sostiene := 0.55 ## cuánto se recupera si Josefa vuelve a ayudarla
 @export var campana_cada := 3.0 ## segundos entre toque y toque cuando sigue sola: los de la grabación
 
 @export_group("Capítulo 7")

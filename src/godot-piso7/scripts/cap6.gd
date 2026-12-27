@@ -16,7 +16,6 @@ func archivo() -> String:
 func acomodar() -> void:
 	j.nena.refugio = INF
 	j.nena.queda = ""
-	j.nena.mientras = ""
 	j.nena.hondo = 0.0
 	j.nena.pose = ""
 	super()

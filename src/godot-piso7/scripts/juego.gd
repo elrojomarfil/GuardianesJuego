@@ -1289,7 +1289,6 @@ func _de_costado(dt: float, e: Dictionary) -> void:
 		(usa.hace as Callable).call()
 		josefa.quieta = true
 	josefa.limites = planta.limites()
-	josefa.despacio = planta.despacio()
 	josefa.paso(dt, e)
 	if planta.foco() != INF: # va arriba de algo: no se lo ve
 		josefa.visible = false

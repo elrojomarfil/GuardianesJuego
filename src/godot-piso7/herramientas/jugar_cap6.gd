@@ -243,7 +243,7 @@ func _espe_se_queda() -> void:
 	await oye("c6Quedate", 400)
 	await _hasta(func() -> bool: return not (b._refugiados + [b.senora]).any(func(g: Gente) -> bool: return g.visible), 700)
 	bien(not b._refugiados.any(func(g: Gente) -> bool: return g.visible) and not b.senora.visible, "los demás salen a la calle")
-	bien(j.nena.modo == "esconde" and j.nena.mientras == "espe6_sostiene" and absf(j.nena.x - Basilica.A_LA_NAVE) < 8.0, "Espe se queda sosteniendo la puerta")
+	bien(j.nena.queda == "sacristia" and absf(j.nena.refugio - j.nena.x) < 200.0, "Espe se queda a esperarla")
 
 ## Cierra y no hace nada más: la puerta cede sola y la alcanzan. Al volver, hay que cerrarla de nuevo.
 func _quieta() -> void:
@@ -275,20 +275,10 @@ func _campana() -> void:
 	bien(j.zona == "patio" and j.nena.queda == "sacristia", "sale sola al patio")
 	var b := j.planta as Basilica
 	bien(not b.enemigos.any(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "patio"), "el patio está vacío")
-	var ayudo := 0
-	var cerraron := j.nena.vida
+	var espe := j.nena.vida
 	for i in 90:
 		if p.c6 == 16 or not j.josefa.viva():
 			break
-		if j.zona == "patio" and b._firme < 0.3 and b._camp < 7: # la puerta no da más: vuelve a ayudarla
-			await usa(Basilica.DEL_PATIO, "ENTRAR")
-			await espera(110)
-			await usa(Basilica.A_LA_NAVE + 24.0, "SOSTENER")
-			await espera(80)
-			ayudo += 1
-			bien(b._firme > 0.4, "la sostienen entre las dos (%.2f)" % b._firme)
-			await usa(Basilica.AL_PATIO, "PATIO")
-			await espera(110)
 		var cerca := b.enemigos.filter(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "patio" and absf(e.x - j.josefa.centro()) < 80.0)
 		if not cerca.is_empty():
 			await _pelea_con([String(cerca[0].name)], false)
@@ -296,9 +286,11 @@ func _campana() -> void:
 		if h.cartel == "TOCAR":
 			await toca(h._salto_c())
 			await espera(62)
-	bien(p.c6 == 16 and sonaron["campana"][0] >= j.ajustes.campanadas, "toca la campana (%d tirones, %d corazones; ayudó %d veces, Espe %d de %d)" % [b._camp, p.vida, ayudo, j.nena.vida, cerraron])
+	bien(p.c6 == 16 and sonaron["campana"][0] == j.ajustes.tirones, "toca la campana (%d tirones, %d corazones)" % [b._camp, p.vida])
+	bien(j.nena.vida == espe and not b.enemigos.any(func(e: Enemigo) -> bool: return e.zona == "sacristia"), "a la sacristía no entra ninguno, y a Espe no la tocan")
 	bien(b._van_tiros == 8 and b._callo_t >= 0.0, "se oyen ocho tiros del fraile y no más (%d)" % b._van_tiros)
 	await espera(330)
+	bien(sonaron["campana"][0] == j.ajustes.tirones, "y después no suena más")
 	_suena("horda", "con la campana", j.ajustes.horda_con_campana)
 	await _vuelve_y_sale()
 
@@ -325,14 +317,13 @@ func _salida() -> void:
 	await _parte(Cap6.CENTRO, 20)
 	var c := j.planta as Centro
 	bien(not c.enemigos.any(func(e: Enemigo) -> bool: return e.visible and e.x > 4600.0), "la calle está vacía")
-	bien(c._entran.any(func(g: Gente) -> bool: return g.visible and g.hondo > 100.0), "y a lo lejos entran por España")
+	bien(not c.gente.any(func(g: Gente) -> bool: return g.visible), "y no se ve a nadie entrando a la iglesia")
 	palanca(Vector2(0.95, 0))
 	await espera(60)
-	bien(j.josefa.estado == "camina", "van sin correr (%s)" % j.josefa.estado)
+	bien(j.josefa.estado == "corre", "se puede correr (%s)" % j.josefa.estado)
 	var ok: bool = await _hasta(func() -> bool: return c._final >= 0.0, 3000)
 	palanca(Vector2.ZERO)
 	bien(ok, "llegan a la esquina")
-	bien(not c._entran.any(func(g: Gente) -> bool: return g.visible), "cuando ya entraron todos")
 	await oye("c6Afuera")
 	await espera(260)
 	bien(j.josefa.clave().begins_with("josefa6_manocamina"), "se van de la mano (%s)" % j.josefa.clave())
@@ -346,9 +337,9 @@ func _se_muere() -> void:
 		if q[0] == Cap6.BASILICA:
 			await usa(Basilica.AL_PATIO, "PATIO")
 			await espera(110)
-			for i in 6:
+			for i in 2: # con la segunda llega el primero, que la agarra
 				await usa(Basilica.SOGA, "TOCAR")
-				await espera(120)
+				await espera(150) # lo que tarda en volver la soga
 		else:
 			palanca(Vector2(0.95, 0))
 			await _hasta(func() -> bool: return j.josefa.centro() > 2690.0 or not j.josefa.viva(), 60 * 60) # se queda parada entre los de la calle: corriendo los pasa

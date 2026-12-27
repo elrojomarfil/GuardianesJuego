@@ -169,21 +169,9 @@ func _corre(cual: String) -> void:
 			await _filma("p2_1", 90)
 			j.josefa.px = Basilica.SOGA - 22.0
 			var b := j.planta as Basilica
-			for i in 4:
+			for i in j.ajustes.tirones:
 				b._toca_la_campana()
-				await _filma("p2_2%d" % i, 130)
-			b._ir("sacristia", Basilica.AL_PATIO, -1).call()
-			await _filma("p2_3", 70)
-			j.josefa.px = Basilica.A_LA_NAVE + 30.0
-			await _filma("p2_4", 80)
-			b._ayuda_a_espe()
-			await _filma("p2_5", 100)
-			b._al_patio()
-			await _filma("p2_6", 80)
-			j.josefa.px = Basilica.SOGA - 22.0
-			for i in 4:
-				b._toca_la_campana()
-				await _filma("p2_7%d" % i, 130)
+				await _filma("p2_2%d" % i, 136)
 			await _filma("p2_8", 80)
 			j.josefa.px = Basilica.DEL_PATIO - 22.0
 			await _filma("p2_9", 30)
@@ -192,9 +180,9 @@ func _corre(cual: String) -> void:
 		"peli3": # Necochea vacía, y en silencio
 			await _va(24, 20, "piso", [])
 			_sin_pistola()
-			_derecha(true)
+			_derecha(true, true)
 			await _filma("p3_", 60 * 34, func() -> bool: return j.planta._final >= 0.0 and j.josefa.clave().begins_with("josefa6_manocamina"))
-			_derecha(false)
+			_derecha(false, true)
 			await _filma("p3_z", 60 * 4)
 		"sacristia":
 			await _va(25, 11, "sacristia", [2060, 2160, 2280])
@@ -226,6 +214,18 @@ func _corre(cual: String) -> void:
 func _filma(n: String, dura: int, basta := Callable()) -> void:
 	var dice := 0
 	var corre := false
+	if OS.has_feature("movie"): # con --write-movie y --fixed-fps 20 graba Godot, con sonido
+		for i in dura / 3:
+			j.partida.vida = maxf(j.partida.vida, 3.0)
+			await process_frame
+			dice = dice + 3 if j.hud.hablando() else 0
+			if dice > 100:
+				dice = 0
+				j.hud._letras = 999.0
+				j.hud._avanza()
+			if basta.is_valid() and basta.call():
+				break
+		return
 	for i in dura:
 		j.partida.vida = maxf(j.partida.vida, 3.0)
 		RenderingServer.render_loop_enabled = i % 3 == 0
