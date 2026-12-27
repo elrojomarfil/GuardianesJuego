@@ -6,6 +6,7 @@ var hoja := ""
 var cuadro := Rect2()
 var esquina := Vector2.ZERO
 var espejo := false
+var baja := 0.0 ## cuánto más abajo que el piso se lo dibuja: si la que está parada en un escalón de más arriba es Josefa
 var hondo := 0.0 ## cuánto se corre del plano del camino: negativo, hacia la cámara
 var silueta: Sprite2D
 var _hojas := {}
@@ -50,7 +51,7 @@ func poner(clave: String, x: float, y: float, da_vuelta: bool, golpe := 0.0) -> 
 	esquina = Vector2(roundf(x), roundf(y))
 	espejo = da_vuelta
 	(mesh as QuadMesh).size = cuadro.size
-	position = Datos.p3(esquina.x + cuadro.size.x / 2.0, esquina.y + cuadro.size.y / 2.0, hondo)
+	position = Datos.p3(esquina.x + cuadro.size.x / 2.0, esquina.y + baja + cuadro.size.y / 2.0, hondo)
 	var m := material_override as ShaderMaterial
 	m.set_shader_parameter("uCuadro", Vector4(c[0], c[1], c[2], c[3]))
 	m.set_shader_parameter("uPos", esquina)

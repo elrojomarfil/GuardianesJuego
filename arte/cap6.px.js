@@ -44,6 +44,15 @@ for (const n of Object.keys(G6)) {
 }
 // los que descansan: la cabeza se le cae y se despierta
 g6("c6viejo_duerme", { frames: 8, fps: 2 }, (c) => persona(c, sentado(c.frame, 8, { lean: 0.02, ojos: 0, head: [0, 0, 1, 1, 2, 2, 3, 1][c.frame], arms: [[0.5, 1.4], [0.4, 1.5]] }), G6.viejo))
+// las frazadas de la sacristía, en el piso: tendidas, y con Josefa y Espe durmiendo
+const FZ = { w: 74, h: 28, outline: "k" }, ROJA = ["#7c3038", "#54202a", "#9c4a4c"], AZUL = ["#4e6076", "#34425a", "#6e8298"], CRUDA = "#cdbf9c"
+const colchon = (c, x, y, w) => { c.rect(x, y, w, 3, "#5a5448"); c.hline(x, y, w, "#7a7262"); c.rect(x + w - 11, y - 2, 11, 3, "#cfc8b4"); c.hline(x + w - 11, y, 11, "#a39c88") }
+const tapada = (c, x, y, w, M, s) => { const a = x + w; c.poly([x, y + 2, x + 2, y - 3, x + 7, y - 4, x + w * 0.55, y - 5 - s, a - 6, y - 5 - s, a, y - 3 - s, a, y + 2].map(R), M[0]); c.line(x + 7, y - 4, R(a - 6), y - 5 - s, M[2]); c.hline(x, y + 2, w, M[1]); for (const q of [0.3, 0.62, 0.86]) { const u = R(x + w * q); c.line(u, y - 3 - s, u + 1, y + 1, CRUDA) } c.line(R(x + w * 0.45), y - 3, R(x + w * 0.5), y + 1, M[1]) }
+const testa = (c, x, y, S, H, largo) => { c.rect(x + 1, y - 5, 7, 6, S[0]); c.hline(x + 1, y - 5, 6, S[2]); c.rect(x + 5, y - 6, 4, 7, H[0]); c.hline(x + 2, y - 6, 6, H[0]); c.vline(x + 8, y - 5, 6, H[1]); c.rect(x + 4, y, largo, 2, H[0]); c.hline(x + 4, y + 1, largo, H[1]); c.hline(x + 3, y - 3, 2, "#4a2c22") }
+g6("c6frazadas", { ...FZ, frames: 1 }, (c) => { colchon(c, 6, 15, 60); c.poly([6, 16, 8, 12, 30, 11, 34, 16], ROJA[0]); c.hline(8, 12, 23, ROJA[2]); c.vline(15, 12, 4, CRUDA); c.vline(24, 12, 4, CRUDA); colchon(c, 14, 23, 46); c.poly([14, 24, 16, 20, 34, 20, 37, 24], AZUL[0]); c.hline(16, 20, 18, AZUL[2]); c.vline(22, 20, 4, CRUDA); c.vline(30, 20, 4, CRUDA) })
+g6("c6duermen", { ...FZ, frames: 8, fps: 2 }, (c) => { const s = [0, 0, 1, 1, 1, 1, 0, 0][c.frame], e = [1, 0, 0, 0, 1, 1, 1, 1][c.frame]
+  colchon(c, 6, 15, 60); testa(c, 54, 13, ["#d8a07c", "#a87054", "#eebc98"], ["#2a1c22", "#160e14"], 8); tapada(c, 8, 13, 47, ROJA, s)
+  colchon(c, 14, 23, 46); testa(c, 49, 21, ["#dca884", "#ac785a", "#f0c4a2"], ["#54362a", "#38231c"], 6); tapada(c, 18, 21, 32, AZUL, e) })
 // la señora pasa las cuentas del rosario
 g6("c6senora_rosario", { frames: 8, fps: 4 }, (c) => persona(c, sentado(c.frame, 8, { lean: 0.24, head: 1, arms: [[0.8, 1.45 + 0.06 * (c.frame % 2)], [0.7, 1.5]], mano: (c, a) => { const y = R(a[1]); for (let i = 0; i < 6; i += 2) c.px(R(a[0]) + (i === 2 ? 1 : 0), y + 1 + i, "#d8b060"); c.px(R(a[0]), y + 7, "#8a8f9c") } }), G6.senora))
 // el fraile: hace pasar, señala y empuja un banco

@@ -89,7 +89,7 @@ func _campamento() -> void:
 	bien(j.zona == "carpa" and camp._duerme and camp._cama.quien == "tomero_duerme" and not j.josefa.visible, "se acuesta en la carpa")
 	await oye("c5Durmio", 500)
 	bien(p.vida == j.ajustes.vida and j.josefa.visible, "se despierta con toda la vida")
-	bien(j._guardada(Juego.DE_LA_CAMA).get("cuando", "").begins_with("GUARDADA EL"), "y queda guardado: %s" % j._guardada(Juego.DE_LA_CAMA).get("cuando", ""))
+	bien(j._guardada(Juego.CAMAS[5][0]).get("cuando", "").begins_with("GUARDADA EL"), "y queda guardado: %s" % j._guardada(Juego.CAMAS[5][0]).get("cuando", ""))
 	await usa(2748, "SALIR")
 	await espera(60)
 	print("— ayuda —")

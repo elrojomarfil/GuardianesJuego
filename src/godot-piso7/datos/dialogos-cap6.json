@@ -76,21 +76,37 @@
  "c6Adentro": [
   {
    "who": "FRAILE",
-   "text": "Pasen. Pasen y cierren."
+   "text": "Pasen. Acá hay lugar."
   },
   {
    "who": "JOSEFA",
-   "text": "Buscamos a una mujer. La mamá de la nena."
+   "text": "Buscamos a una mujer. Clara, la mamá de la nena."
   },
   {
    "who": "FRAILE",
-   "text": "Somos muchos. Pregunten banco por banco."
+   "text": "Pueden descansar y esperar en la iglesia hasta encontrarla. En la sacristía tenemos frazadas para dormir."
   }
  ],
  "c6FraileOtra": [
   {
    "who": "FRAILE",
-   "text": "Pregunten tranquilas. Acá nadie apura a nadie."
+   "text": "Las frazadas están en la sacristía. Descansen, que acá nadie las apura."
+  }
+ ],
+ "c6Durmio": [
+  {
+   "who": "ESPE",
+   "text": "¿Vino mi mamá?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Todavía no. Vamos a preguntar si alguien la vio."
+  }
+ ],
+ "c6NoSalir": [
+  {
+   "who": "JOSEFA",
+   "text": "Si Clara viene, viene para acá. Esperemos adentro."
   }
  ],
  "c6Pide0": [
@@ -176,11 +192,11 @@
  "c6Cuadro": [
   {
    "who": "JOSEFA",
-   "text": "La iglesia de antes. El terremoto de 1861."
+   "text": "Un cuadro de las ruinas jesuíticas de San Francisco, después del terremoto de 1861. El sol verde atrás."
   },
   {
    "who": "ESPE",
-   "text": "Es mi sol."
+   "text": "Como mi sol."
   }
  ],
  "c6Cajonera": [
@@ -207,16 +223,22 @@
    "text": "La hija de San Martín. Alguien le dejó una vela."
   }
  ],
- "c6Golpes": [
+ "c6Ayuda": [
   {
    "who": "FRAILE",
-   "text": "Los bancos. ¡Los bancos contra las puertas!"
-  }
- ],
- "c6Llenos": [
+   "text": "Necesito que me ayudes con la puerta grande."
+  },
   {
    "who": "JOSEFA",
-   "text": "Acá ya no entra otro."
+   "text": "¿Qué pasa?"
+  },
+  {
+   "who": "FRAILE",
+   "text": "Se están juntando afuera. Hay que cerrarla y trabarla."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Espe, andá con los demás."
   }
  ],
  "c6Calle": [

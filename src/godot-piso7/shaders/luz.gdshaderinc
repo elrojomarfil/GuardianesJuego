@@ -4,7 +4,7 @@ uniform vec3 uEye; uniform vec2 uR = vec2(384., 216.); uniform float uT; uniform
 uniform vec4 uLamp; uniform float uLampZ; uniform float uLampA = 1.; // uLampZ y uLampA: desde dónde alumbra y cuán abierto, para las piezas en primera persona
  uniform vec3 uLampC; uniform vec2 uLampK;
 uniform vec4 uMuro; uniform vec2 uMuroP; uniform vec2 uLim;
-uniform vec4 uVen; uniform vec3 uLunaD; uniform vec3 uLunaC;
+uniform vec4 uVen; uniform vec3 uVenR = vec3(0., 0., -1.); /* si la ventana se repite: cada cuánto, cuántas son y cuál falta */ uniform vec3 uLunaD; uniform vec3 uLunaC;
 uniform float uZF = 84.; uniform float uDer; uniform float uDerA;
 uniform sampler2D uSil : filter_nearest, repeat_disable; // siluetas: rojo = lo que tapa la linterna, verde = todos
 uniform vec4 uLp[8]; uniform vec4 uLc[8];
@@ -28,6 +28,7 @@ float muro(vec3 a, vec3 b) { float k = uNS > .5 ? losas(a.xy, b.xy) : 1.; vec4 m
 		k *= m.z > .5 && c.y > m.w ? smoothstep(uMuroP.x - 1., uMuroP.x + 1., c.z) * (1. - smoothstep(uMuroP.y - 1., uMuroP.y + 1., c.z)) : 0.; } }
 	return k * step(uLim.x - 1., b.x) * step(b.x, uLim.y + 1.); }
 float luna(vec3 p, float s) { if (uExt > .5) return 1.; float k = (uZF - p.z) / -uLunaD.z; if (k < 0. || uVen.z <= 0. || (uNS > .5 && p.y > uVen.y + uVen.w + 15.)) return 0.; vec2 q = p.xy - uLunaD.xy * k; float e = 1. + k * .9 * s;
+	if (uVenR.y > .5) { float i = clamp(floor((q.x - uVen.x + (uVenR.x - uVen.z) * .5) / uVenR.x), 0., uVenR.y - 1.); if (abs(i - uVenR.z) < .5) return 0.; q.x -= i * uVenR.x; }
 	vec2 d = min(q - uVen.xy, uVen.xy + uVen.zw - q); if (min(d.x, d.y) < -e) return 0.;
 	return smoothstep(0., e, d.x) * smoothstep(0., e, d.y) * smoothstep(.6, .6 + e, abs(q.x - uVen.x - uVen.z * .5)); }
 #ifdef TECNICAS

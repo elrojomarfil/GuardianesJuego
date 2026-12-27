@@ -537,7 +537,7 @@ func _dibuja_foto() -> void:
 		_dibuja_libro(a)
 		_sigue_la_foto()
 		return
-	var m := f.get_size() * 2.0
+	var m := f.get_size() * (2.0 if f.get_height() * 2.0 < size.y else 1.0)
 	draw_texture_rect(f, Rect2(((size - m) / 2.0 + Vector2(0, 6.0 * (1.0 - a))).floor(), m), false, Color(1, 1, 1, a))
 	_sigue_la_foto()
 
