@@ -72,10 +72,10 @@ func tirada() -> bool:
 	return estado in ["tierra", "pecho", "repta", "levanta"] or (estado in ["apunta", "dispara"] and _pose == "tierra")
 
 func con_pistola() -> bool:
-	return partida.pistola and partida.armada
+	return partida.arma() and partida.armada
 
 func con_revolver() -> bool:
-	return con_pistola() and partida.revolver and partida.con_revolver
+	return con_pistola() and partida.revolver and (partida.con_revolver or not partida.pistola)
 
 ## Con la linterna en la mano, el brazo sigue a la palanca aunque no esté apuntando.
 func alumbra_al_andar() -> bool:
@@ -596,7 +596,9 @@ func _dibuja() -> void:
 	visible = true
 	var c: Array = medida(k)
 	var l: Variant = Datos.cuadros.lamp.get(k)
-	if l:
+	if estado == "hace" and _obra in ["josefa6_banco", "josefa6_aguanta"]: # con las dos manos ocupadas, la linterna va enganchada en el cinturón
+		lampara = Vector3(centro() - mirando * 4.0, Datos.PISO - 17.0, PI + 0.06 if mirando < 0 else -0.06)
+	elif l:
 		var a: float = l[2]
 		if estado in ["ataque", "empuja", "remate", "zafa"]: # al pegar el brazo baja, pero la luz sigue en lo que tiene adelante
 			a = -0.14

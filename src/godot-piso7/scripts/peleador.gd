@@ -13,8 +13,12 @@ const CANIO := Vector2(29, 33) ## dónde queda la punta del fusil, desde los pie
 const ENTRE_TIROS := Vector2(1.9, 2.9)
 
 var tira := false ## tiene fusil
+var a_pedido := false ## tira solo cuando se lo dicen: le quedan pocas
+var suena := "fal"
+var canio := CANIO
 var entre := Vector2(-INF, INF) ## hasta dónde va
 var en_guardia := true
+var firme := false ## se queda pase lo que pase
 var aguanta := VIDA
 var agarrado: Poseido
 var blanco: Poseido
@@ -77,7 +81,9 @@ func lo_agarra(z: Poseido) -> void:
 func le_pega(danio: int) -> void:
 	aguanta -= danio
 	j.manchas.salpica(x, Datos.PISO - 34.0, 5, 0.5, "josefa")
-	if aguanta <= 0:
+	if aguanta <= 0 and firme:
+		aguanta = 1
+	elif aguanta <= 0:
 		_se_va()
 
 func _se_va() -> void:
@@ -130,7 +136,7 @@ func _encara(dt: float) -> void:
 	if tira:
 		_con_fusil(d)
 	elif d > LLEGA - 5.0:
-		x = clampf(x + cara * 50.0 * dt, entre.x, entre.y)
+		x = move_toward(x, clampf(x + cara * 50.0 * dt, entre.x, entre.y), 50.0 * dt)
 		hace("avanza")
 	elif _espera <= 0.0:
 		hace("pega", true)
@@ -153,7 +159,7 @@ func _con_fusil(d: float) -> void:
 		blanco.empujar(cara, 95.0)
 		j.sonido.toca_en("golpe", x, 0.8)
 		_espera = 0.5
-	elif _espera <= 0.0:
+	elif _espera <= 0.0 and not a_pedido:
 		dispara(blanco, randf() < 0.2)
 		_espera = randf_range(ENTRE_TIROS.x, ENTRE_TIROS.y)
 	elif haciendo != "dispara":
@@ -164,7 +170,7 @@ func dispara(z: Poseido, a_la_cabeza: bool, saca := 2) -> void:
 	cara = 1 if z.x > x else -1
 	hace("dispara", true, func() -> void: hace("apunta"))
 	destello = 1.0
-	j.sonido.toca_en("fal", x)
+	j.sonido.toca_en(suena, x)
 	var desde := boca()
 	var hasta := Vector2(z.x, Datos.PISO - (41.0 if a_la_cabeza and z.piernas == 2 else 8.0 if z.piernas == 0 else 29.0))
 	z.herir(saca, hasta, cara, false, true)
@@ -172,4 +178,4 @@ func dispara(z: Poseido, a_la_cabeza: bool, saca := 2) -> void:
 	j.brillos.tiros.append({"a": desde, "b": hasta, "d": (hasta - desde).normalized(), "vida": 0.09})
 
 func boca() -> Vector2:
-	return Vector2(x + cara * CANIO.x, Datos.PISO - CANIO.y)
+	return Vector2(x + cara * canio.x, Datos.PISO - canio.y)

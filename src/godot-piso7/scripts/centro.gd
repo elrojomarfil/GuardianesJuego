@@ -1,12 +1,14 @@
 class_name Centro
 extends Cap6
 ## Cap. 6 en la calle: sale del edificio Gómez con Espe, los vecinos que escaparon le dan lo que tienen, unos hablan de la basílica, cruzan Gutiérrez y
-## Necochea y va amaneciendo. Al final salen por la puertita de la sacristía. Lo modela herramientas/modelar_cap6.py.
+## Necochea y va amaneciendo. Al final salen por la puertita de la sacristía a Necochea (pedido de Cris): se mira al norte,
+## al costado rosado de la iglesia, y se va sin hacer ruido hasta la esquina: la calle está vacía, porque todos están entrando por la puerta de España. Lo modela herramientas/modelar_cap6.py.
 ## En partida.c6: 0 sale, 1 le dieron las cosas, 2 sabe a dónde ir, 20 escapó de la iglesia.
 
 const SERVICIO := 156.0
 const IGLESIA := 3680.0
-const SACRISTIA := 4300.0
+const SACRISTIA := 5020.0 ## la puertita, del lado de Necochea (PUERTITA en modelar_cap6.py)
+const ESQUINA := 5704.0 ## la fachada, vista de costado
 const BAJA := 59.0 ## cuánto baja el ojo en la portada, para que la basílica entre entera
 ## El camino a la basílica no sigue derecho: desde antes de Necochea va doblando de a poco hacia el fondo, y termina de frente a la puerta, arriba de la
 ## escalinata (idea de Cris).
@@ -23,9 +25,10 @@ const VECINOS := 316.0
 const TOLDO := 990.0 ## debajo del marquesón del Súper Express
 const BANCO := 1560.0 ## la placita del ex Banco Hipotecario: ahí también baja el ojo
 const CORDON := 1850.0 ## la esquina de Gutiérrez, donde corre agua por la acequia del cordón
-const CRUCES := [[1882.0, 2096.0], [3210.0, 3410.0], [5210.0, 5330.0]] ## las calles que cruzan (GUT, NEC, SUR en modelar_cap6.py)
-const FIN := 5020.0
-const FAROLES := [230.0, 744.0, 1170.0, 1620.0, 3434.0, 4110.0, 4840.0] ## LUCES_C, en modelar_cap6.py
+const CRUCES := [[1882.0, 2096.0], [3210.0, 3410.0], [5866.0, 6076.0]] ## las calles que cruzan (GUT, NEC, ESP en modelar_cap6.py)
+const FIN := 5800.0
+const MIRA_AL_COSTADO := 22.0 ## cuánto baja la cámara ahí, para que entre la torre
+const FAROLES := [230.0, 744.0, 1170.0, 1620.0, 3434.0, 4110.0, 5170.0, 5450.0, 5838.0] ## LUCES_C, en modelar_cap6.py
 
 var padre: Gente
 var madre: Gente
@@ -33,9 +36,7 @@ var rubia: Gente
 var grupo: Array[Gente] = []
 var _alba := 0.0
 var _van: Array[Gente] = [] ## los que van llegando a la iglesia
-var _salen: Array[Gente] = [] ## los que escapan al final
 var _final := -1.0
-var _campana := 2.0
 var _adentro := 0.0 ## cuánto se metió Josefa hacia el fondo, camino a la puerta de la basílica
 var _de_x := INF
 var _sube_ya := 0.0 ## y cuánto subió
@@ -48,16 +49,16 @@ func exterior() -> bool:
 	return true
 
 func camara() -> Vector2:
-	return Vector2(4080, 5720) if va_por >= 20 else Vector2(-60, 4040)
+	return Vector2(4800, 6200) if va_por >= 20 else Vector2(-60, 4040)
 
 func paredes() -> Vector2:
-	return Vector2(-400, 5780)
+	return Vector2(-400, 6400)
 
 func limites() -> Vector2:
-	return Vector2(4190, 5480) if va_por >= 20 else Vector2(20, IGLESIA + 8.0)
+	return Vector2(4900, 6240) if va_por >= 20 else Vector2(20, IGLESIA + 8.0)
 
 func topes() -> Array:
-	return [-300, 5740]
+	return [-300, 6400]
 
 func _frente() -> float:
 	return 1.0 if j.en_portada() else smoothstep(560.0, 260.0, absf(j.josefa.centro() - IGLESIA)) if va_por < 20 else 0.0
@@ -73,7 +74,7 @@ func cruces() -> Array:
 	return CRUCES
 
 func baja_ojo() -> float:
-	return BAJA_BANCO * _placita() + _baja_de_a_poco()
+	return MIRA_AL_COSTADO if va_por >= 20 and not j.en_portada() else BAJA_BANCO * _placita() + _baja_de_a_poco()
 
 # ---------- el camino hasta la puerta de la basílica ----------
 
@@ -134,12 +135,8 @@ func _puebla() -> void:
 	_alguien("c6senora", 1062, -1, 44.0).hace("rosario")
 	for q: Array in [["c6obrero", 3340.0, 30.0], ["c6senora", 3260.0, 40.0], ["c6joven", 3420.0, 36.0], ["c6muchacho", 3210.0, 26.0]]:
 		_van.append(_alguien(q[0], q[1], 1, q[2]))
-	for q: Array in [["c6madre", 4320.0, 14.0], ["c6oficinista", 4280.0, 24.0], ["c6viejo", 4350.0, 20.0], ["c6joven", 4250.0, 10.0]]:
-		_salen.append(_alguien(q[0], q[1], 1, q[2]))
 	for q: Array in [["mujer", 2330.0], ["poseido", 2500.0], ["marido", 2690.0], ["gordo", 2870.0], ["poseido", 3030.0]]:
 		_uno("calle%d" % enemigos.size(), q[0], q[1], "calle", -1, 165.0, "piso", Vector2(2070, 3340))
-	for i in 5: # los que se lleva la campana
-		_uno("oyen%d" % i, ["poseido", "mujer", "gordo", "mujer", "poseido"][i], 4640.0 + i * 74.0, "oyen", -1, 40.0, "piso", Vector2(4080, 5780))
 
 func empezar() -> void:
 	j.titulo_de_capitulo(6, "MATEO\n27:52-53", _di("c6Sale"), false)
@@ -163,31 +160,23 @@ func punto() -> Array:
 
 func _acomoda() -> void:
 	_final = -1.0
-	_campana = 2.0
 	_adentro = 0.0
 	_sube_ya = 0.0
 	_de_x = INF
 	position = Vector3.ZERO
 	var antes := va_por < 20
 	for g in gente:
-		g.visible = antes and g not in _van and g not in _salen
+		g.visible = antes and g not in _van
 	rubia.visible = antes and j.partida.hecho.get("rubiaSalvada", false)
 	padre.planta_en(VECINOS, -1)
 	rubia.planta_en(470, -1)
 	for i in _van.size():
 		_van[i].planta_en([3340.0, 3260.0, 3420.0, 3210.0][i], 1)
 		_van[i].visible = antes
-	for i in _salen.size():
-		_salen[i].planta_en([4320.0, 4280.0, 4350.0, 4250.0][i], 1)
-		_salen[i].visible = not antes
-		if not antes:
-			_salen[i].va(5680.0, true, _se_fue.bind(_salen[i]))
+	if _cielo: # al norte está la ciudad, no la cordillera
+		_cielo.set_shader_parameter("uCapas", load("res://arte/%s.png" % ("cielo" if antes else "ciudad")))
 	if antes:
 		_larga("calle", false)
-	else:
-		_larga("oyen", false)
-		for z in _de("oyen"):
-			(z as Poseido).llama = 3110.0
 	_alba = _hora()
 
 func _se_fue(g: Gente) -> void:
@@ -228,10 +217,6 @@ func _historia(dt: float) -> void:
 					if g.visible and not g.yendo():
 						g.va(IGLESIA + 8.0, false, _se_fue.bind(g), 14.0)
 		20:
-			_campana -= dt
-			if _campana <= 0.0:
-				_campana = j.ajustes.campana_cada
-				j.sonido.toca_en("campana", 3410.0, clampf(1.0 - (x - 4280.0) / 1400.0, 0.3, 0.8))
 			if x > FIN:
 				_y_si_llega()
 
@@ -276,7 +261,7 @@ func _entra() -> void:
 
 func lugares() -> Array:
 	if va_por >= 20:
-		return [[SACRISTIA, "ENTRAR", _cerrada]]
+		return [] # no se vuelve
 	var l := [[SERVICIO, "ENTRAR", _cerrada]]
 	if va_por >= 1:
 		l.append([VECINOS, "HABLAR", _di("c6VecinosOtra")])
@@ -328,12 +313,12 @@ func luces(pone: Callable) -> void:
 		if absf(FAROLES[i] - medio) < j.ancho / 2.0 + 110.0:
 			var f := 0.86 + 0.1 * sin(j.tiempo * 7.0 + i * 5.0) if i % 3 != 1 or sin(j.tiempo * 9.0 + i) * sin(j.tiempo * 3.1) < 0.5 else 0.2
 			pone.call(aca + Vector3(FAROLES[i], Datos.PISO - 116.0, 50), 220.0, Vector3(2.2, 1.6, 0.85) * f * de_noche, 0.35)
-	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [990.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 36.0, 94.0, 104.0, 90.0, Vector3(1.8, 1.1, 0.5)], [IGLESIA, 108.0, 230.0, 280.0, Vector3(2.4, 1.6, 0.8)]]:
+	for q: Array in [[SERVICIO, 86.0, 104.0, 90.0, Vector3(1.9, 1.3, 0.6)], [990.0, 58.0, 70.0, 170.0, Vector3(1.7, 1.05, 0.5)], [SACRISTIA - 26.0, 94.0, 150.0, 110.0, Vector3(1.8, 1.1, 0.5)], [ESQUINA + 70.0, 110.0, 320.0, 300.0, Vector3(2.4, 1.6, 0.8)], [IGLESIA, 108.0, 230.0, 280.0, Vector3(2.4, 1.6, 0.8)]]:
 		if absf(q[0] - medio) < j.ancho / 2.0 + 140.0:
 			pone.call(aca + Vector3(q[0], Datos.PISO - q[1], q[2]), q[3], q[4], 0.4)
 
 func luz() -> Dictionary:
-	var d := _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0 + _baja_de_a_poco())
+	var d := _luz_de_afuera(_alba, Vector3(44, 60, 40), Vector3(1.0, 0.72, 0.38), 96.0 + (MIRA_AL_COSTADO if va_por >= 20 else _baja_de_a_poco()))
 	d.uNiebla.x = lerpf(lerpf(d.uNiebla.x, 0.0007, maxf(_cruce(), _placita())), 0.0003, _frente())
 	d.uNiebla.w *= 1.0 - 0.65 * _cruce()
 	return d

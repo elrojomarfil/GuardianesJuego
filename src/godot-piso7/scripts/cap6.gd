@@ -16,11 +16,15 @@ func archivo() -> String:
 func acomodar() -> void:
 	j.nena.refugio = INF
 	j.nena.queda = ""
+	j.nena.hondo = 0.0
 	j.nena.pose = ""
 	super()
 
 func vuelve_a_su_modo() -> bool:
-	j.partida.balas = maxi(j.partida.balas, j.ajustes.cap6_minimas)
+	if j.partida.pistola:
+		j.partida.balas = maxi(j.partida.balas, j.ajustes.cap6_minimas)
+	else:
+		j.partida.balas38 = maxi(j.partida.balas38, j.ajustes.cap6_minimas38)
 	return super()
 
 ## Un poseído que entra con su tanda. Acá no hay perro: no hace falta la hoja de los mordidos.

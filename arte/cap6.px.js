@@ -55,9 +55,15 @@ g6("c6duermen", { ...FZ, frames: 8, fps: 2 }, (c) => { const s = [0, 0, 1, 1, 1,
   colchon(c, 14, 23, 46); testa(c, 49, 21, ["#dca884", "#ac785a", "#f0c4a2"], ["#54362a", "#38231c"], 6); tapada(c, 18, 21, 32, AZUL, e) })
 // la señora pasa las cuentas del rosario
 g6("c6senora_rosario", { frames: 8, fps: 4 }, (c) => persona(c, sentado(c.frame, 8, { lean: 0.24, head: 1, arms: [[0.8, 1.45 + 0.06 * (c.frame % 2)], [0.7, 1.5]], mano: (c, a) => { const y = R(a[1]); for (let i = 0; i < 6; i += 2) c.px(R(a[0]) + (i === 2 ? 1 : 0), y + 1 + i, "#d8b060"); c.px(R(a[0]), y + 7, "#8a8f9c") } }), G6.senora))
-// el fraile: hace pasar, señala y empuja un banco
+// el fraile: hace pasar, señala, y ayuda con los bancos
 g6("c6fraile_senala", { frames: 4, fps: 5 }, (c) => persona(c, parado(c.frame, 4, { lean: 0.12, arms: [[1.6, 0.04 + 0.04 * (c.frame % 2)], [0.1, 0.5]], boca: c.frame % 2 }), G6.fraile))
-g6("c6fraile_empuja", { frames: 8, fps: 9 }, (c) => { const s = SEN(c); persona(c, { lean: 0.55 + 0.05 * s, hy: 3, legs: [[0.5 + 0.12 * s, 0.7], [-0.75 + 0.1 * s, 0.2]], arms: [[1.0 - 0.06 * s, 0.35], [0.9 - 0.06 * s, 0.4]], head: 0 }, G6.fraile) })
+// las manos en t (brazo de adelante y de atrás), con el codo para abajo
+const APOYA = (ps, t) => { const hip = [18 + (ps.hx || 0), groundHip(ps)], sh = P(hip[0], hip[1], Math.PI - ps.lean, 11); return { ...ps, arms: t.map(([x, y]) => { const dx = x - sh[0], dy = y - sh[1], a = Math.atan2(dx, dy), k = Math.acos(Math.min(11.8, Math.hypot(dx, dy)) / 12); return [a - k, 2 * k] }) } }
+g6("c6fraile_aguanta", { frames: 6, fps: 8 }, (c) => { const e = [0, 1, 0, 1, 1, 0][c.frame]; persona(c, APOYA({ ground: true, hx: e, lean: 0.34 + 0.03 * e, legs: [[0.4, 0.55], [-0.5, 0.05]], head: e }, [[33, 20], [33, 16]]), G6.fraile) })
+// contra la puerta, con los brazos bien arriba; y el banco, que lo lleva tirando para atrás
+g6("c6fraile_alto", { frames: 6, fps: 8 }, (c) => { const e = [0, 1, 0, 1, 1, 0][c.frame]; persona(c, APOYA({ ground: true, hx: e, lean: 0.3 + 0.03 * e, legs: [[0.4, 0.55], [-0.5, 0.05]], head: e }, [[33, 15], [32, 11]]), G6.fraile) })
+// camina para atrás: el pie que apoya va hacia adelante del cuerpo, y el otro vuelve levantado
+g6("c6fraile_tira", { frames: 8, fps: 9 }, (c) => { const p = c.phase * Math.PI * 2, paso = (q) => [0.15 + 0.4 * Math.sin(q), 0.25 + 0.75 * Math.max(0, -Math.cos(q))]; persona(c, APOYA({ ground: true, lean: 0.2 - 0.04 * Math.sin(p * 2), legs: [paso(p), paso(p + Math.PI)], head: 1 }, [[29, 27], [29, 25]]), G6.fraile) })
 g6("c6fraile_vela", { frames: 6, fps: 5 }, (c) => persona(c, parado(c.frame, 6, { arms: [[1.0, 0.75], [0.15, 0.4]], mano: (c, a) => { const x = R(a[0]), y = R(a[1]); c.rect(x, y - 6, 2, 6, "#efe6cc"); c.px(x, y - 8, "#fff2b8"); c.px(x + (c.frame % 2), y - 9, "#ffb648") } }), G6.fraile))
 // el padre y la rubia dan algo
 const dar = (cosa) => ({ arms: [[1.15, 0.35], [0.1, 0.4]], mano: cosa })
@@ -70,13 +76,22 @@ g6("c6joven_paraguas", { ...V, h: 60, frames: 6, fps: 5 }, (c) => persona(c, { .
 // el que pelea con un candelabro: el muchacho; el padre, con la barreta de la mochila
 ARMAS.muchacho = (c, L) => { L(-4, 17, "#c8a04a", 2); L(-3, 15, "#ecca78", 1); L(16, 18, "#c8a04a", 5) }
 ARMAS.padre = (c, L) => { L(-2, 16, "#5c636c", 2); L(14, 16, "#7d8692", 3) }
-G5.muchacho = G6.muchacho; G5.padre = G6.padre
-for (const n of ["muchacho", "padre"]) { const k = G6[n]
+// el fraile, con un cirial de bronce
+ARMAS.fraile = (c, L) => { L(-9, 18, "#a8843c", 2); L(-8, 16, "#d8b060", 1); L(15, 18, "#ecca78", 4); L(18, 22, "#efe6cc", 2) }
+G5.muchacho = G6.muchacho; G5.padre = G6.padre; G5.fraile = G6.fraile
+for (const n of ["muchacho", "padre", "fraile"]) { const k = G6[n]
   g6("c6" + n + "_pega", { ...AN, h: 66, frames: 8, fps: 15, loop: false }, (c) => { const [s, e, w, l] = GOLPE[c.frame], q = c.frame > 3 && c.frame < 7; persona(c, { ...an({ lean: l, hx: q ? 3 : -1, hy: 2, legs: q ? [[0.75, 0.5], [-0.6, 0.2]] : [[0.35, 0.3], [-0.45, 0.35]], arms: [[s, e], [s - 0.2, e + 0.1]], boca: q ? 2 : 1, mano: arma(n, w) }), oy: 16 }, k) })
   g6("c6" + n + "_alerta", { ...AN, h: 66, frames: 6, fps: 7 }, (c) => { const s = SEN(c); persona(c, { ...an({ lean: 0.16, hy: 2, legs: [[0.45, 0.45], [-0.4, 0.3]], arms: [[1.25 + 0.06 * s, 1.15], [0.95, 1.3]], head: s > 0 ? 1 : 0, mano: arma(n, 2.75 + 0.08 * s) }), oy: 16 }, k) })
   g6("c6" + n + "_avanza", { ...AN, h: 66, frames: 12, fps: 13 }, (c) => persona(c, { ...an(camina(c.frame, { lean: 0.18, arms: [[1.15, 1.2], [0.85, 1.35]], mano: arma(n, 2.7 + 0.08 * Math.sin(c.phase * 12.56)) })), oy: 16 }, k))
   g6("c6" + n + "_forcejea", { frames: 8, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, j = Math.sin(p), q = Math.sin(p * 2)
     persona(c, { lean: -0.1 + 0.16 * j, hx: R(-1 + j), hy: 2, legs: [[0.5 + 0.12 * q, 0.4], [-0.55, 0.3 + 0.15 * j]], arms: [[1.5 + 0.16 * j, 0.35], [1.35 - 0.2 * q, 0.5]], boca: c.frame % 4 < 3 ? 2 : 1, ojos: c.frame % 4 === 3 ? 0 : 1 }, k) }) }
+
+// el fraile con la pistola que le da Josefa: a dos manos
+const pistola = (flash, a = 0) => (c, m) => { const F = (u, v) => [R(m[0] + 1 + Math.cos(a) * u + Math.sin(a) * v), R(m[1] - 1 - Math.sin(a) * u + Math.cos(a) * v)], L = (u0, v0, u1, v1, k, w = 1) => c.line(...F(u0, v0), ...F(u1, v1), k, w)
+  L(-1, 0, 0, 4, "#26262e", 2); L(-1, -2, 8, -2, "#3a3c46", 3); L(-1, -3, 8, -3, "#6a6e7a"); if (flash) { const q = F(11, -2); c.ellipse(q[0] + 1, q[1], 4, 2, "#ffcf6a"); c.ellipse(q[0], q[1], 2, 1, "#fff6d8"); const u = F(14, -5), d = F(14, 1); c.px(u[0], u[1], "#ffb648"); c.px(d[0], d[1], "#ffb648") } }
+const apunta = (o = {}) => ({ ...an({ lean: 0.06, hy: 2, legs: [[0.4, 0.3], [-0.42, 0.2]], arms: [[1.52, 0.04], [1.34, 0.3]], head: 0, mano: pistola(o.flash, o.a), ...o }), oy: 16 })
+g6("c6fraile_apunta", { ...AN, h: 66, frames: 4, fps: 4 }, (c) => persona(c, apunta({ hy: 2 + (c.frame > 2 ? 1 : 0) }), G6.fraile))
+g6("c6fraile_dispara", { ...AN, h: 66, frames: 5, fps: 18, loop: false }, (c) => { const f = c.frame; persona(c, apunta({ flash: f === 0, hx: [-1, -2, -1, 0, 0][f], a: [0, 0.5, 0.35, 0.15, 0][f], arms: [[[1.52, 1.75, 1.66, 1.58, 1.52][f], 0.1], [[1.34, 1.55, 1.48, 1.4, 1.34][f], 0.35]], boca: 1 }), G6.fraile) })
 
 // ---------------- los heridos: acostados sobre un banco, tapados ----------------
 const H6 = { w: 60, h: 18, outline: "k" }, tendido = (c, resp, e) => { c.clip([0, 0, 60, 18], () => 0); acostado(c, 14 - resp, ...e); c.line(46, 11 - resp, 50, 10 - resp, "#e6e0d0", 2); c.px(48, 10 - resp, "#a83232") }

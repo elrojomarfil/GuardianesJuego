@@ -66,6 +66,7 @@ extends Resource
 @export var ascensor_cada := Vector2(9, 16) ## cada cuántos segundos se oye el ruido del hueco
 @export var musica_vol := 0.565 ## lo mismo que en el juego de siempre (lo mide herramientas/grabar_sonidos.js)
 @export var encuentro_juntos := 45.7 ## el segundo de "encuentro" donde las dos melodías suenan a la vez: por ahí arranca al irse
+@export var musica_despeja := 0.3 ## cuánto queda de lo que suena cuando un tiro de lejos se tiene que oír
 @export var horda_de_fondo := 0.4 ## cuánto queda de la música de la horda cuando suenan las campanas
 @export var musica_pieza := 0.4 ## cuánto queda de la música adentro de las piezas
 @export var de_costado := 0.75 ## cuánto se corren los sonidos hacia su lado: 0 todo al medio, 1 del todo a un parlante
@@ -350,6 +351,7 @@ extends Resource
 @export_group("Capítulo 6")
 @export var cap6_balas := Vector2i(10, 24) ## entre cuántas balas de pistola se llega
 @export var cap6_minimas := 10 ## con las que vuelve si la alcanzan
+@export var cap6_minimas38 := 8 ## y las del revólver, cuando ya no tiene la pistola
 @export var cap6_rubia := 14 ## las que da la rubia, si se la salvó
 @export var cap6_cajonera := 6 ## las del .38 que hay en la sacristía
 @export var bancos := 3 ## los que hay para trabar la puerta principal
@@ -360,13 +362,26 @@ extends Resource
 @export var entrada_cede := 0.1 ## y cuánto se gasta para siempre cada vez
 @export var horda_dura := 80.0 ## cuándo no se puede más
 @export var horda_rompe := 0.55 ## a esta parte de la horda la puerta cede igual, por más que la sostengan
-@export var horda_cada := Vector2(4.6, 3.2) ## cada cuánto entra uno por la puerta vencida, al principio y al final
-@export var horda_juntos := 5 ## cuántos hay adentro a la vez, como mucho
-@export var campanadas := 5 ## las veces que hay que tirar de la soga
+@export var horda_cada := Vector2(3.4, 1.7) ## cada cuánto entra uno por la puerta vencida, al principio y al final
+@export var horda_juntos := Vector2(3, 8) ## cuántos vienen a pelear a la vez, cuando cede la puerta y al final
+@export var horda_atras := 22 ## y cuántos más van llenando la nave por atrás, sin llegar a pelear
+@export var horda_atras_cada := 1.0
+@export var horda_demora := Vector2(16.0, 2.5) ## si no se va a la sacristía: a los cuántos segundos empiezan a adelantarse los de atrás, y cada cuánto uno
+@export var horda_musica := 1.6 ## cuánto sube la música con la iglesia llena
+@export var horda_con_campana := 0.55 ## y cuánto queda cuando suena la campana
+@export var tirones := 4 ## las veces que Josefa tira de la soga
+@export var campanadas := 8 ## las que oye Tomero en el Cap. 5
+@export var soga_vuelve := 1.3 ## lo que tarda la soga en subir entre tirón y tirón
+@export var tiros_fraile: Array[int] = [2, 4, 6, 8, 8] ## cuántos tiros de la pistola se oyeron ya con cada campanada: ocho, y nada más
+@export var tiro_tras_campana := 0.75 ## cuánto después de cada campanada se oye el primero: así no lo tapa
+@export var tiros_lejos_cada := Vector2(0.75, 0.85) ## y cuánto después el segundo, antes de la campanada que sigue
+@export var tiro_lejos := 1.0 ## qué tan fuerte llegan desde el patio y la sacristía
+@export var tiro_despeja := 0.8 ## segundos en que la música y la campana bajan para que se oiga
+@export var tiros_cada := Vector2(1.3, 2.0) ## como mucho, uno cada tanto
 @export var campana_cada := 3.0 ## segundos entre toque y toque cuando sigue sola: los de la grabación
 
 @export_group("Capítulo 7")
-@export var cap7_balas := 20 ## con las que se llega, si se maneja a Josefa
+@export var cap7_balas := 20 ## las del revólver con las que se llega, si se maneja a Josefa
 @export var cap7_fal := 16 ## y a Tomero
 @export var cap7_cartuchos := 6
 @export var mochila_soldado := 10 ## las que da cada vez, si quedan menos que esas
