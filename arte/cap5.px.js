@@ -84,6 +84,9 @@ g5("enfermo_tose", { ...CT, h: 34, frames: 8, fps: 8 }, (c) => { const f = c.fra
   c.rect(24, 14, 14, 4, "#5a6a86"); c.line(37, 16, 41, 24, "#5a6a86", 4); c.line(41, 24, 40, 30, "#b8a48a", 2); c.hline(39, 31, 5, "#84745e") // piernas
   c.line(28, 16, 31 + d, 6 + d, "#8a8678", 7); c.line(26, 15, 29 + d, 6 + d, "#5e5b50", 2); const x = 33 + d * 2, h = 1 + d; c.rect(x, h, 7, 6, "#b8a48a"); c.rect(x - 1, h - 1, 7, 3, "#3a2a20"); c.px(x + 5, h + 3, "#2a1a16"); c.line(33 + d, 8 + d, 39 + d, 9 + d, "#8a8678", 2); c.rect(x + 5, h + 4, 3, 3, "#c4ac96") })
 g5("catre", { ...CT, frames: 1 }, (c) => { catre(c); c.rect(44, 11, 9, 3, "#c8ccc6"); c.hline(44, 13, 9, "#969a96"); c.rect(10, 12, 12, 2, "#5a6a86") })
+// Tomero durmiendo en el catre libre, con el sombrero en la cara
+g5("tomero_duerme", { ...CT, frames: 6, fps: 2 }, (c) => { const y = 12 - RESPIRA(c.frame); catre(c); acostado(c, y, ["#6b6a5c", "#48473e", "#8a8976"], ["#d79a72", "#a86a4c", "#ecb890"], "#6a4a30")
+  c.rect(47, y - 6, 6, 4, "#c9a25e"); c.hline(47, y - 6, 6, "#e6c887"); c.hline(47, y - 3, 6, "#8a2a24"); c.rect(44, y - 2, 12, 2, "#c9a25e"); c.hline(44, y - 1, 12, "#8f6c38") })
 // tapados con una sábana, en el piso. bulto(alza): cuánto se levanta el torso adentro de la tela
 const sabana = (cc, a, j = 0) => { const e = (f) => (...q) => f(...q.map((v) => Array.isArray(v) ? v.map(R) : typeof v === "number" ? R(v) : v)), c = { poly: e((...q) => cc.poly(...q)), line: e((...q) => cc.line(...q)), hline: e((...q) => cc.hline(...q)), px: e((...q) => cc.px(...q)) } // a píxel entero
   const y = 25, k = a // a: 0 acostado, 1 sentado

@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|vuelta|campanas|espana|hospital|cartas] [sinpaleta]
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|atropello|cuadras|manzana|vuelta|campanas|espana|hospital|jefe|cartas] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -15,28 +15,25 @@ func _corre(cual: String) -> void:
 			await _va(20, 4, "piso", [900, 1300, 1700])
 			await _va(20, 8, "piso", [1200, 1700, 1940])
 		"carpa":
-			await _va(20, 4, "carpa", [2800, 3100])
+			await _va(20, 4, "carpa", [2800, 3100, 3340])
+			j.partida.c5 = 8
+			j.planta.acomodar()
 			j.hud.callar()
-			j.planta._sigue(5)
-			j.planta._escena = 0.0
-			j.planta._mira = 3136.0
-			for i in 14:
-				for k in 30:
-					await cuadros(1)
-					if j.planta.guardias.any(func(g: Peleador) -> bool: return g.destello > 0.8):
-						await foto("tiro%d" % i)
-				if j.hud.hablando():
-					await foto("tapado%d-habla" % i)
-					j.hud._dialogo = []
-					j.hud._al_terminar.call()
-				else:
-					await foto("tapado%d" % i)
-		"cruce":
-			await _va(21, 11, "piso", [1560])
-			j.planta._salen_del_cruce()
-			for i in 12:
-				await cuadros(45)
-				await foto("cruce%d" % i)
+			j.planta._se_acuesta()
+			await cuadros(110)
+			await foto("duerme")
+			await cuadros(260)
+			await foto("despierta")
+			j.hud.callar()
+			j.hud.elegir([["DESCANSAR", func() -> void: pass], ["DAR UNA MANO", func() -> void: pass]])
+			await cuadros(5)
+			await foto("elige")
+			j.hud.opciones = []
+			j.abrir_portada()
+			j.menu.tapado = false
+			j.menu.empezo.emit()
+			await cuadros(120)
+			await foto("menu")
 		"perro":
 			await _va(21, 13, "piso", [2700])
 			for i in 8:
@@ -117,8 +114,22 @@ func _corre(cual: String) -> void:
 			for e: Enemigo in j.planta.enemigos:
 				e.modo = "nada"
 				e.visible = false
-			await _va(21, 13, "piso", [1200, 1760, 2050, 2400, 2700, 2960])
 			await _va(21, 30, "piso", [3000, 4060, 4220, 4420, 4760, 5100, 5400, 5810, 6000, 6200])
+		"cuadras", "manzana": # las cuatro cuadras, y la del hospital desde la esquina
+			j.partida.visto.c5Pelea = true
+			j.partida.visto.c5Sigan = cual == "manzana"
+			await _va(21, 13, "piso", [])
+			for e: Enemigo in j.planta.enemigos:
+				e.modo = "nada"
+				e.visible = false
+			var xs: Array = range(2140, 4200, 150) if cual == "manzana" else range(-1500, 2300, 200)
+			await _va(21, 13, "piso", xs)
+		"atropello":
+			await _va(21, 10, "piso", [])
+			await cuadros(490)
+			for i in 45:
+				await cuadros(5)
+				await foto("atropello-%02d" % i)
 		"mordidas":
 			await _va(21, 13, "piso", [2300])
 			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:
@@ -171,7 +182,7 @@ func _corre(cual: String) -> void:
 			await cuadros(20)
 			await foto("recortada-mochila")
 		"negocios":
-			await _va(21, 13, "piso", [1892, 2092, 2744])
+			await _va(21, 13, "piso", [-1235, -125, 1790])
 			await _va(21, 30, "piso", [4340, 4506])
 			for q: Array in [["reloj", 7110], ["reloj", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["kiosco", 8500], ["super", 10080], ["super", 10240], ["super", 10400], ["super", 10560], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
 				await _va(21, 13, q[0], [q[1]])
@@ -203,10 +214,43 @@ func _corre(cual: String) -> void:
 			await _va(21, 30, "piso", [4760, 4930, 5380])
 			await _va(21, 32, "piso", [5800, 5990])
 		"hospital":
-			await _va(22, 20, "piso", [160, 420, 740, 1100, 1450])
-			await _va(22, 22, "piso", [620])
-			await _va(22, 21, "farmacia", [1900])
-			await _va(22, 21, "morgue", [2500, 2800, 3140])
+			await _va(22, 20, "piso", [160, 420, 740])
+			await _va(22, 21, "piso", [890, 1100, 1190, 1450])
+			await _va(22, 21, "subsuelo", [2500, 2760, 3020, 3180])
+			await _va(22, 21, "morgue", [3680, 3860, 4120, 4380, 4560])
+			await _va(22, 21, "farmacia2", [5140, 5260])
+		"jefe": # el Conglomerado, en cada cosa que hace
+			await _va(22, 21, "morgue", [3950])
+			var m := (j.planta as Hospital).jefe
+			m.activo = true
+			m.x = 4120.0
+			for q: Array in [["quieto", 0.2, []], ["mazazo", 0.3, []], ["mazazo", 0.74, []], ["agarra", 0.5, []], ["suelta", 0.7, ["pierna", "panza"]], ["quieto", 0.2, ["pierna", "panza", "brazo"]], ["muere", 1.2, ["pierna", "panza", "brazo", "lomo", "hombro"]]]:
+				for g: String in Conglomerado.GRUPOS:
+					m.le_queda[g] = 0 if g in q[2] else j.ajustes.cong_grupo
+				j.partida.vida = 6.0
+				m._pego = true
+				m._a(q[0])
+				m._espera = 9.0
+				m.t = q[1]
+				await cuadros(3)
+				await foto("jefe-%s-%.0f-%d" % [q[0], q[1] * 100.0, q[2].size()])
+		"farmacia": # en primera persona
+			await _va(22, 21, "piso", [1010])
+			j.pieza.entrar("farmacia")
+			for i in 8:
+				j.pieza.elegida = i
+				await cuadros(60)
+				await foto("farmacia%d" % i)
+			j.pieza.elegida = 0
+			j.pieza._acciones_de_la_farmacia("fmSuero")[0][1].call()
+			await cuadros(60)
+			await foto("farmacia-suero")
+			j.hud._dialogo = []
+			j.pieza._acciones_de_la_farmacia("fmVendas")[0][1].call()
+			j.hud._dialogo = []
+			j.pieza._la_otra()
+			await cuadros(90)
+			await foto("farmacia-dice")
 		"pelea":
 			await _va(20, 6, "carpa", [2900])
 			for i in 5:

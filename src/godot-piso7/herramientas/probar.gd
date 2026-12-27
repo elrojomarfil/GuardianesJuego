@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func cuadros(n: int) -> void:
 	for i in n:
+		RenderingServer.render_loop_enabled = i >= n - 5 # sin placa de video, dibujar lo que no se guarda es lo que más tarda
 		await process_frame
 
 func foto(n: String) -> void:

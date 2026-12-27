@@ -50,6 +50,11 @@ func listo() -> void:
 func en_la_pagina() -> bool:
 	return _pagina != null
 
+## Le pide al navegador que no borre lo guardado cuando le falte lugar.
+func cuidar_lo_guardado() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {})")
+
 func jugando(si: bool) -> void:
 	if _pagina:
 		_pagina.jugando(si)

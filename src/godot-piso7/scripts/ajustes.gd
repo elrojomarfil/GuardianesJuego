@@ -53,6 +53,7 @@ extends Resource
 	"abrazo": {"grito": "¡TE ESTÁ APRETANDO!", "pide": "toques", "cuanto": 6.0, "afloja": 1.2, "primera": 1.5, "cada": 1.5, "quita": 0.4, "danio": 1, "lejos": 9.0, "ella": "abrazado", "el": "abraza", "niveles": false, "cae": "", "suelta": "empuja", "pega": 0.14, "dura": 0.43, "fuerza": 22.0, "levanta": false, "viene": true, "atras": 8.0, "duele": "golpe"},
 	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "cuanto": 3.0, "afloja": 0.5, "primera": 1.3, "cada": 1.3, "danio": 1, "lejos": 21.0, "ella": "muneca", "el": "tironea", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 20.0, "levanta": false, "viene": true, "atras": 16.0},
 	"sujeta": {"grito": "¡TE AGARRÓ DE ATRÁS! ¡SACUDITE!", "pide": "lados", "cuanto": 4.0, "afloja": 0.8, "primera": 1.9, "cada": 1.5, "danio": 1, "lejos": 9.0, "ella": "sujeto", "el": "sujeta", "niveles": false, "cae": "", "suelta": "sacude", "pega": 0.18, "dura": 0.5, "fuerza": 52.0, "levanta": false, "viene": true, "espalda": true},
+	"masa": {"grito": "¡TE ARRASTRA! ¡TIRÁ PARA ATRÁS!", "pide": "tiron", "cuanto": 5.0, "afloja": 0.7, "primera": 1.9, "cada": 1.4, "danio": 1, "lejos": 0.0, "ella": "palza", "el": "", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 0.0, "levanta": false, "viene": true, "atras": 26.0, "duele": "golpe"},
 	"tentaculo_piso": {"grito": "¡TE ARRASTRA! ¡SACÁTELO DEL PIE!", "pide": "toques", "cuanto": 6.0, "afloja": 1.0, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "parrastra", "el": "", "niveles": false, "cae": "", "suelta": "ppatea", "pega": 0.21, "dura": 0.42, "fuerza": 0.0, "levanta": true, "viene": true, "espalda": true},
 	"tentaculo_alza": {"grito": "¡TE LEVANTA! ¡SACUDITE!", "pide": "lados", "cuanto": 5.0, "afloja": 0.8, "primera": 99.0, "cada": 99.0, "danio": 0, "lejos": 0.0, "ella": "palza", "el": "", "niveles": false, "cae": "", "suelta": "zafa", "pega": 0.14, "dura": 0.45, "fuerza": 0.0, "levanta": false, "viene": true}}
 
@@ -313,6 +314,7 @@ extends Resource
 @export var viaje_espera := 0.5 ## entre tiro y tiro del Tomero
 @export var viaje_arregla := 3.0 ## lo que recupera con una caja
 @export var viaje_premio := 4 ## balas del FAL, si llega con más de la mitad
+@export var cap5_vida := 3.0 ## con la que llega al campamento si se empieza directo ahí: cansado, para que la cama sirva. Si viene del 2, con la que traía
 @export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
 
 @export_subgroup("Rodeo: la pelea contra varios (prueba en la calle, rodeo.gd)")
@@ -383,6 +385,22 @@ extends Resource
 @export var mec_llega := 84.0 ## hasta dónde alcanza la garra
 @export var mec_onda := 128.0 ## y hasta dónde tira el pisotón a quien no salta
 @export var companero_cada := Vector2(1.5, 2.4) ## cada cuánto tira el que acompaña
+
+@export_group("El Conglomerado")
+@export var cong_grupo := 5 ## lo que aguanta cada uno de los cinco grupos de forúnculos: dos tiros del FAL
+@export var cong_punteria := 13.0 ## a cuánto de un forúnculo tiene que pasar el tiro para darle
+@export var cong_llega := 126.0 ## hasta dónde alcanzan las manos
+@export var cong_paso := 24.7 ## lo que avanza por segundo: con otro número, patina
+@export var cong_pausa := Vector2(1.1, 1.9)
+@export var cong_acompanado := 1.0 ## cuánto más espera mientras andan los que se le despegaron
+@export var cong_mazazo := 2
+@export var cong_revolea := 170.0 ## con cuánto envión sale el que se lo come
+@export var cong_suelta := 0.62 ## con qué parte de la vida se le despegan los tres
+@export var cong_cargador := 8 ## las balas que hay al lado de la planilla
+@export var cong_balas := 12 ## con cuántas del FAL se vuelve a empezar la pelea, como mínimo
+@export var cong_suelto_vida := Vector2i(2, 3) ## los que se arrastran y el que camina
+@export var cong_suelto_paso := Vector2(24, 36)
+@export var cong_suelto_llega := 27.0
 
 @export_group("Tunuyán")
 @export var tunuyan_llega := 6 ## cartuchos con los que baja, como mínimo

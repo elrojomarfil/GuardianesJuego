@@ -6,3 +6,5 @@ __pycache__/
 *.blend1
 modelos/ente/
 modelos/dron/
+modelos/conglomerado/
+modelos/conglomerado.blend
