@@ -3,7 +3,10 @@
 const N7 = [], j6 = (n, o, fn) => { N7.push("josefa6_" + n); anim("josefa6_" + n, { ...T, ...o }, (c) => { SINMOCHILA = true; JOSEFA = true; ANIM = { name: "josefa6_" + n, full: null, c }; try { return fn(c) } finally { SINMOCHILA = false; JOSEFA = false } }) }
 const e6 = (n, o, fn) => { N7.push("espe6_" + n); anim("espe6_" + n, { ...LU, ...o }, fn) }
 // el banco pesa: el cuerpo bien echado adelante, los pies empujan de a uno y el envión va y viene
-j6("banco", { frames: 12, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p), e = Math.max(0, Math.sin(p * 2)); tomero(c, { hy: 3, hx: Math.round(e), lean: 0.62 + 0.07 * e, legs: [[0.3 + 0.42 * s, 0.75 - 0.35 * s], [-0.3 - 0.42 * s, 0.55 + 0.35 * s]], arms: [[1.12 - 0.1 * e, 0.3], [0.98 - 0.1 * e, 0.38]], head: s > 0 ? 1 : 0 }) })
+// las manos quedan clavadas en el respaldo (grip): lo que va y viene es el cuerpo
+j6("banco", { frames: 12, fps: 12 }, (c) => { const p = c.phase * Math.PI * 2, s = Math.sin(p), e = Math.max(0, Math.sin(p * 2)); tomero(c, { ground: true, hx: Math.round(e) - 3, lean: 0.96 + 0.04 * e, legs: [[0.15 + 0.5 * s, 0.75 - 0.25 * s], [0.15 - 0.5 * s, 0.75 + 0.25 * s]], grip: [[35, 28], [35, 24]], head: s > 0 ? 1 : 0 }) })
+// y cuando sostienen, los pies clavados y el cuerpo que aguanta los golpes
+j6("aguanta", { frames: 6, fps: 9 }, (c) => { const e = [0, 1, 1, 0, 1, 0][c.frame]; tomero(c, { ground: true, hx: e - 3, lean: 0.96 + 0.04 * e, legs: [[0.72 - 0.08 * e, 1.15 - 0.08 * e], [-0.6 - 0.05 * e, 0.1]], grip: [[35, 28], [35, 24]], head: e }) })
 // la soga: sube las manos, se cuelga con todo el peso y la acompaña abajo
 j6("soga", { frames: 10, fps: 11 }, (c) => { const k = [0, 0.05, 0.35, 0.75, 1, 1, 0.8, 0.5, 0.2, 0][c.frame], m = (a, b) => a + (b - a) * k; tomero(c, { hy: Math.round(m(-0, 6)), hx: Math.round(m(0, -2)), lean: m(0.02, -0.16), legs: [[m(0.12, 1.0), m(0.05, 1.35)], [m(-0.12, -0.05), m(0.05, 1.0)]], arms: [[m(2.85, 1.75), m(0.05, 0.75)], [m(2.7, 1.6), m(0.1, 0.85)]], head: Math.round(m(-1, 1)) }) })
 j6("mano", { frames: 6, fps: 5 }, (c) => { const b = Math.sin(c.phase * Math.PI * 2) > 0.3 ? 0 : 1; tomero(c, { hy: b, lean: 0.02, legs: [[0.1, 0.05], [-0.12, 0.05]], arms: [[0.06, 0.2], [-0.52, 0.12]], head: b }) })

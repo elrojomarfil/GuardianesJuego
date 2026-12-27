@@ -277,9 +277,10 @@ def basilica():
     ORG = tex(80, 70, lambda r, d: (r(0, 10, 80, 60, (92, 44, 32)), [(r(4 + i * 5, 12 + abs(i - 7) * 2, 4, 50 - abs(i - 7) * 2, (150, 148, 146)), r(4 + i * 5, 12 + abs(i - 7) * 2, 1, 50, (206, 204, 200)), r(4 + i * 5, 50, 4, 3, (60, 56, 56))) for i in range(15)], r(0, 62, 80, 8, (70, 34, 26)), [d.polygon([(a, 10), (a + 8, 0), (a + 16, 10)], fill=(112, 56, 38)) for a in (0, 32, 64)]), .02); panel((3, G - 226, 0), (0, 0, 80), (0, 70, 0), (1, 0, 0), ORG, (0, .2, 1, .3))
     # ----- los bancos de la nave, de punta: se ve el costado tallado y el largo que se va para atrás
     cb = tex(28, 38, lambda r, d: (d.polygon([(1, 4), (0, 1), (4, 0), (7, 3), (8, 12), (10, 20), (27, 21), (27, 25), (23, 27), (25, 37), (18, 37), (17, 30), (9, 28), (8, 37), (0, 37), (3, 24), (1, 12)], fill=BANCO_), d.line([(5, 3), (8, 19)], fill=osc(BANCO_, 1.5)), r(10, 20, 17, 2, osc(BANCO_, 1.5)), r(2, 1, 4, 2, osc(BANCO_, 1.6))), .03)
-    def banco(x, z0, z1, y=0, k=BANCO_):
-        for z, n in ((z0, -1), (z1, 1)): panel((x, G - 38 - y, z), (28, 0, 0), (0, 38, 0), (0, 0, n), cb, (0, .14, 1, .3))
-        caja(x + 8, G - 20 - y, 19, 2.6, z0 + 1, z1 - 1, osc(k, 1.2), m=(0, .16, 1, .3)); caja(x + 2, G - 36 - y, 3, 20, z0 + 1, z1 - 1, k); caja(x + 24, G - 7 - y, 6, 2, z0 + 1, z1 - 1, osc(k, .8))
+    def banco(x, z0, z1, y=0, k=BANCO_, al_reves=False): # al_reves: con el respaldo a la derecha
+        X = lambda a, w: x + 28 - a - w if al_reves else x + a
+        for z, n in ((z0, -1), (z1, 1)): panel((x + 28 * al_reves, G - 38 - y, z), (-28 if al_reves else 28, 0, 0), (0, 38, 0), (0, 0, n), cb, (0, .14, 1, .3))
+        caja(X(8, 19), G - 20 - y, 19, 2.6, z0 + 1, z1 - 1, osc(k, 1.2), m=(0, .16, 1, .3)); caja(X(2, 3), G - 36 - y, 3, 20, z0 + 1, z1 - 1, k); caja(X(24, 6), G - 7 - y, 6, 2, z0 + 1, z1 - 1, osc(k, .8))
     for x in BANCOS: banco(x, 30, 76)
     # ----- el presbiterio: los escalones con alfombra, el altar con su mantel, y el retablo dorado adentro del arco
     alf = tex(150, 60, lambda r, d: (r(0, 0, 150, 60, (126, 34, 36)), r(0, 4, 150, 2, ORO), r(0, 54, 150, 2, ORO), [r(azar(0, 140), azar(8, 50), azar(4, 16), 1, (104, 26, 30)) for _ in range(30)])); panel((1400, G - .5, 30), (280, 0, 0), (0, 0, -60), (0, -1, 0), alf, (0, 0, 1, .4))
@@ -357,9 +358,11 @@ def basilica():
         q = GRUPOS.get(_g[0], []); n = len(q); banco(x, z0, z1); c, s = math.cos(g), math.sin(g)
         for v in GRUPOS[_g[0]][n:]:
             dx, dy = v[:, 0] - (x + 14), v[:, 1] - G; v[:, 0] = x + 14 + dx * c - dy * s; v[:, 1] = G - y + dx * s + dy * c; nx, ny = v[:, 5].copy(), v[:, 6].copy(); v[:, 5] = nx * c - ny * s; v[:, 6] = nx * s + ny * c
-    for i, (x, y, z0, z1, g) in enumerate(((22, 0, 6, 64, 0), (18, 38, 4, 60, .12), (44, 6, 10, 62, -.5))): grupo(f'tapa{i + 1}'); tirado(x, y, z0, z1, g)
+    # los tres que traban la puerta, uno contra otro y con el respaldo para adentro: ahí apoyan las manos Josefa y el fraile (BANCO_ANCHO en basilica.gd)
+    for i in range(3): grupo(f'tapa{i + 1}'); banco(20 + 28 * i, -8, 30, al_reves=True)
+    grupo('caido'); tirado(44, 6, 10, 62, -.5) # el que queda cuando la puerta cede
     # el que Josefa lleva empujando
-    grupo('empujado'); banco(0, -14, 26); banco(20, -14, 26)
+    grupo('empujado'); banco(0, -8, 30, al_reves=True)
 
     # ---------- la sacristía ----------
     grupo('sacristia'); A, B_ = SACR; CAL = (188, 180, 160); TC = 72; HS = int(G) - TC # a la medida de los personajes, como los negocios del Cap. 5

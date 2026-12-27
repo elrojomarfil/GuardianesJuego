@@ -9,6 +9,14 @@ extends Cap6
 
 const PARTES := {"piso": Vector2(0, 1700), "sacristia": Vector2(1900, 2340), "patio": Vector2(2500, 3340)}
 const PUERTA := 62.0 ## la principal
+const HOJAS := 6.0 ## dónde se apoyan las manos para cerrarla
+const BANCO_X := 20.0 ## donde empieza el primer banco que la traba; los otros van atrás, uno contra otro
+const BANCO_ANCHO := 28.0
+const MANOS := 11.0 ## de las manos al medio del cuerpo, con los brazos contra el banco: Josefa
+const MANOS_FRAILE := 7.0
+const MANOS_ALTO := 11.0 ## contra las hojas, con los brazos arriba
+const MANOS_TIRA := 7.0 ## del canto del banco a él, con las manos en el respaldo
+const FRAILE_HONDO := 34.0 ## del lado de allá de los bancos
 const POR_LA_PUERTA := 14.0 ## dónde aparecen los que entran
 const A_LA_SACRISTIA := 1352.0
 const ALTAR := 1532.0
@@ -53,6 +61,9 @@ var _atras_t := 0.0
 var _lleno := 0.0 ## cuánto se llenó la iglesia, de 0 a 1: por ahí va la música
 var _golpe_t := 0.0
 var _arrima := false ## está empujando un banco
+var _empuje := [] ## [de dónde venía Josefa, hasta dónde van las manos, cuánto falta al empezar, cuánto dura]
+var _manos_x := 0.0 ## dónde están apoyadas las manos de Josefa
+var _fraile_x := 0.0 ## de dónde venía el fraile al empezar
 var _camp := 0 ## las veces que tiró de la soga
 var _soga_t := 0.0 ## cuánto falta para que la soga esté arriba de nuevo
 var _van_tiros := 0 ## los que ya tiró el fraile
@@ -135,13 +146,14 @@ func se_ve(tipo: String) -> bool:
 		"puerta": return _cerro and _aguanta > 0.0
 		"vencida": return _cerro and _aguanta <= 0.0
 		"empujado": return _arrima
-	if tipo.begins_with("tapa"): # tapa1 es el primer banco; con la puerta vencida queda uno tirado
-		var n := int(tipo.right(1))
-		return _tapas >= n and (_aguanta > 0.0 or n == 3)
+		"caido": return _cerro and _aguanta <= 0.0 and _tapas == j.ajustes.bancos
+	if tipo.begins_with("tapa"): # tapa1 es el primer banco; con la puerta vencida queda uno solo, tirado (caido)
+		return _tapas >= int(tipo.right(1)) and _aguanta > 0.0
 	return true
 
 func mover_puertas(dt: float) -> void:
 	super(dt)
+	_empujan()
 	for g in _grupos:
 		var n: Node3D = g.nodo
 		match g.tipo:
@@ -149,7 +161,7 @@ func mover_puertas(dt: float) -> void:
 			"soga": n.position = (g.pivote as Vector3) + Vector3(0, sin(j.tiempo * 5.2) * 7.0 * _hamaca, 0)
 			"empujado":
 				if _arrima:
-					n.position = Datos.p3(j.josefa.centro() + j.josefa.mirando * 30.0 - 14.0, Datos.PISO, 0)
+					n.position = Datos.p3(_manos_x - BANCO_ANCHO, 0, 0)
 			"puerta", "tapa1", "tapa2", "tapa3": # tiembla cuando le dan
 				n.position = (g.pivote as Vector3) + (Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * maxf(0.0, _golpe_t) * 4.0 if _le_dan else Vector3.ZERO)
 
@@ -183,6 +195,7 @@ func _acomoda() -> void:
 	_camp = 0
 	_hamaca = 0.0
 	_arrima = false
+	_empuje = []
 	_golpe_t = 0.0
 	_golpe_s = 1.0
 	_soga_t = 0.0
@@ -259,11 +272,11 @@ func _al_altar(ya := false) -> void:
 	if ya:
 		fraile.planta_en(PUERTA + 58.0, -1)
 		muchacho.planta_en(1080, -1)
-		padre.planta_en(150, -1)
+		padre.planta_en(190, -1)
 	else:
 		fraile.va(PUERTA + 58.0, true, func() -> void: fraile.cara = -1, 16.0)
 		muchacho.va(1080, true)
-		padre.va(150, true)
+		padre.va(190, true)
 	muchacho.en_guardia = true
 	padre.en_guardia = true
 	j.nena.refugio = ALTAR
@@ -451,47 +464,82 @@ func _a_la_puerta() -> void:
 func _bancos() -> int:
 	return j.ajustes.bancos - _tapas - (1 if _arrima else 0)
 
-## El fraile empuja al lado de ella.
-func _ayuda_el_fraile() -> void:
-	fraile.planta_en(PUERTA + 46.0, -1)
-	fraile.hondo = 20.0
-	fraile._hondo = 20.0
-	fraile.hace("empuja")
+## Dónde van las manos: en el respaldo del último banco, o en las hojas si todavía no hay ninguno.
+func apoyo() -> float:
+	return HOJAS if _tapas == 0 else BANCO_X + BANCO_ANCHO * _tapas
+
+## Dónde se para Josefa para trabar o sostener.
+func al_lado() -> float:
+	return PUERTA if _tapas == 0 else apoyo() + MANOS
+
+## El fraile va del lado de allá de los bancos. Con lleva, tira del que empuja Josefa; si no, aguanta: contra las hojas, o contra el respaldo del
+## banco anterior al de ella, así se lo ve entero.
+func _ayuda_el_fraile(lleva := false) -> void:
+	var antes := fraile.x
+	if lleva:
+		fraile.planta_en(antes, 1)
+		fraile.hace("tira")
+	else:
+		var puerta := _tapas < 2
+		fraile.planta_en(HOJAS + MANOS_ALTO if puerta else apoyo() - BANCO_ANCHO + MANOS_FRAILE, -1)
+		fraile.hace("alto" if puerta else "aguanta")
+	fraile._hondo = 20.0 if _tapas == 0 and not lleva else FRAILE_HONDO
+
+## Los dos apoyan las manos y empujan desde ahí hasta el apoyo; si no hay nada que mover, lejos es 0.
+func _apoyan(dibujo: String, dura: float, lejos: float, al_terminar: Callable) -> void:
+	_empuje = [j.josefa.px, apoyo() + (BANCO_ANCHO if _arrima else 0.0), lejos, dura]
+	_manos_x = _empuje[1] + lejos
+	_ayuda_el_fraile(_arrima)
+	_fraile_x = fraile.x
+	j.josefa.hacer(dibujo, dura, func() -> void:
+		_empuje = []
+		al_terminar.call(), -1)
+
+## Mientras empujan, los cuerpos y el banco van juntos, así las manos no se despegan.
+func _empujan() -> void:
+	if _empuje.is_empty():
+		return
+	if j.josefa.estado != "hace": # la interrumpieron: el banco queda para después
+		_empuje = []
+		_arrima = false
+		_ayuda_el_fraile()
+		return
+	var t: float = j.josefa.t
+	_manos_x = _empuje[1] + _empuje[2] * (1.0 - smoothstep(0.15, _empuje[3] - 0.1, t))
+	j.josefa.px = lerpf(_empuje[0], _manos_x + MANOS - 22.0, smoothstep(0.0, 0.3, t))
+	if _arrima:
+		fraile.x = lerpf(_fraile_x, _manos_x - BANCO_ANCHO + MANOS_TIRA, smoothstep(0.0, 0.3, t))
 
 ## Entre los dos cierran las hojas.
 func _cierra() -> void:
-	j.josefa.px = PUERTA + 12.0
-	_ayuda_el_fraile()
 	j.sonido.toca_en("banco", PUERTA, 0.6, 0.8)
-	j.josefa.hacer("josefa6_banco", 1.3, func() -> void:
+	_apoyan("josefa6_banco", 1.3, 16.0, func() -> void:
 		_cerro = true
 		_t = 0.0
 		fraile.hace("quieto")
 		j.sonido.toca_en("puerta-cierra", PUERTA)
 		_golpean(0.7)
-		j.hud.avisar("%d BANCOS PARA TRABARLA" % _bancos()), -1)
+		j.hud.avisar("%d BANCOS PARA TRABARLA" % _bancos()))
 
 func _tapia() -> void:
 	_arrima = true
-	_ayuda_el_fraile()
-	j.josefa.px = PUERTA + 12.0
 	j.sonido.toca_en("banco", PUERTA)
-	j.josefa.hacer("josefa6_banco", j.ajustes.banco_tarda, func() -> void:
+	_apoyan("josefa6_banco", j.ajustes.banco_tarda, 34.0, func() -> void:
 		_arrima = false
 		_tapas += 1
 		_aguanta = minf(1.0, _aguanta + 0.35)
-		fraile.hace("quieto")
+		_ayuda_el_fraile()
 		j.sonido.toca_en("golpe", PUERTA)
 		if _bancos() > 0:
-			j.hud.avisar("QUEDAN %d BANCOS" % _bancos() if _bancos() > 1 else "QUEDA UN BANCO"), -1)
+			j.hud.avisar("QUEDAN %d BANCOS" % _bancos() if _bancos() > 1 else "QUEDA UN BANCO"))
 
 ## Pone el cuerpo contra la puerta: aguanta un rato más, pero cada vez menos.
 func _sostiene() -> void:
 	j.sonido.toca_en("banco", PUERTA, 0.5, 1.2)
-	j.josefa.hacer("josefa6_banco", 1.0, func() -> void:
+	_apoyan("josefa6_aguanta", 1.0, 0.0, func() -> void:
 		if _aguanta > 0.0:
 			_tope = maxf(0.3, _tope - j.ajustes.entrada_cede)
-			_aguanta = clampf(_aguanta + j.ajustes.entrada_sostiene, 0.0, _tope), -1)
+			_aguanta = clampf(_aguanta + j.ajustes.entrada_sostiene, 0.0, _tope))
 
 func _golpean(vol: float) -> void:
 	_golpe_t = 0.35
@@ -862,11 +910,11 @@ func lugares() -> Array:
 		12:
 			if not _cerro:
 				return [[PUERTA, "CERRAR", _cierra]]
-			return [[PUERTA, "TRABAR · %d" % _bancos(), _tapia]] if _bancos() > 0 else []
+			return [[al_lado(), "TRABAR · %d" % _bancos(), _tapia]] if _bancos() > 0 else []
 		13:
 			if _aguanta <= 0.0 or _aguanta >= _tope - 0.05:
 				return []
-			return [[PUERTA, "TRABAR", _tapia] if _bancos() > 0 else [PUERTA, "SOSTENER", _sostiene]]
+			return [[al_lado(), "TRABAR", _tapia] if _bancos() > 0 else [al_lado(), "SOSTENER", _sostiene]]
 		14:
 			return [[A_LA_SACRISTIA, "SACRISTÍA", _ir("sacristia", A_LA_NAVE + 26.0, 1)]]
 	return []
@@ -886,6 +934,8 @@ func luces(pone: Callable) -> void:
 	if j.zona == "patio":
 		pone.call(Vector3(DEL_PATIO, Datos.PISO - 46.0, 170), 190.0, Vector3(2.2, 1.4, 0.6) * _llama(1), 0.5)
 		return
+	if va_por in [12, 13] and _aguanta > 0.0 and j.josefa.estado == "hace": # lo que la linterna rebota en la madera: así se ve al fraile
+		pone.call(Vector3(fraile.x + 8.0, Datos.PISO - 46.0, -6), 80.0, Vector3(2.3, 1.7, 1.1), 0.0)
 	var medio := j.cam_x + j.ancho / 2.0
 	var gasta := 1.0 if va_por < 11 else 0.86 if va_por < 12 else 0.72
 	for i in LAMPARAS.size():

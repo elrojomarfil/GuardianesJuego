@@ -596,7 +596,9 @@ func _dibuja() -> void:
 	visible = true
 	var c: Array = medida(k)
 	var l: Variant = Datos.cuadros.lamp.get(k)
-	if l:
+	if estado == "hace" and _obra in ["josefa6_banco", "josefa6_aguanta"]: # con las dos manos ocupadas, la linterna va enganchada en el cinturón
+		lampara = Vector3(centro() - mirando * 4.0, Datos.PISO - 17.0, PI + 0.06 if mirando < 0 else -0.06)
+	elif l:
 		var a: float = l[2]
 		if estado in ["ataque", "empuja", "remate", "zafa"]: # al pegar el brazo baja, pero la luz sigue en lo que tiene adelante
 			a = -0.14

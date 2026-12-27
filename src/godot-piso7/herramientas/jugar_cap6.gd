@@ -172,7 +172,7 @@ func _traba() -> void:
 	bien(b._cerro and b.fraile.x < 140.0, "cierran la puerta con el fraile")
 	for i in j.ajustes.bancos:
 		var antes := b._bancos()
-		await usa(Basilica.PUERTA, "TRABAR · %d" % antes)
+		await usa(b.al_lado(), "TRABAR · %d" % antes)
 		await _hasta(func() -> bool: return j.josefa.estado != "hace", 200)
 		bien(b._bancos() == antes - 1, "arrima un banco")
 
@@ -194,9 +194,9 @@ func _horda() -> void:
 		if b._aguanta <= 0.0 or b._aguanta >= b._tope - 0.25:
 			await espera(5)
 			continue
-		palanca(Vector2(signf(Basilica.PUERTA - j.josefa.centro()) * 0.95, 0))
+		palanca(Vector2(signf(b.al_lado() - j.josefa.centro()) * 0.95, 0))
 		await espera(2)
-		if absf(Basilica.PUERTA - j.josefa.centro()) < 8.0:
+		if absf(b.al_lado() - j.josefa.centro()) < 8.0:
 			palanca(Vector2.ZERO)
 			await espera(3)
 			if h.cartel == "SOSTENER":

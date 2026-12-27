@@ -126,6 +126,11 @@ func _corre(cual: String) -> void:
 				await cuadros(40)
 				await foto("tapia%d" % i)
 				await cuadros(90)
+				j.planta._sostiene()
+				for k in 2:
+					await cuadros(16)
+					await foto("sostiene%d%d" % [i, k])
+				await cuadros(50)
 			await foto("trabada")
 		"ayuda":
 			for i in 3:
@@ -177,6 +182,22 @@ func _corre(cual: String) -> void:
 			await _filma("p2_9", 30)
 			b._ir("sacristia", Basilica.AL_PATIO, -1).call()
 			await _filma("p2_a", 60 * 11)
+		"peli4": # cierran la puerta, arriman los tres bancos y la sostienen
+			await _va(25, 12, "piso", [])
+			await _espera_al_fraile()
+			var b := j.planta as Basilica
+			j.josefa.px = Basilica.PUERTA
+			await _filma("p4_0", 50)
+			b._cierra()
+			await _filma("p4_1", 110)
+			for i in 3:
+				b._tapia()
+				await _filma("p4_2%d" % i, 130)
+			b._empieza_la_horda()
+			await _filma("p4_3", 60)
+			for i in 3:
+				b._sostiene()
+				await _filma("p4_4%d" % i, 76)
 		"peli3": # Necochea vacía, y en silencio
 			await _va(24, 20, "piso", [])
 			_sin_pistola()
