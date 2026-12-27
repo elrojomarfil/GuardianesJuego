@@ -44,14 +44,16 @@ func por_pegar() -> bool:
 	return modo == "ataca" and not _pego
 
 func caja() -> Rect2:
-	return Rect2(x - 10.0, Datos.PISO - 46.0, 20, 46) if tipo == "parado" and modo != "sale" else Rect2(x - 22.0, Datos.PISO - 22.0, 44, 22)
+	if modo == "sale": # todavía se está despegando: el tiro le da al monstruo
+		return Rect2(x, -999, 0, 0)
+	return Rect2(x - 10.0, Datos.PISO - 46.0, 20, 46) if tipo == "parado" else Rect2(x - 22.0, Datos.PISO - 22.0, 44, 22)
 
 func _a(m: String) -> void:
 	modo = m
 	t = 0.0
 
 func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := false) -> void:
-	if not vivo():
+	if not vivo() or modo == "sale":
 		return
 	vida -= danio
 	_golpe = 0.2

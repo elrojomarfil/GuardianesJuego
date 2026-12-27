@@ -337,7 +337,7 @@ func _pelea_con_el_jefe(como: String) -> void:
 			continue
 		var z: Enemigo = m
 		for d in m.sueltos:
-			if d.vivo() and absf(d.x - j.josefa.centro()) < absf(z.x - j.josefa.centro()):
+			if d.vivo() and d.modo != "sale" and absf(d.x - j.josefa.centro()) < absf(z.x - j.josefa.centro()):
 				z = d
 		var lejos := z.x - j.josefa.centro()
 		if como == "punos" or not j.josefa.con_pistola():
