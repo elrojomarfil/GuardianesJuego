@@ -241,6 +241,7 @@ func abrir_portada() -> void:
 	paquetes.pide(EMPIEZA_CON[int(_guardada().get("capitulo", 1))])
 	menu.descubierta = bool(historia().get("tunuyan_visto", false)) or "tunuyan" in OS.get_cmdline_user_args()
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
+	menu.de_la_cama = str(_guardada(DE_LA_CAMA).get("cuando", ""))
 	menu.abrir()
 	puente.jugando(false)
 	if not menu.tapado:
@@ -268,9 +269,9 @@ func _cierra_portada() -> void:
 	sonido.noche(false)
 
 func _eligio(que: String, capitulo: int) -> void:
-	if que == "continuar":
+	if que in ["continuar", "cama"]:
 		_negro_meta = 1.0
-		luego(0.6, _continua)
+		luego(0.6, _continua if que == "continuar" else _vuelve_a_la_cama)
 	else:
 		paquetes.cuando_este(EMPIEZA_CON[capitulo], func() -> void: # si falta bajar algo, espera en la torre
 			_arma_para_la_portada(capitulo)
@@ -356,13 +357,13 @@ func _sigue(n: int) -> void:
 			_anota({"mapaVecinos": partida.tomado.get("mapa", false), "caballito": partida.hecho.get("juguete", false)})
 			empezar_en_el_valle(2)
 		2:
-			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera, "tunuyan": false})
+			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera, "tunuyan": false, "vida": partida.vida})
 			if historia().destino == "S":
 				con_lo_de(Tunuyan.CAPITULO, _tunuyan)
 			else:
 				con_lo_de(3, _cap3)
 		Tunuyan.CAPITULO: # vuelve a la Ciudad, y la historia sigue donde estaba
-			_anota({"destino": "S", "tunuyan": true, "cartuchos": partida.cartuchos, "botiquines": partida.botiquines})
+			_anota({"destino": "S", "tunuyan": true, "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "vida": partida.vida})
 			con_lo_de(3, _cap3)
 		4:
 			var p := partida
@@ -399,7 +400,8 @@ func _limpia_todo() -> void:
 
 # ---------- lo que queda guardado ----------
 
-const ARCHIVO := "user://partida.json"
+const ARCHIVO := "user://partida.json" ## se pisa sola a cada rato; en la web user:// queda en el navegador de cada uno
+const DE_LA_CAMA := "user://campamento.json" ## la que se guarda durmiendo en el campamento: solo la pisa volver a dormir
 
 ## Guarda dónde va: al empezar un capítulo y cada vez que se llega a un piso.
 func _guarda(capitulo: int, piso: int, de: int) -> void:
@@ -409,15 +411,29 @@ func _guarda(capitulo: int, piso: int, de: int) -> void:
 	if capitulo == 2 and partida.tomado.get("mapa", false):
 		paquetes.pide(Tunuyan.CAPITULO)
 	paquetes.pide(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, 7)) # lo que viene se va bajando mientras se juega
-	var f := FileAccess.open(ARCHIVO, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify({"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
-			"nombre": "TUNUYÁN · " + ("LA CASA" if piso == Tunuyan.CASA else "EL PUEBLO") if capitulo == Tunuyan.CAPITULO else "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA", "SAN MARTÍN"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}))
+	_escribe(ARCHIVO, _como_va(capitulo, piso, de))
 
-func _guardada() -> Dictionary:
-	if not FileAccess.file_exists(ARCHIVO):
+func _escribe(donde: String, d: Dictionary) -> bool:
+	var f := FileAccess.open(donde, FileAccess.WRITE)
+	return f != null and f.store_string(JSON.stringify(d))
+
+func _como_va(capitulo: int, piso: int, de: int) -> Dictionary:
+	return {"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
+			"nombre": "TUNUYÁN · " + ("LA CASA" if piso == Tunuyan.CASA else "EL PUEBLO") if capitulo == Tunuyan.CAPITULO else "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA", "SAN MARTÍN"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}
+
+## Guarda en la cama del campamento, aparte de la que se pisa sola: así se puede volver aunque después se pruebe otro capítulo.
+## Lleva también lo que pasó en los capítulos de antes. Si el navegador no deja guardar (en incógnito, por ejemplo), devuelve que no.
+func guardar_en_la_cama() -> bool:
+	guardar_cap5(planta.numero)
+	var t := Time.get_datetime_dict_from_system()
+	var pudo := _escribe(DE_LA_CAMA, _como_va(5, planta.numero, planta.numero).merged({"cuando": "GUARDADA EL %d/%d A LAS %d:%02d" % [t.day, t.month, t.hour, t.minute], "historia": historia()}))
+	puente.cuidar_lo_guardado()
+	return pudo and OS.is_userfs_persistent()
+
+func _guardada(donde := ARCHIVO) -> Dictionary:
+	if not FileAccess.file_exists(donde):
 		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVO))
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(donde))
 	return d if d is Dictionary and d.has("partida") else {}
 
 func _borra_guardada() -> void:
@@ -426,10 +442,15 @@ func _borra_guardada() -> void:
 
 ## Sigue desde lo último guardado.
 func _continua() -> void:
-	con_lo_de(EMPIEZA_CON[int(_guardada().get("capitulo", 1))], _retoma)
+	con_lo_de(EMPIEZA_CON[int(_guardada().get("capitulo", 1))], func() -> void: _retoma(_guardada()))
 
-func _retoma() -> void:
-	var d := _guardada()
+## Sigue desde la cama del campamento.
+func _vuelve_a_la_cama() -> void:
+	var d := _guardada(DE_LA_CAMA)
+	_anota(d.get("historia", {}))
+	con_lo_de(5, _retoma.bind(d))
+
+func _retoma(d: Dictionary) -> void:
 	var n := int(d.get("capitulo", 1))
 	var piso := int(d.get("piso", 0))
 	desde_el_menu = false
@@ -535,7 +556,7 @@ func _anota(d: Dictionary) -> void:
 func _cap5() -> void:
 	var h := historia()
 	partida.de_cero()
-	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "mochila": true, "campera": bool(h.get("campera", false)), "cartuchos": clampi(int(h.get("cartuchos", ajustes.cap5_cartuchos)), ajustes.cartuchos_minimos, ajustes.cap5_cartuchos + 4), "botiquines": maxi(1, int(h.get("botiquines", 1)))})
+	partida.de_dic({"vida": clampf(float(h.get("vida", ajustes.cap5_vida)), 2.0, ajustes.vida), "vidas": ajustes.vidas, "escopeta": true, "mochila": true, "campera": bool(h.get("campera", false)), "cartuchos": clampi(int(h.get("cartuchos", ajustes.cap5_cartuchos)), ajustes.cartuchos_minimos, ajustes.cap5_cartuchos + 4), "botiquines": maxi(1, int(h.get("botiquines", 1)))})
 	_al_cap5(Cap5.CAMPAMENTO)
 	(planta as Campamento).empezar()
 
@@ -703,6 +724,10 @@ func _viste(piso: int) -> void:
 		return
 	if piso >= Cap5.CAMPAMENTO:
 		_viste_a_tomero()
+		if piso == Cap5.HOSPITAL:
+			_una_vez("farmacia", func() -> void:
+				_arma_piezas("farmacia")
+				pieza.lleva.connect(func(k: String) -> void: (planta as Hospital).saca(k)))
 		return
 	_viste_a_josefa()
 	if piso >= 5:

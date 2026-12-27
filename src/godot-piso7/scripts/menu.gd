@@ -4,7 +4,7 @@ extends Control
 ## CAPÍTULOS, que despliega la lista. Con el teclado o el mouse la cámara se adelanta al lugar del capítulo elegido (ver portada.gd).
 
 signal empezo ## el primer toque
-signal eligio(que: String, capitulo: int) ## "nueva", "continuar" o "capitulo"
+signal eligio(que: String, capitulo: int) ## "nueva", "continuar", "cama" o "capitulo"
 signal mira(capitulo: int) ## el que está elegido en la lista, o 0
 signal abre_lista ## se abrió CAPÍTULOS
 signal salteo ## un toque mientras la cámara viaja
@@ -17,6 +17,7 @@ const VIVO := Color8(255, 42, 42)
 var abierto := false
 var tapado := true ## todavía no tocó la pantalla negra del principio
 var puede_continuar := ""
+var de_la_cama := "" ## cuándo se durmió en el campamento, si hay una partida guardada ahí
 var hud: Hud
 var descubierta := false ## ya estuvo en Tunuyán
 var _lista := "main"
@@ -49,6 +50,8 @@ func eligiendo() -> bool:
 func items() -> Array:
 	if _lista == "main":
 		var l := [["NUEVA PARTIDA", "", "nueva", 1], ["CAPÍTULOS", "", "caps", 0]]
+		if de_la_cama != "":
+			l.push_front(["VOLVER AL CAMPAMENTO", de_la_cama, "cama", 0])
 		if puede_continuar != "":
 			l.push_front(["CONTINUAR", puede_continuar, "continuar", 0])
 		return l
@@ -62,7 +65,7 @@ func items() -> Array:
 
 func _letra(q: Array) -> float:
 	if _lista == "main":
-		return minf(size.x * 0.07, size.y * 0.12)
+		return minf(size.x * 0.07, size.y * 0.12) * (1.0 if de_la_cama == "" else 0.8) # con un renglón más, que no toque el título
 	var entra := minf(0.08, 0.52 / (CAPITULOS.size() + 1)) # que entren todos debajo del título
 	return minf(size.x * 0.034, size.y * 0.06) if q[2] == "volver" else minf(size.x * 0.05, size.y * entra)
 

@@ -73,7 +73,7 @@ var _v := 0.0 ## a cuánto va
 var _vuelta := 0.0 ## por dónde van las patas, de 0 a 1
 
 func esta() -> bool:
-	return j.partida.perro
+	return j.partida.perro and not j.planta is Hospital ## ahí no lo dejan entrar: espera en el portón
 
 func _a(m: String) -> void:
 	if modo != m:
@@ -82,6 +82,7 @@ func _a(m: String) -> void:
 
 ## Aparece al lado de Tomero: al entrar a un lugar o al volver a empezar.
 func venir() -> void:
+	visible = esta()
 	_suelta()
 	_v = 0.0
 	x = j.josefa.centro() - j.josefa.mirando * _lejos()

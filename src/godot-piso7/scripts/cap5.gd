@@ -108,7 +108,7 @@ func _cosa(cual: String, x: float, lejos := 0.0, en := "piso", hace := "") -> Ge
 	return g
 
 ## Un poseído que entra con su tanda. "": está desde el principio.
-func _uno(nombre: String, tipo: String, x: float, tanda := "", cara := -1, ve := 170.0, en := "piso", entre := Vector2(-400, 6400)) -> Poseido:
+func _uno(nombre: String, tipo: String, x: float, tanda := "", cara := -1, ve := 170.0, en := "piso", entre := Vector2(-3400, 6400)) -> Poseido:
 	var z := _pone_uno(nombre, tipo, en, x, cara, entre, ve)
 	z.sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png")) # ahí están los que muerde el perro
 	z.set_meta("tanda", tanda)

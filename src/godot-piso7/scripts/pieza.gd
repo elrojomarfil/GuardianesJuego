@@ -1,9 +1,10 @@
 class_name Pieza
 extends Node3D
-## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola), la de Hernán (con la pizarra) y la de Espe (en el placard); y las casas del valle: la del Tomero, la de los vecinos y el galpón del fumigador; y la cabina de la avioneta (cabina.gd). Se elige una cosa con el
+## Las piezas en primera persona: la de Josefa (con el apagón), la de Ramírez (con la pistola), la de Hernán (con la pizarra) y la de Espe (en el placard); y las casas del valle: la del Tomero, la de los vecinos y el galpón del fumigador; y la cabina de la avioneta (cabina.gd). En el Cap. 5, la farmacia del hospital, con quien atiende. Se elige una cosa con el
 ## dedo o la palanca, la linterna la alumbra y un menú corto dice qué se puede hacer. Modeladas en Blender: herramientas/modelar_piezas.py.
 
 signal sale
+signal lleva(insumo: String) ## de la farmacia del hospital
 
 const COSAS := {
 	"josefa": [["pzVentana", "Ventana"], ["pzTele", "Tele"], ["pzFoto", "Foto"], ["pzGuirnalda", "Lucecitas"], ["pzPlanta", "Potus"], ["pzBiblio", "Biblioteca"], ["pzVelador", "Velador"], ["pzCelu", "Celular"], ["pzCajon", "Mesa de luz"], ["pzCama", "Cama"]],
@@ -13,11 +14,12 @@ const COSAS := {
 	"tomero": [["radio", "Radio"], ["quinque", "Quinqué"], ["ventana", "Ventana"], ["foto", "Foto del abuelo"], ["calendario", "Calendario"], ["sombrero", "Sombrero del abuelo"], ["escopeta", "Escopeta"], ["dulces", "Frascos"], ["pala", "Pala"], ["mate", "Mate"], ["damajuana", "Damajuana"], ["mochila", "Mochila"]],
 	"vecino": [["botiquin", "Botiquín"], ["fotoVecino", "Foto"], ["arañazos", "Arañazos"], ["ventanaRota", "Ventana rota"], ["alacena", "Alacena"], ["mapa", "Mapa"], ["nota", "Nota"], ["juguete", "Caballito"], ["mancha", "Mancha verde"]],
 	"galpon": [["pizarron", "Pizarrón"], ["campera", "Campera de cuero"], ["fotoPiloto", "Foto"], ["tambor", "Tambor"], ["banco", "Banco de trabajo"], ["carta", "Carta de vuelo"], ["cartuchos", "Caja de cartuchos"], ["tractor", "Tractor"], ["baba", "Baba verde"], ["bidon", "Bidones de nafta"]],
+	"farmacia": [["fmFarma", "Farmacéutica"], ["fmSuero", "Suero"], ["fmVendas", "Vendas"], ["fmCaja", "Caja"], ["fmHeladera", "Heladera"], ["fmRecetas", "Recetas"], ["fmVentana", "Ventana"]],
 	"cabina": Cabina.COSAS}
-const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE", "tomero": "CASA DE TOMERO", "vecino": "CASA DE LOS VECINOS", "galpon": "GALPÓN DEL FUMIGADOR", "cabina": "CABINA DEL PUELCHE"}
-const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 9000.0, "tomero": 10000.0, "vecino": 11000.0, "galpon": 12000.0, "cabina": 14000.0} ## dónde está el centro de cada una, lejos del piso
-const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70), "tomero": Vector4(-150, 26, 70, 78), "vecino": Vector4(62, 20, 82, 88), "galpon": Vector4(62, -7, 76, 21), "cabina": Vector4(-600, -500, 1200, 700)}
-const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0, "tomero": 78.0, "vecino": 78.0, "galpon": 78.0, "cabina": 84.0}
+const TITULO := {"josefa": "PIEZA DE JOSEFA", "ramirez": "PIEZA DE RAMÍREZ", "hernan": "PIEZA DE HERNÁN", "espe": "PIEZA DE ESPE", "tomero": "CASA DE TOMERO", "vecino": "CASA DE LOS VECINOS", "galpon": "GALPÓN DEL FUMIGADOR", "cabina": "CABINA DEL PUELCHE", "farmacia": "FARMACIA DEL HOSPITAL"}
+const LUGAR := {"josefa": 3000.0, "ramirez": 4000.0, "hernan": 5000.0, "espe": 9000.0, "tomero": 10000.0, "vecino": 11000.0, "galpon": 12000.0, "cabina": 14000.0, "farmacia": 16000.0} ## dónde está el centro de cada una, lejos del piso
+const VENTANA := {"josefa": Vector4(-108, 14, 174, 118), "ramirez": Vector4(90, -2, 80, 94), "hernan": Vector4(46, 2, 76, 84), "espe": Vector4(-160, 10, 68, 70), "tomero": Vector4(-150, 26, 70, 78), "vecino": Vector4(62, 20, 82, 88), "galpon": Vector4(62, -7, 76, 21), "cabina": Vector4(-600, -500, 1200, 700), "farmacia": Vector4(62, 0, 56, 34)}
+const OJO_Y := {"josefa": 90.0, "ramirez": 60.0, "hernan": 72.0, "espe": 72.0, "tomero": 78.0, "vecino": 78.0, "galpon": 78.0, "cabina": 84.0, "farmacia": 80.0}
 const DEL_VALLE := ["tomero", "vecino", "galpon"]
 const FONDO := 240.0
 const TECHO := -8.0
@@ -40,7 +42,7 @@ var _antes := Vector2.ZERO
 var _titila := 1.0
 var cabina: Cabina
 var _grupos := {}
-var _sitio: Dictionary = (Datos.json("res://datos/piezas.json") as Dictionary).merged(Datos.json("res://datos/casas.json")).merged({"ckPista": Cabina.PISTA})
+var _sitio: Dictionary = (Datos.json("res://datos/piezas.json") as Dictionary).merged(Datos.json("res://datos/casas.json")).merged(Datos.json("res://datos/farmacia.json")).merged({"ckPista": Cabina.PISTA})
 
 ## Suma las piezas de un archivo (piezas o casas).
 func armar(archivo: String, m: ShaderMaterial, guia: ShaderMaterial) -> void:
@@ -234,6 +236,9 @@ func _luces_de_la_pieza(dt: float) -> void:
 	for g: String in ["llaveSi", "llaveNo", "cebadorSi", "cebadorNo", "acelSi", "acelNo", "mapaCabina"]:
 		_ve("cabina/" + g, cabina.se_ve(g))
 	_ve("hernan/luzCompu", _titila_compu())
+	for g: String in ["fmSuero", "fmVendas"]:
+		_ve("farmacia/" + g, not partida.tomado.get(g, false))
+	_ve("farmacia/parpadea", fmod(_t, 4.3) < 0.13 or fmod(_t, 11.0) < 0.12)
 	_ve("espe/placardCerrado", not partida.hecho.get("placard", false))
 	_ve("espe/placardAbierto", partida.hecho.get("placard", false))
 
@@ -257,6 +262,8 @@ func ambiente() -> Vector3:
 		return Vector3(0.19, 0.21, 0.3)
 	if cual in DEL_VALLE:
 		return Vector3(0.17, 0.165, 0.21)
+	if cual == "farmacia":
+		return Vector3(0.105, 0.115, 0.135)
 	if cual == "ramirez":
 		return Vector3(0.07, 0.073, 0.115)
 	if cual == "espe":
@@ -273,6 +280,9 @@ func luces() -> Array:
 		var fl := 0.9 + 0.1 * sin(_t * 11.0 + sin(_t * 7.0))
 		var v := 0.85 + 0.15 * sin(_t * 14.0 + 2.0)
 		return [[Vector3(-98, 100, 50), 420.0, Vector3(2.7, 1.6, 0.74) * fl], [Vector3(160, 112, 200), 260.0, Vector3(2.0, 1.16, 0.52) * v], [Vector3(-115, 66, 205), 240.0, Vector3(0.24, 0.34, 0.6)], [Vector3(-134, 118, 34), 50.0, Vector3(0.7, 0.36, 0.12) * float(_radio_prendida())]]
+	if cual == "farmacia": # la lámpara de querosén del mostrador, y la luna
+		var fl := 0.92 + 0.08 * sin(_t * 9.0 + sin(_t * 6.0))
+		return [[Vector3(100, 96, -78), 330.0, Vector3(2.5, 1.62, 0.8) * fl], [Vector3(60, 60, 110), 300.0, Vector3(0.9, 0.62, 0.36) * fl], [Vector3(-130, 66, 130), 170.0, Vector3(0.75, 0.62, 0.46) * fl], [Vector3(90, 18, 205), 240.0, Vector3(0.22, 0.34, 0.58)]]
 	if cual == "vecino": # una vela que se consume, la luna y la baba
 		var fl := 0.85 + 0.15 * sin(_t * 13.0) * sin(_t * 5.1)
 		return [[Vector3(66, 108, 84), 400.0, Vector3(2.5, 1.45, 0.65) * fl], [Vector3(103, 60, 205), 260.0, Vector3(0.28, 0.38, 0.7)], [Vector3(-110, 168, 90), 130.0, Vector3(0.06, 0.42, 0.18) * (0.7 + 0.3 * sin(_t * 1.7))], [Vector3(-30, 170, -30), 130.0, Vector3(0.06, 0.42, 0.18) * (0.7 + 0.3 * sin(_t * 1.7))]]
@@ -322,11 +332,31 @@ func _acciones(c: String) -> Array:
 		"lcCarpa": return [["Mirar adentro", _di("c4Carpa")]]
 		"hnCuaderno": return [["Leer", func() -> void: sonido.toca("papel"); hud.decir("c3Cuaderno")]]
 		"vgHandy": return [["Escuchar", _di("c3Handy")]]
+	if cual == "farmacia":
+		return _acciones_de_la_farmacia(c)
 	if cual in DEL_VALLE:
 		return _acciones_del_valle(c)
 	if cual == "espe":
 		return [["Examinar", _di("c4" + c.substr(2))]]
 	return [["Examinar", _di("c3" + c[0].to_upper() + c.substr(1))]]
+
+## Lo que hay en los estantes se puede llevar. Cuando no queda nada más, le dice de la otra farmacia, la del subsuelo.
+func _acciones_de_la_farmacia(c: String) -> Array:
+	match c:
+		"fmFarma": return [["Hablar", _la_otra]]
+		"fmSuero": return [["Llevar", _lleva.bind(c, "c5FarmaSuero")]]
+		"fmVendas": return [["Llevar", _lleva.bind(c, "c5FarmaVendas")]]
+		"fmCaja": return [["Mirar", hud.decir.bind("c5FarmaCaja", func() -> void: if not partida.visto.get("c5Abajo", false): _la_otra())]]
+		"fmRecetas": return [["Leer", func() -> void: sonido.toca("papel"); hud.decir("c5FarmaRecetas")]]
+	return [["Mirar", _di("c5Farma" + c.substr(2))]]
+
+func _lleva(cosa: String, insumo: String) -> void:
+	partida.tomado[cosa] = true
+	lleva.emit(insumo)
+
+func _la_otra() -> void:
+	hud.decir("c5FarmaOtra" if partida.visto.get("c5Abajo", false) else "c5FarmaAbajo")
+	partida.visto.c5Abajo = true
 
 func _mira_pizarra() -> void:
 	hud.pizarra = true

@@ -1,7 +1,8 @@
 """Las piezas en primera persona, modeladas enteras en Blender: paredes, muebles y cosas que se agarran. Cada una tiene su archivo
 (pieza_*.py). Escribe datos/piezas.malla.bin, piezas.grupos.json, piezas.json (dónde está cada cosa, para tocarla) y
 arte/atlas-piezas.png; deja modelos/piezas.blend. Con «casas» hace las del valle (la del Tomero, la de los vecinos, el galpón y la cabina de la avioneta): datos/casas.*.
-   python herramientas/modelar_piezas.py [casas]   (con bpy instalado; MUESTRAS=64 para la luz final)
+   Con «farmacia», la del Hospital Central (Cap. 5): datos/farmacia.*.
+   python herramientas/modelar_piezas.py [casas|farmacia]   (con bpy instalado; MUESTRAS=64 para la luz final)
 Mismas medidas que el piso, pero acá 1 metro son unos 65 píxeles y la cámara está adentro, en z = -400."""
 import importlib, json, math, os, sys
 import bpy, bmesh
@@ -9,8 +10,8 @@ import numpy as np
 from PIL import Image
 from mathutils import Vector, noise, Matrix
 from comun import *
-LUZ = {'josefa': (.62, .62, 1.), 'ramirez': (.6, .66, 1.), 'hernan': (.58, .66, 1.), 'espe': (.62, .64, 1.), 'tomero': (.58, .68, 1.), 'vecino': (.58, .68, 1.), 'galpon': (.58, .68, 1.), 'cabina': (.58, .68, 1.)} # qué piezas hay, y el color de su luna
-CASAS = ['tomero', 'vecino', 'galpon', 'cabina']; NOMBRE = 'casas' if 'casas' in sys.argv else 'piezas'; CUALES = [p for p in LUZ if (p in CASAS) == (NOMBRE == 'casas')]
+LUZ = {'josefa': (.62, .62, 1.), 'ramirez': (.6, .66, 1.), 'hernan': (.58, .66, 1.), 'espe': (.62, .64, 1.), 'tomero': (.58, .68, 1.), 'vecino': (.58, .68, 1.), 'galpon': (.58, .68, 1.), 'cabina': (.58, .68, 1.), 'farmacia': (.6, .72, 1.)} # qué piezas hay, y el color de su luna
+CASAS = ['tomero', 'vecino', 'galpon', 'cabina']; NOMBRE = next((n for n in ('casas', 'farmacia') if n in sys.argv), 'piezas'); CUALES = CASAS if NOMBRE == 'casas' else ['farmacia'] if NOMBRE == 'farmacia' else [p for p in LUZ if p not in (*CASAS, 'farmacia')]
 MUESTRAS = int(os.environ.get('MUESTRAS', 24)); LADO = 2048; T = .65 # texeles por píxel del juego: en el fondo quedan del tamaño de la pantalla
 ATLAS.update(im=np.zeros((LADO, LADO, 4), np.uint8), lado=LADO, y0=1500); A = ATLAS['im']; r = np.random.default_rng(3)
 XP, ZP, ZA, TE = 192., 240., -190., -8. # media pieza de ancho, la pared del fondo, hasta dónde sigue hacia la cámara, y el techo
