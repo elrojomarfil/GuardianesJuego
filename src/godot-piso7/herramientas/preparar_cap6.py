@@ -7,7 +7,7 @@ from preparar_cap5 import D, F, hoja, pasa, ruido, t_
 
 FPS = {'quieto': 5, 'habla': 5, 'camina': 12, 'corre': 20, 'reza': 3, 'sentado': 4, 'tapa': 9, 'duerme': 2, 'c6duermen': 2, 'rosario': 4, 'senala': 5, 'empuja': 9, 'vela': 5, 'da': 5, 'paraguas': 5, 'celular': 4, 'pega': 15, 'alerta': 7, 'avanza': 13, 'forcejea': 12,
        'alta': 9, 'media': 9, 'baja': 9, 'c6velon': 9, 'banco': 12, 'soga': 11, 'mano': 5, 'manocamina': 10, 'pregunta': 5, 'apunta': 4, 'dispara': 18, 'a': 8, 'b': 8, 'c': 8}
-PROPIO = {'c6fraile_senala': 5, 'espe6_senala': 4, 'espe6_manocamina': 14}
+PROPIO = {'c6fraile_senala': 5, 'c6fraile_aguanta': 8, 'c6fraile_alto': 8, 'c6fraile_tira': 9, 'josefa6_aguanta': 9, 'espe6_senala': 4, 'espe6_manocamina': 14}
 
 
 def anims(fr):

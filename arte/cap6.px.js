@@ -59,10 +59,11 @@ g6("c6senora_rosario", { frames: 8, fps: 4 }, (c) => persona(c, sentado(c.frame,
 g6("c6fraile_senala", { frames: 4, fps: 5 }, (c) => persona(c, parado(c.frame, 4, { lean: 0.12, arms: [[1.6, 0.04 + 0.04 * (c.frame % 2)], [0.1, 0.5]], boca: c.frame % 2 }), G6.fraile))
 // las manos en t (brazo de adelante y de atrás), con el codo para abajo
 const APOYA = (ps, t) => { const hip = [18 + (ps.hx || 0), groundHip(ps)], sh = P(hip[0], hip[1], Math.PI - ps.lean, 11); return { ...ps, arms: t.map(([x, y]) => { const dx = x - sh[0], dy = y - sh[1], a = Math.atan2(dx, dy), k = Math.acos(Math.min(11.8, Math.hypot(dx, dy)) / 12); return [a - k, 2 * k] }) } }
-g6("c6fraile_aguanta", { frames: 6, fps: 8 }, (c) => { const e = [0, 1, 0, 1, 1, 0][c.frame]; persona(c, APOYA({ ground: true, hx: e, lean: 0.22 + 0.03 * e, legs: [[0.4, 0.55], [-0.5, 0.05]], head: e }, [[29, 17], [29, 14]]), G6.fraile) })
+g6("c6fraile_aguanta", { frames: 6, fps: 8 }, (c) => { const e = [0, 1, 0, 1, 1, 0][c.frame]; persona(c, APOYA({ ground: true, hx: e, lean: 0.34 + 0.03 * e, legs: [[0.4, 0.55], [-0.5, 0.05]], head: e }, [[33, 20], [33, 16]]), G6.fraile) })
 // contra la puerta, con los brazos bien arriba; y el banco, que lo lleva tirando para atrás
 g6("c6fraile_alto", { frames: 6, fps: 8 }, (c) => { const e = [0, 1, 0, 1, 1, 0][c.frame]; persona(c, APOYA({ ground: true, hx: e, lean: 0.3 + 0.03 * e, legs: [[0.4, 0.55], [-0.5, 0.05]], head: e }, [[33, 15], [32, 11]]), G6.fraile) })
-g6("c6fraile_tira", { frames: 8, fps: 9 }, (c) => { const s = SEN(c); persona(c, APOYA({ ground: true, lean: 0.24 - 0.05 * s, legs: [[0.2 + 0.35 * s, 0.35], [0.2 - 0.35 * s, 0.35]], head: 1 }, [[29, 27], [29, 25]]), G6.fraile) })
+// camina para atrás: el pie que apoya va hacia adelante del cuerpo, y el otro vuelve levantado
+g6("c6fraile_tira", { frames: 8, fps: 9 }, (c) => { const p = c.phase * Math.PI * 2, paso = (q) => [0.15 + 0.4 * Math.sin(q), 0.25 + 0.75 * Math.max(0, -Math.cos(q))]; persona(c, APOYA({ ground: true, lean: 0.2 - 0.04 * Math.sin(p * 2), legs: [paso(p), paso(p + Math.PI)], head: 1 }, [[29, 27], [29, 25]]), G6.fraile) })
 g6("c6fraile_vela", { frames: 6, fps: 5 }, (c) => persona(c, parado(c.frame, 6, { arms: [[1.0, 0.75], [0.15, 0.4]], mano: (c, a) => { const x = R(a[0]), y = R(a[1]); c.rect(x, y - 6, 2, 6, "#efe6cc"); c.px(x, y - 8, "#fff2b8"); c.px(x + (c.frame % 2), y - 9, "#ffb648") } }), G6.fraile))
 // el padre y la rubia dan algo
 const dar = (cosa) => ({ arms: [[1.15, 0.35], [0.1, 0.4]], mano: cosa })
