@@ -59,12 +59,21 @@ func _centro() -> void:
 	bien(j.josefa.estado != "hace" and j.nena.pose == "", "Espe no quiere que la pise, y siguen")
 	await _pelea_con(_nombres("calle"), false)
 	bien(not (j.planta as Cap5)._quedan("calle"), "la calle queda libre")
-	var ojo := j._ojo.y
+	var antes := j._ojo.y
+	var salto := 0.0
+	palanca(Vector2(0.95, 0))
+	for i in 1500:
+		await espera(1)
+		salto = maxf(salto, absf(j._ojo.y - antes))
+		antes = j._ojo.y
+		if j.josefa.centro() > Centro.IGLESIA - 30.0:
+			break
+	palanca(Vector2.ZERO)
 	await ir(Centro.IGLESIA)
 	await espera(60)
 	var c := j.planta as Centro
 	bien(c._adentro > Centro.PUERTA_Z - 12.0 and is_equal_approx(c._sube_ya, Centro.ESCALINATA_ALTO), "suben la escalinata hasta la puerta (%.0f, %.0f)" % [c._adentro, c._sube_ya])
-	bien(absf(j._ojo.y - ojo) < 4.0, "el horizonte no se mueve")
+	bien(salto < 0.5, "el horizonte baja de a poco, sin saltos (%.2f por cuadro)" % salto)
 	await usa(Centro.IGLESIA, "ENTRAR")
 	await espera(130)
 	bien(j.planta is Basilica and p.c6 == 10, "entran a la basílica")
