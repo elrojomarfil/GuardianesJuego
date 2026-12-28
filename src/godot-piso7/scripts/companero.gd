@@ -23,6 +23,8 @@ func _init(juego: Juego, quien: Josefa) -> void:
 	var p := Partida.new()
 	p.de_dic({"vida": 6, "vidas": 3, "fal": true, "con_fal": true, "escopeta": true, "mochila": true, "campera": j.partida.campera, "revolver": true, "armada": true, "barreta": true, "linterna": true, "bateria": 300.0})
 	q.partida = p
+	if q is Tomero:
+		(q as Tomero).de_a_uno = true
 
 ## Lo pone en x.
 func en(x: float, mira: int) -> void:

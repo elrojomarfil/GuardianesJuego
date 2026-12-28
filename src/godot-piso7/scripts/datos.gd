@@ -20,7 +20,7 @@ static var cuadros: Dictionary = _junta(json("res://datos/cuadros.json"))
 static var textos: Dictionary = (json("res://datos/textos.json") as Dictionary).merged(cap5.textos).merged(cap6.textos).merged(cap7.textos).merged(cap8.textos)
 
 static func _junta(c: Dictionary) -> Dictionary:
-	c.merge({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros, "cap5": cap5.cap5, "fal": cap5.fal, "cuadrupedo": json("res://datos/cuadrupedo.json"), "cap6": cap6.cap6, "josefa6": cap6.josefa6, "maquinas": cap7.maquinas, "dron": dron.cuadros, "cap7": cap7.cap7, "espe7": cap7.espe7, "tunuyan": cap8.tunuyan, "caballo": cap8.caballo, "conglomerado": conglomerado.cuadros, "desprendidos": desprendidos.cuadros})
+	c.merge({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros, "cap5": cap5.cap5, "fal": cap5.fal, "armas": json("res://datos/armas.json"), "cuadrupedo": json("res://datos/cuadrupedo.json"), "cap6": cap6.cap6, "josefa6": cap6.josefa6, "maquinas": cap7.maquinas, "dron": dron.cuadros, "cap7": cap7.cap7, "espe7": cap7.espe7, "tunuyan": cap8.tunuyan, "caballo": cap8.caballo, "conglomerado": conglomerado.cuadros, "desprendidos": desprendidos.cuadros})
 	(c.anims as Dictionary).merge(cap5.anims.merged(cap6.anims).merged(cap7.anims).merged(dron.anims, true).merged(cap8.anims).merged(conglomerado.anims).merged(desprendidos.anims))
 	(c.boca as Dictionary).merge(cap5.boca)
 	return c

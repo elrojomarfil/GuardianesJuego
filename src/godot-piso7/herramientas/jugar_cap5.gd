@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar.gd"
 ## Juega el Cap. 5 con toques simulados, por partes:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | jefe | jefemorir | jefepunos | vuelta | campana | morir | ruido | negocios | perro
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | jefe | jefemorir | jefepunos | vuelta | campana | morir | ruido | rafaga | negocios | perro
 const CON := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": false, "mochila": true, "cartuchos": 8, "botiquines": 1}
 const SOLOS := {"fal": true, "con_fal": true, "balas_fal": 12, "perro": true, "nombre_perro": "Moro", "visto": {"c5Sigan": true, "c5Pelea": true}} ## frente al hospital, ya sin los voluntarios
 const FUSIL := {"fal": true, "con_fal": true, "balas_fal": 12}
@@ -23,6 +23,7 @@ func _corre() -> void:
 		"campana": await _campana()
 		"morir": await _morir()
 		"ruido": await _ruido()
+		"rafaga": await _rafaga()
 		"negocios": await _negocios()
 		"perro": await _perro()
 		"pasea": await _pasea()
@@ -588,6 +589,71 @@ func _ruido() -> void:
 		await toca(h._arma_c())
 		await espera(6)
 		print("    ARMA: escopeta %s, fusil %s" % [j.partida.con_escopeta, j.partida.con_fal])
+
+## El fusil: un toque es un tiro, apretado es una ráfaga a la cadencia del FAL; y el arma elegida se ve en las manos mientras anda.
+func _rafaga() -> void:
+	var p := j.partida
+	var a := j.ajustes
+	await _desde(Cap5.CALLE, 13, SOLOS.merged({"balas_fal": 40, "cartuchos": 4}, true))
+	for e in j.planta.enemigos:
+		e.modo = "nada"
+	await ir(2600)
+	dedo(1, h._accion_c(), true)
+	await espera(14)
+	dedo(1, h._accion_c(), false)
+	await espera(40)
+	bien(p.balas_fal == 39, "un toque es un tiro (quedan %d)" % p.balas_fal)
+	var cuando: Array[int] = []
+	var mira := func(_d: Vector2, _g: float) -> void: cuando.append(reloj)
+	j.tomero.disparo.connect(mira)
+	var fogonazos := 0
+	var antes := false
+	dedo(1, h._accion_c(), true)
+	for i in 21 + 120: # lo que tarda en arrancar y dos segundos
+		await espera(1)
+		var ve := j.tomero.clave().contains("apunta") and j.tomero.clave().ends_with("_1")
+		fogonazos += int(ve and not antes)
+		antes = ve
+	var van := cuando.size()
+	var por_minuto := (van - 1) * 3600.0 / (cuando[-1] - cuando[0])
+	dedo(1, h._accion_c(), false)
+	await espera(30)
+	bien(cuando.size() == van and p.balas_fal == 39 - van, "al soltar corta, sin un tiro de más (%d tiros)" % van)
+	bien(por_minuto >= 650.0 and por_minuto <= 700.0, "tira a la cadencia del FAL (%.0f por minuto, pedidos %.0f)" % [por_minuto, a.fal_cadencia])
+	bien(fogonazos >= van - 1, "se ve cada fogonazo (%d de %d)" % [fogonazos, van])
+	p.balas_fal = 5
+	dedo(1, h._accion_c(), true)
+	await espera(90)
+	bien(p.balas_fal == 0 and cuando.size() == van + 5 and not j.tomero.apunta and p.con_fal, "sin balas se corta sola, y no pasa de cero")
+	dedo(1, h._accion_c(), false)
+	await espera(20)
+	await toca(h._accion_c())
+	await espera(10)
+	bien(not p.con_fal and p.con_escopeta, "y al volver a apretar pasa a la escopeta")
+	j.tomero.disparo.disconnect(mira)
+	p.balas_fal = 12
+	for q: Array in [["fal_", true, false, false], ["esc_", false, true, false], ["rec_", false, true, true], ["", false, false, false]]:
+		p.con_fal = q[1]
+		p.con_escopeta = q[2]
+		p.recortada = q[3]
+		j.tomero.estado = "quieto"
+		await espera(4)
+		var vistas := [j.tomero.clave()]
+		palanca(Vector2(0.6, 0))
+		await espera(12)
+		vistas.append(j.tomero.clave())
+		palanca(Vector2(0.98, 0))
+		await espera(20)
+		vistas.append(j.tomero.clave())
+		palanca(Vector2.ZERO)
+		await espera(20)
+		palanca(Vector2(0, 0.9))
+		await espera(6)
+		vistas.append(j.tomero.clave())
+		palanca(Vector2.ZERO)
+		await espera(40)
+		var poses := ["quieto", "camina", "corre", "agachado"]
+		bien(range(4).all(func(i: int) -> bool: return vistas[i].contains("_" + q[0] + poses[i] + "_") and (q[0] != "" or vistas[i].count("_") == 2)), "%s en las manos: %s" % [q[0] if q[0] else "nada", vistas])
 
 ## Los negocios: entrar, agarrar lo que hay, lo raro de cada uno, y salir.
 ## Cortar la escopeta en la morsa, y lo que cambia: cuánto saca de cerca, hasta dónde llega y cómo se dibuja.

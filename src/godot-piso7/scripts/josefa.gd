@@ -178,9 +178,7 @@ func paso(dt: float, e: Dictionary) -> void:
 		if absf(palanca.x) > 0.2:
 			mirando = signi(int(signf(palanca.x)))
 		estado = "apunta"
-		if not e.accion:
-			apunta = false
-			_tira()
+		_gatillo(dt, e)
 	elif ocupada or quieta and not aire:
 		if quieta and not ocupada and estado != "agachado" and not en_piso:
 			estado = "quieto"
@@ -487,6 +485,12 @@ func _sigue_combo(dt: float, e: Dictionary, aire: bool) -> void:
 ## Lo llama el juego cuando el golpe le dio a algo.
 func acierto() -> void:
 	_acerto = true
+
+## Con el arma levantada: tira al soltar ACCIÓN.
+func _gatillo(_dt: float, e: Dictionary) -> void:
+	if not e.accion:
+		apunta = false
+		_tira()
 
 func _tira() -> void:
 	_gasta_bala()

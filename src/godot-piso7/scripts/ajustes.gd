@@ -284,10 +284,13 @@ extends Resource
 @export var acido_quema := 1.6
 
 @export_group("Capítulo 5")
-@export var fal_balas := 12 ## con las que se lo dan
+@export var fal_balas := 20 ## con las que se lo dan: un cargador entero
 @export var fal_hospital := 8 ## las que hay en la farmacia
 @export var fal_minimas := 5 ## con las que vuelve si lo alcanzan
-@export var fal_espera := 0.5
+@export var fal_espera := 0.5 ## entre tiro y tiro, de a uno
+@export var fal_cadencia := 675.0 ## tiros por minuto si se deja apretado: el FAL argentino tira entre 650 y 700
+@export var fal_sostiene := 0.35 ## cuánto hay que tenerlo apretado para que arranque la ráfaga: antes, al soltar, sale un solo tiro
+@export var fal_rafaga_luz := 0.6 ## el resplandor de cada tiro de la ráfaga: menos que el de uno solo, porque son once por segundo
 @export var fal_saca := 3 ## casi todos caen de un tiro
 @export var fal_alcance := 420.0
 @export var fal_ruido := 2 ## cada cuántos tiros aparece otro, por el ruido
