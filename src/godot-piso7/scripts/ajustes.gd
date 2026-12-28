@@ -284,7 +284,7 @@ extends Resource
 @export var acido_quema := 1.6
 
 @export_group("Capítulo 5")
-@export var fal_balas := 12 ## con las que se lo dan
+@export var fal_balas := 20 ## con las que se lo dan: un cargador entero
 @export var fal_hospital := 8 ## las que hay en la farmacia
 @export var fal_minimas := 5 ## con las que vuelve si lo alcanzan
 @export var fal_espera := 0.5 ## entre tiro y tiro, de a uno
