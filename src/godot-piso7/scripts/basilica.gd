@@ -205,7 +205,7 @@ func _acomoda() -> void:
 	_golpe_s = 1.0
 	_soga_t = 0.0
 	_van_tiros = 0 if va_por < 15 else 2
-	_tiro_t = 3.0
+	_tiro_t = 3.0 if va_por < 15 else 0.5
 	_callo_t = -1.0
 	_cerro = va_por >= 13
 	_tapas = 0
@@ -347,8 +347,9 @@ func _historia(dt: float) -> void:
 			_los_tiros(dt, 2 if _t > 4.0 else 1)
 		15:
 			_t += dt
-			if not j.partida.hecho.get("c6Quedate", false):
-				if _t > 0.6 and j.zona == "sacristia":
+			if not j.partida.hecho.get("c6Quedate", false): # se oye el primero, y recién ahí hablan
+				_los_tiros(dt, 3)
+				if _t > 1.5 and j.zona == "sacristia":
 					j.hud.decir("c6Quedate", _se_queda)
 				return
 			_los_tiros(dt, j.ajustes.tiros_fraile[mini(_camp, j.ajustes.tiros_fraile.size() - 1)])
@@ -744,7 +745,7 @@ func _le_da_la_pistola() -> void:
 	fraile.canio = Vector2(24, 32)
 	fraile.a_pedido = true
 
-## Los tiros del fraile, contados. Desde el patio se oyen de lejos, y después no se oye más nada.
+## Los tiros del fraile, contados. Se oyen de lejos mientras Josefa cruza la sacristía (pedido de Cris) y desde el patio, y después no se oye más nada.
 func _los_tiros(dt: float, van: int) -> void:
 	_tiro_t -= dt
 	if _van_tiros >= van or _tiro_t > 0.0:
@@ -756,7 +757,7 @@ func _los_tiros(dt: float, van: int) -> void:
 		z = fraile._elige()
 		if z == null:
 			return
-	var cada := j.ajustes.tiros_cada if j.zona == "piso" else j.ajustes.tiros_lejos_cada
+	var cada := j.ajustes.tiros_cada if j.zona == "piso" else j.ajustes.tiros_sacristia if j.zona == "sacristia" else j.ajustes.tiros_lejos_cada
 	_tiro_t = randf_range(cada.x, cada.y)
 	_van_tiros += 1
 	if z:

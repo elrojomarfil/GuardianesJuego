@@ -278,10 +278,11 @@ func _campana() -> void:
 	_suena("lacrimosa", "en la sacristía, lo más alto", j.ajustes.horda_musica)
 	await _espe_se_queda()
 	await usa(Basilica.A_LA_CALLE, "CALLE", "c6Calle")
+	var b := j.planta as Basilica
 	await usa(Basilica.AL_PATIO, "PATIO")
+	bien(b._van_tiros == 5 and sonaron.get("pistola", [0])[0] == 6, "cruzando la sacristía se oyen tres tiros del fraile, con su eco (van %d)" % b._van_tiros)
 	await espera(110)
 	bien(j.zona == "patio" and j.nena.queda == "sacristia", "sale sola al patio")
-	var b := j.planta as Basilica
 	bien(not b.enemigos.any(func(e: Enemigo) -> bool: return e.vivo() and e.visible and e.zona == "patio"), "el patio está vacío")
 	var espe := j.nena.vida
 	for i in 90:
@@ -314,7 +315,9 @@ func _vuelve_y_sale() -> void:
 			await toca(h._salto_c())
 			await espera(110)
 	bien(j.zona == "sacristia" and j.nena.visible, "vuelve a la sacristía, con Espe")
+	var tiros: int = sonaron["pistola"][0]
 	await oye("c6SeFueron", 300)
+	bien(Datos.textos.c6SeFueron[0].text == "Ya no se escuchan disparos." and sonaron["pistola"][0] == tiros, "ya no se escuchan disparos, y Espe lo dice")
 	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "piso"), "del fraile y los otros dos no se sabe nada")
 	await usa(Basilica.A_LA_CALLE, "CALLE")
 	await espera(130)
