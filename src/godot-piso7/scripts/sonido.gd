@@ -181,6 +181,11 @@ func musica(tema: String, desde := 0.0) -> void:
 		b.tween_callback(vieja.queue_free)
 	_pone_musica()
 
+## Otro tema que lleva adentro la misma música y sigue donde iba este: se oye como si se le sumara algo, sin corte.
+## `empieza`: el segundo de este donde arranca la vuelta que comparten; `vuelta`: lo que dura.
+func se_suma(tema: String, empieza: float, vuelta: float) -> void:
+	musica(tema, fposmod(_musica.get_playback_position() + AudioServer.get_time_since_last_mix() - empieza, vuelta) if _musica else 0.0)
+
 func _pone_musica() -> void:
 	var ruta := "res://musica/%s.mp3" % _tema
 	if _tema == "" or _musica or not ResourceLoader.exists(ruta): # si todavía no se bajó, entra cuando llega
@@ -190,7 +195,7 @@ func _pone_musica() -> void:
 	_musica = AudioStreamPlayer.new()
 	_musica.stream = s
 	_musica.volume_linear = 0.0
-	_musica.set_meta("entra", 0.4 if _tema in ["ramirez", "horda"] else 3.0)
+	_musica.set_meta("entra", 0.4 if _tema in ["ramirez", "horda", "lacrimosa"] else 3.0)
 	add_child(_musica)
 	_musica.play(_desde)
 

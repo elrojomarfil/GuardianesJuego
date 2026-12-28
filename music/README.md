@@ -57,10 +57,12 @@ Estos temas solo existen en Godot; también están copiados en `src/godot-piso7/
 | `tunuyan.mp3` | Tunuyán, en el campo (si viene la manada, `ente`; en la casa, silencio) |
 | `gambarte.mp3` | Cap. 5, el campamento |
 | `hospital.mp3` | Cap. 5, el hospital (la morgue queda en silencio) |
-| `basilica.mp3` | Cap. 6, la iglesia y la sacristía, sin corte aunque entre la horda, hasta que Josefa sale al patio de la campana |
-| `horda.mp3` | Cap. 6, desde que Josefa sale al patio de la campana hasta que salen a la calle; Cap. 5, cuando rodean a Tomero en el edificio Gómez, hasta que se van. Baja cuando suenan las campanas (`horda_de_fondo`) |
+| `basilica.mp3` | Cap. 6, la iglesia y la sacristía, hasta que cede la puerta |
+| `lacrimosa.mp3` | Cap. 6, la misma música de `basilica` con un coro encima: entra cuando cede la puerta, en el mismo punto del bajo donde iba la otra (`se_suma` en `sonido.gd`), crece con la horda (`horda_musica`), baja con la campana (`horda_con_campana`) y termina cuando salen a Necochea |
+| `horda.mp3` | Cap. 5, cuando rodean a Tomero en el edificio Gómez, hasta que se van. Baja cuando suenan las campanas (`horda_de_fondo`) |
 | `encuentro.mp3` | Cap. 7, desde que Espe y Clara se abrazan hasta los drones, y otra vez al irse, desde donde las dos melodías van juntas (`encuentro_juntos` en `ajustes.gd`) |
 
+`lacrimosa` (pedido de Cris: conservar la de la iglesia y sumarle un coro tipo Lacrimosa, con más densidad) tiene las cuatro voces, el mantra y los susurros de `basilica`, al mismo paso y con el mismo bajo cada 32 segundos, mecidos en seis corcheas por compás. Encima van el coro que dice "Lacrimosa dies illa", los violines que suspiran de a dos notas, trombones, órgano y timbales. Las melodías son nuestras, no las de Mozart. Antes hubo un segundo movimiento aparte (`lamento`, en la historia del PR 120): a Cris no le gustó.
 `encuentro` es un quodlibet: la melodía de Tomero (`camino`) y la de Josefa (`miedo`), las dos en re menor, sobre el bajo de `basilica`.
 Cris probó también una versión con Tomero en fa mayor y eligió esta (2026-12-26). El programa hace además `mecatronico`, que no está en el juego: Cris quizás cambie esa escena.
 El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.
