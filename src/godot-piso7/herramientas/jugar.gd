@@ -47,7 +47,7 @@ func _mira_el_fogonazo() -> void:
 	if j == null or j.josefa == null or j.josefa.estado in ["dispara", "remate"]:
 		return
 	var k: String = j.josefa.clave()
-	if k.ends_with("escopeta_1") or k.ends_with("escopeta_2") or ("apunta" in k and k.ends_with("_1")):
+	if k.ends_with("escopeta_1") or k.ends_with("escopeta_2") or ("apunta" in k and k.ends_with("_1") and not (j.josefa == j.tomero and j.tomero.en_rafaga())): # en la ráfaga tira sin dejar de apuntar
 		if not k in fogonazos:
 			fogonazos.append(k)
 			bien(false, "se ve el fogonazo sin disparar: %s, %s" % [j.josefa.estado, k])

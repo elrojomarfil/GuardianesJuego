@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|atropello|cuadras|manzana|vuelta|campanas|espana|hospital|jefe|cartas] [sinpaleta]
+## Fotos del Cap. 5.  xvfb-run godot --path . -s herramientas/probar_cap5.gd -- carpeta [campamento|carpa|calle|atropello|cuadras|manzana|vuelta|campanas|espana|hospital|jefe|cartas|rafaga] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -275,6 +275,30 @@ func _corre(cual: String) -> void:
 			j.hud.callar()
 			await cuadros(2)
 			await foto("mira")
+		"rafaga": # el arma en las manos mientras anda, y el FAL con ACCIÓN apretada, en tira
+			await _va(21, 13, "piso", [2500])
+			j.planta.enemigos.clear()
+			for q: Array in [["escopeta", false, true, false], ["recortada", false, true, true], ["fal", true, false, false]]:
+				j.partida.con_fal = q[1]
+				j.partida.con_escopeta = q[2]
+				j.partida.recortada = q[3]
+				j.josefa.px = 2500.0
+				await cuadros(30)
+				await foto(q[0] + "-quieto")
+				_tecla(KEY_RIGHT, true)
+				await cuadros(26)
+				await foto(q[0] + "-camina")
+				_tecla(KEY_SHIFT, true)
+				await cuadros(24)
+				await foto(q[0] + "-corre")
+				_tecla(KEY_SHIFT, false)
+				_tecla(KEY_RIGHT, false)
+			j.partida.balas_fal = 12
+			_tecla(KEY_X, true)
+			for i in 90:
+				await cuadros(1)
+				await foto("rafaga-%02d" % i)
+			_tecla(KEY_X, false)
 		"cartas":
 			await _va(21, 12, "piso", [])
 			j.hud.nombrar(func(_n: String) -> void: pass)

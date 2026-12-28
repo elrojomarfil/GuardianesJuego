@@ -7,7 +7,7 @@ import hashlib, json, os, re, struct, sys
 PARTES = {
     'comun': ['poseidos'], # y los sonidos que no estén en otra
     'josefa': ['agarrada', 'espe'],
-    'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'ente', 'tormenta-a', 'tormenta-b', 'musica/camino', 'musica/ente'],
+    'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'armas', 'ente', 'tormenta-a', 'tormenta-b', 'musica/camino', 'musica/ente'],
     'cap2': ['vuelo', 'gambarte', 'volantes', 'musica/vuelo'],
     'miedo': ['musica/miedo'],
     'horda': ['ciudad'], # la usan el 5 y el 6

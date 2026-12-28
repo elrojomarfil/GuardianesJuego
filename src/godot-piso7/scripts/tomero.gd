@@ -17,6 +17,10 @@ var lleva := "" ## lo que lleva entre dos en el Cap. 5, "lona" o "camilla": con 
 var compuerta := -1 ## en cuál está
 var quema := 0.0 ## cuánto falta para que deje de humear por el ácido
 var fresco := false ## no se cansa: en la pelea contra varios (rodeo.gd) lo difícil son ellos
+var de_a_uno := false ## el fusil, sin ráfaga: el compañero del Cap. 7, que tiene balas de sobra
+var _apretado := 0.0 ## cuánto hace que tiene apretado el gatillo del fusil
+var _van := 0 ## los tiros que lleva esta ráfaga
+var _otro := 0.0 ## cuánto falta para el próximo
 var _pisado: Poseido
 var _desde := 0.0
 var _hasta := 0.0
@@ -54,6 +58,9 @@ func _paso_de(aire: bool) -> float:
 
 func paso(dt: float, e: Dictionary) -> void:
 	quema = maxf(0.0, quema - dt)
+	if not apunta:
+		_apretado = 0.0
+		_van = 0
 	var al_volante := estado in EN_EL_VOLANTE
 	hondo = move_toward(hondo, ajustes.carga_z if estado == "carga" else ajustes.volante_z if al_volante and estado != "vsuelta" else 0.0, ajustes.volante_va * dt)
 	if estado == "carga":
@@ -195,6 +202,8 @@ func _en_el_volante(e: Dictionary) -> void:
 func _gasta_bala() -> void:
 	if con_fal():
 		partida.balas_fal -= 1
+		if _van > 1:
+			sonido.corta("fal")
 		sonido.toca_en("fal", centro())
 		return
 	partida.cartuchos -= 1
@@ -214,6 +223,44 @@ func _tira() -> void:
 	super()
 	espera = ajustes.fal_espera if con_fal() else ajustes.escopeta_espera
 
+func en_rafaga() -> bool:
+	return _van > 0
+
+## El fusil: un toque es un tiro, al soltar. Si se deja apretado, tira solo a la cadencia del FAL hasta que se suelta o se queda sin balas.
+func _gatillo(dt: float, e: Dictionary) -> void:
+	if not con_fal() or de_a_uno:
+		super(dt, e)
+		return
+	if not e.accion:
+		if _van == 0:
+			super(dt, e)
+		else:
+			_termina_rafaga()
+		return
+	_apretado += dt
+	if _apretado < ajustes.fal_sostiene:
+		return
+	_otro = 0.0 if _van == 0 else _otro - dt
+	while _otro <= 0.0 and balas() > 0: # lo que sobra pasa al que sigue: la cadencia no depende de los cuadros por segundo
+		_otro += 60.0 / ajustes.fal_cadencia
+		_van += 1
+		_gasta_bala()
+		disparo.emit(boca(), angulo)
+	if balas() <= 0:
+		sonido.toca_en("vacia", centro())
+		_termina_rafaga()
+
+## Baja el arma sin tirar otra vez.
+func _termina_rafaga() -> void:
+	apunta = false
+	_pasa("dispara")
+	t = 0.1 # ya sin fogonazo
+	espera = ajustes.fal_espera
+
+## El fogonazo dura la mitad de lo que hay entre tiro y tiro: así se ve cada uno.
+func _con_fogonazo() -> bool:
+	return _van > 0 and _otro > 30.0 / ajustes.fal_cadencia
+
 # ---------- qué cuadro va ----------
 
 func _con_escopeta() -> bool:
@@ -223,7 +270,8 @@ func _de_el() -> String:
 	return "tomero" + ("cuero" if partida.campera else "") + ("" if partida.mochila else "sin") + "_"
 
 func _suelta(nombre: String, repite := true) -> String:
-	var a: Array = SUYAS.get(nombre, ANIM.get(nombre, [1, 1.0]))
+	var de := nombre if SUYAS.has(nombre) else nombre.trim_prefix("esc_").trim_prefix("rec_").trim_prefix("fal_") # con el arma en la mano, los cuadros son los mismos
+	var a: Array = SUYAS.get(de, ANIM.get(de, [1, 1.0]))
 	var i := int(t * a[1])
 	return "%s%s_%d" % [_de_el(), nombre, i % int(a[0]) if repite else mini(int(a[0]) - 1, i)]
 
@@ -234,6 +282,10 @@ func _con_barreta(k: String) -> String:
 ## Qué arma larga se le dibuja: el fusil, la recortada o la escopeta entera, que va sin nada adelante.
 func _con_que() -> String:
 	return "fal_" if con_fal() else "rec_" if partida.recortada else ""
+
+## Lo mismo, con el arma en las manos mientras anda (hoja armas). Sin arma, o antes de que se baje la hoja, va sin nada.
+func _anda(k: String) -> String:
+	return ("esc_" if _con_escopeta() and not partida.recortada else _con_que()) + k if con_pistola() and _hojas.has("armas") else k
 
 func _clave_apunta() -> String:
 	var con := _con_que()
@@ -249,8 +301,8 @@ func clave() -> String:
 			var a: Array = SUYAS.get(_obra, ANIM.get(_obra, [1, 1.0]))
 			return "%s%s_%d" % [yo, _obra, int(t * a[1]) % int(a[0])]
 		"cae": return _suelta("pabajo0", false) if _en_el_piso else _suelta("cae", false)
-		"golpeado": return _suelta("pgolpeado", false)
-		"atras": return _suelta("atras", false)
+		"golpeado": return _suelta(_anda("pgolpeado"), false)
+		"atras": return _suelta(_anda("atras"), false)
 		"empuja": return _suelta("pempuja", false)
 		"agarrada":
 			if agarre.ficha.cae != "" and t < 0.3:
@@ -258,7 +310,7 @@ func clave() -> String:
 			return _suelta(agarre.dibujo("ella"))
 		"zafa": return _suelta(agarre.ficha.suelta, false)
 		"selevanta": return _suelta("plevanta", false)
-		"corre": return _suelta("corre")
+		"corre": return _suelta(_anda("corre"))
 		"pisa": return _suelta("pisa", false)
 		"guardia": return _suelta(_con_que() + "guardia") if con_pistola() and _con_que() != "" else yo + "escopeta_5" if con_pistola() else yo + _con_barreta("pguardia_%d" % _cuadro("pguardia", t)) # la 5 es firme, sin fogonazo
 		"ataque": return yo + _con_barreta("%s_%d" % [ajustes.combo[_combo].pose, _cuadro(ajustes.combo[_combo].pose, t / _lerdo, false)])
@@ -266,11 +318,11 @@ func clave() -> String:
 		"levanta": return "%s%s_%d" % [yo, "tierra" if _con_escopeta() else "tierrasin", maxi(0, 3 - _cuadro("tierrasin", t, false))]
 		"pecho": return yo + (_con_que() + "tierrapunta0_0" if con_pistola() else "pecho_0")
 		"repta": return _suelta(_con_que() + "repta" if con_pistola() else "reptasin")
-		"agachado": return yo + "agachado_0"
-		"salta": return "%ssalta_%d" % [yo, 1 if t < 0.08 else 2 if vy < -60.0 else 3 if vy < 60.0 else 4]
-		"apunta": return yo + _clave_apunta() + "_0"
+		"agachado": return yo + _anda("agachado_0")
+		"salta": return "%s%s_%d" % [yo, _anda("salta"), 1 if t < 0.08 else 2 if vy < -60.0 else 3 if vy < 60.0 else 4]
+		"apunta": return yo + _clave_apunta() + ("_1" if _con_fogonazo() else "_0")
 		"dispara": return yo + _clave_apunta() + ("_1" if t < 0.08 else "_0")
-		"camina": return _suelta("trae" if en_brazos() else "lleva" if lleva != "" else "carry" if partida.bidon else "camina")
+		"camina": return _suelta("trae" if en_brazos() else "lleva" if lleva != "" else "carry" if partida.bidon else _anda("camina"))
 		"carga": # lo levanta y después lo tiene volcado
 			var i := int(t * 6.0)
 			return "%scarga_%d" % [yo, i if i < 2 else 2 + (i - 2) % 4]
@@ -278,7 +330,7 @@ func clave() -> String:
 		"vtoma": return _suelta("volante_toma", false)
 		"volante": return _suelta("volante", false) if _girando else yo + "volante_0"
 		"vsuelta": return _suelta("volante_suelta", false)
-	return _suelta("traeq" if en_brazos() else "llevaq" if lleva != "" else "carryq" if partida.bidon else "quieto")
+	return _suelta("traeq" if en_brazos() else "llevaq" if lleva != "" else "carryq" if partida.bidon else _anda("quieto"))
 
 func boca() -> Vector2:
 	var k := _clave_apunta()

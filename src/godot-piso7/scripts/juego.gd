@@ -197,6 +197,7 @@ func _une(q: Josefa) -> void:
 ## Cambia a quién se maneja.
 func con(q: Josefa) -> void:
 	josefa = q
+	tomero.de_a_uno = false
 	for otro: Josefa in [ella, tomero]:
 		otro.partida = partida # el que acompaña en el Cap. 7 lleva la suya
 		if otro != q:
@@ -699,6 +700,7 @@ func _viste(piso: int) -> void:
 	if piso == Valle.NUMERO:
 		tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
 		tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
+		tomero.sumar_hoja("armas", load("res://arte/armas.png"), load("res://arte/armas-n.png"))
 		_arma_piezas("casas")
 		_suma_lugar(pieza, pieza.cabina.armar(pieza.eje_de("cabina")))
 		return
@@ -706,6 +708,7 @@ func _viste(piso: int) -> void:
 		_una_vez("tunuyan", func() -> void:
 			tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
 			tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
+			tomero.sumar_hoja("armas", load("res://arte/armas.png"), load("res://arte/armas-n.png"))
 			tomero.sumar_hoja("caballo", load("res://arte/caballo.png"), load("res://arte/caballo-n.png")))
 		return
 	if piso == Encuentro.NUMERO: # los dos, con los que traen
@@ -744,6 +747,7 @@ func _viste_a_tomero() -> void:
 	_una_vez("cap5", func() -> void:
 		tomero.viste(load("res://arte/tomero.png"), load("res://arte/tomero-n.png"))
 		tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
+		tomero.sumar_hoja("armas", load("res://arte/armas.png"), load("res://arte/armas-n.png"))
 		tomero.sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png"))
 		for q: SpriteMundo in [clara, perro]:
 			q.viste(load("res://arte/cap5.png"), load("res://arte/cap5-n.png")))
@@ -1763,7 +1767,8 @@ func _disparo(desde: Vector2, angulo: float) -> void:
 	if josefa == tomero and not fusil:
 		_escopetazo(desde, angulo)
 		return
-	fogonazo = 1.0 if fusil else 0.75
+	var rafaga := fusil and tomero.en_rafaga()
+	fogonazo = ajustes.fal_rafaga_luz if rafaga else 1.0 if fusil else 0.75
 	sacudir(0.22 if fusil else 0.12)
 	if fusil:
 		planta.ruido(josefa.centro())

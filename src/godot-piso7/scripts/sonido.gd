@@ -142,6 +142,12 @@ func toca_en(nombre: String, x: float, vol := 1.0, tono := 1.0) -> void:
 	v.global_position = get_viewport().canvas_transform.affine_inverse() * Vector2(r.x * (0.5 + lado * 0.5), r.y * 0.5)
 	_suena(v, nombre, vol * 2.0 / (1.0 + absf(lado)), tono) # Godot reparte el volumen entre los dos lados: al medio queda igual que sin lado
 
+## Corta lo que quede sonando de eso: el tiro que sigue tapa la cola del anterior, y una ráfaga no se queda con todas las voces.
+func corta(nombre: String) -> void:
+	for v: Node in _voces_lado:
+		if v.playing and v.get_meta("que", "") == nombre:
+			v.stop()
+
 ## Un sonido largo que sigue mientras se lo pida en cada cuadro: el volumen cambia con la distancia.
 func sigue(nombre: String, x: float, vol: float, tono := 1.0) -> void:
 	if not _siguen.has(nombre):
