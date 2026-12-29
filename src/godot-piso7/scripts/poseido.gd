@@ -54,6 +54,8 @@ var _vx := 0.0
 var _golpe := 0.0
 var _muerte := ""
 var _voz_t := 0.0
+var _como := "cara" ## cómo reacciona al golpe, y cómo cayó: "cae" (de espaldas), "boca" o "vuela"
+var _caida := "cae"
 var _de := 0.0
 var _donde := 0.0
 var _reloj := 0.0
@@ -147,7 +149,7 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 		vida -= danio
 		if vida <= 0:
 			_muere("cae", -cara)
-			t = Datos.cuadros.anims["%s_cae" % tipo][0] / Datos.cuadros.anims["%s_cae" % tipo][1] # ya estaba en el piso
+			t = _dura("cae") # ya estaba en el piso
 		elif modo == "parando":
 			tumba(-cara, 0.0)
 		return
@@ -183,6 +185,7 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 	elif grupo and piernas == 2 and not tiro and _aguanta_la_pinia():
 		pass
 	elif piernas == 2 and modo not in ["tiene", "mordido"]:
+		_como = _reaccion(hacia)
 		_a("golpeado")
 
 ## En grupo, un golpe lo frena; al siguiente ya no le importa y se tira encima. De ahí solo lo saca un empujón.
@@ -204,9 +207,12 @@ func _aguanta_la_pinia() -> bool:
 
 func _muere(como: String, hacia: int) -> void:
 	_muerte = como
+	var de_atras := en_3d() and cara == hacia and como != "sincabeza" and modo not in ["caido", "parando"]
+	if modo not in ["caido", "parando"]: # una piña corta le afloja las piernas; las otras lo tiran
+		_caida = "boca" if de_atras or como == "cae" and golpe_de == "pjab" and grupo and not grupo.j.partida.barreta else como if como == "vuela" else "cae"
 	if como != "sincabeza":
 		sonido.toca_en("muere", x, 1.0, ficha.tono)
-	cara = -hacia
+	cara = hacia if de_atras else -hacia
 	_a("muere")
 	murio.emit()
 
@@ -234,7 +240,9 @@ func empujar(hacia: int, cuanto: float) -> void:
 func tumba(hacia: int, v: float) -> void:
 	deja_el_grupo()
 	_pinias = 0
-	cara = -hacia
+	_caida = "boca" if en_3d() and cara == hacia else "cae"
+	if _caida == "cae":
+		cara = -hacia
 	_vx = v
 	_aturdido = randf_range(ajustes.rodeo_caido.x, ajustes.rodeo_caido.y) / maxf(0.6, ficha.cede)
 	_a("caido")
@@ -288,6 +296,13 @@ func suelta() -> void:
 		_a("camina")
 
 # ---------- lo que hace ----------
+
+## Lo que dura una animación de las de siempre, o la que le toca de las de 3D.
+func _dura(n: String) -> float:
+	var a: Array = Datos.cuadros.anims["%s_%s" % [tipo, n]]
+	if en_3d() and n != "sincabeza":
+		a = Datos.cuadros.anims["%s_n_%s" % [tipo, _caida if n != "para" else "para"]]
+	return float(a[0]) / a[1]
 
 func _a(m: String) -> void:
 	modo = m
@@ -352,8 +367,9 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			_vx *= exp(-3.5 * dt)
 			if _muerte == "sincabeza" and t < 0.35 and randf() < 0.4:
 				sangra.emit(x, Datos.PISO - 38.0, 1, 0.7)
-			var a: Array = Datos.cuadros.anims["%s_%s" % [tipo, _muerte]]
-			var falta: float = t - a[0] / a[1] - 0.5
+			if en_3d() and _muerte != "sincabeza":
+				_da_en_el_piso(dt)
+			var falta: float = t - _dura(_muerte) - (1.4 if en_3d() else 0.5) # el cuerpo queda un rato
 			if falta > 0.0:
 				if _deshace == 0.0:
 					sonido.toca_en("deshace", x)
@@ -388,19 +404,20 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 			if t > _aturdido:
 				_a("camina")
 		"caido":
+			if en_3d():
+				_da_en_el_piso(dt)
 			x += _vx * dt
 			_vx *= exp(-6.0 * dt)
 			if t > _aturdido:
 				_a("parando")
 				_grune()
 		"parando":
-			var p: Array = Datos.cuadros.anims["%s_para" % tipo]
-			if t >= p[0] / p[1]:
+			if t >= _dura("para"):
 				_a("camina")
 				_espera = 0.5
 				_sin_agarrar = 0.4
 		"golpeado":
-			if t > 0.3:
+			if t > (ajustes.rodeo_golpeado if en_3d() else 0.3):
 				_a("camina")
 		"ataca":
 			var pega: float = ajustes.rodeo_pega if grupo else ajustes.p_pega
@@ -525,6 +542,41 @@ func _camina(dt: float, hacia: int, cuanto: float) -> void:
 
 # ---------- qué cuadro va ----------
 
+## Con los cuerpos animados en 3D (herramientas/pelea3d_anda.py): en la pelea contra varios, entero y si es uno de los que los tienen.
+func en_3d() -> bool:
+	return grupo != null and piernas == 2 and _hojas.has("pelea3d") and Datos.cuadros.anims.has(tipo + "_n_cae")
+
+## Cómo reacciona: depende de con qué le pegaron, y de qué lado.
+func _reaccion(hacia: int) -> String:
+	return "nuca" if cara == hacia else {"pgancho": "cruza", "ppatada": "panza"}.get(golpe_de, "cara")
+
+## El cuadro que va de los animados en 3D, o "" si para eso siguen los de siempre.
+func _clave_3d() -> String:
+	var n: String = {"quieto": "quieto", "camina": "camina", "ataca": "ataca", "golpeado": _como, "empujado": "empujado", "caido": _caida, "parando": "parab" if _caida == "boca" else "para", "muere": _caida if _muerte != "sincabeza" else ""}.get(modo, "")
+	if n == "":
+		return ""
+	var a: Array = Datos.cuadros.anims["%s_n_%s" % [tipo, n]]
+	var u := t * 0.74 / ajustes.rodeo_pega if modo == "ataca" else t
+	var i := int(u * a[1])
+	return "%s_n_%s_%d" % [tipo, n, i % int(a[0]) if modo in ["quieto", "camina"] else mini(int(a[0]) - 1, i)]
+
+## El cuerpo da contra el piso: suena, tiembla apenas y levanta polvo.
+func _da_en_el_piso(dt: float) -> void:
+	var cuando: float = {"cae": 0.4, "boca": 0.7, "vuela": 0.4}[_caida]
+	if t < cuando or t - dt >= cuando:
+		return
+	sonido.toca_en("golpe", x, 0.75, 0.75 / float(ficha.cede) if float(ficha.cede) > 0.7 else 0.6)
+	sacude.emit(0.07 if float(ficha.cede) > 0.7 else 0.14)
+	var m := grupo.j.planta.manchas
+	for i in 7:
+		m.suelta(Vector3(x + randf_range(-16, 16), Datos.PISO - 1.0, randf_range(-6, 6)), Vector3(randf_range(-22, 22), randf_range(-26, -8), 0), 1.2, Color(0.42, 0.42, 0.4), randf_range(0.25, 0.5), 0.35)
+	if modo == "muere":
+		m.charco_de(donde_pisar(), 9, 13.0)
+
+## Dónde le queda el pecho cuando está tirado.
+func donde_pisar() -> float:
+	return x if not en_3d() else x + cara * (10.0 if _caida == "boca" else -8.0)
+
 var _deshace := 0.0
 
 func _deshecho(k: float) -> void:
@@ -533,6 +585,13 @@ func _deshecho(k: float) -> void:
 		(material_override as ShaderMaterial).set_shader_parameter("uDeshace", k)
 
 func _dibuja() -> void:
+	if _hojas.has("pelea3d"):
+		(material_override as ShaderMaterial).set_shader_parameter("uDestello", ajustes.rodeo_destello if en_3d() and _golpe > 0.17 else 0.0)
+	var k3 := _clave_3d() if en_3d() else ""
+	if k3 != "":
+		var c3 := medida(k3)
+		poner(k3, x - c3[2] / 2.0, Datos.PISO + 2.0 - c3[3], cara < 0, _golpe * 0.5)
+		return
 	var n := modo
 	var fijo := modo in ["ataca", "golpeado", "empujado", "muere", "levanta", "caido", "parando"]
 	if modo == "muere":

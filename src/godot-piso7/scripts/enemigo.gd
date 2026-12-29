@@ -23,6 +23,7 @@ var vida := 1
 var de_relleno := false ## llena el fondo: no pelea ni se lo puede alcanzar
 var rival: Peleador ## otro que pelea y que tiene más a mano que a Josefa (Cap. 5; lo decide cap5.gd)
 var presa: Espe ## va por Espe y no por Josefa; lo decide el juego en cada cuadro
+var golpe_de := "" ## con qué pose le pegaron recién: según eso reacciona y cae (poseido.gd)
 var forcejeo := "" ## qué dibujo va mientras la tiene; lo pone el juego según cómo viene el forcejeo
 
 func vivo() -> bool:

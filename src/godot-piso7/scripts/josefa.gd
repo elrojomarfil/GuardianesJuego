@@ -448,6 +448,10 @@ func _gasta_bala() -> void:
 
 # ---------- golpes ----------
 
+## Los golpes que encadena con lo que tiene en la mano.
+func _golpes() -> Array[Dictionary]:
+	return ajustes.combo
+
 func _pega(i: int) -> void:
 	if i == 0 and alto == 0.0 and absf(rival - centro()) < 50.0: # si lo tiene al lado, la piña sale para donde está él
 		mirando = 1 if rival > centro() else -1
@@ -455,7 +459,7 @@ func _pega(i: int) -> void:
 	_sigue = false
 	_acerto = false
 	_lerdo = 1.2 if agitada() else 1.0
-	_por_pegar = ajustes.combo[i].pega * _lerdo
+	_por_pegar = _golpes()[i].pega * _lerdo
 	_cansa(ajustes.aire_pega)
 	espera = 0.05
 	_pasa("ataque")
@@ -475,8 +479,8 @@ func _sigue_combo(dt: float, e: Dictionary, aire: bool) -> void:
 		if not aire and (rival - centro()) * mirando > 26.0: # pone el cuerpo en el golpe
 			px += mirando * 42.0 * dt
 		if _por_pegar < 0.0:
-			golpea.emit(centro(), mirando, ajustes.combo[_combo])
-	if t >= ajustes.combo[_combo].dura * _lerdo:
+			golpea.emit(centro(), mirando, _golpes()[_combo])
+	if t >= _golpes()[_combo].dura * _lerdo:
 		if _sigue and not aire and not quieta:
 			_pega(_combo + 1 if _acerto and _combo < ajustes.combo.size() - 1 else 0)
 		else:

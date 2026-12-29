@@ -1,0 +1,162 @@
+"""Cómo se mueven los cuerpos de la pelea contra varios (pelea3d.py) y los dibujos que salen de ahí: arte/pelea3d.png, su -n.png, y datos/pelea3d.json. Los .blend quedan en /tmp/pelea3d.
+    python herramientas/pelea3d_anda.py [quién ...]      después: python3 herramientas/aligera.py y godot --headless --path . --import
+    python herramientas/pelea3d_anda.py tira /tmp/tira.png quién anim ...      para mirar una animación sin tocar nada
+Cada animación es una lista de momentos: (segundo, lo que cambia). Lo que no se nombra sigue de largo entre los momentos que sí lo nombran. Los nombres están en NEUTRA y huesos()."""
+import json, os, subprocess, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pelea3d as P
+from PIL import Image, ImageDraw
+D = P.D
+ZOMBIES, TOMEROS = ('poseido', 'mujer', 'gordo'), ('tomero', 'tomerocuero')
+
+# ---------- el Tomero ----------
+GUARDIA = {**P.NEUTRA, 'z': -1.3, 'inc': 5, 'lomo': 8, 'giro': 22, 'tor': 8, 'cab': -4, 'cabg': -22, 'pcx': -6.5, 'pca': 14, 'pcz': .7, 'plx': 4.5, 'mcx': 5.5, 'mcz': -1.2, 'mcy': 0, 'mlx': 7.6, 'mlz': -2.4, 'mly': -.6, 'cc': 12, 'cl': 5}
+CON_BARRETA = {**GUARDIA, 'mcx': 3.6, 'mcz': -5.4, 'mcy': 1., 'mlx': 6., 'mlz': -4.6, 'b': 68, 'bl': 12, 'cc': 20}
+G = lambda t, *n: (t, {k: GUARDIA[k] for k in n} if n else GUARDIA); GB = lambda t: (t, CON_BARRETA)
+T = {
+    'pguardia': (10, 1., [G(0), (.5, {'z': -1.9, 'lomo': 10, 'mcz': -1.7, 'mlz': -3., 'mlx': 7.2, 'cab': -6}), G(1.)]),
+    # el directo: baja, gira la cadera y estira el brazo de adelante con el hombro
+    'pjab': (30, .42, [G(0), (.09, {'x': -1.6, 'z': -2.2, 'inc': 2, 'tor': -14, 'mlx': 3.4, 'mlz': -3., 'mcx': 5., 'plx': 4.5, 'cab': -2}), (.17, {'x': 2.8, 'z': -2.8, 'inc': 13, 'tor': 40, 'mlx': 14.8, 'mlz': 1.6, 'mly': -1.2, 'mcx': 4., 'plx': 7.5, 'cab': -10, 'cabg': -40, 'pca': 34, 'pcz': 1.8}),
+        (.235, {'x': 3., 'mlx': 14.4, 'tor': 38, 'inc': 13}), (.42, GUARDIA)]),
+    # el cruzado: lo arma bien atrás, y pasa de largo hasta quedar cruzado
+    'pgancho': (30, .5, [G(0), (.13, {'x': -2.2, 'z': -2., 'inc': -3, 'giro': 34, 'tor': 34, 'mcx': -4.2, 'mcz': .8, 'mcy': 3.2, 'cc': 62, 'mlx': 7.5, 'mlz': -1., 'cab': 0, 'cabg': -58, 'plx': 4.5}), (.215, {'x': 3.6, 'z': -3.6, 'inc': 16, 'giro': -6, 'tor': -30, 'mcx': 14.6, 'mcz': 2.4, 'mcy': -1.6, 'cc': 40, 'mlx': 2., 'mlz': -4., 'plx': 8., 'pca': 48, 'pcz': 3.2, 'pcx': -5.5, 'cab': -8, 'cabg': 24}),
+        (.3, {'x': 4.4, 'z': -4.4, 'inc': 22, 'tor': -46, 'mcx': 8.5, 'mcz': -6., 'mcy': -5., 'mlx': 0, 'cab': -12, 'cabg': 34}), (.38, {'x': 3., 'z': -3.2, 'inc': 14, 'tor': -20, 'mcx': 6., 'mcz': -5}), G(.5)]),
+    # la patada de frente: junta la rodilla, empuja con la planta, y cae adelante
+    'ppatada': (30, .58, [G(0), (.13, {'x': 1.2, 'z': -.6, 'inc': -8, 'lomo': 14, 'giro': 4, 'pcx': 5., 'pcz': 11.5, 'pca': 8, 'plx': 1.5, 'mcx': 5., 'mlx': 6., 'cab': 2, 'cabg': -6}), (.215, {'x': 3.4, 'z': -.2, 'inc': -24, 'lomo': 12, 'giro': -14, 'pcx': 18.5, 'pcz': 17., 'pca': -72, 'plx': 1.5, 'plz': .6, 'pla': 16, 'mcx': -1., 'mcz': -6, 'mcy': 3, 'mlx': 5., 'mlz': -4., 'cab': 14}),
+        (.29, {'x': 3.8, 'inc': -22, 'pcx': 18., 'pcz': 16.}), (.39, {'x': 3., 'z': -1., 'inc': 0, 'pcx': 8., 'pcz': 7., 'pca': -10, 'mcx': 3.}), (.47, {'x': 1.5, 'z': -2.4, 'inc': 10, 'pcx': 0, 'pcz': 2.5, 'plx': 3.}), G(.58)]),
+    # el empujón: se agazapa, y mete las dos manos con todo el cuerpo atrás
+    'pempuja': (30, .54, [G(0), (.1, {'x': -2.2, 'z': -3.4, 'inc': 8, 'lomo': 14, 'giro': 8, 'tor': 0, 'mcx': 2.6, 'mcz': -3.4, 'mcy': 1.4, 'mlx': 2.8, 'mlz': -3.4, 'mly': 1.2, 'cc': 35, 'cl': 35, 'cab': -10, 'cabg': -6}), (.19, {'x': 5., 'z': -4., 'inc': 26, 'lomo': 10, 'mcx': 12.4, 'mcz': 4.4, 'mlx': 12.6, 'mlz': 4.2, 'plx': 11., 'plz': 0, 'pcx': -7., 'pca': 46, 'pcz': 3., 'cab': -26}),
+        (.3, {'x': 6., 'z': -4.4, 'inc': 28, 'mcx': 12.4, 'mlx': 12.6, 'plx': 11.}), (.42, {'x': 2.5, 'z': -2.6, 'inc': 12, 'mcx': 7., 'mlx': 8.}), G(.54)]),
+    # le pegan de frente: la cabeza va primero, los brazos quedan atrás, y se agarra las costillas al volver
+    'pgolpeado': (24, .46, [G(0), (.05, {'x': -2., 'inc': -10, 'lomo': -8, 'cab': -30, 'cabg': 10, 'cabl': 12, 'mcx': 8., 'mcz': 1., 'mlx': 9.5, 'mlz': 1.5}), (.14, {'x': -4.2, 'z': -2.6, 'inc': -16, 'lomo': -6, 'tor': -20, 'cab': -22, 'pcx': -10.5, 'pcz': 1., 'mcx': 2., 'mcz': -5, 'mlx': 8., 'mlz': -2., 'plx': 4.}),
+        (.28, {'x': -4., 'z': -4.4, 'inc': 14, 'lomo': 26, 'tor': 10, 'cab': 12, 'mcx': 5., 'mcz': -9., 'mcy': -1, 'mlx': 4.5, 'mlz': -8.}), (.46, GUARDIA)]),
+    # de atrás: lo empuja para adelante y casi se va de boca
+    'pgolpeado_a': (24, .46, [G(0), (.05, {'x': 2., 'inc': 4, 'lomo': -22, 'cab': -34, 'mcx': -1., 'mcz': -3, 'mcy': 3, 'mlx': 1., 'mlz': -3, 'mly': 3}), (.15, {'x': 5., 'z': -3.8, 'inc': 32, 'lomo': 12, 'cab': -12, 'pcx': -6., 'pca': 50, 'pcz': 3., 'plx': 10., 'mcx': 8., 'mcz': -6, 'mlx': 9., 'mlz': -4.}), (.3, {'x': 3.6, 'z': -3.6, 'inc': 22, 'lomo': 18, 'mcx': 6., 'plx': 8., 'cab': -14}), (.46, GUARDIA)]),
+    'atras': (26, .46, [G(0), (.08, {'z': -3.6, 'inc': 10, 'x': 1.}), (.18, {'z': -.4, 'x': -2., 'inc': -8, 'pcx': -9., 'pcz': 3., 'plx': 3., 'plz': 2.6, 'mcx': 7., 'mlx': 9.}), (.3, {'z': -4., 'x': -1.5, 'inc': 12, 'pcx': -8., 'pcz': .4, 'plx': 4.5, 'plz': 0}), G(.46)]),
+    # el pisotón: sube la rodilla, y baja con todo el peso
+    'pisa': (24, .99, [G(0), (.16, {'x': 0, 'z': -2.6, 'inc': 14, 'lomo': 16, 'cab': 18}), (.36, {'x': 1.5, 'z': .2, 'inc': -4, 'lomo': 14, 'giro': 6, 'pcx': 8., 'pcz': 14.5, 'pca': -6, 'plx': -.5, 'mcx': 1., 'mcz': -5, 'mcy': 5, 'mlx': 4., 'mlz': -4, 'mly': 4, 'cab': 24, 'cabg': -4}), (.44, {'pcz': 15.5, 'z': .4, 'inc': -7}),
+        (.515, {'x': 6., 'z': -4.2, 'inc': 18, 'lomo': 22, 'pcx': 12., 'pcz': 1.4, 'pca': 4, 'mcx': 0, 'mcz': -8, 'mlx': 2, 'mlz': -7}), (.6, {'x': 6.4, 'z': -5., 'pcz': 1.2, 'inc': 22}), (.76, {'x': 5., 'z': -3., 'inc': 16, 'pcx': 11., 'pcz': 1.6, 'mcx': 3., 'mcz': -5}), (.87, {'x': 1.5, 'pcx': 1., 'pcz': 4., 'inc': 10}), G(.99)])}
+B = {
+    'bar_pguardia': (10, 1., [GB(0), (.5, {'z': -1.9, 'lomo': 10, 'mcz': -6., 'b': 63, 'cab': -6}), GB(1.)]),
+    # de costado: la lleva atrás de la espalda y barre a la altura de las costillas
+    'bar_pjab': (30, .66, [GB(0), (.12, {'x': -1.6, 'z': -2.4, 'inc': 0, 'giro': 34, 'tor': 26, 'mcx': -3., 'mcz': -1., 'mcy': 2.5, 'cc': 50, 'b': 118, 'bl': 28, 'dos': 0, 'mlx': 5., 'cabg': -52}), (.2, {'x': -2.4, 'z': -2.8, 'inc': -2, 'tor': 40, 'mcx': -4.6, 'mcz': -1.4, 'b': 150, 'bl': 30, 'cabg': -62, 'plx': 4.5}),
+        (.29, {'x': 3., 'z': -3.6, 'inc': 12, 'giro': 4, 'tor': -14, 'mcx': 9.6, 'mcz': -4., 'mcy': 0, 'cc': 25, 'b': 8, 'bl': 24, 'plx': 8., 'pca': 44, 'pcz': 2.6, 'cab': -8, 'cabg': 6, 'mlx': 2., 'mlz': -6}), (.36, {'x': 3.8, 'z': -4.2, 'inc': 16, 'giro': -10, 'tor': -38, 'mcx': 9., 'mcz': -6., 'mcy': -4., 'b': -14, 'bl': -38, 'cabg': 30}),
+        (.45, {'x': 3.4, 'z': -3.8, 'inc': 14, 'mcx': 6.5, 'mcz': -7, 'b': -8, 'bl': -44, 'tor': -34}), (.55, {'x': 1.4, 'inc': 8, 'mcx': 4.5, 'b': 40, 'bl': -14, 'tor': -8}), GB(.66)]),
+    # de arriba, con las dos manos
+    'bar_pgancho': (30, .78, [GB(0), (.14, {'x': -1.2, 'z': -1.6, 'inc': -4, 'lomo': 0, 'giro': 16, 'tor': 10, 'mcx': 2.6, 'mcz': 4., 'mcy': -1.4, 'cc': 40, 'cl': 40, 'b': 100, 'bl': 4, 'dos': 1, 'cab': -4}), (.27, {'x': -2.6, 'z': -.4, 'inc': -12, 'lomo': -14, 'mcx': -.6, 'mcz': 8.6, 'b': 158, 'cab': 6, 'plx': 4.5}), (.31, {'mcz': 8.8, 'b': 164}),
+        (.39, {'x': 3.4, 'z': -3.8, 'inc': 18, 'lomo': 16, 'giro': 4, 'tor': -4, 'mcx': 10., 'mcz': -.4, 'b': 24, 'plx': 8.5, 'pca': 44, 'pcz': 2.6, 'cab': -14}), (.45, {'x': 4.6, 'z': -5., 'inc': 28, 'lomo': 24, 'mcx': 8.6, 'mcz': -7.6, 'b': -34, 'cab': -20}), (.56, {'x': 4.4, 'z': -5., 'inc': 27, 'b': -30, 'mcx': 8.4, 'dos': 1}), (.67, {'x': 1.8, 'z': -2.8, 'inc': 14, 'lomo': 12, 'mcx': 5.5, 'mcz': -5.6, 'b': 30, 'dos': .3}), GB(.78)])}
+con = lambda a: (a[0], a[1], [(t, {**p, **({'b': 74, 'bl': 14} if i in (0, len(a[2]) - 1) else {'b': 96 if i == 1 else 58})} | ({'mcx': 3.6, 'mcz': -5.4, 'mcy': 1.} if i in (0, len(a[2]) - 1) else {})) for i, (t, p) in enumerate(a[2])])
+B |= {'bar_' + a: con(T[a]) for a in ('ppatada', 'pempuja', 'pgolpeado', 'pgolpeado_a', 'atras', 'pisa')}
+SACUDE = {'bar_pjab': (.2, .4), 'bar_pgancho': (.31, .47)} # entre qué segundos deja estela
+
+# ---------- los poseídos ----------
+PARADO = {**P.NEUTRA, 'z': -1.4, 'inc': 7, 'lomo': 24, 'giro': 8, 'cab': -20, 'cabl': 8, 'pcx': 2.6, 'plx': -3.6, 'pla': 6, 'plz': .3, 'mcx': 4.4, 'mcz': -10.6, 'mlx': 6.4, 'mlz': -9.6, 'cc': 8, 'cl': 8}
+ENCIMA = {**PARADO, 'inc': 12, 'lomo': 16, 'mcx': 11., 'mcz': -.6, 'mlx': 11.6, 'mlz': .8}
+ESPALDA = {'x': -9, 'z': -16.5, 'inc': -88, 'lomo': 4, 'giro': 6, 'tor': 0, 'cab': 8, 'pcx': 7., 'pcz': 0, 'pca': -60, 'plx': 4.5, 'plz': 0, 'pla': -50, 'mcx': 1, 'mcz': 3., 'mcy': 6, 'mlx': 2, 'mlz': -4., 'mly': 7, 'cc': 70, 'cl': 60, 'lad': 0, 'cabl': 14, 'cabg': 20}
+BOCA = {'x': 7, 'z': -16.5, 'inc': 86, 'lomo': 4, 'giro': 4, 'tor': 0, 'cab': -12, 'pcx': -9.5, 'pcz': 0, 'pca': 80, 'plx': -8., 'plz': 0, 'pla': 84, 'mcx': 3, 'mcz': 6., 'mcy': 4, 'mlx': 2., 'mlz': 3, 'mly': 6, 'cc': 60, 'cl': 60, 'lad': 0, 'cabl': 10, 'cabg': 30}
+Q = lambda t: (t, PARADO)
+Z = {
+    'quieto': (6, 2., [Q(0), (.7, {'x': .8, 'inc': 9, 'lomo': 27, 'cabl': -4, 'mcx': 5.4, 'mlx': 5.6, 'z': -1.8}), (1.4, {'x': -.5, 'inc': 6, 'lomo': 23, 'cabl': 12, 'mcx': 3.8, 'mlx': 6.8}), Q(2.)]),
+    # la pierna de cerca pisa; la otra la arrastra
+    'camina': (12, 1., [(0, {**ENCIMA, 'pcx': 6., 'plx': -7., 'pla': 26, 'plz': .8, 'x': 0}), (.2, {'pcx': 3., 'plx': -7.5, 'pla': 40, 'plz': 1.6, 'z': -.9, 'lad': -4, 'inc': 9, 'mcz': -2., 'cabl': 14}), (.42, {'pcx': -1., 'plx': -1., 'pla': 20, 'plz': .9, 'z': -1.2, 'lad': -5, 'inc': 13, 'mlz': -1., 'mlx': 10.4}), (.6, {'pcx': -4.5, 'pca': 16, 'pcz': .6, 'plx': 3.4, 'pla': 0, 'plz': .2, 'z': -2.4, 'inc': 17, 'lomo': 19, 'cabl': 2, 'mcx': 10.4}),
+        (.8, {'pcx': .5, 'pca': 6, 'pcz': 3.2, 'plx': -2., 'pla': 6, 'z': -1.4, 'lad': 5, 'cabl': -6}), (1., {**ENCIMA, 'pcx': 6., 'plx': -7., 'pla': 26, 'plz': .8, 'x': 0})]),
+    # se le tira encima: echa el cuerpo atrás, levanta los brazos, tiembla un momento y cae con todo el peso
+    'ataca': (20, 1., [(0, ENCIMA), (.24, {'x': -2., 'z': -.6, 'inc': -8, 'lomo': 2, 'cab': -18, 'mcx': 4., 'mcz': 8.6, 'mlx': 6.4, 'mlz': 7.4, 'cc': 40, 'cl': 40, 'pcx': 3, 'plx': -5}), (.36, {'x': -2.6, 'inc': -11, 'mcz': 9.4, 'cabl': -6}), (.48, {'x': -2.2, 'inc': -9, 'mcz': 8.8, 'cabl': 12}), (.62, {'x': -2.8, 'z': -1.4, 'inc': -12, 'mcx': 2.5, 'mcz': 9.4, 'mlx': 5., 'mlz': 8.4, 'cabl': 2}),
+        (.74, {'x': 5.5, 'z': -3.6, 'inc': 26, 'lomo': 18, 'cab': -34, 'mcx': 12., 'mcz': -1., 'mlx': 12., 'mlz': .2, 'cc': 15, 'cl': 15, 'pcx': 9., 'plx': -6., 'pla': 44, 'plz': 2.6}), (.84, {'x': 6.4, 'z': -4.6, 'inc': 32, 'mcx': 10., 'mcz': -6., 'mlx': 11., 'mlz': -5.}), (1., {**ENCIMA, 'x': 2., 'pcx': 4.6})]),
+    # la piña en la cara: la cabeza se va para atrás y el cuerpo la sigue
+    'cara': (24, .46, [(0, {**PARADO, 'inc': 0, 'lomo': 6, 'cab': -46, 'cabg': -30, 'x': -1.5}), (.06, {'inc': -10, 'lomo': -10, 'cab': -56, 'cabg': -46, 'cabl': 20, 'x': -3., 'mcx': 8, 'mcz': -8, 'mlx': 9., 'mlz': -7}), (.17, {'inc': -14, 'lomo': -8, 'cab': -34, 'x': -4.4, 'z': -2.4, 'plx': -9., 'plz': 0, 'mcx': 3., 'mcz': -9, 'mlx': 3, 'mlz': -10}), (.31, {'inc': 8, 'lomo': 24, 'cab': 8, 'cabg': 0, 'x': -3.4, 'z': -2.4, 'cabl': -10, 'mcx': 6.}), (.46, {**PARADO, 'x': -1.})]),
+    # el cruzado: lo da vuelta de costado
+    'cruza': (24, .46, [(0, {**PARADO, 'giro': -14, 'cabg': -50, 'cab': -20, 'inc': 4, 'lomo': 14}), (.07, {'giro': -34, 'tor': -34, 'cabg': -70, 'cabl': -24, 'x': -2., 'inc': 2, 'mcx': 10., 'mcz': -6., 'mlx': -1, 'mlz': -8, 'mly': 5}), (.18, {'giro': -40, 'tor': -36, 'x': -4., 'z': -3.2, 'inc': 10, 'lomo': 26, 'cabg': -40, 'plx': -8., 'pcx': 0, 'mcx': 9., 'mcz': -8}), (.32, {'giro': -14, 'tor': -10, 'inc': 12, 'lomo': 30, 'cabg': -10, 'cab': 4, 'z': -2.8}), (.46, {**PARADO, 'x': -1.})]),
+    # al cuerpo: se dobla en dos
+    'panza': (24, .5, [(0, {**PARADO, 'lomo': 34, 'x': -2., 'inc': 10, 'cab': 0}), (.07, {'x': -5., 'z': -3., 'inc': 22, 'lomo': 58, 'cab': 16, 'mcx': 9., 'mcz': -7, 'mlx': 10., 'mlz': -6.}), (.2, {'x': -5.4, 'z': -4.4, 'inc': 24, 'lomo': 62, 'cab': 24, 'pcx': 0, 'plx': -8., 'mcx': 5., 'mcz': -10., 'mcy': -1, 'mlx': 5., 'mlz': -10., 'mly': -1}), (.36, {'x': -3.4, 'z': -3., 'inc': 16, 'lomo': 42, 'cab': 4}), (.5, {**PARADO, 'x': -1.})]),
+    # de atrás: el pecho se adelanta, y da un paso para no caerse
+    'nuca': (24, .46, [(0, {**PARADO, 'inc': 4, 'lomo': -4, 'cab': -40, 'x': 1.5}), (.06, {'x': 3., 'inc': 8, 'lomo': -18, 'cab': -46, 'mcx': -1, 'mcz': -9, 'mcy': 3, 'mlx': 0, 'mlz': -9, 'mly': 3}), (.18, {'x': 4.6, 'z': -3.6, 'inc': 26, 'lomo': 26, 'cab': 6, 'pcx': 8., 'mcx': 7., 'mcz': -8., 'mlx': 8., 'mlz': -7.}), (.32, {'x': 3.4, 'z': -3., 'inc': 18, 'lomo': 32}), (.46, {**PARADO, 'x': 1.5, 'pcx': 5.})]),
+    # el empujón: se va para atrás a los pasos cortos, manoteando el aire
+    'empujado': (18, 1.12, [(0, {**PARADO, 'inc': -4, 'lomo': 20, 'cab': 10, 'mcx': 10, 'mcz': -3, 'mlx': 11, 'mlz': -2}), (.09, {'inc': -22, 'lomo': 6, 'cab': 14, 'x': -3., 'z': -1.6, 'mcx': 10.5, 'mcz': 1.5, 'mlx': 11., 'mlz': 3., 'pcx': 4., 'pcz': 1.4, 'pca': -22, 'plx': -8.}), (.22, {'inc': -24, 'x': -4.5, 'pcx': -11., 'pcz': 2.4, 'pca': 6, 'plx': -3., 'plz': 0, 'mcx': 3., 'mcz': 5., 'mcy': 5, 'mlx': 9.}), (.33, {'pcx': -9., 'pcz': 0, 'z': -3.}),
+        (.45, {'inc': -14, 'x': -5., 'plx': -13., 'plz': 2., 'pcx': -5., 'mcx': 7., 'mcz': -2, 'mlx': 2., 'mlz': 3., 'mly': 5}), (.56, {'plx': -12., 'plz': 0, 'z': -4., 'pcx': -3.}), (.76, {'inc': 14, 'lomo': 34, 'x': -5., 'z': -4.2, 'cab': -4, 'mcx': 5., 'mcz': -10, 'mcy': 1, 'mlx': 5., 'mlz': -10, 'mly': 1}), (.95, {'inc': 10, 'lomo': 30, 'x': -3., 'z': -2.6, 'plx': -8., 'cab': -14}), (1.12, PARADO)]),
+    # de espaldas: pierde los pies, cae sentado, la espalda y la nuca pegan después, y rebota apenas
+    'cae': (20, 1.05, [(0, {**PARADO, 'inc': -8, 'lomo': 4, 'cab': -26}), (.12, {'x': -4., 'z': -1.4, 'inc': -30, 'lomo': 4, 'cab': 12, 'pcx': 4.6, 'pcz': 2., 'pca': -30, 'plx': -4, 'mcx': 9., 'mcz': 3., 'mlx': 8., 'mlz': 5.}), (.27, {'x': -7., 'z': -8.6, 'inc': -46, 'lomo': 12, 'cab': 24, 'pcx': 9., 'pcz': 5., 'pca': -44, 'plx': 1., 'plz': 1.5, 'pla': -30, 'mcx': 6., 'mcz': 6., 'mcy': 4, 'mlx': 3., 'mlz': 8., 'mly': 4}),
+        (.37, {'x': -8.6, 'z': -16.2, 'inc': -58, 'lomo': 18, 'cab': 26, 'pcx': 9., 'pcz': 7.}), (.47, {**ESPALDA, 'cab': -4, 'pcx': 9., 'pcz': 8., 'plz': 4., 'plx': 6.5, 'mcz': 7.5, 'mcx': 5, 'mlx': 6}), (.56, {'z': -15.4, 'inc': -84, 'cab': 14, 'pcz': 4., 'plz': 1., 'mcx': 3.}), (.68, {**ESPALDA, 'pcz': 1.}), (.84, {'cabg': 26, 'mcx': 0}), (1.05, ESPALDA)]),
+    # se le aflojan las rodillas y se va de boca
+    'boca': (20, 1.1, [(0, {**PARADO, 'lomo': 30, 'cab': 6}), (.16, {'z': -5., 'x': .5, 'inc': 4, 'lomo': 22, 'cab': 20, 'pcx': 1, 'plx': -4.5, 'pla': 30, 'mcx': 2., 'mcz': -11.5, 'mlx': 3., 'mlz': -11.5}), (.32, {'z': -10.4, 'x': 0, 'inc': -4, 'lomo': 14, 'cab': 26, 'pcx': -8., 'pca': 76, 'plx': -9.5, 'pla': 80, 'plz': 0}), (.44, {'z': -10.8, 'x': .5, 'inc': 6, 'lomo': 26, 'cab': 30}),
+        (.6, {'z': -12., 'x': 4., 'inc': 48, 'lomo': 22, 'cab': 10, 'mcx': 6., 'mcz': -6., 'mlx': 7, 'mlz': -4.}), (.7, {**BOCA, 'cab': 4, 'inc': 80, 'pcz': 3., 'plz': 2.}), (.78, {'z': -15.6, 'inc': 82, 'cab': -20, 'pcz': 5., 'plz': 2.4}), (.92, BOCA), (1.1, BOCA)]),
+    # la patada o la barreta de lleno: los pies se despegan
+    'vuela': (20, 1.05, [(0, {**PARADO, 'inc': 16, 'lomo': 44, 'cab': 12, 'x': -2}), (.08, {'x': -5., 'z': 1., 'inc': 4, 'lomo': 50, 'cab': 24, 'pcx': 6., 'pcz': 4., 'pca': -26, 'plx': 1., 'plz': 4., 'pla': -10, 'mcx': 11., 'mcz': -3., 'mlx': 11.5, 'mlz': -1.}), (.22, {'x': -11., 'z': -2., 'inc': -36, 'lomo': 30, 'cab': 14, 'pcx': 3., 'pcz': 10., 'pca': -50, 'plx': -.5, 'plz': 7.5, 'pla': -44, 'mcx': 11.4, 'mcz': 1.}),
+        (.36, {'x': -17., 'z': -15.4, 'inc': -72, 'lomo': 14, 'cab': 24, 'pcx': -1., 'pcz': 13., 'plx': -3., 'plz': 9., 'mcx': 8., 'mcz': 6., 'mlx': 8., 'mlz': 5.}), (.45, {**ESPALDA, 'x': -20, 'inc': -96, 'cab': -8, 'pcx': -4., 'pcz': 12., 'plx': -6., 'plz': 7., 'mcx': 5., 'mcz': 8.}), (.56, {'x': -21.5, 'z': -14.8, 'inc': -86, 'pcx': -4., 'pcz': 5., 'plx': -7.5, 'plz': 2., 'cab': 10}), (.7, {**ESPALDA, 'x': -22.5, 'pcx': -6.5, 'plx': -9.}), (1.05, {**ESPALDA, 'x': -22.5, 'pcx': -6.5, 'plx': -9., 'cabg': 26})]),
+    # se levanta: rueda sobre un codo, junta una pierna y sube a los tirones
+    'para': (15, 1.27, [(0, ESPALDA), (.2, {'inc': -70, 'lomo': 22, 'cab': 24, 'cabg': 0, 'mcx': -4., 'mcz': -8., 'mcy': 3, 'mlx': 6., 'mlz': -5}), (.4, {'x': -8.5, 'z': -15.6, 'inc': -34, 'lomo': 36, 'cab': 14, 'pcx': 2., 'pca': 0, 'plx': -3., 'pla': -10, 'mcx': -5., 'mcz': -9.6}), (.56, {'x': -7., 'z': -13., 'inc': 10, 'lomo': 44, 'pcx': 0, 'plx': -12., 'pla': 60, 'mcx': 5., 'mcz': -11.5, 'mlx': 4., 'mlz': -11.5}),
+        (.78, {'x': -4.5, 'z': -9., 'inc': 30, 'lomo': 40, 'cab': -20, 'pcx': 1., 'plx': -10., 'pla': 50}), (.9, {'z': -8.6, 'x': -4., 'inc': 34}), (1.1, {'x': -1., 'z': -3., 'inc': 20, 'lomo': 36, 'cab': -10, 'pcx': 2.6, 'plx': -5., 'pla': 14, 'mcx': 4., 'mcz': -11, 'mcy': 1, 'mlx': 6, 'mlz': -10, 'mly': 1}), (1.27, PARADO)]),
+    'parab': (15, 1.27, [(0, BOCA), (.22, {'inc': 74, 'lomo': -10, 'cab': -30, 'cabg': 0, 'mcx': 7., 'mcz': -1., 'mlx': 7, 'mlz': 0, 'mcy': 2, 'mly': 2}), (.46, {'x': 2., 'z': -10.4, 'inc': 60, 'lomo': 14, 'cab': -20, 'pcx': -9., 'plx': -9.5, 'mcx': 10., 'mcz': -4., 'mlx': 10., 'mlz': -4}), (.64, {'x': 0, 'z': -10., 'inc': 34, 'lomo': 32, 'pcx': 3., 'pcz': .8, 'pca': 0, 'plx': -9., 'pla': 74, 'mcx': 6, 'mcz': -9}), (.84, {'x': 0, 'z': -8., 'inc': 30, 'lomo': 38, 'cab': -4}),
+        (1.08, {'x': .5, 'z': -3., 'inc': 18, 'lomo': 34, 'pcx': 2.8, 'plx': -5., 'pla': 14, 'mcx': 4., 'mcz': -11, 'mlx': 6, 'mlz': -10, 'mcy': 1, 'mly': 1}), (1.27, PARADO)])}
+QUIENES = {**{q: Z for q in ZOMBIES}, **{q: T for q in TOMEROS}, **{q + '+': B for q in TOMEROS}} # con +, los que llevan la barreta
+
+
+def curva(claves, t):
+    """La pose en el segundo t: pasa por todos los momentos sin pasarse de largo."""
+    from scipy.interpolate import PchipInterpolator
+    p = {}
+    for n in P.NEUTRA:
+        k = [(a, v[n]) for a, v in claves if n in v]; x, y = [q[0] for q in k], [q[1] for q in k]
+        p[n] = y[0] if len(k) < 2 or t <= x[0] else y[-1] if t >= x[-1] else float(PchipInterpolator(x, y)(t))
+    return p
+
+def cuadros(ar, quien, anim, desde=None):
+    """Los dibujos de una animación, uno por cuadro. desde: además la deja guardada en el esqueleto, a partir de ese cuadro."""
+    fps, dura, claves = QUIENES[quien][anim]; c = P.CUERPOS[quien.rstrip('+')]; repite = anim in ('quieto', 'camina') or anim.endswith('pguardia'); n = round(dura * fps) + (0 if repite else 1); sale = []
+    for i in range(n):
+        t = i / fps; O, _ = P.huesos(c, curva(claves, t)); P.posa(ar, O, None if desde is None else desde + i); e = None
+        if anim in SACUDE and SACUDE[anim][0] < t <= SACUDE[anim][1] + .03:
+            tramo = [P.huesos(c, curva(claves, q))[1] for q in np.linspace(max(SACUDE[anim][0], t - .075), min(t, SACUDE[anim][1]), 14)]; e = P.barrida([(q['medio'], q['punta']) for q in tramo])
+        sale.append(P.pixela(P.mira(), e))
+    return sale
+
+def recorta(par):
+    """Sin lo vacío, pero con el medio del cuadro en el mismo lugar y apoyado abajo: así cae donde siempre."""
+    a = par[0][..., 3] > 0; x = np.where(a.any(0))[0]; y = np.where(a.any(1))[0]; m = max(P.AN // 2 - x[0], x[-1] + 1 - P.AN // 2); return [q[y[0]:, P.AN // 2 - m:P.AN // 2 + m] for q in par]
+
+def uno(quien, guarda):
+    import bpy
+    P.escena(); c = P.CUERPOS[quien.rstrip('+')]; ob, ar = P.arma(quien.replace('+', '-barreta'), P.cuerpo(quien.rstrip('+'), quien[-1] == '+'), list(P.huesos(c, P.NEUTRA)[0])); f, sale = 1, {}
+    for a in QUIENES[quien]:
+        bpy.context.scene.timeline_markers.new(a, frame=f); l = cuadros(ar, quien, a, f); f += len(l) + 4
+        for i, par in enumerate(l): q = recorta(par); sale[f'{quien.rstrip("+")}_{"n" if quien in ZOMBIES else "g"}_{a}_{i}'] = q
+    np.savez(f'{guarda}/{quien}.npz', **{f'{k}|{s}': v for k, q in sale.items() for s, v in zip('cn', q)}); bpy.context.scene.frame_end = f; bpy.ops.wm.save_as_mainfile(filepath=f'{guarda}/{quien}.blend', compress=True)
+
+def junta(guarda):
+    todo = {}
+    for q in QUIENES:
+        z = np.load(f'{guarda}/{q}.npz')
+        for k in z.files: todo.setdefault(k.split('|')[0], {})[k[-1]] = z[k]
+    W = 1024; x = y = h = 0; vis, out, put = {}, {}, []
+    for k in sorted(todo, key=lambda k: (-todo[k]['c'].shape[0], -todo[k]['c'].shape[1], k)):
+        a, n = todo[k]['c'], todo[k]['n']; b = (a.shape, a.tobytes())
+        if b not in vis:
+            if x + a.shape[1] + 1 > W: x = 0; y += h + 1; h = 0
+            vis[b] = (x, y); put.append((a, n, x, y)); x += a.shape[1] + 1; h = max(h, a.shape[0])
+        out[k] = [*vis[b], a.shape[1], a.shape[0]]
+    for i, s in enumerate(('', '-n')):
+        o = np.zeros((y + h, W, 4), 'u1')
+        for p in put: a = p[i]; o[p[3]:p[3] + a.shape[0], p[2]:p[2] + a.shape[1]] = a
+        Image.fromarray(o).save(f'{D}/arte/pelea3d{s}.png', optimize=True)
+    an = {f'{q.rstrip("+")}_{"n" if q in ZOMBIES else "g"}_{a}': [sum(1 for k in out if k.rpartition('_')[0] == f'{q.rstrip("+")}_{"n" if q in ZOMBIES else "g"}_{a}'), v[0]] for q, l in QUIENES.items() for a, v in l.items()}
+    json.dump({'cuadros': out, 'anims': an}, open(f'{D}/datos/pelea3d.json', 'w'), separators=(',', ':')); print(W, y + h, len(out), 'cuadros')
+
+def tira(ruta, pares, z=4):
+    import bpy
+    P.escena(); filas = []
+    for q, a in pares:
+        c = P.CUERPOS[q.rstrip('+')]; ob, ar = P.arma(q, P.cuerpo(q.rstrip('+'), q[-1] == '+'), list(P.huesos(c, P.NEUTRA)[0])); l = [d[0][22:, 22:98] for d in cuadros(ar, q, a)]; ob.hide_render = True
+        for i in range(0, len(l), 13): filas.append(np.hstack(l[i:i + 13] + [np.zeros_like(l[0])] * (13 - len(l[i:i + 13]))))
+    o = Image.fromarray(np.vstack(filas)); b = Image.new('RGBA', o.size, (110, 115, 125, 255)); b.alpha_composite(o); b.resize((b.width * z // 2, b.height * z // 2), 0).save(ruta)
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['tira']: tira(a[1], list(zip(a[2::2], a[3::2])))
+    elif a[:1] == ['uno']: uno(a[1], a[2])
+    else:
+        g = '/tmp/pelea3d'; os.makedirs(g, exist_ok=True); van = a or list(QUIENES); cola = []
+        for q in van:
+            if len(cola) >= 4: assert cola.pop(0).wait() == 0
+            cola.append(subprocess.Popen([sys.executable, __file__, 'uno', q, g], stdout=subprocess.DEVNULL))
+        assert all(p.wait() == 0 for p in cola); junta(g)

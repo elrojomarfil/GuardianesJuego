@@ -1,0 +1,239 @@
+"""Los cuerpos de la pelea contra varios (rodeo.gd), modelados en 3D: Tomero (con camisa o campera, a los puños o con la barreta) y los tres poseídos de la calle.
+Se arman en Blender con su esqueleto y se dibujan en pixel art al tamaño de siempre, con los colores sacados de los dibujos de arte/. Cómo se mueven está en
+pelea3d_anda.py, que es el que se corre. Una unidad es un píxel del juego: x para adelante, z para arriba, -y hacia la cámara (el lado "c", de cerca, es el derecho)."""
+import math, os
+import numpy as np
+
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+SS = 4 # muestras por lado de cada píxel
+AN, AL, BAJO = 120, 84, 2 # el cuadro: ancho, alto y cuánto queda por debajo del piso
+LUZ = np.array((.3, -.62, .72)); LUZ /= np.linalg.norm(LUZ)
+
+# ---------- los colores: contorno | de lo más oscuro a lo más claro (los mismos de arte/25) ----------
+TONOS = {
+    'paja': '372813|77552a 8f6c38 b0894f c9a25e d7ae67 ffe19b', 'cinta': '342113|671a25 6e2228 76282c', 'piel': '3d241b|8f523d b1755b ca8d6a d79a72 e6a67c f4b285',
+    'barba': '371b16|834736 8f523d 9c5e45 bd8162', 'pelo': '1a1213|291917 2f2017 3a261c', 'pupila': '3d231a|3d231a', 'paniuelo': '3d1617|7a2226 972634 a3333a b03e42',
+    'camisa': '1f1e17|43412c 575335 736e47 8a8656 97925f a59d69', 'cuero': '231716|362524 4a3430 61443d 6b4e43 76574a 816052', 'mochila': '241610|482b19 654127 7b5634 88603c aa7d4f b88958',
+    'correa': '241610|4e321c 55391f 654628', 'jean': '0f182a|1a2e4e 26426a 324c70 3d5577 495e7f 657ca4', 'bota': '1a1213|261616 2c1d17 3a211d 4b3324 523828',
+    'fierro': '101117|1c1d25 2a2c36 3e414d 5b5f6d 7d8291', 'estela': '|8f8b80 b4ae9f d6cfbd',
+    'zpiel': '1b221a|3f4936 545f45 6a755a 818e6a 9ba67c a8b285', 'zpelo': '171518|231f1d 2b2623 342e26 3a3229', 'zmelena': '181114|251817 2a1e17 322319 4a3527 513b2b',
+    'zojo': '192d1d|2bd16b 7dff9a', 'zboca': '23291f|23291f', 'zremera': '262220|60574a 786d5b 8f8370 9b8f78 a99b82 b7a78c', 'zpanta': '171518|272122 342e26 3d332f 4b4237 54493c 5c5041',
+    'zvestido': '241522|3c1f38 4f3242 643a55 7a4f63 86596c 936374', 'zblanca': '272621|8f8a70 a49d8e bcb69f c9c3a8 d7cfb2 e6dcbd', 'tumor': '0a2312|0f2a14 133a1c 1b4220 224a24 2a5228 3f7a3a 68b25a', 'herida': '1a1418|2c1216 4a1a1e 6b2428'}
+hexa = lambda h: [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+MAT = list(TONOS); RAMPA = [np.array([hexa(c) for c in v.split('|')[1].split()], float) for v in TONOS.values()]
+BORDE = [np.array(hexa(v.split('|')[0] or '000000'), float) for v in TONOS.values()]
+BRILLO = {'fierro': .75, 'zojo': .9, 'tumor': .5, 'bota': .25, 'cuero': .3}
+MANDA = {'pupila': 4., 'zojo': 5., 'zboca': 2.2, 'cinta': 1.5, 'fierro': 1.6, 'herida': 1.4} # lo finito que no se tiene que perder al achicar
+GRUPOS = ['torso', 'cabeza', 'brazoc', 'brazol', 'piernac', 'piernal', 'arma', 'espalda']
+
+# ---------- las medidas: caderas, rodillas, etc., desde el piso ----------
+BASE = {'tobillo': 2.4, 'rodilla': 10.3, 'cadera': 18.6, 'pecho': 25., 'hombro': 31., 'cuello': 32.6, 'cab': 34.2, 'ancho_h': 3.7, 'ancho_c': 1.9, 'brazo': 6., 'ante': 5.9}
+def medidas(k=1., **otras): return {**{a: b * k for a, b in BASE.items()}, **otras}
+CUERPOS = {'tomero': medidas(), 'tomerocuero': medidas(), 'poseido': medidas(.95, brazo=6.1, ante=6.3), 'mujer': medidas(.94, ancho_h=3.1, brazo=5.9, ante=6.1), 'gordo': medidas(.95, ancho_h=4.4, ancho_c=2.4, brazo=6., ante=6.)}
+
+
+class Malla:
+    """Junta esferas, conos y cajas; cada una va pegada a un hueso, con su material y su grupo."""
+    def __init__(s): s.V, s.F, s.H, s.M, s.n = [], [], [], [], 0
+    def mete(s, V, F, hueso, mat, grupo):
+        s.V.append(np.asarray(V, float)); s.F += [tuple(int(i) + s.n for i in f) for f in F]; s.n += len(V)
+        s.H += [hueso if isinstance(hueso, dict) else {hueso: 1.}] * len(V) if not isinstance(hueso, list) else hueso; s.M += [MAT.index(mat) + 64 * GRUPOS.index(grupo)] * len(F)
+    def huevo(s, c, r, hueso, mat, grupo, n=9):
+        r = np.broadcast_to(r, 3); m = 2 * n
+        V = [(0, 0, 1)] + [(math.sin(a) * math.cos(b), math.sin(a) * math.sin(b), math.cos(a)) for a in (math.pi * i / n for i in range(1, n)) for b in (2 * math.pi * k / m for k in range(m))] + [(0, 0, -1)]
+        F = [(0, 1 + k, 1 + (k + 1) % m) for k in range(m)] + [(1 + i * m + k, 1 + (i + 1) * m + k, 1 + (i + 1) * m + (k + 1) % m, 1 + i * m + (k + 1) % m) for i in range(n - 2) for k in range(m)] + [(len(V) - 1, 1 + (n - 2) * m + (k + 1) % m, 1 + (n - 2) * m + k) for k in range(m)]
+        s.mete(np.array(V) * r + c, F, hueso, mat, grupo)
+    def tubo(s, a, b, ra, rb, hueso, mat, grupo, tapas=True, aplasta=1., pesa=None, m=14):
+        """De a hasta b. aplasta: cuánto más angosto es para el fondo. pesa: función (t, dirección) -> huesos, para la pollera."""
+        a, b = np.asarray(a, float), np.asarray(b, float); e = (b - a) / np.linalg.norm(b - a); u = np.cross(e, (0, 1, 0)); u = u / np.linalg.norm(u) if np.linalg.norm(u) > .1 else np.array((1., 0, 0)); v = np.cross(e, u); V, H = [], []
+        pasos = 5 if pesa else 2
+        for i in range(pasos):
+            t = i / (pasos - 1)
+            for k in range(m): w = 2 * math.pi * k / m; q = (math.cos(w) * u + math.sin(w) * v * aplasta) * (ra + (rb - ra) * t); V.append(a + (b - a) * t + q); H.append(pesa(t, q) if pesa else hueso if isinstance(hueso, dict) else {hueso: 1.})
+        F = [(i * m + k, i * m + (k + 1) % m, (i + 1) * m + (k + 1) % m, (i + 1) * m + k) for i in range(pasos - 1) for k in range(m)] + [tuple(range(m))[::-1], tuple(range((pasos - 1) * m, pasos * m))]
+        s.mete(V, F, H, mat, grupo)
+        if tapas: s.huevo(a, ra, hueso, mat, grupo, 6); s.huevo(b, rb, hueso, mat, grupo, 6)
+    def caja(s, c, r, hueso, mat, grupo, giro=0.):
+        c, r = np.asarray(c, float), np.asarray(r, float); g = math.radians(giro); n = 8; V = []
+        for y in (-1, 1):
+            for x, z in [(math.copysign(abs(math.cos(w)) ** .45, math.cos(w)), math.copysign(abs(math.sin(w)) ** .45, math.sin(w))) for w in (2 * math.pi * k / (2 * n) for k in range(2 * n))]: x, z = x * r[0], z * r[2]; V.append((c[0] + x * math.cos(g) - z * math.sin(g), c[1] + y * r[1], c[2] + x * math.sin(g) + z * math.cos(g)))
+        m = 2 * n; s.mete(V, [(k, m + k, m + (k + 1) % m, (k + 1) % m) for k in range(m)] + [tuple(range(m)), tuple(range(m, 2 * m))[::-1]], hueso, mat, grupo)
+
+
+def cuerpo(quien, barreta=False):
+    c = CUERPOS[quien]; m = Malla(); z = quien not in ('tomero', 'tomerocuero'); k = .95 if z else 1.
+    gordo, mujer = quien == 'gordo', quien == 'mujer'; tela = {'tomero': 'camisa', 'tomerocuero': 'cuero', 'poseido': 'zremera', 'mujer': 'zvestido', 'gordo': 'zblanca'}[quien]; piel = 'zpiel' if z else 'piel'
+    H, Y, P = c['hombro'], c['ancho_h'], c['cadera']; g = 1.35 if gordo else .86 if mujer else 1.
+    # el tronco
+    panta = 'zvestido' if mujer else 'zpanta' if z else 'jean'
+    m.huevo((0, 0, P + .6), (3. * g, 3.3 * g, 2.9), 'pelvis', panta, 'torso')
+    m.huevo((.1, 0, P + 4.2), (2.9 * g, 3.4 * g, 3.4), 'lomo', tela, 'torso'); m.huevo((.2, 0, H - 3.6), (3.4 * (1.1 if gordo else 1.), 4. * (g + 1) / 2, 4.5), 'pecho', tela, 'torso')
+    m.tubo((0, -Y + .4, H - .6), (0, Y - .4, H - .6), 2.1, 2.1, 'pecho', tela, 'torso')
+    if not z: m.tubo((0, 0, P + 1.2), (0, 0, P + 3.4), 3.5, 3.3, 'lomo', tela, 'torso', False, 1.1) # la prenda sale por arriba del pantalón
+    elif not mujer: m.tubo((-.1, 0, P + 1.4), (0, 0, P + 4.), 3.4 * g, 3.2 * g, 'lomo', tela, 'torso', False, 1.1)
+    if gordo: m.huevo((2.2, 0, P + 4.2), (4.2, 4.4, 4.2), 'lomo', tela, 'torso')
+    if mujer: # la pollera sigue a las piernas
+        def pesa(t, q): lado = 'c' if q[1] < 0 else 'l'; w = .62 * t; f = min(1., abs(q[1]) / 2.5); return {'pelvis': 1 - w, 'muslo' + lado: w * (.5 + .5 * f), 'muslo' + ('l' if lado == 'c' else 'c'): w * (.5 - .5 * f)}
+        m.tubo((-.2, 0, P + 2.6), (-1., 0, P - 8.2), 2.9, 5.4, 'pelvis', tela, 'torso', False, 1.02, pesa)
+        m.huevo((2.4, -1.6, H - 3.2), (1.5, 1.4, 1.4), 'pecho', tela, 'torso'); m.huevo((2.4, 1.6, H - 3.2), (1.5, 1.4, 1.4), 'pecho', tela, 'torso')
+    # las piernas
+    for l, s in (('c', -1), ('l', 1)):
+        y = s * c['ancho_c']; gr = 'pierna' + l; gm = 1.22 if gordo else .84 if mujer else 1.; a, b, d = (0, y, P), (0, y, c['rodilla']), (0, y, c['tobillo'])
+        arriba = piel if mujer else panta; abajo = piel if mujer or z and l == 'l' else panta
+        m.tubo(a, b, 2.45 * gm, 2.05 * gm, 'muslo' + l, arriba, gr); m.tubo(b, d, 1.95 * gm, 1.6 * gm, 'pierna' + l, abajo, gr)
+        if z and not mujer and l == 'l': m.tubo(b, (0, y, c['rodilla'] - 1.8), 2.15 * gm, 2.3 * gm, 'pierna' + l, panta, gr, False)
+        if z: m.tubo((-.7, y, 1.3), (3.2, y, .95), 1.35, .95, 'pie' + l, piel, gr); m.huevo((0, y, c['tobillo']), 1.5, 'pierna' + l, piel, gr, 6)
+        else: m.tubo((0, y, 4.3), (0, y, 2.), 2.2, 2., 'pierna' + l, 'bota', gr); m.tubo((-1., y, 1.5), (3.6, y, 1.3), 1.6, 1.3, 'pie' + l, 'bota', gr)
+    # los brazos
+    for l, s in (('c', -1), ('l', 1)):
+        y = s * Y; gr = 'brazo' + l; gm = 1.25 if gordo else .85 if mujer else 1.; a = np.array((0, y, H)); b = a - (0, 0, c['brazo']); d = b - (0, 0, c['ante'])
+        m.tubo(a, b, 1.95 * gm, 1.6 * gm, 'brazo' + l, tela if not z else piel, gr); m.tubo(b, d, 1.55 * gm, 1.25 * gm, 'ante' + l, tela if not z else piel, gr)
+        if z: # la manga corta, y los dedos en garra
+            m.tubo(a + (0, 0, .3), a - (0, 0, c['brazo'] * (.35 if mujer else .62)), 2.3 * gm, 2.3 * gm, 'brazo' + l, tela, gr, False)
+            m.huevo(d - (0, 0, .5), (1.35, 1.1, 1.5), 'mano' + l, piel, gr, 6); [m.tubo(d - (-.3 - q * .5, -q, 1.2), d - (-1. - q * 1.1, -q * 1.4, 4.2), .62, .42, 'mano' + l, piel, gr) for q in (-1, 0, 1)]
+        else: m.huevo(d - (0, 0, .9), (1.75, 1.5, 1.85), 'mano' + l, 'piel', gr, 7)
+    # la cabeza
+    q = np.array((.5, 0, c['cab'] + 3.)); C = lambda p, r, mat, n=8: m.huevo(q + np.array(p, float) * k, np.array(r, float) * k, 'cabeza', mat, 'cabeza', n)
+    m.tubo((0, 0, c['cuello'] - 1.4), (.3, 0, c['cab'] + .8), 1.9 * (1.25 if gordo else 1.), 1.8, 'cabeza', piel, 'cabeza', False)
+    C((.2, 0, .3), (3.4, 2.9, 3.7), piel); C((.9, 0, -1.7), (2.7, 2.35, 1.9), piel if z else 'barba'); C((3.7, 0, -.1), (.95, .6, .75), piel)
+    if z:
+        for s in (-1, 1): C((2.75, s * 1.75, .95), (.95, .8, .72), 'zojo', 6)
+        C((3., 0, -2.), (1.25, 1.9, .75), 'zboca', 6)
+        pe = 'zmelena' if mujer else 'zpelo'
+        if not gordo: C((-.5, 0, 2.1), (3.75, 3.35, 2.7), pe); C((1.9, 0, 3.2), (2.2, 2.7, 1.), pe)
+        else: C((.4, -1.6, 3.2), (.9, .8, .7), 'tumor', 5)
+        if mujer: C((-2., 0, .2), (2.4, 3.2, 4.2), pe); C((-2.6, 0, -3.2), (1.8, 2.9, 3.2), pe)
+        for x, y, h, r in ((-3.2, -1., -1.6, 1.7), (-4.6, .6, .4, 1.6), (-3.9, -1.3, 2.2, 1.45), (-5.4, 0, 3.4, 1.35), (-4.4, .8, 5.2, 1.25), (-5.2, -.4, 7., 1.05), (-3.6, -.8, -3.8, 1.4)): m.huevo((x, y, H - 2.4 + h), r, 'pecho', 'tumor', 'espalda', 6)
+        m.huevo((1.6, -Y * .72, H - 6.6), (1.3, 1.2, 1.3), 'pecho', 'herida', 'torso', 6)
+    else:
+        for s in (-1, 1): C((3., s * 1.65, .75), (.6, .75, .6), 'pupila', 6)
+        C((-1.1, 0, .5), (2.75, 3.1, 3.), 'pelo'); m.huevo((.2, 0, c['cuello'] + .2), (2.9, 2.9, 1.5), 'pecho', 'paniuelo', 'torso'); m.huevo((2.2, 0, c['cuello'] - 1.4), (1.2, 1.4, 1.5), 'pecho', 'paniuelo', 'torso', 6)
+        s = q + (.1, 0, 2.5); m.tubo(s, s + (0, 0, 1.15), 7.7, 7.5, 'cabeza', 'paja', 'cabeza', False, .86, m=28); m.tubo(s + (0, 0, 1.), s + (0, 0, 2.3), 4.5, 4.4, 'cabeza', 'cinta', 'cabeza', False, .9, m=22); m.tubo(s + (0, 0, 2.2), s + (0, 0, 5.2), 4.35, 3.9, 'cabeza', 'paja', 'cabeza', False, .9, m=22)
+        m.caja((-5.6, 0, H - 6.3), (2.6, 3.4, 6.1), 'pecho', 'mochila', 'espalda'); m.caja((-6.1, 0, H - 11.2), (3.1, 3.7, 1.5), 'pecho', 'mochila', 'espalda'); m.caja((-6., -1.2, H - 8.), (2.1, 2.9, 2.5), 'pecho', 'correa', 'espalda'); m.caja((-5.9, 0, H - .9), (2.5, 3.6, .9), 'pecho', 'mochila', 'espalda')
+        for s in (-1, 1): m.tubo((-2.6, s * 3.1, H - 1.), (-1.4, s * 3.5, H - 9.), .75, .75, 'pecho', 'correa', 'torso', False)
+        if barreta: # a lo largo de z en el hueso "arma", desde la mano
+            m.tubo((0, 0, -3.5), (0, 0, 13.5), .85, .85, 'arma', 'fierro', 'arma'); m.tubo((0, 0, 13.5), (1.5, 0, 15.5), .9, .85, 'arma', 'fierro', 'arma'); m.tubo((1.5, 0, 15.5), (3.4, 0, 15.2), .85, .6, 'arma', 'fierro', 'arma')
+    return m
+
+
+# ---------- de la pose a los huesos ----------
+def rot(eje, g):
+    a = math.radians(g); c, s = math.cos(a), math.sin(a); return np.array({'x': ((1, 0, 0), (0, c, -s), (0, s, c)), 'y': ((c, 0, s), (0, 1, 0), (-s, 0, c)), 'z': ((c, -s, 0), (s, c, 0), (0, 0, 1))}[eje])
+def palanca(a, b, la, lb, codo):
+    """Dos huesos desde a hasta b, que doblan para el lado de codo. Devuelve el codo y hasta dónde llega."""
+    v = b - a; d = np.linalg.norm(v); e = v / max(d, 1e-6); d = min(max(d, abs(la - lb) + .3), (la + lb) * .998); b = a + e * d; x = (la * la - lb * lb + d * d) / (2 * d); n = codo - e * (codo @ e); n = n / max(np.linalg.norm(n), 1e-6); return a + e * x + n * math.sqrt(max(0, la * la - x * x)), b
+def apunta(d, frente):
+    """La base de un hueso que en reposo cuelga para abajo y ahora va para d; frente: para dónde queda su adelante."""
+    z = -d / np.linalg.norm(d); x = frente - z * (frente @ z); x /= max(np.linalg.norm(x), 1e-6); return np.stack([x, np.cross(z, x), z], 1)
+
+NEUTRA = {'x': 0, 'z': 0, 'giro': 0, 'inc': 0, 'lad': 0, 'lomo': 0, 'tor': 0, 'cab': 0, 'cabg': 0, 'cabl': 0, 'pcx': 0, 'pcz': 0, 'pcy': 0, 'pca': 0, 'plx': 0, 'plz': 0, 'ply': 0, 'pla': 0, 'mcx': 0, 'mcz': -11.5, 'mcy': 1, 'mlx': 0, 'mlz': -11.5, 'mly': 1, 'cc': 0, 'cl': 0, 'b': 80, 'bl': 10, 'dos': 0}
+def huesos(c, p):
+    """Las matrices de cada hueso para la pose p. Los ángulos, en grados: inc y lomo se inclinan para adelante, giro y tor doblan hacia la cámara. Los pies van en el piso (x, z), las
+    manos respecto del pecho (x adelante, z arriba, y hacia afuera). cc, cl: cuánto abren los codos. b: para dónde va la barreta (0 adelante, 90 arriba, 180 atrás)."""
+    Rp = rot('z', -p['giro']) @ rot('y', p['inc']) @ rot('x', p['lad']); O = {}; cad = np.array((p['x'], 0, c['cadera'] + p['z']))
+    Rl = Rp @ rot('y', p['lomo'] * .5) @ rot('z', -p['tor'] * .4); Rt = Rl @ rot('y', p['lomo'] * .5) @ rot('z', -p['tor'] * .6)
+    def arma():
+        lomo = cad + Rp @ (0, 0, 1.4); pecho = lomo + Rl @ (0, 0, c['pecho'] - c['cadera'] - 1.4); return lomo, pecho, pecho + Rt @ (0, 0, c['cuello'] - c['pecho'])
+    lomo, pecho, cuello = arma(); g = 1.35 if c['ancho_h'] > 4 else 1.
+    falta = max(0, 2.9 * g - cad[2], 3.1 * g - pecho[2] - (Rt @ (0, 0, 3.))[2] * .7, 3.3 * g - lomo[2]) # nada se hunde en el piso
+    cad[2] += falta; lomo, pecho, cuello = arma(); reposo = {}
+    def pone(n, R, donde, origen): T = np.eye(4); T[:3, :3] = R; T[:3, 3] = donde - R @ np.asarray(origen, float); O[n] = T
+    pone('pelvis', Rp, cad, (0, 0, c['cadera'])); pone('lomo', Rl, lomo, (0, 0, c['cadera'] + 1.4)); pone('pecho', Rt, pecho, (0, 0, c['pecho']))
+    Rc = Rt @ rot('z', -p['cabg']) @ rot('y', p['cab']) @ rot('x', p['cabl']); alto = (cuello + Rc @ (0, 0, 5.))[2]
+    if alto < 3.4: # la cabeza apoya
+        for q in range(0, 91, 4):
+            s = -1 if Rt[0, 2] < 0 else 1; R2 = rot('y', -s * q) @ Rc
+            if (cuello + R2 @ (0, 0, 5.))[2] >= 3.4: Rc = R2; break
+    pone('cabeza', Rc, cuello, (0, 0, c['cuello']))
+    for l, s in (('c', -1), ('l', 1)):
+        a = cad + Rp @ (0, s * c['ancho_c'], 0); fr = Rp @ (1., 0, 0); arr = Rp @ (0, 0, 1.); pie = np.array((p[f'p{l}x'], s * c['ancho_c'] * 1.15 + s * p[f'p{l}y'], c['tobillo'] + max(0, p[f'p{l}z']))); r, pie = palanca(a, pie, c['cadera'] - c['rodilla'], c['rodilla'] - c['tobillo'], fr + arr * .15 + (0, s * .12, 0))
+        if r[2] < 2.: r[2] = 2.
+        pone('muslo' + l, apunta(r - a, fr), a, (0, s * c['ancho_c'], c['cadera'])); fp = np.array((math.cos(math.radians(p[f'p{l}a'])), 0, -math.sin(math.radians(p[f'p{l}a'])))); Rg = rot('z', -p['giro'] * .6)
+        pone('pierna' + l, apunta(pie - r, Rg @ fp * .4 + fr), r, (0, s * c['ancho_c'], c['rodilla'])); x = Rg @ fp; up = np.cross(x, np.cross((0, 0, 1.), x)); up = up if np.linalg.norm(up) > .2 else np.array((-1., 0, 0)); up /= np.linalg.norm(up); up = up if abs(p[f'p{l}a']) < 90 else -up
+        pone('pie' + l, np.stack([x, np.cross(up, x), up], 1), pie, (0, s * c['ancho_c'], c['tobillo']))
+    manos = {}; Rm = rot('y', p['inc'] + p['lomo']) # las manos no giran con el pecho: una piña va derecho para adelante
+    for l, s in (('c', -1), ('l', 1)):
+        a = pecho + Rt @ (0, s * c['ancho_h'], c['hombro'] - c['pecho']); m = pecho + Rt @ (0, 0, c['hombro'] - c['pecho']) + Rm @ (p[f'm{l}x'], s * (c['ancho_h'] * .55 + p[f'm{l}y']), p[f'm{l}z']); manos[l] = [a, m]
+    bw = np.array((math.cos(math.radians(p['b'])) * math.cos(math.radians(p['bl'])), -math.sin(math.radians(p['bl'])), math.sin(math.radians(p['b'])) * math.cos(math.radians(p['bl']))))
+    for l, s in (('c', -1), ('l', 1)):
+        a, m = manos[l]
+        if l == 'l' and p['dos'] > 0: m = m * (1 - p['dos']) + (fin - bw * 2.8) * p['dos'] # agarra la barreta con las dos
+        m = np.array((m[0], m[1], max(1.2, m[2]))); ab = math.radians(p['c' + l]); codo = Rt @ np.array((-.75 * math.cos(ab), s * (.25 + math.sin(ab)), -.65 * math.cos(ab))); r, fin2 = palanca(a, m, c['brazo'], c['ante'], codo); r[2] = max(1.2, r[2])
+        if l == 'c': fin = fin2
+        pone('brazo' + l, apunta(r - a, Rt @ (1., 0, 0)), a, (0, s * c['ancho_h'], c['hombro'])); R = apunta(fin2 - r, Rt @ (1., 0, 0) + (0, 0, .3)); pone('ante' + l, R, r, (0, s * c['ancho_h'], c['hombro'] - c['brazo'])); pone('mano' + l, R, fin2, (0, s * c['ancho_h'], c['hombro'] - c['brazo'] - c['ante']))
+    pone('arma', apunta(-bw, np.cross((0, 1., 0), bw)), fin, (0, 0, 0)); punta = fin + bw * 14.
+    return O, {'mano': fin, 'punta': punta, 'medio': fin + bw * 5.}
+
+# ---------- Blender ----------
+def escena():
+    import bpy
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; y = s.cycles; y.samples = 1; y.use_denoising = False; y.max_bounces = 0; y.use_adaptive_sampling = False; y.pixel_filter_type = 'BOX'; y.filter_width = .01
+    r = s.render; r.film_transparent = True; s.view_settings.view_transform = 'Raw'; r.resolution_x, r.resolution_y = AN * SS, AL * SS; r.image_settings.file_format = 'OPEN_EXR'; r.image_settings.color_mode = 'RGBA'; r.image_settings.color_depth = '32'; r.use_persistent_data = True; r.threads_mode = 'FIXED'; r.threads = 1
+    k = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); s.collection.objects.link(k); s.camera = k; k.data.type = 'ORTHO'; k.data.ortho_scale = AN; k.location = (0, -200, AL / 2 - BAJO); k.rotation_euler = (math.pi / 2, 0, 0); k.data.clip_end = 500
+    m = bpy.data.materials.new('mira'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); N, L = t.nodes.new, t.links.new # rojo y verde: la normal; azul: el material y el grupo, y en los decimales, la profundidad
+    g = N('ShaderNodeNewGeometry'); sn = N('ShaderNodeSeparateXYZ'); sp = N('ShaderNodeSeparateXYZ'); L(g.outputs['Normal'], sn.inputs[0]); L(g.outputs['Position'], sp.inputs[0]); a = N('ShaderNodeAttribute'); a.attribute_name = 'cual'
+    h = N('ShaderNodeMath'); h.operation = 'MULTIPLY_ADD'; h.inputs[1].default_value = .01; h.inputs[2].default_value = .5; L(sp.outputs['Y'], h.inputs[0]); q = N('ShaderNodeMath'); L(h.outputs[0], q.inputs[0]); L(a.outputs['Fac'], q.inputs[1])
+    j = N('ShaderNodeCombineXYZ'); L(sn.outputs['X'], j.inputs[0]); L(sn.outputs['Z'], j.inputs[1]); L(q.outputs[0], j.inputs[2]); e = N('ShaderNodeEmission'); L(j.outputs[0], e.inputs[0]); o = N('ShaderNodeOutputMaterial'); L(e.outputs[0], o.inputs[0]); return s
+
+def arma(nombre, malla, nombres):
+    """La malla en Blender con su esqueleto."""
+    import bpy
+    from mathutils import Matrix
+    col = bpy.context.scene.collection; me = bpy.data.meshes.new(nombre); me.from_pydata(np.concatenate(malla.V).tolist(), [], malla.F); me.materials.append(bpy.data.materials['mira']); me.attributes.new('cual', 'FLOAT', 'FACE').data.foreach_set('value', np.array(malla.M, 'f4')); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.update()
+    ob = bpy.data.objects.new(nombre, me); col.objects.link(ob); ar = bpy.data.objects.new(nombre + '-huesos', bpy.data.armatures.new(nombre)); col.objects.link(ar); bpy.context.view_layer.objects.active = ar; bpy.ops.object.mode_set(mode='EDIT')
+    for n in nombres: b = ar.data.edit_bones.new(n); b.head = (0, 0, 0); b.tail = (0, 3, 0)
+    bpy.ops.object.mode_set(mode='OBJECT'); gr = {n: ob.vertex_groups.new(name=n) for n in nombres}
+    for i, h in enumerate(malla.H):
+        for n, w in h.items(): gr[n].add([i], w, 'REPLACE')
+    ob.modifiers.new('huesos', 'ARMATURE').object = ar
+    for b in ar.pose.bones: b.rotation_mode = 'QUATERNION'
+    return ob, ar
+
+def posa(ar, O, cuadro=None):
+    from mathutils import Matrix
+    for n, T in O.items():
+        b = ar.pose.bones[n]; r = b.bone.matrix_local; b.matrix_basis = r.inverted() @ Matrix(T.tolist()) @ r
+        if cuadro is not None: b.keyframe_insert('location', frame=cuadro); b.keyframe_insert('rotation_quaternion', frame=cuadro)
+    if cuadro is not None: import bpy; bpy.context.scene.frame_set(cuadro) # si no, manda la animación del cuadro de antes
+
+def mira():
+    import bpy
+    r = bpy.context.scene.render; r.filepath = f'/tmp/pelea3d_{os.getpid()}.exr'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(r.filepath); a = np.empty(AN * AL * SS * SS * 4, 'f4'); im.pixels.foreach_get(a); bpy.data.images.remove(im); return a.reshape(AL * SS, AN * SS, 4)[::-1]
+
+# ---------- de la imagen al pixel art ----------
+def pixela(a, estela=None):
+    """Cada píxel toma el material que más lo ocupa y uno de sus pocos tonos, según la luz. Lleva contorno por afuera y donde una parte pasa por delante de otra. Devuelve el dibujo y su relieve."""
+    hay = a[..., 3] > .5; hay[-BAJO * SS + SS:] = False; q = a[..., 2]; cual = np.floor(q).astype(int); hondo = ((q - cual) - .5) * 100; B = lambda v: v.reshape(AL, SS, AN, SS, *v.shape[2:]).swapaxes(1, 2).reshape(AL, AN, SS * SS, *v.shape[2:])
+    hay, cual, hondo, nx, nz = B(hay), B(cual), B(hondo), B(a[..., 0]), B(a[..., 1]); lleno = hay.sum(-1); mate = cual % 64
+    votos = np.stack([((mate == i) & hay).sum(-1) * MANDA.get(n, 1.) for i, n in enumerate(MAT)], -1); g = votos.argmax(-1); fino = np.isin(g, [MAT.index('fierro')]); on = (lleno >= 8) | fino & (lleno >= 5); w = (mate == g[..., None]) & hay; n = np.maximum(1, w.sum(-1))
+    X, Z = (nx * w).sum(-1) / n, (nz * w).sum(-1) / n; Yy = -np.sqrt(np.clip(1 - X * X - Z * Z, 0, 1)); H = np.where(on, (hondo * w).sum(-1) / n, 99.); G = np.where(on, np.where(w, cual // 64, 0).max(-1), -1)
+    s = X * LUZ[0] + Yy * LUZ[1] + Z * LUZ[2]; S = np.pad(np.where(on, s, np.nan), 1, constant_values=np.nan); rgb = np.zeros((AL, AN, 3)); esp = np.zeros((AL, AN))
+    lejos = (G == GRUPOS.index('piernal')) | (G == GRUPOS.index('brazol'))
+    for i, r in enumerate(RAMPA):
+        k = on & (g == i)
+        if not k.any(): continue
+        t = np.clip((s[k] + .12) / 1.06, 0, .999) - .2 * lejos[k]; rgb[k] = r[np.clip((t * len(r)).astype(int), 0, len(r) - 1)]; esp[k] = BRILLO.get(MAT[i], .12 + .35 * rgb[k].mean(-1) / 255)
+    dentro = np.zeros_like(on) # el contorno de adentro
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        v = np.roll(H, (dy, dx), (0, 1)); vg = np.roll(G, (dy, dx), (0, 1)); dentro |= on & (vg >= 0) & (vg != G) & (v < H - .9)
+    dentro &= ~np.isin(g, [MAT.index(q) for q in ('zojo', 'pupila', 'fierro', 'paniuelo')])
+    borde = np.array(BORDE); rgb[dentro] = borde[g[dentro]] * .5 + rgb[dentro] * .22 + 6
+    fuera = np.zeros_like(on); de = np.zeros(on.shape, int); cerca = np.full(on.shape, 99.)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        v = np.roll(on, (dy, dx), (0, 1)); vh = np.where(v, np.roll(H, (dy, dx), (0, 1)), 99.); k = ~on & v & (vh < cerca); cerca[k] = vh[k]; de[k] = np.roll(g, (dy, dx), (0, 1))[k]; fuera |= ~on & v
+    rgb[fuera] = borde[de[fuera]]; alfa = on | fuera; N = np.stack([X, -Z, esp], -1); N[~on] = 0
+    if estela is not None: # la barrida, por detrás del cuerpo
+        k = ~alfa & (estela >= 0); r = RAMPA[MAT.index('estela')]; rgb[k] = r[estela[k]]; alfa = alfa | k; N[k] = (0, -.4, .3)
+    dib = np.dstack([rgb, alfa * 255.]).round().astype('u1'); nor = np.dstack([N[..., 0] * 127 + 128, N[..., 1] * 127 + 128, N[..., 2] * 255, alfa * 255.]).round().clip(0, 255).astype('u1'); dib[~alfa] = 0; nor[~alfa] = 0; return dib, nor
+
+def barrida(tramo):
+    """Lo que barrió la barreta en este cuadro: tramo, los (medio, punta) de varios instantes, del más viejo al más nuevo. Los más viejos, más finos y oscuros."""
+    e = np.full((AL, AN), -1); yy, xx = np.mgrid[0:AL, 0:AN]; px = lambda p: (p[0] + AN / 2 - .5, AL - BAJO - p[2] - .5); n = len(tramo)
+    for i in range(n - 1):
+        k = (i + 1) / (n - 1); (a, b), (c, d) = tramo[i], tramo[i + 1]; a, c = b + (a - b) * k * .75, d + (c - d) * k * .75; P = [np.array(px(q)) for q in (a, b, d, c)]
+        if np.linalg.norm(P[1] - P[2]) < .8: continue
+        for T in ((P[0], P[1], P[2]), (P[0], P[2], P[3])):
+            A = (T[1][0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[1][1] - T[0][1]) * (T[2][0] - T[0][0])
+            if abs(A) < 1e-3: continue
+            u = ((xx - T[0][0]) * (T[2][1] - T[0][1]) - (yy - T[0][1]) * (T[2][0] - T[0][0])) / A; v = ((T[1][0] - T[0][0]) * (yy - T[0][1]) - (T[1][1] - T[0][1]) * (xx - T[0][0])) / A; e[(u >= -.02) & (v >= -.02) & (u + v <= 1.02)] = min(2, int(k * 3))
+    return e

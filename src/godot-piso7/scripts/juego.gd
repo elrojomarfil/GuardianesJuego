@@ -572,13 +572,16 @@ func _al_cap5(n: int) -> void:
 		tomero.sin_cartuchos.connect(_se_quedo_sin)
 	_llega_al_cap5(n)
 
-## Tomero solo en la calle del Cap. 5, con pocas balas, donde lo rodean (rodeo.gd).
+## Tomero solo en la calle del Cap. 5, donde lo rodean tres (prueba_pelea.gd). Con "dibujada", con los dibujos de antes, para comparar.
 func _prueba_de_pelea() -> void:
 	partida.de_cero()
-	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "mochila": true, "cartuchos": 2, "botiquines": 2, "fal": true, "balas_fal": 2, "c5": 12})
-	josefa.px = 1760.0
-	tomero.px = 1760.0
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "mochila": true, "botiquines": 2, "c5": 12, "visto": {"c5Cuadra": 3, "c5Pelea": true}})
+	ajustes.pelea_3d = "dibujada" not in OS.get_cmdline_user_args()
 	_al_cap5(Cap5.CALLE)
+	tomero.px = PruebaPelea.X
+	var calle := planta as Calle
+	calle.prueba = PruebaPelea.new(calle)
+	calle.prueba.vacia()
 
 func _se_quedo_sin() -> void:
 	if tomero.con_fal():
@@ -749,6 +752,8 @@ func _viste_a_tomero() -> void:
 		tomero.sumar_hoja("tomero-agarrado", load("res://arte/tomero-agarrado.png"), load("res://arte/tomero-agarrado-n.png"))
 		tomero.sumar_hoja("armas", load("res://arte/armas.png"), load("res://arte/armas-n.png"))
 		tomero.sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png"))
+		if ajustes.pelea_3d:
+			tomero.sumar_hoja("pelea3d", load("res://arte/pelea3d.png"), load("res://arte/pelea3d-n.png"))
 		for q: SpriteMundo in [clara, perro]:
 			q.viste(load("res://arte/cap5.png"), load("res://arte/cap5-n.png")))
 
@@ -1554,10 +1559,15 @@ func _golpe(desde: float, dir: int, g: Dictionary) -> void:
 		var dx := (q.x - desde) * dir
 		return q.en_el_piso() and dx > -6.0 and dx < llega + q.medio())
 	if r:
+		r.golpe_de = g.pose
 		r.herir(g.saca + (ajustes.barreta_saca if partida.barreta else 0) + (ajustes.desbalance_saca if r.mal_parado() else 0), Vector2(r.x - dir * 10.0, Datos.PISO - 24.0), dir, g.pose == "ppatada")
 		josefa.acierto()
 		sonido.toca_en("impacto", r.x)
 		_clavado_t = 0.03
+		if (r as Poseido) and (r as Poseido).en_3d(): # la pelea contra varios: el golpe pesa, y lo que salta sale para el lado del golpe
+			var fuerte: bool = partida.barreta and g.pose != "ppatada"
+			_clavado_t = ajustes.rodeo_clava.z if not r.vivo() else ajustes.rodeo_clava.y if fuerte else ajustes.rodeo_clava.x
+			planta.manchas.chorro(r.x, Datos.PISO - (24.0 if g.pose == "ppatada" else 35.0), dir, 16 if fuerte or not r.vivo() else 8, 1.15 if fuerte else 0.8, "poseido")
 		sacudir(0.08)
 	elif planta.golpe(desde, dir, llega, g.saca):
 		josefa.acierto()

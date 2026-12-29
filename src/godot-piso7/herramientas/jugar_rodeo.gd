@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar_cap5.gd"
 ## Juega la pelea contra varios de la calle (scripts/rodeo.gd) con toques simulados, y mide qué tan difícil es:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | loco | antes | piensa | distraido | empuja | quieto [cuántas veces] [semilla]
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | prueba | loco | antes | piensa | distraido | empuja | quieto [cuántas veces] [semilla]
 ##   loco: pega sin parar. antes: lo mismo, con la pelea de siempre. empuja: empuja sin parar y pisa. piensa: empuja a uno contra otro y pisa. distraido: piensa, pero llega tarde a la mitad. quieto: no se defiende.
 const SOLO := {"fal": false, "cartuchos": 0, "con_escopeta": false, "visto": {"c5Pelea": true}}
 
@@ -9,6 +9,8 @@ func _corre() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a[0] == "reglas":
 		await _reglas()
+	elif a[0] == "prueba":
+		await _prueba()
 	else:
 		seed(int(a[2]) if a.size() > 2 else 1)
 		var veces := int(a[1]) if a.size() > 1 else 3
@@ -40,8 +42,12 @@ func _suelten() -> void:
 func _reglas() -> void:
 	var t := j.tomero
 	await _desde(Cap5.CALLE, 12, SOLO)
-	await ir(1700)
 	var calle := j.planta as Calle
+	calle.prueba = PruebaPelea.new(calle) # solo: los que lo acompañan desde el PR 115 le tiran a los que ponemos acá
+	calle.prueba._falta = INF
+	calle.prueba.vacia()
+	t.px = 1700.0
+	await espera(30)
 	print("— no se cansa —")
 	_pone([])
 	for i in 420:
@@ -103,9 +109,15 @@ func _reglas() -> void:
 			break
 		_suelten()
 		j.partida.vida = 6.0
+		z[0].vida = 9
+		z[0]._sin_agarrar = 9.0 # el de adelante solo pega, y él no se da vuelta: acá se mira al de atrás
+		t.mirando = 1
+		if i % 30 < 2: # ocupado con el de adelante: ahí es cuando el de atrás se anima
+			dedo(1, h._accion_c(), i % 30 == 0)
 		await espera(1)
 		if "dbg" in OS.get_cmdline_user_args() and i % 60 == 0:
 			print(z.map(func(q: Poseido) -> String: return "%s %.0f h%.0f l%d r%s t%s" % [q.modo, q.x - t.centro(), q.hondo, q.lado, q.rodea, q.tuyo]), t.estado, calle.rodeo.todos.size())
+	dedo(1, h._accion_c(), false)
 	bien(lados.has(1) and lados.has(-1), "se reparten a los dos lados")
 	bien(sujeto and mordio, "uno lo agarra de atrás y otro aprovecha")
 	for i in 40:
@@ -115,6 +127,25 @@ func _reglas() -> void:
 		await espera(9)
 	palanca(Vector2.ZERO)
 	bien(t.estado != "agarrada", "se lo saca sacudiéndose")
+
+## La prueba de la pelea (`-- pelea`): caer y volver sigue siendo Tomero solo contra tres.
+func _prueba() -> void:
+	j._prueba_de_pelea()
+	await espera(90)
+	var calle := j.planta as Calle
+	var solo := func() -> bool: return calle.prueba.van.size() == 3 and not calle._grupo().any(func(g: Peleador) -> bool: return g.visible) and absf(j.tomero.centro() - PruebaPelea.X) < 40.0
+	bien(solo.call(), "empieza solo, contra tres")
+	j.partida.vida = 0.5
+	j.tomero.herir(1, j.tomero.centro() + 10.0)
+	await espera(120)
+	bien(j.partida.vidas == 2, "cae (le quedan %d vidas)" % j.partida.vidas)
+	for i in 20:
+		await toca(h._accion_c())
+		await espera(10)
+		if j.partida.vida > 1.0:
+			break
+	await espera(90)
+	bien(solo.call() and not j.partida.barreta, "y vuelve al mismo lugar, solo, contra los tres de esa vuelta (%d, x %.0f)" % [calle.prueba.van.size(), j.tomero.centro()])
 
 ## Una pelea entera desde el principio hasta el perro, o hasta caer.
 func _una(como: String) -> void:
