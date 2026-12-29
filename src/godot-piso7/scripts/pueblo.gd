@@ -146,15 +146,17 @@ func _puebla() -> void:
 		var q: Array = HAY[i]
 		var de: String = q[3] if q.size() > 3 else ""
 		var z := _uno("campo%d" % i, q[1], q[0], "campo", -1 if i % 3 else 1, 0.0 if de == "manada" else 150.0, "piso", Vector2(-400, 9000))
-		_van.append({"casa": q[0], "fondo": q[2], "tipo": q[1], "de": de, "dib": _dibujo_suelto(), "real": z})
+		_van.append({"casa": q[0], "fondo": q[2], "tipo": q[1], "de": de, "dib": _dibujo_suelto(q[1]), "real": z})
 	for i in 3:
 		_tropilla.append({"dib": _de_la_hoja_del_caballo("zaino", "come", 6120.0 + i * 95.0, [52.0, 30.0, 58.0][i]), "casa": 6120.0 + i * 95.0})
 	for g in _grupos:
 		(g.nodo as Node3D).visible = false
 
-func _dibujo_suelto() -> SpriteMundo:
+func _dibujo_suelto(tipo: String) -> SpriteMundo:
 	var z := SpriteMundo.new()
 	z.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
+	if j.ajustes.pelea_3d:
+		Poseido.viste_3d(z, tipo)
 	z.silueta.visible = false
 	add_child(z)
 	materiales.append(z.material_override)
@@ -768,6 +770,8 @@ func _dibuja_uno(s: SpriteMundo, tipo: String, modo: String, t: float, fps: floa
 	var cuantos: int = {"camina": 8, "vuela": 6, "sincabeza": 7, "quieto": 4}[modo]
 	var i := int(t * fps)
 	var k := "%s_%s_%d" % [tipo, modo, i % cuantos if modo in ["camina", "quieto"] else mini(i, cuantos - 1)]
+	if j.ajustes.pelea_3d:
+		k = Poseido.cuadro_suelto(tipo, modo, t, int(z), 8.0 / fps)
 	s.visible = true
 	s.hondo = z
 	s.poner(k, x - s.medida(k)[2] / 2.0, Datos.PISO + 3.0 - s.medida(k)[3] - y, espejo)

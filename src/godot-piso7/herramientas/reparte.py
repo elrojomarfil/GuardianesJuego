@@ -5,7 +5,8 @@ import hashlib, json, os, re, struct, sys
 
 # lo que no está acá queda en datos.wasm
 PARTES = {
-    'comun': ['poseidos'], # y los sonidos que no estén en otra
+    'comun': ['poseidos', 'zombies3d'], # y los sonidos que no estén en otra
+    'zombies': ['zombies3db'], # Nélida, los del 5 B y el encargado, que después aparecen en otros lados
     'josefa': ['agarrada', 'espe'],
     'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'armas', 'ente', 'tormenta-a', 'tormenta-b', 'musica/camino', 'musica/ente'],
     'cap2': ['vuelo', 'gambarte', 'volantes', 'musica/vuelo'],

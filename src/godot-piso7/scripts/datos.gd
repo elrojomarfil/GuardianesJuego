@@ -16,12 +16,12 @@ static var cap8: Dictionary = json("res://datos/cap8.json") ## y Tunuyán, herra
 static var dron: Dictionary = json("res://datos/dron.json") ## herramientas/invasores.py
 static var conglomerado: Dictionary = json("res://datos/conglomerado.json") ## el jefe de la morgue: los cuadros y dónde quedan los forúnculos (herramientas/conglomerado_anda.py)
 static var desprendidos: Dictionary = json("res://datos/desprendidos.json") ## y los que se le despegan
-static var pelea3d: Dictionary = json("res://datos/pelea3d.json") ## los cuerpos animados en 3D de la pelea contra varios (herramientas/pelea3d_anda.py)
+static var pelea3d: Dictionary = json("res://datos/pelea3d.json") ## los cuerpos animados en 3D: los poseídos, y Tomero en la pelea contra varios (herramientas/pelea3d_anda.py)
 static var cuadros: Dictionary = _junta(json("res://datos/cuadros.json"))
 static var textos: Dictionary = (json("res://datos/textos.json") as Dictionary).merged(cap5.textos).merged(cap6.textos).merged(cap7.textos).merged(cap8.textos)
 
 static func _junta(c: Dictionary) -> Dictionary:
-	c.merge({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros, "cap5": cap5.cap5, "fal": cap5.fal, "armas": json("res://datos/armas.json"), "cuadrupedo": json("res://datos/cuadrupedo.json"), "cap6": cap6.cap6, "josefa6": cap6.josefa6, "maquinas": cap7.maquinas, "dron": dron.cuadros, "cap7": cap7.cap7, "espe7": cap7.espe7, "tunuyan": cap8.tunuyan, "caballo": cap8.caballo, "conglomerado": conglomerado.cuadros, "desprendidos": desprendidos.cuadros, "pelea3d": pelea3d.cuadros})
+	c.merge({"ente": ente.cuadros, "volantes": json("res://datos/volantes.json").cuadros, "cap5": cap5.cap5, "fal": cap5.fal, "armas": json("res://datos/armas.json"), "cuadrupedo": json("res://datos/cuadrupedo.json"), "cap6": cap6.cap6, "josefa6": cap6.josefa6, "maquinas": cap7.maquinas, "dron": dron.cuadros, "cap7": cap7.cap7, "espe7": cap7.espe7, "tunuyan": cap8.tunuyan, "caballo": cap8.caballo, "conglomerado": conglomerado.cuadros, "desprendidos": desprendidos.cuadros}.merged(pelea3d.cuadros))
 	(c.anims as Dictionary).merge(cap5.anims.merged(cap6.anims).merged(cap7.anims).merged(dron.anims, true).merged(cap8.anims).merged(conglomerado.anims).merged(desprendidos.anims).merged(pelea3d.anims))
 	(c.boca as Dictionary).merge(cap5.boca)
 	return c

@@ -1564,7 +1564,7 @@ func _golpe(desde: float, dir: int, g: Dictionary) -> void:
 		josefa.acierto()
 		sonido.toca_en("impacto", r.x)
 		_clavado_t = 0.03
-		if (r as Poseido) and (r as Poseido).en_3d(): # la pelea contra varios: el golpe pesa, y lo que salta sale para el lado del golpe
+		if (r as Poseido) and (r as Poseido).grupo and (r as Poseido).en_3d(): # la pelea contra varios: el golpe pesa, y lo que salta sale para el lado del golpe
 			var fuerte: bool = partida.barreta and g.pose != "ppatada"
 			_clavado_t = ajustes.rodeo_clava.z if not r.vivo() else ajustes.rodeo_clava.y if fuerte else ajustes.rodeo_clava.x
 			planta.manchas.chorro(r.x, Datos.PISO - (24.0 if g.pose == "ppatada" else 35.0), dir, 16 if fuerte or not r.vivo() else 8, 1.15 if fuerte else 0.8, "poseido")

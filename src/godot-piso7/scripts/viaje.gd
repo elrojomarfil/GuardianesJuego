@@ -111,6 +111,8 @@ func _puebla() -> void:
 		else:
 			var z := SpriteMundo.new()
 			z.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
+			if j.ajustes.pelea_3d:
+				Poseido.viste_3d(z, q[2])
 			z.silueta.visible = false
 			add_child(z)
 			materiales.append(z.material_override)
@@ -400,6 +402,8 @@ func _acomoda_dibujos() -> void:
 		var n: Array = {"camina": ["camina", 8, 7.0], "vuela": ["vuela", 6, 11.0], "sincabeza": ["sincabeza", 7, 10.0]}[q.modo]
 		var i := int(q.t * n[2])
 		var k := "%s_%s_%d" % [q.tipo, n[0], i % int(n[1]) if q.modo == "camina" else mini(i, int(n[1]) - 1)]
+		if j.ajustes.pelea_3d:
+			k = Poseido.cuadro_suelto(q.tipo, q.modo, q.t, int(q.casa[0]) / 10, 8.0 / 7.0)
 		s.hondo = q.z
 		s.poner(k, q.x - s.medida(k)[2] / 2.0, Datos.PISO + 3.0 - s.medida(k)[3] - q.y, true)
 
