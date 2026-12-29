@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar.gd"
 ## Juega el Cap. 5 con toques simulados, por partes:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | hospital | jefe | jefemorir | jefepunos | vuelta | campana | morir | ruido | rafaga | negocios | perro
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_cap5.gd -- campamento | viaje | viajemal | calle | plazoleta | hospital | jefe | jefemorir | jefepunos | vuelta | campana | morir | ruido | rafaga | negocios | perro
 const CON := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": false, "mochila": true, "cartuchos": 8, "botiquines": 1}
 const SOLOS := {"fal": true, "con_fal": true, "balas_fal": 12, "perro": true, "nombre_perro": "Moro", "visto": {"c5Sigan": true, "c5Pelea": true}} ## frente al hospital, ya sin los voluntarios
 const FUSIL := {"fal": true, "con_fal": true, "balas_fal": 12}
@@ -16,6 +16,7 @@ func _corre() -> void:
 		"viajemal": await _viaje(false)
 		"calle": await _calle()
 		"hospital": await _hospital()
+		"plazoleta": await _plazoleta()
 		"vuelta": await _vuelta()
 		"jefe": await _jefe("tiros")
 		"jefepunos": await _jefe("punos")
@@ -218,6 +219,32 @@ func _viaje(maneja: bool) -> void:
 	bien(j.planta is Calle and p.c5 == 10 and p.vida >= 2.0, "y sigue en la calle del choque")
 	await _hasta(func() -> bool: return p.c5 == 11, 1500)
 	bien(p.c5 == 11, "chocan igual")
+
+## La vereda de enfrente: cruza Alem, pasa por adentro de la glorieta, pelea ahí y vuelve en diagonal en la esquina de San Juan.
+func _plazoleta() -> void:
+	await _desde(21, 11, {"visto": {"c5Pelea": true}}) # sin el cartel de cómo se pelea
+	var calle := j.planta as Calle
+	var pl := calle.plazoleta
+	bien(not calle.se_ve("plazoleta-3") and pl.corrida == 0.0, "arranca en la vereda norte, sin la plazoleta")
+	h.callar()
+	var y0: float = calle._fuegos[0].position.z
+	await usa(Plazoleta.CRUCE, "PLAZOLETA")
+	bien(pl.cruzando(), "cruza Alem")
+	await espera(60)
+	bien(j.josefa.estado == "corre", "corriendo (%s)" % j.josefa.estado)
+	await _hasta(func() -> bool: return not pl.cruzando(), 300)
+	bien(pl.enfrente and pl.corrida == Plazoleta.EJE and calle.se_ve("plazoleta-3") and is_equal_approx(calle._fuegos[0].position.z, y0 - Plazoleta.EJE), "llega a la plazoleta y Alem queda al fondo")
+	bien(calle.lugares().size() == 1 and calle.lugares()[0][1] == "VEREDA", "los negocios no se pueden usar desde ahí")
+	await _avanza(func() -> bool: return j.josefa.centro() > -800.0)
+	bien(pl.enfrente and "galeria" in calle._sueltas(), "atraviesa la glorieta con la primera tanda")
+	bien(calle._grupo().any(func(g: Peleador) -> bool: return g.visible and absf(g.x - j.josefa.centro()) < 300.0), "van con él")
+	await _avanza(func() -> bool: return j.josefa.centro() > -640.0)
+	bien(pl.corrida > 60.0 and pl.corrida < Plazoleta.EJE - 60.0, "en San Juan va en diagonal (Alem a %.0f)" % pl.corrida)
+	await _avanza(func() -> bool: return j.josefa.centro() > -470.0)
+	bien(not pl.enfrente and pl.corrida == 0.0 and not calle.se_ve("plazoleta-3") and calle._fuegos[0].position.z == y0, "y queda en la vereda norte")
+	bien(calle.lugares().any(func(q: Array) -> bool: return q[1] == "FERRETERÍA"), "con los negocios a mano otra vez")
+	await _avanza(func() -> bool: return j.josefa.centro() > -300.0)
+	bien(j.partida.visto.get("c5Cuadra", 0) == 1 and "mercado" in calle._sueltas(), "sigue por la segunda cuadra")
 
 func _calle() -> void:
 	var p := j.partida

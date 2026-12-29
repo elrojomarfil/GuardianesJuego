@@ -124,6 +124,25 @@ func _corre(cual: String) -> void:
 				e.visible = false
 			var xs: Array = range(2140, 4200, 150) if cual == "manzana" else range(-1500, 2300, 200)
 			await _va(21, 13, "piso", xs)
+		"plazoleta": # la vereda de enfrente y la diagonal de San Juan
+			j.partida.visto.c5Pelea = true
+			await _va(21, 11, "piso", [])
+			for e: Enemigo in j.planta.enemigos:
+				e.modo = "nada"
+				e.visible = false
+			var pl: Plazoleta = (j.planta as Calle).plazoleta
+			await _va(21, 11, "piso", [-1335])
+			pl._empieza()
+			for i in 5:
+				await cuadros(30)
+				await foto("cruza%d" % i)
+			await cuadros(30)
+			for x: int in [-2250, -1950, -1600, -1335, -1150, -1060, -900, -790, -735, -680, -620, -560, -500, -440]:
+				j.josefa.px = x - 22.0
+				j.cam_x = x - 170.0
+				await cuadros(26)
+				j.hud.callar()
+				await foto("p%d" % (x + 3000))
 		"atropello":
 			await _va(21, 10, "piso", [])
 			await cuadros(490)

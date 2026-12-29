@@ -55,6 +55,7 @@ var _lejos_t := 0.0 ## los tiros que se siguen oyendo cuando los dejó
 var _fuegos: Array[MeshInstance3D] = []
 var negocios: Negocios ## a los que se puede entrar
 var rodeo: Rodeo ## la pelea contra varios, en las cuatro cuadras
+var plazoleta: Plazoleta ## la vereda de enfrente de la primera cuadra
 var asedio: Asedio ## la horda frente al edificio
 var _asientos: Array[Gente] = [] ## los que se ven por las ventanillas del auto
 
@@ -87,7 +88,7 @@ func topes() -> Array:
 	return [-3490, 6780]
 
 func limites() -> Vector2:
-	return rodeo.limites(_hasta_donde())
+	return rodeo.limites(plazoleta.limites(_hasta_donde()))
 
 func _hasta_donde() -> Vector2:
 	if j.zona != "piso":
@@ -102,6 +103,7 @@ func _hasta_donde() -> Vector2:
 func _puebla() -> void:
 	rodeo = Rodeo.new(j)
 	asedio = Asedio.new(self)
+	plazoleta = Plazoleta.new(self)
 	_pone_cielo(true) # la calle va de oeste a este: de frente se mira al norte
 	_llueve(300)
 	var fuego := ShaderMaterial.new()
@@ -125,6 +127,7 @@ func _puebla() -> void:
 		t.material_override = _pinta(Color8(96, 58, 40))
 		t.position = Datos.p3(x, Datos.PISO - 12.0, 34)
 		add_child(t)
+		_fuegos.append(t)
 	materiales.append(fuego)
 	for q: Array in ASIENTOS:
 		var g := _cosa(q[0], 0.0, 6.0 + float(q[2]))
@@ -137,6 +140,7 @@ func _puebla() -> void:
 	negocios = Negocios.new()
 	negocios.armar(self)
 	_pone_malla("cuadras", Piso.trae("cuadras"), self)
+	_pone_malla("plazoleta", Piso.trae("plazoleta"), self)
 	var c := float(CUADRAS[0])
 	chofer = _uno_que_pelea("chofer", c, 1, false, 0.0, "CHOFER")
 	voluntaria = _uno_que_pelea("voluntaria", c, 1, false, 6.0, "VOLUNTARIA")
@@ -174,6 +178,8 @@ func _pinta(c: Color) -> ShaderMaterial:
 func se_ve(tipo: String) -> bool:
 	if j.zona != "piso" or negocios.es(tipo):
 		return negocios.se_ve(tipo)
+	if plazoleta.es(tipo):
+		return plazoleta.se_ve()
 	if tipo.begins_with("auto"):
 		return va_por == 10 and not asalto.choco()
 	if tipo == "cruz-verde":
@@ -199,10 +205,12 @@ func mover_puertas(dt: float) -> void:
 			"hamaca0": n.rotation.x = 0.34 * sin(j.tiempo * 2.1)
 			"hamaca1": n.rotation.x = 0.07 * sin(j.tiempo * 1.7)
 	negocios.mover(_grupos)
+	plazoleta.mover(_grupos, _fuegos)
 
 func _acomoda() -> void:
 	var n := va_por
 	asalto.reinicia()
+	plazoleta.reinicia()
 	_escena = -1.0
 	_fin = -1.0
 	_alba = 0.0 if n < 30 else 0.1 if n == 30 else ALBA_CASA
@@ -280,6 +288,7 @@ func antes(e: Dictionary) -> void:
 	rodeo.prender((va_por in [11, 12, 13] or asedio.activo) and j.zona == "piso")
 	if rodeo.activo:
 		rodeo.antes(e)
+	plazoleta.antes(e)
 
 func poner(si: bool) -> void:
 	super(si)
@@ -297,6 +306,7 @@ func _historia(dt: float) -> void:
 	if j.zona != "piso":
 		negocios.paso(dt)
 		return
+	plazoleta.paso(dt)
 	_los_que_quedaron(dt)
 	if va_por == 10:
 		_en_el_auto(dt)
@@ -333,7 +343,8 @@ func _historia(dt: float) -> void:
 			if prueba:
 				prueba.paso(dt)
 				return
-			_van_con_el(x)
+			if not plazoleta.cruzando():
+				_van_con_el(x)
 			for i in CUADRAS.size():
 				if x > CUADRAS[i] - 20.0 and i > int(j.partida.visto.get("c5Cuadra", 0)):
 					j.partida.visto.c5Cuadra = i
@@ -576,6 +587,8 @@ func _escondidos() -> Array:
 func tesoros() -> Array:
 	if j.zona != "piso":
 		return negocios.tesoros()
+	if plazoleta.corrida > 0.0:
+		return []
 	return negocios.tesoros() + _escondidos().map(func(q: Array) -> Dictionary: return {"x": q[0], "clave": q[1], "como": "escarba", "aparece": func() -> void: j.partida.visto["cavo" + q[1]] = true})
 
 ## Lo que ya desenterró.
@@ -593,9 +606,11 @@ func _revisa(clave: String) -> void:
 func lugares() -> Array:
 	if j.zona != "piso":
 		return negocios.lugares()
+	if plazoleta.corrida > 0.0: # los negocios quedaron del otro lado de Alem
+		return plazoleta.lugares()
 	match va_por:
-		11, 12: return negocios.puertas()
-		13: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", _en_el_porton]]
+		11, 12: return negocios.puertas() + plazoleta.lugares()
+		13: return negocios.puertas() + plazoleta.lugares() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", _en_el_porton]]
 		30: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "GUARDIA", _cerrada], [SERVICIO, "ENTRAR", _cerrada]]
 		32: return negocios.puertas().filter(func(q: Array) -> bool: return q[0] > CASA) + [[SERVICIO, "ENTRAR", _cerrada]]
 	return []
@@ -618,6 +633,10 @@ func luces(pone: Callable) -> void:
 		negocios.luces(pone)
 		return
 	var medio := j.cam_x + j.ancho / 2.0
+	if plazoleta.corrida > 0.0: # lo de la calle quedó más lejos
+		plazoleta.luces(pone)
+		var de_aca := pone
+		pone = func(p: Vector3, r: float, k: Vector3, w: float) -> void: de_aca.call(p + Vector3(0, 0, plazoleta.corrida), r, k, w)
 	if va_por == 10:
 		asalto.luces(pone)
 	for i in FUEGOS.size():

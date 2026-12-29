@@ -224,7 +224,7 @@ func humea(dt: float) -> void:
 		return
 	_humo = 0.09
 	var g := randf_range(0.34, 0.5)
-	j.manchas.suelta(Vector3(LUGAR.x + 44.0 + randf_range(-10, 8), Datos.PISO - 38.0, 44.0 + randf_range(-10, 10)), Vector3(randf_range(-6, 14), randf_range(-46, -22), 0), randf_range(1.8, 4.2), Color(g, g, g * 1.06), 1.5, -0.05)
+	j.manchas.suelta(Vector3(LUGAR.x + 44.0 + randf_range(-10, 8), Datos.PISO - 38.0, 44.0 + calle.plazoleta.corrida + randf_range(-10, 10)), Vector3(randf_range(-6, 14), randf_range(-46, -22), 0), randf_range(1.8, 4.2), Color(g, g, g * 1.06), 1.5, -0.05)
 
 ## Cuánto se mueve el árbol.
 func sacude_el_arbol() -> float:
@@ -252,7 +252,7 @@ func _cae(s: float) -> void:
 	var l: Array = Datos.cuadros.cuadrupedo.caida
 	var i := mini(int(s * FPS), l.size() - 1)
 	var m: Array = Datos.cuadros.cuadrupedo["cuad_vuela_%d" % i]
-	bicho.hondo = 6.0
+	bicho.hondo = 6.0 + calle.plazoleta.corrida
 	bicho.poner("cuad_vuela_%d" % i, PEGA - float(l[i][0]) - m[2], Datos.PISO + 1.0 - float(l[i][1]), true)
 	bicho.silueta.visible = true
 	bicho.acomodar_silueta(j.cam_x)
