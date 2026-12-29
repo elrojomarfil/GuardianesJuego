@@ -2,6 +2,13 @@ class_name Tormenta
 ## Lo que cambia solo en el cielo: los relámpagos de la nube del portal, la nave que va saliendo y los bancos de nubes.
 
 const NUBES := preload("res://arte/nubes.png")
+const SIERRA := [preload("res://arte/sierra-a.png"), preload("res://arte/sierra-b.png")] ## la cordillera (herramientas/montanas.py)
+
+## Le pone la cordillera a un cielo (shaders/sierra.gdshaderinc). desde: qué parte se ve a la izquierda de la pantalla, de sur a norte.
+static func pone_sierra(m: ShaderMaterial, desde: float) -> void:
+	m.set_shader_parameter("uSierraA", SIERRA[0])
+	m.set_shader_parameter("uSierraB", SIERRA[1])
+	m.set_shader_parameter("uDesde", desde)
 
 ## Cuánto alumbra cada uno de los tres relámpagos en este momento, y cuál es el que toca (0 si no se ve el hilo).
 static func rayo(t: float) -> Vector4:

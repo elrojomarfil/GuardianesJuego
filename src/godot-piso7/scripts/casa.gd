@@ -88,7 +88,7 @@ func junto() -> Dictionary:
 	return j.partida.visto.get_or_add("tuCasa", {"tapas": [0, 0, 0], "lena": 0, "agua": 0, "comida": 0})
 
 func _puebla() -> void:
-	_pone_cielo()
+	_pone_cielo(false, 640.0)
 	vecino = _uno_que_pelea("tuvecino", 610, -1, false, 8.0, "VECINO")
 	vecino.entre = Vector2(30, 730)
 	vecina = _alguien("tuvecina", 530, -1, 22.0, "VECINA")
@@ -714,7 +714,7 @@ func luces(pone: Callable) -> void:
 func luz() -> Dictionary:
 	var a := _alba()
 	if j.zona == "patio":
-		return _luz_del_campo(a, 100.0)
+		return _luz_del_campo(a, 100.0).merged({"uTarde": 1.0 if va_por == 10 else 0.0})
 	var entra := smoothstep(150.0, 60.0, absf(_ventana() - j.cam_x - j.ancho / 2.0))
 	var i := 0 if _ventana() < 300.0 else 1
 	entra *= 1.0 - 0.24 * junto().tapas[i] # lo que se tapa, deja de alumbrar

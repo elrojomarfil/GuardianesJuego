@@ -1,7 +1,7 @@
 class_name Valle
 extends Planta
 ## El Valle de Uco de noche: los Caps. 1 y 2 a pie. La acequia de tierra, las casas, los viñedos y, atrás, la cordillera y el portal.
-## Lo modelan herramientas/exportar_valle.js y herramientas/modelar_valle.py; el cielo sale de herramientas/cielo.py.
+## Lo modelan herramientas/exportar_valle.js y herramientas/modelar_valle.py; la cordillera sale de herramientas/montanas.py.
 
 const NUMERO := 10
 const LARGO := 3960.0
@@ -51,7 +51,7 @@ func topes() -> Array:
 
 func _puebla() -> void:
 	_cielo.shader = preload("res://shaders/cielo.gdshader")
-	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
+	Tormenta.pone_sierra(_cielo, 690.0) # el Tupungato, abajo de la nave
 	_cielo.set_shader_parameter("uTorA", load("res://arte/tormenta-a.png"))
 	_cielo.set_shader_parameter("uTorB", load("res://arte/tormenta-b.png"))
 	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)

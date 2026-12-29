@@ -24,7 +24,8 @@ Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz
 |---|---|
 | Edificio | `exportar_desde_js.js` → `preparar_arte.py` (dibujos y letra; después `git checkout sonidos/cosa.wav`) → `modelar.py 7` (o 6, 5, 1, 0) |
 | Piezas en primera persona | `modelar_piezas.py` (edificio) y `modelar_piezas.py casas` (valle y cabina); cada una en su `pieza_*.py` |
-| Valle | `exportar_valle.js` → `modelar_valle.py` → `cielo.py` |
+| Valle | `exportar_valle.js` → `modelar_valle.py` |
+| Cordillera y precordillera de todo el juego | `montanas.py` (Blender, con el relieve real de `modelos/relieve/andes.png`; `MUESTRAS=128`; tarda segundos) |
 | Vuelo | `exportar_vuelo.js`; las aves, `volantes.py` |
 | Estadio Gambarte y la Ciudad alrededor (llegada del vuelo al norte) | `modelar_estadio.py`, sin nada exportado de JS (`MUESTRAS=0` si solo cambian los dibujos) |
 | Nubes de todo el juego, tormenta del portal y nave nodriza | `tormenta.py`; la nave está modelada en `invasores.py` (Blender; cada luz en un canal, las prende `scripts/tormenta.gd`) |
@@ -51,6 +52,10 @@ Los colores están en `datos/paletas.json`; `herramientas/paletas.py` arma con e
 De noche, los Caps. 5 a 7 llevan neblina y luz con volumen, como la primera prueba del piso 7 en 2.5D. Todo está en `shaders/aire.gdshader`: la bruma de la calle, la de adentro (`uBruma`) y el cono de cada farol (`uCono`), que cortan los que pasan por delante. Una luz puesta con `pone.call(...)` es un farol con cono si su último número va de 0,29 a 0,36. Los números están en el grupo "Neblina" de `ajustes.gd`; `_luz_de_afuera()` (`cap5.gd`) los baja a medida que amanece.
 
 Donde llueve, `_llueve()` (`cap5.gd`) suma `shaders/salpica.gdshader`: el chispazo, las gotitas y el anillo de cada gota que pega en el piso; `uCuanta` va de no llover a llover del todo. En el Cap. 7, cuando la lluvia se frena en el aire, no salpica nada.
+
+## La cordillera
+
+Es la de verdad (pedido de Cris: modelarla en Blender): `herramientas/montanas.py` levanta el terreno de los Andes de Mendoza, del Marmolejo al Aconcagua, y lo mira desde el este. Las alturas son datos SRTM del USGS (dominio público), bajados de las Terrain Tiles de Mapzen/Tilezen. Cada luz se calcula aparte (la luna, el sol que nace, el de la mañana, el cielo y la de atrás) y `shaders/sierra.gdshaderinc` las prende según la hora: al alba el sol les pega primero a las cumbres y va bajando; a la tarde (`uTarde`) quedan a contraluz; en el valle, el portal y los relámpagos les prenden los filos de verde. `Tormenta.pone_sierra()` dice qué parte se ve: el Tupungato desde el Valle de Uco, con la nave encima; el Cordón del Plata desde la Ciudad; el vuelo al norte va de uno al otro. `js.html` sigue con el dibujo de antes (`tools/arte/cordillera.py`).
 
 ## Capítulo 5
 

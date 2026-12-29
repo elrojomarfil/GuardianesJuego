@@ -174,7 +174,7 @@ func _acomoda() -> void:
 		_van[i].planta_en([3340.0, 3260.0, 3420.0, 3210.0][i], 1)
 		_van[i].visible = antes
 	if _cielo: # al norte está la ciudad, no la cordillera
-		_cielo.set_shader_parameter("uCapas", load("res://arte/%s.png" % ("cielo" if antes else "ciudad")))
+		_al_norte(not antes)
 	if antes:
 		_larga("calle", false)
 	_alba = _hora()

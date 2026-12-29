@@ -101,7 +101,7 @@ func _hasta_donde() -> Vector2:
 func _puebla() -> void:
 	rodeo = Rodeo.new(j)
 	asedio = Asedio.new(self)
-	_pone_cielo("ciudad") # la calle va de oeste a este: de frente se mira al norte
+	_pone_cielo(true) # la calle va de oeste a este: de frente se mira al norte
 	_llueve(300)
 	var fuego := ShaderMaterial.new()
 	fuego.shader = load("res://shaders/fuego.gdshader")

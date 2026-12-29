@@ -4,7 +4,10 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled;
 #include "luz.gdshaderinc"
 #include "nubes.gdshaderinc"
-uniform sampler2D uCapas : filter_nearest, repeat_disable; // herramientas/cielo.py: la cordillera en la fila 0, los cerros en la 104
+#include "sierra.gdshaderinc"
+uniform sampler2D uCapas : filter_nearest, repeat_disable; // la ciudad que se ve al norte (herramientas/ciudad.py): lejos en la fila 0, cerca en la 104
+uniform float uTarde = 0.; // 1: el sol se pone atrás de la cordillera, en vez de nacer enfrente
+uniform float uCiudad = 0.; // 1 si va la ciudad en vez de la cordillera
 uniform float uAlba; uniform float uSur; uniform float uDist; uniform float uHor = 156.; // uHor: la altura del horizonte
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 const float LEJOS = -.99999;
@@ -36,7 +39,15 @@ void fragment() { vec2 s = floor(SCREEN_UV * uR); s.y = floor(SCREEN_UV.y * uR.y
 		for (int i = 0; i < 3; i++) { float k = float(i), y = uHor - 9. - k * 9., x = s.x + uDist * .02 + uT * (.6 + k * .4), an = 90. + 60. * sin(k * 2.4 + 1.), m = abs(mod(x + k * 137., 310.) - 155.); float gr = (1.8 - k * .3) * sqrt(max(0., 1. - m * m / an / an)); if (abs(s.y - floor(y + sin(x * .02 + k) * 1.2)) < gr) { c = mix(c, hora(vec3(14., 18., 34.), vec3(120., 48., 66.), vec3(214., 112., 74.)) / 255., .8); e *= .2; } } } // las hilachas que lo cruzan
 	float da = length(s - uAstro.xy); vec4 n = nube(0, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; }
 	if (uSur > .5) for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } }
-	if (uSur < .5) { vec4 t = capa(vec2(s.x + floor(uDist * .05) + 60., s.y - uHor + 100.), 0., 104., 1280.); if (t.a > .5) { vec3 al = hora(vec3(.62), vec3(1.2, .74, .82), vec3(1.16, 1., 1.02)); float alto = smoothstep(uHor - 20., uHor - 86., s.y); c = t.rgb * mix(hora(vec3(.6), vec3(.62, .52, .8), vec3(.86, .88, 1.08)), al, alto); c = mix(c, h / 255., smoothstep(uHor - 46., uHor + 6., s.y) * .5); e = 0.; }
+	Luces lu;
+	if (uSur < .5 && uCiudad < .5) { float sube = smoothstep(0., .5, uAlba), dia = smoothstep(.5, 1., uAlba); vec3 hb = h / 255.; // el sol nace a la espalda: primero les pega a las cumbres y la luz va bajando
+		lu = Luces(vec3(.42, .53, .82) * (1. - sube), mix(vec3(1.02, .42, .42), vec3(.9, .7, .5), dia) * sube * (1. - .8 * dia), vec3(1., .92, .78) * dia, hora(vec3(.02, .03, .06), vec3(.13, .1, .26), vec3(.075, .12, .27)), vec3(0.), hora(mix(m, h, .25), mix(m, h, .3), vec3(142., 160., 204.)) / 255., .3); hb = mix(hb, lu.bruma, .6 * dia);
+		lu.nace *= smoothstep(uHor - mix(70., -10., smoothstep(.2, .8, uAlba)), uHor - mix(92., 30., smoothstep(.2, .8, uAlba)), s.y);
+		lu.atras = vec3(1.7, .62, .34) * sube * uTarde; lu.nace *= 1. - uTarde * .9; // a la tarde quedan a contraluz, con los filos prendidos
+		if (sierra(vec2(s.x + floor(uDist * .05) + uDesde, s.y - uHor + 100.), LEJANA, lu, by, c)) { c = mix(c, hb, smoothstep(uHor - 46., uHor + 6., s.y) * .5); e = 0.; }
+		for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } } // estas pasan delante de los picos
+		lu.luna *= .55; lu.cuanta = .35; if (sierra(vec2(s.x + floor(uDist * .1) + 20., s.y - uHor + 44.), CERCANA, lu, by, c)) { c = mix(c, hb, .06 + .2 * uAlba + smoothstep(uHor - 22., uHor + 4., s.y) * .3); e = 0.; } }
+	else if (uSur < .5) { vec4 t = capa(vec2(s.x + floor(uDist * .05) + 60., s.y - uHor + 100.), 0., 104., 1280.); if (t.a > .5) { vec3 al = hora(vec3(.62), vec3(1.2, .74, .82), vec3(1.16, 1., 1.02)); float alto = smoothstep(uHor - 20., uHor - 86., s.y); c = t.rgb * mix(hora(vec3(.6), vec3(.62, .52, .8), vec3(.86, .88, 1.08)), al, alto); c = mix(c, h / 255., smoothstep(uHor - 46., uHor + 6., s.y) * .5); e = 0.; }
 		for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } } // estas pasan delante de los picos
 		t = capa(vec2(s.x + floor(uDist * .1) + 20., s.y - uHor + 44.), 104., 46., 1100.); if (t.a > .5) { c = mix(t.rgb * hora(vec3(.7), vec3(.95, .74, 1.05), vec3(1.25, 1.25, 1.3)), h / 255., .1 + .25 * uAlba + smoothstep(uHor - 22., uHor + 4., s.y) * .3); e = 0.; } }
 	else { for (int i = 0; i < 2; i++) { float k = float(i), x = s.x + floor(uDist * (.03 + .04 * k)); float hg = 5. - k * 2. + floor(ru(vec2(x * .02, k * 9.)) * (5. - k) + (k > .5 ? hh(vec2(x, 4.)) * 2.2 : 0.)); if (s.y > uHor - hg) { c = mix(hora(vec3(9., 15., 26.), vec3(60., 34., 52.), vec3(150., 78., 60.)), h, .28 * uAlba * (1. - k * .5)) / 255. * (1. - .25 * k); e = 0.;
