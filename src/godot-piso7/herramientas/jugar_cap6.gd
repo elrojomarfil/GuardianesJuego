@@ -188,6 +188,7 @@ func _horda() -> void:
 	var b := j.planta as Basilica
 	await espera(10)
 	await _traba()
+	bien(absf(j.nena.x - Basilica.ALTAR) < 3.0 and j.nena.visible, "Espe no la sigue: se quedó atrás, con los demás (x %.0f)" % j.nena.x)
 	await _hasta(func() -> bool: return b.va_por == 13, 400)
 	bien(b.va_por == 13 and b.gente.any(func(g: Gente) -> bool: return g.yendo() or g.x > 1400.0), "empieza la horda, con la gente contra el altar")
 	var t0 := reloj
@@ -248,6 +249,7 @@ func _a_la_sacristia() -> void:
 	if j.partida.vidas < 3:
 		print("  cayó en el camino: %d corazones, Espe %d" % [p.vida, j.nena.vida])
 	bien(j.zona == "sacristia" and p.c6 == 15, "se mete en la sacristía (%s, momento %d)" % [j.zona, p.c6])
+	bien(j.nena.visible and absf(j.nena.x - Basilica.CON_LOS_DEMAS) < 3.0, "Espe ya estaba ahí, escondida con los demás (x %.0f)" % j.nena.x)
 	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "piso"), "los tres se quedaron aguantando")
 	await _espe_se_queda()
 
@@ -256,7 +258,8 @@ func _espe_se_queda() -> void:
 	await oye("c6Quedate", 400)
 	await _hasta(func() -> bool: return not (b._refugiados + [b.senora]).any(func(g: Gente) -> bool: return g.visible), 700)
 	bien(not b._refugiados.any(func(g: Gente) -> bool: return g.visible) and not b.senora.visible, "los demás salen a la calle")
-	bien(j.nena.queda == "sacristia" and absf(j.nena.refugio - j.nena.x) < 200.0, "Espe se queda a esperarla")
+	await _hasta(func() -> bool: return absf(j.nena.x - j.nena.refugio) < 3.0, 120)
+	bien(j.nena.queda == "sacristia" and j.nena.visible and absf(j.nena.x - (Basilica.AL_PATIO - 46.0)) < 3.0, "Espe se queda a esperarla (x %.0f)" % j.nena.x)
 
 ## Cierra y no hace nada más: la puerta cede sola y la alcanzan. Al volver, hay que cerrarla de nuevo.
 func _quieta() -> void:

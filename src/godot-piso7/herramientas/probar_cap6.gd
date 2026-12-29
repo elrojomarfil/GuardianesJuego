@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [titulo|biblia|centro|espana|llega|vecinos|iglesia|duerme|cuadro|horas|ayuda|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
+## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [titulo|biblia|centro|espana|llega|vecinos|iglesia|duerme|cuadro|horas|ayuda|espe|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -179,6 +179,37 @@ func _corre(cual: String) -> void:
 			j.hud._letras = 999.0
 			await cuadros(3)
 			await foto("ayuda")
+		"espe": # Espe en cada momento: con los demás en la nave, en la sacristía, esperando, y saliendo con Josefa
+			await _va(25, 12, "piso", [])
+			var b := j.planta as Basilica
+			await cuadros(60)
+			j.josefa.px = 1400.0
+			await cuadros(80)
+			j.hud.callar()
+			await foto("espe0")
+			b.va_por = 14
+			b.j.partida.hecho.c6Campana = true
+			b._le_da_la_pistola()
+			b._ir("sacristia", Basilica.A_LA_NAVE + 26.0, 1).call()
+			await cuadros(75)
+			await foto("espe1")
+			j.hud.callar()
+			b._se_queda()
+			await cuadros(40)
+			await foto("espe2")
+			await cuadros(260)
+			await foto("espe3")
+			b._al_patio()
+			await cuadros(100)
+			await foto("espe5")
+			b._sigue(16)
+			b._ir("sacristia", Basilica.AL_PATIO, -1).call()
+			await cuadros(75)
+			await foto("espe6")
+			j.hud.callar()
+			b._a_la_calle()
+			await cuadros(140)
+			await foto("espe7")
 		"horda":
 			await _va(25, 12, "piso", [])
 			j.planta._cerro = true

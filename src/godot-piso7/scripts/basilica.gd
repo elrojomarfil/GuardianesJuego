@@ -30,6 +30,7 @@ const FRAZADAS := 2078.0
 const A_LA_NAVE := 1948.0
 const A_LA_CALLE := 2024.0
 const AL_PATIO := 2290.0
+const CON_LOS_DEMAS := 2046.0 ## dónde está Espe, escondida con los otros, cuando Josefa entra a la sacristía
 const DEL_PATIO := 2562.0
 const SOGA := 3100.0
 const PREGUNTA := [[704.0, "c6oficinista", "OFICINISTA"], [880.0, "c6joven", "CHICA"], [1030.0, "c6obrero", "OBRERO"]]
@@ -286,6 +287,8 @@ func _al_altar(ya := false) -> void:
 	muchacho.en_guardia = true
 	padre.en_guardia = true
 	j.nena.refugio = ALTAR
+	if ya:
+		j.nena.x = ALTAR
 
 func _se_tapa(g: Gente) -> void:
 	g.cara = -1
@@ -308,8 +311,7 @@ func _en_la_sacristia() -> void:
 		g.visible = not j.partida.hecho.get("c6Quedate", false)
 	heridos[0].visible = false
 	heridos[1].visible = false
-	if va_por == 15 and j.partida.hecho.get("c6Quedate", false):
-		_espe_espera(true)
+	_espe_espera(true, AL_PATIO - 46.0 if j.partida.hecho.get("c6Quedate", false) else CON_LOS_DEMAS)
 
 # ---------- la historia ----------
 
@@ -798,7 +800,6 @@ func _al_cambiar() -> void:
 		_sigue(15)
 		acomodar()
 		_van_tiros = tiro
-		j.nena.venir()
 	elif va_por == 16 and not j.partida.hecho.get("c6SeFueron", false):
 		_se_fueron()
 
@@ -811,13 +812,13 @@ func _se_queda() -> void:
 		var g: Gente = l[i]
 		g.va(A_LA_CALLE, true, func() -> void: g.visible = false, 70.0)
 	j.sonido.toca_en("puerta-abre", A_LA_CALLE, 0.6)
-	_espe_espera(false)
+	_espe_espera(false, AL_PATIO - 46.0)
 	j.hud.avisar("AL PATIO · TOCÁ LA CAMPANA")
 
-## Lo espera al lado de la puerta del patio. A la sacristía no entra ninguno: el fraile y los otros dos los tienen en la nave (pedido de Cris).
-func _espe_espera(ya: bool) -> void:
+## Primero está escondida con los demás; después la espera al lado de la puerta del patio. ya: está ahí de entrada. A la sacristía no entra ninguno: el fraile y los otros dos los tienen en la nave (pedido de Cris).
+func _espe_espera(ya: bool, x: float) -> void:
 	j.nena.queda = "sacristia"
-	j.nena.refugio = AL_PATIO - 46.0
+	j.nena.refugio = x
 	if ya:
 		j.nena.x = j.nena.refugio
 

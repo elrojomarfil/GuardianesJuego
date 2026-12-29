@@ -57,7 +57,7 @@ func venir(entera := false) -> void:
 	_donde = _lugar()
 	if quien:
 		_se_suelta()
-	x = _lider().centro() - _lider().mirando * j.ajustes.e_detras
+	x = _lider().centro() - _lider().mirando * j.ajustes.e_detras if refugio == INF else refugio # si la mandó a esconderse, ya está ahí
 	cara = _lider().mirando
 	alto = 0.0
 	_vy = 0.0
