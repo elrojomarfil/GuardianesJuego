@@ -1,6 +1,6 @@
-"""La plazoleta Carlos Pellegrini (Alem y San Juan), pedido de Cris del 2026-12-29. Es la vereda de enfrente de la primera cuadra: se mira al norte, con Alem y
-sus frentes (modelar_cuadras.py) al fondo. Se camina por el eje de la glorieta, que es z = 0 acá; calle.gd la corre EJE para adelante de la calle y
-desliza todo cuando se cruza Alem. Las x son las de la calle: San Juan es CRUZAN[2], en modelar_cuadras.py.
+"""La plazoleta Carlos Pellegrini (Alem, entre Primitivo de la Reta y San Juan), pedido de Cris del 2026-12-29: ahí termina el choque y ahí se arranca a pie. Se
+mira al norte, con Alem y sus frentes (modelar_cuadras.py) al fondo, y se recorre entera: 60 metros a 27 px por metro, como en el mapa. Se camina por el eje
+de la glorieta, que es z = 0 acá; plazoleta.gd la corre EJE para adelante de la calle. Las x son las de la calle: San Juan es CRUZAN[2], en modelar_cuadras.py.
 Copiado de fotos: la fuente baja de mármol con forma de cruz y puntas redondas, sobre el césped; la glorieta tapada por la enredadera; las palmeras en canteros
 blancos redondos; la balaustrada; las farolas verdes; la cadena de la entrada. El lugar exacto de cada cosa, a ojo. Inventado: lo que quedó de la feria.
 MUESTRAS=48 python herramientas/modelar_plazoleta.py"""
@@ -9,12 +9,12 @@ from modelar_cap5 import copa, planta, MUESTRAS
 import espana
 
 O, E_ = -2420, -800  # de Primitivo de la Reta a San Juan: 60 metros
-REJA, CORDON = 204, 244  # la baranda sobre Alem y el cordón, que en la calle es z -206
-PASO = (-1400, -1270)  # por acá se cruza desde la camioneta; no puede haber nada, porque la cámara pasa por el medio
-GLORIETA = -1060
+REJA, CORDON = 400, 460  # la baranda sobre Alem y el cordón, que en la calle es z -206
+ROTA = (-2405, -2200)  # la baranda que se llevó puesta la camioneta. De ahí para adelante no puede haber nada: la cámara retrocede por el medio
+GLORIETA, FUENTE = -1800, -1435
 FRENTE = (0, 0, -1); MAR, BLA, VERDE, PASTO = (206, 202, 192), (212, 210, 202), (38, 84, 62), (74, 98, 54)
-FAROLAS = ((-2290, 60, 1), (-1880, 34, 0), (-1420, 46, 1), (-1250, 46, 0), (-880, 44, 1), (-1745, 196, 0)) # x, z, si prende. Las prendidas están también en calle.gd
-PALMERAS = ((-2075, 120, 'f', 1.), (-1835, 140, 'w', 1.), (-1212, 134, 'w', 1.04), (-905, 132, 'f', .95), (-2330, 150, 'w', .96))
+FAROLAS = ((-2090, 70, 1), (-1950, 300, 0), (-1625, 300, 1), (-1228, 60, 1), (-1040, 300, 0), (-866, 70, 1)) # x, z, si prende. Las prendidas están también en plazoleta.gd
+PALMERAS = ((-2055, 330, 'w', .9), (-1610, 372, 'w', .94), (-1965, 180, 'f', .95), (-1185, 330, 'w', .9), (-930, 215, 'f', .95), (-2490, 330, 'w', .9))
 F = []
 corta = lambda x: grupo(f'plazoleta-{int(x + 2900) // 480}')
 
@@ -96,7 +96,7 @@ def glorieta(x, z):
     n = 28; P = lambda i, f: (x + math.cos(i / n * math.tau) * 132 * f, G - .6, z + math.sin(i / n * math.tau) * 84 * f)
     for i in range(n): cara(P(i, 1), P(i + 1, 1), P(i, .93), P(i + 1, .93), (0, -1, 0), liso(BLA), (0, .1, 1, .3)); cara(P(i, .93), P(i + 1, .93), P(i, .05), P(i + 1, .05), (0, -1, 0), liso((150, 146, 138)), (0, .2, 1, .3))
     A = [i / 10 * math.tau + .31 for i in range(10)]
-    for a in A: torre(x + math.cos(a) * 112, z + math.sin(a) * 72, G - 104, G, 2.4, 3.2, VERDE, 7, False, None, (0, .1, 1, .2))
+    for a in A: torre(x + math.cos(a) * 112, z + math.sin(a) * 72, G - 88, G, 2.4, 3.2, VERDE, 7, False, None, (0, .1, 1, .2))
     T = baranda()
     for a, b in zip(A, A[1:] + A[:1]):
         m = (a + b) / 2
@@ -106,36 +106,39 @@ def glorieta(x, z):
         def p(r, d):
             for capa, f in ((0, .5), (1, .78), (2, 1.04)):
                 for _ in range(150): a, q = azar(0, math.tau), azar(0, 1) ** .55; px, py = 70 + math.cos(a) * q * (62 - capa * 5), 48 + math.sin(a) * q * (40 - capa * 5) - capa * 4; n = azar(4, 9); d.ellipse((px - n, py - n * .6, px + n, py + n * .6), fill=osc(elige([(66, 98, 54), (84, 114, 60)]), f * azar(.86, 1.12)))
-            [r(azar(12, 126), azar(8, 84), 2, 2, osc(flor, azar(.8, 1.05))) for _ in range(120)]
+            [r(azar(12, 126), azar(8, 84), 2, 2, osc(flor, azar(.8, 1.05))) for _ in range(260)]
         return p
     MA = [una(('enredadera', i), lambda: tex(140, 96, mata(k), .04)) for i, k in enumerate(((232, 226, 214), (214, 128, 160), (226, 214, 200)))]
-    for i in range(26):  # el techo, en capas de atrás para adelante
-        t = i / 25; a = i * 2.4; px, pz = x + math.cos(a) * 104 * (1 - .2 * t), z + 74 - 150 * t; py = G - 136 - 34 * math.sin(math.pi * (.18 + .64 * t)) + azar(-8, 8); e = azar(.95, 1.25); panel((px - 70 * e, py - 48 * e, pz), (140 * e, 0, 0), (0, 96 * e, 0), (-.2, -.75, -.6), MA[i % 3], (0, 0, 1, .2))
+    for i in range(34):  # el techo, en capas de atrás para adelante
+        t = i / 33; a = i * 2.4; px, pz = x + math.cos(a) * 104 * (1 - .2 * t), z + 74 - 150 * t; py = G - 104 - 26 * math.sin(math.pi * (.18 + .64 * t)) + azar(-6, 6); e = azar(.72, .95); panel((px - 70 * e, py - 48 * e, pz), (140 * e, 0, 0), (0, 96 * e, 0), (-.2, -.75, -.6), MA[i % 3], (0, 0, 1, .2))
     for s in (-1, 1):  # los costados, hasta el piso, del lado de Alem
-        for i in range(13): e = azar(.42, .72) * (1 - .018 * i); panel((x + s * (112 + azar(-14, 12) - i * 1.5) - 70 * e, G - 136 + i * 9.5 - 40 * e, z + 74 - i * 1.5 + azar(-6, 6)), (140 * e, 0, 0), (0, 96 * e, 0), (s * .4, -.4, -.8), MA[i % 3], (0, 0, 1, .2))
-        tubo((x + s * 104, G - 110, z + 60), (x + s * 96, G, z + 64), 3, (92, 76, 58))
+        for i in range(13): e = azar(.42, .72) * (1 - .018 * i); panel((x + s * (112 + azar(-14, 12) - i * 1.5) - 70 * e, G - 108 + i * 8 - 40 * e, z + 74 - i * 1.5 + azar(-6, 6)), (140 * e, 0, 0), (0, 96 * e, 0), (s * .4, -.4, -.8), MA[i % 3], (0, 0, 1, .2))
+        tubo((x + s * 104, G - 90, z + 60), (x + s * 96, G, z + 64), 3, (92, 76, 58))
 
 
 def feria():
     """Lo que quedó de la feria de antigüedades del sábado: las mesas con el mantel blanco, una tumbada, y las cosas en el piso."""
     T = tex(84, 44, lambda r, d: (r(0, 18, 84, 26, (206, 202, 194)), [r(a, 18, 1, 26, (172, 168, 162)) for a in range(5, 84, 9)], r(0, 16, 84, 3, (224, 220, 212)), r(8, 6, 10, 10, (150, 96, 50)), r(24, 2, 6, 14, (86, 120, 110)), d.ellipse((38, 4, 50, 16), fill=(186, 150, 72)), r(56, 8, 16, 8, (110, 60, 52)), r(58, 6, 12, 2, (190, 170, 130))), .03)
-    for x, z in ((-1990, 58), (-1880, 84), (-2230, 66)): corta(x); panel((x, G - 44, z), (84, 0, 0), (0, 44, 0), FRENTE, T, (0, .05, 1, .3)); caja(x, G - 27, 84, 1, z, z + 24, (214, 210, 202))
-    corta(-1790); panel((-1800, G - 26, 36), (50, 10, 0), (-6, 22, 0), FRENTE, T, (0, .05, 1, .3), (0, 16, 84, 28)); [caja(-1830 + i * 13, G - 4 - i % 3, 8, 4 + i % 3, 12 + i * 5 % 20, 18 + i * 5 % 20, elige([(150, 96, 50), (170, 60, 56), (80, 110, 130), (200, 180, 130)])) for i in range(9)]
+    for x, z in ((-1205, 170), (-1140, 236), (-1120, 100)): corta(x); panel((x, G - 44, z), (84, 0, 0), (0, 44, 0), FRENTE, T, (0, .05, 1, .3)); caja(x, G - 27, 84, 1, z, z + 24, (214, 210, 202))
+    corta(-1010); panel((-1030, G - 26, 44), (50, 10, 0), (-6, 22, 0), FRENTE, T, (0, .05, 1, .3), (0, 16, 84, 28)); [caja(-1070 + i * 13, G - 4 - i % 3, 8, 4 + i % 3, 12 + i * 5 % 20, 18 + i * 5 % 20, elige([(150, 96, 50), (170, 60, 56), (80, 110, 130), (200, 180, 130)])) for i in range(9)]
 
 
 def plazoleta():
     nuevo(1229); F.clear(); LO, CE = tex(240, 160, losas, .03), tex(200, 120, cesped, .06); m = (0, .22, 1, .35)
     for x0 in range(-2900, -800, 480): corta(x0); tile(LO, x0, min(x0 + 480, -755), -150, CORDON - 6, G, m); caja(x0, G - 3, min(x0 + 480, -755) - x0, 3, CORDON - 6, CORDON, (170, 168, 160))
-    for x0, x1, z0, z1 in ((-1762, -1424, 24, 196), (-2262, -1900, 66, 182)):  # los canteros de césped, con el borde blanco
+    for x0, x1, z0, z1 in ((FUENTE - 172, FUENTE + 172, 44, 262), (-1560, -1270, 306, 380), (-1085, -835, 118, 330), (-2130, -1968, 250, 380)):  # los canteros de césped, con el borde blanco
         corta((x0 + x1) / 2); tile(CE, x0, x1, z0, z1, G - 2, (0, 0, 1, .4)); caja(x0 - 4, G - 5, x1 - x0 + 8, 5, z0 - 5, z0, BLA); caja(x0 - 4, G - 5, x1 - x0 + 8, 5, z1, z1 + 5, BLA); caja(x0 - 5, G - 5, 5, 5, z0, z1, BLA); caja(x1, G - 5, 5, 5, z0, z1, BLA)
-    corta(-1592); fuente(-1592, 110); corta(GLORIETA); glorieta(GLORIETA, 0)
-    for a, b in ((-2900, O), (O, -1960), (-1900, PASO[0]), (PASO[1], E_)): corta((a + b) / 2); balaustrada(a, b, REJA)
+    corta(FUENTE); fuente(FUENTE, 150); corta(GLORIETA); glorieta(GLORIETA, 0)
+    for a, b in ((-2900, ROTA[0]), (ROTA[1], -1860), (-1740, -1270), (-1180, E_)): corta((a + b) / 2); balaustrada(a, b, REJA)
+    corta(-2300); [caja(x, G - 6 - i % 3 * 3, 9 + i % 4 * 4, 6 + i % 3 * 3, z, z + 9 + i % 3 * 4, osc(BLA, .8 + i % 3 * .1)) for i, (x, z) in enumerate(((-2392, 396), (-2370, 410), (-2262, 392), (-2246, 372), (-2224, 398), (-2212, 380), (-2238, 414), (-2350, 424), (-2275, 418)))]  # los pedazos
     for x, z, c, e in PALMERAS: corta(x); palmera(x, z, c, e)
     for x, z, p in FAROLAS: corta(x); farola(x, z, p)
-    for x, z in ((-2180, 34), (-1720, 18), (-1510, 18), (-862, 30)): corta(x); banco(x, z)
+    for x, z in ((-2060, 90), (-1500, 284), (-1660, 200), (-1000, 84), (-880, 350)): corta(x); banco(x, z)
+    AR = una('arbusto', lambda: tex(64, 40, lambda r, d: [d.ellipse((a := azar(0, 52), b := azar(6, 32), a + azar(7, 13), b + azar(5, 9)), fill=osc(elige([(58, 88, 48), (78, 108, 56), (96, 122, 62)]), .6 + b / 80 + azar(0, .2))) for _ in range(120)]))
+    for i, (x, z) in enumerate(((-2110, 360), (-1990, 366), (-1900, 380), (-1700, 382), (-1540, 366), (-1300, 368), (-1070, 312), (-870, 306), (-1945, 96), (-1655, 104), (-2560, 372))): corta(x); planta(AR, x, z, 1. + i % 3 * .16)
     feria(); entrada(); san_juan()
     C = [copa(170, 190, k) for k in ((58, 84, 46), (74, 96, 50), (92, 98, 52))]
-    for i, x in enumerate((-2620, -2190, -1700, -1080)): corta(x); planta(C[i % 3], x, REJA + 20, (1.05, .92, 1.)[i % 3])
+    for i, x in enumerate((-2640, -2120, -1420, -980)): corta(x); planta(C[i % 3], x, REJA + 30, (1.05, .92, 1.)[i % 3])
 
 
 def entrada():
@@ -153,8 +156,8 @@ def san_juan():
     a, b = -750, -620; T, VE = tex(200, 150, asf, .04), tex(200, 120, lambda r, d: (r(0, 0, 200, 120, (144, 140, 134)), [r(x, y, 11, 8, osc((144, 140, 134), azar(.88, 1.08))) for x in range(0, 200, 12) for y in range(0, 120, 9)]), .04)
     corta(-700); tile(T, a, b, -150, CORDON, G, (0, .16, 1, .3)); [caja(x, G - 3, 5, 3, -150, CORDON, (170, 168, 160)) for x in (-755, b)]
     [plano((x, G - .4, -34), (11, 0, 0), (0, 0, 96), (0, -1, 0), (200, 198, 186), (0, .1, 1, .2)) for x in range(a + 8, b - 8, 21)]
-    corta(-400); tile(VE, b + 5, -140, -150, CORDON - 6, G, (0, .16, 1, .3)); caja(b, G - 3, 480, 3, CORDON - 6, CORDON, (170, 168, 160)); corta(-770); espana.semaforo(-772, 214)
+    corta(-400); tile(VE, b + 5, -140, -150, CORDON - 6, G, (0, .16, 1, .3)); caja(b, G - 3, 480, 3, CORDON - 6, CORDON, (170, 168, 160)); corta(-770); espana.semaforo(-772, CORDON - 30)
 
 
 if __name__ == '__main__':
-    plazoleta(); guarda('plazoleta', [('', (46, 50, 40), F, None, True)], 1024, 1024, lambda k, p: .4 if p[:, 2].min() < 160 else .26, MUESTRAS)
+    plazoleta(); guarda('plazoleta', [('', (46, 50, 40), F, None, True)], 1024, 1024, lambda k, p: .4 if p[:, 2].min() < 200 else .26, MUESTRAS)

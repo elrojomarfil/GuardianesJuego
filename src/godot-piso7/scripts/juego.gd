@@ -254,7 +254,7 @@ func _primer_toque() -> void:
 	if "pelea" in OS.get_cmdline_user_args(): # la prueba de pelea: derecho a la calle, sin pasar por la portada
 		paquetes.cuando_este(5, _prueba_de_pelea)
 		return
-	if "plazoleta" in OS.get_cmdline_user_args(): # y la de la plazoleta: recién chocados, al lado del cruce
+	if "plazoleta" in OS.get_cmdline_user_args(): # y la de la plazoleta: desde el viaje en la camioneta
 		paquetes.cuando_este(5, _prueba_de_plazoleta)
 		return
 	portada.empezar()
@@ -586,10 +586,10 @@ func _prueba_de_pelea() -> void:
 	calle.prueba = PruebaPelea.new(calle)
 	calle.prueba.vacia()
 
-## Al lado de la camioneta chocada, para ir derecho a la plazoleta (plazoleta.gd).
+## Desde el viaje: chocan contra la plazoleta y se la recorre (plazoleta.gd).
 func _prueba_de_plazoleta() -> void:
 	partida.de_cero()
-	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "cartuchos": 8, "mochila": true, "botiquines": 2, "fal": true, "con_fal": true, "balas_fal": 20, "c5": 11, "visto": {"c5Pelea": true}})
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "cartuchos": 8, "mochila": true, "botiquines": 2, "fal": true, "con_fal": true, "balas_fal": 20, "c5": 10})
 	_al_cap5(Cap5.CALLE)
 
 func _se_quedo_sin() -> void:

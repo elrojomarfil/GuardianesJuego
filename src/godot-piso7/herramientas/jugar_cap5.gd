@@ -220,27 +220,33 @@ func _viaje(maneja: bool) -> void:
 	await _hasta(func() -> bool: return p.c5 == 11, 1500)
 	bien(p.c5 == 11, "chocan igual")
 
-## La vereda de enfrente: cruza Alem, pasa por adentro de la glorieta, pelea ahí y vuelve en diagonal en la esquina de San Juan.
+## Chocan contra la plazoleta, arrancan ahí, la recorren entera peleando y cruzan en diagonal en la esquina de San Juan.
 func _plazoleta() -> void:
-	await _desde(21, 11, {"visto": {"c5Pelea": true}}) # sin el cartel de cómo se pelea
+	await _desde(Cap5.CALLE, 10, FUSIL.merged({"visto": {"c5Pelea": true}})) # sin el cartel de cómo se pelea
 	var calle := j.planta as Calle
 	var pl := calle.plazoleta
-	bien(not calle.se_ve("plazoleta-3") and pl.corrida == 0.0, "arranca en la vereda norte, sin la plazoleta")
-	h.callar()
+	bien(pl.corrida == 0.0 and not calle.se_ve("plazoleta-3"), "van por Alem")
 	var y0: float = calle._fuegos[0].position.z
-	await usa(Plazoleta.CRUCE, "PLAZOLETA")
-	bien(pl.cruzando(), "cruza Alem")
-	await espera(60)
-	bien(j.josefa.estado == "corre", "corriendo (%s)" % j.josefa.estado)
-	await _hasta(func() -> bool: return not pl.cruzando(), 300)
-	bien(pl.enfrente and pl.corrida == Plazoleta.EJE and calle.se_ve("plazoleta-3") and is_equal_approx(calle._fuegos[0].position.z, y0 - Plazoleta.EJE), "llega a la plazoleta y Alem queda al fondo")
-	bien(calle.lugares().size() == 1 and calle.lugares()[0][1] == "VEREDA", "los negocios no se pueden usar desde ahí")
+	await _hasta(func() -> bool: return calle.asalto.choco(), 2400)
+	await espera(2)
+	bien(pl.corrida == Asalto.CORRE and calle.se_ve("plazoleta-1"), "chocan contra la plazoleta")
+	await _hasta(func() -> bool: return pl.entrando(), 1500)
+	bien(pl.entrando(), "bajan y corren para adentro")
+	await oye("c5Choque", 500)
+	await _hasta(func() -> bool: return not pl.entrando() and not j.josefa.quieta, 600)
+	h.callar()
+	bien(pl.enfrente and pl.corrida == Plazoleta.EJE and is_equal_approx(calle._fuegos[0].position.z, y0 - Plazoleta.EJE), "arranca en la plazoleta, con Alem al fondo")
+	bien(calle.lugares().is_empty(), "sin ningún cartel para cruzar")
+	palanca(Vector2(-0.95, 0))
+	await espera(120)
+	bien(pl.enfrente and pl.corrida == Plazoleta.EJE and j.josefa.centro() < Asalto.LUGAR.x + 30.0, "para atrás no se sale de la plazoleta")
+	palanca(Vector2.ZERO)
 	await _avanza(func() -> bool: return j.josefa.centro() > -800.0)
 	bien(pl.enfrente and "galeria" in calle._sueltas(), "atraviesa la glorieta con la primera tanda")
 	bien(calle._grupo().any(func(g: Peleador) -> bool: return g.visible and absf(g.x - j.josefa.centro()) < 300.0), "van con él")
 	await _avanza(func() -> bool: return j.josefa.centro() > -640.0)
 	bien(pl.corrida > 60.0 and pl.corrida < Plazoleta.EJE - 60.0, "en San Juan va en diagonal (Alem a %.0f)" % pl.corrida)
-	await _avanza(func() -> bool: return j.josefa.centro() > -470.0)
+	await _avanza(func() -> bool: return j.josefa.centro() > Plazoleta.DIAGONAL.y + 5.0)
 	bien(not pl.enfrente and pl.corrida == 0.0 and not calle.se_ve("plazoleta-3") and calle._fuegos[0].position.z == y0, "y queda en la vereda norte")
 	bien(calle.lugares().any(func(q: Array) -> bool: return q[1] == "FERRETERÍA"), "con los negocios a mano otra vez")
 	await _avanza(func() -> bool: return j.josefa.centro() > -300.0)

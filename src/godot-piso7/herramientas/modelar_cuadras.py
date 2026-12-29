@@ -11,11 +11,11 @@ from modelar_cap5 import copa, planta, poste, cable, cruz, MADERA, HIERRO, ROJO,
 import espana, formas
 from espana import bloque, balcon, _piedra, _chorrea, _reja, _arco, _balaustres
 
-X0, X1 = -3500, 2420
-CRUZAN = ((-2600, -2565, -2435, -2400), (-1790, -1760, -1630, -1600), (-780, -750, -620, -590), (210, 240, 370, 400), (1220, 1250, 1380, 1410), (2220, 2250, 2390, 2420))
-CHOQUE = -1500 # LUGAR, en scripts/asalto.gd
+X0, X1 = -4460, 2420
+CRUZAN = ((-3440, -3405, -3275, -3240), (-2600, -2565, -2435, -2400), (-780, -750, -620, -590), (210, 240, 370, 400), (1220, 1250, 1380, 1410), (2220, 2250, 2390, 2420))
+CHOQUE, HASTA = -2340, 340 # LUGAR y CORRE, en scripts/asalto.gd: se va contra la plazoleta, del otro lado de la calle
 PUERTAS = {'reloj': -1235, 'ferre': -125, 'kiosco': 1790} # las de scripts/negocios.gd
-PRENDE = (-3300, -2700, -2100, -1700, -1100, -500, 100, 700, 1300, 1900, 2200)
+PRENDE = (-4300, -3900, -2700, -2100, -1700, -1100, -500, 100, 700, 1300, 1900, 2200)
 LUZ, NOCHE = (240, 186, 108), (30, 38, 50)
 CEMENTO, CREMA, NEGRO = (150, 148, 142), (208, 194, 164), (24, 24, 28)
 FRENTE = (0, 0, -1)
@@ -270,7 +270,7 @@ def cuadras():
     espana.suelo_del_centro(corta, X0, X1, [c[1:3] for c in CRUZAN], AS, espana.piedra_bola(), vereda, (0, .16, 1, .3), (0, .3, 1, .3), (0, .05, 1, .3))
     # la calle por donde viene la camioneta: pasa rápido, así que se repiten cinco frentes
     T_ = [('sesenta', 190, (164, 158, 150), 'REPUESTOS', (44, 60, 96)), ('deco', 178, (186, 164, 130), 'TINTORERIA', (96, 48, 90)), ('ladrillo', 200, (142, 82, 66), None, (60, 60, 70)), ('casona', 170, (150, 164, 156), 'MUEBLES', (120, 76, 40)), ('deco', 164, (158, 150, 164), None, (60, 60, 70))]
-    for a, b, o in ((X0, -2600, (0, 3, 2, 1, 4)), (-2400, -1790, (2, 1, 0, 3))):
+    for a, b, o in ((X0, -3440, (0, 3, 2, 1, 4)), (-3240, -2600, (2, 1, 0, 3)), (-2400, -1600, (1, 0, 4, 3, 2))):
         x = a; i = 0
         while x < b - 40: e, w, k, s, t = T_[o[i % len(o)]]; i += 1; corta(x); (repite(('frente', e, k), lambda: espana.edificio(0, w, e, k, s, t, luz=True), x, 0) if x + w <= b else espana.edificio(x, b - x, 'sesenta', (150, 146, 140), None)); x += w
     corta(-1500); cine(-1600); corta(-1200); torre_reloj(-1310); corta(-1100); galeria(-1160); corta(-900); obra(-980)
@@ -285,12 +285,12 @@ def cuadras():
     corta(2204); espana.esquina(2204, 'ALEM', 'SALTA')
     # los árboles de la vereda (ninguno adelante de lo que hay que ver), los postes y los cables
     corta(CHOQUE)
-    for i, x in enumerate((-3420, -3260, -3090, -2930, -2790, -2660, -2340, -2190, -2030, -1880, -1290, -1010, -610, -232, 424, 640, 836, 1206, 1570, 1846, 2034)): corta(x); planta(PL[i % 3], x, 62, azar(.92, 1.08))
-    P = [x for x in range(-3300, X1, 200) if not any(a - 6 < x < b + 6 for _, a, b, _ in CRUZAN)]
+    for i, x in enumerate((-4380, -4210, -4040, -3860, -3690, -3520, -3160, -3000, -2830, -2680, -2340, -2190, -2030, -1880, -1660, -1444, -1290, -1010, -610, -232, 424, 640, 836, 1206, 1570, 1846, 2034)): corta(x); planta(PL[i % 3], x, 62, azar(.92, 1.08))
+    P = [x for x in range(-4300, X1, 200) if not any(a - 6 < x < b + 6 for _, a, b, _ in CRUZAN)]
     for x in P: corta(x); poste(x, 78, 128, x in PRENDE)
     for a, b in zip(P, P[1:]): corta(a); cable((a, G - 124, 78), (b, G - 124, 78)); cable((a, G - 117, 80), (b, G - 117, 80), 11)
     # lo que quedó tirado
-    for x, z, n, k, g, ro, ca in ((-3130, 30, 'argo', None, 0, 0, 0), (-2860, 28, 'dos07', None, math.pi, 0, 0), (-2250, 30, 'chata', None, .05, 0, 0), (-1960, 28, 'corola', None, 0, 0, 0), (-1040, 28, 'dos07', (150, 60, 52), .5, 1, 0), (-360, 30, 'etio', (196, 190, 176), math.pi - .08, 1, 0), (560, 28, 'ciento', None, .12, 1, 2), (1060, 28, 'argo', (60, 84, 110), -.4, 1, 0), (1500, 30, 'bora', None, math.pi, 0, 0), (2110, 28, 'furgon', (34, 34, 40), 0, 0, 0)):
+    for x, z, n, k, g, ro, ca in ((-3960, 30, 'argo', None, 0, 0, 0), (-3080, 28, 'dos07', None, math.pi, 0, 0), (-2150, 30, 'chata', None, .05, 0, 0), (-1530, 30, 'bora', (96, 100, 108), math.pi, 0, 0), (-1960, 28, 'corola', None, 0, 0, 0), (-1040, 28, 'dos07', (150, 60, 52), .5, 1, 0), (-360, 30, 'etio', (196, 190, 176), math.pi - .08, 1, 0), (560, 28, 'ciento', None, .12, 1, 2), (1060, 28, 'argo', (60, 84, 110), -.4, 1, 0), (1500, 30, 'bora', None, math.pi, 0, 0), (2110, 28, 'furgon', (34, 34, 40), 0, 0, 0)):
         corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, m=(0, .25, 1, .3), carga=ca)
     con = tex(62, 36, lambda r, d: (r(0, 0, 62, 36, (52, 96, 66)), r(0, 0, 62, 5, (72, 122, 84)), [r(a, 7, 2, 27, (38, 72, 50)) for a in range(6, 62, 12)], r(21, 14, 20, 9, (206, 206, 190)), r(0, 33, 62, 3, (30, 36, 34))))
     for x in (-1180, 152, 1920): corta(x); caja(x, G - 38, 62, 36, 18, 42, (52, 96, 66), f=con)
@@ -300,7 +300,7 @@ def cuadras():
     bo = tex(26, 11, lambda r, d: (d.ellipse((0, 0, 25, 10), fill=(150, 132, 96)), d.ellipse((2, 1, 22, 7), fill=(170, 152, 112)), r(24, 4, 2, 3, (110, 96, 70))), .04); [panel((x + a * 22 + (h % 2) * 11, G - 11 - h * 9, z - h), (26, 0, 0), (0, 11, 0), (0, -.3, -.95), bo, (0, .05, 1, .4)) for x, z, n in ((1262, 60, 5),) for h in range(4) for a in range(n - h) if corta(x) is None]
     va = tex(64, 34, lambda r, d: (r(0, 0, 64, 5, (226, 220, 206)), [r(a, 0, 8, 5, ROJO) for a in range(0, 64, 16)], r(0, 14, 64, 5, (226, 220, 206)), [r(a + 8, 14, 8, 5, ROJO) for a in range(0, 64, 16)], r(4, 0, 3, 34, HIERRO), r(57, 0, 3, 34, HIERRO)), 0)
     for x, z in ((-690, 74), (300, 40), (1350, 66), (2300, 74)): corta(x); planta(va, x, z, 1, (0, 0, 1, 0))
-    grupo('arbol-choque'); planta(PL[0], CHOQUE + 56, 62, 1.12); MOV['arbol-choque'] = (CHOQUE + 56, G, 62); MOV.update(camioneta(-3000, 6, 'auto')); MOV.update(camioneta(CHOQUE, 38, 'chocado', rota=True, giro=.36))
+    grupo('arbol-choque'); planta(PL[0], CHOQUE + 56, 14 - HASTA, 1.12); MOV['arbol-choque'] = (CHOQUE + 56, G, 14 - HASTA); MOV.update(camioneta(-3000, 6, 'auto')); MOV.update(camioneta(CHOQUE, 38 - HASTA, 'chocado', rota=True, giro=-.36))
     luces = F + [((x, G - 116, 50), 26000) for x in PRENDE if x in P]
     guarda('cuadras', [('', (46, 50, 40), luces, None, True)], 2048, 2048, lambda k, p: .44 if p[:, 2].min() < 300 else .2, MUESTRAS, tuple(MOV), MOV)
 

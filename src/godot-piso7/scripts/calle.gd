@@ -17,8 +17,8 @@ const ALBA_CASA := 0.24 ## la hora a la que Josefa escapa de la basílica (Centr
 const MEDIO := 60.0 ## de la cola de la camioneta al medio (ver herramientas/camioneta.py)
 const RUEDA := 13.0
 const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0, "chofer"], ["ventana_pibe", 21.0, -9.0, 42.0, "pibe"], ["ventana_voluntaria", 37.0, -9.0, 42.0, "voluntaria"], ["ventana_tomero_0", 63.0, -27.0, 41.0, "tomero"], ["ventana_soldado_0", 22.0, -27.0, 42.0, "soldado"]]
-const FAROLES := [-3300.0, -2900.0, -2100.0, -1300.0, -900.0, -500.0, -100.0, 500.0, 900.0, 1500.0, 2100.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0, 5880.0, 6320.0]
-const CRUCES := [[-2565.0, -2435.0], [-1760.0, -1630.0], [-750.0, -620.0], [240.0, 370.0], [1250.0, 1380.0], [2250.0, 2390.0], [4162.0, 4268.0], [5030.0, 5168.0]] ## CRUZAN, en modelar_cuadras.py y modelar_cap5.py
+const FAROLES := [-4300.0, -3900.0, -2900.0, -2700.0, -2100.0, -1700.0, -1300.0, -900.0, -500.0, -100.0, 500.0, 900.0, 1500.0, 2100.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0, 5880.0, 6320.0]
+const CRUCES := [[-3405.0, -3275.0], [-2565.0, -2435.0], [-750.0, -620.0], [240.0, 370.0], [1250.0, 1380.0], [2250.0, 2390.0], [4162.0, 4268.0], [5030.0, 5168.0]] ## CRUZAN, en modelar_cuadras.py y modelar_cap5.py
 const FUEGOS := [-1090.0, -680.0, 40.0, 760.0, 1316.0, 1700.0, 4220.0, 5110.0]
 
 ## Lo que alumbra en las cuatro cuadras: [x, a qué altura, qué tan al fondo, alcance, color]. Las horneadas están en modelar_cuadras.py.
@@ -68,7 +68,7 @@ func exterior() -> bool:
 func camara() -> Vector2:
 	if j.zona != "piso":
 		return negocios.camara()
-	return Vector2(-3490, 6640)
+	return Vector2(-4450, 6640)
 
 ## Frente al Hospital Central: 1 adentro del jardín, 0 en el resto de la calle.
 func _frente() -> float:
@@ -82,10 +82,10 @@ func baja_ojo() -> float: # para que el edificio entre entero
 func paredes() -> Vector2:
 	if j.zona != "piso":
 		return negocios.cuarto()
-	return Vector2(-3490, 6800)
+	return Vector2(-4450, 6800)
 
 func topes() -> Array:
-	return [-3490, 6780]
+	return [-4450, 6780]
 
 func limites() -> Vector2:
 	return rodeo.limites(plazoleta.limites(_hasta_donde()))
@@ -210,7 +210,7 @@ func mover_puertas(dt: float) -> void:
 func _acomoda() -> void:
 	var n := va_por
 	asalto.reinicia()
-	plazoleta.reinicia()
+	plazoleta.reinicia(n in [11, 12] and int(j.partida.visto.get("c5Cuadra", 0)) == 0 and not prueba)
 	_escena = -1.0
 	_fin = -1.0
 	_alba = 0.0 if n < 30 else 0.1 if n == 30 else ALBA_CASA
@@ -343,7 +343,7 @@ func _historia(dt: float) -> void:
 			if prueba:
 				prueba.paso(dt)
 				return
-			if not plazoleta.cruzando():
+			if not plazoleta.entrando():
 				_van_con_el(x)
 			for i in CUADRAS.size():
 				if x > CUADRAS[i] - 20.0 and i > int(j.partida.visto.get("c5Cuadra", 0)):
@@ -385,9 +385,10 @@ func _en_el_auto(dt: float) -> void:
 	if not asalto.termino():
 		j.josefa.px = asalto.x + 60.0
 		return
+	plazoleta.entra()
 	_sigue(11)
 	j.sonido.musica(musica())
-	j.despues(1.0, _di("c5Choque"))
+	j.despues(Plazoleta.ENTRA + 0.4, _di("c5Choque"))
 
 func _grupo() -> Array[Peleador]:
 	return [chofer, voluntaria, pibe, soldado]
@@ -607,10 +608,10 @@ func lugares() -> Array:
 	if j.zona != "piso":
 		return negocios.lugares()
 	if plazoleta.corrida > 0.0: # los negocios quedaron del otro lado de Alem
-		return plazoleta.lugares()
+		return []
 	match va_por:
-		11, 12: return negocios.puertas() + plazoleta.lugares()
-		13: return negocios.puertas() + plazoleta.lugares() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", _en_el_porton]]
+		11, 12: return negocios.puertas()
+		13: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", _en_el_porton]]
 		30: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "GUARDIA", _cerrada], [SERVICIO, "ENTRAR", _cerrada]]
 		32: return negocios.puertas().filter(func(q: Array) -> bool: return q[0] > CASA) + [[SERVICIO, "ENTRAR", _cerrada]]
 	return []
@@ -633,12 +634,12 @@ func luces(pone: Callable) -> void:
 		negocios.luces(pone)
 		return
 	var medio := j.cam_x + j.ancho / 2.0
+	if va_por == 10:
+		asalto.luces(pone)
 	if plazoleta.corrida > 0.0: # lo de la calle quedó más lejos
 		plazoleta.luces(pone)
 		var de_aca := pone
 		pone = func(p: Vector3, r: float, k: Vector3, w: float) -> void: de_aca.call(p + Vector3(0, 0, plazoleta.corrida), r, k, w)
-	if va_por == 10:
-		asalto.luces(pone)
 	for i in FUEGOS.size():
 		if absf(FUEGOS[i] - medio) < j.ancho / 2.0 + 180.0:
 			pone.call(Vector3(FUEGOS[i], Datos.PISO - 34.0, 26), 180.0, Vector3(3.6, 1.6, 0.55) * _titila(i), 0.6)

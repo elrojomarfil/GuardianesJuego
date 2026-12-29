@@ -124,20 +124,13 @@ func _corre(cual: String) -> void:
 				e.visible = false
 			var xs: Array = range(2140, 4200, 150) if cual == "manzana" else range(-1500, 2300, 200)
 			await _va(21, 13, "piso", xs)
-		"plazoleta": # la vereda de enfrente y la diagonal de San Juan
+		"plazoleta": # entera, y la diagonal de San Juan
 			j.partida.visto.c5Pelea = true
 			await _va(21, 11, "piso", [])
 			for e: Enemigo in j.planta.enemigos:
 				e.modo = "nada"
 				e.visible = false
-			var pl: Plazoleta = (j.planta as Calle).plazoleta
-			await _va(21, 11, "piso", [-1335])
-			pl._empieza()
-			for i in 5:
-				await cuadros(30)
-				await foto("cruza%d" % i)
-			await cuadros(30)
-			for x: int in [-2250, -1950, -1600, -1335, -1150, -1060, -900, -790, -735, -680, -620, -560, -500, -440]:
+			for x: int in [-2350, -2150, -1950, -1800, -1620, -1435, -1250, -1100, -930, -800, -720, -640, -560, -480, -420]:
 				j.josefa.px = x - 22.0
 				j.cam_x = x - 170.0
 				await cuadros(26)
@@ -149,6 +142,9 @@ func _corre(cual: String) -> void:
 			for i in 45:
 				await cuadros(5)
 				await foto("atropello-%02d" % i)
+			for i in 30: # bajan y corren para adentro de la plazoleta
+				await cuadros(15)
+				await foto("bajan-%02d" % i)
 		"mordidas":
 			await _va(21, 13, "piso", [2300])
 			for q: Array in [["poseido", "perropierna"], ["mujer", "perrobrazo"], ["gordo", "perropierna"], ["poseido", "perrobrazo"]]:
