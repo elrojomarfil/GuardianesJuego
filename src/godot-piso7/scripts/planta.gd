@@ -79,6 +79,9 @@ func _pone_uno(nombre: String, tipo: String, donde: String, x: float, cara: int,
 	var z := Poseido.new()
 	z.nacer(nombre, tipo, donde, x, cara, entre, ve)
 	z.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"), Color(1, 1, 0), j.vp_sil)
+	if j.ajustes.pelea_3d:
+		Poseido.viste_3d(z, tipo)
+	z.manchas = manchas
 	_suma(z)
 	z.sangra.connect(manchas.salpica.bind("poseido"))
 	z.perdio_pierna.connect(_vuela_pierna.bind(z))
@@ -92,7 +95,7 @@ func _vuela_pierna(donde: Vector2, hacia: int, z: Poseido) -> void:
 	var q := Pierna.new()
 	q.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"), Color(0, 1, 0), j.vp_sil)
 	if z.en_3d():
-		q.sumar_hoja("pelea3d", load("res://arte/pelea3d.png"), load("res://arte/pelea3d-n.png"))
+		Poseido.viste_3d(q, z.tipo)
 		q._en_3d = true
 	q.soltar(z.tipo, donde, hacia)
 	add_child(q)

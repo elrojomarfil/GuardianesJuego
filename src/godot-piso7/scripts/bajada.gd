@@ -22,6 +22,7 @@ const PARADA := PATEA + 0.42 + 0.75 ## cuándo está otra vez de pie
 var barra := {} ## lo que se está jugando: tipo ("caza", "forcejeo", "final"), t, fin...
 var _vecinos := Dibujos.new()
 var _zombis := Dibujos.new()
+var _en_3d := true ## si van con los cuerpos animados en 3D
 var _gotas := Manchas.new()
 var _corren: Array[Dictionary] = []
 var _eventos: Array = []
@@ -52,7 +53,9 @@ var _charcos: Array[Dictionary] = []
 func armar(juego: Juego, malla: String) -> void:
 	super(juego, malla)
 	_vecinos.preparar("vecinos", load("res://arte/vecinos.png"), load("res://arte/vecinos-n.png"))
-	_zombis.preparar("poseidos", load("res://arte/poseidos.png"), load("res://arte/poseidos-n.png"))
+	_en_3d = j.ajustes.pelea_3d
+	var h := "zombies3d" if _en_3d else "poseidos"
+	_zombis.preparar(h, load("res://arte/%s.png" % h), load("res://arte/%s-n.png" % h))
 	_gotas.piso = 1e9
 	for n: Node3D in [_zombis, _vecinos, _gotas]:
 		add_child(n)
@@ -963,6 +966,7 @@ func _dibuja_rubia() -> void:
 	var clave := ""
 	var x := 0.0
 	var zs := []
+	var tiran := "_n_tira" if _en_3d else "_tira"
 	var jugando: bool = barra.get("tipo", "") == "forcejeo"
 	if _rubia.fin == "bien":
 		x = lerpf(base, 31.0, smoothstep(0.0, 0.6, ft))
@@ -974,18 +978,18 @@ func _dibuja_rubia() -> void:
 			var tipo: String = ["poseido", "mujer"][i]
 			if z.muere < 0.0:
 				z.x = lerpf(base + 19.0 + 6.0 * i, JO + 23.0 + 9.0 * i, smoothstep(0.0, 0.45, ft))
-				zs.append([z.x, _anim(tipo + "_ataca", ft * 0.8, false), 1.0, true])
+				zs.append([z.x, _anim(tipo + "_n_ataca", 0.42 + ft * 0.6, false) if _en_3d else _anim(tipo + "_ataca", ft * 0.8, false), 1.0, true])
 			else:
 				z.muere += get_process_delta_time()
-				zs.append([z.x, _anim(tipo + "_sincabeza", z.muere, false), 1.0, false])
+				zs.append([z.x, _anim(tipo + ["_n_sc_cae", "_n_sc_rodillas"][i], z.muere, false) if _en_3d else _anim(tipo + "_sincabeza", z.muere, false), 1.0, false])
 	elif _rubia.fin == "mal": # la arrastran puerta adentro hasta que se los traga la oscuridad
 		x = base + 63.0 * smoothstep(0.0, 1.0, _rubia.mal / a.f_llevan)
 		clave = "rubia_arrastrada_%d" % (int(_rubia.mal * 10.0) % 6)
-		zs = [[x + 19.0, _anim("poseido_tira", t), 1.0, true], [x + 25.0, _anim("mujer_tira", t + 0.35), 1.0, true]]
+		zs = [[x + 19.0, _anim("poseido" + tiran, t), 1.0, true], [x + 25.0, _anim("mujer" + tiran, t + 0.35), 1.0, true]]
 	elif jugando:
 		x = lerpf(_rubia.x0, base - barra.p * 4.0 - barra.tiron * 14.0, smoothstep(0.0, 0.2, barra.t))
 		clave = "rubia_forcejea_%d" % (int(t * 12.0) % 12)
-		zs = [[x + 19.0 + (1.0 if barra.tiron > 0.1 else 0.0), _anim("poseido_tira", t), 1.0, true], [x + 25.0, _anim("mujer_tira", t + 0.35), 1.0, true]]
+		zs = [[x + 19.0 + (1.0 if barra.tiron > 0.1 else 0.0), _anim("poseido" + tiran, t), 1.0, true], [x + 25.0, _anim("mujer" + tiran, t + 0.35), 1.0, true]]
 	else: # sale corriendo, y los dos atrás la agarran en el palier, a la vista
 		var s: float = _rubia.t
 		if s < a.f_sale:
@@ -1001,16 +1005,23 @@ func _dibuja_rubia() -> void:
 				continue
 			var tipo: String = ["poseido", "mujer"][i]
 			var u := minf(1.0, (s - desde) / (a.f_sale + 0.16 * i - desde))
-			zs.append([lerpf(puerta + 4.0 + 4.0 * i, x + 19.0 + 6.0 * i, u * u), _anim(tipo + "_ataca", (s - desde) * 1.3, false) if u < 1.0 else _anim(tipo + "_tira", t + i * 0.35), minf(1.0, (s - desde) / 0.12), true])
+			zs.append([lerpf(puerta + 4.0 + 4.0 * i, x + 19.0 + 6.0 * i, u * u), (_anim(tipo + "_n_camina", (s - desde) * 2.2) if _en_3d else _anim(tipo + "_ataca", (s - desde) * 1.3, false)) if u < 1.0 else _anim(tipo + tiran, t + i * 0.35), minf(1.0, (s - desde) / 0.12), true])
 	_rubia.x = x
 	var oscuro := func(fx: float) -> float: return 1.0 - clampf((fx - 80.0) / 12.0, 0.0, 1.0) if _rubia.fin == "mal" else 1.0
 	for i in range(zs.size() - 1, -1, -1):
 		var z: Array = zs[i]
 		var se_ve: float = z[2] * oscuro.call(z[0])
 		_rubia.z[i].x = z[0]
-		_zombis.pone(z[1], z[0] - 22.0 - (_zombis.medida(z[1]).x - 46.0), y - i, 0.3 + i * 0.3, true, 0.0, 0.0, se_ve)
+		var m := _zombis.medida(z[1])
+		var ojos := Vector2(z[0] + 1.0 + i, y + 15.5 + i * 1.5)
+		if _en_3d:
+			var l: Array = Datos.pelea3d.cabezas.get(String(z[1]).rsplit("_", true, 1)[0], [])
+			if not l.is_empty():
+				var c: Array = l[int(String(z[1]).rsplit("_", true, 1)[1])]
+				ojos = Vector2(z[0] - float(c[0]) - 2.0, y - i + 50.0 - float(c[1]))
+		_zombis.pone(z[1], z[0] - m.x / 2.0 if _en_3d else z[0] - 22.0 - (m.x - 46.0), y - i + (52.0 - m.y if _en_3d else 0.0), 0.3 + i * 0.3, true, 0.0, 0.0, se_ve)
 		if z[3]:
-			_brilla(Vector2(z[0] + 1.0 + i, y + 15.5 + i * 1.5), 5.0, Color(0.05, 0.3, 0.13) * se_ve)
+			_brilla(ojos, 5.0, Color(0.05, 0.3, 0.13) * se_ve)
 	if clave != "":
 		_pone_vecino(clave, x - 22.0, y, true, oscuro.call(x - 6.0))
 	if jugando:

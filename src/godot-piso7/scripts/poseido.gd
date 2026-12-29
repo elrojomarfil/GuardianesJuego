@@ -18,8 +18,10 @@ const TIPOS := {
 const CABEZA := 37.0 ## alturas, desde el piso: de acá para arriba es la cabeza
 const CABEZA_3D := 29.5 ## con los cuerpos en 3D la cabeza está donde se la ve (de ahí para arriba siempre que la tenga más baja: un tiro derecho da en el cuerpo)
 const PIERNAS := 19.0 ## y de acá para abajo, las piernas
+const HOJA_3D := {"poseido": "zombies3d", "mujer": "zombies3d", "gordo": "zombies3d", "viejita": "zombies3db", "esposa": "zombies3db", "marido": "zombies3db", "encargado": "zombies3db"} ## los cuerpos animados en 3D: en qué hoja está cada uno
 const FRENA := 0.25 ## en cuánto se frena cuando lo empujan
 const SE_DESHACE := 1.1
+const GOLPEADO := 0.3 ## lo que tarda en reponerse de un golpe, si no pelean varios
 
 static var _ultima_voz := -9.0 ## nunca gruñen dos a la vez
 
@@ -57,6 +59,7 @@ var _muerte := ""
 var _voz_t := 0.0
 var _como := "cara" ## cómo reacciona al golpe, y cómo cayó (CAIDAS)
 var _caida := "cae"
+var manchas: Manchas ## las de donde está: el polvo que levanta al caer y el charco
 var _gesto := "" ## al que le falta una pierna o las dos: cuando le pegan ("cara") o la pierde ("pierde"), lo muestra sin dejar de hacer lo que hacía
 var _gesto_t := 0.0
 static var _ultimas: Array[String] = [] ## las últimas caídas que se vieron, de cualquiera de ellos: no se repiten
@@ -71,6 +74,7 @@ const CAIDAS := {"cae": [0.4, -8.0, "para", 0.47], "sienta": [0.3, -8.0, "para",
 const POR := {"empujon": ["cae", "sienta", "tropieza", "costado", "gira"], "atras": ["boca", "bruces"], "muere": ["boca", "rodillas", "sienta", "costado", "cae"], "muere_fuerte": ["vuela", "gira", "costado", "tropieza", "cae"], "muere_atras": ["boca", "bruces", "rodillas"], "sincabeza": ["cae", "costado", "rodillas"], "sincabeza_atras": ["boca", "rodillas"],
 	"1empujon": ["cae", "sienta", "costado", "gira"], "1atras": ["boca", "bruces"], "1muere": ["boca", "sienta", "costado", "cae"], "1muere_fuerte": ["vuela", "gira", "costado", "cae"], "1muere_atras": ["boca", "bruces"], "1sincabeza": ["cae", "costado", "boca"], "1sincabeza_atras": ["boca"],
 	"0muere": ["hunde", "estira", "vuelca"]} # con 1 o 0 adelante, según las piernas que le quedan
+const REPITE := ["quieto", "camina", "tiene", "tieneE", "mordido", "come", "tirado"]
 const SALTA := Vector2(0.32, 0.7) ## el de una sola pierna: en qué parte de cada segundo está en el aire, que es cuando avanza
 const TIRONES := [Vector2(0.14, 0.44), Vector2(0.72, 1.02)] ## y el que se arrastra, de cada 1,2 segundos: cuándo tira del cuerpo
 
@@ -158,7 +162,13 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 		sangra.emit(donde.x, donde.y, 8, 0.6)
 		vida -= danio
 		if vida <= 0:
+			var mira := cara
+			var de_rodillas := modo == "come"
 			_muere("repta_cae", hacia)
+			if en_3d(): # ya estaba abajo
+				cara = mira
+				_caida = "boca" if de_rodillas else "cae"
+				t = 0.6 if de_rodillas else float(CAIDAS.cae[3])
 		else:
 			levantarse()
 		return
@@ -170,7 +180,7 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 			t = _dura("cae") # ya estaba en el piso
 			if en_3d(): # se sacude con el golpe, y ahí queda
 				t = CAIDAS[_caida][3]
-				grupo.j.planta.manchas.charco_de(donde_pisar(), 9, 13.0)
+				manchas.charco_de(donde_pisar(), 9, 13.0)
 		elif modo == "parando":
 			tumba(-cara, 0.0)
 		return
@@ -179,11 +189,12 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 	var baja := 4.0 if piernas == 1 else 0.0
 	sangra.emit(donde.x, donde.y, 8, 0.6)
 	if ficha.has("duro"):
-		vida -= danio * (2 if tiro and h > CABEZA + 6.0 else 1)
+		vida -= danio * (2 if tiro and h > (CABEZA + 6.0 if _cabeza() == Vector2.ZERO else maxf(CABEZA_3D + 2.0, _cabeza().y - 4.0)) else 1)
 		x += hacia * 2.0
 		if vida <= 0:
 			_muere("cae", hacia)
 		elif modo != "ataca" and randf() < 0.3:
+			_como = _reaccion(hacia)
 			_a("golpeado")
 		return
 	if tiro:
@@ -243,7 +254,7 @@ func _muere(como: String, hacia: int) -> void:
 			por = "muere_atras"
 		elif piernas > 0 and (como == "vuela" or grupo and grupo.j.partida.barreta):
 			por = "muere_fuerte"
-		_caida = _elige_caida(_faltan() + por) if en_3d() else "cae"
+		_caida = _elige_caida(_faltan() + por, tipo) if en_3d() else "cae"
 	if como != "sincabeza":
 		sonido.toca_en("muere", x, 1.0, ficha.tono)
 	cara = hacia if de_atras else -hacia
@@ -271,10 +282,11 @@ func empujar(hacia: int, cuanto: float) -> void:
 	_sin_agarrar = _aturdido + (2.2 if agarraba else 1.0)
 
 ## Cómo cae esta vez: al azar entre las que pueden ser, sin repetir ninguna de las dos últimas que se vieron.
-static func _elige_caida(por: String) -> String:
-	var hay: Array = POR[por].filter(func(c: String) -> bool: return c not in _ultimas)
+static func _elige_caida(por: String, que: String) -> String:
+	var son: Array = POR[por].filter(func(c: String) -> bool: return Datos.cuadros.anims.has("%s_n_%s%s" % [que, por[0] if por[0] in "01" else "", c])) # el encargado, tan pesado, cae de menos maneras
+	var hay := son.filter(func(c: String) -> bool: return c not in _ultimas)
 	if hay.is_empty(): # la que hace más que no sale
-		hay = [_ultimas.filter(func(c: String) -> bool: return c in POR[por])[0]]
+		hay = [_ultimas.filter(func(c: String) -> bool: return c in son)[0]]
 	var va: String = hay.pick_random()
 	_ultimas.append(va)
 	if _ultimas.size() > 2:
@@ -286,7 +298,7 @@ func tumba(hacia: int, v: float) -> void:
 	deja_el_grupo()
 	_pinias = 0
 	var de_atras := en_3d() and cara == hacia
-	_caida = _elige_caida(_faltan() + ("atras" if de_atras else "empujon")) if en_3d() else "cae"
+	_caida = _elige_caida(_faltan() + ("atras" if de_atras else "empujon"), tipo) if en_3d() else "cae"
 	if not de_atras:
 		cara = -hacia
 	_vx = v
@@ -469,7 +481,7 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				_espera = 0.5
 				_sin_agarrar = 0.4
 		"golpeado":
-			if t > (ajustes.rodeo_golpeado if en_3d() else 0.3):
+			if t > (ajustes.rodeo_golpeado if grupo and en_3d() else GOLPEADO):
 				_a("camina")
 		"ataca":
 			var pega: float = ajustes.rodeo_pega if grupo else ajustes.p_pega
@@ -602,9 +614,21 @@ func _camina(dt: float, hacia: int, cuanto: float) -> void:
 
 # ---------- qué cuadro va ----------
 
-## Con los cuerpos animados en 3D (herramientas/pelea3d_anda.py): en la pelea contra varios, si es uno de los que los tienen.
+## Con los cuerpos animados en 3D (herramientas/pelea3d_anda.py).
 func en_3d() -> bool:
-	return grupo != null and _hojas.has("pelea3d") and Datos.cuadros.anims.has(tipo + "_n_cae")
+	return _hojas.has(HOJA_3D[tipo])
+
+## Le suma a un dibujo la hoja con los cuerpos en 3D de ese tipo.
+static func viste_3d(s: SpriteMundo, que: String) -> void:
+	var h: String = HOJA_3D[que]
+	s.sumar_hoja(h, load("res://arte/%s.png" % h), load("res://arte/%s-n.png" % h))
+
+## El cuadro de uno que no es un Poseido, como los que se cruzan de lejos o en el camino. modo: "camina", "quieto", "vuela" o "sincabeza". vuelta: en cuánto da los dos pasos.
+static func cuadro_suelto(que: String, m: String, seg: float, cual := 0, vuelta := 1.0) -> String:
+	var n: String = "sc_" + String(POR.sincabeza[cual % 3]) if m == "sincabeza" else m
+	var a: Array = Datos.cuadros.anims["%s_n_%s" % [que, n]]
+	var i := int(seg * a[1] / (vuelta if m == "camina" else 1.0))
+	return "%s_n_%s_%d" % [que, n, i % int(a[0]) if m in ["camina", "quieto"] else mini(int(a[0]) - 1, i)]
 
 ## Cómo empieza el nombre de sus animaciones, según las piernas que le quedan.
 func _faltan() -> String:
@@ -640,14 +664,16 @@ func _cabeza() -> Vector2:
 ## El cuadro que va de los animados en 3D, o "" si para eso siguen los de siempre.
 func _clave_3d() -> String:
 	var gesto := piernas < 2 and _en_gesto()
-	var n: String = _gesto if gesto else {"quieto": "quieto", "camina": "camina", "ataca": "ataca", "golpeado": _como, "empujado": "empujado", "caido": _caida, "parando": CAIDAS[_caida][2], "muere": _caida}.get(modo, "")
+	var n: String = _gesto if gesto else {"quieto": "quieto", "camina": "camina", "ataca": "ataca", "golpeado": _como, "empujado": "empujado", "caido": _caida, "parando": CAIDAS[_caida][2], "muere": _caida, "tiene": forcejeo, "tieneE": "muerde", "mordido": mordido, "come": "come", "tirado": "tirado", "levanta": "levanta"}.get(modo, "")
 	if n == "":
 		return ""
 	n = ("sc_" if modo == "muere" and _muerte == "sincabeza" else "") + _faltan() + n
+	if not Datos.cuadros.anims.has("%s_n_%s" % [tipo, n]):
+		return ""
 	var a: Array = Datos.cuadros.anims["%s_n_%s" % [tipo, n]]
-	var u := _gesto_t if gesto else t * 0.74 / ajustes.rodeo_pega if modo == "ataca" else t
+	var u := _gesto_t if gesto else t * 0.74 / (ajustes.rodeo_pega if grupo else ajustes.p_pega) if modo == "ataca" else t * 0.42 / GOLPEADO if modo == "golpeado" and not grupo else t
 	var i := int(u * a[1])
-	return "%s_n_%s_%d" % [tipo, n, i % int(a[0]) if modo in ["quieto", "camina"] and not gesto else mini(int(a[0]) - 1, i)]
+	return "%s_n_%s_%d" % [tipo, n, i % int(a[0]) if modo in REPITE and not gesto else mini(int(a[0]) - 1, i)]
 
 ## El cuerpo da contra el piso: suena, tiembla apenas y levanta polvo.
 func _da_en_el_piso(dt: float) -> void:
@@ -656,11 +682,10 @@ func _da_en_el_piso(dt: float) -> void:
 		return
 	sonido.toca_en("golpe", x, 0.75, 0.75 / float(ficha.cede) if float(ficha.cede) > 0.7 else 0.6)
 	sacude.emit(0.07 if float(ficha.cede) > 0.7 else 0.14)
-	var m := grupo.j.planta.manchas
 	for i in 7:
-		m.suelta(Vector3(x + randf_range(-16, 16), Datos.PISO - 1.0, randf_range(-6, 6)), Vector3(randf_range(-22, 22), randf_range(-26, -8), 0), 1.2, Color(0.42, 0.42, 0.4), randf_range(0.25, 0.5), 0.35)
+		manchas.suelta(Vector3(x + randf_range(-16, 16), Datos.PISO - 1.0, randf_range(-6, 6)), Vector3(randf_range(-22, 22), randf_range(-26, -8), 0), 1.2, Color(0.42, 0.42, 0.4), randf_range(0.25, 0.5), 0.35)
 	if modo == "muere":
-		m.charco_de(donde_pisar(), 9, 13.0)
+		manchas.charco_de(donde_pisar(), 9, 13.0)
 
 ## Dónde le queda el pecho cuando está tirado.
 func donde_pisar() -> float:
@@ -674,8 +699,8 @@ func _deshecho(k: float) -> void:
 		(material_override as ShaderMaterial).set_shader_parameter("uDeshace", k)
 
 func _dibuja() -> void:
-	if _hojas.has("pelea3d"):
-		(material_override as ShaderMaterial).set_shader_parameter("uDestello", ajustes.rodeo_destello if en_3d() and _golpe > 0.17 else 0.0)
+	if en_3d():
+		(material_override as ShaderMaterial).set_shader_parameter("uDestello", ajustes.rodeo_destello if _golpe > 0.17 else 0.0)
 	var k3 := _clave_3d() if en_3d() else ""
 	if k3 != "":
 		var c3 := medida(k3)
