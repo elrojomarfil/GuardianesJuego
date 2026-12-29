@@ -60,7 +60,7 @@ class Malla:
         m = 2 * n; s.mete(V, [(k, m + k, m + (k + 1) % m, (k + 1) % m) for k in range(m)] + [tuple(range(m)), tuple(range(m, 2 * m))[::-1]], hueso, mat, grupo)
 
 
-def cuerpo(quien, barreta=False):
+def cuerpo(quien, barreta=False, cabeza=True):
     c = CUERPOS[quien]; m = Malla(); z = quien not in ('tomero', 'tomerocuero'); k = .95 if z else 1.
     gordo, mujer = quien == 'gordo', quien == 'mujer'; tela = {'tomero': 'camisa', 'tomerocuero': 'cuero', 'poseido': 'zremera', 'mujer': 'zvestido', 'gordo': 'zblanca'}[quien]; piel = 'zpiel' if z else 'piel'
     H, Y, P = c['hombro'], c['ancho_h'], c['cadera']; g = 1.35 if gordo else .86 if mujer else 1.
@@ -94,7 +94,10 @@ def cuerpo(quien, barreta=False):
         else: m.huevo(d - (0, 0, .9), (1.75, 1.5, 1.85), 'mano' + l, 'piel', gr, 7)
     # la cabeza
     q = np.array((.5, 0, c['cab'] + 3.)); C = lambda p, r, mat, n=8: m.huevo(q + np.array(p, float) * k, np.array(r, float) * k, 'cabeza', mat, 'cabeza', n)
-    m.tubo((0, 0, c['cuello'] - 1.4), (.3, 0, c['cab'] + .8), 1.9 * (1.25 if gordo else 1.), 1.8, 'cabeza', piel, 'cabeza', False)
+    m.tubo((0, 0, c['cuello'] - 1.4), (.3, 0, c['cab'] + (.8 if cabeza else -.6)), 1.9 * (1.25 if gordo else 1.), 1.8, 'cabeza', piel, 'cabeza', False)
+    if not cabeza: # se la voló un tiro: queda el cuello
+        for x, y, h, r in ((.4, 0, 0, 1.75), (1.3, -.9, .7, .9), (-.7, .6, 1., .85), (.3, -1.2, -.6, .9)): m.huevo((x, y, c['cuello'] + 1.2 + h), r, 'cabeza', 'herida', 'cabeza', 6)
+    C = C if cabeza else lambda *a: None
     C((.2, 0, .3), (3.4, 2.9, 3.7), piel); C((.9, 0, -1.7), (2.7, 2.35, 1.9), piel if z else 'barba'); C((3.7, 0, -.1), (.95, .6, .75), piel)
     if z:
         for s in (-1, 1): C((2.75, s * 1.75, .95), (.95, .8, .72), 'zojo', 6)

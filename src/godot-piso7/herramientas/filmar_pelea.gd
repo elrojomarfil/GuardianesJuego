@@ -1,6 +1,6 @@
 extends SceneTree
 ## Filma la pelea de prueba (prueba_pelea.gd) con un jugador simulado, para mirarla o comparar.
-##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/pelea.avi -s herramientas/filmar_pelea.gd -- pelea [dibujada] [barreta | caidas] [segundos=20]
+##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/pelea.avi -s herramientas/filmar_pelea.gd -- pelea [dibujada] [barreta | caidas | tiros] [segundos=20]
 var j: Juego
 var seg := 20.0
 
@@ -40,6 +40,9 @@ func _corre() -> void:
 	j.hud.capitulo_t = -1.0
 	if "caidas" in OS.get_cmdline_user_args():
 		await _muestrario(calle)
+		return
+	if "tiros" in OS.get_cmdline_user_args():
+		await _tiros(calle)
 		return
 	var n := 0
 	while n < seg * 30.0:
@@ -112,4 +115,32 @@ func _muestrario(calle: Calle) -> void:
 			van[i].cara = 1 if tanda[i] == "bruces" else -1
 			await _espera(16)
 		await _espera(62)
+	quit()
+
+## Tiros a la cabeza (con el FAL y con la escopeta) y a las piernas.
+func _tiros(calle: Calle) -> void:
+	calle.prueba._falta = INF
+	var t := j.tomero
+	for q: Array in [["poseido", "fal", 33.0], ["mujer", "fal", 33.0], ["gordo", "escopeta", 33.0], ["poseido", "escopeta", 9.0], ["mujer", "fal", 9.0]]:
+		calle.prueba.vacia()
+		j.partida.de_dic({"vida": 6.0, "vidas": 3, "mochila": true, "fal": true, "con_fal": q[1] == "fal", "balas_fal": 12, "escopeta": true, "con_escopeta": q[1] != "fal", "cartuchos": 8, "c5": 12, "visto": {"c5Pelea": true}})
+		t.mirando = 1
+		var z: Poseido
+		for e in calle.enemigos:
+			if e.tipo == q[0] and e.zona == "piso":
+				z = e as Poseido
+				break
+		z.volver(true)
+		z.x = t.centro() + 130.0
+		z.visible = true
+		z.hondo = 0.0
+		z.despertar()
+		await _espera(12)
+		for tiro in 2 if q[2] < 20.0 else 1:
+			_tecla(KEY_X, true)
+			await _espera(9)
+			t.angulo = atan2(float(q[2]) - (Datos.PISO - t.boca().y), z.x - 10.0 - t.boca().x)
+			_tecla(KEY_X, false)
+			await _espera(44)
+		await _espera(50)
 	quit()

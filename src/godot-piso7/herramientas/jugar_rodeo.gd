@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar_cap5.gd"
 ## Juega la pelea contra varios de la calle (scripts/rodeo.gd) con toques simulados, y mide qué tan difícil es:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | prueba | caidas | loco | antes | piensa | distraido | empuja | quieto [cuántas veces] [semilla]
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | prueba | caidas | tiros | loco | antes | piensa | distraido | empuja | quieto [cuántas veces] [semilla]
 ##   loco: pega sin parar. antes: lo mismo, con la pelea de siempre. empuja: empuja sin parar y pisa. piensa: empuja a uno contra otro y pisa. distraido: piensa, pero llega tarde a la mitad. quieto: no se defiende.
 const SOLO := {"fal": false, "cartuchos": 0, "con_escopeta": false, "visto": {"c5Pelea": true}}
 
@@ -13,6 +13,8 @@ func _corre() -> void:
 		await _prueba()
 	elif a[0] == "caidas":
 		await _caidas()
+	elif a[0] == "tiros":
+		await _tiros()
 	else:
 		seed(int(a[2]) if a.size() > 2 else 1)
 		var veces := int(a[1]) if a.size() > 1 else 3
@@ -86,7 +88,9 @@ func _reglas() -> void:
 	z = _pone([["poseido", 26.0]])
 	await espera(3)
 	z[0].tumba(1, 0.0)
-	await espera(34)
+	while not z[0].pisable(): # según cómo cae, tarda más o menos en quedar acostado
+		await espera(1)
+	await espera(3)
 	bien(h.puede == "PISAR", "al que está en el piso se lo puede pisar (dice '%s')" % h.puede)
 	await toca(h._accion_c())
 	await espera(70)
@@ -185,6 +189,47 @@ func _caidas() -> void:
 			j.partida.vida = 6.0
 	print("  ", como)
 	bien(repite <= 4, "casi nunca se repite una de las dos últimas (%d de 60)" % repite)
+
+## Los tiros, apuntando con la palanca: a la cabeza que se ve la revienta, a las piernas les saca una, y al cuerpo ninguna de las dos.
+func _tiros() -> void:
+	j.ajustes.pelea_3d = "dibujada" not in OS.get_cmdline_user_args()
+	await _desde(Cap5.CALLE, 12, SOLO)
+	var calle := j.planta as Calle
+	calle.prueba = PruebaPelea.new(calle)
+	calle.prueba._falta = INF
+	calle.prueba.vacia()
+	var t := j.tomero
+	t.px = 1980.0
+	await espera(30)
+	for arma: String in ["FAL", "escopeta", "recortada"]:
+		for donde: String in ["cabeza", "cuerpo", "piernas"]:
+			var va := {}
+			for i in 9:
+				_suelten()
+				j.partida.de_dic({"vida": 6.0, "vidas": 3, "mochila": true, "fal": arma == "FAL", "con_fal": arma == "FAL", "balas_fal": 12, "escopeta": true, "recortada": arma == "recortada", "con_escopeta": arma != "FAL", "cartuchos": 8, "c5": 12, "visto": {"c5Pelea": true}})
+				t.mirando = 1
+				var z := _pone([[["poseido", "mujer", "gordo"][i % 3], 95.0]])[0]
+				z.vida = 9
+				dedo(1, h._accion_c(), true)
+				await espera(2)
+				var lejos := z.x - t.boca().x
+				var alto := {"cabeza": 33.0 if j.ajustes.pelea_3d else 41.0, "cuerpo": 25.0, "piernas": 9.0}[donde] as float
+				var ang := atan2(alto - (Datos.PISO - t.boca().y), lejos)
+				for k in 20: # va corrigiendo, como el que mira la línea del arma
+					var dif := tan(ang) * 2.0
+					palanca(Vector2(0.45, -clampf(dif, -1.0, 1.0) * 0.45) if absf(ang) > 0.02 else Vector2.ZERO)
+					await espera(1)
+					z.x = t.centro() + 95.0
+					z._a("camina") if z.modo == "ataca" else null
+				t.angulo = atan2(alto - (Datos.PISO - t.boca().y), z.x - t.boca().x)
+				palanca(Vector2.ZERO)
+				dedo(1, h._accion_c(), false)
+				await espera(4)
+				var que := "revienta" if not z.vivo() and z._muerte == "sincabeza" else "sin pierna" if z.piernas < 2 else "muere" if not z.vivo() else "herido" if z.vida < 9 else "nada"
+				va[que] = va.get(que, 0) + 1
+				await espera(70)
+			var debe: String = {"cabeza": "revienta", "piernas": "sin pierna"}.get(donde, "")
+			bien(va.get(debe, 0) >= 8 if debe != "" else not va.has("revienta") and not va.has("sin pierna"), "%s, a %s (sale a %.0f del piso): %s" % [arma, donde, Datos.PISO - t.boca().y, va])
 
 ## Una pelea entera desde el principio hasta el perro, o hasta caer.
 func _una(como: String) -> void:

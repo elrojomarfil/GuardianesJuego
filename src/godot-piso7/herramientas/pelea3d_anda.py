@@ -113,7 +113,8 @@ Z = {
         (.78, {'x': -4.5, 'z': -9., 'inc': 30, 'lomo': 40, 'cab': -20, 'pcx': 1., 'plx': -10., 'pla': 50}), (.9, {'z': -8.6, 'x': -4., 'inc': 34}), (1.1, {'x': -1., 'z': -3., 'inc': 20, 'lomo': 36, 'cab': -10, 'pcx': 2.6, 'plx': -5., 'pla': 14, 'mcx': 4., 'mcz': -11, 'mcy': 1, 'mlx': 6, 'mlz': -10, 'mly': 1}), (1.27, PARADO)]),
     'parab': (15, 1.27, [(0, BOCA), (.22, {'inc': 74, 'lomo': -10, 'cab': -30, 'cabg': 0, 'mcx': 7., 'mcz': -1., 'mlx': 7, 'mlz': 0, 'mcy': 2, 'mly': 2}), (.46, {'x': 2., 'z': -10.4, 'inc': 60, 'lomo': 14, 'cab': -20, 'pcx': -9., 'plx': -9.5, 'mcx': 10., 'mcz': -4., 'mlx': 10., 'mlz': -4}), (.64, {'x': 0, 'z': -10., 'inc': 34, 'lomo': 32, 'pcx': 3., 'pcz': .8, 'pca': 0, 'plx': -9., 'pla': 74, 'mcx': 6, 'mcz': -9}), (.84, {'x': 0, 'z': -8., 'inc': 30, 'lomo': 38, 'cab': -4}),
         (1.08, {'x': .5, 'z': -3., 'inc': 18, 'lomo': 34, 'pcx': 2.8, 'plx': -5., 'pla': 14, 'mcx': 4., 'mcz': -11, 'mlx': 6, 'mlz': -10, 'mcy': 1, 'mly': 1}), (1.27, PARADO)])}
-QUIENES = {**{q: Z for q in ZOMBIES}, **{q: T for q in TOMEROS}, **{q + '+': B for q in TOMEROS}} # con +, los que llevan la barreta
+QUIENES = {**{q: Z for q in ZOMBIES}, **{q: T for q in TOMEROS}, **{q + '+': B for q in TOMEROS}, **{q + '-': {a: Z[a] for a in ('cae', 'costado', 'rodillas', 'boca')} for q in ZOMBIES}} # con +, los que llevan la barreta; con -, los que se quedaron sin cabeza
+CLAVE = lambda q, a: f'{q.rstrip("+-")}_{"n" if q.rstrip("-") in ZOMBIES else "g"}_{"sc_" if q[-1] == "-" else ""}{a}'
 
 
 def curva(claves, t):
@@ -127,7 +128,7 @@ def curva(claves, t):
 
 def cuadros(ar, quien, anim, desde=None):
     """Los dibujos de una animación, uno por cuadro. desde: además la deja guardada en el esqueleto, a partir de ese cuadro."""
-    fps, dura, claves = QUIENES[quien][anim]; c = P.CUERPOS[quien.rstrip('+')]; repite = anim in ('quieto', 'camina') or anim.endswith('pguardia'); n = round(dura * fps) + (0 if repite else 1); sale = []
+    fps, dura, claves = QUIENES[quien][anim]; c = P.CUERPOS[quien.rstrip('+-')]; repite = anim in ('quieto', 'camina') or anim.endswith('pguardia'); n = round(dura * fps) + (0 if repite else 1); sale = []
     for i in range(n):
         t = i / fps; O, _ = P.huesos(c, curva(claves, t)); P.posa(ar, O, None if desde is None else desde + i); e = None
         if anim in SACUDE and SACUDE[anim][0] < t <= SACUDE[anim][1] + .03:
@@ -141,10 +142,10 @@ def recorta(par):
 
 def uno(quien, guarda):
     import bpy
-    P.escena(); c = P.CUERPOS[quien.rstrip('+')]; ob, ar = P.arma(quien.replace('+', '-barreta'), P.cuerpo(quien.rstrip('+'), quien[-1] == '+'), list(P.huesos(c, P.NEUTRA)[0])); f, sale = 1, {}
+    P.escena(); c = P.CUERPOS[quien.rstrip('+-')]; ob, ar = P.arma(quien.replace('-', '-sincabeza').replace('+', '-barreta'), P.cuerpo(quien.rstrip('+-'), quien[-1] == '+', quien[-1] != '-'), list(P.huesos(c, P.NEUTRA)[0])); f, sale = 1, {}
     for a in QUIENES[quien]:
         bpy.context.scene.timeline_markers.new(a, frame=f); l = cuadros(ar, quien, a, f); f += len(l) + 4
-        for i, par in enumerate(l): q = recorta(par); sale[f'{quien.rstrip("+")}_{"n" if quien in ZOMBIES else "g"}_{a}_{i}'] = q
+        for i, par in enumerate(l): q = recorta(par); sale[f'{CLAVE(quien, a)}_{i}'] = q
     np.savez(f'{guarda}/{quien}.npz', **{f'{k}|{s}': v for k, q in sale.items() for s, v in zip('cn', q)}); bpy.context.scene.frame_end = f; bpy.ops.wm.save_as_mainfile(filepath=f'{guarda}/{quien}.blend', compress=True)
 
 def junta(guarda):
@@ -163,14 +164,16 @@ def junta(guarda):
         o = np.zeros((y + h, W, 4), 'u1')
         for p in put: a = p[i]; o[p[3]:p[3] + a.shape[0], p[2]:p[2] + a.shape[1]] = a
         Image.fromarray(o).save(f'{D}/arte/pelea3d{s}.png', optimize=True)
-    an = {f'{q.rstrip("+")}_{"n" if q in ZOMBIES else "g"}_{a}': [sum(1 for k in out if k.rpartition('_')[0] == f'{q.rstrip("+")}_{"n" if q in ZOMBIES else "g"}_{a}'), v[0]] for q, l in QUIENES.items() for a, v in l.items()}
-    json.dump({'cuadros': out, 'anims': an}, open(f'{D}/datos/pelea3d.json', 'w'), separators=(',', ':')); print(W, y + h, len(out), 'cuadros')
+    an = {CLAVE(q, a): [sum(1 for k in out if k.rpartition('_')[0] == CLAVE(q, a)), v[0]] for q, l in QUIENES.items() for a, v in l.items()}
+    # dónde tienen la cabeza en cada cuadro mientras están parados (adelante del medio, alto): ahí es donde un tiro se la vuela, y donde les brillan los ojos
+    cab = {CLAVE(q, a): [[round(float(v), 1) for v in (P.huesos(P.CUERPOS[q], curva(Z[a][2], i / Z[a][0]))[0]['cabeza'] @ (.5, 0, P.CUERPOS[q]['cab'] + 3., 1))[[0, 2]]] for i in range(an[CLAVE(q, a)][0])] for q in ZOMBIES for a in ('quieto', 'camina', 'ataca', 'cara', 'cruza', 'panza', 'nuca', 'empujado', 'para', 'parab', 'parac')}
+    json.dump({'cuadros': out, 'anims': an, 'cabezas': cab}, open(f'{D}/datos/pelea3d.json', 'w'), separators=(',', ':')); print(W, y + h, len(out), 'cuadros')
 
 def tira(ruta, pares, z=4):
     import bpy
     P.escena(); filas = []
     for q, a in pares:
-        c = P.CUERPOS[q.rstrip('+')]; ob, ar = P.arma(q, P.cuerpo(q.rstrip('+'), q[-1] == '+'), list(P.huesos(c, P.NEUTRA)[0])); l = [d[0][22:, 22:98] for d in cuadros(ar, q, a)]; ob.hide_render = True
+        c = P.CUERPOS[q.rstrip('+-')]; ob, ar = P.arma(q, P.cuerpo(q.rstrip('+-'), q[-1] == '+', q[-1] != '-'), list(P.huesos(c, P.NEUTRA)[0])); l = [d[0][22:, 22:98] for d in cuadros(ar, q, a)]; ob.hide_render = True
         for i in range(0, len(l), 13): filas.append(np.hstack(l[i:i + 13] + [np.zeros_like(l[0])] * (13 - len(l[i:i + 13]))))
     o = Image.fromarray(np.vstack(filas)); b = Image.new('RGBA', o.size, (110, 115, 125, 255)); b.alpha_composite(o); b.resize((b.width * z // 2, b.height * z // 2), 0).save(ruta)
 
