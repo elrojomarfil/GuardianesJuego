@@ -18,12 +18,12 @@ TONOS = {
     'fierro': '101117|1c1d25 2a2c36 3e414d 5b5f6d 7d8291', 'estela': '|8f8b80 b4ae9f d6cfbd',
     'zpiel': '1b221a|3f4936 545f45 6a755a 818e6a 9ba67c a8b285', 'zpelo': '171518|231f1d 2b2623 342e26 3a3229', 'zmelena': '181114|251817 2a1e17 322319 4a3527 513b2b',
     'zojo': '192d1d|2bd16b 7dff9a', 'zboca': '23291f|23291f', 'zremera': '262220|60574a 786d5b 8f8370 9b8f78 a99b82 b7a78c', 'zpanta': '171518|272122 342e26 3d332f 4b4237 54493c 5c5041',
-    'zvestido': '241522|3c1f38 4f3242 643a55 7a4f63 86596c 936374', 'zblanca': '272621|8f8a70 a49d8e bcb69f c9c3a8 d7cfb2 e6dcbd', 'tumor': '0a2312|0f2a14 133a1c 1b4220 224a24 2a5228 3f7a3a 68b25a', 'herida': '1a1418|2c1216 4a1a1e 6b2428'}
+    'zvestido': '241522|3c1f38 4f3242 643a55 7a4f63 86596c 936374', 'zblanca': '272621|8f8a70 a49d8e bcb69f c9c3a8 d7cfb2 e6dcbd', 'tumor': '0a2312|0f2a14 133a1c 1b4220 224a24 2a5228 3f7a3a 68b25a', 'herida': '1a1418|2c1216 4a1a1e 6b2428', 'carne': '24100f|54201f 6e2a29 8a3a35 a3564a'}
 hexa = lambda h: [int(h[i:i + 2], 16) for i in (0, 2, 4)]
 MAT = list(TONOS); RAMPA = [np.array([hexa(c) for c in v.split('|')[1].split()], float) for v in TONOS.values()]
 BORDE = [np.array(hexa(v.split('|')[0] or '000000'), float) for v in TONOS.values()]
 BRILLO = {'fierro': .75, 'zojo': .9, 'tumor': .5, 'bota': .25, 'cuero': .3}
-MANDA = {'pupila': 4., 'zojo': 5., 'zboca': 2.2, 'cinta': 1.5, 'fierro': 1.6, 'herida': 1.4} # lo finito que no se tiene que perder al achicar
+MANDA = {'pupila': 4., 'zojo': 5., 'zboca': 2.2, 'cinta': 1.5, 'fierro': 1.6, 'herida': 1.4, 'carne': 2.2} # lo finito que no se tiene que perder al achicar
 GRUPOS = ['torso', 'cabeza', 'brazoc', 'brazol', 'piernac', 'piernal', 'arma', 'espalda']
 
 # ---------- las medidas: caderas, rodillas, etc., desde el piso ----------
@@ -60,10 +60,12 @@ class Malla:
         m = 2 * n; s.mete(V, [(k, m + k, m + (k + 1) % m, (k + 1) % m) for k in range(m)] + [tuple(range(m)), tuple(range(m, 2 * m))[::-1]], hueso, mat, grupo)
 
 
-def cuerpo(quien, barreta=False, cabeza=True):
+def cuerpo(quien, barreta=False, cabeza=True, piernas=2):
+    """piernas: con 1 le falta la de cerca, y con 0 las dos; queda el muñón. Con -1 sale solo la pierna que le voló."""
     c = CUERPOS[quien]; m = Malla(); z = quien not in ('tomero', 'tomerocuero'); k = .95 if z else 1.
     gordo, mujer = quien == 'gordo', quien == 'mujer'; tela = {'tomero': 'camisa', 'tomerocuero': 'cuero', 'poseido': 'zremera', 'mujer': 'zvestido', 'gordo': 'zblanca'}[quien]; piel = 'zpiel' if z else 'piel'
     H, Y, P = c['hombro'], c['ancho_h'], c['cadera']; g = 1.35 if gordo else .86 if mujer else 1.
+    corte = .85 if mujer else .52 # a qué altura del muslo se la arrancan
     # el tronco
     panta = 'zvestido' if mujer else 'zpanta' if z else 'jean'
     m.huevo((0, 0, P + .6), (3. * g, 3.3 * g, 2.9), 'pelvis', panta, 'torso')
@@ -80,10 +82,18 @@ def cuerpo(quien, barreta=False, cabeza=True):
     for l, s in (('c', -1), ('l', 1)):
         y = s * c['ancho_c']; gr = 'pierna' + l; gm = 1.22 if gordo else .84 if mujer else 1.; a, b, d = (0, y, P), (0, y, c['rodilla']), (0, y, c['tobillo'])
         arriba = piel if mujer else panta; abajo = piel if mujer or z and l == 'l' else panta
+        if piernas < 1 or piernas == 1 and l == 'c':
+            a, b = np.array(a), np.array(b); f = a + (b - a) * corte; gm *= .68 if mujer and piernas >= 0 else 1. # que no asome por la pollera
+            if piernas < 0: # la que voló
+                if l == 'l': continue
+                m = Malla(); a = f
+            else:
+                m.tubo(a, f, 2.45 * gm, 2.2 * gm, 'muslo' + l, arriba, gr); m.huevo(f - (0, 0, .9), (2.3 * gm, 2.3 * gm, 1.7), 'muslo' + l, 'carne', gr, 6); m.huevo(f - (-.6, .5, 2.4), .9, 'muslo' + l, 'tumor', gr, 5); m.huevo(f - (.7, -.3, 2.8), .8, 'muslo' + l, 'carne', gr, 5); continue
         m.tubo(a, b, 2.45 * gm, 2.05 * gm, 'muslo' + l, arriba, gr); m.tubo(b, d, 1.95 * gm, 1.6 * gm, 'pierna' + l, abajo, gr)
         if z and not mujer and l == 'l': m.tubo(b, (0, y, c['rodilla'] - 1.8), 2.15 * gm, 2.3 * gm, 'pierna' + l, panta, gr, False)
         if z: m.tubo((-.7, y, 1.3), (3.2, y, .95), 1.35, .95, 'pie' + l, piel, gr); m.huevo((0, y, c['tobillo']), 1.5, 'pierna' + l, piel, gr, 6)
         else: m.tubo((0, y, 4.3), (0, y, 2.), 2.2, 2., 'pierna' + l, 'bota', gr); m.tubo((-1., y, 1.5), (3.6, y, 1.3), 1.6, 1.3, 'pie' + l, 'bota', gr)
+    if piernas < 0: m.huevo(np.array((0, -c['ancho_c'], P + (c['rodilla'] - P) * corte + 2.)), (2.3, 2.2, 1.7), 'musloc', 'carne', 'piernac', 6); m.huevo((.8, -c['ancho_c'] - .6, P + (c['rodilla'] - P) * corte + 3.2), 1., 'musloc', 'tumor', 'piernac', 5); return m
     # los brazos
     for l, s in (('c', -1), ('l', 1)):
         y = s * Y; gr = 'brazo' + l; gm = 1.25 if gordo else .85 if mujer else 1.; a = np.array((0, y, H)); b = a - (0, 0, c['brazo']); d = b - (0, 0, c['ante'])

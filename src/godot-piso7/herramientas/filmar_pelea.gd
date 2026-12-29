@@ -1,6 +1,6 @@
 extends SceneTree
 ## Filma la pelea de prueba (prueba_pelea.gd) con un jugador simulado, para mirarla o comparar.
-##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/pelea.avi -s herramientas/filmar_pelea.gd -- pelea [dibujada] [barreta | caidas | tiros] [segundos=20]
+##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/pelea.avi -s herramientas/filmar_pelea.gd -- pelea [dibujada] [barreta | caidas | tiros | piernas] [segundos=20]
 var j: Juego
 var seg := 20.0
 
@@ -40,6 +40,9 @@ func _corre() -> void:
 	j.hud.capitulo_t = -1.0
 	if "caidas" in OS.get_cmdline_user_args():
 		await _muestrario(calle)
+		return
+	if "piernas" in OS.get_cmdline_user_args():
+		await _piernas(calle)
 		return
 	if "tiros" in OS.get_cmdline_user_args():
 		await _tiros(calle)
@@ -144,3 +147,47 @@ func _tiros(calle: Calle) -> void:
 			await _espera(44)
 		await _espera(50)
 	quit()
+
+## Le vuelan una pierna y la otra: cómo salta, se cae, se para, se arrastra, pega y se muere.
+func _piernas(calle: Calle) -> void:
+	calle.prueba._falta = INF
+	var t := j.tomero
+	j.partida.de_dic({"vida": 6.0, "vidas": 3, "mochila": true, "escopeta": true, "con_escopeta": true, "cartuchos": 40, "c5": 12, "visto": {"c5Pelea": true}})
+	for que: Array in [["poseido", "", "estira"], ["mujer", "costado", "hunde"], ["gordo", "cae", "vuelca"]]:
+		calle.prueba.vacia()
+		t.mirando = 1
+		var z: Poseido
+		for e in calle.enemigos:
+			if e.tipo == que[0] and e.zona == "piso":
+				z = e as Poseido
+				break
+		z.volver(true)
+		z.vida = 9
+		z.x = t.centro() + 100.0
+		z.visible = true
+		z.hondo = 0.0
+		z.despertar()
+		await _espera(8)
+		await _tira(z, 9.0)
+		await _espera(80)
+		if que[1] != "":
+			z.tumba(1, 60.0)
+			z._caida = que[1]
+			z.cara = -1
+			await _espera(130)
+		await _tira(z, 9.0)
+		await _espera(60)
+		z.x = minf(z.x, t.centro() + 45.0)
+		await _espera(75)
+		z.vida = 1
+		z.herir(9, Vector2(z.x, Datos.PISO - 7.0), 1, false, true)
+		z._caida = que[2]
+		await _espera(75)
+	quit()
+
+func _tira(z: Poseido, alto: float) -> void:
+	_tecla(KEY_X, true)
+	await _espera(9)
+	j.tomero.angulo = atan2(alto - (Datos.PISO - j.tomero.boca().y), z.x - 8.0 - j.tomero.boca().x)
+	_tecla(KEY_X, false)
+	await _espera(4)

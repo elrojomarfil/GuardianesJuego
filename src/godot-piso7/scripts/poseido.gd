@@ -57,15 +57,22 @@ var _muerte := ""
 var _voz_t := 0.0
 var _como := "cara" ## cómo reacciona al golpe, y cómo cayó (CAIDAS)
 var _caida := "cae"
+var _gesto := "" ## al que le falta una pierna o las dos: cuando le pegan ("cara") o la pierde ("pierde"), lo muestra sin dejar de hacer lo que hacía
+var _gesto_t := 0.0
 static var _ultimas: Array[String] = [] ## las últimas caídas que se vieron, de cualquiera de ellos: no se repiten
 var _de := 0.0
 var _donde := 0.0
 var _reloj := 0.0
 
 ## Las caídas animadas en 3D: en qué segundo da contra el piso, a cuánto le queda el pecho (para adelante es más), con qué se levanta y cuándo quedó acostado. De "rodillas" y de "vuela" no se levanta nadie.
-const CAIDAS := {"cae": [0.4, -8.0, "para", 0.47], "sienta": [0.3, -8.0, "para", 1.16], "tropieza": [0.88, -8.0, "para", 0.95], "vuela": [0.4, -22.0, "para", 0.45], "costado": [0.42, -8.0, "parac", 0.5], "gira": [0.46, -10.0, "parab", 0.5], "boca": [0.7, 10.0, "parab", 0.72], "bruces": [0.62, 10.0, "parab", 0.66], "rodillas": [1.32, 6.0, "parab", 1.36]}
+const CAIDAS := {"cae": [0.4, -8.0, "para", 0.47], "sienta": [0.3, -8.0, "para", 1.16], "tropieza": [0.88, -8.0, "para", 0.95], "vuela": [0.4, -22.0, "para", 0.45], "costado": [0.42, -8.0, "parac", 0.5], "gira": [0.46, -10.0, "parab", 0.5], "boca": [0.7, 10.0, "parab", 0.72], "bruces": [0.62, 10.0, "parab", 0.66], "rodillas": [1.32, 6.0, "parab", 1.36],
+	"hunde": [0.42, 8.0, "", 0.44], "estira": [1.0, 8.0, "", 1.02], "vuelca": [0.46, 7.0, "", 0.5]}
 ## Cuáles pueden salir según qué lo tiró.
-const POR := {"empujon": ["cae", "sienta", "tropieza", "costado", "gira"], "atras": ["boca", "bruces"], "muere": ["boca", "rodillas", "sienta", "costado", "cae"], "muere_fuerte": ["vuela", "gira", "costado", "tropieza", "cae"], "muere_atras": ["boca", "bruces", "rodillas"], "sincabeza": ["cae", "costado", "rodillas"], "sincabeza_atras": ["boca", "rodillas"]}
+const POR := {"empujon": ["cae", "sienta", "tropieza", "costado", "gira"], "atras": ["boca", "bruces"], "muere": ["boca", "rodillas", "sienta", "costado", "cae"], "muere_fuerte": ["vuela", "gira", "costado", "tropieza", "cae"], "muere_atras": ["boca", "bruces", "rodillas"], "sincabeza": ["cae", "costado", "rodillas"], "sincabeza_atras": ["boca", "rodillas"],
+	"1empujon": ["cae", "sienta", "costado", "gira"], "1atras": ["boca", "bruces"], "1muere": ["boca", "sienta", "costado", "cae"], "1muere_fuerte": ["vuela", "gira", "costado", "cae"], "1muere_atras": ["boca", "bruces"], "1sincabeza": ["cae", "costado", "boca"], "1sincabeza_atras": ["boca"],
+	"0muere": ["hunde", "estira", "vuelca"]} # con 1 o 0 adelante, según las piernas que le quedan
+const SALTA := Vector2(0.32, 0.7) ## el de una sola pierna: en qué parte de cada segundo está en el aire, que es cuando avanza
+const TIRONES := [Vector2(0.14, 0.44), Vector2(0.72, 1.02)] ## y el que se arrastra, de cada 1,2 segundos: cuándo tira del cuerpo
 
 func nacer(nombre: String, que: String, parte: String, donde: float, mira: int, limites: Vector2, vista: float) -> void:
 	name = nombre
@@ -94,6 +101,7 @@ func volver(entero: bool) -> void:
 	_deshecho(0.0)
 	_escucha = 0.0
 	_se_ira = false
+	_gesto = ""
 	deja_el_grupo()
 
 func vivo() -> bool:
@@ -191,6 +199,7 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 		sangra.emit(donde.x, donde.y, 12, 0.8)
 		perdio_pierna.emit(donde, hacia)
 		_a("camina")
+		_hace_gesto("pierde")
 		_espera = 0.8
 		return
 	vida -= danio
@@ -203,6 +212,8 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 	elif piernas == 2 and modo not in ["tiene", "mordido"]:
 		_como = _reaccion(hacia)
 		_a("golpeado")
+	elif piernas < 2:
+		_hace_gesto("cara")
 
 ## En grupo, un golpe lo frena; al siguiente ya no le importa y se tira encima. De ahí solo lo saca un empujón.
 func _aguanta_la_pinia() -> bool:
@@ -225,7 +236,14 @@ func _muere(como: String, hacia: int) -> void:
 	_muerte = como
 	var de_atras := en_3d() and cara == hacia and modo not in ["caido", "parando"]
 	if modo not in ["caido", "parando"]: # una piña le afloja las piernas; la patada y la barreta lo tiran
-		_caida = _elige_caida(("sincabeza_atras" if de_atras else "sincabeza") if como == "sincabeza" else "muere_atras" if de_atras else "muere_fuerte" if como == "vuela" or grupo and grupo.j.partida.barreta else "muere") if en_3d() else "cae"
+		var por := "muere"
+		if como == "sincabeza":
+			por = "sincabeza_atras" if de_atras else "sincabeza"
+		elif de_atras and piernas > 0:
+			por = "muere_atras"
+		elif piernas > 0 and (como == "vuela" or grupo and grupo.j.partida.barreta):
+			por = "muere_fuerte"
+		_caida = _elige_caida(_faltan() + por) if en_3d() else "cae"
 	if como != "sincabeza":
 		sonido.toca_en("muere", x, 1.0, ficha.tono)
 	cara = hacia if de_atras else -hacia
@@ -268,7 +286,7 @@ func tumba(hacia: int, v: float) -> void:
 	deja_el_grupo()
 	_pinias = 0
 	var de_atras := en_3d() and cara == hacia
-	_caida = _elige_caida("atras" if de_atras else "empujon") if en_3d() else "cae"
+	_caida = _elige_caida(_faltan() + ("atras" if de_atras else "empujon")) if en_3d() else "cae"
 	if not de_atras:
 		cara = -hacia
 	_vx = v
@@ -327,9 +345,11 @@ func suelta() -> void:
 
 ## Lo que dura una animación de las de siempre, o la que le toca de las de 3D.
 func _dura(n: String) -> float:
-	var a: Array = Datos.cuadros.anims["%s_%s" % [tipo, n]]
+	var a: Array
 	if en_3d():
-		a = Datos.cuadros.anims["%s_n_%s" % [tipo, _caida if n != "para" else CAIDAS[_caida][2]]]
+		a = Datos.cuadros.anims["%s_n_%s" % [tipo, _faltan() + (_caida if n != "para" else String(CAIDAS[_caida][2]))]]
+	else:
+		a = Datos.cuadros.anims["%s_%s" % [tipo, n]]
 	return float(a[0]) / a[1]
 
 func _a(m: String) -> void:
@@ -373,6 +393,7 @@ func paso(dt: float, jx: float, j_alto: float, activo: bool) -> void:
 		return
 	if activo or not vivo():
 		t += dt
+		_gesto_t += dt
 		_espera -= dt
 		_sin_agarrar = maxf(0.0, _sin_agarrar - dt)
 		if llama != INF and modo not in ["muere", "tiene", "tieneE", "levanta", "empujado", "mordido", "caido", "parando"]:
@@ -566,6 +587,14 @@ func _camina(dt: float, hacia: int, cuanto: float) -> void:
 		2: v *= 1.3 if sin(t * 5.0) > -0.2 else 0.2 # a los tirones
 		1: v *= 0.6
 		0: v *= 0.45
+	if piernas < 2 and en_3d(): # va lo mismo de rápido, pero avanza cuando salta o cuando tira del cuerpo
+		if _en_gesto():
+			v *= 0.15
+		elif piernas == 1:
+			v *= 1.0 / (SALTA.y - SALTA.x) if fmod(t, 1.0) >= SALTA.x and fmod(t, 1.0) < SALTA.y else 0.0
+		else:
+			var u := fmod(t, 1.2)
+			v *= 1.6 if TIRONES.any(func(q: Vector2) -> bool: return u >= q.x and u < q.y) else 0.4
 	v *= prisa
 	if presa and piernas == 2 and llama == INF: # a Espe se le tiran encima
 		v = ajustes.e_embiste if absf(presa.x - x) < ajustes.e_salto else v * ajustes.e_ganas
@@ -573,9 +602,25 @@ func _camina(dt: float, hacia: int, cuanto: float) -> void:
 
 # ---------- qué cuadro va ----------
 
-## Con los cuerpos animados en 3D (herramientas/pelea3d_anda.py): en la pelea contra varios, entero y si es uno de los que los tienen.
+## Con los cuerpos animados en 3D (herramientas/pelea3d_anda.py): en la pelea contra varios, si es uno de los que los tienen.
 func en_3d() -> bool:
-	return grupo != null and piernas == 2 and _hojas.has("pelea3d") and Datos.cuadros.anims.has(tipo + "_n_cae")
+	return grupo != null and _hojas.has("pelea3d") and Datos.cuadros.anims.has(tipo + "_n_cae")
+
+## Cómo empieza el nombre de sus animaciones, según las piernas que le quedan.
+func _faltan() -> String:
+	return "" if piernas == 2 else str(piernas)
+
+func _hace_gesto(cual: String) -> void:
+	if cual == "cara" and _gesto == "pierde" and _en_gesto(): # todavía está haciendo pie
+		return
+	_gesto = cual
+	_gesto_t = 0.0
+
+func _en_gesto() -> bool:
+	if _gesto == "" or modo not in ["camina", "quieto"] or not en_3d():
+		return false
+	var a: Array = Datos.cuadros.anims["%s_n_%s%s" % [tipo, _faltan(), _gesto]]
+	return _gesto_t < float(a[0]) / a[1]
 
 ## Cómo reacciona: depende de con qué le pegaron, y de qué lado.
 func _reaccion(hacia: int) -> String:
@@ -594,13 +639,15 @@ func _cabeza() -> Vector2:
 
 ## El cuadro que va de los animados en 3D, o "" si para eso siguen los de siempre.
 func _clave_3d() -> String:
-	var n: String = {"quieto": "quieto", "camina": "camina", "ataca": "ataca", "golpeado": _como, "empujado": "empujado", "caido": _caida, "parando": CAIDAS[_caida][2], "muere": ("sc_" if _muerte == "sincabeza" else "") + _caida}.get(modo, "")
+	var gesto := piernas < 2 and _en_gesto()
+	var n: String = _gesto if gesto else {"quieto": "quieto", "camina": "camina", "ataca": "ataca", "golpeado": _como, "empujado": "empujado", "caido": _caida, "parando": CAIDAS[_caida][2], "muere": _caida}.get(modo, "")
 	if n == "":
 		return ""
+	n = ("sc_" if modo == "muere" and _muerte == "sincabeza" else "") + _faltan() + n
 	var a: Array = Datos.cuadros.anims["%s_n_%s" % [tipo, n]]
-	var u := t * 0.74 / ajustes.rodeo_pega if modo == "ataca" else t
+	var u := _gesto_t if gesto else t * 0.74 / ajustes.rodeo_pega if modo == "ataca" else t
 	var i := int(u * a[1])
-	return "%s_n_%s_%d" % [tipo, n, i % int(a[0]) if modo in ["quieto", "camina"] else mini(int(a[0]) - 1, i)]
+	return "%s_n_%s_%d" % [tipo, n, i % int(a[0]) if modo in ["quieto", "camina"] and not gesto else mini(int(a[0]) - 1, i)]
 
 ## El cuerpo da contra el piso: suena, tiembla apenas y levanta polvo.
 func _da_en_el_piso(dt: float) -> void:

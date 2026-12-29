@@ -113,8 +113,57 @@ Z = {
         (.78, {'x': -4.5, 'z': -9., 'inc': 30, 'lomo': 40, 'cab': -20, 'pcx': 1., 'plx': -10., 'pla': 50}), (.9, {'z': -8.6, 'x': -4., 'inc': 34}), (1.1, {'x': -1., 'z': -3., 'inc': 20, 'lomo': 36, 'cab': -10, 'pcx': 2.6, 'plx': -5., 'pla': 14, 'mcx': 4., 'mcz': -11, 'mcy': 1, 'mlx': 6, 'mlz': -10, 'mly': 1}), (1.27, PARADO)]),
     'parab': (15, 1.27, [(0, BOCA), (.22, {'inc': 74, 'lomo': -10, 'cab': -30, 'cabg': 0, 'mcx': 7., 'mcz': -1., 'mlx': 7, 'mlz': 0, 'mcy': 2, 'mly': 2}), (.46, {'x': 2., 'z': -10.4, 'inc': 60, 'lomo': 14, 'cab': -20, 'pcx': -9., 'plx': -9.5, 'mcx': 10., 'mcz': -4., 'mlx': 10., 'mlz': -4}), (.64, {'x': 0, 'z': -10., 'inc': 34, 'lomo': 32, 'pcx': 3., 'pcz': .8, 'pca': 0, 'plx': -9., 'pla': 74, 'mcx': 6, 'mcz': -9}), (.84, {'x': 0, 'z': -8., 'inc': 30, 'lomo': 38, 'cab': -4}),
         (1.08, {'x': .5, 'z': -3., 'inc': 18, 'lomo': 34, 'pcx': 2.8, 'plx': -5., 'pla': 14, 'mcx': 4., 'mcz': -11, 'mlx': 6, 'mlz': -10, 'mcy': 1, 'mly': 1}), (1.27, PARADO)])}
-QUIENES = {**{q: Z for q in ZOMBIES}, **{q: T for q in TOMEROS}, **{q + '+': B for q in TOMEROS}, **{q + '-': {a: Z[a] for a in ('cae', 'costado', 'rodillas', 'boca')} for q in ZOMBIES}} # con +, los que llevan la barreta; con -, los que se quedaron sin cabeza
-CLAVE = lambda q, a: f'{q.rstrip("+-")}_{"n" if q.rstrip("-") in ZOMBIES else "g"}_{"sc_" if q[-1] == "-" else ""}{a}'
+
+# ---------- al que le volaron una pierna (la de cerca) ----------
+def suelo(p, c, l):
+    """p con las manos puestas a (adelante, arriba) del hombro sin que cuente cuánto está inclinado: para apoyarlas en el piso."""
+    a = np.radians(p['inc'] + p['lomo']); k, s = np.cos(a), np.sin(a); return {**p, 'mcx': k * c[0] - s * c[1], 'mcz': s * c[0] + k * c[1], 'mlx': k * l[0] - s * l[1], 'mlz': s * l[0] + k * l[1]}
+COJO = {**PARADO, 'z': -1., 'inc': 12, 'lomo': 18, 'lad': 5, 'cab': -20, 'pcx': -9., 'pcz': 5., 'pca': 70, 'plx': 1.4, 'plz': 0, 'pla': 0, 'ply': -1.4, 'mcx': 9.6, 'mcz': -3.6, 'mcy': 3, 'mlx': 10.6, 'mlz': .6, 'mly': 2, 'cc': 20, 'cl': 20}
+C = lambda t, **q: (t, {**COJO, **q})
+cruza_pies = lambda p: {{'pc': 'pl', 'pl': 'pc'}.get(k[:2], k[:2]) + k[2:]: v for k, v in p.items()}
+def sube(a): # se levanta igual, pero la que apoya es la de lejos
+    f, d, l = Z[a]; return f, d + .2, [l[0]] + [(t * 1.1, q if i < 1 else cruza_pies(q)) for i, (t, q) in enumerate(l[1:-1])] + [(d + .2, COJO)]
+U = {a: Z[a] for a in ('cae', 'sienta', 'vuela', 'costado', 'gira', 'boca', 'bruces')} | {a: sube(a) for a in ('para', 'parab', 'parac')} | {
+    # se bambolea para no caerse
+    'quieto': (8, 2., [C(0), C(.45, lad=9, cabl=-6, mcz=-1., mlz=-2.4, z=-2.6), C(.95, lad=-2, inc=8, cabl=14, mcz=-6., mlz=3., z=-1.8), C(1.45, lad=6, inc=16, lomo=22, z=-3., mcz=-3.), C(2.)]),
+    # salta en la que le queda: se agacha, despega y cae pesado. En el aire es cuando avanza (poseido.gd, SALTA)
+    'camina': (16, 1., [C(0), C(.24, z=-6., inc=22, lomo=30, cab=-34, mcx=5., mcz=-8., mlx=6.5, mlz=-6.5, pcx=-6., pcz=2.), C(.36, z=.2, inc=16, lomo=14, pla=26, mcx=9., mcz=1., mlx=10., mlz=4., pcx=-11., pcz=8.), C(.48, z=2.6, inc=12, lomo=14, plx=-2.4, plz=3.8, pla=30, mcx=8., mcz=4., mcy=6, mlx=9., mlz=6., mly=5, pcx=-12., pcz=10.), C(.6, z=1., inc=12, plx=2.4, plz=1.8, pla=-8, mcz=2., mlz=5., pcx=-10., pcz=8.),
+        C(.68, z=-2.4, inc=18, lomo=26, cab=-12), C(.78, z=-6.2, inc=26, lomo=36, cab=-6, mcx=8., mcz=-7., mlx=9., mlz=-5., pcx=-5., pcz=2.), C(1.)]),
+    # se le tira encima parado en una sola: levanta los brazos, se tambalea y se deja caer
+    'ataca': (20, 1., [C(0), C(.24, x=-1.6, z=-3., inc=-4, lomo=2, cab=-16, mcx=4., mcz=8., mlx=6., mlz=7.4, lad=8), C(.4, x=-1., inc=-8, z=-2., lad=-4, mcx=3., mcz=9., mlx=5., mlz=8.4, cabl=-6), C(.6, x=-2., z=-4.6, inc=-8, lomo=4, lad=6, mcx=2.5, mcz=9., mlx=5., mlz=8.4), C(.74, x=5., z=-3.6, inc=36, lomo=20, cab=-42, mcx=12., mcz=0, mlx=12., mlz=1.4, pcx=-13., pcz=12., pca=90), C(.84, x=6., z=-5.6, inc=42, lomo=22, mcx=10., mcz=-4., mlx=11., mlz=-3., pcx=-13., pcz=13., pca=90), C(1., x=2.)]),
+    'cara': (24, .42, [C(0, inc=-2, lomo=2, cab=-46, cabg=-30), C(.07, x=-2., inc=-12, lomo=-8, cab=-54, cabg=-44, cabl=18, mcx=8., mcz=2., mlx=9., mlz=5., pcx=4., pcz=8.), C(.18, x=-2.4, z=-4.4, inc=-6, lomo=10, lad=-8, cab=-20, mcx=4., mcz=5., mcy=7, mlx=6.), C(.3, x=-.6, z=-4., inc=20, lomo=30, lad=10), C(.42)]),
+    # el tiro se la arranca: el muñón sale para atrás, se va de costado y manotea hasta hacer pie
+    'pierde': (20, .75, [(0, {**COJO, 'inc': 16, 'lomo': 30, 'pcx': -3., 'pcz': 4., 'pca': 60, 'plx': -2., 'cab': -6}), (.1, {'x': 1.5, 'z': -4., 'inc': 34, 'lomo': 30, 'lad': -14, 'cab': -10, 'pcx': -10., 'pcz': 9., 'pca': 90, 'mcx': 11., 'mcz': -6., 'mlx': 12., 'mlz': -4.}), (.24, {'x': 1., 'z': -7., 'inc': 30, 'lomo': 26, 'lad': -16, 'plx': 1.4, 'mcx': 8., 'mcz': -9., 'mlx': 6., 'mlz': 6., 'mly': 7, 'pcx': -7.}), (.42, {'x': -1.4, 'z': -3.4, 'inc': -4, 'lomo': 10, 'lad': 14, 'cab': -4, 'plx': .4, 'mcx': 6., 'mcz': 6., 'mcy': 7, 'mlx': 9., 'mlz': -3., 'pcx': -4., 'pcz': 3., 'pca': 40}), (.58, {'x': .6, 'z': -4., 'inc': 18, 'lomo': 26, 'lad': -2, 'mcz': -4., 'mlz': 3.}), (.75, COJO)]),
+    # lo empujan: dos saltos para atrás, cada vez más torcido
+    'empujado': (18, 1.12, [C(0, inc=-2, lomo=16, cab=10), C(.1, x=-2., z=-3., inc=-20, lomo=6, cab=12, mcx=10., mcz=3., mlx=11., mlz=5., pcx=7., pcz=9.), C(.2, x=-3., z=1., inc=-20, lomo=8, cab=10, plx=-4., plz=3., mcx=6., mcz=7., mcy=6, mlx=9., mlz=6., pcx=7., pcz=9.), C(.3, x=-3., z=-4.6, inc=-14, lomo=14, cab=6, plx=-6., lad=-10, mcx=8., mcz=0, mlx=3., mlz=7., mly=7), C(.42, x=-3., z=.6, inc=-18, lomo=10, plx=-7., plz=2.6, lad=8, mcx=3., mcz=6., mcy=7, mlx=9., mlz=0, pcx=6., pcz=9.),
+        C(.54, x=-4., z=-5.4, inc=-4, lomo=26, plx=-6., pcx=-3., lad=10, mcx=6., mcz=3., mlx=8.), C(.74, x=-3., z=-6., inc=24, lomo=34, plx=-3., mcx=7., mcz=-8., mlx=8., mlz=-7.), C(.94, x=-1., z=-3.6, inc=18, lomo=26, plx=1.4), C(1.12)])}
+# ---------- al que le volaron las dos ----------
+TUMBADO = {**P.NEUTRA, **BOCA, 'x': -5, 'z': -16.5, 'inc': 82, 'lomo': -24, 'giro': 8, 'cab': -34, 'cabg': 6, 'cabl': 6, 'pcx': -20., 'pcz': 1., 'plx': -20., 'plz': 1., 'mcy': 3, 'mly': 3, 'cc': 45, 'cl': 45}
+def R(t, c=(8., -5.), l=(4., -5.), **q): return t, suelo({**TUMBADO, **q}, c, l)
+REPTA = R(0, (10.5, -4.5), (3., -5.))[1]
+CARA = dict(lomo=-2, cab=-4, cabg=40) # la cara contra el piso
+A = {
+    'quieto': (6, 2., [R(0), R(.7, cabl=-8, lomo=-28, cabg=-6), R(1.4, cabl=14, lomo=-20, cab=-28), R(2.)]),
+    # clava una mano, tira del cuerpo y estira la otra
+    'camina': (14, 1.2, [(0, REPTA), R(.16, (8., -5.), (5., -2.5), lomo=-34, giro=0, cabl=-8, x=-5.), R(.4, (3.6, -5.), (9., -2.), lomo=-20, giro=-8, x=-3.4, cab=-28, plz=2.), R(.54, (3., -5.), (10.5, -4.5), lomo=-14, giro=-8, x=-4.), R(.74, (5., -2.4), (8., -5.), lomo=-34, giro=2, cabl=14, x=-5.), R(1., (9., -2.), (3.6, -5.), lomo=-20, giro=12, x=-3.4, cab=-28, pcz=2.), (1.2, REPTA)]),
+    # se levanta sobre un brazo y tira el manotazo con el otro
+    'ataca': (20, 1., [R(0), R(.24, (3., 2.), (4.5, -7.), inc=74, lomo=-48, cab=-26, x=-6.), R(.42, (-1., 8.), (4.5, -8.), inc=70, lomo=-58, cab=-18, x=-7., giro=22), R(.6, (-2., 9.), (4.5, -8.), inc=70, lomo=-60, cab=-14, x=-7., giro=26, cabl=-10), R(.74, (12., 1.), (3., -6.), inc=78, lomo=-40, cab=-40, x=-2., giro=-10), R(.84, (10.5, -5.), (3., -5.), inc=82, lomo=-20, cab=-34, x=-2., giro=-14), R(1.)]),
+    'cara': (24, .42, [R(0, **{**CARA, 'cabg': 0}), R(.08, (6., -3.), (5., -3.), lomo=6, cab=6, cabg=30, x=-6.), R(.2, (6., -4.), (5., -4.), lomo=-4, cab=-8, cabg=24, x=-6.), R(.42)]),
+    # pierde la que le quedaba: se desploma de boca y ya no se levanta
+    'pierde': (20, .85, [(0, {**COJO, 'pcx': -4., 'pcz': 6., 'plx': -4., 'plz': 6., 'z': -3., 'inc': 18, 'lomo': 26}), (.14, {'x': 1., 'z': -8., 'inc': 36, 'lomo': 18, 'lad': 0, 'cab': -20, 'pcx': -9., 'plx': -10., 'mcx': 10., 'mcz': 2., 'mlx': 11., 'mlz': 3.}), R(.3, (9., -2.), (8., -1.), x=-1., z=-14.6, inc=70, lomo=-2, cab=-24, pcz=6., plz=7.), R(.4, (8., -3.), (7., -3.), **CARA, x=-3., inc=86, pcz=5., plz=6.), R(.6, (7., -4.), (6., -4.), lomo=-6, cab=-8, cabg=30), R(.85)]),
+    # lo empujan: resbala para atrás raspando con las manos
+    'empujado': (18, 1.12, [R(0), R(.1, (11., -2.), (10., 0.), lomo=-44, cab=-6, inc=76, x=-7.), R(.3, (12., -4.), (11., -4.), lomo=-8, cab=-20, x=-7., pcz=3., plz=3.), R(.6, (10., -5.), (8., -5.), **CARA, x=-6.), R(.85, (7., -5.), (6., -5.), lomo=-10, cab=-16, cabg=20), R(1.12)]),
+    # se muere: levanta la cabeza y se hunde
+    'hunde': (20, 1., [R(0, **{**CARA, 'cabg': 0}), R(.16, (5., -6.), (4., -6.), lomo=-46, inc=78, cab=-40, x=-6.), R(.3, (6., -5.), (5., -5.), lomo=-40, inc=78, cab=0, cabl=16), R(.42, (8., -3.4), (3., -3.), **CARA, inc=88, pcz=3.), R(.52, (8., -3.), (3., -3.), lomo=-8, cab=-6, cabg=36), R(.7, (8., -3.4), (3., -3.), **CARA, inc=88), R(1., (8., -3.4), (3., -3.), **CARA, inc=88)]),
+    # estira una mano hasta el final, y se le cae
+    'estira': (20, 1.45, [R(0, **{**CARA, 'cabg': 0}), R(.2, (8., -1.), (4., -6.), lomo=-34, cab=-30), R(.5, (12., 2.4), (4., -5.), lomo=-36, cab=-34, cabl=-8, x=-4.), R(.66, (11.4, 3.2), (4., -5.), lomo=-32, cab=-30, cabl=6), R(.84, (12., 1.6), (4., -5.), lomo=-30, cab=-24), R(1., (12., -3.4), (3., -3.), **CARA, inc=88), R(1.08, (11.6, -2.2), (3., -3.), lomo=-6, cab=-6, cabg=40), R(1.2, (12., -3.4), (3., -3.), **CARA, inc=88), R(1.45, (12., -3.4), (3., -3.), **CARA, inc=88)]),
+    # el golpe lo da vuelta: queda panza arriba
+    'vuelca': (20, 1.1, [R(0), R(.12, (4., 3.), (6., -5.), lomo=-30, rueda=-30, cab=-20, x=-6.), R(.3, (1., 8.), (6., -2.), lomo=-10, rueda=-100, cab=-6, x=-7., z=-15.), R(.46, (4., 5.), (5., 3.), lomo=0, rueda=-172, inc=86, cab=0, cabg=0, x=-7., pcz=5., plz=5.), R(.56, (3., 3.), (4., 4.), lomo=4, rueda=-180, inc=86, cab=8, cabg=-10, x=-7., pcz=2.), R(.74, (7., -2.6), (-4., -2.4), lomo=0, rueda=-180, inc=88, cab=4, cabg=-24, x=-7.), R(1.1, (7., -2.6), (-4., -2.4), lomo=0, rueda=-180, inc=88, cab=4, cabg=-24, x=-7.)])}
+BASE = lambda q: q.rstrip('+-10p')
+QUIENES = {**{q: Z for q in ZOMBIES}, **{q: T for q in TOMEROS}, **{q + '+': B for q in TOMEROS}, **{q + '-': {a: Z[a] for a in ('cae', 'costado', 'rodillas', 'boca')} for q in ZOMBIES},
+    **{q + '1': U for q in ZOMBIES}, **{q + '1-': {a: U[a] for a in ('cae', 'costado', 'boca')} for q in ZOMBIES}, **{q + '0': A for q in ZOMBIES}, **{q + 'p': {'pierna': (8, 1., [])} for q in ZOMBIES}}
+# con +, los que llevan la barreta; con -, los que se quedaron sin cabeza; con 1 o 0, las piernas que les quedan; y con p, la pierna que vuela
+def CLAVE(q, a): b = BASE(q); n = q[len(b):]; return f'{b}_{"n" if b in ZOMBIES else "g"}_{"sc_" if "-" in n else ""}{n.strip("+-p")}{a}'
 
 
 def curva(claves, t):
@@ -126,9 +175,16 @@ def curva(claves, t):
         p[n] = y[0] if len(k) < 2 or t <= x[0] else y[-1] if t >= x[-1] else float(PchipInterpolator(x, y)(t))
     return p
 
+def malla(q): n = q[len(BASE(q)):]; return P.cuerpo(BASE(q), '+' in n, '-' not in n, -1 if 'p' in n else 1 if '1' in n else 0 if '0' in n else 2)
+
 def cuadros(ar, quien, anim, desde=None):
     """Los dibujos de una animación, uno por cuadro. desde: además la deja guardada en el esqueleto, a partir de ese cuadro."""
-    fps, dura, claves = QUIENES[quien][anim]; c = P.CUERPOS[quien.rstrip('+-')]; repite = anim in ('quieto', 'camina') or anim.endswith('pguardia'); n = round(dura * fps) + (0 if repite else 1); sale = []
+    fps, dura, claves = QUIENES[quien][anim]; c = P.CUERPOS[BASE(quien)]; repite = anim in ('quieto', 'camina') or anim.endswith('pguardia'); n = round(dura * fps) + (0 if repite else 1); sale = []
+    if anim == 'pierna': # gira en el aire, alrededor de su medio
+        O, _ = P.huesos(c, {**P.NEUTRA, 'pcx': -2.5, 'pcz': 1.}); me = O['piernac'] @ (0, -c['ancho_c'], c['rodilla'] - 1.5, 1)
+        for i in range(8):
+            T, V = np.eye(4), np.eye(4); T[:3, :3] = P.rot('y', 90 + i * 45); T[:3, 3] = (0, 0, 30.); V[:3, 3] = -me[:3]; P.posa(ar, {h: T @ V @ M for h, M in O.items()}, None if desde is None else desde + i); sale.append(tuple(q[P.AL - P.BAJO - 44:P.AL - P.BAJO - 16, P.AN // 2 - 14:P.AN // 2 + 14] for q in P.pixela(P.mira())))
+        return sale
     for i in range(n):
         t = i / fps; O, _ = P.huesos(c, curva(claves, t)); P.posa(ar, O, None if desde is None else desde + i); e = None
         if anim in SACUDE and SACUDE[anim][0] < t <= SACUDE[anim][1] + .03:
@@ -142,10 +198,10 @@ def recorta(par):
 
 def uno(quien, guarda):
     import bpy
-    P.escena(); c = P.CUERPOS[quien.rstrip('+-')]; ob, ar = P.arma(quien.replace('-', '-sincabeza').replace('+', '-barreta'), P.cuerpo(quien.rstrip('+-'), quien[-1] == '+', quien[-1] != '-'), list(P.huesos(c, P.NEUTRA)[0])); f, sale = 1, {}
+    P.escena(); c = P.CUERPOS[BASE(quien)]; ob, ar = P.arma(quien, malla(quien), list(P.huesos(c, P.NEUTRA)[0])); f, sale = 1, {}
     for a in QUIENES[quien]:
         bpy.context.scene.timeline_markers.new(a, frame=f); l = cuadros(ar, quien, a, f); f += len(l) + 4
-        for i, par in enumerate(l): q = recorta(par); sale[f'{CLAVE(quien, a)}_{i}'] = q
+        for i, par in enumerate(l): q = par if a == 'pierna' else recorta(par); sale[f'{CLAVE(quien, a)}_{i}'] = q
     np.savez(f'{guarda}/{quien}.npz', **{f'{k}|{s}': v for k, q in sale.items() for s, v in zip('cn', q)}); bpy.context.scene.frame_end = f; bpy.ops.wm.save_as_mainfile(filepath=f'{guarda}/{quien}.blend', compress=True)
 
 def junta(guarda):
@@ -153,7 +209,7 @@ def junta(guarda):
     for q in QUIENES:
         z = np.load(f'{guarda}/{q}.npz')
         for k in z.files: todo.setdefault(k.split('|')[0], {})[k[-1]] = z[k]
-    W = 1024; x = y = h = 0; vis, out, put = {}, {}, []
+    W = 2048; x = y = h = 0; vis, out, put = {}, {}, []
     for k in sorted(todo, key=lambda k: (-todo[k]['c'].shape[0], -todo[k]['c'].shape[1], k)):
         a, n = todo[k]['c'], todo[k]['n']; b = (a.shape, a.tobytes())
         if b not in vis:
@@ -166,14 +222,14 @@ def junta(guarda):
         Image.fromarray(o).save(f'{D}/arte/pelea3d{s}.png', optimize=True)
     an = {CLAVE(q, a): [sum(1 for k in out if k.rpartition('_')[0] == CLAVE(q, a)), v[0]] for q, l in QUIENES.items() for a, v in l.items()}
     # dónde tienen la cabeza en cada cuadro mientras están parados (adelante del medio, alto): ahí es donde un tiro se la vuela, y donde les brillan los ojos
-    cab = {CLAVE(q, a): [[round(float(v), 1) for v in (P.huesos(P.CUERPOS[q], curva(Z[a][2], i / Z[a][0]))[0]['cabeza'] @ (.5, 0, P.CUERPOS[q]['cab'] + 3., 1))[[0, 2]]] for i in range(an[CLAVE(q, a)][0])] for q in ZOMBIES for a in ('quieto', 'camina', 'ataca', 'cara', 'cruza', 'panza', 'nuca', 'empujado', 'para', 'parab', 'parac')}
+    cab = {CLAVE(q, a): [[round(float(v), 1) for v in (P.huesos(P.CUERPOS[BASE(q)], curva(QUIENES[q][a][2], i / QUIENES[q][a][0]))[0]['cabeza'] @ (.5, 0, P.CUERPOS[BASE(q)]['cab'] + 3., 1))[[0, 2]]] for i in range(an[CLAVE(q, a)][0])] for q in QUIENES if BASE(q) in ZOMBIES and q[-1] not in '-p' for a in QUIENES[q] if a in ('quieto', 'camina', 'ataca', 'cara', 'cruza', 'panza', 'nuca', 'empujado', 'para', 'parab', 'parac', 'pierde')}
     json.dump({'cuadros': out, 'anims': an, 'cabezas': cab}, open(f'{D}/datos/pelea3d.json', 'w'), separators=(',', ':')); print(W, y + h, len(out), 'cuadros')
 
 def tira(ruta, pares, z=4):
     import bpy
     P.escena(); filas = []
     for q, a in pares:
-        c = P.CUERPOS[q.rstrip('+-')]; ob, ar = P.arma(q, P.cuerpo(q.rstrip('+-'), q[-1] == '+', q[-1] != '-'), list(P.huesos(c, P.NEUTRA)[0])); l = [d[0][22:, 22:98] for d in cuadros(ar, q, a)]; ob.hide_render = True
+        c = P.CUERPOS[BASE(q)]; ob, ar = P.arma(q, malla(q), list(P.huesos(c, P.NEUTRA)[0])); l = [np.pad(d[0], ((17, 17), (24, 24), (0, 0))) if a == 'pierna' else d[0][22:, 22:98] for d in cuadros(ar, q, a)]; ob.hide_render = True
         for i in range(0, len(l), 13): filas.append(np.hstack(l[i:i + 13] + [np.zeros_like(l[0])] * (13 - len(l[i:i + 13]))))
     o = Image.fromarray(np.vstack(filas)); b = Image.new('RGBA', o.size, (110, 115, 125, 255)); b.alpha_composite(o); b.resize((b.width * z // 2, b.height * z // 2), 0).save(ruta)
 
