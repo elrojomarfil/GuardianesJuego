@@ -9,7 +9,7 @@ const EJE := 666.0
 const ENTRA := 1.9 ## segundos que corren, de la camioneta para adentro
 const DIAGONAL := Vector2(-790.0, -430.0) ## de dónde a dónde se cruza en diagonal
 const OESTE := -2390.0
-const VUELVE := -1560.0 ## por la vereda norte se puede volver hasta acá, a la relojería
+const VUELVE := -1560.0 ## por la vereda norte se puede volver hasta acá
 const LUCES := [[-2090.0, 70.0], [-1625.0, 300.0], [-1228.0, 60.0], [-866.0, 70.0]] ## las farolas prendidas (FAROLAS)
 
 var calle: Calle

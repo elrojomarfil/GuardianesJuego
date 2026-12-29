@@ -304,7 +304,7 @@ extends Resource
 @export var perro_mimo := 35.0 ## cada cuánto se lo puede acariciar
 @export var perro_ayuda := Vector2(2.6, 1.7) ## en cuántos segundos zafa él solo a Tomero, sin confianza y con toda
 
-@export var negocio_cartuchos := 3 ## los que hay en la relojería y en el de televisores
+@export var negocio_cartuchos := 3 ## los que hay en el almacén de suelas y en el de televisores
 @export var negocio_balas := 4 ## las del cargador que quedó en la casa de fotos
 @export var negocio_comida := 1 ## los corazones que devuelve lo del kiosco
 

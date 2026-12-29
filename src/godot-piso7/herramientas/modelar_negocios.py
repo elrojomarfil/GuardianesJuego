@@ -1,4 +1,4 @@
-"""Los negocios de la calle del Cap. 5 a los que se puede entrar (scripts/negocios.gd): la relojería, el de electrodomésticos, el kiosco, la ferretería, la
+"""Los negocios de la calle del Cap. 5 a los que se puede entrar (scripts/negocios.gd): el almacén de suelas, el de electrodomésticos, el kiosco, la ferretería, la
 casa de fotos y el Súper Express. Cada uno es un cuarto en su propio lugar de las x, como los del hospital.
 Las medidas son las de los personajes (45 px de alto, 27 px por metro): puerta 58, mostrador 27, heladera 58, góndola 46, techo 111.
    MUESTRAS=48 python herramientas/modelar_negocios.py      después: aligera.py y armar_malla.gd -- negocios"""
@@ -8,7 +8,7 @@ from modelar_cap5 import *
 MUESTRAS = int(os.environ.get('MUESTRAS', 48))
 FONDO, TECHO, ALTO = 78, 72, 111
 CERCA = -250 ## hasta dónde vienen el piso, el techo y los costados, para que llenen la pantalla
-CUARTOS = {'reloj': (7000, 7400), 'tele': (7600, 8040), 'kiosco': (8200, 8640), 'ferre': (8800, 9220), 'foto': (9400, 9820), 'super': (10000, 10660)}
+CUARTOS = {'suelas': (7000, 7400), 'tele': (7600, 8040), 'kiosco': (8200, 8640), 'ferre': (8800, 9220), 'foto': (9400, 9820), 'super': (10000, 10660)}
 GRANDE = 7296 ## el reloj de pie que anda
 PANTALLA = 7838 ## el televisor prendido
 HONDO = 300 ## el fondo del Súper Express
@@ -96,27 +96,40 @@ def esfera(d, r, x, y, n, marco, cara_=(230, 226, 208), aguja=(24, 22, 26)):
     d.ellipse((x - n, y - n, x + n, y + n), fill=marco); e = 2 if n > 6 else 1; d.ellipse((x - n + e, y - n + e, x + n - e, y + n - e), fill=cara_)
     if n > 6: [r(round(x + (n - 2.6) * math.cos(a)), round(y + (n - 2.6) * math.sin(a)), 1, 1, osc(cara_, .5)) for a in np.arange(0, 6.28, math.tau / 12)]
     if aguja: h, mi = math.radians(83.5 - 90), math.radians(282 - 90); d.line([(x, y), (x + math.cos(h) * n * .45, y + math.sin(h) * n * .45)], fill=aguja); d.line([(x, y), (x + math.cos(mi) * n * .7, y + math.sin(mi) * n * .7)], fill=aguja)
-def reloj():
-    grupo('reloj'); x0, x1 = CUARTOS['reloj']; cuarto(x0, x1, (112, 96, 76), (92, 58, 36), (128, 96, 62), 'madera'); salida(7046); MA = (108, 68, 40); MARCOS = [(150, 110, 60), (60, 62, 70), (170, 60, 48), (180, 150, 80), (52, 74, 92), (116, 74, 44), (190, 170, 120), (170, 172, 176)]
-    def pared_(r, d): # la pared entera de relojes, todos a la misma hora
-        for j, (y, n) in enumerate(((8, 6), (23, 7), (39, 6), (53, 5))):
-            x = 8 + (j % 2) * 6
-            while x < 166: q = max(4, n + int(azar(-2, 2))); esfera(d, r, int(x), int(y + azar(-1, 1)), q, elige(MARCOS)); x += q * 2 + azar(3, 7)
-        r(172, 20, 14, 14, (120, 80, 48)); d.polygon([(169, 21), (179, 13), (189, 21)], fill=(92, 58, 36)); esfera(d, r, 179, 27, 4, (70, 44, 28)); r(178, 16, 2, 2, (30, 24, 22)); [(r(a, 34, 1, 14, (120, 116, 110)), r(a - 1, 48, 3, 3, (92, 70, 44))) for a in (175, 183)] # el cucú
-    panel((7082, G - 104, FONDO - .8), (190, 0, 0), (0, 60, 0), (0, 0, -1), tex(190, 60, pared_, .01), (.03, .06, 1, 0))
-    def pie(aguja): # los de pie
-        def p(r, d): r(0, 0, 18, 62, osc(MA, .7)); d.polygon([(0, 7), (9, 0), (17, 7)], fill=osc(MA, 1.2)); r(1, 7, 16, 15, MA); esfera(d, r, 9, 14, 6, (196, 160, 84), aguja=aguja); r(3, 23, 12, 26, MA); r(5, 25, 8, 22, (22, 18, 18)); r(1, 50, 16, 12, MA); r(3, 52, 12, 7, osc(MA, .8)); r(1, 7, 1, 55, osc(MA, 1.25))
-        return tex(18, 62, p, .02)
-    for x, q in ((7318, (24, 22, 26)), (GRANDE - 9, None), (7342, (24, 22, 26)), (7365, (24, 22, 26))): caja(x, G - 62, 18, 62, 60, 77, MA, f=pie(q), m=(0, .12, 1, .3)); (plano((x + 8.5, G - 36, 59.6), (1, 0, 0), (0, 10, 0), (0, 0, -1), (180, 150, 80)), torre(x + 9, 59.8, G - 26, G - 22, 2, 2, (196, 160, 84), 6)) if q else None
-    REL = lambda r, d, x, y, w, h: [esfera(d, r, int(x + 4 + i * 8), int(y + 5 + (i % 2) * 2), 3, elige([(190, 160, 90), (170, 172, 178)])) for i in range(w // 8)]
-    mostrador(7112, 104, (104, 66, 40), vidrio=REL); mostrador(7226, 46, (104, 66, 40), z0=36, z1=54, vidrio=REL)
-    luz_(7200, G - 27, 40); caja(7130, G - 32, 14, 5, 36, 44, (62, 64, 70)); caja(7156, G - 35, 9, 8, 38, 44, (150, 110, 60), f=tex(9, 8, lambda r, d: (r(0, 0, 9, 8, (150, 110, 60)), esfera(d, r, 4, 4, 3, (90, 62, 34))), 0)); caja(7238, G - 38, 8, 11, 42, 48, (120, 80, 48))
-    caja(7168, G - 20, 11, 2, 14, 24, (120, 60, 48)); [caja(a, G - 18, 1.4, 18, b, b + 1.4, (70, 48, 34)) for a in (7169, 7176.5) for b in (15, 22)]; caja(7168, G - 36, 11, 13, 23, 24.4, (120, 60, 48)) # la silla
-    letra_('RELOJES', 7304, G - 106, (232, 206, 140), (52, 34, 28), 2); tirados(7090, 7390, 14, [(206, 200, 180), (180, 150, 80), (150, 152, 158)]); caja(7276, G - 9, 10, 9, 50, 60, (176, 134, 88)); tubo((7222, TECHO, 20), (7222, TECHO + 12, 20), .4, NEGRO); torre(7222, 20, TECHO + 12, TECHO + 18, 1.5, 8, (92, 104, 84), 8)
+def suelas():
+    """El almacén de suelas: los rollos y los cueros, las suelas de a pares en la pared, las hormas, y el reloj de pie que anda para atrás."""
+    grupo('suelas'); x0, x1 = CUARTOS['suelas']; cuarto(x0, x1, (124, 104, 78), (84, 54, 36), (116, 88, 60), 'madera'); salida(7046); MA = (108, 68, 40); CU = [(156, 98, 56), (122, 70, 42), (184, 130, 80), (94, 56, 38), (70, 44, 34), (166, 84, 48)]
+    def suela(r, d, a, b, k): d.ellipse((a, b, a + 5, b + 8), fill=k); r(a + 1, b + 6, 4, 4, k); d.ellipse((a + 1, b + 8, a + 5, b + 13), fill=osc(k, .82)); r(a + 2, b + 2, 1, 3, osc(k, 1.25))
+    def rollos(r, d): # los rollos de cuero, de punta, en la estantería
+        r(0, 0, 92, 62, (44, 32, 26))
+        for f in range(4):
+            y = 14 + f * 15; a = 3
+            while a < 84: k = elige(CU); n = int(azar(9, 13)); d.ellipse((a, y - n, a + n - 1, y - 1), fill=k); d.ellipse((a + 2, y - n + 2, a + n - 3, y - 3), outline=osc(k, .6)); r(a + n // 2, y - n // 2 - 1, 1, 1, (24, 18, 16)); a += n + int(azar(0, 2))
+            r(0, y, 92, 2, MA); r(0, y, 92, 1, osc(MA, 1.35))
+        for a in (0, 45, 90): r(a, 0, 2, 62, MA)
+    caja(7084, G - 62, 92, 62, 62, 77, MA, f=tex(92, 62, rollos, .02), m=(0, .1, 1, .3))
+    def pares(r, d): # el tablero con las suelas de a pares, por número
+        r(0, 0, 78, 56, (74, 52, 38)); r(0, 0, 78, 1, osc(MA, 1.3)); r(0, 55, 78, 1, osc(MA, .5))
+        for f in range(3):
+            for c in range(5):
+                if azar(0, 1) < .86: k = elige(CU); [suela(r, d, 3 + c * 15 + q * 6, 2 + f * 18, osc(k, 1.15)) for q in (0, 1)]; r(6 + c * 15, 16 + f * 18, 6, 2, (226, 214, 180))
+    panel((7184, G - 98, FONDO - .8), (78, 0, 0), (0, 56, 0), (0, 0, -1), tex(78, 56, pares, .02), (.02, .06, 1, 0)); d_ = tex(16, 16, lambda r, d: esfera(d, r, 8, 8, 7, (116, 74, 44)), 0); panel((7268, G - 82, FONDO - 1), (16, 0, 0), (0, 16, 0), (0, 0, -1), d_, (.03, .06, 1, 0)) # y el de pared, parado a las 2:47
+    for i, (x, w, h) in enumerate(((7314, 24, 46), (7340, 20, 40), (7362, 26, 50))): # los cueros colgados de un caño
+        def cuero(r, d, w=w, h=h, k=CU[i * 2 % 6]): d.polygon([(2, 0), (w - 3, 0), (w - 1, 8), (w - 5, 16), (w - 2, h - 9), (w - 8, h - 1), (w // 2, h - 6), (6, h - 1), (1, h - 10), (4, 16), (0, 8)], fill=k); [d.line([(a, 2), (a + 1, h - 12)], fill=osc(k, .82)) for a in range(6, w - 4, 6)]; r(2, 0, w - 5, 1, osc(k, 1.4))
+        panel((x, G - 86, 66), (w, 0, 0), (0, h, 0), (0, 0, -1), tex(w, h, cuero, .02), (0, .12, 1, 0))
+    tubo((7308, G - 87, 66), (7394, G - 87, 66), .9, (92, 94, 98))
+    def pie(r, d): r(0, 0, 18, 62, osc(MA, .7)); d.polygon([(0, 7), (9, 0), (17, 7)], fill=osc(MA, 1.2)); r(1, 7, 16, 15, MA); esfera(d, r, 9, 14, 6, (196, 160, 84), aguja=None); r(3, 23, 12, 26, MA); r(5, 25, 8, 22, (22, 18, 18)); r(1, 50, 16, 12, MA); r(3, 52, 12, 7, osc(MA, .8)); r(1, 7, 1, 55, osc(MA, 1.25))
+    caja(GRANDE - 9, G - 62, 18, 62, 60, 77, MA, f=tex(18, 62, pie, .02), m=(0, .12, 1, .3))
+    HO = lambda r, d, x, y, w, h: [(r(x + 1 + i * 13, y + 5, 10, 4, k := elige([(206, 164, 108), (180, 134, 84)])), r(x + 6 + i * 13, y + 2, 5, 4, k), r(x + 1 + i * 13, y + 8, 10, 1, osc(k, .6))) for i in range(w // 13)] # las hormas de madera
+    mostrador(7112, 118, (104, 66, 40), vidrio=HO); luz_(7200, G - 27, 40); caja(7124, G - 33, 14, 6, 36, 44, (62, 64, 70)) # la caja
+    caja(7146, G - 29, 34, 2, 34, 46, (156, 98, 56)); caja(7150, G - 30, 14, 1, 36, 42, (184, 130, 80)); tubo((7168, G - 29.6, 38), (7178, G - 29.6, 43), .6, (170, 172, 178)) # el cuero a medio cortar, con la trincheta
+    for i, h in enumerate((30, 24, 34, 20)): torre(7244 + i * 8, 58 + i % 2 * 8, G - h, G, 3.6, 3.8, CU[i], 8) # rollos parados
+    caja(7374, G - 24, 16, 24, 40, 56, (52, 60, 58)); caja(7371, G - 34, 20, 10, 42, 54, (52, 60, 58)); torre(7381, 41, G - 32, G - 24, 5, 5, (150, 152, 156), 10) # la pulidora
+    carton(7340, 36, 20, 14); carton(7344, 38, 14, 10); letra_('SUELAS Y CUEROS', 7086, G - 78, (232, 206, 140), (62, 34, 26), 1); tirados(7090, 7390, 22, CU); tubo((7222, TECHO, 20), (7222, TECHO + 12, 20), .4, NEGRO); torre(7222, 20, TECHO + 12, TECHO + 18, 1.5, 8, (92, 104, 84), 8)
     # el que anda: las agujas y el péndulo se mueven solos
-    y = G - 62 + 14; e = 58.8; grupo('reloj-hora'); plano((GRANDE - .6, y - 3, e), (1.2, 0, 0), (0, 3, 0), (0, 0, -1), (24, 22, 26), (0, 0, 1, 0)); grupo('reloj-min'); plano((GRANDE - .5, y - 4.6, e - .3), (1, 0, 0), (0, 5, 0), (0, 0, -1), (24, 22, 26), (0, 0, 1, 0))
-    grupo('reloj-seg'); plano((GRANDE - .4, y - 4.6, e - .6), (.8, 0, 0), (0, 6, 0), (0, 0, -1), (176, 44, 36), (.2, 0, 1, 0)); grupo('reloj-pendulo'); plano((GRANDE - .5, G - 37, 59.4), (1, 0, 0), (0, 13, 0), (0, 0, -1), (206, 172, 92), (.1, 0, 1, 0)); torre(GRANDE, 59.2, G - 26, G - 22, 2.2, 2.2, (226, 190, 104), 8, m=(.12, .2, 1, 0))
-    return {'reloj-hora': (GRANDE, y, 58), 'reloj-min': (GRANDE, y, 58), 'reloj-seg': (GRANDE, y, 58), 'reloj-pendulo': (GRANDE, G - 37, 59)}
+    y = G - 62 + 14; e = 58.8; grupo('suelas-hora'); plano((GRANDE - .6, y - 3, e), (1.2, 0, 0), (0, 3, 0), (0, 0, -1), (24, 22, 26), (0, 0, 1, 0)); grupo('suelas-min'); plano((GRANDE - .5, y - 4.6, e - .3), (1, 0, 0), (0, 5, 0), (0, 0, -1), (24, 22, 26), (0, 0, 1, 0))
+    grupo('suelas-seg'); plano((GRANDE - .4, y - 4.6, e - .6), (.8, 0, 0), (0, 6, 0), (0, 0, -1), (176, 44, 36), (.2, 0, 1, 0)); grupo('suelas-pendulo'); plano((GRANDE - .5, G - 37, 59.4), (1, 0, 0), (0, 13, 0), (0, 0, -1), (206, 172, 92), (.1, 0, 1, 0)); torre(GRANDE, 59.2, G - 26, G - 22, 2.2, 2.2, (226, 190, 104), 8, m=(.12, .2, 1, 0))
+    return {'suelas-hora': (GRANDE, y, 58), 'suelas-min': (GRANDE, y, 58), 'suelas-seg': (GRANDE, y, 58), 'suelas-pendulo': (GRANDE, G - 37, 59)}
 def tv(r, d, x, y, w, h, k=(70, 48, 34), vidrio=(30, 36, 42)):
     """Un televisor de los de caja de madera."""
     r(x, y, w, h, k); r(x, y, w, 1, osc(k, 1.5)); r(x + 1, y + 2, w - 6, h - 4, vidrio); d.line([(x + 3, y + h - 4), (x + 6, y + 3)], fill=osc(vidrio, 1.8)); [r(x + w - 4, y + 2 + i * 3, 2, 1, (170, 172, 176)) for i in range(3)]
@@ -249,9 +262,9 @@ def super_():
 
 
 if __name__ == '__main__':
-    nuevo(2470); MOV = reloj(); tele(); kiosco(); ferre(); foto(); super_(); L = lambda x, h, z, e: ((x, G - h, z), e)
+    nuevo(2470); MOV = suelas(); tele(); kiosco(); ferre(); foto(); super_(); L = lambda x, h, z, e: ((x, G - h, z), e)
     if os.environ.get('VER'):
         import pickle; pickle.dump((GRUPOS, AT.copy()), open('/tmp/v/negocios.pkl', 'wb')); sys.exit()
-    guarda('negocios', [('reloj', None, [L(7200, 40, 26, 11000), L(7300, 60, 10, 5000), L(7120, 60, -110, 5000), L(7310, 60, -110, 4000)], (1., .72, .38), False), ('tele', None, [L(PANTALLA, 40, 20, 13000), L(7680, 80, -30, 5000), L(7800, 50, -110, 5000)], (.56, .74, 1.), False), ('kiosco', None, [L(8340, 90, 4, 9000), L(8346, 42, 24, 5000), L(8460, 40, 30, 8000), L(8590, 70, 0, 7000), L(8400, 50, -120, 5000)], (1., .84, .66), False),
+    guarda('negocios', [('suelas', None, [L(7200, 40, 26, 11000), L(7300, 60, 10, 5000), L(7120, 60, -110, 5000), L(7310, 60, -110, 4000)], (1., .72, .38), False), ('tele', None, [L(PANTALLA, 40, 20, 13000), L(7680, 80, -30, 5000), L(7800, 50, -110, 5000)], (.56, .74, 1.), False), ('kiosco', None, [L(8340, 90, 4, 9000), L(8346, 42, 24, 5000), L(8460, 40, 30, 8000), L(8590, 70, 0, 7000), L(8400, 50, -120, 5000)], (1., .84, .66), False),
         ('ferre', None, [L(9006, 40, 26, 12000), L(9150, 60, 0, 6000), L(8960, 60, -110, 5000), L(9140, 60, -110, 4000)], (1., .74, .42), False), ('foto', None, [L(9582, 40, 26, 10000), L(9742, 92, 24, 9000), L(9560, 60, -110, 4000), L(9740, 60, -110, 3000)], (1., .42, .3), False),
         ('super', None, [L(10140, 92, -16, 9000), L(10370, 92, -16, 9000), L(10610, 92, -16, 8000), L(10080, 92, 134, 9000), L(10320, 92, 134, 9000), L(10270, 92, 234, 9000), L(10520, 40, 40, 5000)], (.92, 1., .9), False)], 1536, 1024, lambda k, p: .3, MUESTRAS, tuple(MOV), MOV)

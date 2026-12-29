@@ -197,9 +197,9 @@ func _corre(cual: String) -> void:
 			await cuadros(20)
 			await foto("recortada-mochila")
 		"negocios":
-			await _va(21, 13, "piso", [-1235, -125, 1790])
+			await _va(21, 13, "piso", [-335, -125, 1790])
 			await _va(21, 30, "piso", [4340, 4506])
-			for q: Array in [["reloj", 7110], ["reloj", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["kiosco", 8500], ["super", 10080], ["super", 10240], ["super", 10400], ["super", 10560], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
+			for q: Array in [["suelas", 7110], ["suelas", 7290], ["ferre", 8900], ["ferre", 9080], ["kiosco", 8330], ["kiosco", 8500], ["super", 10080], ["super", 10240], ["super", 10400], ["super", 10560], ["foto", 9520], ["foto", 9740], ["tele", 7720], ["tele", 7838]]:
 				await _va(21, 13, q[0], [q[1]])
 			for i in 6:
 				j.planta.negocios._mira_tele = 3.0 + i * 1.15
