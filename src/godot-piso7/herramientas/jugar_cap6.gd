@@ -89,9 +89,12 @@ func _centro() -> void:
 	bien(c._adentro > Centro.PUERTA_Z - 12.0 and is_equal_approx(c._sube_ya, Centro.ESCALINATA_ALTO), "suben la escalinata hasta la puerta (%.0f, %.0f)" % [c._adentro, c._sube_ya])
 	bien(salto < 0.5, "el horizonte baja de a poco, sin saltos (%.2f por cuadro)" % salto)
 	bien(peor < 12.0 and adelante == 0, "Espe va atrás de Josefa y mueve los pies (%.1f px sin cambiar de dibujo, %d cuadros adelante)" % [peor, adelante])
+	j.nena.x = Centro.IGLESIA - 420.0 # aunque se haya quedado escondida en la esquina, lejos de la puerta
+	await espera(2)
 	await usa(Centro.IGLESIA, "ENTRAR")
 	await espera(130)
 	bien(j.planta is Basilica and p.c6 == 10, "entran a la basílica")
+	bien(j.nena.visible and j.nena.metido == 0.0 and j.nena.baja == 0.0 and absf(j.nena.x - j.josefa.centro()) < 90.0, "y Espe se ve al lado de ella (al fondo %.0f, hundida %.0f)" % [j.nena.metido, j.nena.baja])
 
 func _iglesia() -> void:
 	var p := j.partida
@@ -132,6 +135,9 @@ func _iglesia() -> void:
 	await usa(Basilica.A_LA_NAVE, "SALIR")
 	await espera(110)
 	bien(j.zona == "piso", "salen a la iglesia")
+	var hora := b._noche
+	await espera(240)
+	bien(hora < 0.2 and b._noche > hora + 0.05, "empieza a anochecer al salir de la sacristía (de %.2f a %.2f)" % [hora, b._noche])
 	await usa(Basilica.MAUSOLEO, "MAUSOLEO", "c6Mausoleo")
 	await usa(Basilica.BIBLIA, "BIBLIA")
 	bien(h.foto and String(h._libro.get("text", "")).contains("los sepulcros se abrieron"), "se ve la Biblia abierta con la cita")
@@ -182,6 +188,7 @@ func _horda() -> void:
 	var b := j.planta as Basilica
 	await espera(10)
 	await _traba()
+	bien(absf(j.nena.x - Basilica.ALTAR) < 3.0 and j.nena.visible, "Espe no la sigue: se quedó atrás, con los demás (x %.0f)" % j.nena.x)
 	await _hasta(func() -> bool: return b.va_por == 13, 400)
 	bien(b.va_por == 13 and b.gente.any(func(g: Gente) -> bool: return g.yendo() or g.x > 1400.0), "empieza la horda, con la gente contra el altar")
 	var t0 := reloj
@@ -242,6 +249,7 @@ func _a_la_sacristia() -> void:
 	if j.partida.vidas < 3:
 		print("  cayó en el camino: %d corazones, Espe %d" % [p.vida, j.nena.vida])
 	bien(j.zona == "sacristia" and p.c6 == 15, "se mete en la sacristía (%s, momento %d)" % [j.zona, p.c6])
+	bien(j.nena.visible and absf(j.nena.x - Basilica.CON_LOS_DEMAS) < 3.0, "Espe ya estaba ahí, escondida con los demás (x %.0f)" % j.nena.x)
 	bien((j.planta as Basilica).peleadores.all(func(g: Peleador) -> bool: return g.zona == "piso"), "los tres se quedaron aguantando")
 	await _espe_se_queda()
 
@@ -250,7 +258,8 @@ func _espe_se_queda() -> void:
 	await oye("c6Quedate", 400)
 	await _hasta(func() -> bool: return not (b._refugiados + [b.senora]).any(func(g: Gente) -> bool: return g.visible), 700)
 	bien(not b._refugiados.any(func(g: Gente) -> bool: return g.visible) and not b.senora.visible, "los demás salen a la calle")
-	bien(j.nena.queda == "sacristia" and absf(j.nena.refugio - j.nena.x) < 200.0, "Espe se queda a esperarla")
+	await _hasta(func() -> bool: return absf(j.nena.x - j.nena.refugio) < 3.0, 120)
+	bien(j.nena.queda == "sacristia" and j.nena.visible and absf(j.nena.x - (Basilica.AL_PATIO - 46.0)) < 3.0, "Espe se queda a esperarla (x %.0f)" % j.nena.x)
 
 ## Cierra y no hace nada más: la puerta cede sola y la alcanzan. Al volver, hay que cerrarla de nuevo.
 func _quieta() -> void:

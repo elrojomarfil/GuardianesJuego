@@ -1,5 +1,5 @@
 extends "res://herramientas/probar.gd"
-## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [titulo|biblia|centro|espana|llega|vecinos|iglesia|duerme|cuadro|horas|ayuda|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
+## Fotos del Cap. 6.  xvfb-run godot --path . -s herramientas/probar_cap6.gd -- carpeta [titulo|biblia|centro|espana|llega|vecinos|iglesia|duerme|cuadro|horas|ayuda|espe|bancos|horda|sacristia|patio|salida|portada] [sinpaleta]
 
 func _corre(cual: String) -> void:
 	await cuadros(5)
@@ -132,6 +132,45 @@ func _corre(cual: String) -> void:
 					await foto("sostiene%d%d" % [i, k])
 				await cuadros(50)
 			await foto("trabada")
+		"anochece": # de cuando se despiertan a la noche, en el mismo lugar
+			await _va(25, 11, "piso", [])
+			for n: int in [0, 10, 35, 55, 70, 85, 100]:
+				j.josefa.px = 600.0
+				j.nena.venir(true)
+				j.cam_x = 440.0
+				await cuadros(20)
+				j.planta._noche = n / 100.0
+				await cuadros(3)
+				j.hud.callar()
+				await foto("anochece%03d" % n)
+		"entra": # del centro a la iglesia por la puerta, a dormir y de vuelta a la nave: Espe tiene que verse en todas
+			j.partida.visto.c6Acequia = true
+			await _va(24, 2, "piso", [2900])
+			for e: Enemigo in j.planta.enemigos:
+				e.visible = false
+				e.modo = "nada"
+			_derecha(true)
+			var hasta := Time.get_ticks_msec() + 300000
+			while j.josefa.centro() < Centro.IGLESIA - 3.0 and Time.get_ticks_msec() < hasta:
+				await cuadros(1)
+			_derecha(false)
+			await cuadros(60)
+			await foto("entra0")
+			j.nena.x = Centro.IGLESIA - 420.0 # quedó escondida en la esquina, y Josefa entra igual
+			await cuadros(3)
+			j._al_cap6(25)
+			await cuadros(150)
+			await foto("entra1")
+			_derecha(true)
+			await cuadros(50)
+			_derecha(false)
+			await cuadros(60)
+			await foto("entra2")
+			j.hud.callar()
+			(j.planta as Basilica)._ir("sacristia", Basilica.A_LA_NAVE, 1).call()
+			await cuadros(120)
+			await foto("entra3")
+			print("ESPE ", [j.nena.visible, j.nena.x, j.nena.hondo, j.nena.metido, j.nena.baja, j.nena.position, j.josefa.position])
 		"ayuda":
 			for i in 3:
 				j.partida.hecho["c6Pide%d" % i] = true
@@ -140,6 +179,37 @@ func _corre(cual: String) -> void:
 			j.hud._letras = 999.0
 			await cuadros(3)
 			await foto("ayuda")
+		"espe": # Espe en cada momento: con los demás en la nave, en la sacristía, esperando, y saliendo con Josefa
+			await _va(25, 12, "piso", [])
+			var b := j.planta as Basilica
+			await cuadros(60)
+			j.josefa.px = 1400.0
+			await cuadros(80)
+			j.hud.callar()
+			await foto("espe0")
+			b.va_por = 14
+			b.j.partida.hecho.c6Campana = true
+			b._le_da_la_pistola()
+			b._ir("sacristia", Basilica.A_LA_NAVE + 26.0, 1).call()
+			await cuadros(75)
+			await foto("espe1")
+			j.hud.callar()
+			b._se_queda()
+			await cuadros(40)
+			await foto("espe2")
+			await cuadros(260)
+			await foto("espe3")
+			b._al_patio()
+			await cuadros(100)
+			await foto("espe5")
+			b._sigue(16)
+			b._ir("sacristia", Basilica.AL_PATIO, -1).call()
+			await cuadros(75)
+			await foto("espe6")
+			j.hud.callar()
+			b._a_la_calle()
+			await cuadros(140)
+			await foto("espe7")
 		"horda":
 			await _va(25, 12, "piso", [])
 			j.planta._cerro = true
@@ -198,6 +268,19 @@ func _corre(cual: String) -> void:
 			for i in 3:
 				b._sostiene()
 				await _filma("p4_4%d" % i, 76)
+		"peli5": # salen de la sacristía y empieza a anochecer; al final, el fraile pide ayuda
+			await _va(25, 11, "sacristia", [])
+			var b := j.planta as Basilica
+			b._ir("piso", Basilica.A_LA_SACRISTIA, -1).call()
+			await _filma("p5_0", 100)
+			for i in 3:
+				_izquierda(true)
+				await _filma("p5_1%d" % i, 60 * 8)
+				j.partida.hecho["c6Pide%d" % i] = true
+				_izquierda(false)
+				await _filma("p5_2%d" % i, 60)
+			b._busca = true
+			await _filma("p5_3", 60 * 16)
 		"peli3": # Necochea vacía, y en silencio
 			await _va(24, 20, "piso", [])
 			_sin_pistola()
@@ -280,6 +363,13 @@ func _derecha(si: bool, corriendo := false) -> void:
 		e.physical_keycode = k
 		e.pressed = si
 		Input.parse_input_event(e)
+
+func _izquierda(si: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = KEY_LEFT
+	e.physical_keycode = KEY_LEFT
+	e.pressed = si
+	Input.parse_input_event(e)
 
 func _sano(n: int) -> void:
 	for i in n:
