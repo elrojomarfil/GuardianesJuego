@@ -21,6 +21,7 @@ var de_a_uno := false ## el fusil, sin ráfaga: el compañero del Cap. 7, que ti
 var _apretado := 0.0 ## cuánto hace que tiene apretado el gatillo del fusil
 var _van := 0 ## los tiros que lleva esta ráfaga
 var _otro := 0.0 ## cuánto falta para el próximo
+var _de_atras := false ## el último golpe le vino por la espalda
 var _pisado: Poseido
 var _desde := 0.0
 var _hasta := 0.0
@@ -107,12 +108,33 @@ func _cansa(cuanto: float) -> void:
 	if not fresco:
 		super(cuanto)
 
+## En la pelea contra varios, sin arma de fuego en la mano, va con los dibujos animados en 3D.
+func en_3d() -> bool:
+	return fresco and partida.mochila and _hojas.has("pelea3d")
+
+func _golpes() -> Array[Dictionary]:
+	return ajustes.combo_barreta if partida.barreta and en_3d() else super()
+
+func herir(danio: int, desde: float) -> void:
+	_de_atras = (desde - centro()) * mirando < 0.0
+	super(danio, desde)
+
+## El cuadro que va de los animados en 3D, o "" si para eso siguen los de siempre.
+func _clave_3d() -> String:
+	var de: String = {"guardia": "pguardia", "golpeado": "pgolpeado_a" if _de_atras else "pgolpeado", "atras": "atras", "empuja": "pempuja", "pisa": "pisa", "ataque": _golpes()[_combo].pose if _combo >= 0 else ""}.get(estado, "")
+	if de == "" or con_pistola() and estado not in ["empuja", "pisa", "ataque"] or alto > 0.0:
+		return ""
+	var k := _de_el() + "g_" + ("bar_" if partida.barreta else "") + de
+	var a: Array = Datos.cuadros.anims[k]
+	var i := int((t / _lerdo if estado == "ataque" else t) * a[1])
+	return "%s_%d" % [k, i % int(a[0]) if estado == "guardia" else mini(int(a[0]) - 1, i)]
+
 ## Le pisa la cabeza a uno que está en el piso. Tarda, y mientras tanto no se cubre.
 func pisar(z: Poseido) -> void:
 	_pisado = z
 	_acerto = false
 	mirando = 1 if z.x > centro() else -1
-	_va = Vector2(px, z.x - mirando * 15.0 - 22.0)
+	_va = Vector2(px, z.donde_pisar() - mirando * 15.0 - 22.0)
 	_pasa("pisa")
 
 func _pisando() -> void:
@@ -296,6 +318,10 @@ func _clave_apunta() -> String:
 
 func clave() -> String:
 	var yo := _de_el()
+	if en_3d():
+		var k3 := _clave_3d()
+		if k3 != "":
+			return k3
 	match estado:
 		"hace": # una pose suelta, en las escenas: va sin prefijo, "fal_apunta2"
 			var a: Array = SUYAS.get(_obra, ANIM.get(_obra, [1, 1.0]))

@@ -69,6 +69,10 @@ func sumar_hoja(nombre: String, textura: Texture2D, relieve: Texture2D) -> void:
 		_hojas[hoja] = [m.get_shader_parameter("uHoja"), m.get_shader_parameter("uRelieve")]
 	_hojas[nombre] = [textura, relieve]
 
+## Si ya tiene puesta esa hoja.
+func tiene_hoja(nombre: String) -> bool:
+	return _hojas.has(nombre)
+
 func _hoja_de(clave: String) -> String:
 	for h: String in _hojas:
 		if Datos.cuadros[h].has(clave):

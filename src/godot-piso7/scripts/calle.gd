@@ -34,6 +34,7 @@ const TANDAS := [[-1290.0, "galeria", [["poseido", -1090.0, 210.0], ["mujer", -1
 	[520.0, "plaza", [["poseido", 640.0, 230.0], ["mujer", 690.0, 270.0], ["poseido", 742.0, 210.0], ["gordo", 772.0, 250.0], ["mujer", 800.0, 290.0], ["poseido", 0.0, -1.0]]],
 	[1330.0, "remedios", [["mujer", 1500.0, 0.0], ["poseido", 1640.0, 0.0], ["poseido", 0.0, -1.0]]]]
 
+var prueba: PruebaPelea ## la prueba de la pelea (`-- pelea`): sin nadie más en la calle
 var chofer: Peleador
 var pibe: Peleador
 var voluntaria: Peleador
@@ -248,8 +249,12 @@ func _acomoda() -> void:
 		if n >= 30 and e.get_meta("tanda") in ["ida", "perro", "atras"] + TANDAS.map(func(q: Array) -> String: return q[1]):
 			e.modo = "nada"
 			e.visible = false
+	if prueba:
+		prueba.de_nuevo()
 
 func punto() -> Array:
+	if prueba:
+		return ["piso", PruebaPelea.X, 1]
 	if j.josefa.centro() > Negocios.DESDE and va_por != 13: # lo alcanzaron adentro de un negocio: sigue en la puerta
 		return ["piso", negocios.puerta(), 1]
 	match va_por:
@@ -316,7 +321,7 @@ func _historia(dt: float) -> void:
 			_se_reencuentran()
 	elif _escena >= 0.0:
 		_con_el_perro(dt)
-	elif va_por < 13 and va_por >= 11 and not j.partida.perro: # arrinconado contra el contenedor
+	elif va_por < 13 and va_por >= 11 and not j.partida.perro and not prueba: # arrinconado contra el contenedor
 		j.perro.muestra("miedo" if fmod(j.tiempo, 3.4) < 2.2 else "ladra", PERRO, -1 if fmod(j.tiempo, 5.0) < 2.8 else 1, dt)
 		if absf(j.josefa.centro() - PERRO) < 420.0 and fmod(j.tiempo, 3.4) < dt:
 			j.sonido.toca_en("perro-ladra", PERRO, 0.8)
@@ -325,6 +330,9 @@ func _historia(dt: float) -> void:
 	var x := j.josefa.centro()
 	match va_por:
 		11, 12:
+			if prueba:
+				prueba.paso(dt)
+				return
 			_van_con_el(x)
 			for i in CUADRAS.size():
 				if x > CUADRAS[i] - 20.0 and i > int(j.partida.visto.get("c5Cuadra", 0)):

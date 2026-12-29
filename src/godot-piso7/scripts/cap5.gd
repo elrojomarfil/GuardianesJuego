@@ -111,6 +111,8 @@ func _cosa(cual: String, x: float, lejos := 0.0, en := "piso", hace := "") -> Ge
 func _uno(nombre: String, tipo: String, x: float, tanda := "", cara := -1, ve := 170.0, en := "piso", entre := Vector2(-3400, 6400)) -> Poseido:
 	var z := _pone_uno(nombre, tipo, en, x, cara, entre, ve)
 	z.sumar_hoja("fal", load("res://arte/fal.png"), load("res://arte/fal-n.png")) # ahí están los que muerde el perro
+	if j.ajustes.pelea_3d and numero == CALLE:
+		z.sumar_hoja("pelea3d", load("res://arte/pelea3d.png"), load("res://arte/pelea3d-n.png")) # los de la pelea contra varios
 	z.set_meta("tanda", tanda)
 	return z
 

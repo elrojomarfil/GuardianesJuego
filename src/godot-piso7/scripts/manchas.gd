@@ -86,6 +86,20 @@ func salpica(x: float, y: float, n: int, fuerza: float, de := "") -> void:
 		var v := randf_range(40, 190) * fuerza
 		_gotas.append({"p": Vector3(x, y, randf_range(-6, 6)), "v": Vector3(cos(a) * v, sin(a) * v - 60.0 * fuerza, randf_range(-60, 90) * fuerza), "s": randf_range(2, 4.5) if randf() < 0.35 else 1.2, "c": Color(randf_range(0.32, 0.5), 0.03, 0.04) if de == "josefa" else color_savia() if de == "poseido" else color_sangre()})
 
+## Lo que salta de un golpe: sale para dir, en abanico, y mancha el piso de ese lado.
+func chorro(x: float, y: float, dir: int, n: int, fuerza: float, de := "") -> void:
+	for i in n:
+		if _gotas.size() >= MAX_GOTAS:
+			return
+		var a := randf_range(-0.9, 0.5)
+		var v := randf_range(40, 170) * fuerza
+		_gotas.append({"p": Vector3(x + dir * 3.0, y, randf_range(-5, 5)), "v": Vector3(cos(a) * v * dir, sin(a) * v - 20.0, randf_range(-50, 50) * fuerza), "s": randf_range(2, 4.5) if randf() < 0.35 else 1.2, "c": Color(randf_range(0.32, 0.5), 0.03, 0.04) if de == "josefa" else color_savia() if de == "poseido" else color_sangre()})
+
+## Lo que va perdiendo uno que quedó tirado en x.
+func charco_de(x: float, n: int, ancho: float) -> void:
+	for i in n:
+		_pega(Vector3(x + randf_range(-ancho, ancho) * randf(), Datos.PISO, randf_range(-7, 7)), "piso", randf_range(1.5, 4.0), color_savia())
+
 ## Agua, polvo o escombro: vuela, cae y desaparece sin manchar.
 func suelta(p: Vector3, v: Vector3, s: float, c: Color, vida := 1.0, pesa := 1.0, brillo := 0.0) -> void:
 	if _gotas.size() < MAX_GOTAS:

@@ -322,6 +322,14 @@ extends Resource
 @export var cap5_cartuchos := 8 ## los de la escopeta, si se empieza directo ahí
 
 @export_subgroup("Rodeo: la pelea contra varios (prueba en la calle, rodeo.gd)")
+@export var pelea_3d := true ## con los cuerpos animados en 3D (herramientas/pelea3d_anda.py); en falso, los dibujos de antes
+@export var combo_barreta: Array[Dictionary] = [ ## con la barreta, en esa pelea: la levanta, así que tarda más, y por eso saca más
+	{"pose": "pjab", "dura": 0.66, "pega": 0.28, "llega": 24.0, "saca": 2, "empuja": 60.0},
+	{"pose": "pgancho", "dura": 0.78, "pega": 0.41, "llega": 24.0, "saca": 3, "empuja": 90.0},
+	{"pose": "ppatada", "dura": 0.58, "pega": 0.23, "llega": 30.0, "saca": 2, "empuja": 120.0}]
+@export var rodeo_golpeado := 0.42 ## lo que tarda el poseído en reponerse de una piña
+@export var rodeo_clava := Vector3(0.045, 0.08, 0.11) ## cuánto se frena todo cuando entra una piña, un barretazo o el golpe que lo voltea
+@export var rodeo_destello := 0.55 ## cuánto se pone blanco el que recibe, en ese instante
 @export var rodeo_vida := 6 ## cuánta vida de más tienen ahí: a piñas solas no alcanza a matarlos antes de que se tiren
 @export var rodeo_aguanta := 2 ## a la cuántas piñas seguidas se tira encima igual
 @export var rodeo_pisa_saca := 12 ## lo que saca pisar al que está en el piso: casi siempre lo mata
