@@ -5,7 +5,7 @@ render_mode unshaded, depth_draw_never, cull_disabled;
 #include "luz.gdshaderinc"
 #include "nubes.gdshaderinc"
 #include "sierra.gdshaderinc"
-uniform sampler2D uCapas : filter_nearest, repeat_disable; // la ciudad que se ve al norte (herramientas/ciudad.py): lejos en la fila 0, cerca en la 104
+#include "ciudad.gdshaderinc"
 uniform float uTarde = 0.; // 1: el sol se pone atrás de la cordillera, en vez de nacer enfrente
 uniform float uCiudad = 0.; // 1 si va la ciudad en vez de la cordillera
 uniform float uAlba; uniform float uSur; uniform float uDist; uniform float uHor = 156.; // uHor: la altura del horizonte
@@ -19,8 +19,6 @@ float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p) { return ru(p) * .55 + ru(p * 2.1 + 7.) * .28 + ru(p * 4.3 + 19.) * .17; }
 vec3 hora(vec3 a, vec3 b, vec3 c) { float t = uAlba * 2.; return t < 1. ? mix(a, b, smoothstep(0., 1., t)) : mix(b, c, smoothstep(0., 1., t - 1.)); }
-// La capa sigue sin costura: al terminar se repite espejada.
-vec4 capa(vec2 p, float y0, float alto, float ancho) { p.x = mod(p.x, ancho * 2.); if (p.x >= ancho) p.x = ancho * 2. - 1. - p.x; return p.y < 0. || p.y >= alto ? vec4(0.) : texelFetch(uCapas, ivec2(int(p.x), int(p.y + y0)), 0); }
 // Una nube suelta con los colores de la hora. Al sur el sol está atrás y le prende los bordes; al norte le pega de arriba.
 vec3 vapor(vec4 t, float d, float by) { vec3 so = uSur > .5 ? hora(vec3(14., 18., 34.), vec3(58., 32., 62.), vec3(122., 62., 80.)) : hora(vec3(16., 22., 40.), vec3(70., 54., 100.), vec3(128., 136., 180.));
 	vec3 lu = uSur > .5 ? hora(vec3(44., 54., 88.), vec3(84., 40., 66.), vec3(84., 48., 50.)) : hora(vec3(66., 84., 126.), vec3(130., 72., 92.), vec3(104., 88., 66.)); vec3 bo = uSur > .5 ? hora(vec3(24., 30., 50.), vec3(230., 92., 58.), vec3(240., 160., 84.)) * (.2 + 1.1 * exp(-d * .012)) : hora(vec3(130., 150., 200.) * exp(-d * .02), vec3(40., 22., 26.), vec3(16., 14., 14.));
@@ -47,9 +45,10 @@ void fragment() { vec2 s = floor(SCREEN_UV * uR); s.y = floor(SCREEN_UV.y * uR.y
 		if (sierra(vec2(s.x + floor(uDist * .05) + uDesde, s.y - uHor + 100.), LEJANA, lu, by, c)) { c = mix(c, hb, smoothstep(uHor - 46., uHor + 6., s.y) * .5); e = 0.; }
 		for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } } // estas pasan delante de los picos
 		lu.luna *= .55; lu.cuanta = .35; if (sierra(vec2(s.x + floor(uDist * .1) + 20., s.y - uHor + 44.), CERCANA, lu, by, c)) { c = mix(c, hb, .06 + .2 * uAlba + smoothstep(uHor - 22., uHor + 4., s.y) * .3); e = 0.; } }
-	else if (uSur < .5) { vec4 t = capa(vec2(s.x + floor(uDist * .05) + 60., s.y - uHor + 100.), 0., 104., 1280.); if (t.a > .5) { vec3 al = hora(vec3(.62), vec3(1.2, .74, .82), vec3(1.16, 1., 1.02)); float alto = smoothstep(uHor - 20., uHor - 86., s.y); c = t.rgb * mix(hora(vec3(.6), vec3(.62, .52, .8), vec3(.86, .88, 1.08)), al, alto); c = mix(c, h / 255., smoothstep(uHor - 46., uHor + 6., s.y) * .5); e = 0.; }
-		for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } } // estas pasan delante de los picos
-		t = capa(vec2(s.x + floor(uDist * .1) + 20., s.y - uHor + 44.), 104., 46., 1100.); if (t.a > .5) { c = mix(t.rgb * hora(vec3(.7), vec3(.95, .74, 1.05), vec3(1.25, 1.25, 1.3)), h / 255., .1 + .25 * uAlba + smoothstep(uHor - 22., uHor + 4., s.y) * .3); e = 0.; } }
+	else if (uSur < .5) { for (int i = 1; i < 3; i++) { n = nube(i, s); if (n.a > .5) { c = vapor(n, da, by); e *= .1; } } // acá las nubes pasan atrás de los edificios
+		float sube = smoothstep(.1, .6, uAlba), v = 0.; lu = Luces(vec3(.3, .39, .64) * (1. - sube), vec3(1.05, .56, .4) * sube, vec3(0.), hora(vec3(.05, .075, .15), vec3(.2, .16, .32), vec3(.3, .36, .5)), vec3(0.), hora(mix(m, h, .7), mix(m, h, .5), h) / 255., .8);
+		if (ciudad(vec2(s.x + floor(uDist * .05) + 330., s.y - uHor + 100.), 0., lu, by, c, v)) e = v * noche * .5;
+		lu.cuanta = .45; if (ciudad(vec2(s.x + floor(uDist * .1) + 290., s.y - uHor + 100.), 104., lu, by, c, v)) e = v * noche * .7; }
 	else { for (int i = 0; i < 2; i++) { float k = float(i), x = s.x + floor(uDist * (.03 + .04 * k)); float hg = 5. - k * 2. + floor(ru(vec2(x * .02, k * 9.)) * (5. - k) + (k > .5 ? hh(vec2(x, 4.)) * 2.2 : 0.)); if (s.y > uHor - hg) { c = mix(hora(vec3(9., 15., 26.), vec3(60., 34., 52.), vec3(150., 78., 60.)), h, .28 * uAlba * (1. - k * .5)) / 255. * (1. - .25 * k); e = 0.;
 			if (k > .5) { float gr = step(.62, ru(vec2(x * .015, 31.))); if (hh(vec2(x, floor(s.y))) > .93 && gr > .5) { c = mix(c, vec3(1., .8, .45), noche); e = noche * .5; } } } } }
 	ALBEDO = sale(-log(1. - min(c, vec3(.97))) / 1.75 + c * e * 1.6); }

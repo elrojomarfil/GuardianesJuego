@@ -2,7 +2,7 @@ class_name Asalto
 extends RefCounted
 ## El viaje por el Centro y el choque del Cap. 5, todo seguido y sin cortes (pedido de Cris del 2026-12-27): un cuadrúpedo les corre al lado por la vereda, se
 ## adelanta, cruza la calle y la camioneta lo atropella. El cuerpo rueda por el capó y el techo y cae atrás; el chofer pierde el control y se dan contra un
-## árbol. Va al compás de la grabación de Cris (sonidos/miedo-fx.ogg): el primer golpe de cuerdas es cuando aparece, y el choque, cuando termina de subir.
+## árbol de la plazoleta Pellegrini, después de llevarse puesta la baranda: la cámara retrocede con ella, y ahí se arranca a pie (pedido de Cris del 2026-12-29). Va al compás de la grabación de Cris (sonidos/miedo-fx.ogg): el primer golpe de cuerdas es cuando aparece, y el choque, cuando termina de subir.
 ## t es el tiempo de esa grabación. Después del choque se cuenta aparte, en u. La camioneta la modela herramientas/camioneta.py; la caída del cuerpo la
 ## calcula arte/atropello.px.js, a FPS cuadros por segundo, y va clavada a la camioneta: si cambian VEL, CHOCA o GOLPE, hay que volver a calcularla.
 
@@ -15,8 +15,11 @@ const CHOCA := 7.35
 const FPS := 24.0
 const EMPIEZA := -4.3
 const VEL := 158.0
-const LUGAR := Vector3(-1500, 38, 0.36) ## donde queda la camioneta: x, hondo y giro. Es la 'chocado' de modelar_cuadras.py
-const ARBOL := LUGAR.x + 56.0 ## el tronco, en la vereda
+const LUGAR := Vector3(-2340, 38, -0.36) ## donde queda la camioneta: x, hondo y giro. Es la 'chocado' de modelar_cuadras.py
+const CORRE := 340.0 ## cuánto cruza la calle hasta el choque: HASTA, en modelar_cuadras.py. Es lo que corre el lugar (plazoleta.gd): la camioneta no se aleja de los demás
+const SE_VA := 6.0 ## desde cuándo
+const CAE := 6.9 ## cuándo el cuerpo termina de pasar por arriba y queda en la calle
+const ARBOL := LUGAR.x + 56.0 ## el tronco
 const TROMPA := 60.0 ## del medio de la camioneta al paragolpes
 const PEGA := LUGAR.x - 4.0 - VEL * (CHOCA - GOLPE) + TROMPA ## dónde lo agarra
 ## Hacia dónde se va la camioneta después del golpe: [cuándo, qué tan al fondo].
@@ -89,6 +92,11 @@ func _al_fondo(cuando: float) -> float:
 			return lerpf(VOLANTE[i - 1][1], VOLANTE[i][1], pow(k, 1.7) if i == VOLANTE.size() - 1 else smoothstep(0.0, 1.0, k))
 	return VOLANTE[-1][1]
 
+## Cuánto se fue de la calle, hasta que choca.
+func corrida(cuando := t) -> float:
+	var k := clampf((cuando - SE_VA) / (CHOCA - SE_VA), 0.0, 1.0)
+	return CORRE if choco() else CORRE * k * k
+
 func _pose() -> void:
 	if choco():
 		x = LUGAR.x
@@ -97,7 +105,7 @@ func _pose() -> void:
 		return
 	x = _donde(t)
 	hondo = _al_fondo(t)
-	giro = clampf(atan((_al_fondo(t + 0.04) - _al_fondo(t - 0.04)) / 0.08 / VEL), -LUGAR.z, LUGAR.z)
+	giro = clampf(atan((_al_fondo(t + 0.04) - corrida(t + 0.04) - _al_fondo(t - 0.04) + corrida(t - 0.04)) / 0.08 / VEL), LUGAR.z, -LUGAR.z)
 
 func paso(dt: float) -> void:
 	destello = maxf(0.0, destello - dt * 9.0)
@@ -169,9 +177,9 @@ func _choca() -> void:
 	j.sonido.toca("vidrio", 0.7, 0.9)
 	_vidrios(26)
 	for i in 34: # las hojas y la corteza
-		j.manchas.suelta(Vector3(ARBOL + randf_range(-70, 70), randf_range(-10, 70), 62.0 + randf_range(-20, 20)), Vector3(randf_range(-20, 20), randf_range(-10, 24), 0), randf_range(1.2, 2.4), [Color(0.55, 0.42, 0.2), Color(0.42, 0.42, 0.2), Color(0.34, 0.42, 0.22)][i % 3], randf_range(1.6, 3.2), 0.12)
+		j.manchas.suelta(Vector3(ARBOL + randf_range(-70, 70), randf_range(-10, 70), 14.0 + randf_range(-20, 20)), Vector3(randf_range(-20, 20), randf_range(-10, 24), 0), randf_range(1.2, 2.4), [Color(0.55, 0.42, 0.2), Color(0.42, 0.42, 0.2), Color(0.34, 0.42, 0.22)][i % 3], randf_range(1.6, 3.2), 0.12)
 	for i in 14:
-		j.manchas.suelta(Vector3(ARBOL - 6.0, Datos.PISO - randf_range(14, 40), 44.0), Vector3(randf_range(-120, 90), randf_range(-150, -20), randf_range(-80, 20)), randf_range(1.0, 2.2), Color(1.0, 0.72, 0.34), 0.5, 1.0, 1.5)
+		j.manchas.suelta(Vector3(ARBOL - 6.0, Datos.PISO - randf_range(14, 40), 10.0), Vector3(randf_range(-120, 90), randf_range(-150, -20), randf_range(-80, 20)), randf_range(1.0, 2.2), Color(1.0, 0.72, 0.34), 0.5, 1.0, 1.5)
 
 func _vidrios(n: int) -> void:
 	for i in n:
@@ -224,7 +232,7 @@ func humea(dt: float) -> void:
 		return
 	_humo = 0.09
 	var g := randf_range(0.34, 0.5)
-	j.manchas.suelta(Vector3(LUGAR.x + 44.0 + randf_range(-10, 8), Datos.PISO - 38.0, 44.0 + randf_range(-10, 10)), Vector3(randf_range(-6, 14), randf_range(-46, -22), 0), randf_range(1.8, 4.2), Color(g, g, g * 1.06), 1.5, -0.05)
+	j.manchas.suelta(Vector3(LUGAR.x + 44.0 + randf_range(-10, 8), Datos.PISO - 38.0, 22.0 + calle.plazoleta.corrida - CORRE + randf_range(-10, 10)), Vector3(randf_range(-6, 14), randf_range(-46, -22), 0), randf_range(1.8, 4.2), Color(g, g, g * 1.06), 1.5, -0.05)
 
 ## Cuánto se mueve el árbol.
 func sacude_el_arbol() -> float:
@@ -252,7 +260,7 @@ func _cae(s: float) -> void:
 	var l: Array = Datos.cuadros.cuadrupedo.caida
 	var i := mini(int(s * FPS), l.size() - 1)
 	var m: Array = Datos.cuadros.cuadrupedo["cuad_vuela_%d" % i]
-	bicho.hondo = 6.0
+	bicho.hondo = 6.0 + maxf(0.0, calle.plazoleta.corrida - CORRE * pow((CAE - SE_VA) / (CHOCA - SE_VA), 2.0))
 	bicho.poner("cuad_vuela_%d" % i, PEGA - float(l[i][0]) - m[2], Datos.PISO + 1.0 - float(l[i][1]), true)
 	bicho.silueta.visible = true
 	bicho.acomodar_silueta(j.cam_x)
@@ -288,5 +296,5 @@ func luces(pone: Callable) -> void:
 		pone.call(Vector3(p.x, Datos.PISO - 58.0, p.y), 200.0, Vector3(5, 3.6, 2) * destello, 1.0)
 	var falla := 1.0 if not choco() else 0.0 if u > 3.2 else 0.9 if sin(u * 31.0) * sin(u * 7.0) > -0.1 else 0.15
 	if falla > 0.0:
-		var p := punto(84.0, 0.0) if not choco() else Vector2(LUGAR.x + 66.0, 20)
+		var p := punto(84.0, 0.0) if not choco() else Vector2(LUGAR.x + 66.0, 12)
 		pone.call(Vector3(p.x, Datos.PISO - 30.0, p.y - 6.0), 130.0, Vector3(3.0, 2.6, 1.8) * falla, 0.9)

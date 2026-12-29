@@ -11,6 +11,7 @@ signal salteo ## un toque mientras la cámara viaja
 
 const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52-53", "EL ENCUENTRO"]
 const TUNUYAN := "PARA QUE NOS ENCUENTREN" ## la misión escondida: hasta que se la descubre, en la lista dice ???
+const MAPA := "Mapa: OpenStreetMap" ## openstreetmap.org/copyright
 const ROJO := Color8(176, 18, 26)
 const VIVO := Color8(255, 42, 42)
 
@@ -225,3 +226,5 @@ func _draw() -> void:
 			hud.texto(self, l[i][1], x + alto * 0.6 + 1.0, r[i].position.y - 1.0 if _lista == "main" else r[i].get_center().y - 7.0, Color(0.94, 0.85, 0.78, a))
 		_bloque(l[i][0], x + alto * 0.6 + _sangria(l[i]), r[i].end.y - alto * 0.16, alto, Color(VIVO if on else ROJO, a), 1.0 if on else 0.0, alto * 0.03)
 	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 a 7", size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))
+	if _lista == "main": # lo pide la licencia del mapa (herramientas/ciudad.py)
+		hud.texto(self, MAPA, size.x * 0.97 - hud.mide(MAPA), size.y * 0.935, Color(0.96, 0.89, 0.8, 0.6 * ve * entra))

@@ -6,14 +6,14 @@ extends Node3D
 
 const MORSA := 9032.0 ## el banco de la ferretería, donde se corta la escopeta
 const DESDE := 6900.0 ## de acá para adelante, las x son de adentro
-const CUARTOS := {"reloj": Vector2(7000, 7400), "tele": Vector2(7600, 8040), "kiosco": Vector2(8200, 8640), "ferre": Vector2(8800, 9220), "foto": Vector2(9400, 9820), "super": Vector2(10000, 10660)}
-const PUERTAS := {"reloj": [-1235.0, "RELOJERÍA"], "ferre": [-125.0, "FERRETERÍA"], "kiosco": [1790.0, "KIOSCO"], "tele": [4340.0, "AUDIO TV"], "foto": [4506.0, "FOTO"], "super": [6246.0, "SÚPER EXPRESS"]}
+const CUARTOS := {"suelas": Vector2(7000, 7400), "tele": Vector2(7600, 8040), "kiosco": Vector2(8200, 8640), "ferre": Vector2(8800, 9220), "foto": Vector2(9400, 9820), "super": Vector2(10000, 10660)}
+const PUERTAS := {"suelas": [-335.0, "SUELAS"], "ferre": [-125.0, "FERRETERÍA"], "kiosco": [1790.0, "KIOSCO"], "tele": [4340.0, "AUDIO TV"], "foto": [4506.0, "FOTO"], "super": [6246.0, "SÚPER EXPRESS"]}
 const SALIDA := 46.0 ## de la pared a la puerta, por dentro
 const RELOJ := 7296.0 ## el que anda
 const TELE := 7838.0
 ## Las luces: [x, a qué altura, a cuánto del fondo, alcance, color].
 const LUCES := {
-	"reloj": [[7200.0, 34.0, 30.0, 210.0, Vector3(2.5, 1.6, 0.7)], [7046.0, 50.0, 40.0, 110.0, Vector3(0.3, 0.42, 0.8)]],
+	"suelas": [[7200.0, 34.0, 30.0, 210.0, Vector3(2.5, 1.6, 0.7)], [7046.0, 50.0, 40.0, 110.0, Vector3(0.3, 0.42, 0.8)]],
 	"tele": [[7646.0, 50.0, 40.0, 120.0, Vector3(0.3, 0.42, 0.8)]],
 	"kiosco": [[8340.0, 96.0, 0.0, 230.0, Vector3(1.9, 1.75, 1.4)], [8460.0, 36.0, 34.0, 150.0, Vector3(1.2, 1.5, 1.4)]],
 	"ferre": [[9006.0, 34.0, 30.0, 220.0, Vector3(2.5, 1.55, 0.68)], [8846.0, 50.0, 40.0, 110.0, Vector3(0.3, 0.42, 0.8)]],
@@ -24,7 +24,7 @@ const OJO := 36.0 ## cuánto baja la cámara: se ve el techo y entra el piso
 
 var c: Calle
 var j: Juego
-var _ultimo := "reloj"
+var _ultimo := "suelas"
 var _tele: ShaderMaterial
 var _mira_tele := 0.0 ## hace cuánto está quieto adelante del televisor
 var _sierra := 0.0 ## cuánto falta para la próxima pasada
@@ -50,7 +50,7 @@ func armar(calle: Calle) -> void:
 	n.material_override = _tele
 	n.position = Datos.p3(TELE, Datos.PISO - 38.0, 51.4)
 	add_child(n)
-	c._uno("relojero", "marido", 7330, "negocios", -1, 60.0, "reloj", Vector2(7010, 7390))
+	c._uno("suelero", "marido", 7330, "negocios", -1, 60.0, "suelas", Vector2(7010, 7390))
 	c._uno("cliente", "poseido", 7930, "negocios", -1, 64.0, "tele", Vector2(7610, 8030)) # mira la tele
 	c._uno("ferretero", "gordo", 9130, "negocios", 1, 130.0, "ferre", Vector2(8810, 9210))
 	c._uno("ferretera", "mujer", 9030, "negocios", -1, 110.0, "ferre", Vector2(8810, 9210))
@@ -84,7 +84,7 @@ func se_ve(tipo: String) -> bool:
 	return tipo.get_slice("-", 0) == j.zona
 
 func musica() -> String:
-	return "" if j.zona in ["reloj", "tele"] else "miedo"
+	return "" if j.zona in ["suelas", "tele"] else "miedo"
 
 # ---------- entrar y salir ----------
 
@@ -110,7 +110,7 @@ func _al_cambiar() -> void:
 func lugares() -> Array:
 	var l := [[cuarto().x + SALIDA, "SALIR", _sale]]
 	match j.zona:
-		"reloj": l += [_cosa(7180, "MOSTRADOR", "c5RelojCartuchos", _cartuchos), [RELOJ, "RELOJ", c._di("c5RelojAnda")]]
+		"suelas": l += [_cosa(7180, "MOSTRADOR", "c5RelojCartuchos", _cartuchos), [RELOJ, "RELOJ", c._di("c5RelojAnda")]]
 		"ferre":
 			l += [_cosa(8972, "TABLERO", "c5Barreta", func() -> void: j.partida.barreta = true), _cosa(9110, "CAJONES", "c5Cajones", func() -> void: j.partida.botiquines += 1)]
 			if j.partida.escopeta:
@@ -153,7 +153,7 @@ func _suena_la_sierra(dt: float) -> void:
 		j.sonido.toca_en("sierra-corta", j.josefa.centro())
 
 ## Lo que queda por agarrar en cada uno: [x, clave].
-const HAY := {"reloj": [[7180.0, "c5RelojCartuchos"]], "ferre": [[8972.0, "c5Barreta"], [9110.0, "c5Cajones"]], "kiosco": [[8306.0, "c5Alfajores"], [8442.0, "c5Botella"]], "tele": [[7770.0, "c5Caja"]], "foto": [[9540.0, "c5FotoCargador"]], "super": [[10325.0, "c5SuperLatas"], [10400.0, "c5SuperVendas"], [10631.0, "c5SuperDeposito"]]}
+const HAY := {"suelas": [[7180.0, "c5RelojCartuchos"]], "ferre": [[8972.0, "c5Barreta"], [9110.0, "c5Cajones"]], "kiosco": [[8306.0, "c5Alfajores"], [8442.0, "c5Botella"]], "tele": [[7770.0, "c5Caja"]], "foto": [[9540.0, "c5FotoCargador"]], "super": [[10325.0, "c5SuperLatas"], [10400.0, "c5SuperVendas"], [10631.0, "c5SuperDeposito"]]}
 
 ## Lo que muestra el perro: adentro, las cosas; desde la calle, las puertas de los que todavía tienen algo.
 func tesoros() -> Array:
@@ -188,23 +188,23 @@ func paso(dt: float) -> void:
 	_suena_la_sierra(dt)
 	if j.zona == "tele":
 		_la_tele(dt)
-	elif j.zona == "reloj" and int(j.tiempo) != _segundo: # un solo reloj hace ruido
+	elif j.zona == "suelas" and int(j.tiempo) != _segundo: # un solo reloj hace ruido
 		_segundo = int(j.tiempo)
 		j.sonido.toca_en("tictac", RELOJ, clampf(1.1 - absf(j.josefa.centro() - RELOJ) / 300.0, 0.15, 1.0))
 
 ## El que anda va para atrás, desde las 2:47.
 func mover(grupos: Array[Dictionary]) -> void:
-	if j.zona != "reloj":
+	if j.zona != "suelas":
 		return
 	var s := floorf(j.tiempo)
 	var minutos := 167.0 - s / 6.0 # más rápido que uno de verdad: que se note
 	for g in grupos:
 		var n: Node3D = g.nodo
 		match g.tipo:
-			"reloj-hora": n.rotation.z = -minutos / 720.0 * TAU
-			"reloj-min": n.rotation.z = -minutos / 60.0 * TAU
-			"reloj-seg": n.rotation.z = s / 60.0 * TAU
-			"reloj-pendulo": n.rotation.z = 0.16 * sin(j.tiempo * PI)
+			"suelas-hora": n.rotation.z = -minutos / 720.0 * TAU
+			"suelas-min": n.rotation.z = -minutos / 60.0 * TAU
+			"suelas-seg": n.rotation.z = s / 60.0 * TAU
+			"suelas-pendulo": n.rotation.z = 0.16 * sin(j.tiempo * PI)
 
 ## Muestra a Tomero de espaldas, y a nadie más. Si se queda quieto mirando, en la imagen alguien se le acerca. Si se mueve, no hay nadie.
 func _la_tele(dt: float) -> void:

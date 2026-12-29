@@ -254,6 +254,9 @@ func _primer_toque() -> void:
 	if "pelea" in OS.get_cmdline_user_args(): # la prueba de pelea: derecho a la calle, sin pasar por la portada
 		paquetes.cuando_este(5, _prueba_de_pelea)
 		return
+	if "plazoleta" in OS.get_cmdline_user_args(): # y la de la plazoleta: desde el viaje en la camioneta
+		paquetes.cuando_este(5, _prueba_de_plazoleta)
+		return
 	portada.empezar()
 	_suena_portada()
 
@@ -407,7 +410,7 @@ const CAMAS := {5: ["user://campamento.json", "VOLVER AL CAMPAMENTO"], 6: ["user
 
 ## Guarda dónde va: al empezar un capítulo y cada vez que se llega a un piso.
 func _guarda(capitulo: int, piso: int, de: int) -> void:
-	if puente.unido or "pelea" in OS.get_cmdline_user_args(): # la prueba de pelea no pisa la partida guardada
+	if puente.unido or "pelea" in OS.get_cmdline_user_args() or "plazoleta" in OS.get_cmdline_user_args(): # las pruebas no pisan la partida guardada
 		return
 	paquetes.pide(EMPIEZA_CON[capitulo])
 	if capitulo == 2 and partida.tomado.get("mapa", false):
@@ -582,6 +585,12 @@ func _prueba_de_pelea() -> void:
 	var calle := planta as Calle
 	calle.prueba = PruebaPelea.new(calle)
 	calle.prueba.vacia()
+
+## Desde el viaje: chocan contra la plazoleta y se la recorre (plazoleta.gd).
+func _prueba_de_plazoleta() -> void:
+	partida.de_cero()
+	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "cartuchos": 8, "mochila": true, "botiquines": 2, "fal": true, "con_fal": true, "balas_fal": 20, "c5": 10})
+	_al_cap5(Cap5.CALLE)
 
 func _se_quedo_sin() -> void:
 	if tomero.con_fal():

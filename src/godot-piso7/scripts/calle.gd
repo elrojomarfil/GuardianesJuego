@@ -17,13 +17,13 @@ const ALBA_CASA := 0.24 ## la hora a la que Josefa escapa de la basílica (Centr
 const MEDIO := 60.0 ## de la cola de la camioneta al medio (ver herramientas/camioneta.py)
 const RUEDA := 13.0
 const ASIENTOS := [["ventana_chofer", 66.0, 9.0, 42.0, "chofer"], ["ventana_pibe", 21.0, -9.0, 42.0, "pibe"], ["ventana_voluntaria", 37.0, -9.0, 42.0, "voluntaria"], ["ventana_tomero_0", 63.0, -27.0, 41.0, "tomero"], ["ventana_soldado_0", 22.0, -27.0, 42.0, "soldado"]]
-const FAROLES := [-3300.0, -2900.0, -2100.0, -1300.0, -900.0, -500.0, -100.0, 500.0, 900.0, 1500.0, 2100.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0, 5880.0, 6320.0]
-const CRUCES := [[-2565.0, -2435.0], [-1760.0, -1630.0], [-750.0, -620.0], [240.0, 370.0], [1250.0, 1380.0], [2250.0, 2390.0], [4162.0, 4268.0], [5030.0, 5168.0]] ## CRUZAN, en modelar_cuadras.py y modelar_cap5.py
-const FUEGOS := [-1090.0, -680.0, 40.0, 760.0, 1316.0, 1700.0, 4220.0, 5110.0]
+const FAROLES := [-4300.0, -3900.0, -2900.0, -2700.0, -2100.0, -1700.0, -1300.0, -900.0, -500.0, -100.0, 500.0, 900.0, 1500.0, 2100.0, 2880.0, 3330.0, 4080.0, 4680.0, 5580.0, 5880.0, 6320.0]
+const CRUCES := [[-3405.0, -3275.0], [-2565.0, -2435.0], [-750.0, -620.0], [240.0, 370.0], [1250.0, 1380.0], [2250.0, 2390.0], [4162.0, 4268.0], [5030.0, 5168.0]] ## CRUZAN, en modelar_cuadras.py y modelar_cap5.py
+const FUEGOS := [-1235.0, -680.0, 40.0, 760.0, 1316.0, 1700.0, 4220.0, 5110.0]
 
 ## Lo que alumbra en las cuatro cuadras: [x, a qué altura, qué tan al fondo, alcance, color]. Las horneadas están en modelar_cuadras.py.
-const LUCES := [[-1455.0, 64.0, 88.0, 270.0, Vector3(2.6, 1.9, 1.1)], [-1235.0, 40.0, 112.0, 110.0, Vector3(1.9, 1.3, 0.6)], [-1070.0, 84.0, 150.0, 200.0, Vector3(1.7, 1.3, 0.8)],
-	[-405.0, 88.0, 190.0, 320.0, Vector3(1.7, 1.9, 1.7)], [-125.0, 40.0, 112.0, 110.0, Vector3(1.9, 1.3, 0.6)], [90.0, 52.0, 150.0, 250.0, Vector3(2.2, 1.45, 0.65)], [476.0, 44.0, 170.0, 210.0, Vector3(2.2, 1.4, 0.6)],
+const LUCES := [[-1475.0, 64.0, 88.0, 270.0, Vector3(2.6, 1.9, 1.1)], [-335.0, 40.0, 112.0, 110.0, Vector3(1.9, 1.3, 0.6)], [-1240.0, 84.0, 150.0, 200.0, Vector3(1.7, 1.3, 0.8)],
+	[-1035.0, 62.0, 104.0, 190.0, Vector3(1.9, 1.35, 0.7)], [-125.0, 40.0, 112.0, 110.0, Vector3(1.9, 1.3, 0.6)], [90.0, 52.0, 150.0, 250.0, Vector3(2.2, 1.45, 0.65)], [476.0, 44.0, 170.0, 210.0, Vector3(2.2, 1.4, 0.6)],
 	[1025.0, 74.0, 170.0, 170.0, Vector3(1.6, 1.1, 0.55)], [1536.0, 118.0, 60.0, 170.0, Vector3(0.35, 1.7, 0.8)], [1790.0, 80.0, 90.0, 190.0, Vector3(1.7, 1.6, 1.3)], [1908.0, 34.0, 118.0, 130.0, Vector3(1.9, 1.1, 0.4)], [2130.0, 66.0, 96.0, 150.0, Vector3(1.8, 1.2, 0.6)]]
 const CRUZ := 8 ## la de la farmacia, que se prende y se apaga
 ## De dónde se sigue si lo alcanzan: el principio de cada cuadra.
@@ -55,6 +55,7 @@ var _lejos_t := 0.0 ## los tiros que se siguen oyendo cuando los dejó
 var _fuegos: Array[MeshInstance3D] = []
 var negocios: Negocios ## a los que se puede entrar
 var rodeo: Rodeo ## la pelea contra varios, en las cuatro cuadras
+var plazoleta: Plazoleta ## la vereda de enfrente de la primera cuadra
 var asedio: Asedio ## la horda frente al edificio
 var _asientos: Array[Gente] = [] ## los que se ven por las ventanillas del auto
 
@@ -67,7 +68,7 @@ func exterior() -> bool:
 func camara() -> Vector2:
 	if j.zona != "piso":
 		return negocios.camara()
-	return Vector2(-3490, 6640)
+	return Vector2(-4450, 6640)
 
 ## Frente al Hospital Central: 1 adentro del jardín, 0 en el resto de la calle.
 func _frente() -> float:
@@ -81,13 +82,13 @@ func baja_ojo() -> float: # para que el edificio entre entero
 func paredes() -> Vector2:
 	if j.zona != "piso":
 		return negocios.cuarto()
-	return Vector2(-3490, 6800)
+	return Vector2(-4450, 6800)
 
 func topes() -> Array:
-	return [-3490, 6780]
+	return [-4450, 6780]
 
 func limites() -> Vector2:
-	return rodeo.limites(_hasta_donde())
+	return rodeo.limites(plazoleta.limites(_hasta_donde()))
 
 func _hasta_donde() -> Vector2:
 	if j.zona != "piso":
@@ -102,6 +103,7 @@ func _hasta_donde() -> Vector2:
 func _puebla() -> void:
 	rodeo = Rodeo.new(j)
 	asedio = Asedio.new(self)
+	plazoleta = Plazoleta.new(self)
 	_pone_cielo(true) # la calle va de oeste a este: de frente se mira al norte
 	_llueve(300)
 	var fuego := ShaderMaterial.new()
@@ -125,6 +127,7 @@ func _puebla() -> void:
 		t.material_override = _pinta(Color8(96, 58, 40))
 		t.position = Datos.p3(x, Datos.PISO - 12.0, 34)
 		add_child(t)
+		_fuegos.append(t)
 	materiales.append(fuego)
 	for q: Array in ASIENTOS:
 		var g := _cosa(q[0], 0.0, 6.0 + float(q[2]))
@@ -137,6 +140,7 @@ func _puebla() -> void:
 	negocios = Negocios.new()
 	negocios.armar(self)
 	_pone_malla("cuadras", Piso.trae("cuadras"), self)
+	_pone_malla("plazoleta", Piso.trae("plazoleta"), self)
 	var c := float(CUADRAS[0])
 	chofer = _uno_que_pelea("chofer", c, 1, false, 0.0, "CHOFER")
 	voluntaria = _uno_que_pelea("voluntaria", c, 1, false, 6.0, "VOLUNTARIA")
@@ -174,6 +178,8 @@ func _pinta(c: Color) -> ShaderMaterial:
 func se_ve(tipo: String) -> bool:
 	if j.zona != "piso" or negocios.es(tipo):
 		return negocios.se_ve(tipo)
+	if plazoleta.es(tipo):
+		return plazoleta.se_ve()
 	if tipo.begins_with("auto"):
 		return va_por == 10 and not asalto.choco()
 	if tipo == "cruz-verde":
@@ -199,10 +205,12 @@ func mover_puertas(dt: float) -> void:
 			"hamaca0": n.rotation.x = 0.34 * sin(j.tiempo * 2.1)
 			"hamaca1": n.rotation.x = 0.07 * sin(j.tiempo * 1.7)
 	negocios.mover(_grupos)
+	plazoleta.mover(_grupos, _fuegos)
 
 func _acomoda() -> void:
 	var n := va_por
 	asalto.reinicia()
+	plazoleta.reinicia(n in [11, 12] and int(j.partida.visto.get("c5Cuadra", 0)) == 0 and not prueba)
 	_escena = -1.0
 	_fin = -1.0
 	_alba = 0.0 if n < 30 else 0.1 if n == 30 else ALBA_CASA
@@ -280,6 +288,7 @@ func antes(e: Dictionary) -> void:
 	rodeo.prender((va_por in [11, 12, 13] or asedio.activo) and j.zona == "piso")
 	if rodeo.activo:
 		rodeo.antes(e)
+	plazoleta.antes(e)
 
 func poner(si: bool) -> void:
 	super(si)
@@ -297,6 +306,7 @@ func _historia(dt: float) -> void:
 	if j.zona != "piso":
 		negocios.paso(dt)
 		return
+	plazoleta.paso(dt)
 	_los_que_quedaron(dt)
 	if va_por == 10:
 		_en_el_auto(dt)
@@ -333,7 +343,8 @@ func _historia(dt: float) -> void:
 			if prueba:
 				prueba.paso(dt)
 				return
-			_van_con_el(x)
+			if not plazoleta.entrando():
+				_van_con_el(x)
 			for i in CUADRAS.size():
 				if x > CUADRAS[i] - 20.0 and i > int(j.partida.visto.get("c5Cuadra", 0)):
 					j.partida.visto.c5Cuadra = i
@@ -374,9 +385,10 @@ func _en_el_auto(dt: float) -> void:
 	if not asalto.termino():
 		j.josefa.px = asalto.x + 60.0
 		return
+	plazoleta.entra()
 	_sigue(11)
 	j.sonido.musica(musica())
-	j.despues(1.0, _di("c5Choque"))
+	j.despues(Plazoleta.ENTRA + 0.4, _di("c5Choque"))
 
 func _grupo() -> Array[Peleador]:
 	return [chofer, voluntaria, pibe, soldado]
@@ -576,6 +588,8 @@ func _escondidos() -> Array:
 func tesoros() -> Array:
 	if j.zona != "piso":
 		return negocios.tesoros()
+	if plazoleta.corrida > 0.0:
+		return []
 	return negocios.tesoros() + _escondidos().map(func(q: Array) -> Dictionary: return {"x": q[0], "clave": q[1], "como": "escarba", "aparece": func() -> void: j.partida.visto["cavo" + q[1]] = true})
 
 ## Lo que ya desenterró.
@@ -593,6 +607,8 @@ func _revisa(clave: String) -> void:
 func lugares() -> Array:
 	if j.zona != "piso":
 		return negocios.lugares()
+	if plazoleta.corrida > 0.0: # los negocios quedaron del otro lado de Alem
+		return []
 	match va_por:
 		11, 12: return negocios.puertas()
 		13: return negocios.puertas() + _desenterrados() + [[HOSPITAL_X, "ENTRAR", _en_el_porton]]
@@ -620,6 +636,10 @@ func luces(pone: Callable) -> void:
 	var medio := j.cam_x + j.ancho / 2.0
 	if va_por == 10:
 		asalto.luces(pone)
+	if plazoleta.corrida > 0.0: # lo de la calle quedó más lejos
+		plazoleta.luces(pone)
+		var de_aca := pone
+		pone = func(p: Vector3, r: float, k: Vector3, w: float) -> void: de_aca.call(p + Vector3(0, 0, plazoleta.corrida), r, k, w)
 	for i in FUEGOS.size():
 		if absf(FUEGOS[i] - medio) < j.ancho / 2.0 + 180.0:
 			pone.call(Vector3(FUEGOS[i], Datos.PISO - 34.0, 26), 180.0, Vector3(3.6, 1.6, 0.55) * _titila(i), 0.6)

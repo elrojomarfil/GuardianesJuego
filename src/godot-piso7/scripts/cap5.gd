@@ -293,7 +293,8 @@ func _pone_cielo(norte := false, desde := 1100.0, tarde := false) -> void:
 ## Se mira al norte, donde está la ciudad y no la cordillera.
 func _al_norte(si: bool) -> void:
 	if si:
-		_cielo.set_shader_parameter("uCapas", load("res://arte/ciudad.png"))
+		_cielo.set_shader_parameter("uCiudadA", load("res://arte/ciudad-a.png"))
+		_cielo.set_shader_parameter("uCiudadB", load("res://arte/ciudad-b.png"))
 	_cielo.set_shader_parameter("uCiudad", 1.0 if si else 0.0)
 
 ## Si lleva las técnicas de tecnicas.gd: luz, el nombre de su mapa de luna suave; desde, cuánto tiene que reflejar un piso para hacer charcos;

@@ -1,6 +1,6 @@
 """Las cuatro cuadras del Centro entre el choque y el Hospital Central (Cap. 5, pedido de Cris del 2026-12-27: "no pueden ser iguales a nada que hayamos hecho,
 porque no es un lugar por donde nadie haya pasado"), y la calle por donde viene la camioneta. De oeste a este:
-   1. el cine, la torre del reloj, la galería y la obra       2. la estación de servicio, la ferretería vieja y el mercado
+   1. el cine, la galería, la Casa del Maestro y la casa de música    2. la obra, el almacén de suelas, la ferretería vieja y el mercado
    3. la plaza de la calesita y la escuela                    4. los remedios: farmacia, ortopedia, kiosco, cochería y pensión
 Los lugares y los nombres son inventados. Sigue en la calle del hospital (modelar_cap5.py calle), que empieza en X1. Escribe lo mismo que ese archivo.
    MUESTRAS=48 python herramientas/modelar_cuadras.py      después: aligera.py y armar_malla.gd -- cuadras"""
@@ -11,11 +11,11 @@ from modelar_cap5 import copa, planta, poste, cable, cruz, MADERA, HIERRO, ROJO,
 import espana, formas
 from espana import bloque, balcon, _piedra, _chorrea, _reja, _arco, _balaustres
 
-X0, X1 = -3500, 2420
-CRUZAN = ((-2600, -2565, -2435, -2400), (-1790, -1760, -1630, -1600), (-780, -750, -620, -590), (210, 240, 370, 400), (1220, 1250, 1380, 1410), (2220, 2250, 2390, 2420))
-CHOQUE = -1500 # LUGAR, en scripts/asalto.gd
-PUERTAS = {'reloj': -1235, 'ferre': -125, 'kiosco': 1790} # las de scripts/negocios.gd
-PRENDE = (-3300, -2700, -2100, -1700, -1100, -500, 100, 700, 1300, 1900, 2200)
+X0, X1 = -4460, 2420
+CRUZAN = ((-3440, -3405, -3275, -3240), (-2600, -2565, -2435, -2400), (-780, -750, -620, -590), (210, 240, 370, 400), (1220, 1250, 1380, 1410), (2220, 2250, 2390, 2420))
+CHOQUE, HASTA = -2340, 340 # LUGAR y CORRE, en scripts/asalto.gd: se va contra la plazoleta, del otro lado de la calle
+PUERTAS = {'suelas': -335, 'ferre': -125, 'kiosco': 1790} # las de scripts/negocios.gd
+PRENDE = (-4300, -3900, -2700, -2100, -1700, -1100, -500, 100, 700, 1300, 1900, 2200)
 LUZ, NOCHE = (240, 186, 108), (30, 38, 50)
 CEMENTO, CREMA, NEGRO = (150, 148, 142), (208, 194, 164), (24, 24, 28)
 FRENTE = (0, 0, -1)
@@ -32,7 +32,7 @@ def rotulo(x, y, w, h, s, fondo, tinta, z, e=1, m=.12, borde=None):
     caja(x, y, w, h, z - 2, z, osc(fondo, .6), f=tex(w, h, lambda r, d: (r(0, 0, w, h, borde or osc(fondo, .55)), r(1, 1, w - 2, h - 2, fondo), r(1, 1, w - 2, 1, osc(fondo, 1.4)), letrero(r, s, (w - largo(s, e)) // 2, (h - 7 * e) // 2, tinta, e)), .02), m=(m, .05, 1, 0))
 def lampara(x, y, z, k=LUZ, n=3, e=1.6): torre(x, z, y - n * 2, y, n * .5, n, (70, 72, 72), 6, False); torre(x, z, y, y + n * 1.4, n, n * .6, k, 6, False, None, (e, 0, 0, 0))
 
-# ---------- 1: el cine, la torre del reloj, la galería, la obra ----------
+# ---------- 1 y 2: el cine, la galería, la obra ----------
 def cine(x, W=290, H=196):
     k, Y = CREMA, 68 # Y: lo que mide el hall
     def p(r, d):
@@ -57,18 +57,6 @@ def cine(x, W=290, H=196):
     for q, sg in ((cx - 5, -1), (cx + 5, 1)):
         T = una('cine', lambda: tex(34, 104, lambda r, d: (r(0, 0, 34, 104, (110, 28, 34)), r(1, 1, 32, 102, (72, 20, 28)), [letrero(r, c, (34 - largo(c, 3)) // 2, 5 + i * 25, (255, 120, 90) if i in (0, 3) else (96, 46, 46), 3) for i, c in enumerate('CINE')]), 0)); panel((q, G - 202, 122 if sg < 0 else 88), (0, 0, -34 * -sg), (0, 104, 0), (sg, 0, 0), T, (.7, 0, 1, 0))
     caja(cx - 5, G - 202, 10, 104, 88, 122, (170, 48, 44), m=(.35, 0, 1, 0)); F.extend((((cx, G - 60, 100), 26000), ((cx, G - 46, 170), 9000)))
-def torre_reloj(x, W=150, H=206):
-    k = (150, 98, 78); px = PUERTAS['reloj'] - x
-    def p(r, d):
-        r(0, 0, W, H, osc(k, .7)); [r(a + 1, y + 1, 8, 3, osc(k, azar(.86, 1.12))) for y in range(0, H, 5) for a in range(-(y // 5 % 2) * 5, W, 10)]
-        for q in (0, W - 14): [r(q, y, 14, 7, osc(CREMA, .92 if (y // 9) % 2 else 1.04)) for y in range(0, H, 9)]
-        d.ellipse((W / 2 - 35, 16, W / 2 + 35, 86), fill=CREMA); d.ellipse((W / 2 - 31, 20, W / 2 + 31, 82), fill=(56, 48, 46))
-        for a in (28, W - 48): _arco(r, d, a, 98, 20, 30, NOCHE, CREMA)
-        _arco(r, d, W // 2 - 10, 98, 20, 30, NOCHE, CREMA); r(0, 89, W, 3, CREMA); r(0, 92, W, 2, osc(k, .5)); r(0, H - 76, W, 5, CREMA); r(0, H - 71, W, 71, (58, 40, 36)); r(4, H - 68, W - 8, 16, (32, 44, 40)); letrero(r, 'RELOJERIA', (W - largo('RELOJERIA', 1)) // 2, H - 64, ORO)
-        for a, e in ((8, int(px) - 28), (int(px) + 22, W - int(px) - 30)): r(a, H - 49, e, 36, (52, 42, 34)); [(d.ellipse((a + 3 + i * 14, H - 46 + j * 16, a + 13 + i * 14, H - 36 + j * 16), fill=elige([(196, 160, 84), (150, 60, 46), (120, 126, 134)])), d.ellipse((a + 5 + i * 14, H - 44 + j * 16, a + 11 + i * 14, H - 38 + j * 16), fill=(230, 224, 204))) for i in range(int((e - 4) // 14)) for j in range(2)]
-    bloque(x, W, H, tex(W, H, p, .04), lado(k)); cx = x + W / 2
-    esf = tex(58, 58, lambda r, d: (d.ellipse((0, 0, 57, 57), fill=(232, 222, 190)), [r(28.5 + 24 * math.cos(a) - 1, 28.5 + 24 * math.sin(a) - 1, 3, 3, (50, 42, 40)) for a in np.arange(0, 6.28, .5236)], d.line([(29, 29), (42, 32)], fill=(24, 20, 22), width=3), d.line([(29, 29), (8, 25)], fill=(24, 20, 22), width=2)), 0) # las 2:47
-    panel((cx - 29, G - H + 19, 123.3), (58, 0, 0), (0, 58, 0), FRENTE, esf, (.42, 0, 1, 0)); caja(x - 3, G - H - 9, W + 6, 6, 114, 220, CREMA); torre(cx, 168, G - H - 52, G - H - 9, 4, 56, (76, 84, 82), 4, False); balcon(x + 14, G - 79, W - 28, CREMA, sale=10); vano(PUERTAS['reloj'], (60, 36, 30)); F.append(((cx, G - H + 48, 90), 16000))
 def galeria(x, W=180, H=214):
     """El pasaje: un arco alto y, adentro, el piso en damero, las vidrieras de los dos lados y el techo de vidrio, que se van para el fondo."""
     k = (170, 178, 172); A, HA, ZF = 104, 108, 700; a0 = (W - A) // 2
@@ -106,24 +94,59 @@ def obra(x, W=200):
     panel((x, G - 53, 122), (W, 0, 0), (0, 50, 0), FRENTE, tex(W, 50, tapial, .04), (0, .03, 1, .5)); rotulo(x + 60, G - 72, 64, 15, 'PELIGRO', (206, 160, 52), (40, 34, 30), 121); lampara(x + W - 20, G - 58, 140, (255, 120, 60), 3, 2.); F.append(((x + W - 20, G - 50, 130), 12000))
     caja(x + W - 96, G - 24, 34, 21, 84, 108, (170, 70, 48)); [caja(x + W - 92 + i * 9, G - 28 - i % 2 * 3, 8, 6, 86, 104, (160, 88, 66)) for i in range(3)] # un volquete con ladrillos
 
-# ---------- 2: la estación de servicio, la ferretería vieja, el mercado ----------
-def estacion(x, W=370):
-    ZF = 420; PI_ = (120, 120, 118); RO, BL = (178, 52, 44), (222, 220, 210)
-    pi = tex(96, 100, lambda r, d: (r(0, 0, 96, 100, PI_), r(0, 0, 96, 1, osc(PI_, .7)), r(0, 0, 1, 100, osc(PI_, .7)), [d.ellipse((a, b, a + azar(8, 24), b + azar(4, 12)), fill=osc(PI_, .66)) for a, b in ((azar(0, 80), azar(0, 90)) for _ in range(5))])); tile(pi, x, x + W, 124, ZF, G - 3, (0, .35, 1, .3))
-    fo = tex(W, 120, lambda r, d: (_piedra(r, W, 120, (150, 144, 130)), r(0, 0, W, 3, osc((150, 144, 130), .7)), _chorrea(r, W, 0, 60, (150, 144, 130)), r(20, 40, 90, 80, (70, 66, 64)), [r(20, 41 + j, 90, 1, (96, 92, 88)) for j in range(0, 78, 5)], letrero(r, 'LAVADO', 40, 28, (90, 60, 50)))); panel((x, G - 123, ZF), (W, 0, 0), (0, 120, 0), FRENTE, fo)
-    # el techo sobre los surtidores, con la mitad de los tubos quemados
-    A, B_ = x + 60, x + 318; cn = tex(B_ - A, 18, lambda r, d: (r(0, 0, B_ - A, 18, BL), r(0, 6, B_ - A, 7, RO), letrero(r, 'NAFTA', 100, 6, BL), r(0, 0, B_ - A, 1, (244, 242, 236)))); caja(A, G - 124, B_ - A, 18, 150, 330, BL, f=cn, m=(.22, .1, 1, .1))
-    ab = tex(B_ - A, 90, lambda r, d: (r(0, 0, B_ - A, 90, (150, 152, 148)), [r(0, b, B_ - A, 1, (120, 122, 120)) for b in range(0, 90, 10)], [r(a, 20 + b, 44, 6, (246, 250, 240) if (a + b) % 4 else (90, 94, 92)) for a in (18, 85, 149, 206) for b in (0, 45)]), 0); panel((A, G - 105.8, 150), (B_ - A, 0, 0), (0, 0, 180), (0, 1, 0), ab, (.9, 0, 1, 0))
-    for a in (x + 116, x + 262): caja(a - 5, G - 107, 10, 104, 236, 246, BL); caja(a - 5, G - 40, 10, 4, 235.5, 246.5, RO)
-    su = tex(24, 40, lambda r, d: (r(0, 0, 24, 40, RO), r(0, 0, 24, 9, BL), r(3, 11, 18, 10, (30, 36, 34)), r(5, 13, 6, 6, (150, 170, 120)), r(13, 13, 6, 6, (150, 170, 120)), r(3, 24, 18, 12, osc(RO, .7)))); caja(x + 86, G - 7, 206, 4, 226, 256, (170, 166, 156))
-    for a in (x + 140, x + 190, x + 238): caja(a - 12, G - 47, 24, 40, 230, 246, RO, f=su, m=(.05, .1, 1, .2)); tubo((a + 13, G - 34, 238), (a + 17, G - 12, 232), .8, NEGRO)
-    tubo((x + 141, G - 32, 228), (x + 122, G - 6, 206), 1., NEGRO); tubo((x + 122, G - 6, 206), (x + 100, G - 4, 200), 1., NEGRO) # la manguera, en el piso
-    # el localcito, con luz
-    lc = tex(120, 62, lambda r, d: (r(0, 0, 120, 62, BL), r(0, 0, 120, 12, RO), letrero(r, 'ABIERTO', 42, 3, BL), r(6, 18, 74, 34, (226, 200, 140)), [r(9 + i * 9, 40 - h, 7, h + 12, elige([(150, 70, 56), (70, 110, 90), (190, 150, 70)])) for i, h in enumerate((8, 12, 6, 11, 9, 5, 12, 8))], [r(a, 18, 2, 34, (110, 108, 104)) for a in (6, 42, 78)], r(88, 18, 24, 44, (54, 60, 64)), r(90, 20, 20, 28, (200, 176, 124)))); caja(x + 226, G - 65, 120, 62, 370, 418, BL, f=lc, m=(.4, 0, 1, 0))
-    corta(x + 170); auto(x + 196, 186, None, 'doce', m=(0, .3, 1, .3), carga=0); [torre(x + 34 + (i % 2) * 5, 150, G - 3 - (i + 1) * 7, G - 3 - i * 7, 10, 11, (34, 34, 38), 10) for i in range(4)] # las cubiertas
-    # el tótem de los precios
-    to = tex(44, 92, lambda r, d: (r(0, 0, 44, 92, RO), r(2, 2, 40, 24, BL), d.polygon([(22, 5), (32, 18), (22, 24), (12, 18)], fill=RO), [(r(3, 30 + i * 20, 38, 17, (40, 40, 44)), letrero(r, s, 6, 35 + i * 20, (232, 226, 206))) for i, s in enumerate(('NO', 'HAY', 'NAFTA'))])); caja(x + 10, G - 128, 44, 92, 112, 120, RO, f=to, m=(.4, 0, 1, 0)); [caja(x + a, G - 38, 5, 35, 114, 118, HIERRO) for a in (14, 45)]
-    F.extend([((x + a, G - 96, 230), 22000) for a in (120, 250)] + [((x + 280, G - 40, 350), 12000), ((x + 32, G - 90, 92), 8000)])
+# ---------- 1 y 2: la casa de música, la Casa del Maestro, el almacén de suelas, la ferretería vieja, el mercado ----------
+def musica(x, W=180, H=150):
+    """La casa de música (Alem 102 en el mapa). No hay fotos: el frente es inventado. Está cerrada, con los instrumentos en la vidriera."""
+    k, VI = (104, 122, 128), (34, 30, 34); GU = [(186, 112, 52), (150, 62, 40), (206, 160, 92), (96, 54, 34)]
+    def guitarra(r, d, a, b, c): r(a + 3, b, 2, 17, (60, 40, 28)); r(a + 2, b - 3, 4, 4, (40, 28, 22)); d.ellipse((a + 1, b + 13, a + 7, b + 20), fill=c); d.ellipse((a, b + 18, a + 8, b + 28), fill=c); d.ellipse((a + 3, b + 18, a + 5, b + 20), fill=(30, 20, 18))
+    def p(r, d):
+        _piedra(r, W, H, k); _chorrea(r, W, 10, 60, k); r(0, 0, W, 5, osc(k, 1.3)); r(0, 5, W, 2, osc(k, .55))
+        for a in (18, 70, 122): r(a - 2, 16, 44, 36, CREMA); r(a, 18, 40, 32, NOCHE); r(a + 19, 18, 2, 32, CREMA); r(a, 33, 40, 1, CREMA)
+        r(8, 60, W - 16, 24, (30, 34, 62)); r(8, 60, W - 16, 1, (90, 96, 150)); letrero(r, 'MUSICA', (W - largo('MUSICA', 2)) // 2, 66, (232, 206, 140), 2)
+        for a in (12, 98): r(a - 2, H - 62, 74, 52, MADERA); r(a, H - 60, 70, 46, VI); r(a, H - 60, 70, 2, osc(VI, .5)); [guitarra(r, d, a + 4 + i * 13, H - 54 + i % 2 * 3, GU[(i + a) % 4]) for i in range(3)]
+        r(56, H - 34, 22, 8, (70, 72, 80)); r(56, H - 26, 2, 12, (70, 72, 80)); r(76, H - 26, 2, 12, (70, 72, 80)); [r(57 + i * 3, H - 33, 2, 4, (226, 224, 214)) for i in range(7)] # el teclado
+        for a, n in ((140, 13), (154, 9)): d.ellipse((a, H - 16 - n * 1.3, a + n, H - 15), fill=(156, 44, 40)); r(a, H - 16 - n * .7, n, 1, (206, 200, 186)) # los tambores
+        for a in (12, 98): [r(a + q, H - 60, 1, 46, (92, 96, 100)) for q in range(5, 70, 11)] # la reja
+        r(84, H - 62, 14, 62, osc(k, .6)); r(85, H - 60, 12, 60, (60, 40, 32)); r(87, H - 56, 8, 26, (36, 40, 50))
+    bloque(x, W, H, tex(W, H, p, .04), lado(k)); caja(x - 3, G - H - 5, W + 6, 5, 114, 220, osc(k, 1.2)); lampara(x + W / 2, G - 92, 108); tubo((x + W / 2, G - 98, 124), (x + W / 2, G - 98, 107), .8, HIERRO); F.append(((x + W / 2, G - 80, 100), 8000))
+def maestro(x, W=230, H=186):
+    """La Casa del Maestro (Alem 184 en el mapa). No hay fotos: el frente es inventado. Dos pisos, con la entrada en el medio y un balcón."""
+    k, LA = (196, 176, 138), (128, 72, 56); cx = W // 2
+    def p(r, d):
+        _piedra(r, W, H, k); _chorrea(r, W, 12, 60, k); r(0, 0, W, 6, osc(k, 1.2)); r(0, 6, W, 2, osc(k, .55)); r(0, 86, W, 4, osc(k, 1.15)); r(0, 90, W, 2, osc(k, .55)); r(0, H - 22, W, 22, osc(k, .66)); r(0, H - 22, W, 1, osc(k, 1.1))
+        for a in (0, 74, W - 84, W - 10): r(a, 8, 10, H - 30, osc(k, 1.08)); r(a + 10, 8, 1, H - 30, osc(k, .62))
+        for a in (26, 172):
+            r(a - 3, 26, 38, 52, CREMA); r(a, 29, 32, 49, NOCHE); r(a + 15, 29, 2, 49, CREMA); r(a, 45, 32, 1, CREMA); r(a - 5, 78, 42, 3, osc(k, 1.2))
+            r(a - 3, 106, 38, 48, CREMA); r(a, 109, 32, 45, (50, 46, 44)); [r(a + q, 109, 1, 45, (120, 116, 108)) for q in range(3, 32, 5)]; r(a, 130, 32, 1, (120, 116, 108))
+        r(172, 29, 15, 49, osc(LUZ, .72)); r(172, 45, 15, 1, CREMA) # una luz, arriba
+        for a in (cx - 26, cx + 6): r(a, 28, 20, 50, CREMA); r(a + 2, 30, 16, 48, NOCHE); r(a + 9, 30, 1, 48, CREMA)
+        r(cx - 56, 93, 112, 14, (40, 58, 74)); r(cx - 56, 93, 112, 1, (100, 126, 146)); letrero(r, 'CASA DEL MAESTRO', (W - largo('CASA DEL MAESTRO', 1)) // 2, 97, (236, 222, 180))
+        _arco(r, d, cx - 18, 114, 36, H - 114, (58, 38, 30), CREMA); r(cx - 1, 126, 2, H - 126, (30, 20, 16)); [r(a, b, 11, 16, LA) for a in (cx - 14, cx + 3) for b in (136, 158)]
+        r(96 - 12, 128, 9, 13, (176, 146, 84)); r(85, 130, 7, 1, (90, 70, 40)); r(85, 133, 5, 1, (90, 70, 40)) # la placa de bronce
+    bloque(x, W, H, tex(W, H, p, .04), lado(k)); caja(x - 3, G - H - 7, W + 6, 7, 113, 220, osc(k, 1.12)); balcon(x + cx - 34, G - H + 84, 68, CREMA, sale=12)
+    [caja(x + cx - 24 - i * 4, G - 3 - 3 * (2 - i), 48 + i * 8, 3 * (2 - i), 112 - i * 5, 124, (170, 164, 150)) for i in (0, 1)] # los escalones
+    for a in (cx - 27, cx + 27): lampara(x + a, G - 62, 116)
+    tubo((x + 60, G - H + 72, 122), (x + 60, G - H + 30, 92), .8, (150, 150, 146)) # el mástil, sin bandera
+    F.extend([((x + cx, G - 66, 92), 12000)])
+def suelas(x, W=170, H=134):
+    """El almacén de suelas (Alem 252 en el mapa, pedido de Cris del 2026-12-29). No hay fotos: el frente es inventado. Una casa baja de principios de siglo,
+    revocada, con la cornisa, el cartel pintado y los cueros en la vidriera."""
+    k, VI = (170, 136, 96), (48, 34, 26); CU = [(150, 92, 52), (120, 68, 40), (178, 124, 76), (92, 54, 36)]; px = int(PUERTAS['suelas'] - x)
+    def suela(r, d, a, b, c): d.ellipse((a, b, a + 6, b + 9), fill=c); r(a + 2, b + 7, 3, 4, c); d.ellipse((a + 1, b + 9, a + 5, b + 14), fill=osc(c, .8))
+    def p(r, d):
+        _piedra(r, W, H, k); _chorrea(r, W, 14, 60, k); r(0, 0, W, 5, osc(k, 1.25)); r(0, 5, W, 2, osc(k, .5)); r(0, 13, W, 2, osc(k, .7)); [r(a, 7, 5, 6, osc(k, 1.12)) for a in range(4, W, 14)] # los dentículos
+        for a in (0, W - 12): r(a, 15, 12, H - 15, osc(k, 1.1)); r(a + (12 if not a else -1), 15, 1, H - 15, osc(k, .6)); [r(a + 1, b, 10, 1, osc(k, .72)) for b in range(24, H, 11)]
+        r(16, 20, W - 32, 34, (52, 30, 22)); r(18, 22, W - 36, 30, (92, 44, 30)); r(18, 22, W - 36, 1, (150, 84, 54)); letrero(r, 'SUELAS', (W - largo('SUELAS', 2)) // 2, 25, (240, 214, 150), 2); letrero(r, 'CUEROS Y HORMAS', (W - largo('CUEROS Y HORMAS', 1)) // 2, 42, (220, 186, 128))
+        for a, e in ((16, px - 38), (px + 22, W - px - 38)): # las dos vidrieras
+            r(a - 2, H - 60, e + 4, 48, MADERA); r(a, H - 58, e, 42, VI); r(a, H - 58, e, 2, osc(VI, .5)); r(a, H - 30, e, 2, (110, 74, 46)); r(a, H - 12, e, 9, osc(k, .6))
+            for i in range(int(e // 13)): c = elige(CU); r(a + 2 + i * 13, H - 56, 10, 13, c); d.polygon([(a + 2 + i * 13, H - 44), (a + 11 + i * 13, H - 44), (a + 7 + i * 13, H - 38)], fill=c); r(a + 2 + i * 13, H - 56, 10, 1, osc(c, 1.4)) # los cueros colgados
+            for i in range(int(e // 8)): suela(r, d, a + 1 + i * 8, H - 28 - 1 + 1, osc(elige(CU), 1.2))
+            d.line([(a + 3, H - 18), (a + 13, H - 57)], fill=(120, 116, 112))
+    bloque(x, W, H, tex(W, H, p, .04), lado(k)); caja(x - 3, G - H - 6, W + 6, 6, 114, 220, osc(k, 1.15)); vano(PUERTAS['suelas'], (92, 44, 30))
+    [torre(PUERTAS['suelas'] + 40 + i * 9, 113, G - 24 + i * 3, G - 3, 3.6, 3.8, CU[i], 8) for i in range(3)] # los rollos de suela, en la vereda
+    # el cartel en banderola: una suela de chapa
+    ba = tex(20, 40, lambda r, d: (d.ellipse((1, 0, 18, 22), fill=(206, 154, 92)), r(5, 14, 10, 12, (206, 154, 92)), d.ellipse((4, 22, 16, 39), fill=(168, 112, 62)), d.ellipse((4, 3, 15, 18), outline=(120, 74, 44))), 0); panel((x + W - 26, G - 104, 100), (20, 0, 0), (0, 40, 0), FRENTE, ba, (.16, 0, 1, 0)); tubo((x + W - 28, G - 105, 100), (x + W - 4, G - 105, 100), .7, HIERRO); tubo((x + W - 16, G - 105, 100), (x + W - 16, G - 105, 124), .7, HIERRO)
+    lampara(x + W / 2, G - H + 14, 108); tubo((x + W / 2, G - H + 8, 124), (x + W / 2, G - H + 8, 107), .8, HIERRO); F.append(((x + W / 2, G - H + 26, 100), 9000))
 def ferreteria(x, W=190, H=126):
     """Un galpón viejo de chapa acanalada, con el frente pintado a mano."""
     k = (120, 134, 124); OX = (142, 84, 54); px = int(PUERTAS['ferre'] - x)
@@ -270,11 +293,11 @@ def cuadras():
     espana.suelo_del_centro(corta, X0, X1, [c[1:3] for c in CRUZAN], AS, espana.piedra_bola(), vereda, (0, .16, 1, .3), (0, .3, 1, .3), (0, .05, 1, .3))
     # la calle por donde viene la camioneta: pasa rápido, así que se repiten cinco frentes
     T_ = [('sesenta', 190, (164, 158, 150), 'REPUESTOS', (44, 60, 96)), ('deco', 178, (186, 164, 130), 'TINTORERIA', (96, 48, 90)), ('ladrillo', 200, (142, 82, 66), None, (60, 60, 70)), ('casona', 170, (150, 164, 156), 'MUEBLES', (120, 76, 40)), ('deco', 164, (158, 150, 164), None, (60, 60, 70))]
-    for a, b, o in ((X0, -2600, (0, 3, 2, 1, 4)), (-2400, -1790, (2, 1, 0, 3))):
+    for a, b, o in ((X0, -3440, (0, 3, 2, 1, 4)), (-3240, -2600, (2, 1, 0, 3)), (-2220, -1620, (1, 0, 4, 3, 2))):
         x = a; i = 0
         while x < b - 40: e, w, k, s, t = T_[o[i % len(o)]]; i += 1; corta(x); (repite(('frente', e, k), lambda: espana.edificio(0, w, e, k, s, t, luz=True), x, 0) if x + w <= b else espana.edificio(x, b - x, 'sesenta', (150, 146, 140), None)); x += w
-    corta(-1500); cine(-1600); corta(-1200); torre_reloj(-1310); corta(-1100); galeria(-1160); corta(-900); obra(-980)
-    corta(-500); estacion(-590); corta(-120); ferreteria(-220); corta(60); mercado(-30); corta(600); plaza(400); corta(1000); escuela(830)
+    corta(-2300); musica(-2400); corta(-1500); cine(-1620); corta(-1240); galeria(-1330); corta(-1000); maestro(-1150); corta(-850); espana.edificio(-920, 140, 'casona', (158, 120, 104), None)
+    corta(-500); obra(-590); corta(-300); suelas(-390); corta(-120); ferreteria(-220); corta(60); mercado(-30); corta(600); plaza(400); corta(1000); escuela(830)
     corta(1450); farmacia(1410); corta(1640); ortopedia(1580); corta(1790); kiosquito(1730); corta(1900); cocheria(1850); corta(2100); pension(2040)
     # las calles que cruzan. A la última le falta el lado derecho: ahí empieza la manzana del hospital
     PL = [espana.platano_alto() for _ in range(3)]; VERDE, CASAS = [copa(140, 160, k) for k in ((66, 86, 48), (110, 98, 52))], espana.casas()
@@ -285,22 +308,22 @@ def cuadras():
     corta(2204); espana.esquina(2204, 'ALEM', 'SALTA')
     # los árboles de la vereda (ninguno adelante de lo que hay que ver), los postes y los cables
     corta(CHOQUE)
-    for i, x in enumerate((-3420, -3260, -3090, -2930, -2790, -2660, -2340, -2190, -2030, -1880, -1290, -1010, -610, -232, 424, 640, 836, 1206, 1570, 1846, 2034)): corta(x); planta(PL[i % 3], x, 62, azar(.92, 1.08))
-    P = [x for x in range(-3300, X1, 200) if not any(a - 6 < x < b + 6 for _, a, b, _ in CRUZAN)]
+    for i, x in enumerate((-4380, -4210, -4040, -3860, -3690, -3520, -3160, -3000, -2830, -2680, -2340, -2190, -2030, -1880, -1660, -1444, -1290, -1010, -610, -232, 424, 640, 836, 1206, 1570, 1846, 2034)): corta(x); planta(PL[i % 3], x, 62, azar(.92, 1.08))
+    P = [x for x in range(-4300, X1, 200) if not any(a - 6 < x < b + 6 for _, a, b, _ in CRUZAN)]
     for x in P: corta(x); poste(x, 78, 128, x in PRENDE)
     for a, b in zip(P, P[1:]): corta(a); cable((a, G - 124, 78), (b, G - 124, 78)); cable((a, G - 117, 80), (b, G - 117, 80), 11)
     # lo que quedó tirado
-    for x, z, n, k, g, ro, ca in ((-3130, 30, 'argo', None, 0, 0, 0), (-2860, 28, 'dos07', None, math.pi, 0, 0), (-2250, 30, 'chata', None, .05, 0, 0), (-1960, 28, 'corola', None, 0, 0, 0), (-1040, 28, 'dos07', (150, 60, 52), .5, 1, 0), (-360, 30, 'etio', (196, 190, 176), math.pi - .08, 1, 0), (560, 28, 'ciento', None, .12, 1, 2), (1060, 28, 'argo', (60, 84, 110), -.4, 1, 0), (1500, 30, 'bora', None, math.pi, 0, 0), (2110, 28, 'furgon', (34, 34, 40), 0, 0, 0)):
+    for x, z, n, k, g, ro, ca in ((-3960, 30, 'argo', None, 0, 0, 0), (-3080, 28, 'dos07', None, math.pi, 0, 0), (-2150, 30, 'chata', None, .05, 0, 0), (-1530, 30, 'bora', (96, 100, 108), math.pi, 0, 0), (-1960, 28, 'corola', None, 0, 0, 0), (-1040, 28, 'dos07', (150, 60, 52), .5, 1, 0), (-480, 30, 'etio', (196, 190, 176), math.pi - .08, 1, 0), (560, 28, 'ciento', None, .12, 1, 2), (1060, 28, 'argo', (60, 84, 110), -.4, 1, 0), (1500, 30, 'bora', None, math.pi, 0, 0), (2110, 28, 'furgon', (34, 34, 40), 0, 0, 0)):
         corta(x); auto(x, z, k, n, roto=bool(ro), giro=g, m=(0, .25, 1, .3), carga=ca)
     con = tex(62, 36, lambda r, d: (r(0, 0, 62, 36, (52, 96, 66)), r(0, 0, 62, 5, (72, 122, 84)), [r(a, 7, 2, 27, (38, 72, 50)) for a in range(6, 62, 12)], r(21, 14, 20, 9, (206, 206, 190)), r(0, 33, 62, 3, (30, 36, 34))))
-    for x in (-1180, 152, 1920): corta(x); caja(x, G - 38, 62, 36, 18, 42, (52, 96, 66), f=con)
+    for x in (-1330, 152, 1920): corta(x); caja(x, G - 38, 62, 36, 18, 42, (52, 96, 66), f=con)
     bol = tex(30, 18, lambda r, d: (d.ellipse((0, 4, 18, 20), fill=(34, 34, 40)), d.ellipse((12, 2, 29, 20), fill=(44, 44, 52)), d.line([(6, 7), (4, 14)], fill=(84, 84, 96)), d.line([(20, 5), (18, 13)], fill=(96, 96, 108))), 0)
-    for x, z in ((-1200, 16), (-1110, 26), (-560, 44), (130, 22), (222, 16), (800, 44), (1470, 44), (1900, 22), (1992, 16)): corta(x); planta(bol, x, z, 1.1, (0, .1, 1, 0))
+    for x, z in ((-1350, 16), (-1250, 26), (-560, 44), (130, 22), (222, 16), (800, 44), (1470, 44), (1900, 22), (1992, 16)): corta(x); planta(bol, x, z, 1.1, (0, .1, 1, 0))
     # la última defensa: bolsas de arena y caballetes en la bocacalle, antes de los remedios
     bo = tex(26, 11, lambda r, d: (d.ellipse((0, 0, 25, 10), fill=(150, 132, 96)), d.ellipse((2, 1, 22, 7), fill=(170, 152, 112)), r(24, 4, 2, 3, (110, 96, 70))), .04); [panel((x + a * 22 + (h % 2) * 11, G - 11 - h * 9, z - h), (26, 0, 0), (0, 11, 0), (0, -.3, -.95), bo, (0, .05, 1, .4)) for x, z, n in ((1262, 60, 5),) for h in range(4) for a in range(n - h) if corta(x) is None]
     va = tex(64, 34, lambda r, d: (r(0, 0, 64, 5, (226, 220, 206)), [r(a, 0, 8, 5, ROJO) for a in range(0, 64, 16)], r(0, 14, 64, 5, (226, 220, 206)), [r(a + 8, 14, 8, 5, ROJO) for a in range(0, 64, 16)], r(4, 0, 3, 34, HIERRO), r(57, 0, 3, 34, HIERRO)), 0)
     for x, z in ((-690, 74), (300, 40), (1350, 66), (2300, 74)): corta(x); planta(va, x, z, 1, (0, 0, 1, 0))
-    grupo('arbol-choque'); planta(PL[0], CHOQUE + 56, 62, 1.12); MOV['arbol-choque'] = (CHOQUE + 56, G, 62); MOV.update(camioneta(-3000, 6, 'auto')); MOV.update(camioneta(CHOQUE, 38, 'chocado', rota=True, giro=.36))
+    grupo('arbol-choque'); planta(PL[0], CHOQUE + 56, 14 - HASTA, 1.12); MOV['arbol-choque'] = (CHOQUE + 56, G, 14 - HASTA); MOV.update(camioneta(-3000, 6, 'auto')); MOV.update(camioneta(CHOQUE, 38 - HASTA, 'chocado', rota=True, giro=-.36))
     luces = F + [((x, G - 116, 50), 26000) for x in PRENDE if x in P]
     guarda('cuadras', [('', (46, 50, 40), luces, None, True)], 2048, 2048, lambda k, p: .44 if p[:, 2].min() < 300 else .2, MUESTRAS, tuple(MOV), MOV)
 
