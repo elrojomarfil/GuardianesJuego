@@ -74,6 +74,7 @@ var _tiro_t := 0.0
 var _callo_t := -1.0 ## cuánto hace que no tira más
 var _golpe_s := 0.0
 var _hamaca := 0.0 ## cuánto se mueve la campana
+const ANOCHECE := [0.35, 0.55, 0.7, 0.85] ## hasta dónde oscurece según a cuántos ya les preguntaron
 var _noche := 0.0 ## de 0, de día, a 1
 
 func _init() -> void:
@@ -222,7 +223,7 @@ func _acomoda() -> void:
 	_frazadas.visible = va_por < 15
 	if j.nena.queda == "durmiendo":
 		j.nena.queda = ""
-	_noche = 1.0 if va_por >= 12 else 0.0
+	_noche = 1.0 if va_por >= 12 else maxf(0.0, ANOCHECE[_preguntados()] - 0.25) if va_por == 11 else 0.0
 	for v in _velas:
 		v.hace("alta" if va_por < 11 else "media" if va_por < 12 else "baja")
 	fraile.zona = "piso"
@@ -327,7 +328,7 @@ func _historia(dt: float) -> void:
 				j.hud.decir("c6Adentro", _elige_si_descansa)
 		11: _esperan(dt)
 		12:
-			_noche = move_toward(_noche, 1.0, dt * 0.12)
+			_noche = move_toward(_noche, 1.0, dt * 0.05)
 			if not _cerro:
 				return
 			_t += dt
@@ -423,9 +424,10 @@ func _pregunta(i: int) -> void:
 func _preguntados() -> int:
 	return range(3).filter(func(i: int) -> bool: return j.partida.hecho.get("c6Pide%d" % i, false)).size()
 
-## Mientras preguntan, las velas se gastan y afuera oscurece. Suena por tercera vez, y cada uno lo lee a su manera. Al final, el fraile viene a pedir ayuda.
+## Empieza a anochecer apenas salen de la sacristía (pedido de Cris) y sigue de a poco: mientras preguntan, las velas se gastan y afuera oscurece. Suena por tercera vez, y cada uno lo lee a su manera. Al final, el fraile viene a pedir ayuda.
 func _esperan(dt: float) -> void:
-	_noche = move_toward(_noche, [0.0, 0.3, 0.6, 0.9][_preguntados()], dt * 0.04)
+	if j.zona == "piso":
+		_noche = move_toward(_noche, ANOCHECE[_preguntados()], dt * 0.022)
 	if _noche > 0.5 and _velas[0].haciendo != "baja":
 		for v in _velas:
 			v.hace("baja")
@@ -976,11 +978,19 @@ func luces(pone: Callable) -> void:
 		if absf(VELAS[i][0] - medio) < j.ancho / 2.0 + 90.0:
 			pone.call(Vector3(VELAS[i][0], Datos.PISO - 26.0, float(VELAS[i][1]) - 10.0), 110.0, Vector3(1.7, 0.95, 0.36) * _llama(i + 9) * gasta, 0.6)
 
+## De la tarde a la noche, pasando por el sol bajo, que entra naranja, y por lo violeta que queda cuando se fue.
+func _anochece(tarde: Vector3, sol_bajo: Vector3, crepusculo: Vector3, noche: Vector3) -> Vector3:
+	if _noche < 0.35:
+		return tarde.lerp(sol_bajo, _noche / 0.35)
+	if _noche < 0.7:
+		return sol_bajo.lerp(crepusculo, (_noche - 0.35) / 0.35)
+	return crepusculo.lerp(noche, (_noche - 0.7) / 0.3)
+
 func luz() -> Dictionary:
 	if j.zona == "patio":
 		return _luz_de_afuera(0.05, Vector3(40, 62, -30), Vector3(1.0, 0.7, 0.4), 60.0)
 	if j.zona == "sacristia":
 		return {"TECHO": Negocios.TECHO, "uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.12, 0.09, 0.06), "uAmb": Vector3(0.11, 0.1, 0.1), "uNiebla": Vector4(0.0006, 60.0, 46.0, 0.0002)}
-	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": Vector3(0.15, 0.11, 0.065).lerp(Vector3(0.05, 0.08, 0.14), _noche), "uFach": 1.0, "uLunaD": LUZ_VA, "uLunaC": Vector3(2.6, 1.95, 1.15).lerp(Vector3(0.75, 1.0, 1.8), _noche), "uVol": Vector4(lerpf(0.0016, 0.0017, _noche), 0, 0, 0.1),
+	return {"uBruma": j.ajustes.neblina_adentro, "uNieC": _anochece(Vector3(0.15, 0.11, 0.065), Vector3(0.16, 0.085, 0.05), Vector3(0.09, 0.075, 0.11), Vector3(0.05, 0.08, 0.14)), "uFach": 1.0, "uLunaD": LUZ_VA, "uLunaC": _anochece(Vector3(2.6, 1.95, 1.15), Vector3(2.5, 1.25, 0.5), Vector3(1.2, 0.85, 1.15), Vector3(0.75, 1.0, 1.8)), "uVol": Vector4(lerpf(0.0016, 0.0017, _noche), 0, 0, 0.1),
 		"uVen": Vector4(-j.cam_x, Datos.PISO - VENTANALES[0], Datos.PISO - VENTANALES[1], VENTANALES[2]), # está siempre: no depende de dónde esté Josefa
-		"uAmb": Vector3(0.46, 0.41, 0.4).lerp(Vector3(0.115, 0.12, 0.165), _noche), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}
+		"uAmb": _anochece(Vector3(0.46, 0.41, 0.4), Vector3(0.36, 0.28, 0.26), Vector3(0.22, 0.185, 0.225), Vector3(0.115, 0.12, 0.165)), "TECHO": -140.0, "uZF": 230.0, "uNiebla": Vector4(0.0006, 120.0, 60.0, 0.0002)}
