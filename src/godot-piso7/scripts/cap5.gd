@@ -268,11 +268,15 @@ func _cerrada() -> void:
 
 const NUBES := [[0.5, 0.012, 34.0, 380.0, 3.0], [0.9, 0.02, 46.0, 430.0, 11.0], [1.5, 0.03, 60.0, 520.0, 24.0]]
 
-## Al oeste está la cordillera (arte/cielo.png); si se mira al norte, la ciudad (arte/ciudad.png).
-func _pone_cielo(capas := "cielo") -> void:
+## Al oeste está la cordillera; si se mira al norte, la ciudad. desde: qué parte de la cordillera (Tormenta.pone_sierra); casi siempre, el Cordón
+## del Plata. tarde: el sol se pone atrás de los cerros, en vez de nacer enfrente.
+func _pone_cielo(norte := false, desde := 1100.0, tarde := false) -> void:
 	_cielo = ShaderMaterial.new()
 	_cielo.shader = load("res://shaders/cielo_vuelo.gdshader")
-	_cielo.set_shader_parameter("uCapas", load("res://arte/%s.png" % capas))
+	Tormenta.pone_sierra(_cielo, desde)
+	_cielo.set_shader_parameter("uTarde", 1.0 if tarde else 0.0)
+	if norte:
+		_al_norte(true)
 	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var n := MeshInstance3D.new()
@@ -285,6 +289,12 @@ func _pone_cielo(capas := "cielo") -> void:
 	n.custom_aabb = AABB(Vector3(-9000, -3000, -3000), Vector3(18000, 6000, 6000))
 	add_child(n)
 	materiales.append(_cielo)
+
+## Se mira al norte, donde está la ciudad y no la cordillera.
+func _al_norte(si: bool) -> void:
+	if si:
+		_cielo.set_shader_parameter("uCapas", load("res://arte/ciudad.png"))
+	_cielo.set_shader_parameter("uCiudad", 1.0 if si else 0.0)
 
 ## Si lleva las técnicas de tecnicas.gd: luz, el nombre de su mapa de luna suave; desde, cuánto tiene que reflejar un piso para hacer charcos;
 ## agua, cuán mojado está, de 0 a 1.

@@ -122,7 +122,7 @@ func _copia(tipo: String) -> Node3D:
 	return null
 
 func _puebla() -> void:
-	_pone_cielo() # el camino va para el norte: de frente se mira al oeste
+	_pone_cielo(false, 560.0) # el camino va para el norte: de frente se mira al oeste
 	for i in ORDEN.size():
 		_copia("tramo%d" % ORDEN[i]).position = Datos.p3((i - 2) * TRAMO, 0, 0)
 	_sombra = _copia("sombra")

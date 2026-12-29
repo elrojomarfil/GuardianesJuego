@@ -53,7 +53,7 @@ func limites() -> Vector2:
 	return Vector2(20, 2060)
 
 func _puebla() -> void:
-	_pone_cielo()
+	_pone_cielo(false, 1100.0, true)
 	avioneta.armar(j)
 	add_child(avioneta)
 	materiales.append_array(avioneta.materiales)

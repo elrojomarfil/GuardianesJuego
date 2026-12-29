@@ -53,7 +53,7 @@ func armar(juego: Juego) -> void:
 			eje.add_child(n)
 		_nodo[d.tipo] = eje
 	_cielo.shader = preload("res://shaders/cielo_portada.gdshader")
-	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
+	Tormenta.pone_sierra(_cielo, 1240.0) # el Cordón del Plata, que es lo que se ve desde la Ciudad
 	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var cuadro := QuadMesh.new()

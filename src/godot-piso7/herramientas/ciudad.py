@@ -1,5 +1,5 @@
 """Lo que se ve al norte del Hospital Central (Cap. 5, la calle): la ciudad baja con sus árboles, sin montañas, que están al oeste. Va en
-arte/ciudad.png con la misma disposición que arte/cielo.png, así la dibuja el mismo shader: lejos en la fila 0 (104 de alto), cerca en la 104 (46),
+arte/ciudad.png, que dibuja shaders/cielo_vuelo.gdshader: lejos en la fila 0 (104 de alto), cerca en la 104 (46),
 y abajo las nubes de siempre.   python3 herramientas/ciudad.py"""
 import os
 import random
@@ -40,8 +40,7 @@ def arbol(d, r, x, piso, radio):
 
 def main():
     r = random.Random(7)
-    o = Image.open(f'{D}/arte/cielo.png').convert('RGBA')
-    o.paste((0, 0, 0, 0), (0, 0, o.width, 150))
+    o = Image.new('RGBA', (1280, 150))
     lejos = Image.new('RGBA', (ANCHO[0], 104))
     d = ImageDraw.Draw(lejos)
     x = 0

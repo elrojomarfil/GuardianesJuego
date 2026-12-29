@@ -78,7 +78,7 @@ func armar(juego: Juego) -> void:
 				_nodo[d.tipo] = eje
 	_armar_ciudad()
 	_cielo.shader = preload("res://shaders/cielo_vuelo.gdshader")
-	_cielo.set_shader_parameter("uCapas", preload("res://arte/cielo.png"))
+	Tormenta.pone_sierra(_cielo, 800.0) # sale del Tupungato y llega al Cordón del Plata
 	_cielo.set_shader_parameter("uNubes", Tormenta.NUBES)
 	_cielo.render_priority = -10
 	var q := MeshInstance3D.new()

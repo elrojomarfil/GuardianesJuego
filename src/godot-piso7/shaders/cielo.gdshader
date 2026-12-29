@@ -3,11 +3,11 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled;
 #include "luz.gdshaderinc"
 #include "nubes.gdshaderinc"
+#include "sierra.gdshaderinc"
 uniform sampler2D uTorA : filter_nearest, repeat_disable; uniform sampler2D uTorB : filter_nearest, repeat_disable; // herramientas/tormenta.py: atrás (fila 0), adelante (136) y la nave (272)
 uniform vec2 uPortalP = vec2(300., 44.); // dónde está el portal en la pantalla
 uniform vec4 uRayo = vec4(0.); // cuánto alumbra cada relámpago adentro de la nube y cuál toca (tormenta.gd)
 uniform vec2 uNave = vec2(0.); // cuánto salió la nave de la nube y cuánto sube o baja
-uniform sampler2D uCapas : filter_nearest, repeat_disable; // herramientas/cielo.py: filas 0, 104, 150 y 200
 uniform float uPortal = 1.; uniform float uSierra = 1.; // uSierra: 0 mirando a lo largo del valle, sin la cordillera
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 const float LEJOS = -.99999; // la profundidad va al revés: lo más lejano es -1 en la web y 0 en los gráficos completos
@@ -16,7 +16,6 @@ const float LEJOS = .00001;
 #endif
 void vertex() { POSITION = vec4(VERTEX.xy * 2., LEJOS, 1.); }
 float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-vec4 capa(vec2 p, float y0, float alto) { return p.y < 0. || p.y >= alto ? vec4(0.) : texelFetch(uCapas, ivec2(int(p.x), int(p.y + y0)), 0); }
 // El portal: un remolino de tres brazos visto de costado, con su agujero negro en el medio. e: cuánto brilla.
 vec3 portal(vec2 q, vec3 c, out float e) { vec2 u = q / vec2(1.6, .42); float r = length(u), a = atan(u.y, u.x); e = 0.;
 	float n = 0.; { float g = r / 86., lit = max(0., 1. - r / 80.); float m = hh(vec2(floor(a * 9. + uT * .35 / sqrt(r + 4.) * 9.), floor(r / 5.))); if (r > 24. && g < 1. && m > .42 + g * .4) c = mix(c, vec3(20. + 40. * lit, 40. + 120. * lit, 46. + 70. * lit) / 255., .55); }
@@ -51,8 +50,9 @@ void fragment() { vec2 s = floor(SCREEN_UV * uR); s.y = floor(SCREEN_UV.y * uR.y
 		{ vec2 p = q + vec2(192., -8.) - floor(uNave); for (int i = 0; i < 12; i++) { float k = float(i), a = uT * (.10 + .09 * hh(vec2(k, 3.))) * (hh(vec2(k, 4.)) > .5 ? 1. : -1.) + k * 1.9; vec2 m = floor(vec2(cos(a) * (76. + 44. * hh(vec2(k, 6.))), sin(a * 1.7 + k) * (14. + 18. * hh(vec2(k, 7.))) + 4.)); vec2 d = p - m; if (d.y == 0. && abs(d.x) < 1.5) { c = d.x == 0. ? vec3(.8, .52, .22) : vec3(.10, .10, .11); e = 0.; } } } // los drones, que le dan vueltas
 		if (!(uNave.x < 70. && suya) && trozo(q + vec2(326., 88.), 136., 136., t, b)) { // en el Cap. 1 esta nube tapa la nave; en el 2 ya salió y le queda atrás
 		 c = tormenta(t, b, by, et); e = et * .6; } }
-	t = capa(vec2(s.x + floor(cam * .05) + 60., s.y - 46.), 0., 104.); if (t.a * uSierra > .5) { c = t.rgb * .6 + VERDE * (.13 * uPortal + relumbra * .12) * hay * exp(-abs(q.x) * .011) * smoothstep(112., 46., s.y) * (.4 + t.b); e = 0.; }
+	Luces lu = Luces(vec3(.34, .44, .7), vec3(0.), vec3(0.), vec3(.014, .022, .046), VERDE * (.5 * uPortal + relumbra * .8) * hay * exp(-abs(q.x) * .009), vec3(.06, .085, .145), .4); // el portal y los relámpagos les dan de atrás
+	if (uSierra > .5 && sierra(vec2(s.x + floor(cam * .05) + uDesde, s.y - 40.), LEJANA, lu, by, c)) { c += VERDE * (.07 * uPortal + relumbra * .06) * hay * exp(-abs(q.x) * .011) * smoothstep(112., 46., s.y); e = 0.; }
 	if (uSierra > .5) for (int i = 1; i < 3; i++) { t = nube(i, s); if (t.a > .5) { float k = float(i); c = pintaNube(t, vec3(.05, .066, .11), vec3(.26, .33, .48) * (.7 + .15 * k), vec3(.6, .7, .9) * exp(-dl * .018) + VERDE * (.1 * uPortal + relumbra * .2) * hay * exp(-length(q) * .009), by); e *= .1; } }
-	t = capa(vec2(s.x + floor(cam * .1) + 20., s.y - 98.), 104., 46.); if (t.a > .5) { c = t.rgb * .7; e = 0.; }
+	lu.luna *= .55; lu.cuanta = .3; if (sierra(vec2(s.x + floor(cam * .1) + 20., s.y - 98.), CERCANA, lu, by, c)) e = 0.;
 	c = mix(c, vec3(34., 50., 76.) / 255., clamp((s.y - 84.) / 50., 0., 1.) * .6);
 	ALBEDO = sale(-log(1. - min(c, vec3(.97))) / 1.75 + c * e * 1.6); }
