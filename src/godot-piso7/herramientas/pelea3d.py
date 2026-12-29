@@ -126,11 +126,11 @@ def apunta(d, frente):
     """La base de un hueso que en reposo cuelga para abajo y ahora va para d; frente: para dónde queda su adelante."""
     z = -d / np.linalg.norm(d); x = frente - z * (frente @ z); x /= max(np.linalg.norm(x), 1e-6); return np.stack([x, np.cross(z, x), z], 1)
 
-NEUTRA = {'x': 0, 'z': 0, 'giro': 0, 'inc': 0, 'lad': 0, 'lomo': 0, 'tor': 0, 'cab': 0, 'cabg': 0, 'cabl': 0, 'pcx': 0, 'pcz': 0, 'pcy': 0, 'pca': 0, 'plx': 0, 'plz': 0, 'ply': 0, 'pla': 0, 'mcx': 0, 'mcz': -11.5, 'mcy': 1, 'mlx': 0, 'mlz': -11.5, 'mly': 1, 'cc': 0, 'cl': 0, 'b': 80, 'bl': 10, 'dos': 0}
+NEUTRA = {'x': 0, 'z': 0, 'giro': 0, 'inc': 0, 'lad': 0, 'rueda': 0, 'lomo': 0, 'tor': 0, 'cab': 0, 'cabg': 0, 'cabl': 0, 'pcx': 0, 'pcz': 0, 'pcy': 0, 'pca': 0, 'plx': 0, 'plz': 0, 'ply': 0, 'pla': 0, 'mcx': 0, 'mcz': -11.5, 'mcy': 1, 'mlx': 0, 'mlz': -11.5, 'mly': 1, 'cc': 0, 'cl': 0, 'b': 80, 'bl': 10, 'dos': 0}
 def huesos(c, p):
-    """Las matrices de cada hueso para la pose p. Los ángulos, en grados: inc y lomo se inclinan para adelante, giro y tor doblan hacia la cámara. Los pies van en el piso (x, z), las
+    """Las matrices de cada hueso para la pose p. Los ángulos, en grados: inc y lomo se inclinan para adelante, giro y tor doblan hacia la cámara, y rueda lo gira sobre su propio largo (tirado, lo pone de costado). Los pies van en el piso (x, z), las
     manos respecto del pecho (x adelante, z arriba, y hacia afuera). cc, cl: cuánto abren los codos. b: para dónde va la barreta (0 adelante, 90 arriba, 180 atrás)."""
-    Rp = rot('z', -p['giro']) @ rot('y', p['inc']) @ rot('x', p['lad']); O = {}; cad = np.array((p['x'], 0, c['cadera'] + p['z']))
+    Rp = rot('z', -p['giro']) @ rot('y', p['inc']) @ rot('x', p['lad']) @ rot('z', -p['rueda']); O = {}; cad = np.array((p['x'], 0, c['cadera'] + p['z']))
     Rl = Rp @ rot('y', p['lomo'] * .5) @ rot('z', -p['tor'] * .4); Rt = Rl @ rot('y', p['lomo'] * .5) @ rot('z', -p['tor'] * .6)
     def arma():
         lomo = cad + Rp @ (0, 0, 1.4); pecho = lomo + Rl @ (0, 0, c['pecho'] - c['cadera'] - 1.4); return lomo, pecho, pecho + Rt @ (0, 0, c['cuello'] - c['pecho'])

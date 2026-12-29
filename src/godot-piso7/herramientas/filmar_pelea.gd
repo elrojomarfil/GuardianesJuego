@@ -1,6 +1,6 @@
 extends SceneTree
 ## Filma la pelea de prueba (prueba_pelea.gd) con un jugador simulado, para mirarla o comparar.
-##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/pelea.avi -s herramientas/filmar_pelea.gd -- pelea [dibujada] [barreta] [segundos=20]
+##   xvfb-run -a godot --path . --resolution 1280x720 --fixed-fps 30 --write-movie /tmp/pelea.avi -s herramientas/filmar_pelea.gd -- pelea [dibujada] [barreta | caidas] [segundos=20]
 var j: Juego
 var seg := 20.0
 
@@ -38,6 +38,9 @@ func _corre() -> void:
 	j.hud.tactil = false
 	j.hud.callar()
 	j.hud.capitulo_t = -1.0
+	if "caidas" in OS.get_cmdline_user_args():
+		await _muestrario(calle)
+		return
 	var n := 0
 	while n < seg * 30.0:
 		n += 1
@@ -77,4 +80,36 @@ func _corre() -> void:
 			await _espera(3)
 		else:
 			await _toca(KEY_X)
+	quit()
+
+## Todas las caídas, de a tres y sin pelea: la muerte, y las que después se levantan.
+func _muestrario(calle: Calle) -> void:
+	calle.prueba._falta = INF
+	j.josefa.mirando = 1
+	for tanda: Array in [["cae", "sienta", "tropieza"], ["costado", "gira", "vuela"], ["boca", "rodillas", "bruces"]]:
+		calle.prueba.vacia()
+		var van: Array[Poseido] = []
+		for i in 3:
+			for e in calle.enemigos:
+				var z := e as Poseido
+				if z.tipo == ["poseido", "mujer", "gordo"][i] and z.zona == "piso" and z not in van:
+					z.volver(true)
+					z.x = PruebaPelea.X + 60.0 + i * 62.0
+					z.hondo = 0.0
+					z.visible = true
+					z.vio = true
+					z.despierta = true
+					van.append(z)
+					break
+		for i in 20:
+			await _espera(1)
+			for z in van:
+				z._a("quieto")
+				z.cara = -1
+		for i in 3:
+			van[i]._muere("cae", 1)
+			van[i]._caida = tanda[i]
+			van[i].cara = 1 if tanda[i] == "bruces" else -1
+			await _espera(16)
+		await _espera(62)
 	quit()

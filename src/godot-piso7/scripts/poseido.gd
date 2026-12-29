@@ -54,11 +54,17 @@ var _vx := 0.0
 var _golpe := 0.0
 var _muerte := ""
 var _voz_t := 0.0
-var _como := "cara" ## cómo reacciona al golpe, y cómo cayó: "cae" (de espaldas), "boca" o "vuela"
+var _como := "cara" ## cómo reacciona al golpe, y cómo cayó (CAIDAS)
 var _caida := "cae"
+static var _ultimas: Array[String] = [] ## las últimas caídas que se vieron, de cualquiera de ellos: no se repiten
 var _de := 0.0
 var _donde := 0.0
 var _reloj := 0.0
+
+## Las caídas animadas en 3D: en qué segundo da contra el piso, a cuánto le queda el pecho (para adelante es más), con qué se levanta y cuándo quedó acostado. De "rodillas" y de "vuela" no se levanta nadie.
+const CAIDAS := {"cae": [0.4, -8.0, "para", 0.47], "sienta": [0.3, -8.0, "para", 1.16], "tropieza": [0.88, -8.0, "para", 0.95], "vuela": [0.4, -22.0, "para", 0.45], "costado": [0.42, -8.0, "parac", 0.5], "gira": [0.46, -10.0, "parab", 0.5], "boca": [0.7, 10.0, "parab", 0.72], "bruces": [0.62, 10.0, "parab", 0.66], "rodillas": [1.32, 6.0, "parab", 1.36]}
+## Cuáles pueden salir según qué lo tiró.
+const POR := {"empujon": ["cae", "sienta", "tropieza", "costado", "gira"], "atras": ["boca", "bruces"], "muere": ["boca", "rodillas", "sienta", "costado", "cae"], "muere_fuerte": ["vuela", "gira", "costado", "tropieza", "cae"], "muere_atras": ["boca", "bruces", "rodillas"]}
 
 func nacer(nombre: String, que: String, parte: String, donde: float, mira: int, limites: Vector2, vista: float) -> void:
 	name = nombre
@@ -150,6 +156,9 @@ func herir(danio: int, donde: Vector2, hacia: int, voltea := false, tiro := fals
 		if vida <= 0:
 			_muere("cae", -cara)
 			t = _dura("cae") # ya estaba en el piso
+			if en_3d(): # se sacude con el golpe, y ahí queda
+				t = CAIDAS[_caida][3]
+				grupo.j.planta.manchas.charco_de(donde_pisar(), 9, 13.0)
 		elif modo == "parando":
 			tumba(-cara, 0.0)
 		return
@@ -208,8 +217,8 @@ func _aguanta_la_pinia() -> bool:
 func _muere(como: String, hacia: int) -> void:
 	_muerte = como
 	var de_atras := en_3d() and cara == hacia and como != "sincabeza" and modo not in ["caido", "parando"]
-	if modo not in ["caido", "parando"]: # una piña corta le afloja las piernas; las otras lo tiran
-		_caida = "boca" if de_atras or como == "cae" and golpe_de == "pjab" and grupo and not grupo.j.partida.barreta else como if como == "vuela" else "cae"
+	if modo not in ["caido", "parando"]: # una piña le afloja las piernas; la patada y la barreta lo tiran
+		_caida = _elige_caida("muere_atras" if de_atras else "muere_fuerte" if como == "vuela" or grupo and grupo.j.partida.barreta else "muere") if en_3d() else "cae"
 	if como != "sincabeza":
 		sonido.toca_en("muere", x, 1.0, ficha.tono)
 	cara = hacia if de_atras else -hacia
@@ -236,12 +245,24 @@ func empujar(hacia: int, cuanto: float) -> void:
 	_espera = _aturdido + 0.4
 	_sin_agarrar = _aturdido + (2.2 if agarraba else 1.0)
 
-## Cae de espaldas, y tarda en levantarse. v: lo que lo lleva el envión.
+## Cómo cae esta vez: al azar entre las que pueden ser, sin repetir ninguna de las dos últimas que se vieron.
+static func _elige_caida(por: String) -> String:
+	var hay: Array = POR[por].filter(func(c: String) -> bool: return c not in _ultimas)
+	if hay.is_empty(): # la que hace más que no sale
+		hay = [_ultimas.filter(func(c: String) -> bool: return c in POR[por])[0]]
+	var va: String = hay.pick_random()
+	_ultimas.append(va)
+	if _ultimas.size() > 2:
+		_ultimas.pop_front()
+	return va
+
+## Cae, y tarda en levantarse. v: lo que lo lleva el envión.
 func tumba(hacia: int, v: float) -> void:
 	deja_el_grupo()
 	_pinias = 0
-	_caida = "boca" if en_3d() and cara == hacia else "cae"
-	if _caida == "cae":
+	var de_atras := en_3d() and cara == hacia
+	_caida = _elige_caida("atras" if de_atras else "empujon") if en_3d() else "cae"
+	if not de_atras:
 		cara = -hacia
 	_vx = v
 	_aturdido = randf_range(ajustes.rodeo_caido.x, ajustes.rodeo_caido.y) / maxf(0.6, ficha.cede)
@@ -254,7 +275,7 @@ func lastima(cuanto: int) -> void:
 
 ## Está en el piso, o empezando a levantarse: se lo puede pisar.
 func pisable() -> bool:
-	return modo == "caido" and t > 0.35 or modo == "parando" and t < 0.6
+	return modo == "caido" and t > (CAIDAS[_caida][3] if en_3d() else 0.35) or modo == "parando" and t < 0.6
 
 ## A qué velocidad lo lleva el empujón.
 func va_a() -> float:
@@ -301,7 +322,7 @@ func suelta() -> void:
 func _dura(n: String) -> float:
 	var a: Array = Datos.cuadros.anims["%s_%s" % [tipo, n]]
 	if en_3d() and n != "sincabeza":
-		a = Datos.cuadros.anims["%s_n_%s" % [tipo, _caida if n != "para" else "para"]]
+		a = Datos.cuadros.anims["%s_n_%s" % [tipo, _caida if n != "para" else CAIDAS[_caida][2]]]
 	return float(a[0]) / a[1]
 
 func _a(m: String) -> void:
@@ -408,7 +429,10 @@ func _actua(dt: float, jx: float, j_alto: float) -> void:
 				_da_en_el_piso(dt)
 			x += _vx * dt
 			_vx *= exp(-6.0 * dt)
-			if t > _aturdido:
+			if t > maxf(_aturdido, _dura("cae") if en_3d() else 0.0):
+				if _caida == "gira": # quedó mirando para el otro lado
+					_caida = "boca"
+					cara = -cara
 				_a("parando")
 				_grune()
 		"parando":
@@ -552,7 +576,7 @@ func _reaccion(hacia: int) -> String:
 
 ## El cuadro que va de los animados en 3D, o "" si para eso siguen los de siempre.
 func _clave_3d() -> String:
-	var n: String = {"quieto": "quieto", "camina": "camina", "ataca": "ataca", "golpeado": _como, "empujado": "empujado", "caido": _caida, "parando": "parab" if _caida == "boca" else "para", "muere": _caida if _muerte != "sincabeza" else ""}.get(modo, "")
+	var n: String = {"quieto": "quieto", "camina": "camina", "ataca": "ataca", "golpeado": _como, "empujado": "empujado", "caido": _caida, "parando": CAIDAS[_caida][2], "muere": _caida if _muerte != "sincabeza" else ""}.get(modo, "")
 	if n == "":
 		return ""
 	var a: Array = Datos.cuadros.anims["%s_n_%s" % [tipo, n]]
@@ -562,7 +586,7 @@ func _clave_3d() -> String:
 
 ## El cuerpo da contra el piso: suena, tiembla apenas y levanta polvo.
 func _da_en_el_piso(dt: float) -> void:
-	var cuando: float = {"cae": 0.4, "boca": 0.7, "vuela": 0.4}[_caida]
+	var cuando: float = CAIDAS[_caida][0]
 	if t < cuando or t - dt >= cuando:
 		return
 	sonido.toca_en("golpe", x, 0.75, 0.75 / float(ficha.cede) if float(ficha.cede) > 0.7 else 0.6)
@@ -575,7 +599,7 @@ func _da_en_el_piso(dt: float) -> void:
 
 ## Dónde le queda el pecho cuando está tirado.
 func donde_pisar() -> float:
-	return x if not en_3d() else x + cara * (10.0 if _caida == "boca" else -8.0)
+	return x + cara * CAIDAS[_caida][1] if en_3d() else x
 
 var _deshace := 0.0
 

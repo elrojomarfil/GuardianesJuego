@@ -1,6 +1,6 @@
 extends "res://herramientas/jugar_cap5.gd"
 ## Juega la pelea contra varios de la calle (scripts/rodeo.gd) con toques simulados, y mide qué tan difícil es:
-##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | prueba | loco | antes | piensa | distraido | empuja | quieto [cuántas veces] [semilla]
+##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_rodeo.gd -- reglas | prueba | caidas | loco | antes | piensa | distraido | empuja | quieto [cuántas veces] [semilla]
 ##   loco: pega sin parar. antes: lo mismo, con la pelea de siempre. empuja: empuja sin parar y pisa. piensa: empuja a uno contra otro y pisa. distraido: piensa, pero llega tarde a la mitad. quieto: no se defiende.
 const SOLO := {"fal": false, "cartuchos": 0, "con_escopeta": false, "visto": {"c5Pelea": true}}
 
@@ -11,6 +11,8 @@ func _corre() -> void:
 		await _reglas()
 	elif a[0] == "prueba":
 		await _prueba()
+	elif a[0] == "caidas":
+		await _caidas()
 	else:
 		seed(int(a[2]) if a.size() > 2 else 1)
 		var veces := int(a[1]) if a.size() > 1 else 3
@@ -146,6 +148,43 @@ func _prueba() -> void:
 			break
 	await espera(90)
 	bien(solo.call() and not j.partida.barreta, "y vuelve al mismo lugar, solo, contra los tres de esa vuelta (%d, x %.0f)" % [calle.prueba.van.size(), j.tomero.centro()])
+
+## Los zombies caen y se mueren de distintas formas, y ninguna sale dos veces cerca.
+func _caidas() -> void:
+	seed(7)
+	await _desde(Cap5.CALLE, 12, SOLO)
+	var calle := j.planta as Calle
+	calle.prueba = PruebaPelea.new(calle)
+	calle.prueba._falta = INF
+	calle.prueba.vacia()
+	j.tomero.px = 1980.0
+	await espera(30)
+	var como := {}
+	var ultimas: Array[String] = []
+	var repite := 0
+	for i in 60:
+		var z := _pone([[["poseido", "mujer", "gordo"][i % 3], 110.0], ["poseido", 200.0]])[0]
+		await espera(2)
+		z.cara = -1 if i % 4 else 1 # uno de cada cuatro, de espaldas
+		z.golpe_de = "pjab"
+		var clase: String = ["empujón", "piña", "patada"][int(i / 3.0) % 3]
+		if clase == "empujón":
+			z.tumba(1, 30.0)
+		else:
+			z.herir(99, Vector2(z.x, Datos.PISO - 24.0), 1, clase == "patada")
+		var c := z._caida
+		repite += int(c in ultimas)
+		ultimas = [ultimas[-1] if not ultimas.is_empty() else "", c]
+		como[clase] = como.get(clase, {})
+		como[clase][c] = como[clase].get(c, 0) + 1
+		await espera(130) # hasta el piso, y a algunos les da para pararse
+		if i < 9 and clase == "empujón":
+			await espera(240)
+			bien(z.modo in ["camina", "quieto", "ataca"] and z.cara == -1, "después de '%s' se para y lo mira (%s)" % [c, z.modo])
+			_suelten()
+			j.partida.vida = 6.0
+	print("  ", como)
+	bien(repite <= 4, "casi nunca se repite una de las dos últimas (%d de 60)" % repite)
 
 ## Una pelea entera desde el principio hasta el perro, o hasta caer.
 func _una(como: String) -> void:
