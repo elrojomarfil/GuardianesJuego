@@ -91,7 +91,7 @@ func _ready() -> void:
 	son = IsoVSonidos.new(); add_child(son)
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
 	var t := vp.get_texture(); var pone := {"chico": t, "chicos": t, "ppm": IsoVAjustes.PPM}; for k in pone: final.set_shader_parameter(k, pone[k])
-	gira(1)
+	gira()
 	tomero = IsoVTomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", IsoVTomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]
 	controles = IsoVControles.new(); controles.j = self; c.add_child(controles); hud = IsoVHud.new(); hud.j = self; c.add_child(hud)
 	historia = IsoVHistoria.new(); add_child(historia); historia.arma(self)
@@ -159,10 +159,10 @@ func _zoom(dt: float) -> void:
 	var meta := 0 if _abierta > 0.0 or historia.mira_a != null or titulo > 0.0 or acaba > 0.0 else mini(vista, 1) if _apunto > 0.0 else vista
 	var va := move_toward(_paso_zoom, meta, dt / IsoVAjustes.ACERCA); if va != _paso_zoom: _paso_zoom = va; _mide_pantalla()
 
-## Para dónde mira la cámara en ese capítulo, con todo lo que depende de eso: la luna, sus rayos, el pasto y el suelo.
-func gira(capitulo: int) -> void:
-	cam.rotation_degrees = Vector3(IsoVAjustes.ANGULO, IsoVAjustes.GIRO[capitulo], 0); espeja(IsoVAjustes.ESPEJO[capitulo]); var l: float = IsoVAjustes.LUNA[capitulo]; mundo.gira(cam.basis, l)
-	var pone := {"der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": (IsoVAjustes.ASOL * Vector3(l, 1, 1)).normalized(), "sol": load("res://iso_valle/arte/sol%s.png" % ("-1" if l < 0.0 else ""))}; for k in pone: final.set_shader_parameter(k, pone[k])
+## Pone la cámara, y todo lo que depende de para dónde mira: la luna, sus rayos, el pasto y el suelo.
+func gira() -> void:
+	cam.rotation_degrees = Vector3(IsoVAjustes.ANGULO, IsoVAjustes.GIRO, 0); espeja(IsoVAjustes.ESPEJO); mundo.gira(cam.basis)
+	var pone := {"der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": IsoVAjustes.ASOL.normalized(), "sol": load("res://iso_valle/arte/sol.png")}; for k in pone: final.set_shader_parameter(k, pone[k])
 
 ## Con -1 el dibujo se muestra dado vuelta de izquierda a derecha.
 var espejado := 1.0
