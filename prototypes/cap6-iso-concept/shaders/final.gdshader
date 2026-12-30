@@ -1,0 +1,81 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+shader_type canvas_item;
+render_mode unshaded;
+// Agranda el dibujo por un número entero y le suma la luz, que nunca se pixela: el sol con volumen entre los árboles, la bruma, el resplandor y el desenfoque de los bordes.
+uniform sampler2D chico : filter_nearest, repeat_disable;
+uniform sampler2D chicos : filter_linear, repeat_disable; // el mismo, suave
+uniform sampler2D sol : filter_linear, repeat_disable; // dónde llega el sol al suelo
+uniform vec2 pantalla = vec2(1280, 720);
+uniform vec2 tam = vec2(642, 362); // del dibujo chico
+uniform float escala = 2.0;
+uniform vec2 corre = vec2(0.0); // lo que le falta a la cámara para el píxel siguiente
+uniform vec3 centro = vec3(0.0); // el punto del suelo en el medio de la pantalla
+uniform vec3 der = vec3(1, 0, 0);
+uniform vec3 arr = vec3(0, 1, 0);
+uniform vec3 mira = vec3(0, -1, 0); // para dónde mira la cámara
+uniform vec3 asol = vec3(0.7, 0.5, 0.3);
+uniform float ppm = 26.0;
+uniform vec4 marco = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec4 faros[12]; // las luces de la calle: dónde caen en la pantalla, qué radio, cuánto
+uniform vec3 faroc[12];
+uniform vec3 color_sol : source_color = vec3(1.0, 0.78, 0.48);
+uniform vec3 color_bruma : source_color = vec3(0.55, 0.52, 0.66);
+uniform float rayos = 0.52;
+uniform float bruma = 0.10;
+uniform float borde = 1.0;
+uniform float negro = 0.0;
+uniform float dolor = 0.0;
+uniform float adentro = 0.0;
+uniform int pasos = 6;
+float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float suave(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 px = UV * pantalla;
+	vec2 q = (px - pantalla * 0.5) / escala + corre + tam * 0.5; // en píxeles del dibujo
+	vec3 c = texture(chico, (floor(q) + 0.5) / tam).rgb;
+	// los bordes de arriba y abajo, fuera de foco
+	float f = smoothstep(0.30, 0.5, abs(UV.y - 0.47)) * borde;
+	vec2 u = q / tam, e = 1.0 / tam;
+	vec3 s = vec3(0.0);
+	vec3 g = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		float a = float(i) * 0.7854 + 0.4;
+		vec2 d = vec2(cos(a), sin(a));
+		s += texture(chicos, u + d * e * (0.8 + 1.7 * f)).rgb;
+		g += max(texture(chicos, u + d * e * (3.5 + 3.0 * mod(float(i), 2.0))).rgb - 0.62, 0.0);
+	}
+	c = mix(c, s / 8.0, f * 0.9);
+	c += g / 8.0 * 0.55 * color_sol;
+	// el aire: cuánto sol cruza la mirada desde el suelo hasta los cinco metros
+	vec2 k = (px - pantalla * 0.5) / escala + corre;
+	vec3 plano = centro + der * (k.x / ppm) - arr * (k.y / ppm);
+	vec3 piso = plano + mira * (plano.y / -mira.y);
+	float luz = 0.0;
+	for (int i = 0; i < pasos; i++) {
+		float y = (float(i) + 0.5) / float(pasos) * 5.0;
+		vec3 p = piso - mira * (y / -mira.y);
+		vec2 donde = p.xz - asol.xz * (y / asol.y); // adónde va a caer ese rayo
+		float d = suave(p.xz * 0.35 + vec2(TIME * 0.10, TIME * 0.04) + y * 0.3);
+		luz += texture(sol, (donde - marco.xy) / marco.zw).r * (0.45 + 0.9 * d) * (1.0 - 0.12 * y);
+	}
+	luz /= float(pasos);
+	float lejos = 1.0 - UV.y;
+	float fuerza = (1.0 - adentro * 0.7);
+	c = mix(c, color_bruma, bruma * (0.5 + lejos) * (1.0 - luz) * fuerza);
+	c += color_sol * pow(luz, 1.4) * rayos * (0.42 + 0.75 * lejos) * fuerza;
+	// el resplandor de los faroles en el aire: redondo arriba, y un cono que baja
+	float humo = 0.55 + 0.75 * suave(piso.xz * 0.45 + vec2(TIME * 0.16, -TIME * 0.05));
+	for (int i = 0; i < 12; i++) {
+		if (faros[i].w <= 0.001) continue;
+		vec2 d = (px - faros[i].xy) / escala;
+		d.y *= d.y > 0.0 ? 0.62 : 1.25;
+		float r = length(d) / faros[i].z;
+		c += faroc[i] * faros[i].w * (0.30 * exp(-r * r * 3.0) * humo + 0.34 * exp(-r * r * 60.0)) * fuerza;
+	}
+	c = clamp(c, 0.0, 1.0);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
+	c *= 1.0 - 0.38 * pow(length((UV - 0.5) * vec2(1.05, 1.15)), 2.4) * 2.2;
+	c = mix(c, vec3(0.45, 0.02, 0.02), dolor * smoothstep(0.25, 0.75, length(UV - 0.5)));
+	c += (azar(px + fract(TIME)) - 0.5) / 255.0;
+	COLOR = vec4(c * (1.0 - negro), 1.0);
+}
