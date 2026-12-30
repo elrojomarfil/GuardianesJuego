@@ -32,6 +32,9 @@ func lugar_tiro() -> Vector2: return Vector2(size.x - medida() * 0.22, size.y - 
 func radio() -> float: return medida() * 0.135
 ## Los botones que hay ahora: nombre, dónde, radio, letrero.
 func botones() -> Array:
+	var l := _de_la_mano(); if not l.is_empty() or not j.historia.quieta(): var m := medida(); l.append(["lupa", Vector2(size.x - m * 0.245, m * 0.1), m * 0.05, ""]) # arriba, lejos de los pulgares
+	return l
+func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
 	if j.tomero.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]]
 	if j.historia.quieta(): return []
@@ -76,7 +79,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton:
 		dedos = false; palanca = false
 		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT and j.toco(e.position): return
-		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: if j.titulo <= 0.0: j.boton("cambia"); return
+		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: j.acerca(e.button_index == MOUSE_BUTTON_WHEEL_UP); return
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed: j.boton("tira" if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else "golpe")
 	elif e is InputEventMouseMotion:
 		if e.relative.length() > 2.0: dedos = false; palanca = false
@@ -93,6 +96,7 @@ func _input(e: InputEvent) -> void:
 			KEY_R, KEY_F: j.boton("cambia")
 			KEY_C: j.boton("agacha")
 			KEY_M: j.boton("mudo")
+			KEY_V: j.boton("lupa")
 	elif e is InputEventJoypadButton and e.pressed:
 		palanca = true; dedos = false; if j.hud.nombra.is_valid(): j.hud.joystick_nombre(e.button_index); return
 		if (e.button_index == JOY_BUTTON_A or j.titulo > 0.0) and j.toco(): return
@@ -102,6 +106,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_X: j.boton("golpe")
 			JOY_BUTTON_B: j.boton("agacha")
 			JOY_BUTTON_Y: j.boton("cambia")
+			JOY_BUTTON_RIGHT_STICK: j.boton("lupa")
 			JOY_BUTTON_RIGHT_SHOULDER: j.boton("salta")
 
 func _tecla(l: Array) -> float:

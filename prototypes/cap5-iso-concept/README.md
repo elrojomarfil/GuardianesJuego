@@ -13,7 +13,7 @@ La camioneta chocada, la plazoleta con la pérgola, San Juan, las dos cuadras de
 ## Cómo se corre
 
 - `godot --path .` (Godot 4.8). Web: `sh herramientas/exportar_web.sh`, queda en `salida/web`.
-- Teclado: WASD, SHIFT corre, sostener X apunta y al soltar tira, Z se arrepiente; clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, C agacharse, R o la rueda cambian de arma, M silencio. Teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; tocar el arma la cambia.
+- Teclado: WASD, SHIFT corre, sostener X apunta y al soltar tira, Z se arrepiente; clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, C agacharse, R cambia de arma, V o la rueda acercan la cámara, M silencio. Teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; tocar el arma la cambia; la lupa acerca la cámara.
 - Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s herramientas/probar.gd -- final /tmp/f` (también `recorrido`, `torpes`, `suelas`, `hospital`, `dedos`, `muere`). Juegan con teclas, mouse o dedos.
 - Fotos de la calle sin juego: `herramientas/mirar.gd`.
 

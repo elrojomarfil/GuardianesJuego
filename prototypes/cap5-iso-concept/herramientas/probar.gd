@@ -126,3 +126,11 @@ func video() -> void:
 	await pasa(0.5); for l in "TOBY": for t in j.hud._teclas(): if t[1] == l: j.hud.toca_nombre(t[0].get_center()); await pasa(0.25)
 	await toque(KEY_ENTER); await pasa(2.5); j.empieza_en(3); await pasa(0.8); await ir(j.mundo.alem(144, 6.0), KEY_SHIFT, 1.0, 5.0); await pasa(8.0); await nada(); await pasa(1.0)
 	j.poseidos.map(func(z): z.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(200, 6.0); j.perro.pos = j.tomero.pos + Vector2(-2, 0); await pasa(0.5); await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.5), 0, 1.5, 6.0); await pasa(14.0)
+## La lupa: con el dedo, con V y con la rueda; y la vista de lejos del hospital no se rompe.
+func lupa() -> void:
+	j.acerca(false); await elige(1); dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(0.5); var e0: float = j.escala; var v0: Vector2i = j.vp.size; var q: Vector2 = Vector2.ZERO; for b in j.controles.botones(): if b[0] == "lupa": q = b[1]
+	dedo(4, q, true); dedo(4, q, false); await pasa(1.0); ve("cerca: de %d a %d" % [e0, j.escala], j.escala > e0 and j.escala == roundf(j.escala) and j.vp.size.y < v0.y); await foto("l-cerca"); var z = j.nuevo("poseido", j.tomero.pos + Vector2(11, 4), "x"); z.viene(); await pasa(0.3); await foto("l-viene"); z.pos = Vector2(-200, 60)
+	j.controles._toque = 0; var w := InputEventMouseButton.new(); w.button_index = MOUSE_BUTTON_WHEEL_DOWN; w.pressed = true; w.position = Vector2(600, 300); Input.parse_input_event(w); await pasa(1.0); ve("la rueda la aleja", j.escala == j._base and not j.cerca); await toque(KEY_V); await pasa(1.0); ve("V la acerca", j.cerca and j.escala > j._base)
+	await elige(3); await hasta(140.5); for i in 20: if not j.lejos: await pasa(0.3)
+	await pasa(1.5); ve("de lejos, entero", j.escala == maxf(1.0, floorf(j._base / 2.0))); await foto("l-hospital"); for i in 30: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
+	await pasa(1.0); ve("y vuelve cerca", j.escala > j._base); await foto("l-esquina"); j.acerca(false)

@@ -10,6 +10,9 @@ const GIRO := 45.0
 const ASOL := Vector3(0.72, 0.62, 0.34) ## dónde está la luna: recién salida, al este. Si cambia, cambiarlo en herramientas/ciudad.py
 const NOCHE_LUZ := {"sol": Color("b4c4ec"), "fuerza": 0.70, "sombra": Color("5a6490"), "sombra_fuerza": 0.62, "aire": Color("6484d0"), "bruma": Color("1c2644"), "rayos": 0.10, "niebla": 0.22}
 
+const CERCA := 1.45 ## cuánto se acerca la cámara con la lupa: se redondea para que cada píxel siga siendo un cuadrado entero
+const ACERCA := 0.4 ## segundos que tarda
+
 # Tomero a pie
 const CAMINA := 1.75
 const CORRE := 3.7

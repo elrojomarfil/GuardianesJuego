@@ -66,7 +66,7 @@ func _salen(s: Array) -> void:
 func avanza(dt: float) -> void:
 	_t += dt; var T: Tomero = j.tomero; var H: Dictionary = j._hechos; if j._muerto > 0.0 or j.acaba > 0.0: return
 	j.son.musica("res://musica/miedo.mp3", 0.32)
-	if va == 0 and not H.has("c5Choque") and _t > 0.9: j.dice("c5Choque"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para cambiarla. El hospital queda por Alem, para la derecha." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: cambiar de arma. El hospital queda por Alem, para la derecha.", 12.0))
+	if va == 0 and not H.has("c5Choque") and _t > 0.9: j.dice("c5Choque"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para cambiarla. La lupa acerca la cámara. El hospital queda por Alem, para la derecha." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: cambiar de arma. V o la rueda: acercar la cámara. El hospital queda por Alem, para la derecha.", 12.0))
 	if va == 0 and T.pos.x > -110.0: va = 1; j.guarda(1)
 	for s in SALEN:
 		if H.has(s[0]) or T.pos.x < s[1] or T.pos.x > s[1] + 25.0: continue

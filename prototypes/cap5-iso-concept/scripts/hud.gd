@@ -66,6 +66,7 @@ func _draw() -> void:
 		for i in l.size(): if n > 0: _texto(Vector2(x, y + (i + 1) * 11 * e), l[i].left(n), Color("f2e6cc"), false); n -= l[i].length()
 	if j.controles.dedos: _tactil()
 	if size.y > size.x * 1.1: _texto(Vector2(size.x / 2, size.y * 0.1), "GIRÁ EL TELÉFONO", Color("ffe0a0"))
+	if j._paso_zoom > 0.5 and not j.historia.quieta(): _vienen()
 	if nombra.is_valid(): _dibuja_nombre()
 	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), "HOSPITAL CENTRAL", Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "FIN DE LA MUESTRA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
 
@@ -114,10 +115,21 @@ func _dibuja_nombre() -> void:
 	for t in _teclas(): var q: Rect2 = t[0]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color("4a3a22") if t[1] == "LISTO" or (j.controles.palanca and t[3] == _cursor) else Color("1e2438")); _texto(q.get_center() - Vector2(0, 6 * e), t[1], Color("f2e6cc"))
 
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
+func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está cerca
+	var k := Color("f2e6cc"); var w := maxf(1.5, r * 0.13); var o := c - Vector2(r, r) * 0.14; draw_arc(o, r * 0.42, 0, TAU, 24, k, w, true); draw_line(o + Vector2(0.3, 0.3) * r, c + Vector2(0.48, 0.48) * r, k, w * 1.5, true); draw_line(o - Vector2(r * 0.2, 0), o + Vector2(r * 0.2, 0), k, w)
+	if not j.cerca: draw_line(o - Vector2(0, r * 0.2), o + Vector2(0, r * 0.2), k, w)
+## De cerca se ve menos: los que lo oyeron y están fuera de la pantalla se marcan en el borde.
+func _vienen() -> void:
+	var l: Array = j.poseidos.filter(func(z): return z.vivo() and z.estado != "quieto"); l.sort_custom(func(a, b): return a.pos.distance_to(j.tomero.pos) < b.pos.distance_to(j.tomero.pos))
+	for z: Poseido in l.slice(0, 5):
+		if not z.vivo() or z.estado == "quieto" or z.pos.distance_to(j.tomero.pos) > 15.0: continue
+		var p: Vector2 = j.en_pantalla(z.position + Vector3(0, 1.0, 0)); if Rect2(Vector2.ZERO, size).grow(-4 * e).has_point(p): continue
+		var d := (p - size / 2).normalized(); var m := size / 2 - Vector2(14, 14) * e; var q := size / 2 + d * minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.y), 0.001)); var n := d.orthogonal() * 6 * e
+		draw_colored_polygon(PackedVector2Array([q + d * 10 * e, q + n * 1.4, q - n * 1.4]), Color(0.08, 0.04, 0.05, 0.7)); draw_colored_polygon(PackedVector2Array([q + d * 7 * e, q + n * 0.9, q - n * 0.9]), Color("d84a3c"))
 func _tactil() -> void:
 	var k: Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
 	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)
-	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f)
+	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f); if b[0] == "lupa": _lupa(b[1], b[2])
 
 func _titulo() -> void:
 	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.24), "AL HOSPITAL", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.24 + 13 * g), "CAP. 5, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
