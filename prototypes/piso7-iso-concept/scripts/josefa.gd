@@ -24,6 +24,19 @@ var zafa := 0.0
 var como := {} ## la ficha del agarre
 var piso := 0.0 ## a qué altura está: en la bajada cambia
 var barreta := false
+# el .38 de don Rubén
+var revolver := false
+var con_revolver := false
+var tambor := 0
+var balas38 := 0
+var _m_revolver: MeshInstance3D
+func quedan() -> int: return tambor if con_revolver else cargada
+func sueltas() -> int: return balas38 if con_revolver else balas
+func caben() -> int: return Ajustes.TAMBOR if con_revolver else Ajustes.BALAS
+func _pone_balas(n: int) -> void: ## las que entran, de las sueltas
+	if con_revolver: tambor += n; balas38 -= n
+	else: cargada += n; balas -= n
+func cambia_arma() -> void: if revolver and estado == "libre": con_revolver = not con_revolver; _iba = 0.0; j.son.toca("revolver-equipa" if con_revolver else "amartilla", 0.7)
 var _lado := 0.0
 var _agarra: Cuerpo
 var _espera := 0.0
@@ -45,6 +58,7 @@ func arma_() -> void:
 		if m.name == "pistola": _m_pistola = m
 		elif m.name == "linterna": _m_linterna = m
 		elif m.name == "barreta": _m_barreta = m
+		elif m.name == "revolver": _m_revolver = m
 	anima("quieto0")
 func alcanzable() -> bool: return not estado in ["muerta", "agarrada"] and _intocable <= 0.0 and not j.historia.quieta()
 func _pone(e: String, a := "", vel := 1.0) -> void: estado = e; t = 0.0; _hecho = false; if a: anima(a, vel, 0.06, true)
@@ -54,21 +68,27 @@ func susto() -> void: if estado == "libre": _pone("hace", "susto"); _cuanto = 0.
 
 func dispara() -> void:
 	if estado != "libre" or _espera > 0.0 or not pistola: return
-	if cargada <= 0:
-		if balas > 0: recarga()
+	if quedan() <= 0:
+		if sueltas() > 0: recarga()
 		else: _espera = 0.4; j.son.toca("vacia", 0.8)
 		return
-	cargada -= 1; _espera = Ajustes.ENTRE_TIROS; t = 0.0; anima("tira", 1.0, 0.02, true); j.son.toca("pistola", 0.9); j.ruido(pos, 30.0); j.sacude(1.8); j.despues(0.35, func() -> void: j.son.toca("casquillo", 0.35))
+	if con_revolver: tambor -= 1
+	else: cargada -= 1
+	_espera = Ajustes.REVOLVER_ESPERA if con_revolver else Ajustes.ENTRE_TIROS; t = 0.0; anima("tira", 1.0, 0.02, true); j.son.toca("revolver" if con_revolver else "pistola", 0.9); j.ruido(pos, 30.0); j.sacude(1.8); j.despues(0.35, func() -> void: if not con_revolver: j.son.toca("casquillo", 0.35))
 	var va := mira.rotated(deg_to_rad(randf_range(-abre, abre))); var boca := Vector3(pos.x, piso + 1.2, pos.y) + Vector3(mira.x, 0, mira.y) * 0.75; j.fogonazo(boca)
 	j.chispas.salta(boca, 7, Color("ffe0a0"), 6.0, Vector3(mira.x, 0.05, mira.y), 0.07, 1.3, 0.0); j.chispas.salta(boca - Vector3(mira.x, 0, mira.y) * 0.3, 1, Color(0.85, 0.66, 0.31, 0.1), 2.0, Vector3(-mira.y, 0.9, mira.x), 1.4, 1.1)
 	var hasta: float = Ajustes.ALCANCE * j.mundo.corta(pos, pos + va * Ajustes.ALCANCE, 1.15); var R: Cuerpo = null
 	for z in j.enemigos:
 		if not z.tirable(): continue
+		if z is Carne:
+			var cr: float = z.cruza(pos, va, hasta)
+			if cr > 0.0 and (cr < hasta or R == null): hasta = cr; R = z
+			continue
 		var d: Vector2 = z.pos - pos; var k := d.dot(va); if k > 0.0 and k < hasta + 0.35 and absf(d.cross(va)) < (0.55 if z.arriba() else 0.5 if z is Ramirez else 0.36): hasta = k; R = z
-	if R: R.pega(Ajustes.TIRO_FIRME if abre < Ajustes.ABRE * 1.15 and not R is Ramirez else Ajustes.DANIO, va, true); j.traza(boca, R.position + Vector3(0, 0.3, 0) if R is Cuadrupedo else Vector3(R.pos.x, 2.3 if R.arriba() else 0.8 if R is Ramirez else 1.25, R.pos.y)); abre = minf(Ajustes.ABRE_MAL, abre + 1.6); return
+	if R: R.pega((Ajustes.TIRO_FIRME if abre < Ajustes.ABRE * 1.15 and not R is Ramirez and not R is Carne else Ajustes.DANIO) * (Ajustes.REVOLVER_DANIO if con_revolver else 1.0), va, true); j.traza(boca, R.blanco() if R is Carne else R.position + Vector3(0, 0.3, 0) if R is Cuadrupedo else Vector3(R.pos.x, 2.3 if R.arriba() else 0.8 if R is Ramirez else 1.25, R.pos.y)); abre = minf(Ajustes.ABRE_MAL, abre + 1.6); return
 	var fin := boca + Vector3(va.x, 0, va.y) * maxf(0.1, hasta - 0.75); j.traza(boca, fin); j.chispas.salta(fin, 5, Color("c8b898", 0.02), 1.6, Vector3(-va.x, 0.5, -va.y), 0.7, 1.2); abre = minf(Ajustes.ABRE_MAL, abre + 1.6)
-	if cargada == 0 and balas > 0: j.despues(0.5, func() -> void: if estado == "libre" and cargada == 0: recarga())
-func recarga() -> void: if estado == "libre" and pistola and balas > 0 and cargada < Ajustes.BALAS: _pone("recarga", "recarga", dura("recarga") / Ajustes.RECARGA); t = _iba; ap.seek(t * dura("recarga") / Ajustes.RECARGA, true); j.son.toca("amartilla", 0.5)
+	if quedan() == 0 and sueltas() > 0: j.despues(0.5, func() -> void: if estado == "libre" and quedan() == 0: recarga())
+func recarga() -> void: if estado == "libre" and pistola and sueltas() > 0 and quedan() < caben(): _pone("recarga", "recarga", dura("recarga") / Ajustes.RECARGA); t = _iba; ap.seek(t * dura("recarga") / Ajustes.RECARGA, true); j.son.toca("amartilla", 0.5)
 func cambia_pila() -> void:
 	if not linterna or pilas <= 0 or bateria > 0.85: return
 	pilas -= 1; bateria = 1.0; j.son.toca("clic", 0.8); j.hud.ayuda("PILAS NUEVAS", 2.0)
@@ -80,9 +100,9 @@ func _cual(r: float, adelante: bool, caido := false) -> Cuerpo:
 	var m: Cuerpo = null
 	for z in j.enemigos:
 		if z == _agarra or not (z.en_el_piso() or caido and z.pegable()): continue
-		var d: Vector2 = z.pos - pos; var l := d.length(); if l < r and (not adelante or l < 0.6 or absf(angle_difference(mira.angle(), d.angle())) < 1.0): r = l; m = z
+		var d: Vector2 = (z.cerca_de(pos) if z is Carne else z.pos) - pos; var l := d.length(); if l < r and (not adelante or l < 0.6 or absf(angle_difference(mira.angle(), d.angle())) < 1.0): r = l; m = z
 	return m
-func _al_cercano(caido := false) -> void: var z := _cual(2.2, false, caido); if z: mira = (z.pos - pos).normalized()
+func _al_cercano(caido := false) -> void: var z := _cual(2.2, false, caido); if z: mira = ((z.cerca_de(pos) if z is Carne else z.pos) - pos).normalized()
 
 func manotazo() -> void: _hiere(1); if estado != "muerta": _pone("dolor", "golpeada"); _intocable = 1.4
 func la_agarra(R: Cuerpo, cual: String) -> void: _agarra = R; como = Ajustes.AGARRES[cual]; zafa = 0.0; _lado = 0.0; _muerde = como.muerde * 1.15; _pone("agarrada", como.ella); v = Vector2.ZERO; j.son.toca("agarra", 0.8); j.sacude(3.0)
@@ -110,7 +130,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"empuja":
 			vel = 0.3; if t > 0.18 and not _hecho: _hecho = true; var z := _cual(Ajustes.EMPUJON_LEJOS, true); if z: z.empujado(mira); j.son.toca("golpe", 0.6)
 			if t > 0.52: estado = "libre"
-		"recarga": vel = 0.9; _iba = minf(t, Ajustes.RECARGA * 0.7); if t > Ajustes.RECARGA: _iba = 0.0; var n := mini(Ajustes.BALAS - cargada, balas); cargada += n; balas -= n; j.son.toca("amartilla", 0.7); estado = "libre"
+		"recarga": vel = 0.9; _iba = minf(t, Ajustes.RECARGA * 0.7); if t > Ajustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
 		"dolor": if t > 0.4: estado = "libre"
 		"agarrada":
 			zafa = maxf(0.0, zafa - dt * como.cede); _muerde -= dt; if como.pide != "lados" and _agarra.pos.distance_to(pos) > 0.05: mira = (_agarra.pos - pos).normalized()
@@ -130,7 +150,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		else: anima("camina" + c, va_ / 1.4, 0.12)
 	_paso += va_ * dt; if _paso > (1.05 if va_ > 2.3 else 0.64): _paso = 0.0; j.pisa(pos, va_ > 2.3); j.ruido(pos, (Ajustes.AGUA_RUIDO if j.mundo.moja(pos) else 8.0) if va_ > 2.3 else 3.0)
 	if linterna and j.historia.oscuro and j.titulo <= 0.0 and not j.historia.quieta(): bateria = maxf(0.0, bateria - dt / Ajustes.BATERIA)
-	position = Vector3(pos.x, piso, pos.y); encara(mira); _m_barreta.visible = barreta and ahora == "barretazo"; _m_pistola.visible = pistola and not _m_barreta.visible; _m_linterna.visible = linterna
+	position = Vector3(pos.x, piso, pos.y); encara(mira); _m_barreta.visible = barreta and ahora == "barretazo"; _m_pistola.visible = pistola and not _m_barreta.visible and not con_revolver; _m_revolver.visible = con_revolver and not _m_barreta.visible; _m_linterna.visible = linterna
 ## Cuánto alumbra: con poca pila baja y titila.
 var _parpadeo := 1.0
 func fuerza(dt: float) -> float:

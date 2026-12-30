@@ -71,6 +71,7 @@ func foto() -> Dictionary: return {"va": va, "van": _van}
 func _frenadas() -> Array: return [[_marca.palier2, "caza"], [_marca.palier3, "rubia"], [_marca.medio3, "caza"], [_marca.palier4, "final"]]
 ## Entra a la escalera, desde arriba o desde la frenada donde la mataron.
 func entra(f := {}) -> void:
+	if not _luego.is_valid(): _luego = j.historia.cero.llega
 	_limpia(); j.mundo.pone("bajada"); j.quienes(); j.historia.paso = "bajada"; j.historia._quieta = false; j.guia = null; estado = "corre"; _t = 0.0; _st = 0.0; _paso = 0.2; negro = 1.0; va = f.get("va", 0.0); _van = f.get("van", 0); _escupe = 3.0; _tiempo = 0.0
 	_cortes = {}; _abiertas = {}; for n in PUERTAS: _abiertas[n] = 0.0
 	var J: Josefa = j.josefa; var q := _en(va); J.pos = Vector2(q[0].x, q[0].z); J.piso = q[0].y; J.position = q[0]; J.mira = Vector2(q[1].x, q[1].z).normalized(); J.estado = "libre"; j.foco = q[0] + Vector3(0, 0.8, 0); _espe_p = _en(maxf(0.0, va - 0.8))[0]

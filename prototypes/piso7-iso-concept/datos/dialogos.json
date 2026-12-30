@@ -1064,5 +1064,223 @@
    "who": "JOSEFA",
    "text": "Vení conmigo. No te voy a dejar sola."
   }
+ ],
+ "c4Lobby": [
+  {
+   "who": "JOSEFA",
+   "text": "Planta baja. La puerta de calle está ahí nomás."
+  },
+  {
+   "who": "ESPE",
+   "text": "Josefa... el ascensor está abierto."
+  }
+ ],
+ "c4Tentaculo": [
+  {
+   "who": "ESPE",
+   "text": "¡JOSEFA! ¡AYUDAME!"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¡Soltala! ¡Soltala!"
+  }
+ ],
+ "c4Libre": [
+  {
+   "who": "JOSEFA",
+   "text": "¡Espe, escondete detrás del mostrador!"
+  }
+ ],
+ "c4ServicioSinEspe": [
+  {
+   "who": "JOSEFA",
+   "text": "No me voy sin Espe."
+  }
+ ],
+ "c4ServicioPelea": [
+  {
+   "who": "JOSEFA",
+   "text": "Si le doy la espalda a eso, nos agarra a las dos."
+  }
+ ],
+ "c4Sale": [
+  {
+   "who": "JOSEFA",
+   "text": "Vamos, Espe."
+  }
+ ],
+ "c4Tapada": [
+  {
+   "who": "JOSEFA",
+   "text": "Ya no puedo salir por acá. Una columna tapa la salida."
+  }
+ ],
+ "c4CalleSinEspe": [
+  {
+   "who": "JOSEFA",
+   "text": "No me voy sin Espe."
+  }
+ ],
+ "c4Calle": [
+  {
+   "who": "JOSEFA",
+   "text": "La puerta de calle."
+  }
+ ],
+ "c4Claudio": [
+  {
+   "who": "JOSEFA",
+   "text": "El del tercero. No llegó a la puerta."
+  }
+ ],
+ "c4Buzones": [
+  {
+   "who": "JOSEFA",
+   "text": "Los buzones. Facturas que nadie va a pagar."
+  }
+ ],
+ "c4Mostrador": [
+  {
+   "who": "JOSEFA",
+   "text": "El mostrador del portero. El cuaderno de visitas, abierto en el día de hoy."
+  }
+ ],
+ "c4AscensorMuerto": [
+  {
+   "who": "JOSEFA",
+   "text": "No quiero ni mirar ahí adentro."
+  }
+ ],
+ "c4NoSubir": [
+  {
+   "who": "JOSEFA",
+   "text": "No vuelvo a subir."
+  }
+ ],
+ "c4SinLlaves": [
+  {
+   "who": "JOSEFA",
+   "text": "No tengo la llave. Don Rubén vive en el primero."
+  }
+ ],
+ "c4Piso1": [
+  {
+   "who": "JOSEFA",
+   "text": "El primero. El taller de don Rubén es el 1 B."
+  }
+ ],
+ "c4Malvinas": [
+  {
+   "who": "JOSEFA",
+   "text": "Malvinas Argentinas. Dibujado a mano, con cuidado."
+  }
+ ],
+ "c4Ascensor1": [
+  {
+   "who": "JOSEFA",
+   "text": "Cerrado. Mejor así."
+  }
+ ],
+ "c4Uno1A": [
+  {
+   "who": "JOSEFA",
+   "text": "Cerrado con llave. No se oye nada."
+  }
+ ],
+ "c4NoSubir1": [
+  {
+   "who": "JOSEFA",
+   "text": "Arriba no queda nada para nosotras."
+  }
+ ],
+ "c4ManojoVer": [
+  {
+   "who": "JOSEFA",
+   "text": "Llaves de servicio."
+  }
+ ],
+ "c4PiezaRuben": [
+  {
+   "who": "JOSEFA",
+   "text": "La pieza de él. Cerrada. Mejor no."
+  }
+ ],
+ "c4Casco": [
+  {
+   "who": "JOSEFA",
+   "text": "El casco amarillo. Al lado, el gancho del mameluco vacío."
+  }
+ ],
+ "c4CajonRuben": [
+  {
+   "who": "JOSEFA",
+   "text": "Primero él."
+  }
+ ],
+ "c4CajonVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "El cajón quedó vacío."
+  }
+ ],
+ "c4Revolver": [
+  {
+   "who": "JOSEFA",
+   "text": "Un revólver .38 y una caja de balas."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Pesa más que la pistola."
+  }
+ ],
+ "c4Banco": [
+  {
+   "who": "JOSEFA",
+   "text": "Su banco de trabajo. En el tablero falta la llave inglesa: está la silueta dibujada."
+  }
+ ],
+ "c4Llavero": [
+  {
+   "who": "JOSEFA",
+   "text": "Las llaves de todos los departamentos."
+  }
+ ],
+ "c4Radio": [
+  {
+   "who": "RADIO",
+   "text": "...kkhh... a todas las unidades... kkhh... no salgan de sus casas..."
+  }
+ ],
+ "c4Cinta": [
+  {
+   "who": "JOSEFA",
+   "text": "Clavos y un rollo de cinta. Me llevo la cinta. Nunca se sabe."
+  }
+ ],
+ "c4EstanteVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "Latas de pintura. Nada más."
+  }
+ ],
+ "c4RubenMuertoEspe": [
+  {
+   "who": "ESPE",
+   "text": "Era don Rubén, el encargado."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vivía acá, en el taller. Sus llaves tienen que estar por acá."
+  }
+ ],
+ "c4RubenMuerto": [
+  {
+   "who": "JOSEFA",
+   "text": "Era don Rubén, el encargado. Vivía acá, en el taller."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Sus llaves tienen que estar por acá."
+  }
  ]
 }

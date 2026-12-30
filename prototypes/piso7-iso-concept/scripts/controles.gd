@@ -99,6 +99,7 @@ func _input(e: InputEvent) -> void:
 			KEY_SPACE: j.boton("salta")
 			KEY_R: j.boton("cambia")
 			KEY_F: j.boton("pilas")
+			KEY_TAB: j.boton("arma")
 			KEY_C, KEY_H: j.boton("cura")
 			KEY_M: j.boton("mudo")
 			KEY_V: j.boton("lupa")
@@ -109,6 +110,7 @@ func _input(e: InputEvent) -> void:
 		match e.button_index:
 			JOY_BUTTON_A: j.boton("accion" if j.accion_texto() else "salta")
 			JOY_BUTTON_DPAD_UP: j.boton("accion2")
+			JOY_BUTTON_DPAD_RIGHT: j.boton("arma")
 			JOY_BUTTON_X: j.boton("golpe")
 			JOY_BUTTON_B: j.boton("cura")
 			JOY_BUTTON_Y: j.boton("cambia")

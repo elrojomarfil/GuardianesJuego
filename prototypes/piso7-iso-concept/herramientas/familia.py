@@ -24,7 +24,7 @@ BEBE = {**D, 'inc': 8, 'lomo': 6, 'mcx': 5.4, 'mcz': -5.4, 'mcy': -2.4, 'mlx': 5
 MANOS = {**N, 'z': -9.8, 'inc': 22, 'lomo': 24, 'cab': 26, 'pcx': 2.4, 'plx': -3.4, 'pla': 46, 'mcx': 3., 'mcz': 2.6, 'mcy': .2, 'mlx': 3., 'mlz': 2.6, 'mly': .2, 'cc': 70, 'cl': 70}
 FUERZA = lambda t: {**D, 'x': .5 * S(t, 2), 'z': -2.2 + .5 * S(t, 2, .2), 'inc': 13 + 6 * S(t), 'lomo': 8, 'tor': 14 * S(t, 1, .2), 'lad': 6 * S(t, 1, .4), 'cab': -14, 'cabg': 18 * S(t, 1, .1), 'mcx': 10.4 + .8 * S(t, 2), 'mcz': -1.4, 'mcy': 0., 'mlx': 9.4 - 2 * S(t), 'mlz': -.4 + 1.6 * S(t, 2), 'mly': .6, 'cc': 20, 'cl': 26, 'pcx': -5. + S(t), 'pca': 26, 'plx': 3.4}
 ANIM = {
-    'padre': {'corre': (.62, 24, 1, V.paso(CELU, 20., 5.4, .4, 1.3, .5))}, 'madre': {'corre': (.6, 24, 1, V.paso(BEBE, 18., 5., .42, 1.2, .3))}, 'claudio': {'corre': V.COMUN['corre']},
+    'padre': {'corre': (.62, 24, 1, V.paso(CELU, 20., 5.4, .4, 1.3, .5))}, 'madre': {'corre': (.6, 24, 1, V.paso(BEBE, 18., 5., .42, 1.2, .3))}, 'claudio': {'corre': V.COMUN['corre'], 'muerto': (.2, 10, 0, lambda t: {**N, **G.A.BOCA})},
     'rubia': {'corre': V.COMUN['corre'], 'sale': (.62, 24, 1, V.paso(CELU, 20., 5.4, .4, 1.3, .5)), 'forcejea': (.6, 22, 1, FUERZA), 'arrastra': (.6, 20, 1, lambda t: {**FUERZA(t), 'z': -4.4, 'inc': 26 + 5 * S(t), 'pcx': 5.5 + S(t), 'plx': 7., 'pca': -20, 'pla': -20}),
         'cae': (.8, 22, 0, G.claves([(0, FUERZA(0)), (.2, {'x': 4., 'z': -3., 'inc': 26, 'cab': -4}), (.45, {'x': 3., 'z': -8., 'inc': 32, 'lomo': 20, 'pcx': -5., 'pca': 70, 'plx': -4., 'pla': 70, 'mcx': 6., 'mcz': -4., 'mlx': 6., 'mlz': -4.}), (.8, {**MANOS, 'x': 0})])),
         'tapa': (.5, 16, 1, lambda t: {**MANOS, 'x': .22 * S(t, 2), 'tor': 2 * S(t)}), 'levanta': (.45, 22, 0, G.claves([(0, MANOS), (.45, {**D, 'inc': 14})]))},

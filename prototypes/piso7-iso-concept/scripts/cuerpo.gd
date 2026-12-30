@@ -15,7 +15,7 @@ var _arriba := PackedInt32Array()
 
 func carga(cual: String, repiten: Array) -> void:
 	var n: Node3D = load("res://modelos/%s.glb" % cual).instantiate(); add_child(n); ap = n.find_children("*", "AnimationPlayer")[0]; esq = n.find_children("*", "Skeleton3D")[0]; ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for a in repiten: ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	for a in repiten: if ap.has_animation(a): ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D"): m.material_override = mat; m.layers = 3; m.extra_cull_margin = 2.0; m.set_instance_shader_parameter("golpe", 0.0); mallas.append(m)
 	for b in ARRIBA: var i := esq.find_bone(b); if i >= 0: _arriba.append(i)
 

@@ -85,7 +85,7 @@ func avanza(dt: float) -> void:
 			_olvida -= dt
 			if J.estado == "muerta": anima("quieto", 1.0, 0.3)
 			elif not veo and (pos.distance_to(_busca) < 0.7 or _olvida <= 0.0): _duda()
-			elif veo and l < 1.1:
+			elif veo and l < ficha.get("lejos", 1.1):
 				mira = mira.slerp(d, minf(1.0, dt * 6.0)) if mira.dot(d) > -0.95 else mira.rotated(0.2)
 				if _pausa <= 0.0 and (_por_espe or J.alcanzable()) and not j.enemigos.any(func(z): return z != self and z is Poseido and z.estado in ["agarra", "ataca"]): estado = "ataca"; t = 0.0; _pego = false; anima("ataca", 1.15, 0.1, true); if randf() < 0.6: _voz()
 				else: anima("quieto", 1.0, 0.2)
@@ -95,7 +95,7 @@ func avanza(dt: float) -> void:
 			if t > 0.62 and not _pego:
 				_pego = true
 				if _por_espe and l < 1.3 and j.espe.expuesta(self): estado = "tiene"; t = 0.0; anima("muerde", 1.0, 0.12, true); j.espe.agarrada(self); return
-				if not _por_espe and l < 1.3 and J.alcanzable() and absf(angle_difference(mira.angle(), d.angle())) < 0.9:
+				if not _por_espe and l < ficha.get("lejos", 1.1) + 0.2 and J.alcanzable() and absf(angle_difference(mira.angle(), d.angle())) < 0.9:
 					if randf() < ficha.agarra: _agarra(J); return
 					J.manotazo()
 				else: j.son.toca("aire", 0.4, pos)
@@ -150,7 +150,7 @@ func pega(danio: float, d: Vector2, bala: bool, fuerte := false) -> void:
 	if dormia: _despierta(); if ficha.has("duerme"): return
 	alerta = 1.0; sabe = true
 	if estado in ["cae", "piso", "para"]: estado = "piso" if ahora not in ["para", "parab"] else estado; t = 0.0 if estado == "piso" else t; return
-	if estado == "levanta" or tipo == "gordo" and not fuerte and randf() < 0.6: return
+	if estado == "levanta" or (tipo == "gordo" or ficha.has("duro")) and not fuerte and randf() < 0.6: return
 	if bala and not fuerte and estado == "busca" and randf() < 0.45: return # le entra y sigue viniendo
 	t = 0.0
 	if fuerte: estado = "cae"; mira = -d if de_frente else d; anima("cae" if de_frente else "boca", 1.0, 0.05, true)

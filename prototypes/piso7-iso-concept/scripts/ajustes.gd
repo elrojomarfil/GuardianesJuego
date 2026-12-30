@@ -59,6 +59,7 @@ const POSEIDO := {
 	"gordo": {"vida": 8.0, "vel": 0.85, "corre": 1.75, "agarre": "abrazo", "agarra": 0.7, "ve": 6.5, "voz": "gordo"},
 	"esposa": {"vida": 3.5, "vel": 1.25, "corre": 3.0, "agarre": "espalda", "agarra": 0.65, "ve": 7.0, "voz": "grune", "duerme": "come", "siente": 1.9},
 	"marido": {"vida": 4.5, "vel": 1.0, "corre": 2.2, "agarre": "cuello", "agarra": 0.55, "ve": 7.0, "voz": "grune", "duerme": "tirado", "siente": 2.3},
+	"encargado": {"vida": 9.0, "vel": 0.95, "corre": 1.9, "agarre": "cuello", "agarra": 0.0, "ve": 9.0, "voz": "gordo", "duro": true, "lejos": 1.35, "siente": 0.0},
 	"viejita": {"vida": 6.0, "vel": 1.0, "corre": 2.3, "agarre": "muneca", "agarra": 0.65, "ve": 9.0},
 }
 const P_OLVIDA := 6.0
@@ -77,8 +78,34 @@ const AGARRES := {
 	"cuello": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "toques": 5.0, "cede": 0.16, "muerde": 1.2, "ella": "agarrada"},
 	"abrazo": {"grito": "¡TE ESTÁ APRETANDO!", "pide": "toques", "toques": 6.0, "cede": 0.2, "muerde": 1.5, "ella": "agarrada"},
 	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "toques": 5.0, "cede": 0.14, "muerde": 1.3, "ella": "colgada"},
+	"tobillo": {"grito": "¡TE ARRASTRA! ¡SACÁTELO DEL PIE!", "pide": "toques", "toques": 6.0, "cede": 0.16, "muerde": 99.0, "ella": "muneca"},
 	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "toques": 5.0, "cede": 0.12, "muerde": 1.4, "ella": "muneca"},
 }
+
+# Lo del ascensor. Cada tiro de la pistola saca 1.
+const M_VIDA := 13.0
+const M_REHEN := 4.0 ## el tentáculo que tiene a Espe
+const M_TENTACULO := 3.0
+const M_DRENO := 7.0 ## cada cuánto la lastima mientras la tiene
+const M_ALTO := Vector3(8.0, 2.0, 4.6) ## por dónde la sacude
+const M_AMAGA := 1.0
+const M_CLAVADO := 1.0 ## lo que queda trabado después de pegar
+const M_CLAVADO_DOBLE := 2.0 ## y ahí se le saca el doble
+const M_RADIO := 0.72
+const M_VUELVE := 7.0 ## al rato le crece otro
+const M_BARRE := 2.6 ## por el piso, a buscarle el pie
+const M_BARRE_DURA := 3.2
+const M_ARRASTRA := 1.05
+const M_MUERDE := 1.2
+const M_TIEMBLA := 2.6
+const M_CAE := 1.1
+const PB_BALAS := 26 ## con menos que esto no se llega a la planta baja
+
+# El .38
+const TAMBOR := 6
+const REVOLVER_BALAS := 18
+const REVOLVER_ESPERA := 0.5
+const REVOLVER_DANIO := 1.5
 
 # La escalera
 const E_CAMINA := 1.9

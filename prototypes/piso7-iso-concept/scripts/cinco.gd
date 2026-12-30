@@ -48,7 +48,7 @@ func _puertas_placard(abierto: bool) -> void: var p: Dictionary = j.mundo.piezas
 func _sube() -> void: h._quieta = true; h.abre("escalera"); j.escalera.cruza(5, 6, h.seis.llega)
 func _baja() -> void:
 	if not h.tiene.has("espe"): j.dice("c4NoSinElla" if j._hechos.has("c4Entra5A") else "c4NoBajar", false); return
-	j.dice("c4Bajar", false); j.al_callar(func() -> void: h._quieta = true; h.abre("escalera"); j.bajada.empieza())
+	j.dice("c4Bajar", false); j.al_callar(func() -> void: h._quieta = true; h.abre("escalera"); j.bajada.empieza(h.cero.llega))
 
 func foto() -> Array: return gente.map(func(z): return z.foto())
 func puebla(f: Array) -> void:

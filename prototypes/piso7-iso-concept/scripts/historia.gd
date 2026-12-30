@@ -15,12 +15,13 @@ var _ruido := 9.0
 var _verde := 0.0
 var seis := Seis.new()
 var cinco := Cinco.new()
+var cero := Cero.new()
 
 func quieta() -> bool: return _quieta or j.bajada.auto() or j.hud.pizarra or j.hud.cuadro != "" or j.hud._capitulo_t > 0.8
 func L(cuarto: String, x: float, y: float, z: float, r: float, texto: String, que: Callable, cuando := Callable()) -> void: _lugares.append({"c": cuarto, "p": Vector3(x, y, z), "r": r, "t": texto, "f": que, "si": cuando})
 func dos(a: String, b: String) -> Callable: return func() -> void: j.dice(b if oscuro else a, false)
 func arma(juego: Node) -> void:
-	j = juego; seis.arma(self); cinco.arma(self); var os := func() -> bool: return oscuro
+	j = juego; seis.arma(self); cinco.arma(self); cero.arma(self); var os := func() -> bool: return oscuro
 	# la pieza de Josefa
 	L("pieza", 2.0, 1.5, .1, 1.35, "VENTANA", _ventana); L("pieza", 3.4, .95, .5, 1.05, "TELE", dos("c3TelePre", "c3TelePost")); L("pieza", .2, 2.1, 2.6, .95, "LUCECITAS", dos("c3GuirPre", "c3GuirPost"))
 	L("pieza", 1.5, .75, .45, .95, "MESA DE LUZ", _cajon); L("pieza", 1.75, .9, .3, .62, "VELADOR", func() -> void: j.son.toca("clic", .8); dos("c3VeladorPre", "c3VeladorPost").call()); L("pieza", 1.0, .6, 1.95, .8, "CELULAR", dos("c3CeluPre", "c3CeluPost")); L("pieza", .8, .6, 1.1, .85, "CAMA", _di("c3Cama"))
@@ -43,7 +44,7 @@ func _di(k: String) -> Callable: return func() -> void: j.dice(k, false)
 ## Lo más cercano que se pueda usar, mirando para ese lado.
 func cerca() -> Dictionary:
 	if j.bajada.suya(): return {}
-	var J: Josefa = j.josefa; var m := {}; var d := 1e9; var c: String = j.mundo.cuarto(J.pos); var solo: bool = paso == "pelea" and j.ramirez.vivo(); if quieta() or paso == "seis" and seis.peligro() or paso == "cinco" and cinco.peligro(): return {}
+	var J: Josefa = j.josefa; var m := {}; var d := 1e9; var c: String = j.mundo.cuarto(J.pos); var solo: bool = paso == "pelea" and j.ramirez.vivo(); if quieta() or paso == "seis" and seis.peligro() or paso == "cinco" and cinco.peligro() or paso == "cero" and cero.peligro() and not cero.en_pb(): return {}
 	for q in _lugares:
 		if q.c != "*" and q.c != c or q.si.is_valid() and not q.si.call(): continue
 		if solo and not q.t in ["CARGADOR", "REMATAR"]: continue # con él encima no se pone a mirar cuadros
@@ -112,7 +113,9 @@ func avanza(dt: float) -> void:
 			if tiene.has("pistola") and c == "living7a" and not j.hud.hablando() and J.estado == "libre":
 				paso = "bano"; abre("bano7a", 1.0); j.despues(.5, func() -> void: j.dice("c3BanoAbierto"); j.al_callar(j.despues.bind(.5, _sale)))
 	if paso == "seis": seis.avanza(dt, c)
-	elif paso == "cinco": cinco.avanza(dt, c); if cinco.ramirez.vivo(): j.nervios = maxf(j.nervios, .25 if J.pos.distance_to(cinco.ramirez.pos) < 3.0 else 0.0)
+	elif paso == "cinco":
+		cinco.avanza(dt, c); if cinco.ramirez.vivo(): j.nervios = maxf(j.nervios, .25 if J.pos.distance_to(cinco.ramirez.pos) < 3.0 else 0.0)
+	elif paso == "cero": cero.avanza(dt, c)
 	if paso != "pelea": j.nervios = move_toward(j.nervios, 0.0, dt * .5)
 	else: j.nervios = move_toward(j.nervios, .25 if J.pos.distance_to(j.ramirez.pos) < 3.0 else 0.0, dt * .6)
 
@@ -122,6 +125,7 @@ func luces() -> Array:
 	if j.mundo.ahora == "escalera": return j.escalera.luces()
 	if j.mundo.ahora == "piso6": return seis.luces()
 	if j.mundo.ahora == "piso5": return cinco.luces()
+	if j.mundo.ahora in ["piso0", "piso1"]: return cero.luces()
 	var l := []; var t := Time.get_ticks_msec() * .001
 	var r := func(n: String) -> Rect2: return j.mundo.cuartos[n]
 	if not oscuro:
@@ -132,18 +136,20 @@ func luces() -> Array:
 	return l
 
 ## Deja todo como tiene que estar para empezar desde un momento.
-func acomoda(p: String, con: Dictionary, los_del_6: Array, los_del_5: Array) -> void:
-	j.bajada.corta(); var va := p; if p in ["seis", "cinco", "bajada"]: p = "muerto"
+func acomoda(p: String, con: Dictionary, los_del_6: Array, los_del_5: Array, los_del_1 := [], donde := "") -> void:
+	j.bajada.corta(); var va := p; if p in ["seis", "cinco", "bajada", "cero"]: p = "muerto"
 	j.mundo.pone("piso7"); paso = p; tiene = con.duplicate(); _t = 0.0; _quieta = false; _golpe = 3.0; oscuro = p != "pieza"; j.mundo.luces(not oscuro); j.mundo.ventanas(1.0 if p != "apagon" else 0.0); var a := {"pieza": [], "apagon": [], "depto": ["pieza"], "pasillo": ["pieza", "7b"], "7a": ["pieza", "7b", "7a"], "muerto": ["pieza", "7b", "7a", "cuarto7a", "bano7a"]}
 	for n in j.mundo.puertas: j.mundo.abre(n, n in a.get(p, []) or n == "cuarto7a" and tiene.has("pistola"), true)
-	piezas(); seis.puebla(los_del_6); cinco.puebla(los_del_5)
+	piezas(); seis.puebla(los_del_6); cinco.puebla(los_del_5); cero.puebla(los_del_1)
 	if p == "muerto": j.ramirez.deja_muerto(j.murio_en)
 	else: j.ramirez.fuera()
 	j.son.musica("res://musica/miedo.mp3" if oscuro else "", .5)
 	for q in ["piso6", "piso5"]: if j.mundo._pisos.has(q): j.mundo.pone(q); for n in j.mundo.puertas: j.mundo.abre(n, false, true)
 	if va == "seis": paso = va; j.mundo.pone("piso6"); seis.acomoda()
 	elif va in ["cinco", "bajada"]: paso = va; j.mundo.pone("piso5"); cinco.acomoda() # la bajada la arma bajada.gd
+	elif va == "cero": paso = va; j.mundo.pone(donde if donde else "piso0"); cero.acomoda()
 	else: j.mundo.pone("piso7")
+	cero.muestra()
 ## Desde el menú.
 func desde(k: int) -> Dictionary:
 	var g := {"paso": "pieza", "pos": Vector2(2.3, 2.7), "mira": Vector2(0.3, 1), "tiene": {}, "dichos": {}, "vida": Ajustes.VIDAS, "linterna": false, "bateria": 1.0, "pilas": 0, "pistola": false, "cargada": 0, "balas": 0, "botiquin": 0}
@@ -156,4 +162,6 @@ func desde(k: int) -> Dictionary:
 	if k >= 7: g.paso = "cinco"; g.pos = Vector2(11.25, 2.4); g.mira = Vector2(-0.3, 1); g.cargada = 13; g.balas = 6; g.botiquin = 2; g.pilas = 3; g.dichos.merge({"c3Entra6A": true, "c3ViejaMuerta": true}); g.seis = Seis.GENTE.map(func(q): return {"tipo": q[0], "pos": q[1], "mira": q[2], "vida": 0.0, "estado": "muerto", "como": "cae"})
 	if k >= 8: g.pos = Vector2(16.0, 1.5); g.mira = Vector2(0.5, 1); g.cargada = 15; g.balas = 20; g.tiene.merge({"espe": true, "puerta5a": true, "puerta5b": true, "pilas5": true, "balas5": true, "alfajor": true}); g.dichos.merge({"c4Llega": true, "c4Entra5A": true, "c4PiezaEspe": true, "c4Espe": true}); g.cinco = Cinco.GENTE.map(func(q): return {"tipo": q[0], "pos": q[1], "mira": q[2], "vida": 0.0, "estado": "muerto", "como": "cae"})
 	if k >= 9: g.paso = "bajada"; g.tiene["huyo5"] = true; g.bajada = {}; g.dichos.merge({"c4MutHuyo": true, "c4Bajar": true})
+	if k >= 10: g.paso = "cero"; g.pos = Vector2(11.25, 2.4); g.mira = Vector2(-0.5, 1); g.cargada = 15; g.balas = 14; g.donde = "piso0"
+	if k >= 11: g.tiene["asc_muerto"] = true; g.dichos.merge({"c4Lobby": true, "c4Tentaculo": true, "c4Libre": true}); g.donde = "piso1"; g.balas = 5
 	return g

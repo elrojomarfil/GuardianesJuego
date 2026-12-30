@@ -10,6 +10,7 @@ from piezas import *
 from piezas import _base, _prende
 
 ALTO, G = 2.5, .16
+AFUERA = ['noche', 'ciudad'] # lo que se ve por las ventanas, apagado y prendido
 CUARTOS, PISO, PARED, PAREDES = {}, {}, {}, []
 MUROS, PUERTAS, VENTANAS, TAPA, LADRILLO = [], [], [], '241c22', '3a2f2c'
 solido = [] # lo que tapa la vista
@@ -33,17 +34,19 @@ def paredes():
                 _base[0] = 2.12; tramo(eje, l, q[1], q[2], 2.12, ALTO, ta, tb); PUERTAS.append({'id': q[3], 'muro': n, 'eje': eje, 'l': l, 'a': q[1], 'b': q[2], 'fin': q[5], 'abre': q[6]}); hoja(q[3], q[2] - q[1], q[4]); en(n); _base[0] = 0.
                 for s in (q[1] - .05, q[2] + .05): x, z = P(s, l); w, f = (.1, G + .05) if eje == 'h' else (G + .05, .1); caja(x, 0, z, w, 2.2, f, '6a4a30' if q[4] in (0, 2) else 'c8bca0')
                 _base[0] = 2.12; x, z = P((q[1] + q[2]) / 2, l); w, f = (q[2] - q[1] + .1, G + .05) if eje == 'h' else (G + .05, q[2] - q[1] + .1); caja(x, 2.12, z, w, .1, f, '6a4a30' if q[4] in (0, 2) else 'c8bca0')
-            if q[0] == 'v':
-                s0, s1 = q[1], q[2]; S(s0, s1); _base[0] = 0.; tramo(eje, l, s0, s1, 0, .9, ta, tb, 'cfc4ac'); _base[0] = 2.15; tramo(eje, l, s0, s1, 2.15, ALTO, ta, tb); _base[0] = .9; marco = 'd8cdb4' if cb in ('pieza', 'living', 'cocina', 'pieza6', 'living6', 'cocina6', 'cocina6a', 'cuarto6a', 'living5', 'cocina5', 'cocina5a', 'cuarto5a') else '8c8672'
+            if q[0] == 'b': _base[0] = 2.12; tramo(eje, l, q[1], q[2], 2.12, ALTO, ta, tb); _base[0] = 0. # el hueco del ascensor
+            if q[0] in 'vc':
+                vidrio = q[0] == 'c'; bajo = .0 if vidrio else .9 # c: la puerta de calle, de vidrio hasta el piso
+                s0, s1 = q[1], q[2]; S(s0, s1); _base[0] = 0.; None if vidrio else tramo(eje, l, s0, s1, 0, .9, ta, tb, 'cfc4ac'); _base[0] = 2.15; tramo(eje, l, s0, s1, 2.15, ALTO, ta, tb); _base[0] = bajo; marco = '6a5230' if cb == 'hall0' else 'd8cdb4' if cb in ('pieza', 'living', 'cocina', 'pieza6', 'living6', 'cocina6', 'cocina6a', 'cuarto6a', 'living5', 'cocina5', 'cocina5a', 'cuarto5a') else '8c8672'
                 VENTANAS.append({'eje': eje, 'l': l, 'a': s0, 'b': s1, 'y0': .9, 'y1': 2.15, 'cuarto': cb, 'muro': n}); x, z = P((s0 + s1) / 2, l + .02)
-                for s in (s0 + .03, s1 - .03) + ((s0 + s1) / 2,): x, z = P(s, l + .02); w, f = (.06, .1) if eje == 'h' else (.1, .06); caja(x, .9, z, w, 1.25, f, marco)
-                for y in (.9, 1.55, 2.09): x, z = P((s0 + s1) / 2, l + .02); w, f = (s1 - s0, .08) if eje == 'h' else (.08, s1 - s0); caja(x, y, z, w, .06 if y != 1.55 else .04, f, marco)
-                for t, k in (('noche', .5), ('ciudad', .8)):
-                    en(f'{n}_{t}')
+                for s in (s0 + .03, s1 - .03) + ((s0 + s1) / 2,): x, z = P(s, l + .02); w, f = (.06, .1) if eje == 'h' else (.1, .06); caja(x, bajo, z, w, 2.15 - bajo, f, marco)
+                for y in (bajo, 1.02 if vidrio else 1.55, 2.09): x, z = P((s0 + s1) / 2, l + .02); w, f = (s1 - s0, .08) if eje == 'h' else (.08, s1 - s0); caja(x, y, z, w, .06 if y not in (1.02, 1.55) else .04, f, marco)
+                for t, k, sufijo in ((AFUERA[0], .5, 'noche'), (AFUERA[1], .8, 'ciudad')):
+                    en(f'{n}_{sufijo}')
                     with prende(k):
                         w = l - .03
-                        if eje == 'h': cara([(s0, .9, w), (s1, .9, w), (s1, 2.15, w), (s0, 2.15, w)], t, desde=(0, -1.6, 0))
-                        else: cara([(w, .9, s1), (w, .9, s0), (w, 2.15, s0), (w, 2.15, s1)], t, desde=(0, -1.6, 0))
+                        if eje == 'h': cara([(s0, bajo, w), (s1, bajo, w), (s1, 2.15, w), (s0, 2.15, w)], t, desde=(0, -1.6, 0))
+                        else: cara([(w, bajo, s1), (w, bajo, s0), (w, 2.15, s0), (w, 2.15, s1)], t, desde=(0, -1.6, 0))
                 en(n)
         _base[0] = 0.; tramo(eje, l, u, b + e, 0, ALTO, ta, tb); S(u, b + e)
 

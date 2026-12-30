@@ -97,7 +97,7 @@ TOMERO = {
 }
 POSEIDO = ('quieto', 'camina', 'ataca', 'cara', 'panza', 'nuca', 'empujado', 'cae', 'boca', 'vuela', 'rodillas', 'para', 'parab')
 SIGUEN = {'quieto', 'camina'}
-QUIENES = ('poseido', 'mujer', 'gordo', 'viejita', 'esposa', 'marido')
+QUIENES = ('poseido', 'mujer', 'gordo', 'viejita', 'esposa', 'marido', 'encargado')
 
 def hace(quien):
     pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien)
@@ -108,8 +108,8 @@ def hace(quien):
             k = round(d * fps); poses = [f(i / k * (1 if rep else d)) for i in range(k + 1)] # las que se repiten van de 0 a 1; las otras, en segundos
             pasa.anima(ar, n, [con_escopeta(c, p) if arma else P.huesos(c, p)[0] for p in poses], k / d)
     else:
-        for n in (*POSEIDO, *(q for q in A.VARIOS[quien] if q in ('muerde', 'cuelga', 'tironea', 'abraza', 'sujeta', 'come', 'tirado', 'levanta', 'tira'))): # y cómo agarra cada uno
-            fps, d, cl = {**A.Z, **A.VARIOS[quien]}[n]; k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, A.curva(cl, i / fps))[0] for i in range(k + 1)], fps)
+        for n in (*POSEIDO, *(q for q in A.VARIOS.get(quien, ()) if q in ('muerde', 'cuelga', 'tironea', 'abraza', 'sujeta', 'come', 'tirado', 'levanta', 'tira'))): # y cómo agarra cada uno
+            fps, d, cl = {**A.Z, **A.VARIOS.get(quien, A.W)}[n]; k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, A.curva(cl, i / fps))[0] for i in range(k + 1)], fps)
     pasa.guarda(quien)
 
 if __name__ == '__main__':

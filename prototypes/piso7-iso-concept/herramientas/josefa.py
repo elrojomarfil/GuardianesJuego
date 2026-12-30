@@ -22,6 +22,7 @@ def cuerpo():
     m.tubo((2.6, 2.6, H - .6), (3., -2.6, c + 4.), .5, .5, 'pecho', '5a3a22', 'torso', m=5); m.caja((-1.4, -4., c + .4), (2., .9, 1.8), 'pelvis', '6a4426', 'torso')
     return m
 def pistola(): m = V.M(); m.caja((.1, 0, 1.6), (.75, .55, 2.5), 'arma', '3c444e', 'arma'); m.caja((.9, 0, -.2), (1., .5, .8), 'arma', '2a2e36', 'arma', 20); m.tubo((-.1, 0, 4.), (-.1, 0, 4.6), .35, .35, 'arma', '1a1c20', 'arma', m=5); return m
+def revolver(): m = V.M(); m.tubo((.35, 0, .8), (.35, 0, 5.2), .32, .3, 'arma', '4a4e58', 'arma', m=6); m.tubo((.1, 0, .6), (.1, 0, 2.2), .72, .72, 'arma', '5a606c', 'arma', m=7); m.caja((.9, 0, -.4), (1.1, .55, .9), 'arma', '6a3e24', 'arma', 20); return m
 def barreta(): m = V.M(); m.tubo((0, 0, -3.), (0, 0, 13.), .5, .5, 'arma', '4a5462', 'arma', m=6); m.tubo((0, 0, 13.), (1.7, 0, 14.6), .5, .4, 'arma', '4a5462', 'arma', m=6); m.tubo((0, 0, -3.), (0, 0, -1.), .6, .6, 'arma', '9a3a2a', 'arma', m=6); return m
 def linterna(): m = V.M(); m.tubo((-1.8, 0, 0), (2., 0, 0), .75, .8, 'linterna', 'c83a2e', 'arma'); m.tubo((1.8, 0, 0), (3.2, 0, 0), .9, 1.3, 'linterna', '3a3a40', 'arma'); m.huevo((3.2, 0, 0), (.4, 1.15, 1.15), 'linterna', 'fff8e0', 'arma', 6); return m
 def huesos(p):
@@ -75,6 +76,6 @@ ANIM = { # segundos, cuadros por segundo, se repite, a qué velocidad va, la pos
 }
 if __name__ == '__main__':
     V.COL.clear(); pasa.limpia(); O = huesos(D); ar = pasa.esqueleto('josefa', [*O, 'cola1', 'cola2'])
-    for n, m in (('cuerpo', cuerpo()), ('pistola', pistola()), ('barreta', barreta()), ('linterna', linterna())): pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M])
+    for n, m in (('cuerpo', cuerpo()), ('pistola', pistola()), ('revolver', revolver()), ('barreta', barreta()), ('linterna', linterna())): pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M])
     for n, (d, fps, rep, vel, f) in ANIM.items(): k = round(d * fps); pasa.anima(ar, n, con_cola([huesos(f(i / k * (1 if rep else d))) for i in range(k + 1)], k / d, rep, vel), k / d)
     pasa.guarda('josefa')

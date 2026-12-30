@@ -90,7 +90,10 @@ func lejos(p: Vector2) -> float: return _px(p, 2)
 func _cerrada(p: Vector2) -> Dictionary: ## la puerta cerrada que esté encima
 	for d in puertas.values(): if d.va < 0.6 and _seg(p, d.bis, d.bis + d.cierra * d.largo) < 0.45: return d
 	return {}
+## Lo que se vino abajo y ahora corta el paso: [desde, hasta, radio].
+var estorbos: Array = []
 func saca(p: Vector2, r: float) -> Vector2:
+	for e in estorbos: var q := Geometry2D.get_closest_point_to_segment(p, e[0], e[1]); var l := p.distance_to(q); if l < e[2] + r and l > 0.001: p = q + (p - q) / l * (e[2] + r)
 	for i in 4:
 		var d := lejos(p); if d >= r: break
 		var g := Vector2(lejos(p + Vector2(0.06, 0)) - lejos(p - Vector2(0.06, 0)), lejos(p + Vector2(0, 0.06)) - lejos(p - Vector2(0, 0.06))); if g.length() < 0.001: break
@@ -145,7 +148,7 @@ func avanza(dt: float, ojo: Vector2) -> void:
 	while h.size() < 8: h.append(Vector4(-9, -9, -9, -8))
 	mat_alcance.set_shader_parameter("hojas", h); mat_alcance.set_shader_parameter("ojo", ojo); pon("ojo", ojo); _baja(dt, ojo);
 ## Quedan altas las paredes del fondo de donde está Josefa (y de lo que se une sin puerta); las otras se bajan para que no tapen.
-const JUNTOS := {"hall": ["hall", "living"], "cocina": ["cocina", "living"], "living": ["living"], "cocina7a": ["cocina7a", "living7a"], "hall6": ["hall6", "living6"], "cocina6": ["cocina6", "living6"], "living6": ["living6"], "cocina6a": ["cocina6a", "living6a"], "hall5": ["hall5", "living5"], "cocina5": ["cocina5", "living5"], "living5": ["living5"], "cocina5a": ["cocina5a", "living5a"]}
+const JUNTOS := {"hall": ["hall", "living"], "cocina": ["cocina", "living"], "living": ["living"], "cocina7a": ["cocina7a", "living7a"], "hall6": ["hall6", "living6"], "cocina6": ["cocina6", "living6"], "living6": ["living6"], "cocina6a": ["cocina6a", "living6a"], "hall5": ["hall5", "living5"], "cocina5": ["cocina5", "living5"], "living5": ["living5"], "cocina5a": ["cocina5a", "living5a"], "hall0": ["hall0", "cabina"]}
 var ahi := ""
 func _baja(dt: float, ojo: Vector2) -> void:
 	var c := cuarto(ojo); if c: ahi = c

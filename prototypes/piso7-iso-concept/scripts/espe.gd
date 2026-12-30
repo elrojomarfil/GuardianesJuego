@@ -4,7 +4,7 @@ extends Cuerpo
 ## Espe, la nena del 5 A: sigue a Josefa de cerca, a su paso. Si hay algo despierto cerca se queda dura del susto y corre a esconderse. Los poseídos también van por ella: si la agarran forcejea, la muerden y al rato se suelta. Hay que defenderla.
 
 const REPITEN := ["quieto", "camina", "corre", "asustada", "esconde", "forcejea", "agacha", "sentada"]
-const ESCONDITES := {"piso5": [Vector2(12.7, 9.4), Vector2(20.55, 8.8), Vector2(13.6, 2.7), Vector2(11.5, 8.9), Vector2(8.2, 9.5), Vector2(5.9, 3.9), Vector2(7.2, 4.0)], "piso6": [Vector2(8.3, 9.4), Vector2(5.9, 3.9), Vector2(11.5, 9.0), Vector2(20.4, 9.2)], "piso7": [Vector2(8.3, 9.4), Vector2(5.9, 3.9), Vector2(11.5, 9.0), Vector2(20.4, 9.2)]}
+const ESCONDITES := {"piso0": [Vector2(4.1, 2.7), Vector2(3.4, 2.6)], "piso1": [Vector2(11.5, 8.9), Vector2(9.5, 2.6)], "piso5": [Vector2(12.7, 9.4), Vector2(20.55, 8.8), Vector2(13.6, 2.7), Vector2(11.5, 8.9), Vector2(8.2, 9.5), Vector2(5.9, 3.9), Vector2(7.2, 4.0)], "piso6": [Vector2(8.3, 9.4), Vector2(5.9, 3.9), Vector2(11.5, 9.0), Vector2(20.4, 9.2)], "piso7": [Vector2(8.3, 9.4), Vector2(5.9, 3.9), Vector2(11.5, 9.0), Vector2(20.4, 9.2)]}
 var j: Node
 var pos := Vector2.ZERO
 var mira := Vector2.RIGHT
@@ -39,6 +39,10 @@ func _suelta() -> void: var q := quien; quien = null; _libre = Ajustes.E_RESPIRO
 func _hiere() -> void:
 	vida -= 1; j.son.toca("muerde", 0.8, pos); j.son.toca("herida", 0.9, pos, 0.35); j.sacude(2.0); j.chispas.salta(position + Vector3(0, 0.8, 0), 7, Color("8a1818", 0.02), 1.6, Vector3.UP * 0.6, 6.0, 1.3)
 	if vida <= 0: _suelta(); _a("caida"); anima("cae", 1.0, 0.08, true); j.perdio("ESPE NO LO LOGRÓ")
+## Un tentáculo se la lleva por el aire.
+func la_levantan() -> void: quien = null; escondida = false; _a("aire"); anima("forcejea", 1.2, .1)
+func en_el_aire(p: Vector3) -> void: if modo == "aire": pos = Vector2(p.x, p.z); mira = mira.rotated(sin(t * 2.0) * .02); position = p + Vector3(0, -.62, 0); encara(mira)
+func la_sueltan() -> void: if modo == "aire": _libre = 2.0; _a("vuela"); anima("asustada", 1.4, .1)
 func alto() -> float: return 1.75
 func signo() -> String: return "!" if visible and _susto > 0.0 and modo != "escalera" else ""
 func desde_el_signo() -> float: return 9.0
@@ -46,6 +50,9 @@ func desde_el_signo() -> float: return 9.0
 func _peligro() -> Cuerpo:
 	var m: Cuerpo = null; var l := Ajustes.E_PELIGRO * (1.6 if modo == "esconde" else 1.0)
 	for z in j.enemigos:
+		if z is Carne:
+			if z.vivo() and z is Masa and z.estado != "espera": return z
+			continue
 		if z is Ramirez:
 			if z.vivo(): return z
 		elif z.despierto() and z.estado != "duda": var d := minf(z.pos.distance_to(pos), z.pos.distance_to(j.josefa.pos) + 0.8); if d < l: l = d; m = z
@@ -60,7 +67,10 @@ func _llega(h: Vector2) -> bool: var a: String = j.mundo.cuarto(pos); var b: Str
 func avanza(dt: float) -> void:
 	if modo in ["nada", "escalera"]: return
 	t += dt; _susto -= dt; _libre -= dt; super.avanza(dt)
-	if modo in ["placard", "caida"]: return
+	if modo in ["placard", "caida", "aire"]: _nota(dt); return
+	if modo == "vuela": # la soltaron
+		position.y = maxf(0.0, position.y - (2.0 + t * 9.0) * dt); if position.y <= 0.0: j.son.toca("golpe", .6, pos); pos = j.mundo.saca(pos, .2); _a("dura"); anima("dolor", 1.0, .08, true); _susto = 1.0
+		return
 	var J: Josefa = j.josefa; var malo := _peligro()
 	if modo == "agarrada":
 		if quien == null or quien.estado != "tiene": _suelta(); _a("sigue")

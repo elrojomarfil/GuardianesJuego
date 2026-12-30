@@ -52,6 +52,12 @@ func _icono(q: Array, p: Vector2, c: Color) -> void: for y in q.size(): for x in
 ## Se tocan: la batería, para cambiar las pilas; el arma, para cargarla.
 func caja_pila() -> Rect2: return Rect2(5 * e, 17 * e, 50 * e, 14 * e)
 func caja_arma() -> Rect2: return Rect2(5 * e, 31 * e, 58 * e, 14 * e)
+func caja_revolver() -> Rect2: return Rect2(5 * e, 45 * e, 58 * e, 14 * e)
+const REVOLVER := ["..##########", ".###########", ".####.......", "####........", "###.........", "##.........."]
+## Los enemigos grandes, arriba a la derecha.
+func _jefe() -> void:
+	var M: Masa = j.historia.cero.masa; if j.mundo.ahora != "piso0" or not M.estado in ["toma", "pelea", "muere"]: return
+	var w := 86 * e; var x: float = size.x - w - (j.controles.medida() * 0.32 if j.controles.dedos else 10 * e); var y := 10 * e; _texto(Vector2(x, y - 3 * e), "EL ASCENSOR", Color("f0dcb0"), false); _px(x, y + 9 * e, w, 5 * e, Color(0.06, 0.05, 0.09, 0.8)); _px(x + e, y + 10 * e, (w - 2 * e) * clampf(M.vida / Ajustes.M_VIDA, 0.0, 1.0), 3 * e, Color("5ac07a") if M.libre else Color("4a5a52")); if not M.libre: _texto(Vector2(x, y + 15 * e), "SOLTÁ A ESPE", Color(0.95, 0.8, 0.6, 0.85), false)
 func _draw() -> void:
 	if not j.josefa or j.titulo > 0.0: _titulo(); return
 	var J: Josefa = j.josefa; var m := 8.0 * e; var si := Color("f0dcb0")
@@ -60,17 +66,20 @@ func _draw() -> void:
 	if J.linterna:
 		var c := caja_pila(); _px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.5)); var y := c.position.y + 4 * e; var poca := J.bateria < Ajustes.TITILA; var k := Color("e06a50") if poca and fmod(_dice_t, 0.8) < 0.5 else si
 		_px(m, y, 20 * e, 7 * e, k); _px(m + 20 * e, y + 2 * e, 2 * e, 3 * e, k); _px(m + e, y + e, 18 * e, 5 * e, Color(0.08, 0.06, 0.09)); _px(m + 2 * e, y + 2 * e, roundf(16 * J.bateria) * e, 3 * e, Color("e06a50") if poca else Color("e8c060")); _texto(Vector2(m + 26 * e, c.position.y + 2 * e), "+%d" % J.pilas, si if J.pilas else Color(0.6, 0.58, 0.62, 0.55), false)
-	if J.pistola: var c := caja_arma(); _px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.5)); _icono(PISTOLA, Vector2(m, c.position.y + 4 * e), si); _texto(Vector2(m + 18 * e, c.position.y + 2 * e), "%d·%d" % [J.cargada, J.balas], si, false)
+	if J.pistola: var c := caja_arma(); _px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.5)); var tc := si if not J.con_revolver else Color(0.6, 0.56, 0.5, 0.6); _icono(PISTOLA, Vector2(m, c.position.y + 4 * e), tc); _texto(Vector2(m + 18 * e, c.position.y + 2 * e), "%d·%d" % [J.cargada, J.balas], tc, false)
+	if J.revolver:
+		var c := caja_revolver(); _px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.5)); _icono(REVOLVER, Vector2(m, c.position.y + 4 * e), si if J.con_revolver else Color(0.6, 0.56, 0.5, 0.6)); _texto(Vector2(m + 18 * e, c.position.y + 2 * e), "%d·%d" % [J.tambor, J.balas38], si if J.con_revolver else Color(0.6, 0.56, 0.5, 0.6), false)
+	_jefe()
 	if J.botiquin > 0: _icono(CRUZ, Vector2(m + 58 * e, m), Color("7ac88a")); _texto(Vector2(m + 67 * e, m - 3 * e), str(J.botiquin), Color("7ac88a"), false)
-	if j.espe.esta(): var y := (47 if J.pistola else 33) * e; _texto(Vector2(m, y), "ESPE", si, false); for i in Ajustes.E_VIDA: for v in 6: for x in 7: if CORAZON[v][x] == "1": _px(m + 26 * e + (i * 9 + x) * e, y + (3 + v) * e, e, e, (Color("e8829a") if v < 3 else Color("b8506a")) if i < j.espe.vida else Color(0.2, 0.14, 0.18, 0.7))
+	if j.espe.esta(): var y := (61 if J.revolver else 47 if J.pistola else 33) * e; _texto(Vector2(m, y), "ESPE", si, false); for i in Ajustes.E_VIDA: for v in 6: for x in 7: if CORAZON[v][x] == "1": _px(m + 26 * e + (i * 9 + x) * e, y + (3 + v) * e, e, e, (Color("e8829a") if v < 3 else Color("b8506a")) if i < j.espe.vida else Color(0.2, 0.14, 0.18, 0.7))
 	if J.estado == "agarrada":
 		var p: Vector2 = j.en_pantalla(J.position + Vector3(0, 2.4, 0)); var w := 40 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * J.zafa, 2 * e, Color("e8c060"))
 		_texto(p - Vector2(0, 14 * e), J.como.grito + (" PALANCA A LOS LADOS" if j.controles.dedos or j.controles.palanca else " A Y D" if J.como.pide == "lados" else "") if J.como.pide == "lados" else J.como.grito, Color("ffe0a0"))
 	elif not j.bajada.barra().is_empty(): # la rubia: hay que tirar rápido
 		var b: Dictionary = j.bajada.barra(); var p: Vector2 = j.en_pantalla(J.position + Vector3(0, 2.5, 0)); var w := 54 * e; _px(p.x - w / 2, p.y, w, 5 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * b.lleno, 3 * e, Color("e8c060")); _px(p.x - w / 2, p.y + 6 * e, w * b.queda, e, Color("e06a50")); _texto(p - Vector2(0, 15 * e), b.texto + ("" if j.controles.dedos else " [A]" if j.controles.palanca else " [E]"), Color("ffe0a0"))
 	elif J.apunta and J.pistola:
-		var h: Vector3 = J.position + Vector3(J.mira.x, 0, J.mira.y) * j.mira_lejos + Vector3(0, 1.0, 0); if j.bajada.en_la_mira(): h = j.bajada.bicho.position + Vector3(0, 0.25, 0)
-		var c: Vector2 = j.en_pantalla(h).round(); var r: float = roundf(3.0 + tan(deg_to_rad(J.abre)) * j.mira_lejos * Ajustes.PPM * 0.8) * e; var k := Color("f4ecd8") if J.cargada > 0 else Color("e06a50")
+		var h: Vector3 = J.position + Vector3(J.mira.x, 0, J.mira.y) * j.mira_lejos + Vector3(0, j.alza, 0); if j.bajada.en_la_mira(): h = j.bajada.bicho.position + Vector3(0, 0.25, 0)
+		var c: Vector2 = j.en_pantalla(h).round(); var r: float = roundf(3.0 + tan(deg_to_rad(J.abre)) * j.mira_lejos * Ajustes.PPM * 0.8) * e; var k := Color("f4ecd8") if J.quedan() > 0 else Color("e06a50")
 		for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: var a := c + q * r; var t := Vector2(4 if q.x else 1, 4 if q.y else 1) * e; _px(a.x - t.x / 2 - e, a.y - t.y / 2 - e, t.x + 2 * e, t.y + 2 * e, Color(0.08, 0.05, 0.05, 0.55)); _px(a.x - t.x / 2, a.y - t.y / 2, t.x, t.y, k)
 		_px(c.x - e / 2, c.y - e / 2, e, e, k)
 	if j.accion_texto() != "" and not hablando():
