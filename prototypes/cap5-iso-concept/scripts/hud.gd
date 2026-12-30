@@ -1,0 +1,126 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+class_name Hud
+extends Control
+## Las letras, la vida, la mira y los botones del teléfono. Todo en píxeles enteros.
+
+var j: Node
+var letra: Font
+var e := 2.0 ## cuántos píxeles de pantalla mide uno del dibujo
+var _dice: Array = []
+var _dice_t := 0.0
+var _cartel := ""
+var _cartel_t := 0.0
+var _ayuda := ""
+var _ayuda_t := 0.0
+var _muertes: Array = []
+
+func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; letra = load("res://arte/letra.fnt")
+func decir(l: Array) -> void: _dice = l.duplicate(); _dice_t = 0.0
+func quien() -> String: return "" if _dice.is_empty() else String(_dice[0].who)
+func hablando() -> bool: return not _dice.is_empty()
+func sigue() -> bool:
+	if _dice.is_empty() or _dice_t < 0.25: return false
+	_dice.pop_front(); _dice_t = 0.0; return true
+func cartel(s: String) -> void: _cartel = s; _cartel_t = 3.6
+func ayuda(s: String, cuanto := 6.0) -> void: _ayuda = s; _ayuda_t = cuanto
+
+func avanza(dt: float) -> void:
+	_cartel_t -= dt; _ayuda_t -= dt; _dice_t += dt
+	if hablando() and _dice_t > 1.6 + _dice[0].text.length() * 0.055: _dice.pop_front(); _dice_t = 0.0
+	queue_redraw()
+
+func _ancho(s: String) -> float: return letra.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+func _texto(p: Vector2, s: String, c := Color("f2e6cc"), medio := true, k := 0.0) -> void: ## p, en píxeles de pantalla
+	k = k if k > 0.0 else e; var w := _ancho(s) * k; var q := (p - Vector2(w / 2 if medio else 0.0, 0)).round(); draw_set_transform(q, 0, Vector2.ONE * k)
+	draw_string(letra, Vector2(1, 10), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.05, 0.03, 0.05, 0.85 * c.a)); draw_string(letra, Vector2(0, 9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, c); draw_set_transform(Vector2.ZERO)
+func _px(x: float, y: float, w: float, h: float, c: Color) -> void: draw_rect(Rect2(Vector2(x, y).round(), Vector2(w, h).round()), c)
+func _renglones(s: String, w: float) -> Array:
+	var l := [""]
+	for p in s.split(" "):
+		if _ancho(l[-1] + " " + p) > w and l[-1] != "": l.append(p)
+		else: l[-1] = (l[-1] + " " + p).strip_edges()
+	return l
+
+const CORAZON := ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"]
+func _draw() -> void:
+	if not j.tomero or j.titulo > 0.0: _titulo(); return
+	var T: Tomero = j.tomero; var m := 8.0 * e
+	for i in Ajustes.VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(m + (i * 9 + x) * e, m + y * e, e, e, (Color("d84a3c") if y < 3 else Color("a82e2a")) if i < T.vida else Color(0.12, 0.08, 0.1, 0.7))
+	_las_armas(T, m)
+	if T.estado == "agarrado":
+		var p: Vector2 = j.en_pantalla(T.position + Vector3(0, 2.2, 0)); var w := 34 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * T.zafa, 2 * e, Color("e8c060")); _texto(p - Vector2(0, 14 * e), "¡ZAFATE!" , Color("ffe0a0"))
+	elif T.apunta:
+		var h: Vector3 = T.position + Vector3(T.mira.x, 0, T.mira.y) * j.mira_lejos + Vector3(0, 1.1, 0); var c: Vector2 = j.en_pantalla(h).round(); var r: float = (2.0 + tan(deg_to_rad(T.abre)) * j.mira_lejos * Ajustes.PPM * 0.55) * e; r = roundf(r / e) * e; var k := Color("f4ecd8") if (T.balas > 0 if T.con_fal else T.cargada > 0) else Color("e06a50")
+		for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: var a := c + q * r; var t := Vector2(4 if q.x else 1, 4 if q.y else 1) * e; _px(a.x - t.x / 2 - e, a.y - t.y / 2 - e, t.x + 2 * e, t.y + 2 * e, Color(0.08, 0.05, 0.05, 0.55)); _px(a.x - t.x / 2, a.y - t.y / 2, t.x, t.y, k)
+		_px(c.x - e / 2, c.y - e / 2, e, e, k)
+	if j.accion_texto() != "" and not j.controles.dedos and not hablando():
+		var p: Vector2 = j.en_pantalla(j.accion_donde())
+		_texto(p, ("[A] " if j.controles.palanca else "[E] ") + j.accion_texto())
+	if _cartel_t > 0.0: var a := clampf(minf(_cartel_t, 3.6 - _cartel_t) * 2.5, 0, 1); _px(0, size.y * 0.17 - 5 * e, size.x, 20 * e, Color(0.04, 0.03, 0.05, 0.5 * a)); _texto(Vector2(size.x / 2, size.y * 0.17), _cartel, Color(0.96, 0.9, 0.78, a))
+	if _ayuda_t > 0.0 and not hablando():
+		var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); var y0 := size.y * (0.29 if j.controles.dedos else 0.88) - (l.size() - 1) * 11 * e
+		for i in l.size(): _texto(Vector2(size.x / 2, y0 + i * 11 * e), l[i], Color(1, 0.93, 0.76, clampf(_ayuda_t * 2, 0, 1)))
+	if hablando():
+		var d: Dictionary = _dice[0]; var l := _renglones(d.text, minf(size.x * 0.52 / e, 250)); var w := 0.0; for s in l: w = maxf(w, _ancho(s))
+		w = maxf(w, _ancho(d.who)) * e; var y := size.y * 0.74 - l.size() * 11 * e; var x := size.x / 2 - w / 2; _px(x - 6 * e, y - 5 * e, w + 12 * e, (l.size() * 11 + 18) * e, Color(0.05, 0.04, 0.07, 0.78)); _texto(Vector2(x, y - e), d.who, Color("e0a850"), false); var n := int(_dice_t * 48)
+		for i in l.size(): if n > 0: _texto(Vector2(x, y + (i + 1) * 11 * e), l[i].left(n), Color("f2e6cc"), false); n -= l[i].length()
+	if j.controles.dedos: _tactil()
+	if size.y > size.x * 1.1: _texto(Vector2(size.x / 2, size.y * 0.1), "GIRÁ EL TELÉFONO", Color("ffe0a0"))
+	if nombra.is_valid(): _dibuja_nombre()
+	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), "HOSPITAL CENTRAL", Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "FIN DE LA MUESTRA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
+
+const ESCOPETA := ["......................", "###...................", "#####################.", "######################", "####.##.##########....", "###...#..............."]
+const FAL := ["............#.........", "####.##############...", "######################", "####.#.#######........", "##...#..##............", "........##............"]
+func _icono(q: Array, p: Vector2, c: Color) -> void: for y in q.size(): for x in q[y].length(): if q[y][x] == "#": _px(p.x + x * e, p.y + y * e, e, e, c)
+## Donde se ve qué arma lleva; se toca para cambiar.
+func caja_arma() -> Rect2: return Rect2(5 * e, 17 * e, 58 * e, 26 * e)
+func _las_armas(T: Tomero, m: float) -> void:
+	var c := caja_arma(); _px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.55)); var si := Color("f0dcb0"); var no := Color(0.6, 0.58, 0.62, 0.55)
+	_px(c.position.x, c.position.y + (13 * e if T.con_fal else 0.0), 2 * e, 13 * e, Color("e0a850"))
+	_icono(ESCOPETA, Vector2(m + e, c.position.y + 3 * e), si if not T.con_fal else no); _texto(Vector2(m + 27 * e, c.position.y + e), "%d·%d" % [T.cargada, T.cartuchos], si if not T.con_fal else no, false)
+	_icono(FAL, Vector2(m + e, c.position.y + 16 * e), si if T.con_fal else no); _texto(Vector2(m + 27 * e, c.position.y + 14 * e), str(T.balas), si if T.con_fal else no, false)
+
+# ---------- el nombre del perro ----------
+const TECLAS := ["ABCDEFGHI", "JKLMNÑOPQ", "RSTUVWXYZ"]
+var nombra := Callable()
+var _nombre := ""
+var _cursor := Vector2i(0, 0) ## con el joystick
+func nombrar(que: Callable) -> void: _nombre = ""; nombra = que; _cursor = Vector2i(0, 0)
+func _termina() -> void: var q := nombra; nombra = Callable(); q.call(_nombre.capitalize() if _nombre.strip_edges() else "Perro")
+func _pone(s: String) -> void: if _nombre.length() < 10: _nombre += s
+func _teclas() -> Array:
+	var w := 22.0 * e; var o := Vector2(size.x / 2 - w * 4.5, size.y * 0.42).round(); var l := []
+	for f in 3: for i in 9: l.append([Rect2(o + Vector2(i, f) * w, Vector2(w - e, w - e)), TECLAS[f][i], _pone.bind(TECLAS[f][i]), Vector2i(i, f)])
+	l.append([Rect2(o + Vector2(0, 3) * w, Vector2(w * 4.5 - e, w - e)), "BORRAR", func(): _nombre = _nombre.left(-1), Vector2i(0, 3)]); l.append([Rect2(o + Vector2(4.5, 3) * w, Vector2(w * 4.5 - e, w - e)), "LISTO", _termina, Vector2i(5, 3)]); return l
+func toca_nombre(p: Vector2) -> void:
+	if p.x < 0.0: return
+	for t in _teclas(): if t[0].has_point(p): j.son.toca("elige", 0.4); t[2].call(); return
+func tecla_nombre(k: InputEventKey) -> void:
+	if k.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]: _termina()
+	elif k.physical_keycode == KEY_BACKSPACE: _nombre = _nombre.left(-1)
+	else: var s := String.chr(k.unicode).to_upper() if k.unicode else ""; if s and "ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚ".contains(s): _pone(s)
+func joystick_nombre(b: int) -> void:
+	match b:
+		JOY_BUTTON_DPAD_LEFT: _cursor.x = posmod(_cursor.x - (1 if _cursor.y < 3 else 5), 9 if _cursor.y < 3 else 10)
+		JOY_BUTTON_DPAD_RIGHT: _cursor.x = posmod(_cursor.x + (1 if _cursor.y < 3 else 5), 9 if _cursor.y < 3 else 10)
+		JOY_BUTTON_DPAD_UP: _cursor.y = posmod(_cursor.y - 1, 4)
+		JOY_BUTTON_DPAD_DOWN: _cursor.y = posmod(_cursor.y + 1, 4)
+		JOY_BUTTON_B: _nombre = _nombre.left(-1)
+		JOY_BUTTON_START: _termina(); return
+		JOY_BUTTON_A: for t in _teclas(): if t[3] == _cursor: t[2].call(); return
+	if _cursor.y == 3: _cursor.x = 0 if _cursor.x < 5 else 5
+func _dibuja_nombre() -> void:
+	_px(0, 0, size.x, size.y, Color(0.03, 0.03, 0.06, 0.55)); _texto(Vector2(size.x / 2, size.y * 0.17), "¿CÓMO SE LLAMA?", Color("ffe0a0")); _texto(Vector2(size.x / 2, size.y * 0.25), _nombre if _nombre else "Perro", Color("f2e6cc") if _nombre else Color(0.6, 0.6, 0.68), true, e * 2)
+	for t in _teclas(): var q: Rect2 = t[0]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color("4a3a22") if t[1] == "LISTO" or (j.controles.palanca and t[3] == _cursor) else Color("1e2438")); _texto(q.get_center() - Vector2(0, 6 * e), t[1], Color("f2e6cc"))
+
+func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
+func _tactil() -> void:
+	var k: Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
+	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)
+	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f)
+
+func _titulo() -> void:
+	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.24), "AL HOSPITAL", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.24 + 13 * g), "CAP. 5, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
+	if not j.hud: return
+	var o: Array = j.opciones(); for i in o.size(): var q: Rect2 = o[i]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color(0.05, 0.03, 0.05, 0.62 * a)); if i == j.elegido and not j.controles.dedos: _px(q.position.x, q.position.y, 2 * e, q.size.y, Color(0.92, 0.7, 0.34, a))
+	for i in o.size(): _texto(Vector2(size.x / 2, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))

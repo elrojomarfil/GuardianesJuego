@@ -1,0 +1,103 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+class_name Historia
+extends Node
+## Lo que pasa, de la camioneta chocada a la puerta del hospital. Los diálogos son los del capítulo (datos/dialogos.json).
+
+var j: Node
+var va := 0 ## 0 a 2: las cuadras; 3: el perro ya va con él; 4: pasó la esquina de Salta; 5: el portón; 6: adentro
+var amigos: Array[Companero] = []
+var portero: Companero
+var nombre := "Perro"
+var mira_a: Variant = null
+var guia: Variant = null ## camina solo hasta ahí
+var _quieta := false
+var _t := 0.0
+
+const QUIENES := [["chofer", Vector2(-1.5, -1.5)], ["voluntaria", Vector2(-1.7, 1.4)], ["pibe", Vector2(-2.9, 0.3)], ["soldado", Vector2(-3.2, -1.9)]]
+## Los que ya están en la calle: tipo, x de Alem, cuánto corrido del medio (al norte, positivo), grupo.
+const HAY := [["poseido", -126, 1.0, ""], ["viejita", -118, -3.0, ""],
+	["mujer", -101, 9.5, ""], ["poseido", -84, 3.0, ""], ["poseido", -80, 11.0, ""],
+	["poseido", -46, 9.0, ""], ["mujer", -42, 4.0, ""], ["gordo", -10, 8.5, ""], ["mujer", -5, 11.5, ""], ["poseido", -1, 5.0, ""],
+	["viejita", 18, 4.0, ""], ["poseido", 23, 9.0, ""], ["mujer", 34, 11.0, ""], ["poseido", 38, 9.0, ""], ["poseido", 44, 3.5, ""], ["gordo", 47, 11.0, ""], ["viejita", 52, 9.5, ""], ["mujer", 56, 5.0, ""],
+	["gordo", 108, 8.5, ""], ["poseido", 112, 3.0, ""], ["mujer", 118, 10.0, ""],
+	["poseido", 170, 9.0, "reja"], ["mujer", 176, 4.0, "reja"], ["poseido", 186, 9.5, "reja"]]
+## Los que aparecen al pasar una x: de dónde salen. "galeria" es esa puerta; un número, tantos metros más adelante o más atrás.
+const SALEN := [["galeria", -73, [["poseido", "galeria"], ["mujer", "galeria"], ["poseido", "galeria"], ["poseido", -17]]],
+	["mercado", -8, [["poseido", -17], ["mujer", -18]]], ["plaza", 40, [["poseido", -17], ["poseido", 18]]], ["farmacia", 97, [["poseido", -17], ["mujer", 18]]]]
+
+func arma(juego: Node) -> void:
+	j = juego
+	for q in QUIENES: var c := Companero.new(); j.vp.add_child(c); c.pone(j, q[0], Vector2(-179, 40), Vector2.RIGHT, q[1]); amigos.append(c)
+	portero = Companero.new(); j.vp.add_child(portero); var p: Vector2 = j.mundo.lugar2("porton"); portero.pone(j, "portero", j.mundo.saca(p + Vector2(1.3, -1.6), 0.3), Vector2(-0.4, 1)); amigos.append(portero)
+func desde(cual: int) -> Dictionary:
+	var g := {"pos": [Vector2(-177.0, 40.4), Vector2(-109, 13.0), j.mundo.alem(65, 9.0), j.mundo.alem(131, 9.5)][cual], "va": cual, "hechos": {}, "muertos": {}, "cartuchos": Ajustes.CARTUCHOS, "balas": Ajustes.BALAS_FAL}; var x: float = g.pos.x - 6.0
+	if cual > 0: g.hechos = {"c5Choque": true, "primera": true}; for i in HAY.size(): if HAY[i][1] < x + 14.0: g.muertos[i] = true
+	if cual > 0: for s in SALEN: if s[1] < x + 6.0: g.hechos[s[0]] = true
+	if cual == 3: g.hechos.perro = true; for q in ["c5Perro", "escarba"]: g.hechos[q] = true
+	return g
+func acomoda(donde: int) -> void:
+	va = donde; mira_a = null; guia = null; _quieta = false; _t = 0.0
+	for i in HAY.size(): if not j._muertos.has(i): var h: Array = HAY[i]; j.nuevo(h[0], j.mundo.alem(h[1], h[2]), h[3], i)
+	var r: Vector2 = j.mundo.lugar2("rincon")
+	if j._hechos.has("perro"): j.perro.planta(j.mundo.saca(j.tomero.pos + Vector2(-1.2, 1.0), 0.3), Vector2.RIGHT, "sigue")
+	else:
+		j.perro.planta(r, Vector2(0, 1), "rincon")
+		for k in 3: var z: Poseido = j.nuevo(["poseido", "mujer", "poseido"][k], r + Vector2.from_angle(0.55 + k * 0.95) * 2.1, "perro"); z.estado = "acosa"
+	for i in 4: var c := amigos[i]; c.sigue = true; c.planta(j.mundo.saca(j.tomero.pos + Vector2(c.lugar.x, c.lugar.y), 0.35), Vector2.RIGHT)
+	portero.planta(j.mundo.saca(j.mundo.lugar2("porton") + Vector2(0.7, 1.9), 0.3), Vector2(-0.4, 1))
+func quieta() -> bool: return _quieta or j.hud.nombra.is_valid()
+func _despiertos(r: float) -> int: return j.poseidos.filter(func(z): return z.vivo() and z.estado != "quieto" and z.pos.distance_to(j.tomero.pos) < r).size()
+
+func lugares() -> Array:
+	var l := []; var M: Mundo = j.mundo; var H: Dictionary = j._hechos
+	if not H.has("c5RelojCartuchos"): l.append([M.lugar("mostrador"), 1.7, "REVISAR", func(): j.dice("c5RelojCartuchos"); _da(8)])
+	if not H.has("c5RelojAnda"): l.append([M.lugar("reloj"), 1.9, "MIRAR", func(): j.son.toca("tictac", 0.8); j.dice("c5RelojAnda")])
+	if not H.has("c5Alfajores"): l.append([M.lugar("kiosco"), 1.9, "REVISAR", func(): j.dice("c5Alfajores"); j.son.toca("papel", 0.7); j.tomero.vida = mini(Ajustes.VIDAS, j.tomero.vida + 2)])
+	if not H.has("c5Diario"): l.append([M.lugar("diario"), 1.5, "MIRAR", func(): j.son.toca("papel", 0.7); j.dice("c5Diario")])
+	if H.has("perro") and not H.has("escarbo") and j.perro.modo == "escarba": l.append([M.lugar("escarba"), 1.7, "REVISAR", func(): H.escarbo = true; j.dice("c5Escarba"); _da(6); j.perro.modo = "sigue"])
+	return l
+func _da(n: int) -> void: j.tomero.cartuchos += n; j.son.toca("casquillo", 0.7)
+
+func _salen(s: Array) -> void:
+	for q in s[2]:
+		var p: Vector2 = j.mundo.lugar2("galeria") + Vector2(randf_range(-1.2, 1.2), randf_range(0.2, 1.4)) if q[1] is String else j.mundo.alem(j.tomero.pos.x + q[1], randf_range(0, 9))
+		j.nuevo(q[0], p, "sale").viene()
+
+func avanza(dt: float) -> void:
+	_t += dt; var T: Tomero = j.tomero; var H: Dictionary = j._hechos; if j._muerto > 0.0 or j.acaba > 0.0: return
+	j.son.musica("res://musica/miedo.mp3", 0.32)
+	if va == 0 and not H.has("c5Choque") and _t > 0.9: j.dice("c5Choque"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para cambiarla. El hospital queda por Alem, para la derecha." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: cambiar de arma. El hospital queda por Alem, para la derecha.", 12.0))
+	if va == 0 and T.pos.x > -110.0: va = 1; j.guarda(1)
+	for s in SALEN:
+		if H.has(s[0]) or T.pos.x < s[1] or T.pos.x > s[1] + 25.0: continue
+		H[s[0]] = true; _salen(s); if s[0] == "galeria": j.son.toca("vidrio", 0.9, j.mundo.lugar2("galeria"))
+	for x in [-30.0, 24.0]: if va == 1 and T.pos.x > x and not H.has("g%d" % x) and _despiertos(12.0) == 0: H["g%d" % x] = true; j.guarda(1)
+	if va < 2 and T.pos.x > 60.0: va = 2; j.guarda(2)
+	if va == 2 and not H.has("perro"): _con_el_perro()
+	if H.has("perro") and not H.has("escarba") and T.pos.distance_to(j.mundo.lugar2("escarba")) < 12.0 and _despiertos(9.0) == 0: H.escarba = true; j.perro.a("escarba", j.mundo.lugar2("escarba")); j.son.toca("perro-ladra", 0.9, j.perro.pos)
+	if va in [2, 3] and H.has("perro") and T.pos.x > 139.0 and not _quieta: _esquina()
+	if va == 4 and T.pos.distance_to(j.mundo.lugar2("porton")) < 5.0 and _despiertos(9.0) == 0 and not _quieta: _porton()
+	if va == 4: j.son.musica("res://musica/horda.mp3", 0.32)
+
+func _con_el_perro() -> void:
+	if j.poseidos.any(func(z): return z.grupo == "perro" and z.vivo()): return
+	if j.perro.modo == "rincon" and _despiertos(8.0) == 0 and j.tomero.pos.distance_to(j.perro.pos) < 9.0: j.perro.a("viene", Vector2.ZERO); _t = 0.0
+	elif j.perro.modo == "viene" and not _quieta and (j.perro.pos.distance_to(j.tomero.pos) < 1.7 or _t > 7.0):
+		_quieta = true; j.perro.a("sentado", j.perro.pos); j.tomero.mira = (j.perro.pos - j.tomero.pos).normalized(); j.dice("c5Perro")
+		j.al_callar(func(): j.hud.nombrar(func(n: String): nombre = n; _quieta = false; va = 3; j._hechos.perro = true; j.perro.modo = "sigue"; j.son.toca("perro-ladra", 0.9); j.hud.cartel("%s VA CON VOS" % n.to_upper()); j.guarda(3)))
+
+## La cámara se aleja y se ve el hospital entero.
+func _lejos(p: Vector3) -> void: j.lejos = true; mira_a = p
+func _cerca() -> void: j.lejos = false; mira_a = null
+func _esquina() -> void:
+	_quieta = true
+	j.funde(func():
+		_lejos(Vector3(196, 6, -20)); j.despues(4.2, func(): j.funde(func():
+			_cerca(); _quieta = false; va = 4; var T: Tomero = j.tomero
+			for i in 4: var c := amigos[i]; c.planta(j.mundo.saca(T.pos + [Vector2(-3, -1.5), Vector2(-3, 1.5), Vector2(-4.4, 0), Vector2(-2, 3.2)][i], 0.35), Vector2(-1, 0.1)); c.hasta = j.mundo.alem(T.pos.x - 5.0, 6.0)
+			j.guarda(3); j.dice("c5Sigan"); for k in 6: j.nuevo(["poseido", "mujer", "gordo", "poseido", "viejita", "poseido"][k], j.mundo.alem(T.pos.x - 17.0 - k * 1.3, 2.0 + (k * 37 % 9)), "horda").viene())))
+func _porton() -> void:
+	_quieta = true; va = 5; j.tomero.mira = (portero.pos - j.tomero.pos).normalized(); portero.mira = -j.tomero.mira; j.dice("c5Portero"); var p: Vector2 = j.mundo.lugar2("porton")
+	j.al_callar(func():
+		j.perro.a("sentado", p + Vector2(-2.6, 1.6)); j.dice("c5Quedate")
+		j.al_callar(func(): va = 6; guia = p + Vector2(-0.3, -4.0); j.despues(3.2, func(): j.funde(func(): _lejos(Vector3(206, 8, -26)); guia = j.mundo.lugar2("puerta_hospital"); j.despues(7.0, j.fin)))))

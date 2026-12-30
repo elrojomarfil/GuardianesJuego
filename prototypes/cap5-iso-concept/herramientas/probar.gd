@@ -1,0 +1,128 @@
+extends SceneTree
+# PROTOTYPE - NOT FOR PRODUCTION. Juega sola, con teclas y mouse de verdad: godot --path . --fixed-fps 60 -s herramientas/probar.gd -- caso [carpeta]
+var j: Node
+var dir := "/tmp/f"
+var abajo := {}
+var reloj := 0.0
+var fallas := 0
+var ult := 0
+
+func _init() -> void:
+	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
+	RenderingServer.render_loop_enabled = false; seed(7); j = load("res://juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
+	await pasa(1.5); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(2.0); ve("empieza", j.titulo <= 0.0)
+	await call(a[0]); print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
+func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
+func pasa(s: float) -> void:
+	var n := int(s * (30.0 if "video" in OS.get_cmdline_user_args() else 60.0)); for i in n: await process_frame
+func tecla(k: int, si: bool) -> void:
+	if abajo.get(k, false) == si: return
+	abajo[k] = si; var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = si; Input.parse_input_event(e)
+func toque(k: int) -> void: tecla(k, true); await pasa(0.06); tecla(k, false); await pasa(0.06)
+func clic(b: int, si: bool) -> void: var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = si; e.position = raton; e.global_position = raton; e.button_mask = 0; Input.parse_input_event(e)
+var raton := Vector2(640, 360)
+func mueve_raton(p: Vector2) -> void: var e := InputEventMouseMotion.new(); e.relative = p - raton; raton = p; e.position = p; e.global_position = p; Input.parse_input_event(e)
+func foto(n: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 3: await process_frame
+	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [dir, n]); RenderingServer.render_loop_enabled = false
+func suelta() -> void: for k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SHIFT, KEY_CTRL]: tecla(k, false)
+## El camino para el robot: una grilla de 0,4 m sobre los mismos choques del juego.
+## Va hasta un punto apretando W, A, S y D. ritmo: KEY_CTRL paso, KEY_SHIFT rápido, 0 normal.
+func ir(p: Vector2, ritmo := 0, cerca := 1.0, limite := 40.0) -> bool:
+	for i in int(limite * 60.0):
+		var d: Vector2 = p - j.tomero.pos; if d.length() < cerca: suelta(); return true
+		d = j.mundo.camino(j.tomero.pos, p, self) - j.tomero.pos
+		var s := Vector2(Vector3(d.x, 0, d.y).dot(j.cam.basis.x), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y) * 1.0).normalized(); tecla(KEY_D, s.x > 0.38); tecla(KEY_A, s.x < -0.38); tecla(KEY_S, s.y > 0.38); tecla(KEY_W, s.y < -0.38); tecla(KEY_SHIFT, ritmo == KEY_SHIFT); tecla(KEY_CTRL, ritmo == KEY_CTRL)
+		if j.hud.hablando() and i % 60 == 0: toque(KEY_E)
+		await process_frame
+	suelta(); print("    no llegó a ", p, ", quedó en ", j.tomero.pos); return false
+func _process(_d: float) -> bool:
+	if j and j.tomero and j.tomero.vida != ult: ult = j.tomero.vida; if "-v" in OS.get_cmdline_user_args(): print("    vida ", ult, " en ", j.tomero.pos, " ", j.tomero.estado)
+	return false
+func nada() -> void: for i in 10: if j.hud.hablando(): await toque(KEY_E); await pasa(0.3)
+func apunta_y_tira(z) -> void:
+	mueve_raton(j.en_pantalla(z.position + Vector3(0, 1.1, 0))); if not abajo.get("der", false): abajo["der"] = true; clic(MOUSE_BUTTON_RIGHT, true)
+	await pasa(1.0 if torpe else 0.45)
+	if is_instance_valid(z) and z.vivo(): mueve_raton(j.en_pantalla(z.position + Vector3(0, 1.1, 0)) + (Vector2(randf_range(-55, 55), randf_range(-55, 55)) if torpe else Vector2.ZERO)); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.03); clic(MOUSE_BUTTON_LEFT, false)
+func baja() -> void: if abajo.get("der", false): clic(MOUSE_BUTTON_RIGHT, false); abajo["der"] = false; await pasa(0.1)
+var tiros := 0
+var torpe := false ## tarda más y le erra
+## Pelea con lo que tenga despierto cerca, con el mouse, hasta que no quede nada o pase el tope.
+func pelea_cerca(r := 9.0, tope := 40) -> void:
+	for n in tope:
+		if j.tomero.vida <= 0 or j._muerto > 0.0: return
+		if j.hud.hablando(): await toque(KEY_E)
+		if j.tomero.estado == "agarrado":
+			for i in 14: if j.tomero.estado == "agarrado": await toque(KEY_SPACE)
+			continue
+		var z = null; var m := r
+		for q in j.poseidos: if q.vivo() and not q.estado in ["quieto", "piso"] and j.mundo.corta(j.tomero.pos, q.pos) > 0.98: var l: float = q.pos.distance_to(j.tomero.pos); if l < m: m = l; z = q
+		if z == null: await baja(); if not j.poseidos.any(func(q): return q.vivo() and q.estado != "quieto" and q.pos.distance_to(j.tomero.pos) < r): return
+		if z == null: await pasa(0.4); continue
+		if j.tomero.cargada + j.tomero.cartuchos + j.tomero.balas == 0:
+			await baja(); if m > 1.5: await ir(z.pos, 0, 1.3, 1.0); continue
+			clic(MOUSE_BUTTON_LEFT, true); await pasa(0.04); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.6); continue
+		tiros += 1; await apunta_y_tira(z); await pasa(0.35)
+	await baja()
+## Avanza por Alem hasta esa x, peleando lo que aparezca.
+func hasta(x: float, fuera := 8.5) -> bool:
+	for k in 60:
+		if j._muerto > 0.0: print("    murió en ", j.tomero.pos); return false
+		await pelea_cerca(); await nada_si(); if j.tomero.pos.x > x - 1.5 or j.historia.va >= 5: return true
+		var a: Vector2 = j.mundo.alem(minf(x + 3.0, maxf(j.tomero.pos.x + 7.0, -108.0)), fuera); await ir(j.mundo.saca(a, 0.35), KEY_SHIFT if j.tomero.pos.x < -110 else 0, 1.2, 6.0)
+	print("    no pasó de ", j.tomero.pos); return false
+func nada_si() -> void: if j.hud.hablando(): await toque(KEY_E)
+func estado(q: String) -> void: print("    ", q, ": vida %d, cartuchos %d+%d, fal %d, tiros %d, poseidos vivos %d, va %d, %.1f, %.1f" % [j.tomero.vida, j.tomero.cargada, j.tomero.cartuchos, j.tomero.balas, tiros, j.poseidos.filter(func(z): return z.vivo()).size(), j.historia.va, j.tomero.pos.x, j.tomero.pos.y])
+
+func recorrido() -> void:
+	await foto("r-0choque"); await nada(); ve("cruza la plazoleta", await ir(Vector2(-171.5, 43.4), 0, 1.2, 20.0)); await foto("r-1pergola"); ve("cruza San Juan", await ir(Vector2(-108, 13), KEY_SHIFT, 1.5, 60.0)); await pelea_cerca(); estado("San Juan"); ve("guarda", j.historia.va == 1)
+	ve("galería", await hasta(-60)); estado("galería"); await foto("r-2galeria"); ve("obra", await hasta(-24)); estado("obra"); ve("mercado", await hasta(16)); estado("mercado"); await foto("r-3mercado"); ve("plaza", await hasta(62)); estado("plaza"); await foto("r-4plaza")
+	await perro_(); ve("esquina", await hasta(140.5)); estado("esquina"); await hospital_()
+func perro_() -> void:
+	ve("llega al perro", await hasta(76, 9.0)); await pelea_cerca(12.0); await ir(j.mundo.lugar2("rincon") + Vector2(-1, 3), 0, 1.5, 10.0); await pelea_cerca(12.0); for i in 12: if not j.hud.nombra.is_valid(): await pasa(0.7); await nada_si()
+	ve("pide el nombre", j.hud.nombra.is_valid()); await foto("r-5nombre"); for k in [KEY_L, KEY_O, KEY_L, KEY_A]: var e := InputEventKey.new(); e.physical_keycode = k; e.unicode = k; e.pressed = true; Input.parse_input_event(e); await pasa(0.05); e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); await pasa(0.05)
+	await toque(KEY_ENTER); await pasa(1.2); ve("se llama " + j.historia.nombre, j.historia.nombre == "Lola" and j.historia.va == 3); await foto("r-6perro"); estado("perro")
+func hospital_() -> void:
+	for i in 20: if not j.lejos: await pasa(0.3)
+	await pasa(1.8); await foto("r-7hospital"); for i in 30: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
+	ve("los otros se quedan", j.historia.va == 4); await pasa(0.8); await foto("r-8esquina"); await nada(); ve("camina a la reja", await hasta(203, 8.5)); estado("reja"); if j.historia.va < 5: await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.2), 0, 1.8, 8.0)
+	if j.historia.va < 5: await pelea_cerca()
+	await pasa(0.6); for i in 10: if j.historia.va < 5: await pasa(0.3)
+	ve("portero", j.historia.va >= 5); await foto("r-9portero"); await nada(); await pasa(0.5); await nada(); await pasa(1.6); await foto("r-10entra"); await pasa(4.5); await foto("r-11hospital"); await pasa(8.0); ve("termina", j.acaba > 0.9); await foto("r-12fin")
+func elige(k: int) -> void: j.empieza_en(k); await pasa(1.2)
+func perro() -> void: await elige(2); await foto("p-0"); await perro_()
+func torpes() -> void: torpe = true; await recorrido()
+func hospital() -> void: await elige(3); ve("llega a Salta", await hasta(140.5)); await hospital_()
+## Entra al almacén, mira todo y prueba el FAL.
+func suelas() -> void:
+	await elige(1); j.poseidos.map(func(z): z.pos = Vector2(-200, 60) if z.pos.x > -106 and z.pos.x < -60 else z.pos); ve("entra", await ir(j.mundo.lugar2("suelas"), 0, 0.8, 25.0)); ve("al mostrador", await ir(j.mundo.lugar2("mostrador"), 0, 1.5, 8.0)); ve("adentro", j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y) == 1); await pasa(0.6); print("    ", j.accion_texto()); await foto("s-adentro"); var c: int = j.tomero.cartuchos; await toque(KEY_E); await pasa(0.5); ve("cartuchos", j.tomero.cartuchos > c); await nada(); await ir(j.mundo.lugar2("reloj"), 0, 1.5, 8.0); await foto("s-reloj")
+	ve("cambia al fal", not j.tomero.con_fal); await toque(KEY_R); ve("tiene el fal", j.tomero.con_fal and j.tomero.fal.visible); await pasa(0.4); var b: int = j.tomero.balas; await toque(KEY_X); await pasa(0.6); ve("ráfaga de tres: %d" % (b - j.tomero.balas), b - j.tomero.balas == 3)
+func final() -> void: await elige(2); await perro_(); ve("esquina", await hasta(140.5)); estado("esquina"); await foto("f-esquina"); await hospital_()
+func finales() -> void: torpe = true; await final()
+
+func dedo(i: int, p: Vector2, si: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = si; Input.parse_input_event(e)
+func corre_dedo(i: int, p: Vector2) -> void: var e := InputEventScreenDrag.new(); e.index = i; e.position = p; Input.parse_input_event(e)
+## Los controles del teléfono: la palanca, sostener TIRAR, arrepentirse, cambiar de arma y escribir el nombre.
+func dedos() -> void:
+	await elige(1); dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(0.3); j.poseidos.map(func(q): q.pos = Vector2(-200, 60)); for q in j.historia.amigos: q.sigue = false; q.planta(Vector2(-205, 60)); 
+	var z = j.poseidos[4]; z.pos = j.tomero.pos + Vector2(4.5, -1); await pasa(0.2); var aca: Vector2 = j.controles.lugar_tiro(); var k: int = j.tomero.cargada; dedo(5, aca, true); await pasa(0.4); ve("sostener apunta", j.apuntando and j.tomero.apunta); ve("no gasta el tiro", j.tomero.cargada == k); ve("empieza en el más cercano", absf(angle_difference(j.tomero.mira.angle(), (z.pos - j.tomero.pos).angle())) < 0.4)
+	var c: Vector2 = j.controles.lugar_palanca(); var p: Vector2 = j.tomero.pos; dedo(1, c, true); corre_dedo(1, c + Vector2(80, -60)); await pasa(0.4); ve("no camina", p.distance_to(j.tomero.pos) < 0.15); var m: Vector2 = j.tomero.mira; ve("la palanca lleva la mira", Vector3(m.x, 0, m.y).dot(j.cam.basis.x) > 0.3); await foto("d-apunta")
+	corre_dedo(5, aca + Vector2(-10, -240)); await pasa(0.2); dedo(5, aca + Vector2(-10, -240), false); await pasa(0.2); ve("con el dedo afuera no tira", j.tomero.cargada == k and not j.apuntando); corre_dedo(1, c); dedo(1, c, false); await pasa(0.2)
+	z.pos = j.tomero.pos + Vector2(4.5, -1); var vida: float = z.vida; dedo(5, aca, true); await pasa(0.6); dedo(5, aca, false); await pasa(0.3); ve("al soltar tira y le pega", z.vida < vida and j.tomero.cargada == k - 1)
+	var a: Vector2 = j.hud.caja_arma().get_center(); dedo(2, a, true); dedo(2, a, false); await pasa(0.3); ve("tocar el arma la cambia", j.tomero.con_fal); var b: int = j.tomero.balas; dedo(5, aca, true); await pasa(0.05); dedo(5, aca, false); await pasa(0.7); ve("toque corto, ráfaga: %d" % (b - j.tomero.balas), b - j.tomero.balas == 3)
+	p = j.tomero.pos; dedo(1, c, true); corre_dedo(1, c + Vector2(90, 50)); await pasa(0.8); ve("camina", p.distance_to(j.tomero.pos) > 0.8); dedo(1, c, false); await foto("d-camina")
+	j.hud.nombrar(func(n): j.historia.nombre = n); await pasa(0.2); await foto("d-nombre"); for s in ["T", "O", "B", "Y", "LISTO"]: for t in j.hud._teclas(): if t[1] == s: dedo(3, t[0].get_center(), true); dedo(3, t[0].get_center(), false); await pasa(0.1); break
+	ve("el nombre con los dedos: " + j.historia.nombre, j.historia.nombre == "Toby")
+## Muere y vuelve donde guardó.
+func muere() -> void:
+	await elige(1); j.tomero.vida = 1; var z = j.poseidos[0]; j.tomero._hiere(1); ve("muere", j.tomero.estado == "muerto"); await pasa(5.0); ve("vuelve a la galería", j.tomero.vida == 6 and j.historia.va == 1 and absf(j.tomero.pos.x + 109) < 2.0 and j._muerto == 0.0)
+	await elige(3); await hasta(140.5); await pasa(12.0); ve("en la esquina", j.historia.va == 4); await nada(); j.tomero._hiere(99); await pasa(5.0); ve("vuelve con vida", j.tomero.vida == 6 and j.perro.modo == "sigue"); await foto("m-vuelve")
+## Para el video: --write-movie x.avi --fixed-fps 30, con el dibujo siempre prendido.
+func video() -> void:
+	RenderingServer.render_loop_enabled = true; j.hud._ayuda_t = 0.0; await pasa(2.2); await nada(); j.hud._ayuda_t = 0.0; await ir(Vector2(-171.5, 43.4), 0, 1.0, 6.0); await ir(Vector2(-161, 44), KEY_SHIFT, 1.5, 5.0)
+	j.empieza_en(1); j.tomero.pos = j.mundo.alem(-77, 9.0); j.historia.acomoda(1); await pasa(0.8); await ir(j.mundo.alem(-69, 8.0), 0, 1.0, 6.0); await toque(KEY_R); await pelea_cerca(10.0, 12)
+	j.empieza_en(2); await pasa(0.8); await ir(j.mundo.alem(73, 8.0), 0, 1.0, 5.0); await pelea_cerca(11.0, 10); for i in 14: if not j.hud.nombra.is_valid(): await pasa(0.5)
+	await pasa(0.5); for l in "TOBY": for t in j.hud._teclas(): if t[1] == l: j.hud.toca_nombre(t[0].get_center()); await pasa(0.25)
+	await toque(KEY_ENTER); await pasa(2.5); j.empieza_en(3); await pasa(0.8); await ir(j.mundo.alem(144, 6.0), KEY_SHIFT, 1.0, 5.0); await pasa(8.0); await nada(); await pasa(1.0)
+	j.poseidos.map(func(z): z.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(200, 6.0); j.perro.pos = j.tomero.pos + Vector2(-2, 0); await pasa(0.5); await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.5), 0, 1.5, 6.0); await pasa(14.0)

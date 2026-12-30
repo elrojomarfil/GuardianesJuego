@@ -1,0 +1,92 @@
+{
+ "c5Choque": [
+  {
+   "who": "CHOFER",
+   "text": "¿Están todos?"
+  },
+  {
+   "who": "PIBE",
+   "text": "Estamos. ¿Qué era eso?"
+  },
+  {
+   "who": "VOLUNTARIA",
+   "text": "No sé. Sigamos a pie, son cuatro cuadras."
+  }
+ ],
+ "c5Sigan": [
+  {
+   "who": "SOLDADO",
+   "text": "¡Vienen más! ¡Seguí vos, nosotros los paramos acá!"
+  },
+  {
+   "who": "CHOFER",
+   "text": "¡La entrada está a mitad de cuadra!"
+  }
+ ],
+ "c5Perro": [
+  {
+   "who": "TOMERO",
+   "text": "Bueno. Vení, entonces."
+  }
+ ],
+ "c5RelojAnda": [
+  {
+   "who": "TOMERO",
+   "text": "Este anda."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Para atrás."
+  }
+ ],
+ "c5RelojCartuchos": [
+  {
+   "who": "TOMERO",
+   "text": "Cartuchos, abajo de la caja."
+  }
+ ],
+ "c5Alfajores": [
+  {
+   "who": "TOMERO",
+   "text": "Alfajores. Desde ayer que no como."
+  }
+ ],
+ "c5Diario": [
+  {
+   "who": "TOMERO",
+   "text": "El diario de ayer. \"Vecinos se quejan por el gusto del agua\"."
+  }
+ ],
+ "c5Escarba": [
+  {
+   "who": "TOMERO",
+   "text": "Cartuchos. Alguien los escondió acá."
+  }
+ ],
+ "c5EscarbaVenda": [
+  {
+   "who": "TOMERO",
+   "text": "Un botiquín. Bien ahí, {perro}."
+  }
+ ],
+ "c5Portero": [
+  {
+   "who": "PORTERO",
+   "text": "¿Venís del Gambarte? Pasá."
+  },
+  {
+   "who": "PORTERO",
+   "text": "El perro se queda acá. Adentro no puede entrar."
+  }
+ ],
+ "c5Quedate": [
+  {
+   "who": "TOMERO",
+   "text": "{perro}. Quedate acá."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Ya vuelvo."
+  }
+ ]
+}
