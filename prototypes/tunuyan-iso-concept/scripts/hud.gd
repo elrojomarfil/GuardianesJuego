@@ -16,6 +16,7 @@ var _muertes: Array = []
 
 func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; letra = load("res://arte/letra.fnt")
 func decir(l: Array) -> void: _dice = l.duplicate(); _dice_t = 0.0
+func quien() -> String: return "" if _dice.is_empty() else String(_dice[0].who)
 func hablando() -> bool: return not _dice.is_empty()
 func sigue() -> bool:
 	if _dice.is_empty() or _dice_t < 0.25: return false
@@ -53,11 +54,13 @@ func _draw() -> void:
 		var h: Vector3 = T.position + Vector3(T.mira.x, 0, T.mira.y) * j.mira_lejos + Vector3(0, 1.1, 0); var c: Vector2 = j.en_pantalla(h).round(); var r: float = (2.0 + tan(deg_to_rad(T.abre)) * j.mira_lejos * Ajustes.PPM * 0.55) * e; r = roundf(r / e) * e; var k := Color("f4ecd8") if T.cargada > 0 else Color("e06a50")
 		for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: var a := c + q * r; var t := Vector2(4 if q.x else 1, 4 if q.y else 1) * e; _px(a.x - t.x / 2 - e, a.y - t.y / 2 - e, t.x + 2 * e, t.y + 2 * e, Color(0.08, 0.05, 0.05, 0.55)); _px(a.x - t.x / 2, a.y - t.y / 2, t.x, t.y, k)
 		_px(c.x - e / 2, c.y - e / 2, e, e, k)
+	_la_casa(m)
 	if j.accion_texto() not in ["", "BAJAR"] and not j.controles.dedos and not hablando():
-		var p: Vector2 = j.en_pantalla(j.accion_donde()); _texto(p, ("[A] " if j.controles.palanca else "[E] ") + j.accion_texto())
+		var p: Vector2 = j.en_pantalla(j.accion_donde()); if j.historia.va == 12: p = j.en_pantalla(j.tomero.position + Vector3(0, 2.5, 0)) - Vector2(0, 4 * e)
+		_texto(p, ("[A] " if j.controles.palanca else "[E] ") + j.accion_texto())
 	if _cartel_t > 0.0: var a := clampf(minf(_cartel_t, 3.6 - _cartel_t) * 2.5, 0, 1); _px(0, size.y * 0.17 - 5 * e, size.x, 20 * e, Color(0.04, 0.03, 0.05, 0.5 * a)); _texto(Vector2(size.x / 2, size.y * 0.17), _cartel, Color(0.96, 0.9, 0.78, a))
 	if _ayuda_t > 0.0 and not hablando():
-		var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); var y0 := size.y * (0.29 if j.controles.dedos else 0.88) - (l.size() - 1) * 11 * e
+		var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); var y0 := size.y * (0.29 if j.controles.dedos else 0.94 if j.historia.va == 12 else 0.88) - (l.size() - 1) * 11 * e
 		for i in l.size(): _texto(Vector2(size.x / 2, y0 + i * 11 * e), l[i], Color(1, 0.93, 0.76, clampf(_ayuda_t * 2, 0, 1)))
 	if hablando():
 		var d: Dictionary = _dice[0]; var l := _renglones(d.text, minf(size.x * 0.52 / e, 250)); var w := 0.0; for s in l: w = maxf(w, _ancho(s))
@@ -65,7 +68,17 @@ func _draw() -> void:
 		for i in l.size(): if n > 0: _texto(Vector2(x, y + (i + 1) * 11 * e), l[i].left(n), Color("f2e6cc"), false); n -= l[i].length()
 	if j.controles.dedos: _tactil()
 	if size.y > size.x * 1.1: _texto(Vector2(size.x / 2, size.y * 0.1), "GIRÁ EL TELÉFONO", Color("ffe0a0"))
-	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, minf(0.6, j.acaba))); _texto(Vector2(size.x / 2, size.y * 0.42), "HASTA ACÁ LLEGA LA MUESTRA", Color("ffe0a0"), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.55), "TOCÁ PARA SEGUIR RECORRIENDO")
+	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, minf(0.6, j.acaba))); _texto(Vector2(size.x / 2, size.y * 0.42), "PARA QUE NOS ENCUENTREN", Color("ffe0a0"), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.55), "FIN DE LA MISIÓN. TOCÁ PARA VOLVER AL MENÚ")
+
+func _barra(p: Vector2, w: float, k: float, c: Color) -> void: _px(p.x - w / 2 - e, p.y, w + 2 * e, 5 * e, Color(0.06, 0.04, 0.06, 0.8)); _px(p.x - w / 2, p.y + e, w * clampf(k, 0, 1), 3 * e, c)
+func _la_casa(m: float) -> void: ## la luz que queda, lo juntado, y de noche, cuánto aguanta cada entrada
+	var H: Historia = j.historia; var arriba := Vector2(size.x / 2, m)
+	if H.va == 10 and not hablando(): _barra(arriba + Vector2(0, 11 * e), 90 * e, 1.0 - H.tarde / Ajustes.TARDE, Color("e8b050") if H.tarde < Ajustes.TARDE * 0.7 else Color("d8603c")); _texto(arriba - Vector2(0, 2 * e), "LUZ"); _texto(Vector2(m, m + 24 * e), H.cuenta(), Color("e8d8b0"), false)
+	if H.va != 12 or H._se_van >= 0.0: return
+	_barra(arriba + Vector2(0, 11 * e), 90 * e, H.fuego, Color("f09040") if H.fuego > 0.2 or fmod(H.tiempo, 0.5) < 0.25 else Color("702820")); _texto(arriba - Vector2(0, 2 * e), "FUEGO"); _texto(Vector2(m, m + 24 * e), "LEÑA %d · RACIONES %d" % [H.h.lena, H.raciones()], Color("e8d8b0"), false)
+	for i in 3:
+		var q: Vector2 = Historia.ENTRADAS[i].afuera; var p: Vector2 = j.en_pantalla(Vector3(q.x, 2.7 if i != 2 else 3.0, q.y)); p = p.clamp(Vector2(34 * e, 30 * e), size - Vector2(34 * e, 30 * e)); var k: float = H.aguanta[i]; var c := Color("d8d0b8") if not H.le_dan[i] else Color("f0c050") if k > 0.35 else Color("e8503c")
+		_texto(p - Vector2(0, 13 * e), H.ENTRADAS[i].n if k > 0.0 else "ABIERTA", c if k > 0.0 else Color("e8503c")); _barra(p + Vector2(randf_range(-1, 1) * e if H.le_dan[i] and H._golpe_t > 0.0 else 0.0, 0), 44 * e, k, c)
 
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
 func _tactil() -> void:
@@ -75,4 +88,7 @@ func _tactil() -> void:
 
 func _titulo() -> void:
 	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, 0.45 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.33), "TUNUYÁN", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.33 + 13 * g), "PRUEBA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
-	if fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8: _texto(Vector2(size.x / 2, size.y * 0.72), "TOCÁ PARA EMPEZAR" if j.controles and j.controles.dedos else "HACÉ CLIC PARA EMPEZAR", Color(1, 0.93, 0.76, a))
+	if not j.hud: return
+	var o: Array = j.opciones(); for i in o.size(): var q: Rect2 = o[i]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color(0.05, 0.03, 0.05, 0.62 * a)); if i == j.elegido and not j.controles.dedos: _px(q.position.x, q.position.y, 2 * e, q.size.y, Color(0.92, 0.7, 0.34, a))
+	for i in o.size(): _texto(Vector2(size.x / 2, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))
+	if false and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8: _texto(Vector2(size.x / 2, size.y * 0.72), "TOCÁ PARA EMPEZAR" if j.controles and j.controles.dedos else "HACÉ CLIC PARA EMPEZAR", Color(1, 0.93, 0.76, a))

@@ -36,34 +36,62 @@ var _cuadros := 0
 var _mide := 0.0
 var _rect: ColorRect
 
-## Dónde están: tipo, x, z, grupo. La manada, en el potrero donde dobla el camino; los otros, en la casa.
+## Dónde están: tipo, x, z, grupo. Una manada donde dobla el camino, otra en la plaza, y los que rodean el puesto.
 const HAY := [["poseido", 14.1, 14.8, "manada"], ["mujer", 17.4, 13.2, "manada"], ["gordo", 19.2, 16.0, "manada"], ["viejita", 15.2, 17.8, "manada"], ["poseido", 21.0, 13.4, "manada"], ["mujer", 11.2, 16.4, "manada"], ["poseido", 17.2, 19.4, "manada"],
-	["poseido", 31.0, 4.4, "campo"], ["viejita", -13.6, 26.4, "campo"], ["poseido", 4.8, -7.0, "campo"], ["mujer", 28.0, -9.5, "campo"],
-	["gordo", 14.0, -22.6, "casa"], ["poseido", 24.5, -25.6, "casa"], ["mujer", 9.2, -26.4, "casa"], ["poseido", 30.5, -37.2, "casa"], ["viejita", 18.4, -33.2, "casa"], ["mujer", 37.2, -26.4, "casa"]]
+	["poseido", 31.0, 4.4, "campo"], ["viejita", -13.6, 26.4, "campo"], ["poseido", 4.8, -7.0, "campo"], ["mujer", 28.0, -9.5, "campo"], ["gordo", -47, 41, "campo"], ["mujer", 53, 0, "campo"], ["poseido", 50, -34, "campo"], ["mujer", -30, 55, "campo"],
+	["poseido", -75.4, 27.6, "puesto"], ["mujer", -71.6, 27.4, "puesto"], ["poseido", -69.6, 22.4, "puesto"],
+	["poseido", 77.5, 15.2, "plaza"], ["mujer", 79.6, 16.4, "plaza"], ["mujer", 82.0, 15.4, "plaza"], ["gordo", 77.4, 19.4, "plaza"], ["viejita", 83.0, 19.0, "plaza"], ["poseido", 82.6, 22.4, "plaza"], ["mujer", 79.8, 24.0, "plaza"], ["poseido", 77.6, 23.0, "plaza"], ["poseido", 85.0, 21.0, "plaza"],
+	["gordo", 14.0, -23.0, "patio"], ["mujer", 27.5, -25.2, "patio"], ["poseido", 37.2, -27.4, "patio"]]
+## El menú: desde dónde se puede probar
+const DESDE := [["DESDE EL PRINCIPIO", -1], ["LA CASA, DE TARDE", 10], ["LA NOCHE", 12], ["LA MAÑANA Y LA VUELTA", 13]]
+var elegido := 0
+var historia: Historia
+var pajaros: Pajaros
+var _callar: Array = []
+var _fundido := Callable()
+var _fundiendo := false
+var _muertos := {}
+## Se va a negro, hace eso y vuelve.
+func funde(que: Callable) -> void: _fundido = que; _fundiendo = true
+## Cuando terminen de hablar.
+func al_callar(que: Callable) -> void: _callar.append(que)
+func fin() -> void: acaba = 0.01
+func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.5 + i * 19 * e, 184 * e, 17 * e))
+func empieza_en(cual: int) -> void:
+	_hechos.clear(); _muertos.clear(); tomero.cartuchos = 0; _guarda = {"pos": Vector2(-33, 79.4), "caballo": Vector2(-18.2, 35.4), "va": -1 if cual < 10 else cual}
+	if cual >= 10:
+		_hechos = {"monto": true, "tuCaballo": true, "tuManso": true, "tuManada": true}; for i in 6: _hechos["lugar%d" % i] = true
+		_guarda.caballo = Historia.CORRAL; _guarda.pos = Vector2(12.8, -33.0); historia.tarde = 0.0; _guarda.h = {"tapas": [0, 0, 0], "lena": 0, "agua": 0, "comida": 0} if cual == 10 else {"tapas": [2, 2, 2], "lena": 2, "agua": 1, "comida": 1}; _guarda.tarde = 0.0; tomero.cartuchos = 14
+	_empieza(); if cual == 10: historia.empieza_la_tarde()
+	if cual == 12: hud.cartel("QUE NO ENTREN"); hud.ayuda("Sostené las entradas con el cuerpo y no dejes que se apague el fuego.", 8.0)
 
 func _ready() -> void:
 	dialogos = JSON.parse_string(FileAccess.get_file_as_string("res://datos/dialogos.json"))
 	vp = SubViewport.new(); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_DISABLED; vp.positional_shadow_atlas_size = 0; add_child(vp)
 	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 90.0; cam.rotation_degrees = Vector3(Ajustes.ANGULO, Ajustes.GIRO, 0); vp.add_child(cam)
-	var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color("2a2620"); a.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; a.ambient_light_color = Ajustes.SOMBRA; a.ambient_light_energy = Ajustes.SOMBRA_FUERZA; a.tonemap_mode = Environment.TONE_MAPPER_LINEAR; cam.environment = a
-	mundo = Mundo.new(); vp.add_child(mundo); mundo.arma(cam.basis)
+	var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color("2a2620"); a.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; a.tonemap_mode = Environment.TONE_MAPPER_LINEAR; cam.environment = a
+	final = ShaderMaterial.new(); final.shader = load("res://shaders/final.gdshader"); mundo = Mundo.new(); mundo.ambiente = a; mundo.final = final; vp.add_child(mundo); mundo.arma(cam.basis)
 	chispas = Chispas.new(); chispas.mundo = mundo; vp.add_child(chispas); _fogon = OmniLight3D.new(); _fogon.light_color = Color("ffc878"); _fogon.omni_range = 6.5; _fogon.light_energy = 0.0; vp.add_child(_fogon)
 	son = Sonidos.new(); add_child(son)
-	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; final = ShaderMaterial.new(); final.shader = load("res://shaders/final.gdshader"); _rect.material = final; c.add_child(_rect)
+	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
 	var t := vp.get_texture(); for k in {"chico": t, "chicos": t, "sol": load("res://arte/sol.png"), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Ajustes.ASOL.normalized(), "ppm": Ajustes.PPM}.keys(): final.set_shader_parameter(k, {"chico": t, "chicos": t, "sol": load("res://arte/sol.png"), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Ajustes.ASOL.normalized(), "ppm": Ajustes.PPM}[k])
 	caballo = Caballo.new(); caballo.j = self; vp.add_child(caballo); caballo.carga("manso", Caballo.REPITEN)
 	tomero = Tomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]
 	controles = Controles.new(); controles.j = self; c.add_child(controles); hud = Hud.new(); hud.j = self; c.add_child(hud)
-	_empieza(); get_tree().root.size_changed.connect(_mide_pantalla); _mide_pantalla()
+	pajaros = Pajaros.new(); vp.add_child(pajaros); pajaros.arma(self); historia = Historia.new(); add_child(historia); historia.arma(self)
+	_empieza(); mundo._siembra(tomero.pos, 60); get_tree().root.size_changed.connect(_mide_pantalla); _mide_pantalla()
 
 func _empieza() -> void:
 	for z in poseidos: z.queue_free()
 	poseidos.clear()
-	for h in HAY:
-		if h[3] != "casa" and _guarda.get("casa", false): continue
-		var z := Poseido.new(); vp.add_child(z); z.pone(self, h[0], Vector2(h[1], h[2]), h[3]); poseidos.append(z)
+	_tiempos.clear(); _callar.clear(); hud._dice = []; _fundiendo = false; apuntando = false; acaba = 0.0; var va: int = _guarda.get("va", 0)
+	if va < 10:
+		for i in HAY.size(): if not _muertos.has(i): var h: Array = HAY[i]; var z := Poseido.new(); vp.add_child(z); z.pone(self, h[0], Vector2(h[1], h[2]), h[3]); z.set_meta("cual", i); poseidos.append(z)
 	tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = maxi(tomero.cartuchos, Ajustes.CARTUCHOS); tomero.estado = "libre"; tomero.montado = false; tomero.torcido = 0.0; tomero.ahora = ""; tomero.mira = Vector2(-0.6, -0.8)
-	caballo.pos = _guarda.caballo; caballo.rumbo = 2.2; caballo.v = 0.0; caballo.y = mundo.piso(caballo.pos.x, caballo.pos.y); caballo.viene = false; foco = tomero.position; _muerto = 0.0; _negro = 1.0
+	caballo.pos = _guarda.caballo; caballo.rumbo = 2.2; caballo.v = 0.0; caballo.y = mundo.piso(caballo.pos.x, caballo.pos.y); caballo.viene = false; _muerto = 0.0; _negro = 1.0; tomero.lleva = ""
+	if _guarda.has("h"): historia.h = _guarda.h.duplicate(true); historia.tarde = _guarda.tarde
+	if va == 12 and _hechos.has("perdio"): var l: Array = historia.h.tapas; l[l.find(l.min())] = mini(3, l.min() + 1); historia.h.lena = maxi(1, historia.h.lena) # la segunda vez la aguantan mejor
+	historia.acomoda(va); foco = historia.avioneta.position if va == -1 else tomero.position
 
 func _mide_pantalla() -> void:
 	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; escala = maxf(1.0, roundf(s.y / (Ajustes.ALTO_CELU if dedos else Ajustes.ALTO))); var t := Vector2i((s / escala).ceil()) + Vector2i(4, 4); t += t % 2; vp.size = t; cam.size = t.y / Ajustes.PPM; hud.e = maxf(1.0, roundf(s.y / (290.0 if dedos else 330.0))); final.set_shader_parameter("pantalla", s); final.set_shader_parameter("tam", Vector2(t)); final.set_shader_parameter("escala", escala)
@@ -80,55 +108,51 @@ func sacude(f: float) -> void: _tiembla = maxf(_tiembla, f)
 func duele() -> void: _dolor = 0.55; sacude(2.0)
 func encabrito() -> void: tomero.ahora = ""
 func fogonazo(p: Vector3) -> void: _fogon.position = p; _fogon_t = 0.09
-func ruido(p: Vector2, r: float, dt: float) -> void: for z in poseidos: z.oye(p, r, dt)
-func perdio() -> void: _muerto = 0.01
-func murio(_z: Poseido) -> void: if poseidos.all(func(z): return z.grupo != "casa" or not z.vivo()) and not _hechos.has("limpia"): _hechos.limpia = true; despues(1.6, hud.ayuda.bind("La casa quedó en silencio. Entrá.", 7.0))
+func ruido(p: Vector2, r: float, dt: float) -> void:
+	if r > 30.0: pajaros.espanta(p, 26.0)
+	for z in poseidos: z.oye(p, r, dt)
+func perdio() -> void: _muerto = 0.01; _hechos.perdio = true
+func murio(z: Poseido) -> void: if z.has_meta("cual"): _muertos[z.get_meta("cual")] = true
 func dice(k: String, una := true) -> void: if not (una and _hechos.has(k)): _hechos[k] = true; hud.decir(dialogos[k])
 
 ## Un toque o una tecla cualquiera: pasa el título, el diálogo o el final. Devuelve si se usó.
 func toco(donde := Vector2(-1, -1)) -> bool:
 	if titulo > 0.0:
-		if not _arranco and _negro < 0.6: _arranco = true; son.musica("res://musica/tunuyan.mp3", 0.32); son.toca("elige", 0.6)
-		return true
-	if acaba > 0.9: acaba = 0.0; return true
+		if _arranco or _negro > 0.6: return true
+		var o := opciones(); if donde.x >= 0.0: elegido = -1; for i in o.size(): if o[i].grow(3).has_point(donde): elegido = i
+		if elegido < 0: elegido = 0; return true
+		_arranco = true; son.toca("elige", 0.6); return true
+	if acaba > 0.0: if acaba > 0.98: titulo = 1.0; _arranco = false; elegido = 0; empieza_en(-1); son.musica("", 0.0)
+	if acaba > 0.0 or titulo > 0.0: return true
 	if hud.hablando() and (donde.x < 0.0 or Rect2(hud.size * Vector2(0.28, 0.55), hud.size * Vector2(0.44, 0.4)).has_point(donde)): hud.sigue(); return true
 	return false
 
-func _lugares() -> Array:
-	var l := []; var q: Dictionary = mundo.mapa.lugares; var v3 := func(a: Array, y := 1.0) -> Vector3: return Vector3(a[0], a[1] + y, a[2])
-	if tomero.montado: return [] if caballo.v > 0.6 else [[caballo.position + Vector3(0, 2.6, 0), 9.0, "BAJAR", boton.bind("monta")]]
-	l.append([caballo.position + Vector3(0, 2.2, 0), 2.1, "MONTAR", boton.bind("monta")])
-	l.append([v3.call(q.difunta, 2.3), 2.5, "MIRAR", func(): dice("tuErmitaOtra" if _hechos.has("tuErmita") else "tuErmita", false); _hechos.tuErmita = true; tomero.vida = mini(Ajustes.VIDAS, tomero.vida + 2)])
-	l.append([v3.call(q.bebedero), 1.9, "MIRAR", func(): dice("tuBebedero", false)])
-	l.append([Vector3(-27.5, 1.0, 22.5), 1.8, "MIRAR", func(): dice("tuVacaOtra" if _hechos.has("tuVaca") else "tuVaca", false)])
-	if _hechos.has("limpia"): l.append([Vector3(19.0, 1.4, -37.0), 1.6, "RADIO", func(): son.toca("radio", 0.5); dice("tuRadioMuda", false)]); l.append([Vector3(13.6, 2.0, -37.0), 1.5, "ALMANAQUE", func(): dice("tuAlmanaque", false)])
-	if not _hechos.has("cajones"): l.append([Vector3(33.6, 1.2, -37.8), 1.7, "REVISAR", func(): _hechos.cajones = true; tomero.cartuchos += 6; son.toca("casquillo", 0.7); hud.ayuda("Seis cartuchos.", 3.0)])
-	return l
 func _accion() -> Array:
 	var m := []; var d := 1e9
-	for l in _lugares(): var e := Vector2(l[0].x, l[0].z).distance_to(tomero.pos); if e < l[1] and e < d: d = e; m = l
+	for l in historia.lugares(): var e := Vector2(l[0].x, l[0].z).distance_to(tomero.pos); if e < l[1] and e < d: d = e; m = l
 	return m
 func accion_texto() -> String: var a := _accion(); return a[2] if a and tomero.estado == "libre" else ""
 func accion_donde() -> Vector3: var a := _accion(); return a[0] if a else Vector3.ZERO
 
 func boton(b: String) -> void:
-	if titulo > 0.0 or _muerto > 0.0: return
+	if titulo > 0.0 or _muerto > 0.0 or _fundiendo or historia.quieta(): return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
+	if tomero.lleva and b in ["golpe", "salta", "tira"]: historia.se_le_cae(); return
+	if historia.sin_arma() and b in ["golpe", "salta", "tira"]: return
 	match b:
 		"tira":
 			if tomero.apunta: tomero.dispara()
 			else: _tira_rapido()
-		"apunta": apuntando = not apuntando and not tomero.montado; tomero.agachado = false
 		"golpe": tomero.golpea()
 		"salta":
 			if tomero.montado: caballo.salta()
 			else: tomero.empuja()
 		"agacha": if not tomero.montado: tomero.agachado = not tomero.agachado
-		"silba": if not tomero.montado: son.toca("silbido", 0.7); ruido(tomero.pos, 13.0, 0.35); despues(0.5, func(): caballo.viene = true)
+		"silba": if not tomero.montado and historia.va in [0, 15]: son.toca("silbido", 0.7); ruido(tomero.pos, 13.0, 0.35); despues(0.5, func(): caballo.viene = true)
 		"monta":
 			if tomero.montado:
 				if caballo.v < 1.2 and not caballo.en_aire: tomero.monta(false)
-			elif tomero.pos.distance_to(caballo.pos) < 2.1 and tomero.estado == "libre":
+			elif tomero.pos.distance_to(caballo.pos) < 2.1 and tomero.estado == "libre" and historia.va in [0, 15]:
 				tomero.monta(true); if not _hechos.has("monto"): _hechos.monto = true; dice("tuCaballo"); despues(4.0, hud.ayuda.bind("Palanca: apenas corrida va al paso, a fondo galopa. Para el otro lado, frena y da la vuelta." if controles.dedos else "WASD: trote. SHIFT: galope. CTRL: al paso. ESPACIO: salta. Para el otro lado, frena y da la vuelta.", 9.0))
 		"accion": var a := _accion(); if a: a[3].call()
 		"mudo": AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
@@ -154,18 +178,30 @@ func _process(dt: float) -> void:
 	for q in _tiempos.duplicate(): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); q[1].call()
 	if titulo > 0.0:
 		_negro = move_toward(_negro, 0.0, dt * 0.8)
-		if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: despues(0.6, _primera)
+		if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: empieza_en(DESDE[elegido][1])
 	elif _muerto > 0.0:
 		_muerto += dt; _negro = clampf((_muerto - 2.0) / 1.2, 0, 1); if _muerto > 3.6: _empieza()
+	elif _fundiendo:
+		_negro = move_toward(_negro, 1.0, dt * 1.3); if _negro >= 1.0 and not hud.hablando(): _fundiendo = false; _fundido.call(); foco = (historia.mira_a if historia.mira_a != null else Vector3(tomero.pos.x, 0.8, tomero.pos.y))
 	else: _negro = move_toward(_negro, 0.0, dt * 1.2)
-	if tomero.montado or tomero.estado in ["agarrado", "muerto"]: apuntando = false
-	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and controles.apunta != Vector2.ZERO else Vector2.ZERO
+	if not hud.hablando() and not _callar.is_empty(): var c: Array = _callar; _callar = []; for q in c: q.call()
+	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and not _fundiendo and not historia.quieta(); var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and controles.apunta != Vector2.ZERO else Vector2.ZERO
 	if tomero.montado: caballo.manda(q if q.length() > 0.1 else Vector2.ZERO, 0 if controles.paso else 2 if controles.corre else 1, dt); ruido(caballo.pos, [0.0, Ajustes.RUIDO_PASO, Ajustes.RUIDO_TROTE, Ajustes.RUIDO_GALOPE][0 if caballo.v < 0.3 else 1 if caballo.v < 2.4 else 2 if caballo.v < 5.8 else 3], dt); _atropella()
 	else: caballo.solo(dt)
 	caballo.avanza(dt); tomero.mueve(q, controles.corre and not tomero.agachado, al, dt); tomero.avanza(dt)
 	for z in poseidos: z.avanza(dt)
-	_pisan(); mundo.avanza(dt); chispas.avanza(dt); mundo.rueda.get_child(0).rotation.z += dt * (0.7 + 0.5 * sin(Time.get_ticks_msec() * 0.0004)); _historia(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
+	if historia.en_la_casa(): tomero.pos = tomero.pos.clamp(Vector2(3.5, -44.4), Vector2(40.5, -18.0))
+	if titulo <= 0.0: historia.avanza(dt)
+	else: mundo.hora(0.0); mundo.casa_prendida(0.3)
+	if (tomero.montado and caballo.v > 3.2) or tomero.v.length() > 2.6: pajaros.espanta(tomero.pos, 6.5)
+	pajaros.avanza(dt); _pisan(); _viento(dt); mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); mundo.rueda.get_child(0).rotation.z += dt * (0.7 + 0.5 * sin(Time.get_ticks_msec() * 0.0004)); _historia(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
 
+## Lo que levanta la ráfaga donde se está mirando: briznas y hojitas.
+var _vuela_t := 0.0
+func _viento(dt: float) -> void:
+	_vuela_t -= dt; if _vuela_t > 0.0: return
+	_vuela_t = 0.05; var p := Vector2(foco.x, foco.z) + Vector2(randf_range(-17, 17), randf_range(-15, 15)); var f := mundo.racha(p); if randf() > f * 0.9 or mundo.adentro(p.x, p.y) > 0: return
+	var v := Mundo.VIENTO * randf_range(4.0, 7.0); chispas.vuela(Vector3(p.x, mundo.alto(p.x, p.y) + randf_range(0.5, 2.8), p.y), Vector3(v.x, randf_range(-0.2, 0.4), v.y), [Color("d8c070"), Color("a89848"), Color("6c7c38"), Color("c8a058")].pick_random())
 var _pisaron := {} ## dónde dejó cada uno la última huella
 ## Los que se mueven aplastan el pasto, y el que va rápido por el pasto alto levanta briznas.
 func _pisan() -> void:
@@ -179,7 +215,7 @@ func _pisan() -> void:
 
 func _apunta() -> Vector2:
 	var a := al_suelo(controles.apunta).normalized(); mira_lejos = 6.0
-	if not controles.dedos and not controles.palanca: # el mouse: al punto del suelo, a la altura del pecho
+	if not controles.dedos and not controles.palanca and not apuntando: # el mouse: al punto del suelo, a la altura del pecho
 		var m := (controles.raton - get_tree().root.size / 2.0) / (Ajustes.PPM * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; var h := tomero.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; mira_lejos = clampf(d.length(), 1.2, Ajustes.ALCANCE); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
 	for z in poseidos: if z.vivo() and z.estado != "piso": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < Ajustes.ALCANCE and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
@@ -193,23 +229,18 @@ func _atropella() -> void:
 		if caballo.v > Ajustes.PISA: z.pega(6.0, (caballo.dir() + d.normalized() * 0.5).normalized(), true); caballo.v *= 0.86; sacude(2.0); son.toca("golpe", 1.0)
 		else: z.suelta((caballo.dir() + d.normalized()).normalized()); caballo.v *= 0.7
 
-func _primera() -> void: hud.cartel("TUNUYÁN"); hud.ayuda("Palanca izquierda: caminar. APUNTAR: la misma palanca lleva la mira. TIRAR: dispara. Manso está junto al molino." if controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar o golpear. ESPACIO: empujar. Manso está junto al molino.", 11.0)
+func _primera() -> void: hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Hay un caballo suelto cerca del molino, siguiendo el camino." if controles.dedos else "WASD: caminar. SHIFT: correr. Sostené X: las mismas teclas apuntan, y al soltar dispara. Con el mouse: clic derecho apunta, clic tira o golpea. ESPACIO: empujar. Hay un caballo suelto cerca del molino, siguiendo el camino.", 11.0)
 func _historia(dt: float) -> void:
-	if titulo > 0.0: return
-	var p := tomero.pos
-	if p.distance_to(Vector2(2.4, 33.0)) < 6.0 and not _hechos.has("c1"): _hechos.c1 = true; hud.cartel("LA DIFUNTA CORREA")
-	if p.distance_to(Vector2(16, 14)) < 17.0 and not _hechos.has("tuManada") and _cercano(17.0) and _cercano(17.0).grupo == "manada": dice("tuManada"); despues(2.5, hud.ayuda.bind("Al paso no te oyen. El trote los despierta de a poco, y el galope enseguida.", 7.0))
-	if p.distance_to(Vector2(20, -17)) < 5.0 and not _hechos.has("c2"): _hechos.c2 = true; hud.cartel("LA CASA"); tomero.vida = Ajustes.VIDAS; _guarda = {"pos": Vector2(20, -13), "caballo": Vector2(22.4, -11.5), "casa": true}
-	if mundo.adentro(p.x, p.y) == 1 and p.y < -30.9 and _hechos.has("limpia") and not _hechos.has("fin"): _hechos.fin = true; despues(6.0, func(): acaba = 0.01); dice("tuAlmanaque")
-	if acaba > 0.0: acaba = minf(1.0, acaba + dt)
-	var donde := mundo.adentro(p.x, p.y) # el techo se abre cuando uno entra
+	if acaba > 0.0: acaba = minf(1.0, acaba + dt * 0.4)
+	var donde := mundo.adentro(tomero.pos.x, tomero.pos.y) # el techo se abre cuando uno entra
 	for i in 2:
 		_techo[i] = move_toward(_techo[i], 1.0 if donde == i + 1 else 0.0, dt * 3.5); var o: String = ["techo", "techo2"][i]; for m: ShaderMaterial in mundo.materiales(o): m.set_shader_parameter("saca", _techo[i])
 
 func _camara(dt: float, al: Vector2) -> void:
 	var mas := Vector2.ZERO; if tomero.montado: mas = caballo.dir() * minf(caballo.v * 0.42, 3.6)
 	if al != Vector2.ZERO: mas = mas * 0.5 + al * minf(2.6, mira_lejos * 0.4)
-	var a := Vector3(tomero.pos.x + mas.x, mundo.alto(tomero.pos.x, tomero.pos.y) + 0.8, tomero.pos.y + mas.y); foco = foco.lerp(a, 1.0 - exp(-dt * 4.5)); _tiembla = move_toward(_tiembla, 0.0, dt * 14.0)
+	var a := Vector3(tomero.pos.x + mas.x, mundo.alto(tomero.pos.x, tomero.pos.y) + 0.8, tomero.pos.y + mas.y); if historia.mira_a != null and titulo <= 0.0: a = historia.mira_a
+	foco = foco.lerp(a, 1.0 - exp(-dt * (9.0 if historia.mira_a != null else 4.5))); _tiembla = move_toward(_tiembla, 0.0, dt * 14.0)
 	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / Ajustes.PPM; var x := ve.dot(cam.basis.x) * Ajustes.PPM; var y := ve.dot(cam.basis.y) * Ajustes.PPM; var fx := floorf(x); var fy := floorf(y)
 	cam.position = ve - cam.basis.x * ((x - fx) / Ajustes.PPM) - cam.basis.y * ((y - fy) / Ajustes.PPM) + cam.basis.z * 42.0
 	final.set_shader_parameter("corre", Vector2(x - fx, -(y - fy))); final.set_shader_parameter("centro", ve); _dolor = move_toward(_dolor, 0.12 if tomero.vida <= 2 and tomero.vida > 0 else 0.0, dt * 0.8); final.set_shader_parameter("dolor", _dolor); final.set_shader_parameter("negro", _negro); final.set_shader_parameter("adentro", _techo[0])

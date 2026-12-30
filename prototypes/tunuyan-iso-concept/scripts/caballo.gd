@@ -21,8 +21,11 @@ var _va := 0.0
 var _agua := false
 var viene := false ## lo silbaron
 var _susto := 0.0
+var casa := Vector2.ZERO ## los de la tropilla: dónde pastan
+var corre := 0.0
+var huye := Vector2.RIGHT
 
-func _init() -> void: name = "Manso"
+func haga(que: String) -> void: hace = que; _hace_t = dura(que); _antojo = 6.0; anima(que, 1.0, 0.25, true)
 func dir() -> Vector2: return Vector2.from_angle(rumbo)
 
 ## quiere: hacia dónde (de largo 0 a 1); marcha: 0 paso, 1 trote, 2 galope.

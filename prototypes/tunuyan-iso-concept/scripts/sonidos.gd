@@ -24,5 +24,19 @@ func toca(nombre: String, vol := 1.0, donde: Variant = null, tono := 0.0) -> voi
 	var q: Array = _cache[nombre]; if q.is_empty(): return
 	for v in _voces: if not v.playing: v.stream = q.pick_random(); v.volume_db = linear_to_db(vol); v.pitch_scale = 1.0 + tono + randf_range(-0.05, 0.05); v.play(); return
 
-func musica(ruta: String, vol: float) -> void: var s: AudioStreamMP3 = load(ruta); s.loop = true; _musica.stream = s; _musica.volume_db = linear_to_db(vol); _musica.play()
+## Algo que dura: mientras se lo siga llamando, suena; si no, se apaga solo.
+var _largos := {}
+func sigue(nombre: String, vol: float) -> void:
+	if not _largos.has(nombre): var v := AudioStreamPlayer.new(); add_child(v); var s: AudioStreamOggVorbis = load("res://sonidos/%s.ogg" % nombre); s.loop = true; v.stream = s; v.volume_db = -60.0; v.play(); _largos[nombre] = {"v": v, "vol": 0.0, "t": 0.0}
+	_largos[nombre].vol = vol; _largos[nombre].t = 0.2
+func para(nombre: String) -> void: if _largos.has(nombre): _largos[nombre].t = 0.0
+func _process(dt: float) -> void:
+	for n in _largos.keys():
+		var q: Dictionary = _largos[n]; q.t -= dt; var ya := db_to_linear(q.v.volume_db); var a := move_toward(ya, q.vol if q.t > 0.0 else 0.0, dt * 0.6); q.v.volume_db = linear_to_db(maxf(a, 0.0008))
+		if q.t <= 0.0 and a <= 0.001: q.v.queue_free(); _largos.erase(n)
+var _suena := ""
+func musica(ruta: String, vol: float) -> void:
+	if ruta == _suena: return
+	_suena = ruta; if ruta == "": _musica.stop(); return
+	var s: AudioStreamMP3 = load(ruta); s.loop = true; _musica.stream = s; _musica.volume_db = linear_to_db(vol); _musica.play()
 func baja_musica(vol: float) -> void: _musica.volume_db = move_toward(_musica.volume_db, linear_to_db(vol), 0.3)

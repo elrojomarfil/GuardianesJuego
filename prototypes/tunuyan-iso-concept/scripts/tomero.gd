@@ -3,7 +3,7 @@ class_name Tomero
 extends Cuerpo
 ## Tomero: a pie o a caballo. La escopeta es de dos tiros; de cerca, culatazo o empujón. Si lo agarran, hay que zafarse.
 
-const REPITEN := ["quieto", "camina", "corre", "agachado", "agachado_camina", "apunta", "apunta_adelante", "apunta_atras", "apunta_costado", "agarrado", "mquieto", "mcamina", "mtrota", "mgalopa", "mfrena", "mapunta"]
+const REPITEN := ["quieto", "camina", "corre", "agachado", "agachado_camina", "apunta", "apunta_adelante", "apunta_atras", "apunta_costado", "agarrado", "mquieto", "mcamina", "mtrota", "mgalopa", "mfrena", "mapunta", "lleva", "lleva_camina", "clava", "come", "aguanta"]
 
 var j: Node
 var pos := Vector2.ZERO
@@ -27,6 +27,17 @@ var _hecho := false
 var _muerde := 0.0
 var _mapunta := 0.0 ## a caballo, cuánto hace que levantó la escopeta
 var arma: MeshInstance3D
+var lleva := "" ## lo que tiene en brazos: tablas, lena, agua, comida, nafta
+var _bulto: MeshInstance3D
+var _luego := Callable()
+var _cuanto := 0.0
+
+## Le pone algo en los brazos (o se lo saca, con "").
+func carga_cosa(que: String) -> void:
+	lleva = que; agachado = false; if _bulto: _bulto.queue_free(); _bulto = null
+	if que: _bulto = j.mundo.cosa(que); add_child(_bulto); _bulto.position = Vector3(0.42, 0.98, 0)
+## Hace algo con las manos un rato y después sigue.
+func hacer(a: String, cuanto: float, luego := Callable()) -> void: _pone("hace", a); _cuanto = cuanto; _luego = luego; v = Vector2.ZERO
 
 func alcanzable() -> bool: return estado != "muerto" and _intocable <= 0.0 and estado != "agarrado"
 func _pone(e: String, a := "", vel := 1.0) -> void: estado = e; t = 0.0; _hecho = false; if a: anima(a, vel, 0.06, true)
@@ -37,6 +48,7 @@ func monta(si: bool) -> void:
 	else: var l := Vector2(-j.caballo.dir().y, j.caballo.dir().x) * -1.0; pos = j.mundo.saca(j.caballo.pos + l * 1.0, 0.32); position.y = j.mundo.piso(pos.x, pos.y)
 
 func dispara() -> void:
+	if lleva: return
 	if estado != "libre" or _espera > 0.0: return
 	if cargada <= 0:
 		if cartuchos > 0 and not montado: _pone("recarga", "recarga", dura("recarga") / Ajustes.RECARGA); j.son.toca("amartilla", 0.6)
@@ -53,17 +65,19 @@ func dispara() -> void:
 		var parte := clampf((ancho * 1.6 + 0.02) / cono, 0.25, 1.0) * (1.0 if fuera < cono * 0.6 + ancho else 0.6); var c := 1.0 - clampf((l - 2.5) / (Ajustes.ALCANCE - 2.5), 0.0, 1.0) # de lejos la perdigonada se abre
 		z.pega(lerpf(Ajustes.DANIO_LEJOS, Ajustes.DANIO_CERCA, c) * parte, d.normalized(), l < 6.0, true)
 	abre = Ajustes.ABRE_MAL
-	if cargada == 0 and cartuchos > 0 and not montado: j.despues(0.45, func() -> void: if estado == "libre": dispara())
+	if cargada == 0 and cartuchos > 0 and not montado: j.despues(Ajustes.ENTRE_TIROS + 0.05, func() -> void: if estado == "libre": dispara())
 
 func _carga() -> void: var n := mini(2 - cargada, cartuchos); cargada += n; cartuchos -= n; j.son.toca("casquillo", 0.5)
-func golpea() -> void: if estado == "libre" and not montado: _apunta_al_cercano(1.9); _pone("golpe", "culatazo"); j.son.toca("aire", 0.5)
-func empuja() -> void: if estado == "libre" and not montado: _apunta_al_cercano(1.9); _pone("empuja", "empuja"); j.son.toca("aire", 0.4)
+func golpea() -> void: if estado == "libre" and not montado and not lleva: _apunta_al_cercano(1.9); _pone("golpe", "culatazo"); j.son.toca("aire", 0.5)
+func empuja() -> void: if estado == "libre" and not montado and not lleva: _apunta_al_cercano(1.9); _pone("empuja", "empuja"); j.son.toca("aire", 0.4)
 func _apunta_al_cercano(r: float) -> void:
 	var m := r; for z: Poseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m and z.estado != "piso": m = z.pos.distance_to(pos); mira = (z.pos - pos).normalized()
 func _alcanza(r: float, que: Callable) -> void:
 	for z: Poseido in j.poseidos.duplicate(): var d := z.pos - pos; if z.vivo() and d.length() < r and (d.length() < 0.5 or absf(angle_difference(mira.angle(), d.angle())) < 0.95): que.call(z, d.normalized())
 
 func manotazo(z: Poseido) -> void:
+	if lleva: j.historia.se_le_cae()
+	if estado == "hace": _luego = Callable()
 	if montado: j.caballo.encabrita(); _hiere(1); _intocable = 2.2; return
 	if randf() < Ajustes.AGARRE and _agarra == null: _agarra = z; zafa = 0.35; _muerde = Ajustes.AGARRE_MUERDE; z.agarra(); _pone("agarrado", "agarrado"); mira = (z.pos - pos).normalized(); return
 	_hiere(1); if estado != "muerto": _pone("dolor", "golpeado"); _intocable = 1.7
@@ -84,12 +98,13 @@ func lo_soltaron(z: Poseido) -> void: if z == _agarra: _agarra = null; _pone("li
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	t += dt; _espera -= dt; _intocable -= dt
 	if montado: _a_caballo(al, dt); return
-	var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado in ["libre"]
+	var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado in ["libre"] and not lleva
 	match estado:
 		"libre":
-			vel = Ajustes.APUNTANDO if apunta else Ajustes.AGACHADO if agachado else Ajustes.CORRE if corre else Ajustes.CAMINA
+			vel = Ajustes.EN_BRAZOS if lleva else Ajustes.APUNTANDO if apunta else Ajustes.AGACHADO if agachado else Ajustes.CORRE if corre else Ajustes.CAMINA
 			if apunta: mira = mira.slerp(al, minf(1.0, dt * 16.0)) if mira.dot(al) > -0.95 else al
 			elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
+		"hace": if t > _cuanto: estado = "libre"; var l := _luego; _luego = Callable(); if l.is_valid(): l.call()
 		"golpe":
 			vel = 0.35; if t > 0.25 and not _hecho: _hecho = true; _alcanza(Ajustes.CULATAZO_LEJOS, func(z: Poseido, d: Vector2) -> void: z.pega(Ajustes.CULATAZO, d, randf() < 0.3)); j.ruido(pos, 5.0, 0.3)
 			if t > 0.62: estado = "libre"
@@ -109,7 +124,8 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		var c: Vector2 = j.caballo.pos; var h: Vector2 = j.caballo.dir(); var k := clampf((pos - c).dot(h), -0.7, 0.9); var e := pos - c - h * k; var l := e.length(); if l < 0.62 and l > 0.01: pos += e / l * (0.62 - l)
 	if estado == "libre":
 		if t > 0.4 or not ahora in ["tira"]:
-			if va_ < 0.15: anima("apunta" if apunta else "agachado" if agachado else "quieto", 1.0, 0.14)
+			if lleva: anima("lleva" if va_ < 0.15 else "lleva_camina", 1.0 if va_ < 0.15 else va_ / 1.25, 0.14)
+			elif va_ < 0.15: anima("apunta" if apunta else "agachado" if agachado else "quieto", 1.0, 0.14)
 			elif apunta: var f := mira.dot(v.normalized()); anima("apunta_adelante" if f > 0.5 else "apunta_atras" if f < -0.5 else "apunta_costado", va_ / 0.88, 0.14)
 			elif agachado: anima("agachado_camina", va_ / 0.83, 0.14)
 			elif va_ > 2.5: anima("corre", va_ / 3.6, 0.12)
@@ -121,7 +137,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		else: j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", 0.2 if agachado else 0.5 if va_ > 2.5 else 0.38)
 	if va_ > 0.2: j.ruido(pos, 1.2 if agachado else 9.0 if va_ > 2.5 else 3.6, dt)
 	var y: float = j.mundo.piso(pos.x, pos.y) - (0.12 if agua else 0.0); position = Vector3(pos.x, lerpf(position.y, y, minf(1.0, dt * 14.0)), pos.y); encara(mira)
-	arma.visible = true
+	arma.visible = lleva == "" and not (estado == "hace") and not j.historia.sin_arma()
 
 func _a_caballo(al: Vector2, dt: float) -> void:
 	var c: Caballo = j.caballo; pos = c.pos; agachado = false; apunta = al != Vector2.ZERO; var h := c.dir()

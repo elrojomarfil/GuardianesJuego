@@ -38,6 +38,9 @@ BAJA = {**N, 'z': -.6, 'inc': 3, 'lomo': 5, 'cab': -2, 'pcx': -2.2, 'plx': 2., '
 MIRA = {**N, 'z': -1.4, 'inc': 7, 'lomo': 6, 'giro': 26, 'tor': 12, 'cab': 0, 'cabg': -36, 'cabl': 8, 'pcx': -5., 'pca': 6, 'plx': 4.6, 'pcy': .8, 'ply': .4, 'mcx': 5.6, 'mcz': -1.1, 'mcy': -1.4, 'cc': 50, 'cl': 10, 'b': 0, 'bl': 0} # al hombro
 AG = {'z': -6.2, 'inc': 26, 'lomo': 18, 'cab': -30}
 
+CARGA = {**N, 'z': -.6, 'inc': 0, 'lomo': 3, 'mcx': 6.4, 'mlx': 6.4, 'mcz': -6.6, 'mlz': -6.6, 'mcy': .6, 'mly': .6, 'cc': 22, 'cl': 22, 'pcx': -1., 'plx': 1.}
+MESA = {**N, 'z': -4.4, 'inc': 5, 'lomo': 6, 'pcx': 8.2, 'plx': 8.2, 'pcy': .5, 'ply': .5, 'mcx': 7.6, 'mcz': -6.8, 'mcy': .6, 'mlx': 7.4, 'mlz': -7., 'mly': .8, 'cc': 30, 'cl': 30}
+
 def pasos(t, largo, alza, pisa, lado=False):
     """Dónde va cada pie en el momento t (0 a 1): pisa, va para atrás con el piso, y vuelve por el aire."""
     s = {}
@@ -77,6 +80,12 @@ TOMERO = {
     # lo tienen agarrado: hace fuerza con la escopeta en el medio
     'agarrado': (.7, 20, 1, 1, lambda t: {**BAJA, 'z': -3.4 + .5 * S(t, 2), 'inc': -7 + 5 * S(t), 'lomo': 12, 'tor': 12 * S(t, 1, .2), 'lad': 5 * S(t, 1, .4), 'cab': -14, 'cabg': 16 * S(t, 1, .1), 'mcx': 6.6 + 1.6 * S(t, 2), 'mcz': -1.6, 'mcy': 1., 'b': 10 + 8 * S(t), 'bl': -80, 'pcx': -7., 'pca': 22, 'pcz': 1., 'plx': 5.}),
     'muere': (1.2, 20, 0, 1, claves([(0, BAJA), (.18, {'z': -5., 'inc': 8, 'lomo': 20, 'cab': 14}), (.42, {'z': -10.6, 'inc': 2, 'lomo': 20, 'cab': 26, 'pcx': -8., 'pca': 76, 'plx': -9., 'pla': 80, 'mcz': -9.}), (.72, {'z': -12., 'x': 4., 'inc': 50, 'lomo': 20, 'mcx': 6.}), (.86, {**A.BOCA, 'b': 0, 'bl': -60, 'mcx': 5., 'mcz': 2.}), (1.2, A.BOCA)])),
+    # con las manos: lo que lleva en brazos, clavar, comer, sostener una puerta
+    'lleva': (2.4, 8, 1, 0, quieto(CARGA)), 'lleva_camina': (.92, 20, 1, 0, anda(CARGA, 15., 2.4, .6, .7, .3, gira=3.)),
+    'clava': (.62, 20, 1, 0, lambda t: (lambda k: {**CARGA, 'lomo': 5, 'plx': 3., 'pcx': -3., 'mlx': 8.4, 'mlz': -1.4, 'mly': .2, 'mcx': 4.2 + 3.4 * (1 - k), 'mcz': -1. + 5.4 * k, 'b': 20 + 95 * k, 'cc': 40, 'tor': 10 * k})(max(0., math.sin(t * math.tau)) if t < .5 else 0.)),
+    'come': (2.6, 12, 1, 0, lambda t: (lambda k: {**MESA, 'mcx': 7.6 - 2.8 * k, 'mcz': -6.8 + 8. * k, 'cab': 14 - 10 * k, 'lomo': 9 - 2 * k})(max(0., math.sin(t * math.tau)) ** 1.5)),
+    'aguanta': (.7, 20, 1, 0, lambda t: {**CARGA, 'inc': 24 + 3 * S(t, 2), 'lomo': 6, 'cab': -12, 'z': -2., 'x': .4 * S(t, 2), 'pcx': -7., 'pca': 20, 'plx': 1., 'mcx': 8., 'mlx': 8., 'mcz': -1.6, 'mlz': -1.2, 'mcy': 1.4, 'mly': 1.4}),
+    'agacha': (.8, 20, 0, 0, claves([(0, CARGA), (.35, {'z': -7., 'inc': 34, 'lomo': 20, 'cab': -10, 'mcx': 6., 'mlx': 6., 'mcz': -9., 'mlz': -9., 'pcx': -3., 'plx': 3.}), (.8, CARGA)])),
     # a caballo
     'mquieto': (2.4, 8, 1, 0, lambda t: {**SILLA, 'lomo': 5 + S(t), 'cab': 2 * S(t, 1, .1)}), 'mcamina': (1.09, 16, 1, 0, lambda t: {**SILLA, 'inc': 2 + 2 * S(t, 2), 'lad': 2 * S(t), 'mcz': -8.6 + .5 * S(t, 2)}),
     'mtrota': (.71, 20, 1, 0, lambda t: {**SILLA, 'z': 1.3 + 1.4 * S(t, 2, .1), 'inc': 8, 'lomo': 7}), 'mgalopa': (.667, 24, 1, 0, lambda t: {**SGAL, 'z': 2.2 + .8 * S(t, 1, .2), 'inc': 28 + 4 * S(t), 'mcx': 8.6 + 1.2 * S(t), 'mlx': 9.2 + 1.2 * S(t)}),

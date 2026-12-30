@@ -6,18 +6,19 @@ uniform sampler2D dibujo : filter_nearest, repeat_disable;
 uniform float ppm = 26.0;
 uniform vec4 pasa[10]; // los que andan por el pasto: x, z, radio, fuerza
 uniform vec3 der = vec3(1, 0, 0);
-uniform sampler2D huellas : filter_nearest, repeat_disable; // a qué hora pisaron y hacia dónde
+uniform sampler2D huellas : filter_nearest, repeat_enable; // a qué hora pisaron y hacia dónde
 uniform float reloj = 0.0;
-uniform float ladom = 128.0;
+uniform float ladom = 64.0;
+#include "viento.gdshaderinc"
 varying flat vec3 col;
 varying flat float flor;
 void vertex() {
 	vec3 raiz = MODEL_MATRIX[3].xyz;
 	vec2 q = VERTEX.xy; // en píxeles: x de -10 a 10, y de 0 a 30
-	float w = sin(TIME * 1.5 + raiz.x * 0.42 + raiz.z * 0.27) + 0.6 * sin(TIME * 3.7 + raiz.x * 1.3);
-	float racha = smoothstep(0.35, 1.0, sin(TIME * 0.45 + raiz.x * 0.07 - raiz.z * 0.05));
-	float dx = w * (0.7 + 1.8 * racha);
-	float baja = 1.0;
+	float f_ = racha(raiz.xz, reloj); // se acuesta con la ráfaga y tiembla adentro de ella
+	float hacia = dot(vec3(VIENTO.x, 0.0, VIENTO.y), der);
+	float dx = hacia * (1.0 + 10.0 * f_) + sin(reloj * 5.2 - dot(raiz.xz, VIENTO) * 1.7 + raiz.x * 0.6) * (0.9 + 2.2 * f_);
+	float baja = 1.0 - 0.16 * f_;
 	for (int i = 0; i < 10; i++) {
 		vec2 d = raiz.xz - pasa[i].xy;
 		float l = length(d);
@@ -27,7 +28,7 @@ void vertex() {
 			baja = min(baja, 1.0 - f * 0.55);
 		}
 	}
-	vec2 h = textureLod(huellas, raiz.xz / ladom + 0.5, 0.0).rg;
+	vec2 h = textureLod(huellas, raiz.xz / ladom, 0.0).rg;
 	float hace = reloj - h.r;
 	float pisado = (1.0 - smoothstep(12.0, 55.0, hace + fract(raiz.x * 7.3) * 14.0)); // se va levantando, cada mata a su tiempo
 	if (hace < 900.0 && pisado > 0.0) {
@@ -41,7 +42,7 @@ void vertex() {
 	VERTEX = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz + vec3(q / ppm, 0.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	UV = vec2((UV.x + floor(INSTANCE_CUSTOM.x + 0.5)) / 8.0, UV.y);
-	col = COLOR.rgb;
+	col = COLOR.rgb * (0.86 + 0.36 * f_); // el pasto acostado brilla: así se ve venir la ráfaga
 	flor = INSTANCE_CUSTOM.y;
 }
 #include "luz.gdshaderinc"

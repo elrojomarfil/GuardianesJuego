@@ -8,10 +8,12 @@ const ALTO_CELU := 310.0 ## en el teléfono, un poco más de cerca
 const ANGULO := -48.0 ## cuánto mira para abajo la cámara
 const GIRO := 45.0
 const ASOL := Vector3(0.80, 0.52, -0.30) ## hacia dónde está el sol. Si cambia, volver a correr herramientas/sol.py
-const SOL := Color("ffd29a")
-const SOL_FUERZA := 1.72
-const SOMBRA := Color("6c7cc4") ## el color de lo que no toca el sol
-const SOMBRA_FUERZA := 0.72
+## La luz de cada hora: la tarde, el sol que se va, la noche y el alba. sombra es el color de lo que no toca el sol; aire, el de los rayos
+const HORAS := [
+	{"sol": Color("ffd29a"), "fuerza": 1.72, "asol": ASOL, "sombra": Color("6c7cc4"), "sombra_fuerza": 0.72, "aire": Color("ffc77a"), "bruma": Color("8c85a8"), "rayos": 0.52, "niebla": 0.10},
+	{"sol": Color("ff8648"), "fuerza": 1.45, "asol": Vector3(0.86, 0.34, -0.30), "sombra": Color("5a5298"), "sombra_fuerza": 0.62, "aire": Color("ff8a48"), "bruma": Color("6c4468"), "rayos": 0.46, "niebla": 0.18},
+	{"sol": Color("8cb0ff"), "fuerza": 0.62, "asol": Vector3(-0.42, 0.74, -0.46), "sombra": Color("3a4c94"), "sombra_fuerza": 0.58, "aire": Color("5474c8"), "bruma": Color("18223e"), "rayos": 0.10, "niebla": 0.26},
+	{"sol": Color("ffc4a0"), "fuerza": 1.35, "asol": Vector3(0.82, 0.44, -0.30), "sombra": Color("7c8ad0"), "sombra_fuerza": 0.78, "aire": Color("ffb48c"), "bruma": Color("a49ab8"), "rayos": 0.42, "niebla": 0.24}]
 
 # Tomero a pie
 const CAMINA := 1.75
@@ -67,3 +69,19 @@ const OLVIDA := 9.0
 const AGARRE := 0.4 ## de cada diez manotazos, cuántos terminan en agarre
 const AGARRE_SUELTA := 9.0 ## toques para zafarse
 const AGARRE_MUERDE := 1.7
+
+# La casa: la tarde y la noche (los números del nivel del juego)
+const TARDE := 210.0 ## segundos de luz para juntar todo
+const EN_BRAZOS := 2.1 ## cuánto camina con algo en brazos
+const CLAVA := 1.9
+const VECINO_CLAVA := 30.0 ## cada cuánto clava una él
+const NOCHE := 78.0
+const AGUANTA := 13.0 ## segundos que aguanta una entrada sin tapar
+const TABLA := 9.0 ## y lo que suma cada tabla
+const CADA := 5.2
+const JUNTOS := 4
+const FUEGO := 36.0
+const SIN_FUEGO := 1.6 ## a oscuras empujan más fuerte
+const SOSTIENE := 0.3
+const CEDE := 0.1
+const SE_ASUSTA := [3.0, 19.0, 34.0, 52.0, 68.0] ## a la noche, en qué segundos grita el caballo en el corral
