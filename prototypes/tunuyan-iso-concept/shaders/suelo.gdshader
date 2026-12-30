@@ -11,6 +11,8 @@ uniform float lado = 128.0;
 uniform float ppm = 26.0;
 uniform vec3 der = vec3(1, 0, 0);
 uniform vec3 arr = vec3(0, 1, 0);
+uniform sampler2D huellas : filter_nearest, repeat_disable;
+uniform float reloj = 0.0;
 varying vec3 mundo;
 #include "luz.gdshaderinc"
 void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -31,6 +33,8 @@ void fragment() {
 	if (k <= 0.5 && k > 0.43) c = v * 1.1;
 	float h = m.b + n * 0.35 + n2 * 0.3;
 	c = mix(c, b, h > 0.62 ? 1.0 : h > 0.45 ? 0.5 : 0.0);
+	float pisado = 1.0 - smoothstep(20.0, 70.0, reloj - texture(huellas, mundo.xz / lado + 0.5 + vec2(n, n2) * 0.004).r); // la senda que va quedando
+	c *= 1.0 - pisado * (k > 0.5 ? 0.13 * step(0.02, n) : 0.10);
 	float ao = mix(0.42, 1.0, smoothstep(0.15, 0.95, m.a));
 	ALBEDO = c * ao;
 	ROUGHNESS = 1.0;

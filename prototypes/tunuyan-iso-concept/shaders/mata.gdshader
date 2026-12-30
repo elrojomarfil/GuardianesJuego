@@ -6,6 +6,9 @@ uniform sampler2D dibujo : filter_nearest, repeat_disable;
 uniform float ppm = 26.0;
 uniform vec4 pasa[10]; // los que andan por el pasto: x, z, radio, fuerza
 uniform vec3 der = vec3(1, 0, 0);
+uniform sampler2D huellas : filter_nearest, repeat_disable; // a qué hora pisaron y hacia dónde
+uniform float reloj = 0.0;
+uniform float ladom = 128.0;
 varying flat vec3 col;
 varying flat float flor;
 void vertex() {
@@ -24,8 +27,16 @@ void vertex() {
 			baja = min(baja, 1.0 - f * 0.55);
 		}
 	}
+	vec2 h = textureLod(huellas, raiz.xz / ladom + 0.5, 0.0).rg;
+	float hace = reloj - h.r;
+	float pisado = (1.0 - smoothstep(12.0, 55.0, hace + fract(raiz.x * 7.3) * 14.0)); // se va levantando, cada mata a su tiempo
+	if (hace < 900.0 && pisado > 0.0) {
+		float g = (h.g - 0.5) * 6.28318;
+		dx += dot(vec3(cos(g), 0.0, sin(g)), der) * pisado * 13.0 + sin(hace * 16.0) * exp(-hace * 3.5) * 3.0; // y rebota
+		baja = min(baja, 1.0 - 0.80 * pisado);
+	}
 	float arriba = step(1.0, q.y);
-	q.x += floor(dx * arriba + 0.5);
+	q.x += floor(dx * arriba + 0.5); 
 	q.y = floor(q.y * baja);
 	VERTEX = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz + vec3(q / ppm, 0.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

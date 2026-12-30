@@ -31,7 +31,7 @@ func suelta() -> void: for k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SHIFT, KEY_CTRL
 func ir(p: Vector2, ritmo := 0, cerca := 1.0, limite := 40.0) -> bool:
 	for i in int(limite * 60.0):
 		var d: Vector2 = p - j.tomero.pos; if d.length() < cerca: suelta(); return true
-		var s := Vector2(Vector3(d.x, 0, d.y).dot(j.cam.basis.x), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y) * 0.643 / 0.643).normalized(); tecla(KEY_D, s.x > 0.38); tecla(KEY_A, s.x < -0.38); tecla(KEY_S, s.y > 0.38); tecla(KEY_W, s.y < -0.38); tecla(KEY_SHIFT, ritmo == KEY_SHIFT); tecla(KEY_CTRL, ritmo == KEY_CTRL)
+		var s := Vector2(Vector3(d.x, 0, d.y).dot(j.cam.basis.x), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y) * 1.0).normalized(); tecla(KEY_D, s.x > 0.38); tecla(KEY_A, s.x < -0.38); tecla(KEY_S, s.y > 0.38); tecla(KEY_W, s.y < -0.38); tecla(KEY_SHIFT, ritmo == KEY_SHIFT); tecla(KEY_CTRL, ritmo == KEY_CTRL)
 		if j.hud.hablando() and i % 60 == 0: toque(KEY_E)
 		await process_frame
 	suelta(); print("    no llegó a ", p, ", quedó en ", j.tomero.pos); return false
@@ -42,6 +42,7 @@ func despiertos() -> int: return j.poseidos.filter(func(z): return z.vivo() and 
 func nada() -> void: for i in 8: if j.hud.hablando(): await toque(KEY_E); await pasa(0.3)
 
 func viaje() -> void:
+	for z in j.poseidos: if z.grupo == "campo": z.pos = Vector2(-55, 55) # este caso mira el caballo, no la pelea
 	ve("llega al caballo", await ir(j.caballo.pos + Vector2(1.0, 1.0), 0, 0.5)); ve("ofrece montar", j.accion_texto() == "MONTAR"); await foto("p-montar"); await toque(KEY_E); ve("monta", j.tomero.montado); await pasa(0.6); await foto("p-montado"); ve("habla", j.hud.hablando()); await nada()
 	for p in [[-9, 38, 0], [-2, 27.5, 0]]: ve("va a %s" % [p], await ir(Vector2(p[0], p[1]), p[2], 1.5))
 	await foto("p-trote"); await pasa(1.5); ve("frena solo", j.caballo.v < 0.3); await toque(KEY_E); ve("baja", not j.tomero.montado); ve("va a la ermita", await ir(Vector2(2.2, 30.4), 0, 0.5)); ve("ofrece mirar", j.accion_texto() == "MIRAR"); await toque(KEY_E); await pasa(0.8); await foto("p-ermita"); await nada()
@@ -98,6 +99,25 @@ func galope() -> void:
 	await ir(Vector2(9, 17), KEY_SHIFT, 1.5, 6.0); await ir(Vector2(14, 14.5), KEY_SHIFT, 1.4, 4.0); await foto("p-atropella"); ve("galopa a %.1f" % j.caballo.v, j.caballo.v > 3.0); await ir(Vector2(24, 9), KEY_SHIFT, 2.0, 6.0); ve("los despierta: %d" % despiertos(), despiertos() >= 3); print("    atropelló a ", vivos - j.poseidos.filter(func(z): return z.vivo()).size())
 	j.caballo.pos = Vector2(-13.4, 60); j.tomero.pos = j.caballo.pos; await ir(Vector2(-9, 38), KEY_SHIFT, 2.0, 6.0); ve("velocidad %.1f" % j.caballo.v, j.caballo.v > 8.0); tecla(KEY_SHIFT, true); tecla(KEY_A, true); tecla(KEY_S, true); await pasa(0.35); await foto("p-frena"); await pasa(1.6); ve("dio la vuelta", j.caballo.dir().x < 0.3); await pasa(0.8); await toque(KEY_SPACE); await pasa(0.25); ve("salta", j.caballo.en_aire); await foto("p-salta"); suelta()
 	mueve_raton(Vector2(400, 200)); clic(MOUSE_BUTTON_RIGHT, true); await pasa(0.5); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.06); await foto("p-tiroacaballo"); ve("tira a caballo", j.tomero.cargada == 1)
+func dedo(i: int, p: Vector2, si: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = si; Input.parse_input_event(e)
+func corre_dedo(i: int, p: Vector2) -> void: var e := InputEventScreenDrag.new(); e.index = i; e.position = p; Input.parse_input_event(e)
+func boton(n: String) -> void:
+	for b in j.controles.botones(): if b[0] == n: dedo(5, b[1], true); await pasa(0.08); dedo(5, b[1], false); await pasa(0.08); return
+	ve("está el botón " + n, false)
+## Con los dedos: APUNTAR, la palanca izquierda lleva la mira y TIRAR dispara.
+func dedos() -> void:
+	dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(0.2); j.tomero.pos = Vector2(-13.6, 21.5); j.poseidos.map(func(z): if z.grupo != "campo": z.pos = Vector2(-55, 55)); var z = j.poseidos.filter(func(q): return q.tipo == "viejita" and q.grupo == "campo")[0]; z.pos = Vector2(-13.6, 27.5); j.foco = j.tomero.position; await pasa(0.3)
+	await boton("apunta"); ve("apunta", j.apuntando and j.tomero.apunta); ve("empieza en el más cercano", absf(angle_difference(j.tomero.mira.angle(), (z.pos - j.tomero.pos).angle())) < 0.4)
+	var c: Vector2 = j.controles.lugar_palanca(); var p: Vector2 = j.tomero.pos; dedo(1, c, true); corre_dedo(1, c + Vector2(80, -60)); await pasa(0.5); ve("no camina", p.distance_to(j.tomero.pos) < 0.1); var m: Vector2 = j.tomero.mira; ve("la mira va adonde dice la palanca", Vector3(m.x, 0, m.y).dot(j.cam.basis.x) > 0.3); await foto("d-apunta")
+	var a: Vector2 = j.en_pantalla(z.position) - j.en_pantalla(j.tomero.position); corre_dedo(1, c + a.normalized().rotated(0.12) * 90.0); await pasa(0.7); await foto("d-apunta2"); await boton("tira"); await pasa(0.3); ve("tira y le pega", z.vida < 5.0); await boton("apunta"); ve("baja el arma", not j.apuntando); corre_dedo(1, c + Vector2(-90, 0)); await pasa(0.6); ve("vuelve a caminar", p.distance_to(j.tomero.pos) > 0.5); dedo(1, c, false); await foto("d-camina")
+	var k: int = j.tomero.cargada; await boton("tira"); await pasa(0.3); ve("tira sin apuntar", j.tomero.cargada == k - 1)
+func pasto() -> void:
+	j.poseidos.map(func(z): z.pos = Vector2(-55, 55)); var a := Vector2.ZERO; var m := 0.0
+	for x in range(-40, 40, 2): for y in range(30, 56, 2):
+		var g := 0.0; for i in 12: g += j.mundo.pasto_alto(Vector2(x + i, y))
+		if g > m and absf(x - 5) > 6: m = g; a = Vector2(x, y)
+	print("    pasto alto en ", a, " ", m); j.tomero.pos = a; await ir(a + Vector2(6, 0), 0, 0.6, 9.0); await ir(a + Vector2(6, -5), 0, 0.6, 6.0); j.hud._ayuda_t = 0; j.hud._cartel_t = 0; await foto("d-pasto"); j.caballo.pos = a + Vector2(-2, 4); j.caballo.rumbo = 0.0; j.tomero.monta(true); await ir(a + Vector2(10, 3), KEY_SHIFT, 1.0, 6.0); await foto("d-pasto2")
+
 ## Para el video: --write-movie x.avi --fixed-fps 30, con el dibujo siempre prendido.
 func video() -> void:
 	RenderingServer.render_loop_enabled = true; j.hud._ayuda_t = 0.0; j.tomero.pos = Vector2(-17, 37.4); await pasa(0.4); await ir(j.caballo.pos + Vector2(0.9, 0.9), 0, 0.5, 2.0); await toque(KEY_E); await pasa(0.8); j.hud._dice = []; j._tiempos.clear()

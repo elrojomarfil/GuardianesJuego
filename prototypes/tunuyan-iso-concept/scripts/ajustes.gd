@@ -5,7 +5,7 @@ class_name Ajustes
 const PPM := 26.0 ## píxeles por metro, los mismos de los personajes del juego
 const ALTO := 360.0 ## alto del dibujo chico, más o menos: se redondea para que cada píxel sea un cuadrado entero
 const ALTO_CELU := 310.0 ## en el teléfono, un poco más de cerca
-const ANGULO := -40.0 ## cuánto mira para abajo la cámara
+const ANGULO := -48.0 ## cuánto mira para abajo la cámara
 const GIRO := 45.0
 const ASOL := Vector3(0.80, 0.52, -0.30) ## hacia dónde está el sol. Si cambia, volver a correr herramientas/sol.py
 const SOL := Color("ffd29a")

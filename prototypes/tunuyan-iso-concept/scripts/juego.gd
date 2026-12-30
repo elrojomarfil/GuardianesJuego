@@ -19,6 +19,7 @@ var escala := 2.0
 var titulo := 1.0
 var acaba := 0.0
 var mira_lejos := 6.0
+var apuntando := false ## con los dedos: la palanca lleva la mira
 var _arranco := false
 var _hechos := {}
 var _tiempos: Array = []
@@ -114,7 +115,10 @@ func boton(b: String) -> void:
 	if titulo > 0.0 or _muerto > 0.0: return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
 	match b:
-		"tira": if tomero.apunta or tomero.montado: tomero.dispara()
+		"tira":
+			if tomero.apunta: tomero.dispara()
+			else: _tira_rapido()
+		"apunta": apuntando = not apuntando and not tomero.montado; tomero.agachado = false
 		"golpe": tomero.golpea()
 		"salta":
 			if tomero.montado: caballo.salta()
@@ -128,15 +132,19 @@ func boton(b: String) -> void:
 				tomero.monta(true); if not _hechos.has("monto"): _hechos.monto = true; dice("tuCaballo"); despues(4.0, hud.ayuda.bind("Palanca: apenas corrida va al paso, a fondo galopa. Para el otro lado, frena y da la vuelta." if controles.dedos else "WASD: trote. SHIFT: galope. CTRL: al paso. ESPACIO: salta. Para el otro lado, frena y da la vuelta.", 9.0))
 		"accion": var a := _accion(); if a: a[3].call()
 		"mudo": AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
-## Soltó el dedo de TIRAR: si había apuntado, dispara; si fue un toque, golpea (o tira al más cercano, a caballo).
-func solto_tiro(apuntaba: bool, cuanto: float) -> void:
-	if titulo > 0.0: return
-	if tomero.estado == "agarrado": tomero.forcejea()
-	elif apuntaba and cuanto > 0.12: tomero.dispara()
-	elif tomero.montado:
-		var z := _cercano(Ajustes.ALCANCE)
-		if z: tomero.mira = (z.pos - tomero.pos).normalized(); tomero._mapunta = 0.5; tomero.abre = Ajustes.ABRE * 1.6; tomero.dispara()
-	else: tomero.golpea()
+## TIRAR sin haber apuntado: al que tenga más cerca de adonde mira (a caballo, al más cercano), con la mira abierta.
+func _tira_rapido() -> void:
+	var m: Poseido = null; var d := Ajustes.ALCANCE * 0.8
+	for z in poseidos:
+		if not z.vivo() or z.estado == "piso": continue
+		var l := z.pos.distance_to(tomero.pos); if l < d and (tomero.montado or absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < 0.7) and mundo.corta(tomero.pos, z.pos) > 0.98: d = l; m = z
+	if m: tomero.mira = (m.pos - tomero.pos).normalized()
+	if tomero.montado: tomero._mapunta = 0.5
+	tomero.abre = Ajustes.ABRE * 1.7; tomero.dispara()
+## Hacia dónde queda la mira al empezar a apuntar: al más cercano que se vea, o para donde estaba mirando.
+func primera_mira() -> Vector2:
+	var d := tomero.mira; var z := _cercano(10.0); if z and mundo.corta(tomero.pos, z.pos) > 0.98: d = (z.pos - tomero.pos).normalized()
+	return Vector2(Vector3(d.x, 0, d.y).dot(cam.basis.x), -Vector3(d.x, 0, d.y).dot(cam.basis.y)).normalized()
 func _cercano(r: float) -> Poseido:
 	var m: Poseido = null; for z in poseidos: if z.vivo() and z.pos.distance_to(tomero.pos) < r: r = z.pos.distance_to(tomero.pos); m = z
 	return m
@@ -150,18 +158,30 @@ func _process(dt: float) -> void:
 	elif _muerto > 0.0:
 		_muerto += dt; _negro = clampf((_muerto - 2.0) / 1.2, 0, 1); if _muerto > 3.6: _empieza()
 	else: _negro = move_toward(_negro, 0.0, dt * 1.2)
+	if tomero.montado or tomero.estado in ["agarrado", "muerto"]: apuntando = false
 	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and controles.apunta != Vector2.ZERO else Vector2.ZERO
 	if tomero.montado: caballo.manda(q if q.length() > 0.1 else Vector2.ZERO, 0 if controles.paso else 2 if controles.corre else 1, dt); ruido(caballo.pos, [0.0, Ajustes.RUIDO_PASO, Ajustes.RUIDO_TROTE, Ajustes.RUIDO_GALOPE][0 if caballo.v < 0.3 else 1 if caballo.v < 2.4 else 2 if caballo.v < 5.8 else 3], dt); _atropella()
 	else: caballo.solo(dt)
 	caballo.avanza(dt); tomero.mueve(q, controles.corre and not tomero.agachado, al, dt); tomero.avanza(dt)
 	for z in poseidos: z.avanza(dt)
-	chispas.avanza(dt); mundo.rueda.get_child(0).rotation.z += dt * (0.7 + 0.5 * sin(Time.get_ticks_msec() * 0.0004)); _historia(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
+	_pisan(); mundo.avanza(dt); chispas.avanza(dt); mundo.rueda.get_child(0).rotation.z += dt * (0.7 + 0.5 * sin(Time.get_ticks_msec() * 0.0004)); _historia(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
+
+var _pisaron := {} ## dónde dejó cada uno la última huella
+## Los que se mueven aplastan el pasto, y el que va rápido por el pasto alto levanta briznas.
+func _pisan() -> void:
+	var l: Array = [[caballo, 0.62, caballo.v]] if tomero.montado else [[caballo, 0.62, caballo.v], [tomero, 0.45, tomero.v.length()]]
+	for z in poseidos: if z.vivo() and z.pos.distance_to(tomero.pos) < 24.0: l.append([z, 0.4, 1.0])
+	for q in l:
+		var p: Vector2 = q[0].pos; var u: Vector2 = _pisaron.get(q[0], Vector2(999, 999)); var d := p - u; if d.length() < 0.2: continue
+		_pisaron[q[0]] = p; if u.x > 900.0 or d.length() > 3.0 or (q[0] == caballo and caballo.en_aire): continue
+		mundo.pisa(p, q[1], d); var alto := mundo.pasto_alto(p)
+		if alto > 0.4 and q[2] > 2.0 and randf() < 0.55: chispas.salta(Vector3(p.x, mundo.alto(p.x, p.y) + 0.5, p.y), 2 if q[2] < 5.0 else 4, [Color("b8a45c"), Color("8a8440"), Color("d0bc70")].pick_random(), 1.5 + q[2] * 0.15, Vector3(-d.normalized().x * 0.5, 0.9, -d.normalized().y * 0.5), 0.9, 1.3, 4.0)
 
 func _apunta() -> Vector2:
 	var a := al_suelo(controles.apunta).normalized(); mira_lejos = 6.0
 	if not controles.dedos and not controles.palanca: # el mouse: al punto del suelo, a la altura del pecho
 		var m := (controles.raton - get_tree().root.size / 2.0) / (Ajustes.PPM * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; var h := tomero.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; mira_lejos = clampf(d.length(), 1.2, Ajustes.ALCANCE); return d.normalized() if d.length() > 0.2 else a
-	var mejor := 0.24; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
+	var mejor := 0.3; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
 	for z in poseidos: if z.vivo() and z.estado != "piso": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < Ajustes.ALCANCE and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	return s
 
@@ -173,7 +193,7 @@ func _atropella() -> void:
 		if caballo.v > Ajustes.PISA: z.pega(6.0, (caballo.dir() + d.normalized() * 0.5).normalized(), true); caballo.v *= 0.86; sacude(2.0); son.toca("golpe", 1.0)
 		else: z.suelta((caballo.dir() + d.normalized()).normalized()); caballo.v *= 0.7
 
-func _primera() -> void: hud.cartel("TUNUYÁN"); hud.ayuda("Palanca izquierda: caminar. TIRAR: corré el dedo para apuntar y soltá. Manso está junto al molino." if controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar o golpear. ESPACIO: empujar. Manso está junto al molino.", 11.0)
+func _primera() -> void: hud.cartel("TUNUYÁN"); hud.ayuda("Palanca izquierda: caminar. APUNTAR: la misma palanca lleva la mira. TIRAR: dispara. Manso está junto al molino." if controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar o golpear. ESPACIO: empujar. Manso está junto al molino.", 11.0)
 func _historia(dt: float) -> void:
 	if titulo > 0.0: return
 	var p := tomero.pos

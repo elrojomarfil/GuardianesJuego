@@ -70,7 +70,7 @@ func _draw() -> void:
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
 func _tactil() -> void:
 	var k: Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
-	c = k.lugar_tiro(); _aro(c, r, 0.08); _aro(c + ((k._der1 - k._der0).limit_length(r) if k._der >= 0 else Vector2.ZERO), r * 0.5, 0.2); var f := maxf(1.0, e - 1.0 if e > 3.0 else e); _texto(c - Vector2(0, 5 * f), "TIRAR", Color("f2e6cc"), true, f)
+	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)
 	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f)
 
 func _titulo() -> void:
