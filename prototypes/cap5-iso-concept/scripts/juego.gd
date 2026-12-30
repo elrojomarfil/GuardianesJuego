@@ -91,6 +91,7 @@ func _mide_pantalla() -> void:
 var cerca := false
 var _paso_zoom := 0.0 ## 0 la de siempre, 1 cerca
 var _base := 2.0
+var _ralo := -1
 const GUSTOS := "user://iso.cfg"
 func _de_cerca() -> float: return maxf(_base + 1.0, roundf(_base * Ajustes.CERCA))
 func acerca(si: bool) -> void:
@@ -176,7 +177,7 @@ func _cercano(r: float) -> Poseido:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05); _calidad(dt); if Vector2(get_tree().root.size) != _medida: _mide_pantalla()
-	for q in _tiempos.duplicate(): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); q[1].call()
+	for q in _tiempos.duplicate(): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); if q[1].is_valid(): q[1].call()
 	if titulo > 0.0:
 		_negro = move_toward(_negro, 0.0, dt * 0.8)
 		if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: empieza_en(DESDE[elegido][1])
@@ -191,7 +192,9 @@ func _process(dt: float) -> void:
 	if tomero.v.length() > 0.8: rumbo = rumbo.slerp(tomero.v.normalized(), minf(1.0, dt * 1.6)) if rumbo.dot(tomero.v.normalized()) > -0.95 else tomero.v.normalized()
 	tomero.mueve(q, controles.corre and not tomero.agachado and historia.guia == null, al, dt); tomero.avanza(dt); if titulo <= 0.0: perro.avanza(dt)
 	for o in historia.amigos: o.avanza(dt)
-	for z in poseidos: z.avanza(dt)
+	if not historia._quieta: for z in poseidos: z.avanza(dt)
+	if lejos: _ralo = (_ralo + 1) % 3; vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _ralo == 0 else SubViewport.UPDATE_DISABLED # la cámara está quieta: de lejos se dibuja uno de cada tres, que es lo que pesa
+	elif _ralo >= 0: _ralo = -1; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if titulo <= 0.0: historia.avanza(dt)
 	_pisan(); _viento(dt); mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); _historia(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
 

@@ -102,6 +102,10 @@ func forcejea() -> void:
 	if zafa >= 1.0:
 		var z := _agarra; _agarra = null; z.suelta((z.pos - pos).normalized()); _pone("empuja", "empuja"); _hecho = true; _intocable = 1.5; j.son.toca("golpe", 0.8)
 		for o: Poseido in j.poseidos: if o != z and o.parado() and o.estado != "quieto" and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
+## Lo sueltan porque empieza una escena.
+func suelto() -> void:
+	if _agarra: _agarra.suelta((_agarra.pos - pos).normalized()); _agarra = null
+	_rafaga = 0; if estado != "muerto": _pone("libre")
 func lo_soltaron(z: Poseido) -> void: if z == _agarra: _agarra = null; _pone("libre"); _intocable = 0.6
 
 ## quiere: hacia dónde camina (0 a 1 de largo, en el suelo). al: hacia dónde apunta, o cero.

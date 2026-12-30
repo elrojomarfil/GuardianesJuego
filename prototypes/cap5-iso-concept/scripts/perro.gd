@@ -31,7 +31,7 @@ func avanza(dt: float) -> void:
 				var c: Poseido = null; var m := 9.0; for z: Poseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m: m = z.pos.distance_to(pos); c = z
 				if c: mira = mira.slerp((c.pos - pos).normalized(), minf(1.0, dt * 6.0))
 				anima("torea" if fmod(t, 3.2) < 2.2 else "grune", 1.0, 0.1); if _voz <= 0.0 and T.pos.distance_to(pos) < 30.0: _voz = randf_range(0.5, 1.3); j.son.toca(["perro-torea", "perro-ladra", "perro-grune"].pick_random(), 0.9, pos)
-			"viene": if _corre(T.pos + (pos - T.pos).normalized() * 1.1, dt, 2.4): anima("quieto", 1.0, 0.2); mira = (T.pos - pos).normalized()
+			"viene": if _corre(T.pos + (pos - T.pos).normalized() * 1.1, dt, 2.4 if pos.distance_to(T.pos) < 5.0 else 5.5): anima("quieto", 1.0, 0.2); mira = (T.pos - pos).normalized()
 			"sentado": if _corre(_a, dt, 2.4): anima("sentado", 1.0, 0.3); mira = mira.slerp((T.pos - pos).normalized(), minf(1.0, dt * 4.0))
 			"escarba":
 				if _corre(_a, dt, 5.0): anima("escarba", 1.0, 0.1); if fmod(t, 0.2) < dt: j.chispas.salta(position + Vector3(mira.x, 0.3, mira.y) * 0.5, 2, Color("5a4630"), 2.0, Vector3(-mira.x, 0.9, -mira.y), 1.2, 1.5)

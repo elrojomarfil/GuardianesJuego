@@ -134,3 +134,27 @@ func lupa() -> void:
 	await elige(3); await hasta(140.5); for i in 20: if not j.lejos: await pasa(0.3)
 	await pasa(1.5); ve("de lejos, entero", j.escala == maxf(1.0, floorf(j._base / 2.0))); await foto("l-hospital"); for i in 30: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
 	await pasa(1.0); ve("y vuelve cerca", j.escala > j._base); await foto("l-esquina"); j.acerca(false)
+func corre_a(p: Vector2, limite: float) -> void: for i in int(limite / 0.5): if j.historia.va < 5 and not j._muerto > 0.0: await ir(p, KEY_SHIFT, 0.8, 0.5); j.tomero.vida = 6; if j.tomero.estado == "agarrado": for k in 12: await toque(KEY_SPACE)
+func llega_() -> void: for i in 40: if j.acaba < 0.9: await pasa(0.7); await nada_si()
+## Llega a la esquina y a la reja de las formas feas: agarrado, corrido por zombies, metiéndose de una, o sin el perro.
+func esquina_() -> void: await elige(3); await hasta(140.5); for i in 60: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
+func agarrado() -> void:
+	await elige(3); j.tomero.pos = Vector2(136.5, -12); await pasa(0.3); var z = j.nuevo("poseido", j.tomero.pos + Vector2(0.6, 0), "x"); z.viene(); z.blanco = j.tomero; j.tomero._agarra = z; z.agarra(); j.tomero._pone("agarrado", "agarrado"); j.tomero.pos.x = 139.6; await pasa(0.5); ve("empieza la escena y lo sueltan: " + j.tomero.estado, j.historia._quieta and j.tomero.estado == "libre")
+	for i in 60: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
+	ve("sigue, va %d vida %d %s" % [j.historia.va, j.tomero.vida, j.tomero.estado], j.historia.va == 4 and j.tomero.vida > 0); await nada(); await corre_a(j.mundo.lugar2("porton") + Vector2(0, 2.5), 60.0); ve("portero", j.historia.va >= 5); await llega_(); ve("termina", j.acaba > 0.9)
+func corrido() -> void: # con zombies pegados atrás
+	await esquina_(); j.tomero.pos = j.mundo.alem(196, 8.0); for k in 5: j.nuevo("mujer", j.tomero.pos + Vector2(-3 - k, 0), "x").viene()
+	await corre_a(j.mundo.lugar2("porton") + Vector2(0, 2.5), 30.0); ve("portero con zombies atrás", j.historia.va >= 5); await pasa(1.6); await foto("c-portero"); await llega_(); ve("termina, vida %d" % j.tomero.vida, j.acaba > 0.9)
+func adentro() -> void: # pasó la reja sin hablar
+	await esquina_(); j.tomero.pos = j.mundo.lugar2("porton") + Vector2(-0.5, -9.0); await pasa(3.0); ve("igual empieza", j.historia.va >= 5); await llega_(); ve("termina", j.acaba > 0.9)
+func sinperro() -> void: # sigue de largo sin ayudar al perro
+	await elige(2); j.tomero.pos = j.mundo.alem(98, -3); await pasa(1.0); ve("lo corren a él", not j.poseidos.any(func(z): return z.estado == "acosa")); for z in j.poseidos.duplicate(): if z.grupo == "perro" or z.pos.x > 90: z.pega(99, Vector2.RIGHT)
+	for i in 40: if not j.hud.nombra.is_valid(): await pasa(0.4); await nada_si()
+	ve("el perro lo alcanza", j.hud.nombra.is_valid() and j.perro.pos.distance_to(j.tomero.pos) < 4.0); await toque(KEY_ENTER); await pasa(0.5); ve("va con él", j.historia.va == 3)
+## Cuánto cuesta dibujar, de cerca y de lejos. Sin --fixed-fps.
+func pesa() -> void:
+	RenderingServer.render_loop_enabled = true
+	for m in [false, true]:
+		j.titulo = 0.0; j.tomero.pos = j.mundo.alem(143, 7.0); j.historia.va = 4; j.lejos = m; j.historia.mira_a = Vector3(196, 6, -20) if m else null; j._mide_pantalla(); for i in 20: await process_frame
+		var t := Time.get_ticks_msec(); for i in 45: await process_frame
+		print("    lejos " if m else "    cerca ", (Time.get_ticks_msec() - t) / 45.0, " ms por cuadro, ", j.vp.size)

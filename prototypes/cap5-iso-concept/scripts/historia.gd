@@ -76,28 +76,41 @@ func avanza(dt: float) -> void:
 	if va == 2 and not H.has("perro"): _con_el_perro()
 	if H.has("perro") and not H.has("escarba") and T.pos.distance_to(j.mundo.lugar2("escarba")) < 12.0 and _despiertos(9.0) == 0: H.escarba = true; j.perro.a("escarba", j.mundo.lugar2("escarba")); j.son.toca("perro-ladra", 0.9, j.perro.pos)
 	if va in [2, 3] and H.has("perro") and T.pos.x > 139.0 and not _quieta: _esquina()
-	if va == 4 and T.pos.distance_to(j.mundo.lugar2("porton")) < 5.0 and _despiertos(9.0) == 0 and not _quieta: _porton()
+	if va == 4 and not _quieta: # llega a la reja, solo o con zombies atrás; o ya se metió corriendo
+		var p: Vector2 = j.mundo.lugar2("porton"); if T.pos.distance_to(p) < 5.0 or (T.pos.y < p.y and absf(T.pos.x - p.x) < 34.0 and not j.mundo.corta(T.pos, p, 1.0) < 0.9): _porton()
 	if va == 4: j.son.musica("res://musica/horda.mp3", 0.32)
 
 func _con_el_perro() -> void:
-	if j.poseidos.any(func(z): return z.grupo == "perro" and z.vivo()): return
-	if j.perro.modo == "rincon" and _despiertos(8.0) == 0 and j.tomero.pos.distance_to(j.perro.pos) < 9.0: j.perro.a("viene", Vector2.ZERO); _t = 0.0
+	var paso: bool = j.tomero.pos.x > 97.0 # siguió de largo: lo corren a él, y el perro se suelta
+	if j.poseidos.any(func(z): return z.grupo == "perro" and z.vivo()):
+		if paso: for z in j.poseidos: if z.grupo == "perro" and z.estado == "acosa": z.viene()
+		return
+	if j.perro.modo == "rincon" and _despiertos(8.0) == 0 and (paso or j.tomero.pos.distance_to(j.perro.pos) < 13.0): j.perro.a("viene", Vector2.ZERO); _t = 0.0
 	elif j.perro.modo == "viene" and not _quieta and (j.perro.pos.distance_to(j.tomero.pos) < 1.7 or _t > 7.0):
-		_quieta = true; j.perro.a("sentado", j.perro.pos); j.tomero.mira = (j.perro.pos - j.tomero.pos).normalized(); j.dice("c5Perro")
+		_para(); if j.perro.pos.distance_to(j.tomero.pos) > 4.0: j.perro.planta(j.mundo.saca(j.tomero.pos + Vector2(1.4, 0.6), 0.3), Vector2.LEFT, "sentado")
+		j.perro.a("sentado", j.perro.pos); j.tomero.mira = (j.perro.pos - j.tomero.pos).normalized(); j.dice("c5Perro")
 		j.al_callar(func(): j.hud.nombrar(func(n: String): nombre = n; _quieta = false; va = 3; j._hechos.perro = true; j.perro.modo = "sigue"; j.son.toca("perro-ladra", 0.9); j.hud.cartel("%s VA CON VOS" % n.to_upper()); j.guarda(3)))
 
 ## La cámara se aleja y se ve el hospital entero.
 func _lejos(p: Vector3) -> void: j.lejos = true; mira_a = p
 func _cerca() -> void: j.lejos = false; mira_a = null
 func _esquina() -> void:
-	_quieta = true
+	_para()
 	j.funde(func():
 		_lejos(Vector3(196, 6, -20)); j.despues(4.2, func(): j.funde(func():
 			_cerca(); _quieta = false; va = 4; var T: Tomero = j.tomero
 			for i in 4: var c := amigos[i]; c.planta(j.mundo.saca(T.pos + [Vector2(-3, -1.5), Vector2(-3, 1.5), Vector2(-4.4, 0), Vector2(-2, 3.2)][i], 0.35), Vector2(-1, 0.1)); c.hasta = j.mundo.alem(T.pos.x - 5.0, 6.0)
 			j.guarda(3); j.dice("c5Sigan"); for k in 6: j.nuevo(["poseido", "mujer", "gordo", "poseido", "viejita", "poseido"][k], j.mundo.alem(T.pos.x - 17.0 - k * 1.3, 2.0 + (k * 37 % 9)), "horda").viene())))
 func _porton() -> void:
-	_quieta = true; va = 5; j.tomero.mira = (portero.pos - j.tomero.pos).normalized(); portero.mira = -j.tomero.mira; j.dice("c5Portero"); var p: Vector2 = j.mundo.lugar2("porton")
+	va = 5; _para(); var lio: bool = _despiertos(14.0) > 0 or j.tomero.pos.y < j.mundo.lugar2("porton").y
+	if not lio: _portero(); return
+	j.funde(func(): # los que lo corrían quedan atrás
+		for z in j.poseidos.duplicate(): if z.vivo() and z.pos.distance_to(j.tomero.pos) < 30.0: j.poseidos.erase(z); z.queue_free()
+		var q: Vector2 = j.mundo.lugar2("porton"); j.tomero.pos = j.mundo.saca(q + Vector2(-1.6, 3.0), 0.3); j.perro.planta(j.mundo.saca(q + Vector2(-2.6, 2.2), 0.3), Vector2.RIGHT, "sigue"); _portero())
+## Una escena: nadie lo tiene agarrado ni lo corre mientras hablan.
+func _para() -> void: _quieta = true; j.tomero.suelto()
+func _portero() -> void:
+	j.tomero.mira = (portero.pos - j.tomero.pos).normalized(); portero.mira = -j.tomero.mira; j.dice("c5Portero"); var p: Vector2 = j.mundo.lugar2("porton")
 	j.al_callar(func():
 		j.perro.a("sentado", p + Vector2(-2.6, 1.6)); j.dice("c5Quedate")
 		j.al_callar(func(): va = 6; guia = p + Vector2(-0.3, -4.0); j.despues(3.2, func(): j.funde(func(): _lejos(Vector3(206, 8, -26)); guia = j.mundo.lugar2("puerta_hospital"); j.despues(7.0, j.fin)))))
