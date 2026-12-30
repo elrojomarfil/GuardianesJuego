@@ -5,6 +5,7 @@ El camino dobla apenas: acá va estirado derecho, x por el camino (al norte) y z
 Los negocios de la lateral son inventados; los rubros (gomerías, baterías, polarizados, autos usados) son los que hay de verdad en esa vereda. Los faroles, los árboles y los altos son estimados.
 Escribe modelos/costanera.glb, arte/agua.png, arte/*-costanera.png y datos/*-costanera.
     [MUESTRAS=16] python herramientas/costanera.py"""
+import zlib
 import ciudad as C
 from ciudad import *
 from piezas import _y
@@ -81,7 +82,7 @@ def suelos():
     pasto_ = unary_union([tira((-16.4, -5.6), X0, X1), tira((-34.4, -29.6), X0, X1), tira((5.6, 8.6), X0, X1), box(PLAZA[0], 18.4, PLAZA[1], Z1)]).difference(sendas).intersection(tierra_)
     pasto_ = pasto_.difference(unary_union([LineString([(100, 24), (128, 21.4), (160, 25)]).buffer(1.2), Point(134, 24).buffer(3.6)] + [LineString([(x, -5), (x + 3, -17)]).buffer(1.) for x in (260, 345, 560, 700)]))
     return C.tiende([('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_losa', cordon.intersection(MARCO), VEREDA + .02), ('suelo_pasto', pasto_, VEREDA + .03), ('suelo_vereda', tierra_.difference(pasto_), VEREDA)], box(-900, -900, -890, -890), pasto_, False)
-def baja_el_canal(): C.PISO[int((CANAL[0] - Z0) * PM):int((CANAL[1] - Z0) * PM)][:, :] = np.where(np.array([[canal.contains(Point(X0 + (i + .5) / PM, -23)) for i in range(int(ANCHO * PM))]]), 0, C.PISO[int((CANAL[0] - Z0) * PM):int((CANAL[1] - Z0) * PM)]); C.PISO.tofile(f'{RAIZ}/datos/piso{SUF}.bin')
+def baja_el_canal(): C.PISO[int((CANAL[0] - Z0) * PM):int((CANAL[1] - Z0) * PM)][:, :] = np.where(np.array([[canal.contains(Point(X0 + (i + .5) / PM, -23)) for i in range(int(ANCHO * PM))]]), 0, C.PISO[int((CANAL[0] - Z0) * PM):int((CANAL[1] - Z0) * PM)]); open(f'{RAIZ}/datos/piso{SUF}.bin', 'wb').write(zlib.compress(C.PISO.tobytes(), 9))
 def rayas():
     en('suelo'); L = lambda x, z, w, f: caja(x, .012, z, w, .004, f, 'linea', lados='t'); lejos = lambda x, r: all(abs(x - s) > r for s, *_ in CRUCES)
     for x in np.arange(X0 + 2, X1, 5.2):

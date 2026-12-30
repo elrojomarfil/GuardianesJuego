@@ -35,6 +35,7 @@ func acomoda(donde: int) -> void:
 	for i in HAY_G.size(): var k := "g%d" % i; var h: Array = HAY_G[i]; if not j._muertos.has(k): j.nuevo(h[0], j.mundo.alem(h[1], h[2]), "", k)
 	_con_clara(); j.perro.planta(j.mundo.saca(j.tomero.pos + Vector2(-1.2, 1.0), 0.3), Vector2.RIGHT, "sigue"); vecina.visible = false; vecina.sigue = false; vecina.planta(j.mundo.alem(-4, 9.0)); vecino.visible = true
 	vecino.sigue = H.has("c5Vecino"); vecino.planta(j.mundo.saca(j.tomero.pos + Vector2(1.8, 0.4), 0.3) if vecino.sigue else j.mundo.alem(VECINO.x, VECINO.y)); if not vecino.sigue: vecino.hace = "guardia"
+	if donde == 20: j.tomero.cartuchos = maxi(j.tomero.cartuchos, 16); j.tomero.balas = maxi(j.tomero.balas, 18)
 	_cuida(donde >= 21); if donde == 20 and j.tomero.pos.x < -90.0: j.despues(0.7, func(): if j.parte == "garibaldi": j.hud.cartel("GARIBALDI Y SAN JUAN"))
 	elif donde == 21: j.tomero.cartuchos = maxi(j.tomero.cartuchos, 20); j.tomero.balas = maxi(j.tomero.balas, 18)
 func _cuida(si: bool) -> void: j.tomero.minimo = 1 if si else 0; clara.minimo = 1 if si else 0

@@ -8,6 +8,7 @@ from piezas import *
 from piezas import _y
 from scipy.ndimage import gaussian_filter
 import shapely
+import zlib
 from shapely import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 
@@ -254,7 +255,9 @@ def balaustrada(a, b, abre=()):
 def macetero(x, z, r=.75, palma=True): tubo((x, 0, z), (x, .55, z), r * .8, r, 'marmol', 12, 'marron'); redondo(x, z, r, .7); palma and palmera(x, z, azar(4.4, 6.6), 1)
 def plazoleta():
     en('fijo'); _y[0] = 0.; a, b, c, d = PLZ; balaustrada(a, b, [(6.4, 3.4)]); balaustrada(b, c, []); balaustrada(c, d, [(14., 4.6)]); balaustrada(d, a, [(3.4, 5.2), (28., 3.4), (47.2, 5.)])
+    en('escombro')
     for t in (45.4, 46.1, 47.4, 48.3): q = np.array(d) + (np.array(a) - np.array(d)) / np.linalg.norm(np.array(a) - np.array(d)) * t; caja(q[0] + azar(-.4, .9), 0, q[1] + azar(.6, 2.2), azar(.4, 1.1), .3, .3, 'marmol', giro=azar(0, 90), incl=azar(-12, 12)) # lo que rompió la camioneta
+    en('baranda'); q = [np.array(d) + (np.array(a) - np.array(d)) / np.linalg.norm(np.array(a) - np.array(d)) * t for t in (44.7, 49.7)]; balaustrada(tuple(q[0]), tuple(q[1])); del CHOCA[-1]; en('fijo') # y cómo estaba antes
     # la pérgola: columnas de hierro verde en redondo, con la enredadera florecida arriba
     x, z, r = LUGAR['glorieta'] = (-171.5, 43.4, 4.7); n = 14
     for i in range(n):
@@ -281,7 +284,7 @@ def plazoleta():
     for x, z, al in ((-190.6, 40.4, 8.), (-140.6, 37.6, 8.6), (-153., 55., 7.6)): palmera(x, z, al, 0)
     for x, z, p in ((-184., 44.4, 1), (-163.6, 45.8, 1), (-150.6, 42., 1), (-141.8, 45.8, 1), (-159.4, 52., 0), (-176.6, 51., 1)): farolito(x, z, bool(p), 'titila' if x == -141.8 else 'fija')
     for x, z, g in ((-160.6, 40., 0), (-152.6, 48.6, 190), (-168.6, 50.4, 192), (-187., 42.4, 100), (-144.6, 49.4, 100)): banco(x, z, g)
-    for x, z, r in ((-184.8, 40.6, 2.3), (-190.2, 45.6, 2.), (-168., 53., 2.2), (-146., 56., 2.1)): arbol(x, z, r)
+    for x, z, r in ((-180.9, 42.1, 2.3), (-190.2, 45.6, 2.), (-168., 53., 2.2), (-146., 56., 2.1)): arbol(x, z, r)
     LUGAR['camioneta'] = [-182.6, 38.7, -64]
     for s in (0, 1): p = (-140.2 + s * 3.2, 0, 33.3); tubo(p, (p[0], .8, p[2]), .05, .05, 'hierro', 6) # la cadena de la entrada, caída
     [caja(-140. + i * .17, .02, 33.6 + .1 * math.sin(i * .9), .12, .05, .07, 'hierro') for i in range(14)]
@@ -493,7 +496,7 @@ def tiende(zonas, acequia, pasto_, rampa=True):
     im = Image.new('L', (int(ANCHO * PM), int(FONDO * PM)), round((1 + VEREDA) * 50)); d = ImageDraw.Draw(im); E = lambda C: [((a - X0) * PM, (b - Z0) * PM) for a, b in C]
     for z, y in ((calzada, 0.), (acequia, -.34)):
         for p in getattr(z, 'geoms', [z]): d.polygon(E(p.exterior.coords), fill=round((1 + y) * 50)); [d.polygon(E(r.coords), fill=round((1 + VEREDA) * 50)) for r in p.interiors]
-    PISO = sube_rampa(np.array(im)) if rampa else np.array(im); PISO.tofile(f'{RAIZ}/datos/piso{SUF}.bin'); q = Image.new('L', im.size, 0); d = ImageDraw.Draw(q)
+    PISO = sube_rampa(np.array(im)) if rampa else np.array(im); open(f'{RAIZ}/datos/piso{SUF}.bin', 'wb').write(zlib.compress(PISO.tobytes(), 9)); q = Image.new('L', im.size, 0); d = ImageDraw.Draw(q)
     for p in getattr(pasto_, 'geoms', [pasto_]): d.polygon(E(p.exterior.coords), fill=255); [d.polygon(E(r.coords), fill=0) for r in p.interiors]
     return np.array(q) / 255., acequia, zonas
 def W_(k, z):
@@ -541,10 +544,10 @@ def cosas():
     for x in (-104, -76, -54, -26, -6, 78, 100, 120, 158, 186, 206, 232, 256, 272, 318): X, Z = A(x, -8.4); arbol(X, Z, azar(1.7, 2.1))
     for q in ((-133.4, 13., 'clasico', 200), (-114.8, 25.2, 'etio', 62), (-101., 16., 'corola', 12), (-83., 24.4, 'fitito', 184), (-63.4, 12.4, 'doce', -14), (-47., 21., 'toro', 160), (-29.6, 13.6, 'clasico', 48), (-9.4, 20.4, 'corola', 176), (13.4, 9., 'furgon', 96), (28., 19.6, 'doce', 20), (43.4, 6.8, 'fitito', -30), (70., 11.6, 'corola', 200), (88.4, 2.4, 'etio', 34), (109., 5.4, 'clasico', 188), (127., -9.4, 'doce', 70), (157., .4, 'toro', 14), (180., -9.4, 'corola', 170), (212., 3.4, 'fitito', 160), (247., -8.6, 'doce', 182), (263., 2.6, 'etio', 24)): auto(q[2], q[0], q[1], q[3])
     # las bocacalles, cortadas
-    for x, z, g, q in ((-113.4, -9., 84, 'furgon'), (-129.6, 45., 80, 'corola'), (23.2, -11., 96, 'clasico'), (13.4, 36., 100, 'toro'), (62., 28., 84, 'doce'), (137.6, -24., 90, 'furgon'), (133., 14., 92, 'clasico'), (-203.6, 8., 86, 'corola'), (322., 1.6, 84, 'furgon'), (283.4, 17., 88, 'corola')): auto(q, x, z, g + 90)
-    for c, w, g in (((-113.6, -11), 17, 0), ((-129, 47.6), 18, 0), ((20.6, -13), 18, 0), ((13, 38.6), 18, 0), ((62.4, 30), 15, 0), ((136, -26), 18, 0), ((132.6, 16), 18, 0), ((-205.6, 6), 17, 0), ((283.4, 13.5), 15, 0)):
-        n = int(w / 2.3); [valla(c[0] + (i - (n - 1) / 2) * 2.35, c[1] + azar(-.4, .4), g + azar(-12, 12)) for i in range(n)]; choca(c[0], c[1], w + 6, .6, g, alto=1.2)
-    choca(-206.5, 38, .6, 40); choca(328.5, 0, .6, 40, alto=3); [valla(328., -8.2 + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]; [valla(-206., 21. + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]
+    for x, z, g, q in ((-113.4, -9., 84, 'furgon'), (-129.6, 45., 80, 'corola'), (23.2, -11., 96, 'clasico'), (13.4, 36., 100, 'toro'), (62., 28., 84, 'doce'), (137.6, -24., 90, 'furgon'), (133., 14., 92, 'clasico'), (-202.2, 1., 86, 'corola'), (322., 1.6, 84, 'furgon'), (283.4, 17., 88, 'corola')): auto(q, x, z, g + 90)
+    for c, w, g in (((-113.6, -11), 17, 0), ((-129, 47.6), 18, 0), ((20.6, -13), 18, 0), ((13, 38.6), 18, 0), ((62.4, 30), 15, 0), ((136, -26), 18, 0), ((132.6, 16), 18, 0), ((283.4, 13.5), 15, 0)):
+        c == (283.4, 13.5) and [azar(0, 1) for _ in range(14)]; n = int(w / 2.3); [valla(c[0] + (i - (n - 1) / 2) * 2.35, c[1] + azar(-.4, .4), g + azar(-12, 12)) for i in range(n)]; choca(c[0], c[1], w + 6, .6, g, alto=1.2) # los azares de más son los de las vallas de Reta, que ahora pone el juego (scripts/asalto.gd)
+    choca(-205.6, 6., 23, .6, alto=1.2); choca(-206.5, 38, .6, 40); choca(328.5, 0, .6, 40, alto=3); [valla(328., -8.2 + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]; [valla(-206., 21. + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]
     for x, f in ((-150., 5.), (-93., -4.), (-56.5, 6.2), (-20., -3.6), (14.6, -5.4), (50., 4.4), (95., -4.6), (131., 7.4), (170., 5.2), (222., 5.6), (268., -4.8)): X, Z = A(x, f); tacho_fuego(X, Z)
     with alza():
         for x, f, n in ((-88.5, 13.6, 5), (-37., 13.8, 6), (3., 14., 5), (69., 14., 4), (105.5, 13.8, 6), (-70., -10.6, 5), (121., 9.8, 4)): X, Z = A(x, f); bolsas(X, Z, n)
@@ -558,6 +561,28 @@ def with_kiosco(x, z, g):
     with con(x, z, g):
         with alza(): caja(0, 0, 0, 2.4, 2.5, 1.5, 'cartelv', tapa='verde'); caja(0, .9, .76, 2., 1.2, .05, 'oscuro', lados='f'); caja(0, .8, 1., 2.2, .08, .6, 'verde'); [caja(-.8 + i * .4, .9, .95, .3, .4, .05, elige(['tela', 'rojo', 'amarillo', 'celeste'])) for i in range(5)]; choca(0, .1, 2.4, 1.8); en('techos'); cartel('DIARIOS', 0, 2.5, 2.2, .5, '20483a', 'f0e8c0', 12, z=.1); en('fijo')
 
+# ---------- Primitivo de la Reta al norte de Alem: por ahí llega la camioneta. Los lotes, del mapa; los rubros (alquiler de autos, cochera, ortopedia, hotel), los que hay ----------
+def rentacar(w): cuerpo(w, 4.4, 'rev_blanco', 11); vidriera(w * .4, w * .62, 2.5, .3); puerta(w - 1.3, 1.2, 2.4, 'fierroc'); cartel('ALQUILER DE AUTOS', w / 2, 3.1, w - 1., .85, 'd0a040', '1c1a1e', 14); luz(w / 2, 2.8, 1.4, 'f0e0b0', 1., 6., 'titila', .7)
+def cochera(w): cuerpo(w, 6.4, 'rev_gris', 11); caja(w / 2, 0, .06, 4.6, 3., .1, 'oscuro', lados='f'); caja(w / 2, 3., .3, 5., .3, .6, 'amarillo'); cartel('COCHERA', w / 2, 3.5, 6., .9, '24406a', 'f0f0e8', 18); cartel('E', w - 1.4, 3.4, 1.1, 1.1, '2450a0', 'f0f0f0', 24, True); [caja(w / 2 + s * 2.6, 0, .4, .2, .9, .2, 'amarillo') for s in (-1, 1)]
+def oliva(w): cuerpo(w, 8.2, 'rev_ocre', 11); pisos(w, 4.4, 1, 4, balcones=2); vidriera(w * .34, w * .5, 2.3); puerta(w - 2., 1.3, 2.4, 'madera'); cartel('OLIVAS Y VINOS', w / 2, 3.05, w - 1.4, .8, '3a4a24', 'f0e4b0', 14); toldo(w * .34, w * .55, 3., 1.3, 'verde', 'crema')
+def pisos_reta(w): cuerpo(w, 19.6, 'rev_crema', 12); pisos(w, 4., 5, 4, balcones=True, prendidas=.1); puerta(w / 2, 1.8, 2.7, 'fierro'); persiana(2.6, 3.6, 2.6); persiana(w - 2.6, 3.6, 2.6)
+def torre_hotel():
+    """El hotel de diecisiete pisos de Reta y Alem, en su lugar del mapa: se le ve el costado sur mientras pasa la camioneta. El frente es inventado."""
+    en('frente'); x0, x1, z = -192.6, -122.2, -42.6; caja((x0 + x1) / 2, 0, z - 20, x1 - x0, 7.4, 40, 'marmolt', tapa='membrana'); choca((x0 + x1) / 2, z - 20, x1 - x0, 40); xt = -170.; caja(xt, 7.4, z - 17, 42, 50, 24, 'rev_crema', tapa='membrana')
+    with con(x0, z): [caja((i + .5) * 5, .5, .05, 3.8, 4.6, .1, 'vidriera', lados='f') for i in range(14)]; caja(35, 5.6, .3, 70.4, .5, .7, 'marmolo')
+    for p in range(15): caja(xt, 9.2 + p * 3.2, z - 4.95, 41.4, 1.7, .12, 'noche', lados='f'); caja(xt, 8.9 + p * 3.2, z - 4.8, 42.2, .3, .4, 'cemento', lados='tf'); [caja(xt - 20 + R.integers(0, 14) * 3., 9.3 + p * 3.2, z - 4.85, 2.2, 1.5, .1, 'luzc', lados='f') for _ in range(int(R.integers(0, 3)))]
+def la_reta():
+    with alza():
+        x, z = -214.2, 16.4; g = 92.9; d = (math.cos(math.radians(g)), -math.sin(math.radians(g)))
+        for w, que in ((10, ortopedia), (13, rentacar), (12, pisos_reta), (13, oliva), (14, cochera), (11, rentacar), (12, pension)):
+            with con(x, z, g): en('frente'); _y[0] = 0.; que(w - .04)
+            x += w * d[0]; z += w * d[1]
+        torre_hotel()
+        for x0, z0, x1, z1, al, m in ((-199.4, -39.4, -182., -27.6, 3.4, 'rev_ocre'), (-199.8, -22.6, -176., -11., 3.6, 'rev_celeste'), (-174., -28., -157., -3., 6.4, 'rev_blanco'), (-181., -41., -157., -30., 3.2, 'rev_rosa')): esquina_sur((x0, z0, x1, z1), al, m)
+    en('fijo'); [arbol(x, z, azar(1.6, 2.)) for x, z in ((-213.4, -30), (-213.8, -44))]; [auto(q, x, z, g) for q, x, z, g in (('etio', -204.2, -14., 88), ('fitito', -205., -31., 84))]
+    for x, z in ((-213.9, -24.), (-213.1, 3.)):
+        with con(x, z, 90): en('fijo'); tubo((0, 0, 0), (0, 6.6, 0), .11, .07, 'fierroc', 7); en('techos'); tubo((0, 6.5, 0), (0, 7.1, 1.7), .05, .05, 'fierroc', 5); caja(0, 7., 2.1, .34, .16, .8, 'fierroc'); caja(0, 6.96, 2.1, .26, .05, .7, 'luzc', lados='fdip'); luz(0, 6.7, 2.1, 'ffb466', 3., 13., 'fija', 1.3)
+    en('suelo'); [caja(-207.3 + (z + 8) * .055, .012, z, .14, .004, 2.4, 'linea', lados='t') for z in np.arange(-76, 14, 5.2)]
 def termina(nombre, mascara, mas={}):
     """Parte todo en trozos, lo exporta y calcula la sombra del suelo y la luna."""
     trozos = {}
@@ -584,4 +609,4 @@ if __name__ == '__main__':
     for q in ('camion',): pass
     mascara, acequia, zonas = suelos()
     with alza(): plazoleta()
-    hospital_(); consultorios(); jardin(); entrada(); cosas(); rayas(); termina('ciudad', mascara)
+    hospital_(); consultorios(); jardin(); entrada(); cosas(); rayas(); la_reta(); termina('ciudad', mascara)

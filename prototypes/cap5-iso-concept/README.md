@@ -48,7 +48,20 @@ Datos de las calles: © colaboradores de OpenStreetMap, Microsoft y Google, por 
 - Anochece mientras se camina (`hora()` en `mundo.gd`).
 - La cama cura y guarda en el dispositivo (`user://iso-cama.cfg`); el menú suma SEGUIR DESDE LA CAMA.
 - Pruebas: `campamento`, `cama`, `dedos_campo`. Fotos: `herramientas/ver.gd` con `vuelo` para la llegada.
-- Falta el viaje: la camioneta deja a Tomero directamente en la plazoleta (`SIGUE`).
+
+## La Costanera
+
+- El tramo es el real, de Brasil y Berutti a Morón (565 metros), del mapa (OpenStreetMap vía Overture Maps), enderezado: `x` son los metros de recorrido y `z` lo corrido hacia el este. Quedan en su lugar el canal Cacique Guaymallén, los tres cruces con puente y semáforo, la lateral y la plaza. Los frentes son inventados, con los rubros que hay de verdad. El resto del viaje (unos 3 km) se corta con un fundido.
+- `herramientas/costanera.py` hace el lugar; `estorbos.py`, lo que está tirado en la calle.
+- `historia_viaje.gd`: se maneja con la palanca (arriba y abajo cambia de lado, izquierda frena, derecha acelera) y un solo botón, TIRAR. `VIAJE_*` en `ajustes.gd`. Si nadie toca nada, la camioneta se rompe, cuesta una vida y la historia sigue.
+
+## El choque
+
+- `asalto.gd`: la llegada por Primitivo de la Reta, el cuadrúpedo que corre al lado, se adelanta y cruza, el atropello y el árbol de la plazoleta, todo seguido, con los tiempos de `src/godot-piso7/scripts/asalto.gd` (los marca `sonidos/miedo-fx.ogg`). `CAMINO` es por dónde viene la camioneta y `CORRE`, por dónde corre él. `camioneta.gd` es la camioneta andando, la misma del viaje.
+- La cámara va abierta mientras vienen y se cierra en el golpe. La baranda entera y la rota son dos objetos del modelo (`baranda`, `escombro`).
+- `herramientas/bordo.py` hace el cuadrúpedo: el modelo de Ramírez con la ropa bordó.
+- Los frentes de Reta son inventados, con los rubros y los lotes del mapa.
+- `probar.gd -- todo` juega el capítulo entero de una sentada (unos veinte minutos de juego).
 
 ## Los signos
 

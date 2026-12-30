@@ -27,13 +27,14 @@ var mira: Vector3
 var recortan: Array[ShaderMaterial] = [] ## los que se abren alrededor de Tomero
 var luces: Array = [] ## {n, base, tipo, halo, pos, color}
 var cales: Node3D ## la calesita
+var camioneta: Node3D ## la que quedó chocada
 var lejanos: Array[MeshInstance3D] = [] ## lo que solo se ve con la cámara de lejos
 var pausa_calesita := 1.0
 
 func arma(b: Basis) -> void:
 	der = b.x; arr = b.y; mira = -b.z
 	mapa = JSON.parse_string(FileAccess.get_file_as_string("res://datos/mapa%s.json" % suf)); var q: Array = mapa.marco; x0 = q[0]; z0 = q[1]; ancho = q[2]; fondo = q[3]; pm = q[4]; _pw = int(ancho * pm); _ph = int(fondo * pm)
-	_piso = FileAccess.get_file_as_bytes("res://datos/piso%s.bin" % suf)
+	_piso = FileAccess.get_file_as_bytes("res://datos/piso%s.bin" % suf).decompress(_pw * _ph, FileAccess.COMPRESSION_DEFLATE)
 	huellas = Image.create(HN, HN, false, Image.FORMAT_RGF); huellas.fill(Color(-999, 0, 0)); _huellas_t = ImageTexture.create_from_image(huellas)
 	_choques(); _caminos(); _luz(); _ciudad(); _pasto(); _arboles()
 
@@ -239,7 +240,7 @@ func _autos() -> void:
 		var ch: Node3D = hechosa[a[0]].instantiate(); ch.position = Vector3(a[1], a[4], a[2]); ch.rotation_degrees.y = a[3]; add_child(ch)
 		for o: MeshInstance3D in ch.find_children("*", "MeshInstance3D"): o.material_override = mc; o.set_instance_shader_parameter("tinte", Color(0.72, 0.74, 0.8)); o.visibility_range_end = 150.0
 	if mapa.lugares.has("camioneta"):
-		var v := modelo("camioneta"); var q := lugar("camioneta"); v.position = Vector3(q.x, 0.15, q.y); v.rotation_degrees = Vector3(0, q.z, 4); add_child(v)
+		var v := modelo("camioneta"); var q := lugar("camioneta"); v.position = Vector3(q.x, 0.15, q.y); v.rotation_degrees = Vector3(0, q.z, 4); add_child(v); camioneta = v
 ## Un modelo suelto, con los materiales de la calle.
 func modelo(cual: String) -> Node3D:
 	var v: Node3D = load("res://modelos/%s.glb" % cual).instantiate()

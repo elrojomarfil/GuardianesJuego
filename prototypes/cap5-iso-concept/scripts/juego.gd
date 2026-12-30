@@ -54,7 +54,7 @@ var _fina := 2.0
 var miedo := 0.0
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA COSTANERA", 40], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA VUELTA", 5], ["GARIBALDI Y SAN JUAN", 20], ["EL EDIFICIO GÓMEZ", 21]]
+const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA COSTANERA", 40], ["EL CHOQUE", 6], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA VUELTA", 5], ["GARIBALDI Y SAN JUAN", 20], ["EL EDIFICIO GÓMEZ", 21]]
 const PARTES := ["calle", "hospital", "garibaldi", "gambarte", "costanera"] ## las decenas de cada punto de partida
 var elegido := 0
 var historia: Historia
@@ -148,7 +148,7 @@ func nuevo(tipo: String, p: Vector2, grupo: String, cual: Variant = null) -> Pos
 var _medida := Vector2.ZERO
 func _mide_pantalla() -> void:
 	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; _medida = s; _base = maxf(1.0, roundf(s.y / (Ajustes.ALTO_DENTRO if parte == "hospital" else Ajustes.ALTO_CELU if dedos else Ajustes.ALTO))); var n := mini(int(_paso_zoom), 1); escala = lerpf(_escala_de(n), _escala_de(n + 1), smoothstep(0.0, 1.0, _paso_zoom - n)); if lejos: escala = maxf(1.0, floorf(_base / 2.0))
-	var ancha: bool = historia.maneja() and titulo <= 0.0; if ancha: escala = maxf(1.0, roundf(_base / 1.6))
+	var ancha: bool = historia.ancha() and titulo <= 0.0; if ancha: escala = maxf(1.0, roundf(_base / 1.6))
 	cam.far = 190.0 if lejos else 90.0; for o in ciudad.lejanos: o.visible = lejos
 	ciudad.sol.directional_shadow_max_distance = 170.0 if lejos else 105.0 if ancha else 78.0
 	var t := Vector2i((s / (escala if lejos or ancha else _escala_de(int(_paso_zoom)))).ceil()) + Vector2i(4, 4); t += t % 2 # mientras se acerca se dibuja lo de más lejos, y recién al llegar se achica
@@ -183,6 +183,8 @@ func al_suelo(d: Vector2) -> Vector2:
 
 # ---------- lo que pasa ----------
 func despues(s: float, que: Callable) -> void: _tiempos.append([s, que])
+## Un salto de la cámara a donde tiene que mirar, sin deslizarse: en el momento del choque.
+func mira_golpe() -> void: if historia.mira_a != null: foco = foco.lerp(historia.mira_a, 0.7)
 func sacude(f: float) -> void: _tiembla = maxf(_tiembla, f)
 func duele() -> void: _dolor = 0.55; sacude(2.0)
 ## La línea de una bala.

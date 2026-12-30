@@ -19,14 +19,12 @@ const RECORRIDO := [[42, 0, "mujer"], [58, 1, "auto-corola"], [74, 0, "poseido"]
 ## Cuánto rompe, medio largo, medio ancho, cuánto la frena, si sale despedido
 const FICHA := {"auto": [3.0, 2.0, 0.85, 0.35, true], "contenedor": [2.0, 0.6, 1.0, 0.45, true], "bondi": [3.0, 5.5, 1.25, 0.3, false], "tronco": [3.0, 0.7, 1.9, 0.35, false], "gomas": [2.0, 0.8, 0.8, 0.7, true], "valla": [1.0, 0.3, 1.1, 0.8, true]}
 
-var auto: Node3D
+var auto: Camioneta
 var x := SALE
 var z := -LADO
 var v := 6.0
 var aguante := Ajustes.VIAJE_AGUANTE
 var _vz := 0.0
-var _salta := 0.0
-var _sube := 0.0
 var _golpe := 0.0
 var _tiro := 0.0
 var _tiro_soldado := 1.5
@@ -34,15 +32,11 @@ var _fin := -1.0
 var _humo := 0.0
 var _estorbos: Array = []
 var _van: Array = []
-var _faro: SpotLight3D
 var _fogata: Array[OmniLight3D] = []
-var _abordo := {}
 
 func arma(juego: Node) -> void:
-	j = juego; remate = "LA COSTANERA"; var M: Mundo = j.mundo; auto = Node3D.new(); M.add_child(auto); auto.add_child(M.modelo("camioneta-sana"))
-	_faro = SpotLight3D.new(); _faro.light_color = Color("ffe4b0"); _faro.light_energy = 11.0; _faro.spot_range = 30.0; _faro.spot_angle = 27.0; _faro.spot_attenuation = 0.8; _faro.position = Vector3(2.0, 1.1, 0); _faro.rotation_degrees = Vector3(-7, -90, 0); auto.add_child(_faro)
+	j = juego; remate = "LA COSTANERA"; var M: Mundo = j.mundo; auto = Camioneta.new(); M.add_child(auto); auto.arma(j)
 	for i in 4: var l := OmniLight3D.new(); l.light_color = Color("ff8c3c"); l.omni_range = 8.0; l.visible = false; M.add_child(l); _fogata.append(l)
-	_sienta("tomero", Vector3(0.05, 0.62, 0.80), 9.0, "apunta_adelante", "fal"); _sienta("soldado", Vector3(-1.3, 0.68, 0.76), 9.0, "apunta_adelante", "fal")
 	for q in RECORRIDO:
 		var p := Vector2(EMPIEZA + q[0], -LADO if q[1] == 1 else LADO); if not (FICHA.has(String(q[2]).get_slice("-", 0)) or q[2] == "caja"): _van.append({"casa": q, "p0": p, "c": null}); continue
 		var n: Node3D
@@ -53,13 +47,9 @@ var _mc: ShaderMaterial
 func _chapa() -> ShaderMaterial:
 	if not _mc: _mc = ShaderMaterial.new(); _mc.shader = load("res://shaders/cuerpo.gdshader")
 	return _mc
-## Uno que asoma por la ventanilla, inclinado para afuera: las piernas quedan adentro de la carrocería.
-func _sienta(cual: String, p: Vector3, inclina: float, a: String, lleva := "") -> void:
-	var n := Node3D.new(); n.position = p; n.rotation_degrees.x = inclina; auto.add_child(n); var c := Cuerpo.new(); n.add_child(c); c.carga(cual, [a]); c.anima(a); for m in c.mallas: m.visible = String(m.name).begins_with("cuerpo") or lleva != "" and String(m.name).begins_with(lleva)
-	_abordo[cual] = {"n": n, "c": c, "t": 9.0, "a": a}
-
 func quieta() -> bool: return true
 func maneja() -> bool: return _fin < 90.0
+func ancha() -> bool: return true
 func falta() -> float: return clampf((x - EMPIEZA) / (LLEGA - EMPIEZA), 0.0, 1.0)
 func sin_fal() -> bool: return false
 func lugares() -> Array: return []
@@ -89,7 +79,7 @@ func _llega() -> void:
 	if bien: T.balas += Ajustes.VIAJE_PREMIO
 	elif aguante <= 0.0: T.vida = maxi(2, T.vida - 1)
 	j.funde(func(): j.a_otra_parte(SIGUE); if bien: j.despues(1.6, func(): j.hud.cartel("LLEGARON ENTEROS · +%d BALAS DE FAL" % Ajustes.VIAJE_PREMIO)))
-const SIGUE := 0
+const SIGUE := 6
 
 # ---------- manejar ----------
 func _maneja(dt: float) -> void:
@@ -98,8 +88,8 @@ func _maneja(dt: float) -> void:
 	if _fin >= 0.0: _fin += dt; meta = meta if aguante > 0.0 or _fin > 80.0 else 4.0
 	v = move_toward(v, meta, dt * (A.VIAJE_FRENA if meta < v else A.VIAJE_ACELERA)); _vz = move_toward(_vz, clampf(p.y * 1.3, -1.0, 1.0) * A.VIAJE_DOBLA * clampf(v / 8.0, 0.4, 1.0), dt * 26.0)
 	x += v * dt; z += _vz * dt; if absf(z) > 4.15: z = signf(z) * 4.15; _vz = 0.0
-	_golpe = maxf(0.0, _golpe - dt); _tiro = maxf(0.0, _tiro - dt); _sube -= _salta * 260.0 * dt + _sube * 7.0 * dt; if randf() < dt * 2.2: _sube += randf_range(0.2, 0.5) # la calle está rota
-	_salta += _sube * dt; j.son.sigue("auto-motor", 0.5, 0.78 + v / 26.0)
+	_golpe = maxf(0.0, _golpe - dt); _tiro = maxf(0.0, _tiro - dt);
+	j.son.sigue("auto-motor", 0.5, 0.78 + v / 26.0)
 ## Le tira al primero que tenga adelante.
 func tira() -> void:
 	if _tiro > 0.0 or _fin >= 0.0 or x < EMPIEZA: return
@@ -108,8 +98,7 @@ func _blanco(desde_: float, hasta_: float, en: float, ancho: float) -> Dictionar
 	var m := {}; for q in _van: var d: float = q.p.x - x; if q.modo == "camina" and q.c != null and d > desde_ and d < hasta_ and absf(q.p.y - en) < ancho and (m.is_empty() or absf(d) < absf(m.p.x - x)): m = q
 	return m
 func _dispara(quien: String, q: Dictionary, vol: float) -> void:
-	var a: Dictionary = _abordo[quien]; a.t = 0.0; a.c.anima("tira", 1.5, 0.02, true); j.son.toca("fal", vol); var d: Vector2 = Vector2(14.0, 0.3) if q.is_empty() else q.p - Vector2(x + a.n.position.x, z + a.n.position.z); a.mira = d.normalized()
-	var b: Vector3 = a.n.global_position + Vector3(d.normalized().x * 0.8, 1.05, d.normalized().y * 0.8 + 0.3); j.fogonazo(b); j.chispas.salta(b, 6, Color("ffe0a0"), 7.0, Vector3(d.normalized().x, 0.05, d.normalized().y), 0.07, 1.4, 0.0); j.traza(b, Vector3(x + d.x, 1.1, z + d.y)); j.sacude(0.8)
+	var d: Vector2 = Vector2(14.0, 0.3) if q.is_empty() else q.p - Vector2(x, z); auto.tira(quien, d, vol)
 	if q.is_empty(): return
 	q.vida -= 1; j.chispas.salta(Vector3(q.p.x, 1.2, q.p.y), 8, Color("6a1416"), 2.4, Vector3(d.normalized().x, 0.5, d.normalized().y), 0.6, 1.6); if q.vida <= 0: _baja(q, "cae", Vector3(d.normalized().x * 2.0, 0, d.normalized().y))
 func _baja(q: Dictionary, como: String, vel: Vector3) -> void: q.modo = como; q.t = 0.0; q.v = vel; j.son.toca("muere", 0.6, q.p); if q.c: q.c.anima("vuela" if como == "vuela" else "cae", 1.0, 0.05, true)
@@ -130,7 +119,7 @@ func _poseidos(dt: float) -> void:
 		q.c.position = Vector3(q.p.x, q.y, q.p.y); q.c.avanza(dt)
 func _atropella(q: Dictionary) -> void:
 	var l := 1.0 if q.p.y > z else -1.0; q.c.encara(Vector2(-1, 0)); _baja(q, "vuela", Vector3(v * 1.02 + 1.0, 2.6 + v * 0.16, l * 2.6)); j.chispas.salta(Vector3(q.p.x, 1.0, q.p.y), 24, Color("6a1416"), 4.0, Vector3(1, 0.6, l * 0.4), 0.8, 1.9)
-	j.son.toca("golpe", 0.9); j.sacude(3.0); _sube += 0.6; v *= 0.72 if q.casa[2] == "gordo" else 0.86; _rompe(2.0 if q.casa[2] == "gordo" else 1.0)
+	j.son.toca("golpe", 0.9); j.sacude(3.0); auto.sube += 0.6; v *= 0.72 if q.casa[2] == "gordo" else 0.86; _rompe(2.0 if q.casa[2] == "gordo" else 1.0)
 func _contra_que(dt: float) -> void:
 	var f_ := 0; for l in _fogata: l.visible = false
 	for o in _estorbos:
@@ -151,7 +140,7 @@ func _choca(o: Dictionary, f: Array) -> void:
 	if f[4]: o.ya = true; o.v = Vector2(v * 1.05 + 1.5, l * (1.6 if o.f == "auto" else 2.6)); o.g = -l * randf_range(1.2, 2.4); o.vy = 1.6 if o.f == "auto" else 4.4
 	else: z = move_toward(z, -signf(o.p.y) * LADO, 1.1); _vz = -signf(o.p.y) * 6.0; o.ya = true # a eso no lo mueve: rebota al otro carril
 	j.sacude(3.0 if f[0] == 1.0 else 6.0); j.son.toca("choque" if f[0] > 1.0 else "golpe", 0.55); j.chispas.salta(Vector3(x + MEDIO, 0.8, z + randf_range(-0.6, 0.6)), 16, Color("ffb050"), 5.0, Vector3(0.6, 0.8, 0), 0.5, 1.4)
-	_sube += 0.8; v *= f[3]; _golpe = 0.8; _rompe(f[0])
+	auto.sube += 0.8; v *= f[3]; _golpe = 0.8; _rompe(f[0])
 func _el_soldado(dt: float) -> void:
 	_tiro_soldado -= dt; if _tiro_soldado > 0.0 or x < EMPIEZA or _fin >= 90.0: return
 	var q := _blanco(-11.0, 11.0, -z * 0.8, 2.2); if q.is_empty(): return
@@ -162,7 +151,4 @@ func _humea(dt: float) -> void:
 	_humo = 0.05; j.chispas.salta(Vector3(x - 1.7, 0.1, z + randf_range(-0.9, 0.9)), 1, Color("4a4848"), 0.9, Vector3(0.6, 0.4, 0), 0.6, 2.4, 0.2); var r := 1.0 - aguante / Ajustes.VIAJE_AGUANTE
 	if r > 0.45 and randf() < r: var g := randf_range(0.12, 0.3); j.chispas.salta(Vector3(x + 1.5, 1.3, z + randf_range(-0.5, 0.5)), 1, Color(g, g, g), 1.6, Vector3(v * 0.25, 1.4, 0), 1.1, 3.6, -0.6)
 func _pose(dt: float) -> void:
-	auto.position = Vector3(x, _salta * 0.12, z); var k := minf(1.0, dt * 12.0) if dt > 0.0 else 1.0; auto.rotation.y = lerp_angle(auto.rotation.y, -atan2(_vz, maxf(v, 3.0)) * 0.75, k); auto.rotation.x = lerpf(auto.rotation.x, _vz * 0.012, k); auto.rotation.z = clampf((Ajustes.VIAJE_VEL - v) * -0.004 + _salta * 0.03, -0.05, 0.05)
-	for n in _abordo: # apuntan para adelante; al tirar, giran hacia el que cae
-		var a: Dictionary = _abordo[n]; a.t += dt; if a.t > 0.35 and a.c.ahora != a.a: a.c.anima(a.a, 1.0, 0.1)
-		var m: Vector2 = a.get("mira", Vector2.RIGHT) if a.t < 0.8 else Vector2.RIGHT; a.c.rotation.y = lerp_angle(a.c.rotation.y, atan2(-m.y, m.x) - auto.rotation.y, minf(1.0, dt * 16.0)); a.c.avanza(dt)
+	var k := minf(1.0, dt * 12.0) if dt > 0.0 else 1.0; auto.rotation.y = lerp_angle(auto.rotation.y, -atan2(_vz, maxf(v, 3.0)) * 0.75, k); auto.rotation.x = lerpf(auto.rotation.x, _vz * 0.012, k); auto.lleva(Vector3(x, 0, z), (Ajustes.VIAJE_VEL - v) * -0.004, dt)

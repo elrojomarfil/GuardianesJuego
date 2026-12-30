@@ -54,6 +54,10 @@ func saltea() -> bool: return false
 ## Si maneja la camioneta: la palanca y TIRAR son de ella, la cámara se abre y no están ni los corazones ni los demás botones.
 func maneja() -> bool: return false
 func tira() -> void: pass
+## Si la cámara va más abierta.
+func ancha() -> bool: return asalto != null and _chocando and asalto.ancha()
+var asalto: Asalto ## el choque con el que empieza
+var _chocando := false
 func _con_clara() -> void: clara.visible = true; clara.sigue = true; clara.minimo = 0; clara.vida = Ajustes.CLARA_VIDAS; clara.planta(j.mundo.saca(j.tomero.pos + Vector2(1.0, 0.7), 0.3))
 ## Si se adelanta mucho, ella lo llama.
 func _esperala(dt: float) -> bool:
@@ -68,8 +72,9 @@ func noche() -> float: return 0.6
 func miedo() -> float: return 0.0
 func sombras() -> Array: return []
 func desde(cual: int) -> Dictionary:
-	var g := {"pos": [Vector2(-177.0, 40.4), Vector2(-109, 13.0), j.mundo.alem(65, 9.0), j.mundo.alem(131, 9.5), j.mundo.alem(280, 8.0), j.mundo.lugar2("puerta_hospital") + Vector2(0, 1.2)][cual], "va": 30 if cual == 5 else cual, "hechos": {}, "muertos": {}, "cartuchos": Ajustes.CARTUCHOS, "balas": Ajustes.BALAS_FAL}; var x: float = g.pos.x - 6.0
-	if cual > 0: g.hechos = {"c5Choque": true, "primera": true}; for i in HAY.size(): if HAY[i][1] < x + 14.0: g.muertos[i] = true
+	if cual == 6: return {"pos": Vector2(-177.0, 40.4), "va": 0, "hechos": {}, "muertos": {}, "cartuchos": Ajustes.CARTUCHOS, "balas": Ajustes.BALAS_FAL}
+	var g := {"pos": [Vector2(-177.0, 40.4), Vector2(-109, 13.0), j.mundo.alem(65, 9.0), j.mundo.alem(131, 9.5), j.mundo.alem(280, 8.0), j.mundo.lugar2("puerta_hospital") + Vector2(0, 1.2)][cual], "va": 30 if cual == 5 else cual, "hechos": {"choque": true}, "muertos": {}, "cartuchos": Ajustes.CARTUCHOS, "balas": Ajustes.BALAS_FAL}; var x: float = g.pos.x - 6.0
+	if cual > 0: g.hechos = {"choque": true, "c5Choque": true, "primera": true}; for i in HAY.size(): if HAY[i][1] < x + 14.0: g.muertos[i] = true
 	if cual > 0: for s in SALEN: if s[1] < x + 6.0: g.hechos[s[0]] = true
 	if cual >= 3: g.hechos.perro = true; for q in ["c5Perro", "rodeado", "vioc5Escarba"]: g.hechos[q] = true
 	if cual == 5: g.cartuchos = 20; g.balas = 24; for i in HAY.size(): g.muertos[i] = true
@@ -87,6 +92,13 @@ func acomoda(donde: int) -> void:
 	for i in 4: var c := amigos[i]; c.sigue = true; c.planta(j.mundo.saca(j.tomero.pos + Vector2(c.lugar.x, c.lugar.y), 0.35), Vector2.RIGHT)
 	if donde == 4: for i in 4: amigos[i].planta(j.mundo.alem(135.0 - i * 1.3, 4.0 + i)); amigos[i].hasta = j.mundo.alem(134, 6.0)
 	portero.planta(j.mundo.saca(j.mundo.lugar2("porton") + Vector2(0.7, 1.9), 0.3), Vector2(-0.4, 1))
+	if not asalto: asalto = Asalto.new(self)
+	_chocando = donde == 0 and not j._hechos.has("choque"); if _chocando: _quieta = true; asalto.arranca(); mira_a = asalto.mira(); j._mide_pantalla()
+	else: asalto.ya_paso()
+## Mientras vienen en la camioneta: después, a pie y como siempre.
+func _chocan(dt: float) -> void:
+	j.son.musica("", 0.0); asalto.paso(dt); mira_a = asalto.mira(); if not asalto.termino(): return
+	_chocando = false; _quieta = false; guia = null; mira_a = null; _t = 0.0; j._hechos.choque = true; j.guarda(0); j._mide_pantalla(); for i in 4: amigos[i].sigue = true; amigos[i].apura = 1.1
 func quieta() -> bool: return _quieta or _lo_ve > 0.0 or j.hud.nombra.is_valid()
 func _despiertos(r: float) -> int: return j.poseidos.filter(func(z): return z.vivo() and not z.manso() and z.pos.distance_to(j.tomero.pos) < r).size()
 
@@ -119,7 +131,9 @@ func _salen(s: Array) -> void:
 
 func avanza(dt: float) -> void:
 	_t += dt; _pasea(dt); if _lo_ve > 0.0: _lo_ve -= dt; if _lo_ve <= 0.0: mira_a = null
+	if _chocando: _chocan(dt); return
 	var T: Tomero = j.tomero; var H: Dictionary = j._hechos; if j._muerto > 0.0 or j.acaba > 0.0: return
+	if va == 0 and asalto: asalto.humea(dt)
 	j.son.musica("res://musica/horda.mp3" if va == 4 else "res://musica/miedo.mp3", 0.32) # una sola por cuadro: pedir las dos las arrancaba de nuevo todo el tiempo
 	if va >= 30: _la_vuelta(dt, T, H); return
 	if va == 0 and not H.has("c5Choque") and _t > 0.9: j.dice("c5Choque"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para cambiarla. La lupa acerca la cámara. El hospital queda por Alem, para la derecha." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: cambiar de arma. V o la rueda: acercar la cámara. El hospital queda por Alem, para la derecha.", 12.0))
