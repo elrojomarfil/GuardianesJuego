@@ -6,10 +6,9 @@ const PPM := 26.0 ## píxeles por metro, los mismos de los personajes del juego
 const ALTO := 360.0 ## alto del dibujo chico, más o menos: se redondea para que cada píxel sea un cuadrado entero
 const ALTO_CELU := 310.0 ## en el teléfono, un poco más de cerca
 const ANGULO := -48.0 ## cuánto mira para abajo la cámara
-const GIRO := {1: -45.0, 2: 45.0} ## para dónde mira, según el capítulo: en el 1 al nordeste, así ir al oeste es bajar por la pantalla (pedido de Cris); en el 2 y en los vuelos, al noroeste
-const ESPEJO := {1: -1.0, 2: -1.0} ## -1: el dibujo se muestra dado vuelta, de izquierda a derecha: así el agua y Tomero van hacia la derecha (pedido de Cris). Los vuelos no: ya van para la derecha
-const LUNA := {1: -1.0, 2: 1.0} ## de qué lado está la luna: siempre a la derecha o a la izquierda de la cámara, nunca atrás de lo que se ve
-const ASOL := Vector3(0.62, 0.60, -0.42) ## hacia dónde está la luna. En el Cap. 1, del otro lado (LUNA). Si cambia, volver a correr herramientas/sol.py, con y sin uno
+const GIRO := 45.0 ## para dónde mira: al noroeste
+const ESPEJO := -1.0 ## -1: el dibujo se muestra dado vuelta, de izquierda a derecha: así el agua y Tomero van hacia la derecha, subiendo por la pantalla, en los dos capítulos (pedido de Cris). Los vuelos no: ya van para la derecha
+const ASOL := Vector3(0.62, 0.60, -0.42) ## hacia dónde está la luna. Si cambia, volver a correr herramientas/sol.py
 ## La luz de cada hora: la noche y el alba. sombra es el color de lo que no toca la luna; aire, el de los rayos
 const HORAS := [
 	{"sol": Color("a4c2ff"), "fuerza": 0.92, "asol": ASOL, "sombra": Color("44589c"), "sombra_fuerza": 0.62, "aire": Color("6a8ce0"), "bruma": Color("16203c"), "rayos": 0.17, "niebla": 0.24},

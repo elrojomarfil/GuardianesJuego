@@ -26,7 +26,7 @@ func a_bordo() -> bool: return fase != "parada"
 func pasa(f: String) -> void: fase = f; t = 0.0
 func _pone(dt: float) -> void:
 	avioneta.position = Vector3(pos.x, j.mundo.alto(pos.x, pos.y) * (1.0 if sube <= 0.0 else 0.0) + avioneta.position.y * (0.0 if sube <= 0.0 else 1.0) + sube * dt, pos.y); avioneta.avanza(dt, v); avioneta.basis = Basis(Vector3.UP, -rumbo) * avioneta.basis
-func _dobla() -> float: return lado * IsoVAjustes.ESPEJO[2] ## en la pantalla dobla para el lado que se eligió en la cabina, aunque se vea espejada
+func _dobla() -> float: return lado * IsoVAjustes.ESPEJO ## en la pantalla dobla para el lado que se eligió en la cabina, aunque se vea espejada
 func sale(l: int) -> void: lado = l; pasa("despegue"); v = 0.3
 func avanza(dt: float) -> void:
 	if Vector2(j.foco.x, j.foco.z).distance_to(pos) > 45.0 and fase == "parada": avioneta.visible = false; return

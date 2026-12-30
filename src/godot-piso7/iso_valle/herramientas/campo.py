@@ -1,7 +1,7 @@
 """El valle de los Caps. 1 y 2, modelado en Blender: el callejón con su acequia y las cuatro compuertas, las tres casas, los parrales, la pista del fumigador y el galpón.
 Escribe modelos/campo.glb, arte/suelo.png (tierra, pasto alto, humedad y los rincones oscuros que calcula Cycles) y datos/ (alturas y mapa).
     [MUESTRAS=48] python herramientas/campo.py
-Medidas en metros y ejes de Godot: x a la derecha, y arriba, z hacia el sur. En el Cap. 1 la cámara mira desde el sudoeste (se ven las caras -x y +z), así se avanza bajando por la pantalla; en el Cap. 2, desde el sudeste (+x y +z). Las casas del Cap. 1 van espejadas (espejo) para que la pared cortada sea la que da a la cámara.
+Medidas en metros y ejes de Godot: x a la derecha, y arriba, z hacia el sur. La cámara mira desde el sudeste, así que se ven las caras +x y +z; el dibujo se muestra espejado, así que lo que lleva letras va al revés.
 El lugar es el Aeroclub Tupungato (OpenStreetMap): la pista de 1.024 m y el canal que corre derecho 65 m al sur de ella. El mapa está girado unos 15,6 grados para que los dos queden sobre x; la cordillera está hacia -x."""
 import json, math, os, sys
 import bpy
@@ -52,11 +52,10 @@ def h(x, z):
     return float((H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b)
 
 # ---------- las piezas ----------
-PIEZAS = {}; CHOCA = []; _en = ['fijo']; _y = [0.]; _esp = [None]
+PIEZAS = {}; CHOCA = []; _en = ['fijo']; _y = [0.]
 def en(n): _en[0] = n
 def cara(P, mat, uv=None, u=None):
     """Cuatro (o más) puntos en orden contrario al reloj vistos de afuera. mat: una textura, o un color de COLORES. u: hacia dónde corre la textura."""
-    if _esp[0] is not None: P = [(2 * _esp[0] - p[0], p[1], p[2]) for p in P][::-1]; uv = uv and uv[::-1]; u = None if u is None else (u[0], -u[1], -u[2])
     P = [np.array(p, float) for p in P]; n = np.cross(P[1] - P[0], P[2] - P[0]); n /= max(np.linalg.norm(n), 1e-9)
     if mat in COLORES: i = list(COLORES).index(mat); cx, cy = i % 8 * 8, i // 8 * 8; uv = [((cx + 2 + 4 * (k in (1, 2))) / 64, 1 - (cy + 2 + 4 * (k in (2, 3))) / 64) for k in range(len(P))]; mat = 'lisos'
     elif uv is None:
@@ -80,20 +79,9 @@ def bola(c, r, mat, n=6, m=9):
     r = np.broadcast_to(r, 3); P = lambda i, k: np.array(c) + r * (math.sin(math.pi * i / n) * math.cos(math.tau * k / m), math.cos(math.pi * i / n), math.sin(math.pi * i / n) * math.sin(math.tau * k / m))
     for i in range(n):
         for k in range(m): q = [P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k)]; cara([q[0], q[1], q[2]][::1] if i == n - 1 and 0 else (q if 0 < i < n - 1 else [q[0], q[2], q[3]] if i == 0 else [q[0], q[1], q[2]]), mat)
-def choca(x, z, w, f, giro=0., alto=9., tipo=''):
-    if _esp[0] is not None: x, giro = 2 * _esp[0] - x, -giro
-    CHOCA.append([round(v, 3) for v in (x, z, w / 2, f / 2, math.radians(giro), alto)] + [tipo])
-def redondo(x, z, r, alto=9., tipo=''):
-    if _esp[0] is not None: x = 2 * _esp[0] - x
-    CHOCA.append([round(v, 3) for v in (x, z, r, 0, 0, alto)] + [tipo])
-def espejo(cx, *que):
-    """Arma eso dado vuelta alrededor de cx, de este a oeste: las caras, los choques, los lugares y los faroles."""
-    antes = {k: list(v) for k, v in LUGAR.items()}; f = len(MAPA['faroles']); _esp[0] = cx
-    for q in que: q()
-    _esp[0] = None
-    for k, v in LUGAR.items():
-        if antes.get(k) != v: v[0] = round(2 * cx - v[0], 2)
-    for v in MAPA['faroles'][f:]: v[0] = round(2 * cx - v[0], 2)
+def choca(x, z, w, f, giro=0., alto=9., tipo=''): CHOCA.append([round(v, 3) for v in (x, z, w / 2, f / 2, math.radians(giro), alto)] + [tipo])
+def redondo(x, z, r, alto=9., tipo=''): CHOCA.append([round(v, 3) for v in (x, z, r, 0, 0, alto)] + [tipo])
+
 
 # ---------- las casas: adobe, techo de caña, chimenea de ladrillo y galería ----------
 def pared(n, a, b, fijo, eje, huecos=(), corta=False, mat='adobe', alto=ALTO, y=.12):
@@ -380,8 +368,8 @@ def letrero():
 LUGAR = {'avion': [AVION[0], 0, AVION[1]], 'galpon': [GALPON[0], .12, GALPON[1]], 'ente': [ENTE[0], 0, ENTE[1]]}; MAPA = {'parra': [], 'alamos': [], 'algarrobos': [], 'faroles': [], 'pisos': [], 'adentro': [], 'lugares': LUGAR, 'choca': CHOCA}
 if __name__ == '__main__':
     os.makedirs(f'{RAIZ}/datos', exist_ok=True); letrero(); bpy.ops.wm.read_factory_settings(use_empty=True)
-    espejo(TOMERO, lambda: vivienda('tomero', TOMERO, 'puerta', [(TOMERO - 2.2, 1.1, 1.15, 2.4, 'noche')])); espejo(VECINO, lambda: vivienda('vecino', VECINO, 'puerta', [(VECINO - 2.6, 1.2, 1., 2.2, 'rota')])); espejo(CERRADA, lambda: vivienda('cerrada', CERRADA, 'cerrada'))
-    espejo(TOMERO, adentro_tomero); espejo(VECINO, adentro_vecino); galpon(); cosas(); compuertas(); suelto(); cercos(); parrales(); arboles(); agua()
+    vivienda('tomero', TOMERO, 'puerta', [(TOMERO - 2.2, 1.1, 1.15, 2.4, 'noche')]); vivienda('vecino', VECINO, 'puerta', [(VECINO - 2.6, 1.2, 1., 2.2, 'rota')]); vivienda('cerrada', CERRADA, 'cerrada')
+    adentro_tomero(); adentro_vecino(); galpon(); cosas(); compuertas(); suelto(); cercos(); parrales(); arboles(); agua()
     trozos = {}
     for n, l in PIEZAS.items():
         for q in l: c = np.mean(q[0], 0); trozos.setdefault(f'fijo_{int((c[0] + LX / 2) // 32)}_{int((c[2] + LZ / 2) // 32)}' if n == 'fijo' else n, []).append(q)

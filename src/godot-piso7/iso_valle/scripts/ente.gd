@@ -10,7 +10,6 @@ const HOMBROS := [Vector3(0.92, 2.15, 0.5), Vector3(0.7, 2.3, -0.3), Vector3(-1.
 const TRAMOS := 15
 const OJO := Vector3(1.346, 3.615, 1.154)
 const BOCA := Vector3(1.6, 2.0, 1.3)
-const FRENTE := deg_to_rad(-62) ## cuánto está girado el cuerpo: de tres cuartos a la cámara, que lo mira desde el sudoeste
 const VE_EL_OJO := 0.64 ## cuánto queda siempre la pupila hacia la cámara, de 0 a 1
 
 var j: Node
@@ -79,7 +78,6 @@ func _limpia() -> void:
 	for l in [_acido, _charcos, _pedazos]: for q in l: q.o.queue_free()
 	_acido.clear(); _charcos.clear(); _pedazos.clear(); _brazo = -1
 	for b in brazos: if b.modo != "cortado": b.modo = "suelto"; b.t = 0.0
-func _frente() -> float: return FRENTE if j.historia.va == 1 else 0.0 ## en el Cap. 2 la cámara lo mira desde el sudeste
 func muerto_ya() -> void: _gira = 0.0; vida = 0.0; modo = "muerto"; t = 9.0; mojado = true; for p in patas: p.viva = false; p.corto = 1.0
 func vivo() -> bool: return modo not in ["muere", "muerto"]
 func despierto() -> bool: return vivo() and modo != "dormido"
@@ -297,7 +295,7 @@ func _dibuja(dt: float) -> void:
 		"herido": pose = "herido_%d" % (0 if t < 0.22 else 1)
 		"tiene": pose = "escupe_%d" % (1 + int(t * 4.0) % 2)
 		"muere", "muerto": pose = "muere_%d" % clampi(int((t - 0.6) / 0.55), 0, 5)
-	_cuerpo.mesh = _malla[pose]; var hacia := clampf(angle_difference(deg_to_rad(52) - _frente(), (T.pos - pos).angle()), -0.4, 0.4) if vivo() and modo != "dormido" else -0.25; _gira = lerp_angle(_gira, _frente() - hacia * 0.75, minf(1.0, dt * 2.0)); _cuerpo.rotation.y = _gira; _cuerpo.position.y = 0.05 * sin(t * 2.0) if vivo() else 0.0
+	_cuerpo.mesh = _malla[pose]; var hacia := clampf(angle_difference(deg_to_rad(52), (T.pos - pos).angle()), -1.0, 0.5) if vivo() and modo != "dormido" else -0.25; _gira = lerp_angle(_gira, -hacia * 0.75, minf(1.0, dt * 2.0)); _cuerpo.rotation.y = _gira; _cuerpo.position.y = 0.05 * sin(t * 2.0) if vivo() else 0.0
 	var roto := not vivo(); _ojo.visible = not roto; _parpado.visible = not roto
 	if not roto:
 		var o := OJO + _corre_ojo(); _ojo.transform = _cuerpo.transform * Transform3D(Basis(), o); var m := T.position + Vector3(0, 1.2, 0) if modo != "dormido" else ojo() + Vector3(2, -3, 4)
