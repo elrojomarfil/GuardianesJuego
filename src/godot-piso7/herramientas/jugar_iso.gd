@@ -6,6 +6,9 @@ extends "res://herramientas/jugar.gd"
 func _capitulo() -> int:
 	return 8
 
+func _de_costado() -> bool:
+	return false
+
 func _corre() -> void:
 	await espera(20)
 	match OS.get_cmdline_user_args()[0]:
@@ -104,17 +107,20 @@ func _entra() -> void:
 	i.tomero.vida = 4
 	i.historia.despega()
 	for k in 2400:
-		if j.iso == null:
+		if j.iso != i:
 			break
 		await espera(1)
-	bien(j.iso == null, "despega y se cierra")
+	bien(j.iso != i, "despega y se cierra")
 	await espera(60)
 	var hi := j.historia()
 	bien(hi.tunuyan and hi.destino == "S" and int(hi.cartuchos) == 15 and int(hi.botiquines) == 1 and int(hi.vida) == 4, "la historia se lleva: %s cartuchos, %s botiquines, %s corazones" % [hi.cartuchos, hi.botiquines, hi.vida])
-	bien(j.planta.numero == 7 and j.josefa == j.ella and int(j._guardada().capitulo) == 3, "sigue el Cap. 3, con Josefa")
-	bien(h.visible and j.vp_mundo.render_target_update_mode == SubViewport.UPDATE_ALWAYS and root.content_scale_mode == estira and Input.emulate_touch_from_mouse, "todo como estaba")
-	await espera(300)
-	bien(h.capitulo_t >= 0.0 or h.hablando(), "sale el título del Cap. 3")
+	await _abierta()
+	bien(j.iso_cap == 3 and j.iso.scene_file_path.contains("iso_edificio") and int(j._guardada().capitulo) == 3, "sigue el Cap. 3, en el edificio")
+	bien(j.iso.hud._cap == ["CAPÍTULO 3", ["MIEDO A LA", "OSCURIDAD"]], "sale el título del Cap. 3")
+	j.iso.free()
+	j.iso = null
+	j._duerme(false)
+	bien(h.visible and j.vp_mundo.render_target_update_mode == SubViewport.UPDATE_ALWAYS and root.content_scale_mode == estira and Input.emulate_touch_from_mouse, "al cerrarla, todo como estaba")
 
 ## Partidas guardadas en el Tunuyán de costado.
 func _viejas() -> void:
