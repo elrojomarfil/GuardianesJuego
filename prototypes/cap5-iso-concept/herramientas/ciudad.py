@@ -11,11 +11,11 @@ import shapely
 from shapely import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 
-X0, Z0, ANCHO, FONDO, PM = -224., -80., 480., 152., 4; MUESTRAS = int(os.environ.get('MUESTRAS', 12)); ASOL = (.72, .62, .34); LUGAR = {}; AUTOS = []; ARBOLES = []; FLORES = []; VEREDA = .15
+X0, Z0, ANCHO, FONDO, PM = -224., -80., 608., 152., 4; MUESTRAS = int(os.environ.get('MUESTRAS', 12)); ASOL = (.72, .62, .34); LUGAR = {}; AUTOS = []; ARBOLES = []; FLORES = []; VEREDA = .15
 # ---------- las calles, del mapa ----------
-ALEM = [(-205, 27.4), (-121, 22), (19, 15), (38.5, 13), (58.5, 10.5), (135, -5.5), (146.5, -6.5), (245, -1.5), (290, 0)]
-CALLES = {'alem': (ALEM, 6.5), 'reta': ([(-211, -90), (-205, 25.5), (-205.5, 39.5), (-206.5, 47), (-216, 90)], 4.5), 'reta2': ([(-205.5, 36), (-260, 24)], 4.5), 'sanjuan': ([(-135.5, 127), (-129, 63), (-125.5, 34.5), (-121, 22), (-115.5, 7), (-113.5, -6), (-111, -50.5), (-109, -100)], 5.), 'rioja': ([(24, -90), (19, 15), (5, 80)], 5.), 'moreno': ([(58.5, 10.5), (65, 90)], 3.8), 'salta': ([(139, -90), (135, -5.5), (130.5, 80)], 5.)}
-ESQUINAS = [(-205, 27), (-121, 22), (19, 15), (58.5, 10.5), (135, -5.5)]
+ALEM = [(-205, 27.4), (-121, 22), (19, 15), (38.5, 13), (58.5, 10.5), (135, -5.5), (146.5, -6.5), (245, -1.5), (284.5, 0), (319.5, 2), (358.5, -3.5), (407.5, -13.5)]
+CALLES = {'alem': (ALEM, 6.5), 'reta': ([(-211, -90), (-205, 25.5), (-205.5, 39.5), (-206.5, 47), (-216, 90)], 4.5), 'reta2': ([(-205.5, 36), (-260, 24)], 4.5), 'sanjuan': ([(-135.5, 127), (-129, 63), (-125.5, 34.5), (-121, 22), (-115.5, 7), (-113.5, -6), (-111, -50.5), (-109, -100)], 5.), 'rioja': ([(24, -90), (19, 15), (5, 80)], 5.), 'moreno': ([(58.5, 10.5), (65, 90)], 3.8), 'frente': ([(284.5, 0), (281, 90)], 3.8), 'salta': ([(139, -90), (135, -5.5), (130.5, 80)], 5.)}
+ESQUINAS = [(-205, 27), (-121, 22), (19, 15), (58.5, 10.5), (135, -5.5), (284.5, 0)]
 MARCO = box(X0, Z0, X0 + ANCHO, Z0 + FONDO); SUELOS = []
 eje = LineString(ALEM); calzada = unary_union([LineString(p).buffer(w, cap_style='flat', join_style='mitre') for p, w in CALLES.values()] + [Point(q).buffer(9.) for q in ESQUINAS])
 calzada = calzada.buffer(-2.5).buffer(2.5).buffer(3.).buffer(-3.) # las esquinas, redondeadas
@@ -282,43 +282,171 @@ def plazoleta():
     [caja(-140. + i * .17, .02, 33.6 + .1 * math.sin(i * .9), .12, .05, .07, 'hierro') for i in range(14)]
     for x0, x1, z0, z1, al, m in ((-198, -190, 62, 72, 3.2, 'rev_celeste'), (-189.6, -181, 62.4, 72, 3.6, 'rev_rojo'), (-180.6, -170, 63, 72, 3.1, 'rev_ocre'), (-169.6, -160, 64, 72, 3.7, 'rev_celeste'), (-159.6, -150, 65, 72, 3.2, 'rev_rojo'), (-149.6, -140, 66, 72, 3.4, 'rev_verde')): esquina_sur((x0, z0, x1, z1), al, m, elige(['membrana', 'chapa']))
 
-# ---------- el hospital ----------
+# ---------- el hospital, de las cinco fotos de Cris y el contorno del mapa: la entrada está a 160 metros de Salta, no en los consultorios ----------
+CX = 294.5; RAMPA = (4.5, -17., -50., -62.6, 3.); PB = 4.2; PISO_H = 3.5 # la rampa: medio ancho, dónde empieza, dónde llega arriba, la puerta, cuánto sube
+FUENTE = (337., -34., 7.); HELI = (262., -31., 21., 17.)
+AUTOS_H = Polygon([(236, -73), (360, -73), (360, -57.6), (236, -57.6)]) # por donde pasan los autos, pegado al edificio y por abajo de la rampa
+JARDIN = Polygon([(222.4, -57.6), (366, -57.6), (366, -15.4), (346, -11.4), (318, -10.2), (284, -12.2), (245, -13.8), (222.4, -14.4)])
+def senda(P, w): return LineString(P).buffer(w / 2, join_style='round', cap_style='flat')
+SENDEROS = [box(CX - 11, -18.5, CX + 11, -10), senda([(305.4, -14), (305.4, -46), (303, -50), (300, -50)], 2.4), senda([(305.4, -42), (314, -44), (322, -43), (331.5, -39)], 2.2), senda([(334, -29), (324, -19.6), (314, -16.4), (304, -15.6)], 2.4), senda([(341, -31), (352, -24), (366, -21)], 2.4), Point(FUENTE[:2]).buffer(FUENTE[2] + 2.3),
+    box(HELI[0] - HELI[2] / 2 - 1.2, HELI[1] - HELI[3] / 2 - 1.2, HELI[0] + HELI[2] / 2 + 1.2, HELI[1] + HELI[3] / 2 + 1.2), senda([(272, -25), (282, -21), (288, -15)], 3.), senda([(247, -57), (247, -44), (253, -38)], 2.2), senda([(222.4, -34), (252, -33)], 2.2), senda([(236, -56.6), (286, -56.6)], 2.), senda([(301, -56.6), (354, -56.6)], 2.)]
+def alto_rampa(z): w, z0, z1, _, h = RAMPA; return h * float(np.clip((z - z0) / (z1 - z0), 0, 1))
+ESC = (CX + 4.85, CX + 7.4, -57.2, -54.6, -47.) # la escalera del costado: x, x, dónde empieza el descanso, dónde empieza a bajar, el pie
+def sube_rampa(P):
+    """La altura de la rampa y de la escalera, para los pies."""
+    P = P.copy(); j = lambda z: int((z - Z0) * PM); i = lambda x: int((x - X0) * PM)
+    for k in range(j(-63.4), j(RAMPA[1]) + 1): z = Z0 + (k + .5) / PM; P[k, i(CX - 4.7):i(CX + 4.7)] = round((1 + VEREDA + alto_rampa(z)) * 50)
+    for k in range(j(ESC[2]), j(ESC[4]) + 1): z = Z0 + (k + .5) / PM; P[k, i(CX + 4.4):i(ESC[1])] = round((1 + VEREDA + 3. * float(np.clip((ESC[4] - z) / (ESC[4] - ESC[3]), 0, 1))) * 50) if z > ESC[3] else round((1 + VEREDA + 3.) * 50)
+    for k in range(j(ESC[3]), j(ESC[4]) + 1): P[k, i(CX - 4.7):i(CX + 4.6)] = round((1 + VEREDA + alto_rampa(Z0 + (k + .5) / PM)) * 50)
+    return P
+def quad(P, mat, hacia, uv=None, u=None):
+    """Una cara, dada vuelta si hace falta para que mire hacia ese lado."""
+    P = [np.array(p, float) for p in P]
+    if np.dot(np.cross(P[1] - P[0], P[2] - P[0]), hacia) < 0: P = P[::-1]; uv = uv and uv[::-1]
+    cara(P, mat, uv, u)
+def muro(a, b, ha, hb, base=0., alto=.95, g=.36, m='trave'):
+    """Un parapeto de travertino que puede subir en rampa: de a a b, con el piso a esas alturas."""
+    a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); n = np.array((-d[1], d[0])) * g / 2; y = VEREDA; Q = lambda p, h: (p[0], y + h, p[1])
+    for s in (-1, 1): quad([Q(a + n * s, base), Q(b + n * s, base), Q(b + n * s, hb + alto), Q(a + n * s, ha + alto)], m, (n[0] * s, 0, n[1] * s), u=(d[0], 0, d[1]))
+    quad([Q(a - n, ha + alto), Q(b - n, hb + alto), Q(b + n, hb + alto), Q(a + n, ha + alto)], 'marmolo', (0, 1, 0)); [quad([Q(p - n, base), Q(p + n, base), Q(p + n, h + alto), Q(p - n, h + alto)], m, (d[0] * s, 0, d[1] * s)) for p, h, s in ((a, ha, -1), (b, hb, 1))]
+    c = (a + b) / 2; choca(c[0], c[1], np.linalg.norm(b - a), g, -math.degrees(math.atan2(d[1], d[0])), alto=1.)
+LETRAS = {k: v.split() for k, v in {'H': '1001 1001 1111 1001 1001 1001', 'O': '0110 1001 1001 1001 1001 0110', 'S': '0111 1000 0110 0001 0001 1110', 'P': '1110 1001 1001 1110 1000 1000', 'I': '1 1 1 1 1 1', 'T': '111 010 010 010 010 010', 'A': '0110 1001 1001 1111 1001 1001', 'L': '100 100 100 100 100 111', 'C': '0111 1000 1000 1000 1000 0111', 'E': '111 100 110 100 100 111', 'N': '1001 1101 1101 1011 1011 1001', 'R': '1110 1001 1001 1110 1010 1001', ' ': '00 00 00 00 00 00'}.items()}
+def letras(t, x, y, z, q, m='luzf'):
+    """Letras sueltas, paradas, de cubitos: x es el medio."""
+    x -= (sum(len(LETRAS[c][0]) + 1 for c in t) - 1) * q / 2
+    for c in t:
+        for j, f in enumerate(LETRAS[c]):
+            i = 0
+            while i < len(f):
+                n = len(f[i:]) - len(f[i:].lstrip('1'))
+                if n: caja(x + (i + n / 2) * q, y + (5 - j) * q, z, n * q, q, .14, m, lados='tfd')
+                i += max(n, 1)
+        x += (len(LETRAS[c][0]) + 1) * q
+def cuerpo_h(x0, x1, z0, z1, y0, y1, m, techo='membranar', pretil=.55, ref=None):
+    """Un cuerpo del edificio, con el borde del techo."""
+    _y[0] = y0 if ref is None else ref; caja((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, m, tapa=techo, lados='tfdib'); _y[0] = VEREDA
+    if pretil: [caja(x, y1, z, w, pretil, f, 'hosliso', tapa='marmolo') for x, z, w, f in (((x0 + x1) / 2, z1 - .15, x1 - x0, .3), (x1 - .15, (z0 + z1) / 2, .3, z1 - z0), (x0 + .15, (z0 + z1) / 2, .3, z1 - z0))]
 def hospital_():
-    en('hospital'); _y[0] = VEREDA; y = VEREDA; Y = lambda x0, x1, z0, z1, al, m, t='membranar', y0=y: (caja((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, al, z1 - z0, m, tapa=t), y0 < 1 and choca((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0), caja((x0 + x1) / 2, y0 + al, z1 - .15, x1 - x0 + .2, .6, .3, 'rev_gris'), caja(x1 - .15, y0 + al, (z0 + z1) / 2, .3, .6, z1 - z0, 'rev_gris'))
-    Y(151.5, 197.5, -73, -36.5, 24, 'hosp'); Y(155, 197.5, -70, -40, 4, 'hosp', y0=y + 24); caja(174.5, y, -36.4, 46., 3.4, .3, 'travertino'); caja(174.5, y + 3.4, -36.3, 46.2, .3, .6, 'cemento')
-    Y(218.5, 256, -84, -48., 24, 'hosp'); Y(218.5, 256, -80, -52, 4, 'hosp', y0=y + 24); caja(237, y, -47.9, 37.5, 3.4, .3, 'travertino')
-    Y(200., 218.5, -66, -37.4, 33, 'hospo', 'membrana'); [caja(203. + i * 4.2, y + 5, -36.9, .7, 30, 1.4, 'blanco') for i in range(4)]; tubo((198.6, y, -40.6), (198.6, y + 29, -40.6), 4., 4., 'hosp', 16, 'membranar') # la torre curva
-    [caja(204 + i * 5, y + 33, -52 + (i % 2) * 5, 3, 2.4, 3, 'tanqueo') for i in range(3)]
-    for i in range(1, 7): z = -36.4; [caja(153.2 + 7 * int(azar(0, 6)) + 1.1, y + 4 * i + .9, z, 2., 1.5, .06, 'luzc', lados='f') for _ in range(2)]; caja(221 + 7 * int(azar(0, 4)), y + 4 * min(i, 5) + .9, -47.9, 2., 1.5, .06, 'luzc', lados='f')
-    # la entrada: el alero con las letras, la rampa y la guardia
-    x0, x1, z0 = 200.6, 216.4, -22.; caja((x0 + x1) / 2, y + 3.9, (z0 - 37) / 2, x1 - x0, .7, 15.4, 'rev_blanco', tapa='membrana'); [tubo((x, y, z), (x, y + 3.9, z), .32, .32, 'marmol', 10) or redondo(x, z, .36) for x in (x0 + 1, 206., 211., x1 - 1) for z in (z0 - .6, z0 - 7)]
-    n = 'HOSPITAL CENTRAL'; caja((x0 + x1) / 2, y + 4.6, z0 + .1, 13.4, .1, .3, 'fierro'); cartel(n, (x0 + x1) / 2, y + 4.7, 13.2, 1.2, '232c40', 'f4f6f8', 30, True, z=.2) if False else None
-    with con((x0 + x1) / 2, z0 + .1): cartel(n, 0, y + 4.6, 13.4, 1.3, '26304a', 'f4f8ff', 32, True, sucio=.05)
-    with con(214., z0 + .2): cartel('GUARDIA', 0, y + 2.9, 3.4, .8, 'b02820', 'ffffff', 18, True, sucio=.05)
-    luz(208.5, y + 5.6, z0 + 2.4, 'dce8ff', 2.2, 11., 'fija', 1.); luz(214., y + 3., z0 + 1.8, 'ff5a48', 1.5, 7., 'fija', .9); luz(208.5, y + 3., z0 - 6, 'e8f0ff', 2., 11., 'titila', .8); caja(208.5, y, -36.9, 8., 3.1, .3, 'luzf', lados='f'); [caja(204.6 + i * 1.95, y, -36.7, .12, 3.1, .3, 'fierroc') for i in range(5)]; caja(208.5, y + 1., -36.72, 8., .08, .2, 'fierroc')
-    caja(204.4, y, z0 + .8, .16, .9, 4., 'marmolo'); LUGAR['puerta_hospital'] = [208.5, 0, -30.]
-    for x, z, r in ((160, -26, 2.6), (170, -30, 2.4), (182, -25, 2.6), (191, -29, 2.3), (224, -26, 2.5), (233, -31, 2.4), (156, -33, 2.), (196, -20.6, 1.9)): arbol(x, z, r)
-    palmera(178, -20.5, 7., 0); palmera(166, -21, 6.4, 0); palmera(230, -20, 7.2, 0)
-    for x, z in ((172, -19.6), (188, -19.), (199, -18.4), (221, -18)): farolito(x, z, x != 188)
+    """La torre: el cuerpo del medio con el marco azulado, los paños y las cuatro aletas que se abren sobre el alero; las dos torres curvas; las alas; las esquinas vidriadas."""
+    en('hospital'); y = _y[0] = VEREDA; B_ = y + PB; r = np.random.default_rng(5); fondo = -86.
+    prende_ = lambda x, yy, z, w=1.12, a=1.5: caja(x, yy, z, w, a, .06, 'luzc' if r.random() < .7 else 'luzf', lados='f')
+    for s in (-1, 1):
+        X = lambda a, b: tuple(sorted((CX + s * a, CX + s * b)))
+        # el ala: planta baja de travertino, seis pisos de ventanas corridas y el último más atrás, con terraza
+        x0, x1 = X(20., 51.); cuerpo_h(x0, x1, fondo, -67., y, B_ + 6 * PISO_H, 'hosala', ref=B_); caja((x0 + x1) / 2, y, -66.94, x1 - x0, PB, .12, 'trave', lados='tfd'); caja((x0 + x1) / 2, B_ - .12, -66.86, x1 - x0, .2, .3, 'marmolo')
+        [caja(x0 + 2 + i * 3., y + 1.6, -66.86, 1.5, 1.2, .06, 'oscuro', lados='f') for i in range(int((x1 - x0) / 3.)) if r.random() < .8]
+        a0, a1 = X(20., 46.); cuerpo_h(a0, a1, -83., -70.4, B_ + 6 * PISO_H, B_ + 7 * PISO_H, 'hosala', ref=B_ + 6 * PISO_H)
+        for _ in range(5): k = math.ceil(x0 / 1.5) + int(r.integers(int((x1 - x0) / 1.5) - 1)); prende_(k * 1.5 + .61, B_ + PISO_H * int(r.integers(6)) + 1.08, -66.99)
+        # la entrada de la punta, con su alero oscuro
+        c = CX + s * 47; caja(c, y + 3.3, -65.4, 5.6, .3, 3.2, 'hosmar', tapa='membrana'); caja(c, y, -66.82, 3.4, 2.7, .06, 'vidriera', lados='f'); [caja(c - 2.1 + i * 1.4, y + 2.8, -66., .16, .5, 1.8, 'blanco') for i in range(4)]
+        # la esquina vidriada, de arriba abajo
+        x0, x1 = X(51., 56.4); cuerpo_h(x0, x1, fondo, -65.2, y, B_ + 6 * PISO_H + 1.5, 'hosliso'); g = x1 - 1.7 if s > 0 else x0 + 1.7; _y[0] = y; caja(g, B_ - .6, -65.16, 3., 6 * PISO_H, .1, 'hosvid', lados='tfd'); caja((x0 + x1) / 2, y, -65.1, x1 - x0 + .1, PB - .7, .16, 'trave', lados='tfd'); caja(CX + s * 53.6, B_ + 6 * PISO_H + 1.5, -71, 3.4, 2.6, 4., 'hosliso', tapa='membrana')
+        if s > 0:
+            caja(x1 + .02, B_ - .6, -66.9, .1, 6 * PISO_H, 3.2, 'hosvid', lados='tdf'); _y[0] = B_; quad([(x1 + .06, B_, -84), (x1 + .06, B_, -70), (x1 + .06, B_ + 6 * PISO_H, -70), (x1 + .06, B_ + 6 * PISO_H, -84)], 'hostor', (1, 0, 0), u=(0, 0, -1)); _y[0] = y
+        # la torre curva: un pedazo derecho contra el cuerpo del medio y la esquina redonda
+        H, RA, zt = B_ + 7 * PISO_H, 4.6, -63.4; w = 26 / 273; arco = [(CX + s * 11.5, zt), (CX + s * 15.6, zt)] + [(CX + s * (15.6 + math.sin(t) * RA), zt - RA + math.cos(t) * RA) for t in np.linspace(0, math.pi / 2, 9)[1:]]; l = 0.
+        for (xa, za), (xb, zb) in zip(arco, arco[1:]):
+            d = math.hypot(xb - xa, zb - za); n = (s * (za - zb) if xb != xa else s, 0, abs(xb - xa)); u0, u1 = l * w, (l + d) * w; l += d
+            for ya, yb, m, k in ((y, B_, 'trave', 26 / 104), (B_, H, 'hostor', w)): quad([(xa, ya, za), (xb, ya, zb), (xb, yb, zb), (xa, yb, za)], m, n, [(u0 / w * k, 0), (u1 / w * k, 0), (u1 / w * k, (yb - ya) * k), (u0 / w * k, (yb - ya) * k)])
+            quad([(xa, H, za), (xb, H, zb), (xb, H + .55, zb), (xa, H + .55, za)], 'hosliso', n); quad([(xa, H + .55, za), (xb, H + .55, zb), (xb + (CX - xb) * .02, H + .55, zb - .3), (xa + (CX - xa) * .02, H + .55, za - .3)], 'marmolo', (0, 1, 0))
+        quad([(p[0], H, p[1]) for p in arco] + [(arco[-1][0], H, -80.), (arco[0][0], H, -80.)], 'membranar', (0, 1, 0), u=(1, 0, 0)); cuerpo_h(*X(11.5, 20.2), fondo, -68., B_ + 5 * PISO_H, H, 'hosliso', pretil=0)
+        for _ in range(2): prende_(CX + s * 12.85, B_ + PISO_H * int(r.integers(7)) + 1.08, zt + .03, 1.46)
+        choca(CX + s * 36, -77., 42, 21.); choca(CX + s * 15.8, -74.8, 9., 22.8)
+    # el cuerpo del medio
+    HC, z = y + 31.2, -61.; cuerpo_h(CX - 11.5, CX + 11.5, fondo, z - .9, y, HC, 'hosmar', pretil=0); abajo = y + 8.2
+    for s in (-1, 1): caja(CX + s * 10., y + 7., z - .45, 3., HC - y - 7., .9, 'hosmar', tapa='marmolo'); caja(CX + s * 11.4, y + 7, (z + fondo) / 2, .3, HC - y - 6.5, z - fondo, 'hosmar', tapa='marmolo')
+    caja(CX, HC - 1.9, z - .45, 17., 1.9, .9, 'hosmar', tapa='marmolo'); caja(CX, HC, z - .6, 23., .5, .6, 'hosmar', tapa='marmolo'); quad([(CX - 8.5, abajo, z - .86), (CX + 8.5, abajo, z - .86), (CX + 8.5, HC - 1.9, z - .86), (CX - 8.5, HC - 1.9, z - .86)], 'hospano', (0, 0, 1), [(0, 0), (1, 0), (1, 1), (0, 1)])
+    for i, p in ((1, 1), (3, 2), (7, 11), (8, 2)): prende_(CX - 8.5 + ((4, 94, 182, 270, 360)[i // 2] + i % 2 * 39 + 17) / 26, HC - 1.9 - (p * 42 + 38) / 26 * 1., z - .82, 1.2, 1.2) if p != 1 else None
+    for i in range(4): # las aletas blancas, que abajo se curvan hacia afuera
+        x = CX - 5.1 + i * 3.4; F = [(HC + .7, .5), (y + 12.4, .5), (y + 10.6, .8), (y + 9.4, 1.5), (y + 8.5, 2.6), (y + 7.9, 4.3)]; en('hospital')
+        for k, ((ya, fa), (yb, fb)) in enumerate(zip(F, F[1:])):
+            en('hospital' if k == 0 else 'techos'); q = .32; quad([(x - q, yb, z + fb), (x + q, yb, z + fb), (x + q, ya, z + fa), (x - q, ya, z + fa)], 'blanco', (0, .3, 1)); [quad([(x + s * q, ya, z - .9), (x + s * q, yb, z - .9), (x + s * q, yb, z + fb), (x + s * q, ya, z + fa)], 'tela', (s, 0, 0)) for s in (-1, 1)]
+        en('hospital'); caja(x, HC + .6, z - .6, .64, .1, 2.2, 'blanco')
+    # arriba: la sala de máquinas con sus rejillas, los tanques, la antena roja y blanca
+    cuerpo_h(CX - 9.6, CX + 8., -78., -66., HC, HC + 3.8, 'hosliso', 'membrana', .3); [caja(CX - 7. + i * 5., HC + 1.2 + j * .5, -65.96, 3.6, .22, .08, 'oscuro', lados='f') for i in range(3) for j in range(4)]; [tubo((CX + a, HC + 4.1, -72), (CX + a, HC + 6.1, -72), 1., 1., 'tanque', 10, 'tanqueo') for a in (4.4, 1.8)]
+    base = np.array((CX - 5.6, HC + 3.8, -73.)); P_ = lambda k, h: base + np.array((math.cos(k * math.tau / 3) * (.9 - h * .055), h, math.sin(k * math.tau / 3) * (.9 - h * .055)))
+    for h in range(0, 12, 2): k_ = ('rojo', 'blanco')[h // 2 % 2]; [(tubo(P_(k, h), P_(k, h + 2), .07, .07, k_, 4, tapas=False), tubo(P_(k, h), P_(k + 1, h + 2), .04, .04, k_, 4, tapas=False)) for k in range(3)]
+    caja(base[0], HC + 15.9, base[2], .3, .3, .3, 'luzr'); luz(base[0], HC + 16.2, base[2], 'ff4a3c', 1., 5., 'titila', 1.2)
+    for s in (-1, 1):
+        for _ in range(7): caja(CX + s * float(r.uniform(23, 44)), B_ + 7 * PISO_H, float(r.uniform(-81, -73)), 1.2, .8, .9, elige(['telao', 'tanqueo', 'cemento']))
+    # la entrada: el alero finito con las letras paradas, las dos vueltas de travertino con sus ventanas y la puerta
+    h = y + RAMPA[4]; za = -55.8; choca(CX, -74.4, 23.4, 23.)
+    for s in (-1, 1):
+        caja(CX + s * 9.6, y, -62.4, 4., 7., 2.8, 'trave'); tubo((CX + s * 7.6, y, -63.2), (CX + s * 7.6, y + 7., -63.2), 2.2, 2.2, 'trave', 20); [tubo((CX + s * 7.6, h + a, -63.2), (CX + s * 7.6, h + a + .75, -63.2), 2.23, 2.23, 'noche', 20) for a in (1., 2.2)]; [caja(CX + s * 9.7, h + a, -60.98, 3., .75, .04, 'noche', lados='f') for a in (1., 2.2)]; redondo(CX + s * 7.6, -63.2, 2.25); choca(CX + s * 9.6, -62.4, 4., 2.8)
+        caja(CX + s * 10.6, h + 1.9, -60.9, .24, .5, .24, 'luzc'); tubo((CX + s * 10.3, y + 7.4, za + .4), (CX + s * 11.8, y + 10.6, za + 1.3), .05, .04, 'cromo', 5)
+        for i, k_ in enumerate(('celeste', 'blanco', 'celeste')): a, b = (np.array((CX + s * (10.3 + 1.5 * t), y + 7.4 + 3.2 * t, za + .4 + .9 * t)) for t in (.98 - i * .19, .79 - i * .19)); quad([a, b, b + (.3, -1.5, .3), a + (.3, -1.5, .3)], k_, (0, 0, 1))
+    caja(CX, h, -62.9, 11.4, 3.5, .1, 'luzc', lados='f'); [caja(CX - 5.6 + i * 1.4, h, -62.8, .12, 3.5, .16, 'marron' if 2 < i < 6 else 'fierroc') for i in range(9)]; caja(CX, h + 2.35, -62.8, 11.4, .12, .18, 'fierroc'); [caja(CX + s * 4.3, h, -62.75, 2.4, 2.35, .14, 'marmol') for s in (-1, 1)]; [caja(CX + s * 4.3 - .9 + i * .36, h + .2 + j * .36, -62.66, .2, .2, .02, 'oscuro', lados='f') for s in (-1, 1) for i in range(6) for j in range(6)]
+    en('techos'); caja(CX, y + 7., (za - 61) / 2, 21.6, .42, 61 + za, 'hosmar', tapa='membrana'); caja(CX, y + 7.42, za + .06, 21.6, .1, .14, 'marmolo'); [caja(CX + s * 5.4, y + 6.94, -58.4, 5., .06, .3, 'luzf', lados='fdip') for s in (-1, 1)]
+    letras('HOSPITAL CENTRAL', CX, y + 7.7, za - .15, .19); caja(CX, y + 7.56, za - .15, 13.6, .08, .1, 'fierro'); en('hospital')
+    luz(CX, h + 2.8, -58.6, 'ffe6bc', 2.4, 11., 'fija', .25); luz(CX, y + 11., za + 5., 'dce8ff', 1.1, 13., 'fija', .0); [luz(CX + s * 10.4, h + 2.4, -59.6, 'ffc070', 1.2, 6., 'fija', .8) for s in (-1, 1)]; LUGAR['puerta_hospital'] = [CX, h, -61.4]
+    # la rampa ancha, de adoquines, con sus muros; por abajo pasan los autos
+    w, z0, z1, z2, a = RAMPA; quad([(CX - w, y + .01, z0), (CX + w, y + .01, z0), (CX + w, h, z1), (CX - w, h, z1)], 'adoq', (0, 1, 0), u=(1, 0, 0)); quad([(CX - w, h, z1), (CX + w, h, z1), (CX + w, h, z2 - .4), (CX - w, h, z2 - .4)], 'adoq', (0, 1, 0), u=(1, 0, 0))
+    for s in (-1, 1):
+        x = CX + s * (w + .18); muro((x, z0 - .2), (x, z1), 0, a); caja(x, y, z0 + .1, .7, 1.25, .7, 'trave', tapa='marmolo')
+        if s < 0: muro((x, z1), (x, -61.2), a, a)
+        else: muro((x, z1), (x, ESC[3]), a, a); muro((x, ESC[2]), (x, -61.2), a, a)
+        for k in (0, 1, 2): zz = -22. - k * 11; caja(x, y + alto_rampa(zz) + .95, zz, .26, .4, .26, 'luzc'); luz(x, y + alto_rampa(zz) + 1.7, zz, 'ffc070', 1.5, 7.5, 'titila' if (s, k) == (-1, 1) else 'fija', .8)
+    xo = CX + w + .4; quad([(xo, y, -61), (xo, y, -57.6), (xo, y + 2.5, -57.6), (xo, y + 2.5, -61)], 'negro', (1, 0, 0)); caja(xo, y, -57.5, .16, 2.7, .4, 'trave'); caja(xo, y + 2.5, -59.3, .16, .3, 3.6, 'marmolo') # el paso de los autos
+    for i, zz in enumerate((-45.4, -42.6, -39.8)): al = alto_rampa(zz + 1.2) - .35; caja(xo + .0, y + .1, zz, .1, al, 2.3, 'vidriera', lados='tdf'); caja(xo + .04, y + .1 + al, zz, .2, .1, 2.5, 'fierroc') # los locales de abajo
+    # la escalera del costado
+    x0, x1, e0, e1, e2 = ESC; xm = (x0 + x1) / 2; caja(xm - .1, y, (e0 + e1) / 2, x1 - x0 + .4, 3., e1 - e0, 'trave', tapa='losa'); n = 17
+    for i in range(n): f = (e2 - e1) / n; caja(xm, y, e1 + (i + .5) * f, x1 - x0, 3. * (1 - (i + 1) / (n + 1)), f, 'trave', tapa='marmolo', lados='tfd')
+    muro((x1 + .18, e0 - .1), (x1 + .18, e1), 3., 3.); muro((x1 + .18, e1), (x1 + .18, e2), 3., 0.); muro((x0 - .2, e0 - .1), (x1 + .3, e0 - .1), 3., 3.)
+def consultorios():
+    """Los consultorios externos, que están antes: tres pisos grises, el frente de vidrio y el alero que llega a la vereda. Contorno del mapa."""
+    en('hospital'); y = _y[0] = VEREDA
+    for x0, x1, z0, z1, al in ((151.5, 209.5, -74, -36, 10.8), (209.5, 218.5, -50.3, -36.5, 7.4), (209.5, 239, -88, -73, 7.4), (350.8, 384, -84, -68, 6.4)): cuerpo_h(x0, x1, z0, z1, y, y + al, 'hosmar' if al > 10 else 'hosliso', 'membrana'); choca((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0)
+    for p in range(2):
+        for i in range(12): x = 154 + i * 3.; ventana(x, y + 4.6 + p * 3.1, 1.9, 1.2, R.random() < .08, 'fierroc', z=-36.)
+    for i in range(8): caja(155 + i * 4.4, y + .9, -35.94, 3., 1.5, .08, 'vidriera', lados='f')
+    caja(197.4, y + .3, -35.9, 14., 8.6, .14, 'hosvid', lados='tfd')
+    with con(197.4, -35.8): cartel('CONSULTORIOS', 0, y + 9.2, 11., 1.05, '4a5468', 'e8ecf0', 24, sucio=.05)
+    x0, x1, z0 = 201.6, 215.4, -22.4; en('techos'); caja((x0 + x1) / 2, y + 3.7, (z0 - 36.4) / 2, x1 - x0, .5, 14., 'rev_gris', tapa='membrana'); en('hospital'); [tubo((x, y, z), (x, y + 3.7, z), .26, .26, 'marmol', 10) or redondo(x, z, .3) for x in (x0 + 1, 208.5, x1 - 1) for z in (z0 - .6, z0 - 7)]; luz(208.5, y + 3., z0 - 5, 'e8f0ff', 1.6, 9., 'titila', .7)
+    for x, z, r in ((160, -26, 2.6), (170, -30, 2.4), (182, -25, 2.6), (191, -29, 2.3), (156, -33, 2.), (196, -20.6, 1.9)): arbol(x, z, r)
+    palmera(178, -20.5, 7., 0); palmera(166, -21, 6.4, 0)
+    for x, z in ((172, -19.6), (188, -19.)): farolito(x, z, x != 188)
     for x, z, g in ((164, -23, 0), (186, -21.6, 0)): banco(x, z, g)
-    auto('furgon', 220.6, -24.6, 82, y); caja(221., y + 2.0, -24., .3, .14, 1.2, 'luzr', 82)
+def jardin():
+    """Lo que hay entre la reja y el edificio: el helipuerto con su cruz, la fuente redonda, los senderos, el busto, los árboles de las fotos."""
+    en('fijo'); y = _y[0] = VEREDA; hx_, hz, w, f = HELI; caja(hx_, y, hz, w + .5, .1, f + .5, 'marmolo', lados='tfd'); quad([(hx_ - w / 2, y + .12, hz + f / 2), (hx_ + w / 2, y + .12, hz + f / 2), (hx_ + w / 2, y + .12, hz - f / 2), (hx_ - w / 2, y + .12, hz - f / 2)], 'helip', (0, 1, 0), [(0, 0), (1, 0), (1, 1), (0, 1)])
+    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)): caja(hx_ + a * w / 2, y + .1, hz + b * f / 2, .24, .22, .24, 'luzr'); a == b and luz(hx_ + a * w / 2, y + .6, hz + b * f / 2, 'ff5a48', .9, 4.5, 'titila', .7)
+    x, z, r = FUENTE; O = [(math.cos(-i / 28 * math.tau), math.sin(-i / 28 * math.tau)) for i in range(28)]; cara([(x + a * r, y + .16, z + b * r) for a, b in O], 'vidrio'); redondo(x, z, r + .3, alto=.6)
+    for (a, b), (c, d) in zip(O, O[1:] + O[:1]): q = lambda k, h: ((x + a * k, y + h, z + b * k), (x + c * k, y + h, z + d * k)); (p0, p1), (p2, p3) = q(r + .5, 0), q(r + .5, .5); quad([p0, p1, p3, p2], 'travertino', (a, 0, b)); (p4, p5), (p6, p7) = q(r, .5), q(r, .1); quad([p2, p3, p5, p4], 'marmolo', (0, 1, 0)); quad([p4, p5, p7, p6], 'cementoo', (-a, 0, -b))
+    tubo((x, y, z), (x, y + .55, z), 1.9, 1.7, 'travertino', 14, 'cementoo'); tubo((x, y + .55, z), (x, y + 1.2, z), .3, .2, 'cemento', 8)
+    # los muros bajos que acompañan la bajada de autos, y se abren en las puntas
+    for s, P in ((1, [(303., -55.4), (334., -55.4), (342, -53.4), (348, -49.4)]), (-1, [(289.8, -55.4), (256, -55.4), (249.4, -53.4)])): [muro(a, b, 0, 0, alto=.8) for a, b in zip(P, P[1:])]
+    caja(CX + 16, y, -45., .8, 1.5, .8, 'hierro'); bola((CX + 16, y + 2.05, -45), (.24, .34, .26), 'marmol', 7, 10); caja(CX + 16, y + 1.5, -45, .62, .3, .4, 'marmol'); choca(CX + 16, -45, .8, .8) # el busto
+    with con(CX + 14.5, -19.4): caja(0, y, 0, 2.6, 2.5, 2.2, 'rev_blanco', tapa='membrana'); caja(0, y + 1., 1.12, 2., 1.1, .04, 'luzc', lados='f'); caja(1.32, y + 1., 0, .04, 1.1, 1.6, 'vidriera', lados='d'); caja(0, y + 2.5, 0, 2.9, .3, 2.5, 'celeste'); choca(0, 0, 2.6, 2.2); luz(0, y + 1.8, 2., 'ffc880', 1., 5.5, 'fija', .5) # la casilla
+    for x, z, r in ((279., -46., 3.3), (285., -49.4, 2.7), (240., -47., 2.6), (232., -26., 2.5), (244., -20.4, 2.), (278., -34., 1.8), (314., -50., 3.), (324., -28., 2.2), (351., -44., 3.2), (349., -32., 2.3), (359., -36., 2.8), (340., -17.4, 2.2), (326., -52., 2.), (358., -52., 2.6)): arbol(x, z, r)
+    palmera(354., -27, 7.4, 0); palmera(229, -44, 7., 0)
+    for x, z, k in ((283.6, -26., 1), (303.4, -30., 1), (304., -44.6, 1), (321., -38.6, 1), (345.6, -22.6, 0), (250., -43., 1), (274.6, -20.6, 0), (320, -53.8, 1), (270, -53.8, 1)): farolito(x, z, k)
+    for x, z, g in ((307.6, -34., 90), (326., -44.6, 0), (337., -22.4, 0), (276.4, -27., 90)): banco(x, z, g)
+    auto('furgon', 311., -61.4, 4, y); caja(311.6, y + 2.0, -61.4, .3, .14, 1.2, 'luzr', 4); auto('fitito', 333., -60.6, 176, y); auto('corola', 262., -61., 8, y)
 def reja(a, b, pilar=3.4):
     """El murete, los pilares de cemento y los barrotes, como en la foto."""
     a, b = np.array(a), np.array(b); L = np.linalg.norm(b - a); n = max(1, round(L / pilar)); g = -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); m = (a + b) / 2
     with con(m[0], m[1], g):
         caja(0, 0, 0, L, .5, .3, 'rev_gris', tapa='cemento'); choca(0, 0, L, .4, alto=2.2); [caja(-L / 2 + i * L / n, 0, 0, .42, 2.3, .42, 'rev_gris', tapa='cemento') for i in range(n + 1)]; [caja(0, y, 0, L, .06, .05, 'hierro') for y in (.68, 1.92)]; [caja(-L / 2 + .12 + i * .2, .5, 0, .035, 1.66, .035, 'hierro', lados='fdt') for i in range(int(L / .2))]
 def entrada():
-    """El portón: la losa de cemento de puntas redondas sobre columnas gordas, y las hojas de hierro."""
-    x, z = LUGAR['porton'] = A(208.5, 11.)[0], A(208.5, 11.)[1]; LUGAR['porton'] = [x, z]; g = rumbo(208.5); en('fijo'); _y[0] = VEREDA
+    """El portón de la vereda: la losa larga de cemento, de puntas redondas y apenas curva, sobre columnas gordas, y las hojas de hierro."""
+    x, z = A(CX - .6, 11.); LUGAR['porton'] = [x, z]; g = rumbo(CX); en('fijo'); _y[0] = VEREDA; y = VEREDA; L, F = 9.4, 2.1; comba = lambda a: 1.1 * (1 - (a / (L + F)) ** 2) - .6
     with con(x, z, g):
-        y = VEREDA; [tubo((s * 3.6, y, 0), (s * 3.6, y + 3.1, 0), .46, .46, 'rev_gris', 12) or redondo(s * 3.6, 0, .5) for s in (-1, 1)]; en('techos'); O = [(4. + math.sin(t) * 1.35, -math.cos(t) * 1.35) for t in np.linspace(0, math.pi, 9)]; O += [(-a, -b) for a, b in O]; top = [(a, y + 3.62, b) for a, b in O]; cara(top[::-1] if np.cross(np.subtract(top[1], top[0]), np.subtract(top[2], top[1]))[1] < 0 else top, 'rev_gris')
-        for i in range(len(O)): (a, b), (c, d) = O[i], O[(i + 1) % len(O)]; q = [(c, y + 3.1, d), (a, y + 3.1, b), (a, y + 3.62, b), (c, y + 3.62, d)]; cara(q, 'cemento')
-        en('fijo'); luz(0, 2.8, .9, 'dfe8ff', 1.7, 7.5, 'fija', .7); caja(0, y + 3.0, 0, 3., .1, .3, 'luzf')
-        with con(-3.1, 0, 78): caja(1.4, y, 0, 2.8, .1, .06, 'hierro'); [caja(i * .2, y, 0, .04, 2.3, .04, 'hierro') for i in range(15)]; caja(1.4, y + 2.2, 0, 2.8, .08, .06, 'hierro'); choca(1.4, 0, 2.8, .2)
-        en('hoja'); caja(1.55, y, -.1, 3.1, .1, .06, 'hierro'); [caja(i * .2, y, -.1, .04, 2.3, .04, 'hierro') for i in range(16)]; caja(1.55, y + 2.2, -.1, 3.1, .08, .06, 'hierro'); en('fijo')
-        with con(5.9, 1.2): caja(0, y, 0, 1.5, 2.4, 1.3, 'rev_blanco', tapa='membrana'); caja(0, y + 1.1, .66, 1., .8, .04, 'luzc', lados='f'); caja(-.2, y + 2.4, 0, 1.8, .14, 1.6, 'cementoo'); choca(0, 0, 1.5, 1.3); luz(0, 1.7, 1.2, 'ffc880', .9, 5., 'fija', .4) # la garita
-    a = A(141.5, 11.); en('fijo')
-    with alza(): reja((150.4, a[1] - .6), (x - 4.6, z + .2 * 0 + .15), 3.4); reja((x + 7.2, z + .0), (256, A(256, 11.)[1])); reja((150.4, -72), (150.4, a[1] - .6))
+        [tubo((a, y, comba(a)), (a, y + 3.1, comba(a)), .46, .46, 'rev_gris', 12) or redondo(a, comba(a), .5) for a in (-8.6, -3.9, 3.9, 8.6)]; en('techos')
+        O = [(a, comba(a) + F) for a in np.linspace(-L, L, 13)] + [(L + math.cos(t) * F, comba(L) + math.sin(t) * F) for t in np.linspace(math.pi / 2, -math.pi / 2, 9)[1:-1]] + [(a, comba(a) - F) for a in np.linspace(L, -L, 13)] + [(-L - math.cos(t) * F, comba(L) - math.sin(t) * F) for t in np.linspace(math.pi / 2, -math.pi / 2, 9)[1:-1]]
+        N = len(O) // 2; top = lambda i, h: (O[i][0], y + h, O[i][1])
+        for i in range(12): quad([top(i, 3.7), top(i + 1, 3.7), top(31 - i, 3.7), top(32 - i, 3.7)] if False else [(O[i][0], y + 3.7, O[i][1]), (O[i + 1][0], y + 3.7, O[i + 1][1]), (O[i + 1][0], y + 3.7, O[i + 1][1] - 2 * F), (O[i][0], y + 3.7, O[i][1] - 2 * F)], 'rev_gris', (0, 1, 0), u=(1, 0, 0))
+        for s in (-1, 1): quad([(s * L, y + 3.7, comba(L) + F)] + [(s * (L + math.cos(t) * F), y + 3.7, comba(L) + math.sin(t) * F) for t in np.linspace(math.pi / 2, -math.pi / 2, 9)[1:-1]] + [(s * L, y + 3.7, comba(L) - F)], 'rev_gris', (0, 1, 0), u=(1, 0, 0))
+        for i in range(len(O)): (a, b), (c, d) = O[i], O[(i + 1) % len(O)]; m = np.array(((a + c) / 2, (b + d) / 2)); quad([(a, y + 3.1, b), (c, y + 3.1, d), (c, y + 3.7, d), (a, y + 3.7, b)], 'cemento', (m[0] if abs(m[0]) > L else 0., 0, m[1] - comba(np.clip(m[0], -L, L))))
+        [caja(a, y + 3.0, comba(a), 3., .1, .3, 'luzf') for a in (0., 6.4, -6.4)]; en('fijo'); [luz(a, y + 2.7, comba(a) + .9, 'dfe8ff', 1.6, 7.5, 'fija', .7) for a in (0., 6.4)]
+        with con(-3.4, .5, 78): caja(1.4, y, 0, 2.8, .1, .06, 'hierro'); [caja(i * .2, y, 0, .04, 2.3, .04, 'hierro') for i in range(15)]; caja(1.4, y + 2.2, 0, 2.8, .08, .06, 'hierro'); choca(1.4, 0, 2.8, .2)
+        choca(1.75, .4, 3.3, .2, alto=1.); en('hoja'); caja(1.75, y, .4, 3.3, .1, .06, 'hierro'); [caja(.1 + i * .2, y, .4, .04, 2.3, .04, 'hierro') for i in range(17)]; caja(1.75, y + 2.2, .4, 3.3, .08, .06, 'hierro'); en('fijo')
+        with con(-13.4, .9): caja(0, y + 2.1, .1, 3.6, .1, .1, 'fierro'); [caja(s * 1.6, y, .1, .12, 3., .12, 'fierro') for s in (-1, 1)]; cartel('GUARDIA', 0, y + 2.2, 3.4, .8, 'b02820', 'ffffff', 18, True, sucio=.05); luz(0, y + 2.4, 1.6, 'ff5a48', 1.4, 6., 'fija', .8)
+        with con(14., 5.): tubo((0, y, 0), (0, y + 2.4, 0), 1.3, 1.3, 'rev_blanco', 14, 'membrana'); tubo((0, y + 1., 0), (0, y + 2., 0), 1.33, 1.33, 'noche', 14, tapas=False); tubo((0, y + 2.4, 0), (0, y + 2.65, 0), 1.6, 1.6, 'marmolo', 14); redondo(0, 0, 1.4) # el kiosco redondo de la vereda
+    def larga(P):
+        with alza(): [reja(a, b, 3.4) for a, b in zip(P, P[1:])]
+    larga([(150.4, -72), (150.4, A(141.5, 11.)[1] - .6), (200., A(200, 11.)[1]), (245., A(245, 11.)[1]), W2(x, z, g, -8.9, 0.)]); larga([W2(x, z, g, -8.3, 0.), W2(x, z, g, -4.3, .5)]); larga([W2(x, z, g, 4.3, .5), W2(x, z, g, 8.3, 0.)]); larga([W2(x, z, g, 8.9, 0.), (320., A(320, 11.)[1]), (345, A(345, 11.)[1]), (366, A(366, 11.)[1]), (366, -66.)]); larga([(222., A(222, 11.)[1]), (222., -72.6)])
+def W2(x, z, g, a, b):
+    with con(x, z, g): return W(a, b)
 class alza:
     """Sube a la altura de la vereda lo que se arma con el piso en cero."""
     def __enter__(s): s.n = {k: len(v) for k, v in PIEZAS.items()}; s.l = len(LUCES)
@@ -332,12 +460,12 @@ def suelos():
     """Asfalto, cordón, acequia con sus puentes, veredas y pasto: polígonos cortados de las calles del mapa."""
     global PISO
     cordon = calzada.buffer(.35, join_style='round').difference(calzada); ditch = calzada.buffer(1.2).difference(calzada.buffer(.35)); al = [eje.interpolate(s) for s in np.arange(8, eje.length, 1)]
-    puentes = [Point(q).buffer(17.5 if q[0] < 100 else 19) for q in ESQUINAS] + [box(150, -30, 260, 30)] # frente al hospital va tapada
+    puentes = [Point(q).buffer(17.5 if q[0] < 100 else 19) for q in ESQUINAS] + [box(150, -30, 390, 30)] # frente al hospital va tapada
     for s in (-174., -150., -97.6, -74., -58., -40, -22., -3, 32., 44., 66., 82., 96., 110.): x, z = A(s); g = math.radians(rumbo(s)); d = np.array((math.cos(g), -math.sin(g))); n = np.array((-d[1], d[0])); puentes.append(Polygon([tuple(np.array((x, z)) + d * a + n * b) for a, b in ((-1.7, -12), (1.7, -12), (1.7, 12), (-1.7, 12))]))
-    puentes = unary_union(puentes); acequia = ditch.difference(puentes).intersection(calzada.buffer(3)); vereda = MARCO.difference(calzada.buffer(.35)).difference(acequia); plz = Polygon(PLZ).buffer(.6); pasto_ = [Polygon(LUGAR['plaza']).buffer(-1.6), Polygon([(152, -36), (200, -36), (200, -17), (152, -20)]), Polygon([(217, -48), (256, -48), (256, -16.4), (217, -16.8)])]
+    puentes = unary_union(puentes); acequia = ditch.difference(puentes).intersection(calzada.buffer(3)); vereda = MARCO.difference(calzada.buffer(.35)).difference(acequia); plz = Polygon(PLZ).buffer(.6); pasto_ = [Polygon(LUGAR['plaza']).buffer(-1.6), Polygon([(152, -36), (200, -36), (200, -17), (152, -20)]), JARDIN.difference(unary_union(SENDEROS + [AUTOS_H, box(CX - 7, -61, CX + 7, -11)]))]
     px = Polygon([(-191.6, 37.6), (-193., 46.4), (-184.6, 48.2), (-181., 46.6), (-180.6, 37.2)]).union(Polygon([(-164.6, 36.6), (-164.6, 41.4), (-150.4, 40.8), (-150.4, 36.)])).union(Point(-156.5, 45).buffer(4.4)).union(Polygon([(-176, 50.6), (-155, 55.4), (-155, 51.6), (-174, 48.8)])).union(Polygon([(-150.6, 47), (-143, 48), (-144.6, 57.8), (-152.4, 56)]))
     caminos = unary_union([LineString([W_(.0, -1.), W_(.3, -8), W_(.48, -3), W_(.7, -9), W_(1., -4)]).buffer(1.), Point(LUGAR['calesita'][0], LUGAR['calesita'][2]).buffer(5.2), Point(LUGAR['hamacas'][0], LUGAR['hamacas'][1]).buffer(2.6)]); pasto_[0] = pasto_[0].difference(caminos); pasto_.append(px.intersection(Polygon(PLZ).buffer(-.6))); pasto_ = unary_union(pasto_); plaza_ = Polygon(LUGAR['plaza'])
-    zonas = [('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_losa', cordon, VEREDA + .02), ('suelo_barro', acequia, -.42), ('suelo_plaza', plz.union(plaza_).difference(pasto_).intersection(vereda), VEREDA), ('suelo_pasto', pasto_, VEREDA + .03), ('suelo_losa', vereda.intersection(box(-120, -60, 20, 60)).union(vereda.intersection(box(141, -60, 260, 60))).difference(plz.union(plaza_)).difference(pasto_), VEREDA)]
+    zonas = [('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_asfalto', AUTOS_H, VEREDA + .01), ('suelo_losa', cordon, VEREDA + .02), ('suelo_barro', acequia, -.42), ('suelo_plaza', plz.union(plaza_).difference(pasto_).intersection(vereda), VEREDA), ('suelo_pasto', pasto_, VEREDA + .03), ('suelo_losa', vereda.intersection(box(-120, -60, 20, 60)).union(vereda.intersection(box(141, -80, 390, 60))).difference(plz.union(plaza_)).difference(pasto_), VEREDA)]
     ya = unary_union([z[1] for z in zonas]); zonas.append(('suelo_vereda', vereda.difference(ya), VEREDA)); en('suelo')
     for m, z, y in zonas:
         for i in range(int(ANCHO // 32)):
@@ -353,20 +481,20 @@ def suelos():
                 for (a, b), (c, d) in zip(C[:-1], C[1:]):
                     if abs(a - c) + abs(b - d) > .02 and not (min(a, c) <= X0 + .1 or max(a, c) >= X0 + ANCHO - .1): cara([(a, y0, b), (c, y0, d), (c, y1, d), (a, y1, b)], m); cara([(c, y0, d), (a, y0, b), (a, y1, b), (c, y1, d)], m)
     filo(calzada, -.02, VEREDA + .02, 'cemento'); filo(acequia, -.42, VEREDA + .01, 'cementoo')
-    im = Image.new('L', (int(ANCHO * PM), int(FONDO * PM)), round((1 + VEREDA) * 100)); d = ImageDraw.Draw(im); E = lambda C: [((a - X0) * PM, (b - Z0) * PM) for a, b in C]
+    im = Image.new('L', (int(ANCHO * PM), int(FONDO * PM)), round((1 + VEREDA) * 50)); d = ImageDraw.Draw(im); E = lambda C: [((a - X0) * PM, (b - Z0) * PM) for a, b in C]
     for z, y in ((calzada, 0.), (acequia, -.34)):
-        for p in getattr(z, 'geoms', [z]): d.polygon(E(p.exterior.coords), fill=round((1 + y) * 100)); [d.polygon(E(r.coords), fill=round((1 + VEREDA) * 100)) for r in p.interiors]
-    PISO = np.array(im); PISO.tofile(f'{RAIZ}/datos/piso.bin'); q = Image.new('L', im.size, 0); d = ImageDraw.Draw(q)
+        for p in getattr(z, 'geoms', [z]): d.polygon(E(p.exterior.coords), fill=round((1 + y) * 50)); [d.polygon(E(r.coords), fill=round((1 + VEREDA) * 50)) for r in p.interiors]
+    PISO = sube_rampa(np.array(im)); PISO.tofile(f'{RAIZ}/datos/piso.bin'); q = Image.new('L', im.size, 0); d = ImageDraw.Draw(q)
     for p in getattr(pasto_, 'geoms', [pasto_]): d.polygon(E(p.exterior.coords), fill=255); [d.polygon(E(r.coords), fill=0) for r in p.interiors]
     return np.array(q) / 255., acequia, zonas
 def W_(k, z):
     P = LUGAR['plaza']; a, b, c, d = (np.array(p) for p in P); f = -z / 20; q = a + (b - a) * k; r = d + (c - d) * k; return tuple(q + (r - q) * f)
 PISO = None
-def piso(x, z): return .0 if PISO is None else float(PISO[int(np.clip((z - Z0) * PM, 0, PISO.shape[0] - 1)), int(np.clip((x - X0) * PM, 0, PISO.shape[1] - 1))]) / 100 - 1
+def piso(x, z): return .0 if PISO is None else float(PISO[int(np.clip((z - Z0) * PM, 0, PISO.shape[0] - 1)), int(np.clip((x - X0) * PM, 0, PISO.shape[1] - 1))]) / 50 - 1
 def rayas():
     """Las sendas y la línea del medio, gastadas."""
     en('suelo'); L = lambda x, f, w, l, g, y=.012: (lambda q: [caja(q[0], y, q[1], w, .004, l, 'linea', giro=g, lados='t')])(A(x, f))
-    for x in np.arange(-190, 245, 5.2):
+    for x in np.arange(-190, 322, 5.2):
         if all(abs(x - q[0]) > 15 for q in ESQUINAS) and R.random() > .12: L(x, 0, 2.4, .14, rumbo(x))
     for x, falta in ((-111., .1), (-131., .15), (8.6, .1), (29.6, .1), (125.2, .1), (145., .1)): # las sendas que cruzan Alem
         for i in range(12): R.random() > falta and L(x, -5.6 + i * 1.02, 3., .5, rumbo(x))
@@ -397,24 +525,24 @@ def luna():
 def nube(n, s, k): a = gaussian_filter(np.random.default_rng(k).standard_normal(n), s * PM * .5, mode='wrap'); return a / a.std()
 def cosas():
     """Lo que quedó tirado en la calle, los árboles, los faroles y lo que corta las bocacalles."""
-    for i, x in enumerate((-166, -141, -98, -71, -44, -17, 5, 34, 56, 80, 104, 124, 152, 176, 199, 226)): farol(x, 8.6, i not in (3, 9), 'titila' if i in (5, 12) else 'fija')
-    for i, x in enumerate((-86, -32, 44, 92, 164, 218)): farol(x, -8.3, i not in (2,), 'fija')
+    for i, x in enumerate((-166, -141, -98, -71, -44, -17, 5, 34, 56, 80, 104, 124, 152, 176, 199, 226, 252, 277, 312, 338)): farol(x, 8.6, i not in (3, 9), 'titila' if i in (5, 12) else 'fija')
+    for i, x in enumerate((-86, -32, 44, 92, 164, 218, 262, 304)): farol(x, -8.3, i not in (2,), 'fija')
     en('fijo')
     for x in (-160, -147, -90, -79, -66, -50, -34, -14, 1, 62, 73, 88, 101, 114): X, Z = A(x, 8.9); arbol(X, Z, azar(1.8, 2.4))
-    for x in (-104, -76, -54, -26, -6, 78, 100, 120, 158, 186): X, Z = A(x, -8.4); arbol(X, Z, azar(1.7, 2.1))
-    for q in ((-133.4, 13., 'clasico', 200), (-114.8, 25.2, 'etio', 62), (-101., 16., 'corola', 12), (-83., 24.4, 'fitito', 184), (-63.4, 12.4, 'doce', -14), (-47., 21., 'toro', 160), (-29.6, 13.6, 'clasico', 48), (-9.4, 20.4, 'corola', 176), (13.4, 9., 'furgon', 96), (28., 19.6, 'doce', 20), (43.4, 6.8, 'fitito', -30), (70., 11.6, 'corola', 200), (88.4, 2.4, 'etio', 34), (109., 5.4, 'clasico', 188), (127., -9.4, 'doce', 70), (157., .4, 'toro', 14), (180., -9.4, 'corola', 170)): auto(q[2], q[0], q[1], q[3])
+    for x in (-104, -76, -54, -26, -6, 78, 100, 120, 158, 186, 206, 232, 256, 272, 318): X, Z = A(x, -8.4); arbol(X, Z, azar(1.7, 2.1))
+    for q in ((-133.4, 13., 'clasico', 200), (-114.8, 25.2, 'etio', 62), (-101., 16., 'corola', 12), (-83., 24.4, 'fitito', 184), (-63.4, 12.4, 'doce', -14), (-47., 21., 'toro', 160), (-29.6, 13.6, 'clasico', 48), (-9.4, 20.4, 'corola', 176), (13.4, 9., 'furgon', 96), (28., 19.6, 'doce', 20), (43.4, 6.8, 'fitito', -30), (70., 11.6, 'corola', 200), (88.4, 2.4, 'etio', 34), (109., 5.4, 'clasico', 188), (127., -9.4, 'doce', 70), (157., .4, 'toro', 14), (180., -9.4, 'corola', 170), (212., 3.4, 'fitito', 160), (247., -8.6, 'doce', 182), (263., 2.6, 'etio', 24)): auto(q[2], q[0], q[1], q[3])
     # las bocacalles, cortadas
-    for x, z, g, q in ((-113.4, -9., 84, 'furgon'), (-129.6, 45., 80, 'corola'), (23.2, -11., 96, 'clasico'), (13.4, 36., 100, 'toro'), (62., 28., 84, 'doce'), (137.6, -24., 90, 'furgon'), (133., 14., 92, 'clasico'), (-203.6, 8., 86, 'corola'), (232., -2., 84, 'furgon')): auto(q, x, z, g + 90)
-    for c, w, g in (((-113.6, -11), 17, 0), ((-129, 47.6), 18, 0), ((20.6, -13), 18, 0), ((13, 38.6), 18, 0), ((62.4, 30), 15, 0), ((136, -26), 18, 0), ((132.6, 16), 18, 0), ((-205.6, 6), 17, 0)):
+    for x, z, g, q in ((-113.4, -9., 84, 'furgon'), (-129.6, 45., 80, 'corola'), (23.2, -11., 96, 'clasico'), (13.4, 36., 100, 'toro'), (62., 28., 84, 'doce'), (137.6, -24., 90, 'furgon'), (133., 14., 92, 'clasico'), (-203.6, 8., 86, 'corola'), (322., 1.6, 84, 'furgon'), (283.4, 17., 88, 'corola')): auto(q, x, z, g + 90)
+    for c, w, g in (((-113.6, -11), 17, 0), ((-129, 47.6), 18, 0), ((20.6, -13), 18, 0), ((13, 38.6), 18, 0), ((62.4, 30), 15, 0), ((136, -26), 18, 0), ((132.6, 16), 18, 0), ((-205.6, 6), 17, 0), ((283.4, 13.5), 15, 0)):
         n = int(w / 2.3); [valla(c[0] + (i - (n - 1) / 2) * 2.35, c[1] + azar(-.4, .4), g + azar(-12, 12)) for i in range(n)]; choca(c[0], c[1], w + 6, .6, g, alto=1.2)
-    choca(-206.5, 38, .6, 40); choca(238.5, -4, .6, 40, alto=3); [valla(238., -10.6 + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]; [valla(-206., 21. + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]
-    for x, f in ((-150., 5.), (-93., -4.), (-56.5, 6.2), (-20., -3.6), (14.6, -5.4), (50., 4.4), (95., -4.6), (131., 7.4), (170., 5.2)): X, Z = A(x, f); tacho_fuego(X, Z)
+    choca(-206.5, 38, .6, 40); choca(328.5, 0, .6, 40, alto=3); [valla(328., -8.2 + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]; [valla(-206., 21. + i * 2.3, 90 + azar(-8, 8)) for i in range(8)]
+    for x, f in ((-150., 5.), (-93., -4.), (-56.5, 6.2), (-20., -3.6), (14.6, -5.4), (50., 4.4), (95., -4.6), (131., 7.4), (170., 5.2), (222., 5.6), (268., -4.8)): X, Z = A(x, f); tacho_fuego(X, Z)
     with alza():
         for x, f, n in ((-88.5, 13.6, 5), (-37., 13.8, 6), (3., 14., 5), (69., 14., 4), (105.5, 13.8, 6), (-70., -10.6, 5), (121., 9.8, 4)): X, Z = A(x, f); bolsas(X, Z, n)
         X, Z = A(84.6, 10.2); contenedor(X, Z, rumbo(84.6)); LUGAR['rincon'] = [*A(83.6, 12.4)]; X, Z = A(82.2, 11.2); bolsas(X, Z, 6); LUGAR['escarba'] = [*A(105.5, 13.)]
         X, Z = A(-30., 11.); contenedor(X, Z, rumbo(-30) + 8); X, Z = A(116., 10.4); banco(X, Z, rumbo(116)); X, Z = A(-52, 11.); banco(X, Z, rumbo(-52))
     X, Z = A(-5.6, 11.6); with_kiosco(X, Z, rumbo(-5.6))
-    papeles(-200, 235, 420)
+    papeles(-200, 322, 500)
     for x, f, r in ((-55.4, 9.4, .9), (-12, 2., 1.1), (40, 6., .8), (-99, 3., .7), (142, 3.6, 1.2), (150, -1.4, .8), (100., 1., .8), (-176, -14, .6)): mancha(*A(x, f), r)
 def with_kiosco(x, z, g):
     """El puesto de diarios de la vereda, chapa verde."""
@@ -425,13 +553,13 @@ if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); os.makedirs(f'{RAIZ}/datos', exist_ok=True)
     with alza():
         fila(-196.6, [(9, tintoreria), (15, musica), (10, repuestos), (17, maestro), (15.4, edificio)]); fila(-110.6, [(14, cafe), (9, suelas), (10, academia), (7, optica), (16, galeria), (11, obra), (18, cine), (10, ferreteria), (25.6, mercado)]); fila(28.4, [(29, plaza), (21, escuela), (10, farmacia), (6, kiosco), (9, ortopedia), (12, cocheria), (9.4, pension)])
-        sur(-112, 9); sur(24, 52); sur(66, 125.4); sur(143, 250)
+        sur(-112, 9); sur(24, 52); sur(66, 125.4); sur(143, 278); sur(290, 380)
         for q in ((-141, 74, -134, 80),): pass
         for x0, z0, x1, z1, al, m in ((-108.6, 38, -100, 50, 3.6, 'rev_rosa'), (18, 34, 28, 46, 3.4, 'rev_verde'), (-2, 36, 6, 46, 3.4, 'rev_ocre'), (68.4, 24, 78, 36, 3.6, 'rev_celeste')): esquina_sur((x0, z0, x1, z1), al, m)
     for q in ('camion',): pass
     mascara, acequia, zonas = suelos()
     with alza(): plazoleta()
-    hospital_(); entrada(); cosas(); rayas(); trozos = {}
+    hospital_(); consultorios(); jardin(); entrada(); cosas(); rayas(); trozos = {}
     for n, l in PIEZAS.items():
         for q in l:
             k = n
@@ -440,7 +568,7 @@ if __name__ == '__main__':
     obs = [objeto(n, l) for n, l in trozos.items()]
     for o in obs: o.hide_render = o.name.startswith(('suelo', 'techos', 'reloj', 'calesita', 'hoja', 'suelas_techo'))
     exporta('ciudad', obs); ao = ocluye(mascara); S = mascara.shape; n1, n2 = nube(S, 1.4, 1), nube(S, 6., 2); X, Z = np.meshgrid((np.arange(S[1]) + .5) / PM + X0, (np.arange(S[0]) + .5) / PM + Z0)
-    tierra = np.where(mascara > .5, np.clip((n2 + n1 * .5 - 1.) * 1.5, 0, 1), 1.); alto = np.where(mascara > .5, np.clip(.35 + n2 * .3 + n1 * .12, 0, .85) * (1 - np.clip(tierra * 1.4, 0, 1)), 0.); humedo = np.clip((n2 * .7 + n1 * .4 - 1.1) * 1.4, 0, 1) * (PISO < 105); humedo[PISO < 90] = .8
+    tierra = np.where(mascara > .5, np.clip((n2 + n1 * .5 - 1.) * 1.5, 0, 1), 1.); alto = np.where(mascara > .5, np.clip(.35 + n2 * .3 + n1 * .12, 0, .85) * (1 - np.clip(tierra * 1.4, 0, 1)), 0.); humedo = np.clip((n2 * .7 + n1 * .4 - 1.1) * 1.4, 0, 1) * (PISO < 53); humedo[PISO < 45] = .8
     Image.fromarray((np.clip(np.stack([tierra, alto, humedo, ao], -1), 0, 1) * 255 + .5).astype('u1'), 'RGBA').save(f'{RAIZ}/arte/suelo.png', optimize=True); CART.save(f'{RAIZ}/arte/carteles.png', optimize=True)
     luna(); MAPA = {'choca': CHOCA, 'luces': LUCES, 'arboles': ARBOLES, 'flores': FLORES, 'autos': AUTOS, 'lugares': LUGAR, 'marco': [X0, Z0, ANCHO, FONDO, PM], 'alem': ALEM}
     json.dump(MAPA, open(f'{RAIZ}/datos/mapa.json', 'w'), separators=(',', ':')); print({k: len(v) for k, v in MAPA.items()}, {k: v for k, v in LUGAR.items() if k != 'plaza'})

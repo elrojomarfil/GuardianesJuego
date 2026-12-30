@@ -70,6 +70,7 @@ func hasta(x: float, fuera := 8.5) -> bool:
 	for k in 60:
 		if j._muerto > 0.0: print("    murió en ", j.tomero.pos); return false
 		await pelea_cerca(); await nada_si(); if j.tomero.pos.x > x - 1.5 or j.historia.va >= 5: return true
+		if j.hud.nombra.is_valid(): print("    el perro llegó antes y piden el nombre, en ", j.tomero.pos); return true
 		var a: Vector2 = j.mundo.alem(minf(x + 3.0, maxf(j.tomero.pos.x + 7.0, -108.0)), fuera); await ir(j.mundo.saca(a, 0.35), KEY_SHIFT if j.tomero.pos.x < -110 else 0, 1.2, 6.0)
 	print("    no pasó de ", j.tomero.pos); return false
 func nada_si() -> void: if j.hud.hablando(): await toque(KEY_E)
@@ -86,10 +87,20 @@ func perro_() -> void:
 func hospital_() -> void:
 	for i in 20: if not j.lejos: await pasa(0.3)
 	await pasa(1.8); await foto("r-7hospital"); for i in 30: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
-	ve("los otros se quedan", j.historia.va == 4); await pasa(0.8); await foto("r-8esquina"); await nada(); ve("camina a la reja", await hasta(203, 8.5)); estado("reja"); if j.historia.va < 5: await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.2), 0, 1.8, 8.0)
+	ve("los otros se quedan", j.historia.va == 4); await pasa(0.8); await foto("r-8esquina"); await nada(); ve("camina a la reja", await hasta(j.mundo.lugar2("porton").x - 5.5, 8.5)); estado("reja"); if j.historia.va < 5: await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.2), 0, 1.8, 8.0)
 	if j.historia.va < 5: await pelea_cerca()
 	await pasa(0.6); for i in 10: if j.historia.va < 5: await pasa(0.3)
-	ve("portero", j.historia.va >= 5); await foto("r-9portero"); await nada(); await pasa(0.5); await nada(); await pasa(1.6); await foto("r-10entra"); await pasa(4.5); await foto("r-11hospital"); await pasa(8.0); ve("termina", j.acaba > 0.9); await foto("r-12fin")
+	ve("portero", j.historia.va >= 5); await foto("r-9portero"); await nada(); await pasa(0.5); await nada(); await sube_(); await foto("r-12fin")
+## Del portón a la puerta, por la rampa.
+func sube_() -> void:
+	for i in 30: if j.historia.va < 6: await pasa(0.4); await nada_si()
+	ve("lo dejan pasar", j.historia.va == 6); var q: Vector2 = j.mundo.lugar2("puerta_hospital"); await ir(j.mundo.lugar2("porton") + Vector2(-1.2, -3), 0, 1.0, 12.0); await foto("r-10entra"); ve("a media rampa", await ir(q + Vector2(1, 28), KEY_SHIFT, 1.5, 20.0)); ve("sube: %.2f" % j.tomero.position.y, j.tomero.position.y > 0.8); await foto("r-10rampa"); await ir(q + Vector2(0, 7), KEY_SHIFT, 1.5, 20.0); await foto("r-10alero"); await ir(q + Vector2(0, 1), 0, 0.9, 6.0); await foto("r-10puerta")
+	ve("entra", j.historia.va == 7); await pasa(5.5); await foto("r-11hospital"); await pasa(8.5); ve("termina", j.acaba > 0.9)
+## Desde el menú, derecho a la entrada; y por el jardín y la escalera del costado.
+func entrada() -> void: await elige(4); await foto("e-0"); await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.0), 0, 1.5, 12.0); await sube_()
+func jardin() -> void:
+	await elige(4); await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.0), 0, 1.5, 12.0); for i in 30: if j.historia.va < 6: await pasa(0.4); await nada_si()
+	var q: Vector2 = j.mundo.lugar2("puerta_hospital"); ve("helipuerto", await ir(Vector2(262, -31), KEY_SHIFT, 1.5, 30.0)); await foto("j-heli"); ve("fuente", await ir(Vector2(328, -34), KEY_SHIFT, 1.5, 40.0)); await foto("j-fuente"); ve("pie de la escalera", await ir(q + Vector2(6.2, 16), KEY_SHIFT, 0.9, 30.0)); ve("sube la escalera", await ir(q + Vector2(6.0, 5.6), 0, 0.9, 15.0)); ve("altura %.2f" % j.tomero.position.y, j.tomero.position.y > 3.0); await foto("j-escalera"); await ir(q + Vector2(0, 1), 0, 0.9, 6.0); ve("entra", j.historia.va == 7)
 func elige(k: int) -> void: j.empieza_en(k); await pasa(1.2)
 func perro() -> void: await elige(2); await foto("p-0"); await perro_()
 func torpes() -> void: torpe = true; await recorrido()
@@ -125,7 +136,7 @@ func video() -> void:
 	j.empieza_en(2); await pasa(0.8); await ir(j.mundo.alem(73, 8.0), 0, 1.0, 5.0); await pelea_cerca(11.0, 10); for i in 14: if not j.hud.nombra.is_valid(): await pasa(0.5)
 	await pasa(0.5); for l in "TOBY": for t in j.hud._teclas(): if t[1] == l: j.hud.toca_nombre(t[0].get_center()); await pasa(0.25)
 	await toque(KEY_ENTER); await pasa(2.5); j.empieza_en(3); await pasa(0.8); await ir(j.mundo.alem(144, 6.0), KEY_SHIFT, 1.0, 5.0); await pasa(8.0); await nada(); await pasa(1.0)
-	j.poseidos.map(func(z): z.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(200, 6.0); j.perro.pos = j.tomero.pos + Vector2(-2, 0); await pasa(0.5); await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.5), 0, 1.5, 6.0); await pasa(14.0)
+	j.poseidos.map(func(z): z.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(287, 6.0); j.perro.pos = j.tomero.pos + Vector2(-2, 0); await pasa(0.5); await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.5), 0, 1.5, 6.0); await pasa(14.0)
 ## La lupa: con el dedo, con V y con la rueda; y la vista de lejos del hospital no se rompe.
 func lupa() -> void:
 	j.acerca(false); await elige(1); dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(0.5); var e0: float = j.escala; var v0: Vector2i = j.vp.size; var q: Vector2 = Vector2.ZERO; for b in j.controles.botones(): if b[0] == "lupa": q = b[1]
@@ -135,7 +146,7 @@ func lupa() -> void:
 	await pasa(1.5); ve("de lejos, entero", j.escala == maxf(1.0, floorf(j._base / 2.0))); await foto("l-hospital"); for i in 30: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
 	await pasa(1.0); ve("y vuelve cerca", j.escala > j._base); await foto("l-esquina"); j.acerca(false)
 func corre_a(p: Vector2, limite: float) -> void: for i in int(limite / 0.5): if j.historia.va < 5 and not j._muerto > 0.0: await ir(p, KEY_SHIFT, 0.8, 0.5); j.tomero.vida = 6; if j.tomero.estado == "agarrado": for k in 12: await toque(KEY_SPACE)
-func llega_() -> void: for i in 40: if j.acaba < 0.9: await pasa(0.7); await nada_si()
+func llega_() -> void: await sube_()
 ## Llega a la esquina y a la reja de las formas feas: agarrado, corrido por zombies, metiéndose de una, o sin el perro.
 func esquina_() -> void: await elige(3); await hasta(140.5); for i in 60: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
 func agarrado() -> void:
@@ -143,7 +154,7 @@ func agarrado() -> void:
 	for i in 60: if j.historia.va != 4 or j._negro > 0.1: await pasa(0.3)
 	ve("sigue, va %d vida %d %s" % [j.historia.va, j.tomero.vida, j.tomero.estado], j.historia.va == 4 and j.tomero.vida > 0); await nada(); await corre_a(j.mundo.lugar2("porton") + Vector2(0, 2.5), 60.0); ve("portero", j.historia.va >= 5); await llega_(); ve("termina", j.acaba > 0.9)
 func corrido() -> void: # con zombies pegados atrás
-	await esquina_(); j.tomero.pos = j.mundo.alem(196, 8.0); for k in 5: j.nuevo("mujer", j.tomero.pos + Vector2(-3 - k, 0), "x").viene()
+	await esquina_(); j.tomero.pos = j.mundo.alem(283, 8.0); for k in 5: j.nuevo("mujer", j.tomero.pos + Vector2(-3 - k, 0), "x").viene()
 	await corre_a(j.mundo.lugar2("porton") + Vector2(0, 2.5), 30.0); ve("portero con zombies atrás", j.historia.va >= 5); await pasa(1.6); await foto("c-portero"); await llega_(); ve("termina, vida %d" % j.tomero.vida, j.acaba > 0.9)
 func adentro() -> void: # pasó la reja sin hablar
 	await esquina_(); j.tomero.pos = j.mundo.lugar2("porton") + Vector2(-0.5, -9.0); await pasa(3.0); ve("igual empieza", j.historia.va >= 5); await llega_(); ve("termina", j.acaba > 0.9)
@@ -154,10 +165,10 @@ func sinperro() -> void: # sigue de largo sin ayudar al perro
 ## Cuánto cuesta dibujar, de cerca y de lejos. Sin --fixed-fps.
 func pesa() -> void:
 	RenderingServer.render_loop_enabled = true
-	for m in [false, true]:
-		j.titulo = 0.0; j.tomero.pos = j.mundo.alem(143, 7.0); j.historia.va = 4; j.lejos = m; j.historia.mira_a = Vector3(196, 6, -20) if m else null; j._mide_pantalla(); for i in 20: await process_frame
+	for m in [false, true, "rampa"]:
+		j.titulo = 0.0; var r: bool = m is String; j.tomero.pos = j.mundo.lugar2("puerta_hospital") + Vector2(0, 14) if r else j.mundo.alem(143, 7.0); j.historia.va = 4; j.historia._quieta = r; j.lejos = not r and m; j.historia.mira_a = Vector3(299, 11, -57) if j.lejos else null; j._mide_pantalla(); for i in 20: await process_frame
 		var t := Time.get_ticks_msec(); for i in 45: await process_frame
-		print("    lejos " if m else "    cerca ", (Time.get_ticks_msec() - t) / 45.0, " ms por cuadro, ", j.vp.size)
+		print("    rampa " if r else "    lejos " if m else "    cerca ", (Time.get_ticks_msec() - t) / 45.0, " ms por cuadro, ", j.vp.size)
 
 ## La música no puede arrancar de nuevo en cada cuadro: en el teléfono eso lo dejaba a 3 cuadros por segundo.
 func musica() -> void:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcslldhifxsn6"
-path="res://.godot/imported/hospo.png-796cdec5c5936e2aa512e3da32e8a6dc.ctex"
+uid="uid://dusvkr6dggvvb"
+path="res://.godot/imported/hosliso.png-733f862d7d76c0fa77579f5ffc78733f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/hospo.png"
-dest_files=["res://.godot/imported/hospo.png-796cdec5c5936e2aa512e3da32e8a6dc.ctex"]
+source_file="res://arte/hosliso.png"
+dest_files=["res://.godot/imported/hosliso.png-733f862d7d76c0fa77579f5ffc78733f.ctex"]
 
 [params]
 

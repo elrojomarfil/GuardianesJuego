@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qfram3ehxhqs"
-path="res://.godot/imported/hosp.png-d28c112ab49cd0e543005d0de5eac253.ctex"
+uid="uid://5al0yicbpiys"
+path="res://.godot/imported/hosala.png-8548c53216fabe2ed289c6e452903c63.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/hosp.png"
-dest_files=["res://.godot/imported/hosp.png-d28c112ab49cd0e543005d0de5eac253.ctex"]
+source_file="res://arte/hosala.png"
+dest_files=["res://.godot/imported/hosala.png-8548c53216fabe2ed289c6e452903c63.ctex"]
 
 [params]
 

@@ -39,7 +39,7 @@ var _mide := 0.0
 var _rect: ColorRect
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["DESDE EL PRINCIPIO", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3]]
+const DESDE := [["DESDE EL PRINCIPIO", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4]]
 var elegido := 0
 var historia: Historia
 var _callar: Array = []
@@ -193,7 +193,7 @@ func _process(dt: float) -> void:
 	tomero.mueve(q, controles.corre and not tomero.agachado and historia.guia == null, al, dt); tomero.avanza(dt); if titulo <= 0.0: perro.avanza(dt)
 	for o in historia.amigos: o.avanza(dt)
 	if not historia._quieta: for z in poseidos: z.avanza(dt)
-	if lejos: _ralo = (_ralo + 1) % 3; vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _ralo == 0 else SubViewport.UPDATE_DISABLED # la cámara está quieta: de lejos se dibuja uno de cada tres, que es lo que pesa
+	if lejos and not historia.pasea: _ralo = (_ralo + 1) % 3; vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _ralo == 0 else SubViewport.UPDATE_DISABLED # la cámara está quieta: de lejos se dibuja uno de cada tres, que es lo que pesa
 	elif _ralo >= 0: _ralo = -1; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if titulo <= 0.0: historia.avanza(dt)
 	_pisan(); _viento(dt); mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); _historia(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos

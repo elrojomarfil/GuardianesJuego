@@ -45,7 +45,7 @@ func alem(x: float, fuera := 0.0) -> Vector2:
 	var d := Vector2(2.0, c.call(x + 1) - c.call(x - 1)).normalized(); return Vector2(x + d.y * fuera, c.call(x) - d.x * fuera)
 
 # ---------- alturas y choques ----------
-func alto(x: float, z: float) -> float: return _piso[clampi(int((z - z0) * pm), 0, _ph - 1) * _pw + clampi(int((x - x0) * pm), 0, _pw - 1)] * 0.01 - 1.0
+func alto(x: float, z: float) -> float: return _piso[clampi(int((z - z0) * pm), 0, _ph - 1) * _pw + clampi(int((x - x0) * pm), 0, _pw - 1)] * 0.02 - 1.0
 func piso(x: float, z: float) -> float: return alto(x, z)
 
 const HN := 256 ## cuadraditos de huella por lado: uno cada 25 centímetros
@@ -216,7 +216,7 @@ func _ciudad() -> void:
 	for a in mapa.autos:
 		if not hechosa.has(a[0]): hechosa[a[0]] = load("res://modelos/auto-%s.glb" % a[0])
 		var ch: Node3D = hechosa[a[0]].instantiate(); ch.position = Vector3(a[1], a[4], a[2]); ch.rotation_degrees.y = a[3]; add_child(ch)
-		for o: MeshInstance3D in ch.find_children("*", "MeshInstance3D"): o.material_override = mc; o.set_instance_shader_parameter("tinte", Color(0.72, 0.74, 0.8)); o.visibility_range_end = 95.0
+		for o: MeshInstance3D in ch.find_children("*", "MeshInstance3D"): o.material_override = mc; o.set_instance_shader_parameter("tinte", Color(0.72, 0.74, 0.8)); o.visibility_range_end = 150.0
 	if ResourceLoader.exists("res://modelos/camioneta.glb"):
 		var v: Node3D = load("res://modelos/camioneta.glb").instantiate(); var q := lugar("camioneta"); v.position = Vector3(q.x, 0.15, q.y); v.rotation_degrees = Vector3(0, q.z, 4); add_child(v)
 		for o: MeshInstance3D in v.find_children("*", "MeshInstance3D"): for i in o.mesh.get_surface_count(): var r: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); o.set_surface_override_material(i, _material("mundo", {"dibujo": _arte(DIBUJO.get(r, r)), "brilla": BRILLA.get(r, 0.0)}))

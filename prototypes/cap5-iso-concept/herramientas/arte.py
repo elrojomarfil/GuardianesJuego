@@ -162,22 +162,48 @@ def vidriera():
 def marmol():
     n = 104; a = tonos(ruido(n, (10, .8), (1, .2)), rampa('bab8b4 c6c4c0 d0cecb d8d6d2')); grietas(a, 9, (20, 50), 'a09ea0'); guarda('marmolt', a)
 def hospital():
-    """Las alas del Central: tiras de ventanas con persianas blancas entre paneles grises azulados. Dos pisos cada 8 metros."""
-    n = 208; a = tonos(ruido(n, (22, .8), (1, .2)), rampa('8a92a2 949cac 9ea6b4')); 
-    for p in range(2):
-        y = p * 104; a[y:y + 3] = hexa('5c667a'); a[y + 3] *= 1.14; a[y + 34:y + 78] = hexa('b8bcc0'); a[y + 32:y + 34] = hexa('4c5668'); a[y + 78:y + 81] = hexa('6a7488')
-        for i in range(8):
-            x = i * 26 + 2; a[y + 36:y + 76, x:x + 22] = hexa('1c2434'); h = R.choice([40, 40, 40, 34, 24, 12, 0]); per = hexa('d8dcdc') * R.uniform(.86, 1.)
-            if h: a[y + 36:y + 36 + h, x:x + 22] = per; a[y + 36:y + 36 + h:3, x:x + 22] = per * .86
-            a[y + 36:y + 76, x + 10:x + 12] = hexa('70788a')
-    guarda('hosp', a); b = tonos(ruido(n, (20, .8), (1, .2)), rampa('3c4862 445070 4c587a'))
-    for i in range(0, n, 26): b[:, i] = hexa('2c364c'); b[i] = hexa('2c364c'); b[i + 6:i + 18, :] = np.where((np.arange(n) % 26 > 3)[None, :, None], hexa('1c2638'), b[i + 6:i + 18])
-    guarda('hospo', b)
+    """El Hospital Central, de las fotos que pasó Cris. Tiras de ventanas de las alas (hosala) y ventanas sueltas de las torres curvas (hostor), tres pisos de 3,5 metros por dibujo;
+    los paños del medio (hospano, 17 x 21 metros), las esquinas vidriadas (hosvid), el revoque (hosliso, hosmar), el travertino (trave), los adoquines de la rampa (adoq) y el helipuerto (helip)."""
+    global R; antes, R = R, np.random.default_rng(1937); MU = rampa('8c929e 969ca8 a0a6b0'); BL = hexa('dcdedc'); T = 273; P = 91
+    def hueco(a, y, x, w, h):
+        a[y:y + h, x:x + w] = hexa('1c2434'); b = int(R.choice([h, h, h, h - 6, h - 12, h // 2, 0]))
+        if b: a[y:y + b, x:x + w] = BL * R.uniform(.88, 1.); a[y:y + b:4, x:x + w] *= .88; b < h and a.__setitem__((slice(y + b, y + b + 1), slice(x, x + w)), hexa('10141e'))
+        a[y:y + h, x + w // 2] = hexa('8c929a')
+    a = tonos(ruido(T, (24, .8), (1, .2)), MU)
+    for p in range(3):
+        y = p * P; a[y + 19:y + 22] = hexa('4c5464'); a[y + 22:y + 63] = BL * .84; a[y + 63:y + 66] = hexa('6c7482'); a[y + 66] *= 1.1
+        for i in range(7): hueco(a, y + 23, i * 39 + 1, 30, 39)
+    for _ in range(9): y, x = int(R.integers(3)) * P + 68, int(R.integers(6)) * 39 + 6; a[y:y + 11, x:x + 17] = hexa('b4b8ba'); a[y + 2:y + 9, x + 3:x + 10] = hexa('7c828a'); a[y + 11:y + 13, x:x + 17] = hexa('5c6472') # los aires
+    guarda('hosala', a); a = tonos(ruido(T, (24, .8), (1, .2)), MU * 1.04)
+    for p in range(3):
+        for i in range(4): x = i * 68 + 16; a[p * P + 20:p * P + 23, x - 3:x + 41] = hexa('5c6472'); hueco(a, p * P + 23, x, 38, 39); a[p * P + 62:p * P + 64, x - 2:x + 40] = hexa('78808c')
+    guarda('hostor', a)
+    w, h = 442, 546; PA = rampa('9c9ca6 a4a4ae acacb4'); a = tonos(ruido(w + h, (24, .8), (1, .2)), PA)[:h, :w]
+    for i, y in enumerate(range(0, h, 42)):
+        a[y:y + 2] = hexa('5e6270'); a[y + 2:y + 4] *= 1.12
+        if i in (0, 2, 11): [hueco(a, y + 6, x + q, 34, 32) for x in (4, 94, 182, 270, 360) for q in (0, 39)]
+    guarda('hospano', a); a = np.zeros((104, 104, 3)); a[:] = hexa('26324a'); y, x = np.mgrid[:104, :104]; a[((x + y) % 104 > 60) & ((x + y) % 104 < 78)] = hexa('3e506c')
+    for _ in range(6): i, q = R.integers(4), R.integers(4); a[i * 26:i * 26 + 26, q * 26:q * 26 + 26] = hexa(['4a5e7c', '1c2434', '56687e'][R.integers(3)])
+    for i in range(0, 104, 26): a[i:i + 2] = hexa('c0c4c8'); a[:, i:i + 2] = hexa('c0c4c8')
+    guarda('hosvid', a); guarda('hosliso', tonos(ruido(104, (14, .8), (1, .2)), MU)); guarda('hosmar', tonos(ruido(104, (14, .8), (1, .2)), rampa('4e586e 566078 5e6880')))
+    a = tonos(ruido(104, (12, .7), (1.4, .5)), rampa('a89878 b4a484 beae90 c8b89a'))
+    for i, y in enumerate(range(0, 104, 13)): a[y] = hexa('8a7c62'); a[y + 1] *= 1.07; [a.__setitem__((slice(y, y + 13), (x + i % 2 * 13) % 104), hexa('94866a')) for x in range(0, 104, 26)]
+    guarda('trave', a); a = np.zeros((208, 208, 3)); a[:] = hexa('4c3a34'); r = rampa('7a584c 846054 8c685a 947264 80645a'); n = ruido(208, (30, 1.))
+    for j in range(26):
+        for i in range(14): x = i * 16 + j % 2 * 8; a[np.ix_(np.arange(j * 8 + 1, j * 8 + 8), np.arange(x + 1, x + 16) % 208)] = r[R.integers(5)] * R.uniform(.94, 1.06)
+    guarda('adoq', a * (1 + .07 * n[..., None])); w, h = 546, 442; a = tonos(ruido(w, (30, .9), (2, .4)), rampa('a8a49a b4b0a6 bebab0 c6c2b8'))[:h]; ro = rampa('b04c60 bc586c a84458'); q = tonos(ruido(w, (9, .8), (1, .4)), ro)[:h]
+    y, x = np.mgrid[:h, :w]; g = ruido(w, (3, .8), (1, .5))[:h] < 1.25; cx, cy = w // 2, h // 2; borde = (np.minimum(x, w - 1 - x) > 14) & (np.minimum(y, h - 1 - y) > 14); borde &= ~((np.minimum(x, w - 1 - x) > 20) & (np.minimum(y, h - 1 - y) > 20)); a[borde & g] = hexa('e4e2da')
+    cruz = ((abs(x - cx) < 150) & (abs(y - cy) < 48)) | ((abs(x - cx) < 48) & (abs(y - cy) < 150)); a[cruz & g] = q[cruz & g]; hh = (abs(y - cy) < 40) & (((abs(x - cx) > 20) & (abs(x - cx) < 34)) | ((abs(x - cx) < 34) & (abs(y - cy) < 7))); a[hh & g] = hexa('e8e4dc')
+    for i in range(0, w, 78): a[:, i] *= .82
+    for i in range(0, h, 78): a[i] *= .82
+    grietas(a[:, :h], 7, (30, 90), '8a867c'); guarda('helip', a); R = antes
 def cesped():
     n = 256; a = tonos(ruido(n, (20, .8), (4, .5), (.7, .6)), rampa('3c4a30 445436 4e5e3c 586842')); rayas(a, 4200, (2, 4), 1, rampa('3a482e 4e5e3a 627048 6c7850'), 1); guarda('pasto', a)
 CIUDAD = (asfalto, veredas, revoques, persiana, techos, vidriera, marmol, hospital, cesped)
 
 if __name__ == '__main__':
+    import sys
+    if sys.argv[1:]: [globals()[f]() for f in sys.argv[1:]]; sys.exit() # solo esas: python herramientas/arte.py hospital
     for f in (tierra, barro, huella, ladrillo, chapa, madera, palo, piso, lisos, matas, hojas) + CIUDAD: f()
     L = ['asfalto', 'vereda', 'losa', 'plaza', 'rev_crema', 'rev_celeste', 'rev_rojo', 'persiana', 'membrana', 'membranar', 'vidriera', 'marmolt', 'hosp', 'hospo', 'ladrillo', 'pasto', 'interior', 'lisos']; im = Image.new('RGB', (210 * 6, 630))
     for i, q in enumerate(L): im.paste(Image.open(f'{D}/{q}.png').crop((0, 0, 208, 208)), (i % 6 * 210, i // 6 * 210))

@@ -87,7 +87,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		dedos = false; palanca = false; if j.hud.nombra.is_valid(): j.hud.tecla_nombre(e); return
 		if (e.physical_keycode in [KEY_ENTER, KEY_E] or (e.physical_keycode == KEY_SPACE and j.titulo > 0.0)) and j.toco(): return
-		if j.titulo > 0.0 and e.physical_keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]: j.elegido = posmod(j.elegido + (1 if e.physical_keycode in [KEY_DOWN, KEY_S] else -1), 4)
+		if j.titulo > 0.0 and e.physical_keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]: j.elegido = posmod(j.elegido + (1 if e.physical_keycode in [KEY_DOWN, KEY_S] else -1), j.DESDE.size())
 		match e.physical_keycode:
 			KEY_X: sostiene()
 			KEY_Z: no_tira = _tiro >= 0.0
@@ -100,7 +100,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventJoypadButton and e.pressed:
 		palanca = true; dedos = false; if j.hud.nombra.is_valid(): j.hud.joystick_nombre(e.button_index); return
 		if (e.button_index == JOY_BUTTON_A or j.titulo > 0.0) and j.toco(): return
-		if j.titulo > 0.0 and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]: j.elegido = posmod(j.elegido + (1 if e.button_index == JOY_BUTTON_DPAD_DOWN else -1), 4)
+		if j.titulo > 0.0 and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]: j.elegido = posmod(j.elegido + (1 if e.button_index == JOY_BUTTON_DPAD_DOWN else -1), j.DESDE.size())
 		match e.button_index:
 			JOY_BUTTON_A: j.boton("accion" if j.accion_texto() else "salta")
 			JOY_BUTTON_X: j.boton("golpe")

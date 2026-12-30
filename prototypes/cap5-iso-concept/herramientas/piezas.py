@@ -9,7 +9,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.join(AQUI, '..
 from arte import COLORES, PRENDE
 
 R = np.random.default_rng(907); azar = lambda a, b: float(R.uniform(a, b)); elige = lambda l: l[int(R.integers(len(l)))]
-TAM = {'palo': 64, 'vidriera': 104, 'marmolt': 104}
+TAM = {'palo': 64, 'vidriera': 104, 'marmolt': 104, 'hosala': 273, 'hostor': 273, 'hosvid': 104, 'hosliso': 104, 'hosmar': 104, 'trave': 104}
 PIEZAS = {}; CHOCA = []; LUCES = []; _en = ['fijo']; _y = [0.]; _M = [(0., 0., 1., 0.)]
 def en(n): _en[0] = n
 class con:
