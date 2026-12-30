@@ -50,9 +50,9 @@ var _mide := 0.0
 var _rect: ColorRect
 
 ## Dónde están: tipo, x, z. Los mismos nueve del capítulo, en el mismo orden.
-const HAY := {1: [["poseido", 126.5, 28.4], ["mujer", 108.5, 27.6], ["poseido", 91.0, 29.8], ["gordo", 75.5, 28.2], ["mujer", 50.5, 27.8], ["poseido", 35.5, 29.6], ["gordo", 16.0, 28.6], ["mujer", 5.0, 27.6], ["poseido", -13.0, 30.2]], 2: []}
+const HAY := {1: [["poseido", 126.5, 28.4], ["mujer", 108.5, 27.6], ["poseido", 91.0, 29.8], ["gordo", 75.5, 28.2], ["mujer", 50.5, 27.8], ["poseido", 35.5, 29.6], ["gordo", 16.0, 28.6], ["mujer", 5.0, 27.6], ["poseido", -13.0, 30.2]], 2: [["poseido", -115.5, -43.0], ["mujer", -123.0, -46.5], ["gordo", -128.5, -42.5], ["poseido", -134.5, -47.5], ["mujer", -162.0, -48.5]]}
 ## El menú: desde dónde se puede probar
-const DESDE := [["CAP. 1 · DESDE EL PRINCIPIO", 1], ["CAP. 1 · DIRECTO AL ENTE", 11]]
+const DESDE := [["CAP. 1 · DESDE EL PRINCIPIO", 1], ["CAP. 1 · DIRECTO AL ENTE", 11], ["CAP. 2 · EL VIAJE", 2], ["CAP. 2 · CON EL TANQUE LLENO", 21]]
 var elegido := 0
 var historia: IsoHistoria
 var _callar: Array = []
@@ -68,6 +68,7 @@ func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float =
 func empieza_en(cual: int) -> void:
 	_hechos.clear(); _muertos.clear(); intentos = IsoAjustes.INTENTOS; historia.de_cero(); tomero.cartuchos = 0; tomero.cargada = 0; botiquines = 0; tiene = {"escopeta": false, "mochila": false, "mapa": false, "campera": false}; _guarda = {"pos": Vector2(170, 29), "va": 1}
 	if cual == 11: tiene.escopeta = true; tiene.mochila = true; tiene.mapa = true; botiquines = 1; tomero.cartuchos = 21; tomero.cargada = 2; historia.saltea(); _guarda.pos = Vector2(-9.0, 29.2); for i in 9: _muertos[i] = true
+	if cual in [2, 21]: tiene.escopeta = true; tiene.mochila = true; tiene.mapa = true; botiquines = 1; tomero.cartuchos = 10; historia.saltea(); historia.tomado.mapa = true; historia.pasa_al_dos(cual == 21)
 	_empieza(); historia.arranca(cual)
 
 func _ready() -> void:
@@ -102,7 +103,7 @@ func _empieza() -> void:
 	for i in HAY[va].size(): if not _muertos.has(i): var h: Array = HAY[va][i]; suma(h[0], Vector2(h[1], h[2])).set_meta("cual", i)
 	tomero.carga_cosa(""); tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = IsoAjustes.VIDAS; tomero.quema = 0.0; tomero._agarra = null; tomero._ente = null; tomero.en_el_aire = 0.0
 	if tiene.escopeta: tomero.cargada = 2; tomero.cartuchos = maxi(tomero.cartuchos, IsoAjustes.CARTUCHOS)
-	tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero.ahora = ""; tomero.mira = Vector2(-1, 0); _muerto = 0.0; _negro = 1.0; historia.acomoda(va); foco = tomero.position; mundo._siembra(tomero.pos, 60)
+	tomero.visible = true; tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero.ahora = ""; tomero.mira = Vector2(-1, 0); _muerto = 0.0; _negro = 1.0; historia.acomoda(va); foco = tomero.position; mundo._siembra(tomero.pos, 60)
 func suma(tipo: String, p: Vector2) -> IsoPoseido: var z := IsoPoseido.new(); vp.add_child(z); z.pone(self, tipo, p, ""); poseidos.append(z); return z
 
 func _mide_pantalla() -> void:
@@ -152,7 +153,8 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 	if acaba > 0.0 or titulo > 0.0: return true
 	if hud.mirando() and not hud.hablando() and hud.vista_t > 1.0: hud._vista_dura = minf(hud._vista_dura, hud.vista_t + 0.6); return true
 	if hud.hablando() and (donde.x < 0.0 or Rect2(hud.size * Vector2(0.28, 0.55), hud.size * Vector2(0.44, 0.4)).has_point(donde)): hud.sigue(); return true
-	return false
+	if historia.cabina.abierta: if not hud.hablando() and not _fundiendo: historia.cabina.toca(hud.al_dibujo(donde) if donde.x >= 0.0 else Vector2(-1, -1))
+	return historia.cabina.abierta
 
 func _accion() -> Array:
 	var m := []; var d := 1e9

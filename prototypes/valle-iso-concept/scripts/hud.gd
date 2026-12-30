@@ -35,6 +35,47 @@ func _vista() -> void:
 	draw_texture_rect(vista, Rect2(o, s), false, Color(1, 1, 1, a)); var n := _vista_c.size(); if n > 0: var p := clampf((vista_t - 0.8) / (_vista_dura - 2.0), 0.0, 1.0) * n; for i in n: if p > i: draw_texture_rect(_vista_c[i], Rect2(o, s), false, Color(1, 1, 1, a * clampf(p - i, 0.0, 1.0)))
 	if _vista_b and (fmod(vista_t, 3.1) > 2.2 and fmod(vista_t, 0.21) > 0.09): draw_texture_rect(_vista_b, Rect2(o, s), false, Color(1, 1, 1, a * (1.0 - (fmod(vista_t, 3.1) - 2.2))))
 	_px(0, 0, size.x, size.y * 0.07 * a, Color.BLACK); _px(0, size.y * (1.0 - 0.07 * a), size.x, size.y, Color.BLACK)
+## La cabina: lo de afuera, el avión, el tablero según lo que esté prendido, y lo que se mueve.
+var _ko := Vector2.ZERO
+var _kk := 1.0
+func al_dibujo(p: Vector2) -> Vector2: return (p - _ko) / _kk
+func _cabina(c: IsoCabina) -> void:
+	_kk = maxf(size.y / 216.0, size.x / 540.0); _ko = (size - Vector2(540, 216) * _kk) / 2.0; if size.x > size.y * 1.2: _ko.y = size.y - 216.0 * _kk
+	var pista := c.fase not in ["arranque", "anda"]; var fuera := _dibujo("afuera-pista" if pista else "afuera-arranque"); var tr := roundf(sin(c.t * 31.0) * 0.6) if c.motor else 0.0
+	if not pista: draw_texture_rect(fuera, Rect2(_ko + Vector2(0, tr) * _kk, Vector2(540, 216) * _kk), false)
+	else: # al torcer la trompa, lo de cerca se corre más que la cordillera
+		var y := 0
+		while y < 216:
+			var h := 112 if y == 0 else 4; var x := roundf(c.corrida * (0.4 if y < 112 else 0.4 + (y - 112) / 104.0 * 1.7)); draw_texture_rect_region(fuera, Rect2(_ko + Vector2(x, y + tr) * _kk, Vector2(540, h) * _kk), Rect2(0, y, 540, h))
+			if x > 0: draw_texture_rect_region(fuera, Rect2(_ko + Vector2(0, y + tr) * _kk, Vector2(x, h) * _kk), Rect2(540 - x, y, x, h))
+			elif x < 0: draw_texture_rect_region(fuera, Rect2(_ko + Vector2(540 + x, y + tr) * _kk, Vector2(-x, h) * _kk), Rect2(0, y, -x, h))
+			y += h
+	var H := _ko + Vector2(270, 119) * _kk # la hélice
+	if c.motor: for i in 5: draw_arc(H, (20.0 + i * 11.0) * _kk, PI + 0.1, TAU - 0.1, 40, Color(0.75, 0.8, 0.95, 0.035 + 0.02 * sin(c.t * 23.0 + i)), 10.0 * _kk)
+	else: var a := 1.2 - (1.1 - c.manivela) * 9.0 if c.manivela > 0.0 else 1.2; for s: float in [0.0, PI]: draw_line(H, H + Vector2.from_angle(a + s) * 58.0 * _kk, Color("33363f"), 5.0 * _kk)
+	draw_texture_rect(_dibujo("cabina-pista" if pista else "cabina-arranque"), Rect2(_ko, Vector2(540, 216) * _kk), false)
+	if not pista: var n := ("l" if c.llave else "") + ("c" if c.cebado else "") + ("a" if c.acel else ""); draw_texture_rect(_dibujo("tablero-" + (n if n else "0")), Rect2(_ko + Vector2(0, 118) * _kk, Vector2(540, 98) * _kk), false)
+	var rpm := 0.35 + (0.15 if pista else 0.0) + sin(c.t * 30.0) * 0.02 if c.motor else 0.12 if c.manivela > 0.0 else 0.0
+	for q: Array in [[191.0, 9, rpm, Color8(240, 240, 236)], [228.0, 7, 0.2 if c.llave else 0.0, Color8(255, 176, 80)], [309.5, 9, 0.02, Color8(240, 240, 236)], [345.5, 9, 0.0, Color8(240, 240, 236)]]:
+		var a := -PI * 1.25 + clampf(q[2], 0.0, 1.0) * PI * 1.5; for i: int in q[1]: draw_rect(Rect2(_ko + (Vector2(q[0], 175) + Vector2.from_angle(a) * i).round() * _kk, Vector2.ONE * _kk), q[3])
+	if hablando(): return
+	if c.fase == "pista": _alinea(c)
+	elif c.fase == "elige": _rumbo(c)
+	elif c.fase == "arranque" and c.t > 0.8:
+		var l := c.cosas()
+		for i in l.size(): var g: Rect2 = l[i][3]; var m := _ko + g.get_center() * _kk; var va: bool = i == c.elegida; draw_arc(m, (3.0 + sin(c.t * 3.0 + i)) * _kk * (1.5 if va else 1.0), 0, TAU, 18, Color(1, 0.88, 0.6, 0.95 if va else 0.4), 0.8 * _kk)
+		var k: Array = l[c.elegida]; _texto(Vector2(size.x / 2, 8 * e), k[1], Color("f2e6cc")); _texto(Vector2(size.x / 2, 20 * e), "tocá lo que quieras usar" if j.controles.dedos else "[E] %s   ·   A y D para cambiar" % c.que_hace(k), Color(1, 0.88, 0.7, 0.8))
+## La barra de arriba: verde en el medio, rojo en las puntas.
+func _alinea(c: IsoCabina) -> void:
+	_texto(Vector2(size.x / 2, 10 * e), "TOCÁ A LOS COSTADOS: LA TROMPA SOBRE LA HUELLA" if j.controles.dedos else "A Y D: LA TROMPA SOBRE LA HUELLA", Color(1, 0.88, 0.7, 0.75 + 0.25 * sin(c.t * 5.0)))
+	var x := size.x / 2 - 60 * e; var y := 27 * e; _px(x - 3 * e, y - 3 * e, 126 * e, 13 * e, Color(0.06, 0.05, 0.09, 0.85)); for i in 120: var u := absf(i - 60) / 60.0; _px(x + i * e, y, ceilf(e), 7 * e, Color8(90, 210, 122) if u < 0.1 else Color8(184, 208, 80) if u < 0.22 else Color8(240, 192, 64) if u < 0.4 else Color8(216, 74, 58))
+	var n := size.x / 2 + clampf(c.corrida / 40.0, -1.0, 1.0) * 60.0 * e; _px(n - 2 * e, y - 3 * e, 5 * e, 13 * e, Color8(16, 20, 28)); _px(n - e, y - 2 * e, 3 * e, 11 * e, Color8(200, 255, 208) if absf(c.corrida) < 4.0 else Color8(255, 242, 192)); _px(x, y + 11 * e, 120 * e * minf(1.0, c.derecha), 2 * e, Color8(90, 210, 122))
+func _rumbo(c: IsoCabina) -> void:
+	_px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.45)); _bloque("¿ADÓNDE VAS?", size.y * 0.26, size.y * 0.13, Color(0.89, 0.09, 0.12), size.y * 0.006); var w := minf(172.0 * e, size.x / 2 - 8 * e)
+	for q: Array in [[-1, "TUNUYÁN", ["Buscar a los vecinos.", "Al sur, con el mapa.", "Algo les pasó: lo sentís."]], [1, "CIUDAD DE MENDOZA", ["Ver qué queda de la Ciudad.", "Al norte. El GPS no anda:", "a pura intuición."]]]:
+		var x := size.x / 2 - w - 4 * e if q[0] < 0 else size.x / 2 + 4 * e; var y := size.y * 0.38; var va: bool = q[0] == c.rumbo; _px(x, y, w, 62 * e, Color(0.10, 0.08, 0.13, 0.92)); if va: draw_rect(Rect2(x, y, w, 62 * e), Color("ffe0a0"), false, e)
+		_texto(Vector2(x + w / 2, y + 6 * e), q[1], Color("ffe0a0")); for i in 3: _texto(Vector2(x + w / 2, y + 22 * e + i * 12 * e), q[2][i], Color8(200, 212, 228))
+	_texto(Vector2(size.x / 2, size.y * 0.38 + 68 * e), "tocá una de las dos" if j.controles.dedos else "[E] para confirmar" if c.rumbo else "A y D para elegir", Color8(255, 225, 180))
 var rollo := {} ## el título del capítulo que se está mostrando
 func quien() -> String: return "" if _dice.is_empty() else String(_dice[0].who)
 func hablando() -> bool: return not _dice.is_empty()
@@ -103,6 +144,7 @@ func _draw() -> void:
 	if _ayuda_t > 0.0 and not hablando():
 		var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); var y0 := size.y * (0.29 if j.controles.dedos else 0.88) - (l.size() - 1) * 11 * e
 		for i in l.size(): _texto(Vector2(size.x / 2, y0 + i * 11 * e), l[i], Color(1, 0.93, 0.76, clampf(_ayuda_t * 2, 0, 1)))
+	if j.historia.cabina.abierta: _cabina(j.historia.cabina)
 	if vista: _vista()
 	if hablando():
 		var d: Dictionary = _dice[0]; var l := _renglones(d.text, minf(size.x * 0.52 / e, 250)); var w := 0.0; for s in l: w = maxf(w, _ancho(s))

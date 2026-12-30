@@ -58,6 +58,7 @@ func apunta_y_tira(z) -> void:
 	if z.vivo(): mueve_raton(j.en_pantalla(z.position + Vector3(0, 1.1, 0))); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.03); clic(MOUSE_BUTTON_LEFT, false)
 ## Tira (o pega, si no tiene con qué) a los que se acerquen, hasta que no quede ninguno a mano.
 func limpia(r := 9.0, tope := 60) -> void:
+	if j.tomero.lleva and j._cercano(r): j.boton("golpe"); await pasa(0.3)
 	var n := 0; var antes := pelea; pelea = false
 	while n < tope and j._muerto <= 0.0:
 		n += 1; var z = j._cercano(r); if j.hud.hablando(): await toque(KEY_E)
@@ -150,3 +151,33 @@ func dedos() -> void: ## con el teléfono: sin la escopeta pega; con ella, TIRAR
 	var c: Vector2 = j.controles.lugar_palanca(); var a: Vector2 = j.tomero.pos; dedo(1, c, true); corre_dedo(1, c + Vector2(-90, -60)); await pasa(1.0); ve("camina", a.distance_to(j.tomero.pos) > 1.0); dedo(1, c, false)
 	j.empieza_en(11); await pasa(1.5); j.tomero.pos = Vector2(-34.5, 29); await pasa(1.2); print("    ", j.controles.botones().map(func(b): return b[3])); await foto("d-ente"); var E = j.historia.ente; E._cd = 99.0; E._pone("quieto"); var k: int = j.tomero.cargada; var v: float = E.vida
 	dedo(5, j.controles.lugar_tiro(), true); await pasa(1.2); ve("apunta", j.tomero.apunta); await foto("d-apunta"); dedo(5, j.controles.lugar_tiro(), false); await pasa(0.3); ve("tira al soltar y le da: %.1f de %.1f" % [E.vida, v], j.tomero.cargada == k - 1 and E.vida < v)
+## El Cap. 2 en tierra: la nave, la avioneta seca, el galpón, los dos bidones y los refuerzos.
+func dos() -> void:
+	pelea = true; await desde(2); await pasa(2.2); await foto("c-titulo"); await pasa(2.0); await nada(); var a: Vector2 = j.historia.pista.pos + Vector2(2.6, 2.2); ve("sale para el oeste", await ir(Vector2(-68, 28.6), 0, 0.8)); print("    ", j._hechos, j.hud.vista, j.hud.vista_t); await pasa(1.0); await foto("c-nave1"); await pasa(3.0); await foto("c-nave2"); ve("vio la nave", j._hechos.has("nodriza")); await nada(); await pasa(3.0)
+	ve("sube al norte", await ir(Vector2(-84, 5), 0, 1.0, 60.0)); await foto("c-senda"); ve("la avioneta", await usa("AVIONETA", a, 0.6)); await pasa(0.4); await foto("c-avioneta"); await nada()
+	for v in 2:
+		ve("va al galpón", await ir(Vector2(-150, -50), 0, 0.6, 70.0)); if v == 0: await foto("c-galpon0")
+		await ir(Vector2(-150, -55), 0, 0.5, 8.0); await nada(); await pasa(0.5)
+		if v == 0:
+			await foto("c-galpon"); for k in [["pizarron", "LEER"], ["campera", "AGARRAR"], ["fotoPiloto", "MIRAR"], ["carta", "AGARRAR"], ["banco", "MIRAR"], ["cartuchos", "AGARRAR"], ["tambor", "MIRAR"], ["tractor", "MIRAR"], ["baba", "MIRAR"]]: await cosa(k[0], k[1])
+			ve("la campera", j.tiene.campera)
+		await cosa("bidon%d" % v, "AGARRAR"); ve("lo lleva a la espalda", j.tomero.lleva == "nafta"); await ir(Vector2(-150, -50), 0, 0.6, 12.0); await pasa(0.4); await foto("c-bidon%d" % v); if v == 1: ve("vienen más", j.historia.refuerzos)
+		for k in 30:
+			await nada(); if j._muerto > 0.0: ve("no se muere", false); break
+			if j.tomero.lleva == "" and j.historia._tirado and not (j._cercano(8.0) and j._cercano(8.0).estado in ["busca", "ataca"]): await ir(Vector2(j.historia._tirado.position.x, j.historia._tirado.position.z), 0, 0.7, 10.0); await toque(KEY_E); await pasa(0.3)
+			elif j._cercano(5.0) and j.tomero.lleva != "":
+				j.boton("golpe"); await pasa(0.2); await foto("c-suelta")
+			elif await ir(a, 0, 0.6, 3.0): break
+		ve("carga: " + j.accion_texto(), j.accion_texto() == "CARGAR NAFTA"); await toque(KEY_E); await pasa(1.0); await foto("c-carga%d" % v); await pasa(1.8); ve("%d litros" % (j.historia.cargados * 20), j.historia.cargados == v + 1); await nada()
+	print("    vida ", j.tomero.vida, " cartuchos ", j.tomero.cartuchos); await cabina_()
+func lleno() -> void: await desde(3); await pasa(0.6); await cabina_()
+func cabina_() -> void:
+	var a: Vector2 = j.historia.pista.pos + Vector2(2.6, 2.2); ve("sube", await usa("SUBIR", a, 0.6)); await nada(); await pasa(2.5); var C = j.historia.cabina; ve("la cabina", C.abierta); await foto("k-0"); await nada(); await pasa(1.0); await foto("k-1")
+	for q in ["ckPista", "ckGps", "ckArranque", "ckLlave", "ckGps", "ckNafta", "ckMapa", "ckCebador", "ckAcel"]: await toca_en(q); ve(q, j.hud.hablando()); await nada()
+	await foto("k-2"); await toca_en("ckArranque"); await pasa(0.5); await foto("k-gira"); await pasa(0.7); ve("arranca", C.motor); await foto("k-anda"); await nada(); await pasa(1.4); await foto("k-calienta"); for i in 60: if j.historia.pista.fase != "giro": await pasa(0.5)
+	await pasa(3.0); await foto("k-giro"); for i in 60: if C.fase != "pista" or not C.abierta: await pasa(0.5)
+	await pasa(1.0); await nada(); await pasa(0.3); ve("a alinearse", C.fase == "pista"); await foto("k-alinea"); var t := 0
+	while C.fase == "pista" and t < 1500: t += 1; tecla(KEY_D, C.corrida > 1.5); tecla(KEY_A, C.corrida < -1.5); await process_frame
+	suelta(); ve("derecha en %.0f s" % (t / 60.0), C.fase != "pista"); await nada(); await pasa(0.6); await nada(); await pasa(0.4); ve("elige: " + C.fase, C.fase == "elige"); await foto("k-elige"); await toque(KEY_A); await pasa(0.2); await toque(KEY_E); await pasa(0.4); await nada(); await pasa(3.2); await foto("k-corre"); await pasa(2.0); await foto("k-sube"); await pasa(1.4); await foto("k-sube2")
+func toca_en(q: String) -> void:
+	var C = j.historia.cabina; for i in C.cosas().size(): if C.cosas()[i][0] == q: raton = j.hud._ko + C.cosas()[i][3].get_center() * j.hud._kk; clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.25)
