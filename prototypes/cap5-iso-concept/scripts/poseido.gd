@@ -9,7 +9,7 @@ var ficha: Dictionary
 var pos := Vector2.ZERO
 var mira := Vector2.RIGHT
 var vida := 1.0
-var estado := "quieto" ## quieto, duda, busca, ataca, dolor, cae, piso, para, agarra, muerto
+var estado := "quieto" ## quieto, duda, busca, ataca, dolor, cae, piso, para, agarra, acosa (al perro), mordido (lo tiene el perro), muerto
 var t := 0.0
 var alerta := 0.0 ## cuánto lo vio
 var oyo := 0.0 ## cuánto lo oyó
@@ -25,13 +25,16 @@ var _corre := false
 var grupo := ""
 var blanco: Node3D ## a quién sigue: Tomero, o uno de los que van con él
 var _piensa := 0.0
+var cerco := 0.0 ## en qué lado de la ronda está, alrededor del perro
+var terco := 1.0 ## cuánto ruido hace falta para que deje al perro
+var _tirona := 0.0 ## más de cero: se le tira encima; menos: retrocede
 
 func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
 	j = juego; tipo = cual; ficha = Ajustes.ZOMBIE[cual]; vida = ficha.vida; pos = p; grupo = g; mira = Vector2.from_angle(randf() * TAU); _lado = [-1.0, 1.0].pick_random(); _corre = randf() < 0.3
 	carga(cual, ["quieto", "camina"], Color.from_hsv(randf(), randf_range(0.0, 0.12), randf_range(0.9, 1.0)) * 1.08); anima("quieto"); ap.seek(randf() * 2.0, true)
 
 func vivo() -> bool: return estado != "muerto"
-func parado() -> bool: return estado in ["quieto", "duda", "busca", "ataca", "dolor", "agarra", "acosa"]
+func parado() -> bool: return estado in ["quieto", "duda", "busca", "ataca", "dolor", "agarra", "acosa", "mordido"]
 
 func oye(donde: Vector2, radio: float, dt: float) -> void:
 	var d := pos.distance_to(donde); if d > radio or not vivo(): return
@@ -52,8 +55,14 @@ func avanza(dt: float) -> void:
 	visible = true; pos += _empuje * dt; _empuje = _empuje.move_toward(Vector2.ZERO, 9.0 * dt)
 	match estado:
 		"acosa": # tienen al perro contra la pared
-			var e: Vector2 = j.perro.pos - pos; mira = mira.slerp(e.normalized(), minf(1.0, dt * 4.0)); var va_ := sin(t * 1.3 + _lado) * 0.5; if e.length() > 1.5 or va_ < 0.0: pos += e.normalized() * va_ * dt
-			anima("camina", 0.6, 0.2); if l < 6.5 or alerta > 1.0: _despierta()
+			var e: Vector2 = j.perro.pos - pos; mira = mira.slerp(e.normalized(), minf(1.0, dt * 5.0)); var r := 2.0 + sin(t * 1.3 + _lado + cerco * 3.0) * 0.3
+			if _tirona > 0.0: _tirona = maxf(0.0, _tirona - dt); r = 1.05
+			elif _tirona < 0.0: _tirona = minf(0.0, _tirona + dt); r = 2.6
+			var q: Vector2 = j.perro.pos + Vector2.from_angle(cerco) * r; pos = pos.move_toward(q, dt * (2.4 if _tirona != 0.0 else 0.8)); if _tirona == 0.0: anima("camina", 0.6, 0.2)
+			l = pos.distance_to(j.tomero.pos); if l < (6.0 if terco < 2.0 else 3.4) or alerta > terco: blanco = j.presa(self); _busca = blanco.pos; _despierta()
+		"mordido": # el perro lo tiene de una pierna: no camina ni agarra
+			_tirona -= dt; mira = mira.slerp((j.perro.pos - pos).normalized(), minf(1.0, dt * 3.0)); pos += (j.perro.pos - pos).normalized() * maxf(0.0, sin(t * 11.0)) * 0.5 * dt; anima("panza", 0.5, 0.15)
+			if _tirona <= 0.0: _sigue()
 		"quieto":
 			if _ve(o): alerta += dt * 1.6; _busca = o
 			else: alerta = maxf(0.0, alerta - dt * 0.12)
@@ -119,6 +128,10 @@ func _despierta() -> void:
 		elif z.estado == "acosa": z.alerta += 0.45
 func _ataca() -> void: estado = "ataca"; t = 0.0; _pego = false; anima("ataca", 1.0, 0.1, true); if randf() < 0.5: _voz()
 func _sigue() -> void: _lo_vio(); estado = "busca"; _busca = blanco.pos if blanco else j.tomero.pos; _olvida = Ajustes.OLVIDA; t = 0.0
+## Se le tira al perro; recula: el perro lo sacó de un tarascón.
+func se_tira() -> void: _tirona = 0.75; anima("ataca", 1.3, 0.1, true)
+func recula() -> void: if estado == "acosa": _tirona = -0.7; anima("empujado", 1.0, 0.06, true); brilla(0.7); j.despues(0.06, brilla.bind(0.0))
+func lo_muerde(cuanto: float) -> void: estado = "mordido"; t = 0.0; _tirona = cuanto; anima("panza", 0.5, 0.1, true)
 func agarra() -> void: estado = "agarra"; t = 0.0; j.son.toca("agarra", 0.7, pos)
 func suelta(d: Vector2) -> void: estado = "dolor"; t = 0.0; _empuje = d * 4.2; anima("empujado", 1.0, 0.06, true)
 

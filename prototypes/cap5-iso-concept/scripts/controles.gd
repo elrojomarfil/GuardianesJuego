@@ -36,12 +36,14 @@ func botones() -> Array:
 	return l
 func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
-	if j.tomero.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]]
+	if j.tomero.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]] + _del_perro(c, m)
 	if j.historia.quieta(): return []
 	if j.apuntando: l[0][3] = "NO TIRA" if no_tira else "SOLTÁ"; return l
 	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m, r * 1.2, a])
 	l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "EMPUJAR"]); l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"]); l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "PARARSE" if j.tomero.agachado else "AGACHAR"])
-	return l
+	return l + _del_perro(c, m)
+## El del perro: uno solo, que cambia según lo que se le puede pedir. Sin perro, o si no hay nada que pedirle, no está.
+func _del_perro(c: Vector2, m: float) -> Array: var o: String = j.perro.orden(); return [["perro", c + Vector2(-0.40, -0.165) * m, m * 0.078, o]] if o else []
 
 const CORTO := 0.17 ## menos que esto es un toque: tiro apurado
 func sostiene() -> void:
@@ -79,7 +81,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton:
 		dedos = false; palanca = false
 		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT and j.toco(e.position): return
-		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: j.acerca(e.button_index == MOUSE_BUTTON_WHEEL_UP); return
+		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: j.acerca(j.vista + (1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1)); return
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed: j.boton("tira" if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else "golpe")
 	elif e is InputEventMouseMotion:
 		if e.relative.length() > 2.0: dedos = false; palanca = false
@@ -93,7 +95,8 @@ func _input(e: InputEvent) -> void:
 			KEY_Z: no_tira = _tiro >= 0.0
 			KEY_E: j.boton("accion")
 			KEY_SPACE: j.boton("salta")
-			KEY_R, KEY_F: j.boton("cambia")
+			KEY_R: j.boton("cambia")
+			KEY_F: j.boton("perro")
 			KEY_C: j.boton("agacha")
 			KEY_M: j.boton("mudo")
 			KEY_V: j.boton("lupa")
@@ -106,6 +109,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_X: j.boton("golpe")
 			JOY_BUTTON_B: j.boton("agacha")
 			JOY_BUTTON_Y: j.boton("cambia")
+			JOY_BUTTON_LEFT_SHOULDER: j.boton("perro")
 			JOY_BUTTON_RIGHT_STICK: j.boton("lupa")
 			JOY_BUTTON_RIGHT_SHOULDER: j.boton("salta")
 

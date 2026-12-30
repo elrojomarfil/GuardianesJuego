@@ -13,8 +13,8 @@ La camioneta chocada, la plazoleta con la pérgola, San Juan, las dos cuadras de
 ## Cómo se corre
 
 - `godot --path .` (Godot 4.8). Web: `sh herramientas/exportar_web.sh`, queda en `salida/web`.
-- Teclado: WASD, SHIFT corre, sostener X apunta y al soltar tira, Z se arrepiente; clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, C agacharse, R cambia de arma, V o la rueda acercan la cámara, M silencio. Teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; tocar el arma la cambia; la lupa acerca la cámara.
-- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s herramientas/probar.gd -- final /tmp/f` (también `recorrido`, `torpes`, `suelas`, `hospital`, `dedos`, `muere`, `entrada`, `jardin`, `signos`, `corrido`, `musica`). Juegan con teclas, mouse o dedos.
+- Teclado: WASD, SHIFT corre, sostener X apunta y al soltar tira, Z se arrepiente; clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, C agacharse, R cambia de arma, F le pide algo al perro, V o la rueda acercan la cámara, M silencio. Teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; tocar el arma la cambia; la lupa acerca la cámara.
+- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s herramientas/probar.gd -- final /tmp/f` (también `recorrido`, `torpes`, `suelas`, `hospital`, `dedos`, `muere`, `entrada`, `jardin`, `signos`, `rescate`, `ordenes`, `corrido`, `musica`). Juegan con teclas, mouse o dedos.
 - Fotos de la calle sin juego: `herramientas/mirar.gd`.
 
 ## Cómo se rehace
@@ -26,6 +26,16 @@ Datos de las calles: © colaboradores de OpenStreetMap, Microsoft y Google, por 
 ## Los signos
 
 Iguales a los de Tunuyán: "?" si oyó algo (estado `duda`: va adonde sonó, mira y se calma) y "!" cuando ve a Tomero o a alguno de los que van con él. Los que aparecen ya persiguiéndolo (`viene()`) no llevan. Con la lupa, la flecha del borde lleva el mismo signo. `signo()` en `scripts/poseido.gd`, `_signos()` en `scripts/hud.gd`.
+
+## El perro
+
+- El rescate: seis poseídos (`RONDA` en `scripts/historia.gd`) lo rodean frente al kiosco, en estado `acosa`. Se le tiran de a uno. La mitad se da vuelta con el primer tiro; los tercos, cuando Tomero se acerca o sigue tirando. Los voluntarios no se meten hasta que se dan vuelta. Cuando no queda ninguno encima, el perro pelea (`defiende`); al terminar viene, Tomero lo acaricia y le pone el nombre.
+- Las órdenes siguen el Cap. 5 de costado: un solo botón que cambia (`orden()` en `scripts/perro.gd`): ATACÁ si hay a quién, VENÍ si está lejos u ocupado, MIMO si Tomero está quieto y sin peligro, BUSCÁ si no. `confianza` sube con los mimos y con lo que encuentra: obedece antes y muerde más seguido.
+- Lo que muestra sale de `tesoros()` en `scripts/historia.gd`: lo que está a la vista y tres cosas escondidas que solo encuentra él (`ESCONDIDOS`).
+
+## La lupa
+
+Tres vistas, como en Tunuyán (`VISTAS` en `scripts/ajustes.gd`). En la más cercana, para apuntar se abre un paso.
 
 ## Hallazgos
 

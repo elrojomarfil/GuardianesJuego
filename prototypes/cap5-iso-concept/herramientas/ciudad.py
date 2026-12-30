@@ -539,7 +539,7 @@ def cosas():
     for x, f in ((-150., 5.), (-93., -4.), (-56.5, 6.2), (-20., -3.6), (14.6, -5.4), (50., 4.4), (95., -4.6), (131., 7.4), (170., 5.2), (222., 5.6), (268., -4.8)): X, Z = A(x, f); tacho_fuego(X, Z)
     with alza():
         for x, f, n in ((-88.5, 13.6, 5), (-37., 13.8, 6), (3., 14., 5), (69., 14., 4), (105.5, 13.8, 6), (-70., -10.6, 5), (121., 9.8, 4)): X, Z = A(x, f); bolsas(X, Z, n)
-        X, Z = A(84.6, 10.2); contenedor(X, Z, rumbo(84.6)); LUGAR['rincon'] = [*A(83.6, 12.4)]; X, Z = A(82.2, 11.2); bolsas(X, Z, 6); LUGAR['escarba'] = [*A(105.5, 13.)]
+        X, Z = A(84.6, 10.2); contenedor(X, Z, rumbo(84.6)); LUGAR['rincon'] = [*A(91.2, 11.2)]; X, Z = A(82.2, 11.2); bolsas(X, Z, 6); LUGAR['escarba'] = [*A(105.5, 13.)]
         X, Z = A(-30., 11.); contenedor(X, Z, rumbo(-30) + 8); X, Z = A(116., 10.4); banco(X, Z, rumbo(116)); X, Z = A(-52, 11.); banco(X, Z, rumbo(-52))
     X, Z = A(-5.6, 11.6); with_kiosco(X, Z, rumbo(-5.6))
     papeles(-200, 322, 500)

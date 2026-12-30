@@ -36,6 +36,7 @@ func arma(b: Basis) -> void:
 	_choques(); _caminos(); _luz(); _ciudad(); _pasto(); _arboles()
 
 func lugar(n: String) -> Vector3: var q: Array = mapa.lugares[n]; return Vector3(q[0], q[1], q[2]) if q.size() > 2 else Vector3(q[0], 0.15, q[1])
+func lugar_en(p: Vector2) -> Vector3: return Vector3(p.x, 0.15, p.y)
 func lugar2(n: String) -> Vector2: var q := lugar(n); return Vector2(q.x, q.z)
 ## Un punto de Alem: la x, y cuánto corrido del medio (hacia el norte, positivo).
 func alem(x: float, fuera := 0.0) -> Vector2:

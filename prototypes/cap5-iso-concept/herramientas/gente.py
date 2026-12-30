@@ -36,6 +36,7 @@ def con_escopeta(c, p, adelante=8.):
 N = P.NEUTRA
 BAJA = {**N, 'z': -.6, 'inc': 3, 'lomo': 5, 'cab': -2, 'pcx': -2.2, 'plx': 2., 'pcy': .6, 'ply': .6, 'mcx': 2.6, 'mcz': -8.2, 'mcy': .4, 'cc': 28, 'cl': 20, 'b': -22, 'bl': -46} # cruzada adelante del cuerpo, con el caño para abajo
 MIRA = {**N, 'z': -1.4, 'inc': 7, 'lomo': 6, 'giro': 26, 'tor': 12, 'cab': 0, 'cabg': -36, 'cabl': 8, 'pcx': -5., 'pca': 6, 'plx': 4.6, 'pcy': .8, 'ply': .4, 'mcx': 5.6, 'mcz': -1.1, 'mcy': -1.4, 'cc': 50, 'cl': 10, 'b': 0, 'bl': 0} # al hombro
+RODILLA = {**N, 'z': -8.4, 'inc': 16, 'lomo': 14, 'cab': 8, 'pcx': -6.5, 'pca': 58, 'pcz': 1., 'plx': 6., 'mlx': 8.6, 'mlz': -5.8, 'mly': -1., 'cl': 14, 'mcx': 1.6, 'mcz': -8., 'mcy': 2.2, 'cc': 24, 'b': -8, 'bl': 12}
 AG = {'z': -6.2, 'inc': 26, 'lomo': 18, 'cab': -30}
 
 CARGA = {**N, 'z': -.6, 'inc': 0, 'lomo': 3, 'mcx': 6.4, 'mlx': 6.4, 'mcz': -6.6, 'mlz': -6.6, 'mcy': .6, 'mly': .6, 'cc': 22, 'cl': 22, 'pcx': -1., 'plx': 1.}
@@ -76,6 +77,8 @@ TOMERO = {
     'culatazo': (.62, 24, 0, 1, claves([(0, BAJA), (.16, {'x': -2., 'z': -2.4, 'inc': 0, 'giro': 30, 'tor': 30, 'mcx': 0., 'mcz': -5., 'mcy': 2.6, 'b': 60, 'bl': -40, 'cabg': -50, 'plx': 4.}), (.27, {'x': 4., 'z': -3.4, 'inc': 15, 'giro': -8, 'tor': -30, 'mcx': 9.6, 'mcz': -.6, 'mcy': -1., 'b': 128, 'bl': -34, 'cabg': 22, 'plx': 8., 'pca': 40, 'pcz': 2.4}), (.36, {'x': 4.6, 'inc': 18, 'tor': -38, 'mcx': 9.}), (.62, {**BAJA, 'x': 0})])),
     # con la escopeta atravesada, a dos manos
     'empuja': (.56, 24, 0, 1, claves([(0, BAJA), (.12, {'x': -2., 'z': -3., 'inc': 6, 'lomo': 12, 'mcx': 2., 'mcz': -4., 'mcy': 1.2, 'b': 6, 'bl': -82, 'plx': 4.}), (.21, {'x': 5., 'z': -3.6, 'inc': 24, 'lomo': 8, 'mcx': 11.6, 'mcz': -1., 'plx': 11., 'pcx': -7., 'pca': 44, 'pcz': 2.6, 'cab': -22}), (.32, {'x': 5.6, 'inc': 26}), (.56, {**BAJA, 'x': 0})])),
+    # una rodilla en el piso, la escopeta en la derecha y la izquierda que le rasca la cabeza al perro
+    'acaricia': (2.6, 20, 0, 0, claves([(0, {**BAJA, 'mlx': 6., 'mlz': -7., 'mly': .5}), (.45, RODILLA), *[(.7 + .3 * i, {'mlx': 9.4 + (1.3 if i % 2 else -.9), 'mlz': -5.6 + (.7 if i % 2 else 0), 'cab': 10 + (4 if i % 2 else 0)}) for i in range(5)], (2.15, RODILLA), (2.6, {**BAJA, 'mlx': 6., 'mlz': -7., 'mly': .5})])),
     'golpeado': (.42, 24, 0, 1, claves([(0, BAJA), (.06, {'x': -2.4, 'inc': -12, 'lomo': -6, 'cab': -20, 'tor': -22}), (.18, {'x': -4., 'z': -2.8, 'inc': 4, 'lomo': 20, 'cab': 8, 'pcx': -9.}), (.42, {**BAJA, 'x': 0})])),
     # lo tienen agarrado: hace fuerza con la escopeta en el medio
     'agarrado': (.7, 20, 1, 1, lambda t: {**BAJA, 'z': -3.4 + .5 * S(t, 2), 'inc': -7 + 5 * S(t), 'lomo': 12, 'tor': 12 * S(t, 1, .2), 'lad': 5 * S(t, 1, .4), 'cab': -14, 'cabg': 16 * S(t, 1, .1), 'mcx': 6.6 + 1.6 * S(t, 2), 'mcz': -1.6, 'mcy': 1., 'b': 10 + 8 * S(t), 'bl': -80, 'pcx': -7., 'pca': 22, 'pcz': 1., 'plx': 5.}),

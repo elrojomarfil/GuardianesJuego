@@ -67,7 +67,7 @@ func _libre(dt: float, T: Tomero) -> void:
 
 func _elige(T: Tomero) -> void:
 	_presa = null; var m := 12.0 if quien == "soldado" else 5.5; var centro: Vector2 = hasta if hasta != null else T.pos
-	for z: Poseido in j.poseidos: if z.vivo() and not z.estado in ["quieto", "duda"] and z.pos.distance_to(centro) < (13.0 if quien == "soldado" else 7.5): var l := z.pos.distance_to(pos); if l < m and (quien != "soldado" or j.mundo.corta(pos, z.pos) > 0.98): m = l; _presa = z
+	for z: Poseido in j.poseidos: if z.vivo() and not z.estado in ["quieto", "duda", "acosa"] and z.pos.distance_to(centro) < (13.0 if quien == "soldado" else 7.5): var l := z.pos.distance_to(pos); if l < m and (quien != "soldado" or j.mundo.corta(pos, z.pos) > 0.98): m = l; _presa = z
 func _tira(d: Vector2, l: float) -> void:
 	if absf(d.angle_to(j.tomero.pos - pos)) < 0.25 and j.tomero.pos.distance_to(pos) < l: return # no tira con Tomero adelante
 	estado = "tira"; t = 0.0; _espera = Ajustes.SOLDADO_CADA + randf(); anima("tira", 1.4, 0.04, true); var boca := Vector3(pos.x, position.y + 1.25, pos.y) + Vector3(d.x, 0, d.y); j.son.toca("fal", 0.45, pos); j.chispas.salta(boca, 6, Color("ffe0a0"), 6.0, Vector3(d.x, 0.05, d.y), 0.07, 1.4, 0.0); j.traza(boca, boca + Vector3(d.x, 0, d.y) * l); if randf() < 0.8: _presa.pega(Ajustes.SOLDADO_DANIO, d, false, true)

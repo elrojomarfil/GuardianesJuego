@@ -11,6 +11,7 @@ var nombre := "Perro"
 var mira_a: Variant = null
 var guia: Variant = null ## camina solo hasta ahí
 var _quieta := false
+var _lo_ve := 0.0 ## la cámara está mirando al perro: Tomero espera, pero ellos se siguen moviendo
 var _t := 0.0
 
 const QUIENES := [["chofer", Vector2(-1.5, -1.5)], ["voluntaria", Vector2(-1.7, 1.4)], ["pibe", Vector2(-2.9, 0.3)], ["soldado", Vector2(-3.2, -1.9)]]
@@ -23,7 +24,12 @@ const HAY := [["poseido", -126, 1.0, ""], ["viejita", -118, -3.0, ""],
 	["poseido", 172, 9.0, "reja"], ["mujer", 184, 4.0, "reja"], ["poseido", 204, 9.0, "reja"], ["gordo", 226, 6.0, "reja"], ["mujer", 246, 9.0, "reja"], ["viejita", 254, 2.0, "reja"]]
 ## Los que aparecen al pasar una x: de dónde salen. "galeria" es esa puerta; un número, tantos metros más adelante o más atrás.
 const SALEN := [["galeria", -73, [["poseido", "galeria"], ["mujer", "galeria"], ["poseido", "galeria"], ["poseido", -17]]],
-	["mercado", -8, [["poseido", -17], ["mujer", -18]]], ["plaza", 40, [["poseido", -17], ["poseido", 18]]], ["farmacia", 97, [["poseido", -17], ["mujer", 18]]]]
+	["mercado", -8, [["poseido", -17], ["mujer", -18]]], ["plaza", 40, [["poseido", -17], ["poseido", 18]]], ["farmacia", 106, [["poseido", -17], ["mujer", 18]]]]
+
+## Los que tienen rodeado al perro, dando toda la vuelta. La mitad larga al perro con el primer tiro; los otros, cuando Tomero se acerca o sigue tirando.
+const RONDA := ["poseido", "mujer", "poseido", "viejita", "poseido", "mujer"]
+## Lo que encuentra solo el perro: diálogo, x de Alem, cuánto corrido, qué da.
+const ESCONDIDOS := [["c5Escarba", 105.5, 13.0, "cartuchos"], ["c5Chapita", 122.5, 9.8, ""], ["c5EscarbaVenda", 236.0, 11.0, "vida"]]
 
 func arma(juego: Node) -> void:
 	j = juego
@@ -33,20 +39,20 @@ func desde(cual: int) -> Dictionary:
 	var g := {"pos": [Vector2(-177.0, 40.4), Vector2(-109, 13.0), j.mundo.alem(65, 9.0), j.mundo.alem(131, 9.5), j.mundo.alem(280, 8.0)][cual], "va": cual, "hechos": {}, "muertos": {}, "cartuchos": Ajustes.CARTUCHOS, "balas": Ajustes.BALAS_FAL}; var x: float = g.pos.x - 6.0
 	if cual > 0: g.hechos = {"c5Choque": true, "primera": true}; for i in HAY.size(): if HAY[i][1] < x + 14.0: g.muertos[i] = true
 	if cual > 0: for s in SALEN: if s[1] < x + 6.0: g.hechos[s[0]] = true
-	if cual >= 3: g.hechos.perro = true; for q in ["c5Perro", "escarba"]: g.hechos[q] = true
+	if cual >= 3: g.hechos.perro = true; for q in ["c5Perro", "rodeado", "vioc5Escarba"]: g.hechos[q] = true
 	return g
 func acomoda(donde: int) -> void:
-	va = donde; mira_a = null; pasea = []; guia = null; _quieta = false; _t = 0.0
+	va = donde; mira_a = null; pasea = []; guia = null; _quieta = false; _lo_ve = 0.0; _t = 0.0
 	for i in HAY.size(): if not j._muertos.has(i): var h: Array = HAY[i]; j.nuevo(h[0], j.mundo.alem(h[1], h[2]), h[3], i)
 	var r: Vector2 = j.mundo.lugar2("rincon")
 	if j._hechos.has("perro"): j.perro.planta(j.mundo.saca(j.tomero.pos + Vector2(-1.2, 1.0), 0.3), Vector2.RIGHT, "sigue")
 	else:
 		j.perro.planta(r, Vector2(0, 1), "rincon")
-		for k in 3: var z: Poseido = j.nuevo(["poseido", "mujer", "poseido"][k], r + Vector2.from_angle(0.55 + k * 0.95) * 2.1, "perro"); z.estado = "acosa"
+		for k in RONDA.size(): var a_ := k * TAU / RONDA.size() + 0.3; var z: Poseido = j.nuevo(RONDA[k], r + Vector2.from_angle(a_) * 2.2, "perro"); z.estado = "acosa"; z.cerco = a_; z.mira = -Vector2.from_angle(a_); z.terco = 1.0 if k % 2 else 5.0
 	for i in 4: var c := amigos[i]; c.sigue = true; c.planta(j.mundo.saca(j.tomero.pos + Vector2(c.lugar.x, c.lugar.y), 0.35), Vector2.RIGHT)
 	if donde == 4: for i in 4: amigos[i].planta(j.mundo.alem(135.0 - i * 1.3, 4.0 + i)); amigos[i].hasta = j.mundo.alem(134, 6.0)
 	portero.planta(j.mundo.saca(j.mundo.lugar2("porton") + Vector2(0.7, 1.9), 0.3), Vector2(-0.4, 1))
-func quieta() -> bool: return _quieta or j.hud.nombra.is_valid()
+func quieta() -> bool: return _quieta or _lo_ve > 0.0 or j.hud.nombra.is_valid()
 func _despiertos(r: float) -> int: return j.poseidos.filter(func(z): return z.vivo() and not z.estado in ["quieto", "duda"] and z.pos.distance_to(j.tomero.pos) < r).size()
 
 func lugares() -> Array:
@@ -55,8 +61,20 @@ func lugares() -> Array:
 	if not H.has("c5RelojAnda"): l.append([M.lugar("reloj"), 1.9, "MIRAR", func(): j.son.toca("tictac", 0.8); j.dice("c5RelojAnda")])
 	if not H.has("c5Alfajores"): l.append([M.lugar("kiosco"), 1.9, "REVISAR", func(): j.dice("c5Alfajores"); j.son.toca("papel", 0.7); j.tomero.vida = mini(Ajustes.VIDAS, j.tomero.vida + 2)])
 	if not H.has("c5Diario"): l.append([M.lugar("diario"), 1.5, "MIRAR", func(): j.son.toca("papel", 0.7); j.dice("c5Diario")])
-	if H.has("perro") and not H.has("escarbo") and j.perro.modo == "escarba": l.append([M.lugar("escarba"), 1.7, "REVISAR", func(): H.escarbo = true; j.dice("c5Escarba"); _da(6); j.perro.modo = "sigue"])
+	for q in tesoros(): if q.como == "escarba" and H.has("cavo" + q.clave): l.append([M.lugar_en(q.p), 1.7, "REVISAR", _desentierra.bind(q)])
 	return l
+## Lo que el perro puede mostrar: lo que hay a la vista y todavía no se agarró, y lo escondido.
+func tesoros() -> Array:
+	var l := []; var H: Dictionary = j._hechos
+	for q in [["c5RelojCartuchos", "mostrador"], ["c5Alfajores", "kiosco"], ["c5Diario", "diario"]]: if not H.has(q[0]): l.append({"clave": q[0], "p": j.mundo.lugar2(q[1]), "como": "mira"})
+	for q in ESCONDIDOS: if not H.has(q[0]): l.append({"clave": q[0], "p": j.mundo.alem(q[1], q[2]), "como": "escarba", "da": q[3]})
+	return l
+func _desentierra(q: Dictionary) -> void:
+	j.dice(q.clave); j.perro.confia(0.05); j.perro.modo = "sigue"
+	match q.da:
+		"cartuchos": _da(6)
+		"vida": j.tomero.vida = mini(Ajustes.VIDAS, j.tomero.vida + 3); j.son.toca("papel", 0.7)
+		_: j.son.toca("casquillo", 0.4)
 func _da(n: int) -> void: j.tomero.cartuchos += n; j.son.toca("casquillo", 0.7)
 
 func _salen(s: Array) -> void:
@@ -65,7 +83,8 @@ func _salen(s: Array) -> void:
 		j.nuevo(q[0], p, "sale").viene()
 
 func avanza(dt: float) -> void:
-	_t += dt; _pasea(dt); var T: Tomero = j.tomero; var H: Dictionary = j._hechos; if j._muerto > 0.0 or j.acaba > 0.0: return
+	_t += dt; _pasea(dt); if _lo_ve > 0.0: _lo_ve -= dt; if _lo_ve <= 0.0: mira_a = null
+	var T: Tomero = j.tomero; var H: Dictionary = j._hechos; if j._muerto > 0.0 or j.acaba > 0.0: return
 	j.son.musica("res://musica/horda.mp3" if va == 4 else "res://musica/miedo.mp3", 0.32) # una sola por cuadro: pedir las dos las arrancaba de nuevo todo el tiempo
 	if va == 0 and not H.has("c5Choque") and _t > 0.9: j.dice("c5Choque"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para cambiarla. La lupa acerca la cámara. El hospital queda por Alem, para la derecha." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: cambiar de arma. V o la rueda: acercar la cámara. El hospital queda por Alem, para la derecha.", 12.0))
 	if va == 0 and T.pos.x > -110.0: va = 1; j.guarda(1)
@@ -75,7 +94,7 @@ func avanza(dt: float) -> void:
 	for x in [-30.0, 24.0]: if va == 1 and T.pos.x > x and not H.has("g%d" % x) and _despiertos(12.0) == 0: H["g%d" % x] = true; j.guarda(1)
 	if va < 2 and T.pos.x > 60.0: va = 2; j.guarda(2)
 	if va == 2 and not H.has("perro"): _con_el_perro()
-	if H.has("perro") and not H.has("escarba") and T.pos.distance_to(j.mundo.lugar2("escarba")) < 12.0 and _despiertos(9.0) == 0: H.escarba = true; j.perro.a("escarba", j.mundo.lugar2("escarba")); j.son.toca("perro-ladra", 0.9, j.perro.pos)
+	if H.has("perro") and va in [3, 4] and j.perro.modo == "sigue" and not quieta() and _despiertos(9.0) == 0: j.perro.descubre(12.0, true) # lo escondido lo encuentra solo, una vez
 	if va in [2, 3] and H.has("perro") and T.pos.x > 139.0 and not _quieta: _esquina()
 	if va == 4 and not _quieta: # llega a la reja, solo o con zombies atrás; o ya se metió corriendo
 		var p: Vector2 = j.mundo.lugar2("porton"); if T.pos.distance_to(p) < 5.0 or (T.pos.y < p.y and absf(T.pos.x - p.x) < 34.0 and not j.mundo.corta(T.pos, p, 1.0) < 0.9): _porton()
@@ -83,15 +102,21 @@ func avanza(dt: float) -> void:
 	if va == 6 and not _quieta and T.pos.distance_to(j.mundo.lugar2("puerta_hospital")) < 2.0: _entra()
 
 func _con_el_perro() -> void:
-	var paso: bool = j.tomero.pos.x > 97.0 # siguió de largo: lo corren a él, y el perro se suelta
+	var paso: bool = j.tomero.pos.x > 104.0 # siguió de largo: lo corren a él, y el perro se suelta
+	var d: float = j.tomero.pos.distance_to(j.perro.pos)
+	if not j._hechos.has("rodeado") and d < 15.0 and not j.hud.hablando() and not j.tomero.estado in ["agarrado", "muerto"] and j.mundo.corta(j.tomero.pos, j.perro.pos, 2.0) > 0.9 and not j.poseidos.any(func(z): return z.vivo() and not z.estado in ["quieto", "acosa"] and z.pos.distance_to(j.tomero.pos) < 10.0):
+		j._hechos.rodeado = true; _lo_ve = 2.4; mira_a = j.perro.position + Vector3(0, 0.6, 0); j.son.toca("perro-torea", 1.0, j.perro.pos); j.hud.cartel("LO TIENEN RODEADO")
 	if j.poseidos.any(func(z): return z.grupo == "perro" and z.vivo()):
 		if paso: for z in j.poseidos: if z.grupo == "perro" and z.estado == "acosa": z.viene()
 		return
-	if j.perro.modo == "rincon" and _despiertos(8.0) == 0 and (paso or j.tomero.pos.distance_to(j.perro.pos) < 13.0): j.perro.a("viene", Vector2.ZERO); _t = 0.0
+	if j.perro.modo in ["rincon", "defiende"] and _despiertos(8.0) == 0 and (paso or j.tomero.pos.distance_to(j.perro.pos) < 13.0): j.perro.a("viene", Vector2.ZERO); _t = 0.0
 	elif j.perro.modo == "viene" and not _quieta and (j.perro.pos.distance_to(j.tomero.pos) < 1.7 or _t > 7.0):
 		_para(); if j.perro.pos.distance_to(j.tomero.pos) > 4.0: j.perro.planta(j.mundo.saca(j.tomero.pos + Vector2(1.4, 0.6), 0.3), Vector2.LEFT, "sentado")
 		j.perro.a("sentado", j.perro.pos); j.tomero.mira = (j.perro.pos - j.tomero.pos).normalized(); j.dice("c5Perro")
-		j.al_callar(func(): j.hud.nombrar(func(n: String): nombre = n; _quieta = false; va = 3; j._hechos.perro = true; j.perro.modo = "sigue"; j.son.toca("perro-ladra", 0.9); j.hud.cartel("%s VA CON VOS" % n.to_upper()); j.guarda(3)))
+		j.al_callar(func(): j.perro.acaricia(func(): j.perro.a("sentado", j.perro.pos); j.hud.nombrar(_con_nombre)))
+func _con_nombre(n: String) -> void:
+	nombre = n; _quieta = false; va = 3; j._hechos.perro = true; j.perro.modo = "sigue"; j.son.toca("perro-ladra", 0.9); j.hud.cartel("%s VA CON VOS" % n.to_upper()); j.guarda(3)
+	j.hud.ayuda("%s: pedile que ataque, que busque, o hacele un mimo. Cambia según lo que pase." % ("El botón nuevo es para " + n if j.controles.dedos else "LB es para " + n if j.controles.palanca else "La F es para " + n), 9.0)
 
 ## La cámara se aleja y recorre el hospital, de un punto a otro.
 var pasea: Array = [] ## desde, hasta, cuánto tarda, cuánto lleva

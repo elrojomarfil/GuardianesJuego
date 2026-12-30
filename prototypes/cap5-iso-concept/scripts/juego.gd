@@ -66,7 +66,7 @@ func _ready() -> void:
 	tomero = Tomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
 	controles = Controles.new(); controles.j = self; c.add_child(controles); hud = Hud.new(); hud.j = self; c.add_child(hud)
 	perro = Perro.new(); vp.add_child(perro); perro.pone(self); historia = Historia.new(); add_child(historia); historia.arma(self)
-	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: cerca = g.get_value("camara", "cerca", false)
+	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	empieza_en(0); mundo._siembra(tomero.pos, 60); _mide_pantalla()
 
 func _empieza() -> void:
@@ -81,23 +81,27 @@ func nuevo(tipo: String, p: Vector2, grupo: String, cual: Variant = null) -> Pos
 
 var _medida := Vector2.ZERO
 func _mide_pantalla() -> void:
-	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; _medida = s; _base = maxf(1.0, roundf(s.y / (Ajustes.ALTO_CELU if dedos else Ajustes.ALTO))); escala = lerpf(_base, _de_cerca(), smoothstep(0.0, 1.0, _paso_zoom)); if lejos: escala = maxf(1.0, floorf(_base / 2.0))
+	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; _medida = s; _base = maxf(1.0, roundf(s.y / (Ajustes.ALTO_CELU if dedos else Ajustes.ALTO))); var n := mini(int(_paso_zoom), 1); escala = lerpf(_escala_de(n), _escala_de(n + 1), smoothstep(0.0, 1.0, _paso_zoom - n)); if lejos: escala = maxf(1.0, floorf(_base / 2.0))
 	cam.far = 190.0 if lejos else 90.0; mundo.sol.directional_shadow_max_distance = 170.0 if lejos else 78.0
-	var t := Vector2i((s / (escala if lejos or _paso_zoom >= 1.0 else _base)).ceil()) + Vector2i(4, 4); t += t % 2 # mientras se acerca se dibuja lo de siempre, y recién al llegar se achica
+	var t := Vector2i((s / (escala if lejos else _escala_de(int(_paso_zoom)))).ceil()) + Vector2i(4, 4); t += t % 2 # mientras se acerca se dibuja lo de más lejos, y recién al llegar se achica
 	if vp.size != t: vp.size = t
 	cam.size = t.y / Ajustes.PPM; hud.e = maxf(1.0, roundf(s.y / (290.0 if dedos else 330.0))); final.set_shader_parameter("pantalla", s); final.set_shader_parameter("tam", Vector2(t)); final.set_shader_parameter("escala", escala)
 
 ## La lupa. Quieta, la escala es siempre un número entero: el dibujo no se deforma, solo se ven menos cosas y más grandes.
-var cerca := false
-var _paso_zoom := 0.0 ## 0 la de siempre, 1 cerca
+var vista := 0 ## la que eligió: 0 la de siempre, 1 cerca, 2 más cerca
+var _paso_zoom := 0.0 ## por dónde va la cámara, de 0 a 2
+var _apunto := 0.0 ## cuánto falta para volver a cerrar después de apuntar
 var _base := 2.0
 var _ralo := -1
 const GUSTOS := "user://iso.cfg"
-func _de_cerca() -> float: return maxf(_base + 1.0, roundf(_base * Ajustes.CERCA))
-func acerca(si: bool) -> void:
-	if si == cerca: return
-	cerca = si; son.toca("elige", 0.25); var c := ConfigFile.new(); c.set_value("camara", "cerca", cerca); c.save(GUSTOS)
-func _zoom(dt: float) -> void: var va := move_toward(_paso_zoom, 1.0 if cerca and historia.mira_a == null and titulo <= 0.0 and acaba <= 0.0 else 0.0, dt / Ajustes.ACERCA); if va != _paso_zoom: _paso_zoom = va; _mide_pantalla()
+func _escala_de(n: int) -> float: return maxf(_base + n, roundf(_base * Ajustes.VISTAS[n]))
+func acerca(n: int) -> void:
+	n = clampi(n, 0, 2); if n == vista: return
+	vista = n; son.toca("elige", 0.25); var c := ConfigFile.new(); c.set_value("camara", "vista", vista); c.save(GUSTOS)
+func _zoom(dt: float) -> void:
+	_apunto -= dt; if tomero.apunta: _apunto = 0.9 # de lo más cerca, para apuntar se abre un paso
+	var meta := 0 if historia.mira_a != null or titulo > 0.0 or acaba > 0.0 else mini(vista, 1) if _apunto > 0.0 else vista
+	var va := move_toward(_paso_zoom, meta, dt / Ajustes.ACERCA); if va != _paso_zoom: _paso_zoom = va; _mide_pantalla()
 
 # ---------- de la pantalla al suelo ----------
 func en_pantalla(p: Vector3) -> Vector2: var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(cam.basis.x), -d.dot(cam.basis.y)) * Ajustes.PPM * escala
@@ -146,8 +150,9 @@ func accion_texto() -> String: var a := _accion(); return a[2] if a and tomero.e
 func accion_donde() -> Vector3: var a := _accion(); return a[0] if a else Vector3.ZERO
 
 func boton(b: String) -> void:
-	if b == "lupa": acerca(not cerca); return
+	if b == "lupa": acerca((vista + 1) % 3); return
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo or historia.quieta(): return
+	if b == "perro": perro.manda(); return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
 	match b:
 		"tira":
@@ -229,7 +234,8 @@ func _historia(dt: float) -> void:
 
 func _camara(dt: float, al: Vector2) -> void:
 	var mas := Vector2.ZERO
-	if al != Vector2.ZERO: mas = mas * 0.5 + al * minf(4.2 if tomero.con_fal else lerpf(2.6, 4.2, _paso_zoom), mira_lejos * lerpf(0.4, 0.55, _paso_zoom))
+	if al != Vector2.ZERO: mas = mas * 0.5 + al * minf(4.2 if tomero.con_fal else lerpf(2.6, 4.2, minf(1.0, _paso_zoom)), mira_lejos * lerpf(0.4, 0.55, minf(1.0, _paso_zoom)))
+	var en := Vector2(Vector3(mas.x, 0, mas.y).dot(cam.basis.x), Vector3(mas.x, 0, mas.y).dot(cam.basis.y)) * Ajustes.PPM * escala / (_medida * Vector2(0.36, 0.37)); if en.length() > 1.0: mas /= en.length() # sin que Tomero se salga de la pantalla
 	var a := Vector3(tomero.pos.x + mas.x, mundo.alto(tomero.pos.x, tomero.pos.y) + 0.8, tomero.pos.y + mas.y); if historia.mira_a != null and titulo <= 0.0: a = historia.mira_a
 	foco = foco.lerp(a, 1.0 - exp(-dt * (9.0 if historia.mira_a != null else 4.5))); _tiembla = move_toward(_tiembla, 0.0, dt * 14.0)
 	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / Ajustes.PPM; var x := ve.dot(cam.basis.x) * Ajustes.PPM; var y := ve.dot(cam.basis.y) * Ajustes.PPM; var fx := floorf(x); var fy := floorf(y)

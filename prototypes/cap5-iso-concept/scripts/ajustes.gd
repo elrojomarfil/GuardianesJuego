@@ -10,8 +10,8 @@ const GIRO := 45.0
 const ASOL := Vector3(0.72, 0.62, 0.34) ## dónde está la luna: recién salida, al este. Si cambia, cambiarlo en herramientas/ciudad.py
 const NOCHE_LUZ := {"sol": Color("b4c4ec"), "fuerza": 0.70, "sombra": Color("5a6490"), "sombra_fuerza": 0.62, "aire": Color("6484d0"), "bruma": Color("1c2644"), "rayos": 0.10, "niebla": 0.22}
 
-const CERCA := 1.45 ## cuánto se acerca la cámara con la lupa: se redondea para que cada píxel siga siendo un cuadrado entero
-const ACERCA := 0.4 ## segundos que tarda
+const VISTAS := [1.0, 1.45, 2.0] ## las tres de la lupa: cuánto más grande se ve todo. Se redondea para que cada píxel siga siendo un cuadrado entero
+const ACERCA := 0.4 ## segundos que tarda cada paso
 
 # Tomero a pie
 const CAMINA := 1.75
@@ -19,7 +19,7 @@ const CORRE := 3.7
 const AGACHADO := 0.95
 const APUNTANDO := 1.05
 const VIDAS := 6
-const CARTUCHOS := 26 ## los que tiene de más al empezar; la escopeta arranca cargada
+const CARTUCHOS := 30 ## los que tiene de más al empezar; la escopeta arranca cargada
 
 # La escopeta
 const ENTRE_TIROS := 0.55
@@ -55,6 +55,10 @@ const SOLDADO_DANIO := 2.2
 const SOLDADO_CADA := 2.3
 const PERRO_MUERDE := 1.5
 const PERRO_CADA := 2.6
+const PERRO_TIENE := Vector2(1.5, 2.2) ## si se lo mandan, cuánto lo tiene agarrado al zombie
+const PERRO_ORDEN := 11.0 ## hasta dónde se le puede señalar uno
+const PERRO_BUSCA := 24.0 ## hasta dónde encuentra cosas
+const PERRO_MIMO := 35.0 ## cada cuánto se lo puede acariciar
 
 # Los poseídos
 const ZOMBIE := {

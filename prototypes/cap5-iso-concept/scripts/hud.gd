@@ -56,6 +56,8 @@ func _draw() -> void:
 	if j.accion_texto() != "" and not j.controles.dedos and not hablando():
 		var p: Vector2 = j.en_pantalla(j.accion_donde())
 		_texto(p, ("[A] " if j.controles.palanca else "[E] ") + j.accion_texto())
+	if not j.controles.dedos and not hablando():
+		var o: String = j.perro.orden(); if o: var s: String = ("[LB] " if j.controles.palanca else "[F] ") + o; var y := caja_arma().end.y + 3 * e; _px(5 * e, y, _ancho(s) * e + 8 * e, 13 * e, Color(0.06, 0.05, 0.09, 0.55)); _texto(Vector2(9 * e, y), s, Color("e0a850"), false)
 	if _cartel_t > 0.0: var a := clampf(minf(_cartel_t, 3.6 - _cartel_t) * 2.5, 0, 1); _px(0, size.y * 0.17 - 5 * e, size.x, 20 * e, Color(0.04, 0.03, 0.05, 0.5 * a)); _texto(Vector2(size.x / 2, size.y * 0.17), _cartel, Color(0.96, 0.9, 0.78, a))
 	if _ayuda_t > 0.0 and not hablando():
 		var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); var y0 := size.y * (0.29 if j.controles.dedos else 0.88) - (l.size() - 1) * 11 * e
@@ -115,9 +117,10 @@ func _dibuja_nombre() -> void:
 	for t in _teclas(): var q: Rect2 = t[0]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color("4a3a22") if t[1] == "LISTO" or (j.controles.palanca and t[3] == _cursor) else Color("1e2438")); _texto(q.get_center() - Vector2(0, 6 * e), t[1], Color("f2e6cc"))
 
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
-func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está cerca
+func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está en la más cercana; los puntos dicen en cuál de las tres está
 	var k := Color("f2e6cc"); var w := maxf(1.5, r * 0.13); var o := c - Vector2(r, r) * 0.14; draw_arc(o, r * 0.42, 0, TAU, 24, k, w, true); draw_line(o + Vector2(0.3, 0.3) * r, c + Vector2(0.48, 0.48) * r, k, w * 1.5, true); draw_line(o - Vector2(r * 0.2, 0), o + Vector2(r * 0.2, 0), k, w)
-	if not j.cerca: draw_line(o - Vector2(0, r * 0.2), o + Vector2(0, r * 0.2), k, w)
+	for i in 3: draw_circle(c + Vector2((i - 1) * 0.42, 1.32) * r, r * (0.13 if i == j.vista else 0.08), Color(k, 1.0 if i == j.vista else 0.5))
+	if j.vista < 2: draw_line(o - Vector2(0, r * 0.2), o + Vector2(0, r * 0.2), k, w)
 const SIGNOS := {"!": ["11111", "11111", "11111", "01110", "01110", "01110", "00000", "01110", "01110"], "?": ["0111110", "1111111", "1100011", "0000111", "0011110", "0011000", "0000000", "0011100", "0011100"]}
 const TINTA := {"!": Color("ff4a30"), "?": Color("ffd24a")}
 ## Un signo en pixel art. u: el tamaño de cada píxel. p: el pie, en el medio.

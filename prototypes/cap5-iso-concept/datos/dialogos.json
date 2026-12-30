@@ -88,5 +88,15 @@
    "who": "TOMERO",
    "text": "Ya vuelvo."
   }
+ ],
+ "c5Chapita": [
+  {
+   "who": "TOMERO",
+   "text": "Una chapita de collar. Está toda oxidada."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Dice {perro}."
+  }
  ]
 }
