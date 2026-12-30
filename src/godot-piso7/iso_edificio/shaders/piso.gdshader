@@ -3,8 +3,6 @@ render_mode unshaded;
 // El lugar. La misma malla se dibuja dos veces: la cámara chica (capa 1) saca el color de cada píxel, y la de la luz (capa 2), a más resolución, saca cuánta luz le llega. final.gdshader las multiplica.
 #include "luz.gdshaderinc"
 uniform sampler2DArray capas : source_color, filter_nearest, repeat_enable;
-uniform sampler2DArray relieves : filter_linear, repeat_enable; // para dónde se inclina cada tabla, junta o revoque (herramientas/relieve.py)
-uniform float relieve = 0.0; // 0: todo liso
 instance uniform float corta = 9.0; // hasta qué alto se ve: así se bajan las paredes que tapan
 instance uniform float pared = 0.0;
 instance uniform float moja = 0.0; // la baba: brilla solo cuando le da la linterna
@@ -42,12 +40,7 @@ void fragment() {
 		vec3 l; float m = recuerda(pos.xz + nor.xz * 0.12);
 		if (tapa > 0.5) l = vec3(0.10, 0.12, 0.19) * m * 1.6;
 		else {
-			vec3 r = vec3(0.0); float b = 0.0;
-			if (relieve > 0.0 && tapa < 0.5) { // va suave, sin los cuadraditos del dibujo: la luz nunca se pixela
-				vec3 px = dFdx(pos), py = dFdy(pos); vec2 ux = dFdx(UV), uy = dFdy(UV); float d = ux.x * uy.y - ux.y * uy.x;
-				if (abs(d) > 1e-9) { vec3 q = texture(relieves, vec3(UV, capa)).rgb; vec3 T = normalize((px * uy.y - py * ux.y) * sign(d) + 1e-9), B = normalize((py * ux.x - px * uy.x) * sign(d) + 1e-9); r = -(T * (q.r - 0.502) + B * (q.g - 0.502)) * 2.0 * relieve; b = q.b * min(relieve, 1.0); }
-			}
-			l = luz_rel(pos, nor, r, b, INV_VIEW_MATRIX[2].xyz, pared, moja);
+			l = luz(pos, nor, pared, moja);
 			l = max(l, vec3(0.010, 0.013, 0.024) * m); // lo que ya vio y ahora no ve: apenas, sin nada que se mueva
 			if (mojado()) l *= 1.0 + 2.6 * smoothstep(0.62, 0.95, onda(pos.xz)); // el brillo del agua, solo donde le da una luz
 			if (prende > 0.02) l = max(l, vec3(prende * 1.9) * (0.06 + 0.94 * ve(pos.xz + nor.xz * 0.12)));

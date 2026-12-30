@@ -8,7 +8,6 @@ const ANGULO := -48.0
 const GIRO := 45.0
 const VISTAS := [1.0, 1.45, 2.0] ## las tres de la lupa
 const ACERCA := 0.4
-const RELIEVE := 1.3 ## cuánto se marcan las tablas, las juntas y el revoque
 const MOTAS := 70 ## el polvo que flota adelante de cada ventana
 const BAJA := 0.32 ## a qué alto quedan las paredes que tapan
 

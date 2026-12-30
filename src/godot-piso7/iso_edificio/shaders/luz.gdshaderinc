@@ -41,11 +41,8 @@ float cono(vec3 p, float derrame, out float l, out vec3 h) {
 	vec3 d = p - lin_p; l = length(d); h = d / max(l, 0.001); float c = dot(h, lin_d);
 	return (0.85 * smoothstep(0.905, 0.965, c) + 0.5 * smoothstep(0.955, 0.995, c) + derrame * smoothstep(0.35, 0.93, c)) * smoothstep(12.0, 5.0, l) / (1.25 + 0.05 * l * l);
 }
-// r: cuánto se ladea la superficie respecto de n, por el relieve; b: el brillo; o: hacia dónde está la cámara. Con r y b en cero da lo mismo que sin relieve.
-float ladea(vec3 r, vec3 d) { return clamp(1.0 + 1.5 * dot(r, d), 0.35, 1.9); }
-float brilla(vec3 n, vec3 d, vec3 o) { return pow(max(0.0, dot(n, normalize(d + o))), 26.0); }
 // La luz de la luna en un punto. da: de qué lado le da a lo que mira para n.
-float luna_rel(vec3 p, bool muebles /* con el borde neto y las sombras; el aire va más suave */, vec3 n, vec3 r, float b_, vec3 o) {
+float luna_en(vec3 p, bool muebles /* con el borde neto y las sombras; el aire va más suave */, vec3 n) {
 	float m = 0.0;
 	for (int i = 0; i < 4; i++) {
 		vec4 v = vent[i]; if (v.w <= 0.0) continue; float k = en_cuarto(p.xz, vent_c[i] + (muebles ? vec4(0.0) : vec4(0.14, 0.14, -0.14, -0.14))); if (k <= 0.0) continue;
@@ -58,13 +55,12 @@ float luna_rel(vec3 p, bool muebles /* con el borde neto y las sombras; el aire 
 		if (k <= 0.004) continue;
 		for (int j = 0; j < 3; j++) k *= sombra_cuerpo(p, LUNA, t, cuerpos[j]);
 		if (muebles) for (int j = 1; j <= 12; j++) { float s = float(j) * 0.19; if (s < t) k *= 1.0 - 0.9 * smoothstep(0.0, 0.08, alto_(p.xz + LUNA.xz * s) - p.y - LUNA.y * s - 0.02); }
-		m += k * v.w * (muebles ? (0.25 + 0.75 * max(0.0, dot(n, LUNA))) * ladea(r, LUNA) + (b_ > 0.0 ? b_ * 0.9 * brilla(normalize(n + r), LUNA, o) : 0.0) : 1.0);
+		m += k * v.w * (muebles ? 0.25 + 0.75 * max(0.0, dot(n, LUNA)) : 1.0);
 	}
 	return m;
 }
-float luna_en(vec3 p, bool muebles, vec3 n) { return luna_rel(p, muebles, n, vec3(0.0), 0.0, vec3(0.0, 1.0, 0.0)); }
 // La luz que le llega a un punto. n: para dónde mira; pared: las paredes no reciben la sombra de los muebles (no hay siluetas en las paredes)
-vec3 luz_rel(vec3 p, vec3 n, vec3 r, float b, vec3 o_, float pared, float moja) {
+vec3 luz(vec3 p, vec3 n, float pared, float moja) {
 	vec2 q = p.xz + n.xz * 0.12; float v = ve(q); vec3 s = vec3(0.0);
 	if (v > 0.003) {
 		float cerca = length(q - ojo);
@@ -75,16 +71,15 @@ vec3 luz_rel(vec3 p, vec3 n, vec3 r, float b, vec3 o_, float pared, float moja) 
 				float o = 1.0; vec3 a = p + n * 0.05;
 				if (pared < 0.5) for (int i = 1; i <= 14; i++) { float t = float(i) / 15.0; t *= t; vec3 w = mix(a, lin_p, t); o = min(o, 1.0 - 0.94 * smoothstep(0.0, 0.10, alto_(w.xz) - w.y - 0.03)); }
 				if (p.y < 0.5) for (int j = 1; j < 3; j++) o *= 0.1 + 0.9 * sombra_cuerpo(p, -h, l, cuerpos[j]);
-				s += C_LIN * c * o * lin_f * (4.6 * ladea(r, -h) + moja * 1.4 + (b > 0.0 ? b * 3.0 * brilla(normalize(n + r), -h, o_) : 0.0));
+				s += C_LIN * c * o * lin_f * (4.6 + moja * 1.4);
 			}
 		}
-		s += C_LUNA * luna_rel(p + n * 0.03, true, n, r, b, o_) * 2.6;
+		s += C_LUNA * luna_en(p + n * 0.03, true, n) * 2.6;
 		for (int i = 0; i < 8; i++) {
 			if (luz_p[i].w <= 0.0) continue; vec3 d = luz_p[i].xyz - p; float l = length(d); if (l > luz_p[i].w) continue;
-			float k = 1.0 - l / luz_p[i].w; s += luz_c[i].rgb * k * k * (0.45 + 0.55 * max(0.0, dot(n, d / max(l, 0.01)))) * en_cuarto(q, luz_r[i]) * ladea(r, d / max(l, 0.01));
+			float k = 1.0 - l / luz_p[i].w; s += luz_c[i].rgb * k * k * (0.45 + 0.55 * max(0.0, dot(n, d / max(l, 0.01)))) * en_cuarto(q, luz_r[i]);
 		}
 		s *= v;
 	}
 	return s;
 }
-vec3 luz(vec3 p, vec3 n, float pared, float moja) { return luz_rel(p, n, vec3(0.0), 0.0, vec3(0.0, 1.0, 0.0), pared, moja); }

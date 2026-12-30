@@ -327,9 +327,3 @@ func luna() -> void:
 	J.pos = Vector2(3.4, 3.2); J.mira = Vector2(1, .4); await pasa(1.2); await foto("l-pieza")
 func luna2() -> void: await desde(11); j.mundo.pone("piso0"); j.historia.cero.acomoda(); var J: IsoEJosefa = j.josefa; J.pos = Vector2(4.6, 6.0); J.mira = Vector2(1, .5); await pasa(1.4); await calla(); await foto("l-pb"); await desde(8); await foto("l-5a")
 func luna3() -> void: await desde(5); j.escalera.cruza(7, 6, func() -> void: pass); await pasa(1.6); await foto("l-escalera"); await desde(9); await pasa(2.0); await foto("l-bajada"); await pasa(3.0); await foto("l-bajada2")
-func relieve() -> void: ## la misma escena, lisa y con relieve
-	var J: IsoEJosefa = j.josefa
-	for q in [[1, "living", Vector2(5.0, 8.8), Vector2(-1, -.75)], [1, "pared", Vector2(5.6, 7.6), Vector2(.25, -1)], [2, "pasillo", Vector2(9.6, 6.6), Vector2(.8, -1)], [2, "madera", Vector2(12.5, 5.6), Vector2(-1, -.25)], [1, "cocina", Vector2(8.2, 8.9), Vector2(-.5, -1)], [3, "7a", Vector2(16.5, 7.5), Vector2(-.6, -1)], [3, "7ab", Vector2(15.0, 7.5), Vector2(1, -.4)]]:
-		await desde(q[0]); await calla(); if q[2].x > 0: J.pos = q[2]
-		J.mira = q[3].normalized(); await pasa(1.0); await calla(); print(q[1], " ", J.pos)
-		for s in [false, true]: j.mundo.relieve(s); await pasa(0.05); await foto("r-%s-%s" % [q[1], "con" if s else "sin"])
