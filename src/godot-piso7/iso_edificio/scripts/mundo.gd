@@ -27,7 +27,7 @@ var nodo: Node3D
 var _tex: Texture2D
 
 func arma(cual := "piso7") -> void:
-	_capas_ = _capas(); mat_piso = material("piso"); mat_piso.set_shader_parameter("capas", _capas_); mat_memoria = ShaderMaterial.new(); mat_memoria.shader = load("res://iso_edificio/shaders/memoria.gdshader"); materiales.append(mat_memoria)
+	_capas_ = _capas(); mat_piso = material("piso"); mat_piso.set_shader_parameter("capas", _capas_); mat_piso.set_shader_parameter("relieves", _capas("relieve")); relieve(true); mat_memoria = ShaderMaterial.new(); mat_memoria.shader = load("res://iso_edificio/shaders/memoria.gdshader"); materiales.append(mat_memoria)
 	_sv_alcance = _tira(Vector2i(1024, 4), "alcance", SubViewport.CLEAR_MODE_ALWAYS); mat_alcance = _sv_alcance.get_child(0).material; pone(cual)
 ## Pasa a otro piso. Lo que dejó abierto o ya vio del anterior queda como estaba.
 func pone(cual: String) -> void:
@@ -70,8 +70,11 @@ var _luna := 1.0
 func ventanas(k: float) -> void:
 	_luna = k; var v := _ven.map(func(q): return Vector4(0.0 if q.eje == "h" else 1.0, q.a, q.b, k)); while v.size() < 4: v.append(Vector4.ZERO)
 	pon("vent", PackedVector4Array(v))
-func _capas() -> Texture2DArray:
-	var i: Image = load("res://iso_edificio/arte/capas.png").get_image(); if i.is_compressed(): i.decompress()
+## Prende o apaga el relieve de pisos y paredes.
+func relieve(si: bool) -> void: con_relieve = si; mat_piso.set_shader_parameter("relieve", IsoEAjustes.RELIEVE if si else 0.0)
+var con_relieve := true
+func _capas(cual := "capas") -> Texture2DArray:
+	var i: Image = load("res://iso_edificio/arte/%s.png" % cual).get_image(); if i.is_compressed(): i.decompress()
 	i.convert(Image.FORMAT_RGBA8); var l: Array[Image] = []; for k in i.get_height() / 128: l.append(i.get_region(Rect2i(0, k * 128, 128, 128)))
 	var t := Texture2DArray.new(); t.create_from_images(l); return t
 func _tira(t: Vector2i, sh: String, limpia: int) -> SubViewport:
