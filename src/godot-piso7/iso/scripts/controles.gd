@@ -33,6 +33,9 @@ func lugar_tiro() -> Vector2: return Vector2(size.x - medida() * 0.22, size.y - 
 func radio() -> float: return medida() * 0.135
 ## Los botones que hay ahora: nombre, dónde, radio, letrero.
 func botones() -> Array:
+	var l := _de_la_mano(); if not l.is_empty() or not j.historia.quieta(): var m := medida(); l.append(["lupa", Vector2(size.x - m * 0.245, m * 0.1), m * 0.05, ""]) # arriba, lejos de los pulgares
+	return l
+func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
 	if j.tomero.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]]
 	if j.historia.quieta(): return []
@@ -86,6 +89,7 @@ func _input(e: InputEvent) -> void:
 		if e.index == _izq: _izq1 = e.position; var d := _izq1 - _izq0; if d.length() > radio() * 1.25: _izq0 = _izq1 - d.normalized() * radio() * 1.25
 	elif e is InputEventMouseButton:
 		dedos = false; palanca = false
+		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: j.acerca(e.button_index == MOUSE_BUTTON_WHEEL_UP); return
 		if e.pressed and j.toco(e.position): return
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed: j.boton("tira" if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else "golpe")
 	elif e is InputEventMouseMotion:
@@ -105,6 +109,7 @@ func _input(e: InputEvent) -> void:
 			KEY_C: j.boton("agacha")
 			KEY_Q: j.boton("monta")
 			KEY_H: j.boton("cura")
+			KEY_V: j.boton("lupa")
 			KEY_P, KEY_ESCAPE: j.pausar()
 			KEY_M: j.boton("mudo")
 	elif e is InputEventJoypadButton and e.pressed and j.pausado: j._pausa(false)
@@ -117,6 +122,7 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_B: j.boton("agacha" if not j.tomero.montado else "monta")
 			JOY_BUTTON_Y: j.boton("silba")
 			JOY_BUTTON_LEFT_SHOULDER: j.boton("cura")
+			JOY_BUTTON_RIGHT_STICK: j.boton("lupa")
 			JOY_BUTTON_START: j.pausar()
 			JOY_BUTTON_RIGHT_SHOULDER: j.boton("salta")
 

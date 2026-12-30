@@ -19,8 +19,9 @@ La misión completa, en un campo de 192 x 192 metros: aterriza la avioneta, el m
 Todo desde `src/godot-piso7/`.
 
 - Sola, con un menú para empezar en cada parte: `godot --path . iso/juego.tscn`.
-- Teclado: WASD, SHIFT corre o galopa, CTRL al paso, sostener X apunta (WASD lleva la mira) y al soltar tira, Z se arrepiente; con el mouse, clic derecho apunta, clic tira o golpea, ESPACIO empuja o salta, E acción, C agacharse, F silbar, Q montar o bajar, H usar un botiquín, P pausa, M silencio. En el teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; correr el dedo afuera del botón no tira; un toque corto tira apurado. Joystick: lo mismo con el gatillo derecho.
-- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 -s iso/herramientas/probar.gd -- viaje` (también `aterriza`, `campo`, `casa`, `tarde`, `noche`, `vuelta`, `pelea`, `galope`, `dedos`, `pasto`). Juegan con teclas y mouse, y dicen BIEN o cuántas fallas. Que esté bien unida al resto lo prueba `herramientas/jugar_iso.gd` (`entra`, `viejas`, `menu`), y `herramientas/foto_iso.gd` saca fotos de la entrada y la salida.
+- Para mandar la prueba sola, sin el resto del juego: `GODOT=godot sh iso/herramientas/exportar_sola.sh carpeta`.
+- Teclado: WASD, SHIFT corre o galopa, CTRL al paso, sostener X apunta (WASD lleva la mira) y al soltar tira, Z se arrepiente; con el mouse, clic derecho apunta, clic tira o golpea, ESPACIO empuja o salta, E acción, C agacharse, F silbar, Q montar o bajar, H usar un botiquín, V o la rueda acerca y aleja la cámara, P pausa, M silencio. En el teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; correr el dedo afuera del botón no tira; un toque corto tira apurado. Joystick: lo mismo con el gatillo derecho.
+- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 -s iso/herramientas/probar.gd -- viaje` (también `aterriza`, `campo`, `casa`, `tarde`, `noche`, `vuelta`, `pelea`, `galope`, `dedos`, `pasto`, `lupa`). Juegan con teclas y mouse, y dicen BIEN o cuántas fallas. Que esté bien unida al resto lo prueba `herramientas/jugar_iso.gd` (`entra`, `viejas`, `menu`), y `herramientas/foto_iso.gd` saca fotos de la entrada y la salida.
 - Fotos: `iso/herramientas/foto.gd`. El viento, filmado: `iso/herramientas/viento.gd`.
 
 ## Cómo se rehace
@@ -30,6 +31,7 @@ Python con bpy, numpy, scipy y Pillow, desde `iso/herramientas/`: `arte.py` (tex
 ## Cómo funciona
 
 - Cámara ortográfica a 45° y 48° hacia abajo, 26 píxeles por metro. Se dibuja chico y se agranda por un número entero; la cámara avanza de a píxeles y el resto se corrige al final.
+- La lupa (`_zoom()` en `scripts/juego.gd`) pasa de la vista de siempre a una 1,5 veces más cerca. Las dos usan un número entero de píxeles de pantalla por píxel del dibujo, así que no se deforma nada; solo en los 0,4 segundos del pase la escala no es entera. De cerca, la cámara se corre más al apuntar, los poseídos que oyeron a Tomero y quedan afuera se marcan en el borde, y al galope se abre sola. Lo elegido queda en `user://iso.cfg`.
 - La luz (rayos, bruma, resplandor, bordes fuera de foco) va aparte, a la resolución de la pantalla: nunca se pixela. `shaders/final.gdshader`.
 - El pasto son carteles de cara a la cámara que se abren cuando pasa alguien y quedan aplastados un rato. El viento es una sola cuenta (`shaders/viento.gdshaderinc`, copiada en `IsoMundo.racha()`) que leen el pasto, el suelo, los árboles y las briznas que vuelan. La historia, por fases, está en `scripts/historia.gd`. No se usó Terrain3D: el terreno sale de Blender.
 - Los números están en `scripts/ajustes.gd`.

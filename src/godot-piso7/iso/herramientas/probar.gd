@@ -10,8 +10,8 @@ var ult := 0
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
 	RenderingServer.render_loop_enabled = false; seed(7); j = load("res://iso/juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
-	await pasa(1.5); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(2.0); ve("empieza", j.titulo <= 0.0)
-	if a[0] in ["viaje", "casa", "pelea", "galope", "dedos", "pasto", "video", "mira", "campo"]: j.historia.acomoda(0); j._guarda.va = 0; j._hechos.llego = true; j._hechos.tuBaja = true; j.hud._dice = []; j.foco = j.tomero.position; await pasa(0.3)
+	await pasa(1.5); raton = j.opciones()[0].get_center(); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(2.0); ve("empieza", j.titulo <= 0.0)
+	if a[0] in ["viaje", "casa", "pelea", "galope", "dedos", "pasto", "video", "mira", "campo", "lupa"]: j.historia.acomoda(0); j._guarda.va = 0; j._hechos.llego = true; j._hechos.tuBaja = true; j.hud._dice = []; j.foco = j.tomero.position; await pasa(0.3)
 	await call(a[0]); print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
 func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
 func pasa(s: float) -> void:
@@ -199,3 +199,12 @@ func video() -> void:
 	clic(MOUSE_BUTTON_RIGHT, false); j._hechos.limpia = true; j.tomero.pos = Vector2(12.6, -28.4); j.poseidos.map(func(z): z.pos = Vector2(-50, -50)); j.hud._ayuda_t = 0.0; await ir(Vector2(12.6, -32.6), 0, 0.5, 5.0); await pasa(1.5)
 func mira() -> void:
 	j.tomero.pos = j.caballo.pos + Vector2(1, 1); await pasa(0.3); print(j.tomero.pos, j.caballo.pos, j.tomero.estado, " ", j._lugares().size(), j._accion(), j.titulo, " ", j._muerto); await toque(KEY_E); print(j.tomero.montado, " ", j.hud.hablando(), " ", j._hechos); j.boton("monta"); print(j.tomero.montado)
+
+## La lupa: acerca y aleja sin deformar el píxel, y se abre sola al galope.
+func lupa() -> void:
+	j.acerca(false); dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(1.0); j.tomero.pos = Vector2(-13.6, 21.5); j.poseidos.map(func(z): if z.grupo != "campo": z.pos = Vector2(-55, 55)); var z = j.poseidos.filter(func(q): return q.tipo == "viejita" and q.grupo == "campo")[0]; z.pos = Vector2(-19, 27); await pasa(1.5); await foto("l-lejos"); var e0: float = j.escala; var v0: Vector2i = j.vp.size
+	await boton("lupa"); await pasa(0.12); ve("se va acercando", j.escala > e0 and j.vp.size == v0); await foto("l-pasa"); await pasa(1.0); ve("cerca: de %d a %d píxeles por píxel" % [e0, j.escala], j.escala > e0 and j.escala == roundf(j.escala) and j.vp.size.y < v0.y); await foto("l-cerca")
+	z.pos = j.tomero.pos + Vector2(8, 5); z.oye(j.tomero.pos, 40.0, 5.0); await pasa(0.5); var q: Vector2 = j.en_pantalla(z.position); ve("lo oyó (%s) y está en %s" % [z.estado, q], z.estado != "quieto"); await foto("l-viene")
+	var aca: Vector2 = j.controles.lugar_tiro(); dedo(5, aca, true); await pasa(1.0); q = j.en_pantalla(z.position); ve("al apuntarle se lo ve, en %s" % q, Rect2(Vector2.ZERO, j.hud.size).has_point(q)); await foto("l-apunta"); dedo(5, aca, false); await pasa(1.0); z.pos = Vector2(-55, 55)
+	j.caballo.pos = Vector2(-9, 40); j.tomero.monta(true); await pasa(1.0); ve("montado al paso sigue cerca", j.escala > j._lejos); tecla(KEY_SHIFT, true); tecla(KEY_A, true); await pasa(2.2); ve("al galope se abre sola (%.1f)" % j.caballo.v, j.escala == j._lejos); suelta(); await pasa(4.0); ve("y al frenar vuelve", j.escala > j._lejos)
+	j.controles._toque = 0; var w := InputEventMouseButton.new(); w.button_index = MOUSE_BUTTON_WHEEL_DOWN; w.pressed = true; w.position = Vector2(600, 300); Input.parse_input_event(w); await pasa(1.0); ve("la rueda la aleja", j.escala == j._lejos and not j.cerca); await toque(KEY_V); await pasa(1.0); ve("V la acerca", j.cerca); j.acerca(false)
