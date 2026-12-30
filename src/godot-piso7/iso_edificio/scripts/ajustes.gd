@@ -8,6 +8,7 @@ const ANGULO := -48.0
 const GIRO := 45.0
 const VISTAS := [1.0, 1.45, 2.0] ## las tres de la lupa
 const ACERCA := 0.4
+const MOTAS := 70 ## el polvo que flota adelante de cada ventana
 const BAJA := 0.32 ## a qué alto quedan las paredes que tapan
 
 # Josefa

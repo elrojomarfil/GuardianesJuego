@@ -321,3 +321,9 @@ func barra() -> void:
 		n += 1; J.vida = 6; j.espe.vida = 3; if J.estado == "agarrada": await zafa(); continue
 		await ir(Vector2(9.9, 2.75), .3, false, 1.5); hacia(Vector2(0, -1)); await pasa(.08); suelta(); j.boton("golpe"); await pasa(.8)
 	ve("a barretazos (%d golpes)" % n, M.libre and M.vida <= 0.0)
+## Cómo entra la luna por las ventanas: el living, la pieza, la planta baja y la escalera.
+func luna() -> void:
+	await desde(1); await calla(); var J: IsoEJosefa = j.josefa; j.mundo.abre("pieza", true, true); J.pos = Vector2(3.9, 7.3); J.mira = Vector2(-1, -.15); await pasa(1.2); await calla(); await foto("l-living"); J.pos = Vector2(5.6, 9.2); J.mira = Vector2(1, .3); await pasa(1.0); await foto("l-living2")
+	J.pos = Vector2(3.4, 3.2); J.mira = Vector2(1, .4); await pasa(1.2); await foto("l-pieza")
+func luna2() -> void: await desde(11); j.mundo.pone("piso0"); j.historia.cero.acomoda(); var J: IsoEJosefa = j.josefa; J.pos = Vector2(4.6, 6.0); J.mira = Vector2(1, .5); await pasa(1.4); await calla(); await foto("l-pb"); await desde(8); await foto("l-5a")
+func luna3() -> void: await desde(5); j.escalera.cruza(7, 6, func() -> void: pass); await pasa(1.6); await foto("l-escalera"); await desde(9); await pasa(2.0); await foto("l-bajada"); await pasa(3.0); await foto("l-bajada2")

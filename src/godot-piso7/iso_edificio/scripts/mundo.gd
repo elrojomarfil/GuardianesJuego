@@ -38,7 +38,7 @@ func pone(cual: String) -> void:
 	if _pisos.has(cual): for q in DE_CADA: set(q, _pisos[cual][q])
 	else: _pisos[cual] = {}; _trae(cual)
 	agua = cuartos["pasillo5"] if cual == "piso5" else Rect2(); mat_piso.set_shader_parameter("agua", Vector4(agua.position.x, agua.position.y, agua.end.x, agua.end.y))
-	nodo.visible = true; _sv_memoria.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mat_alcance.set_shader_parameter("planta", _tex); reparte(); pon("cada", IsoEBajada.PISO if cual == "bajada" else 0.0); luces(prendidas and cual == "piso7")
+	nodo.visible = true; _sv_memoria.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mat_alcance.set_shader_parameter("planta", _tex); reparte(); pon("cada", IsoEBajada.PISO if cual == "bajada" else 0.0); pon("niebla", 0.38 if cual in ["escalera", "bajada"] else 1.0); luces(prendidas and cual == "piso7")
 func _trae(cual: String) -> void:
 	piezas = {}; muros = []; puertas = {}; cuartos = {}; _astar = AStarGrid2D.new(); nodo = Node3D.new(); add_child(nodo)
 	datos = JSON.parse_string(FileAccess.get_file_as_string("res://iso_edificio/datos/%s.json" % cual)); _tex = load("res://iso_edificio/arte/planta%s.png" % cual.trim_prefix("piso")); _planta = _tex.get_image(); if _planta.is_compressed(): _planta.decompress()
@@ -63,8 +63,9 @@ func pon(k: String, v: Variant) -> void: for m in materiales: m.set_shader_param
 func reparte() -> void:
 	pon("planta", _tex); pon("alcance", _sv_alcance.get_texture()); for m in materiales: if m != mat_memoria: m.set_shader_parameter("memoria", _sv_memoria.get_texture())
 	var c := _ven.map(func(q): var r: Rect2 = cuartos[q.cuarto]; return Vector4(r.position.x, r.position.y, r.end.x, r.end.y)); while c.size() < 4: c.append(Vector4.ZERO)
-	pon("vent_c", PackedVector4Array(c)); ventanas(_luna)
+	pon("vent_c", PackedVector4Array(c)); ventanas(_luna); if motas: motas.reparte(_ven, cuartos)
 var _ven := []
+var motas: IsoEMotas
 var _luna := 1.0
 func ventanas(k: float) -> void:
 	_luna = k; var v := _ven.map(func(q): return Vector4(0.0 if q.eje == "h" else 1.0, q.a, q.b, k)); while v.size() < 4: v.append(Vector4.ZERO)
