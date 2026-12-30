@@ -126,11 +126,11 @@ func _el_campo(_dt: float) -> void:
 	if not hecho("tuArriba") and p.distance_to(Vector2(-73, 25)) < 16.0: j._hechos.tuArriba = true; di("tuArriba").call()
 	puestero.hace = "agita" if _hay_en_el_puesto() else "habla" if j.hud.quien() == "PUESTERO" else "quieto" if p.distance_to(puestero.pos) < 9.0 else "mirando"; if p.distance_to(puestero.pos) < 18.0: puestero.mirar(p)
 	if not hecho("tuManada"):
-		var z: IsoPoseido = j._cercano(17.0); if z and z.grupo in ["manada", "plaza"] and z.estado == "quieto": j.dice("tuManada"); j.despues(2.5, j.hud.ayuda.bind("Al paso no te oyen. El trote los despierta de a poco, y el galope enseguida.", 7.0))
+		var z: IsoPoseido = j._cercano(17.0); if z and z.grupo in ["manada", "plaza"] and z.estado in ["quieto", "duda"]: j.dice("tuManada"); j.despues(2.5, j.hud.ayuda.bind("Al paso no te oyen. El trote los despierta de a poco, y el galope enseguida.", 7.0))
 	var b: Array = j.mundo.mapa.lugares.bebedero
 	if j.tomero.montado and not hecho("tuHuele") and j.caballo.v < 0.1 and p.distance_to(Vector2(b[0], b[2])) < 3.0: j._hechos.tuHuele = true; j.caballo.haga("agacha"); j.despues(1.6, func(): j.caballo.haga("cabecea"); j.son.toca("bufido", 0.7); di("tuHuele").call())
 func _hay_en_el_puesto() -> bool: return j.poseidos.any(func(z): return z.vivo() and z.pos.distance_to(puestero.pos) < 9.0)
-func _los_siguen() -> bool: return j.poseidos.any(func(z): return z.vivo() and not z.estado in ["quieto"] and z.pos.distance_to(j.tomero.pos) < 11.0)
+func _los_siguen() -> bool: return j.poseidos.any(func(z): return z.vivo() and not z.estado in ["quieto", "duda"] and z.pos.distance_to(j.tomero.pos) < 11.0)
 
 func _la_tropilla(dt: float) -> void: ## pastan; si algo pasa corriendo cerca, corren un rato
 	for c in tropilla:
@@ -196,7 +196,7 @@ func _la_tarde(dt: float) -> void:
 		if j.tomero.estado == "agarrado": return
 		va = 11; _t = 0.0; j.tomero.carga_cosa(""); j.hud.decir(j.dialogos["tuListo" if tarde < a else "tuAdentro"]); j.funde(_entra_la_noche)
 func _larga(cuales: Array) -> void:
-	for i in cuales.size(): var z := IsoPoseido.new(); j.vp.add_child(z); z.pone(j, cuales[i], Vector2(29.0 + i * 1.3, -8.0 - i * 1.6), "tarde"); j.poseidos.append(z); z.alerta = 1.0; z.estado = "busca"; z._busca = Vector2(24, -26); z._olvida = 30.0
+	for i in cuales.size(): var z := IsoPoseido.new(); j.vp.add_child(z); z.pone(j, cuales[i], Vector2(29.0 + i * 1.3, -8.0 - i * 1.6), "tarde"); j.poseidos.append(z); z.sabe = true; z.estado = "busca"; z._busca = Vector2(24, -26); z._olvida = 30.0
 	j.son.toca("grune", 0.7, Vector2(29, -14))
 ## La puerta se abre cuando él se arrima y se cierra atrás suyo.
 func _la_puerta() -> void:
