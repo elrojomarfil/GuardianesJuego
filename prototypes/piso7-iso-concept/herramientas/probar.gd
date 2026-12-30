@@ -198,7 +198,7 @@ func lucha5(R: Ramirez) -> void:
 		if not j.se_ve(R.pos): await pasa(0.1); continue
 		apunta(R.position + Vector3(0, 0.8, 0) + (Vector3(randf_range(-.8, .8), 0, randf_range(-.8, .8)) if torpe else Vector3.ZERO)); await pasa(0.5 if torpe else 0.3); if R.tirable() and J.estado == "libre": clic(MOUSE_BUTTON_LEFT, true); await pasa(0.04); clic(MOUSE_BUTTON_LEFT, false); tiros += 1
 	suelta(); await baja()
-func final5() -> void: await usa("BAJAR", Vector2(11.2, 2.4)); dijo("c4Bajar"); await calla(); await pasa(2.2); ve("Espe en la escalera", j.espe.modo == "escalera"); await foto("c-escalera"); await pasa(8.0); ve("termina", j.acaba > 0.98); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.3); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.3); ve("vuelve al menú", j.titulo > 0.0)
+func final5() -> void: await usa("BAJAR", Vector2(11.2, 2.4)); dijo("c4Bajar"); await calla(); await pasa(2.2); ve("Espe en la escalera", j.espe.modo == "escalera"); await foto("c-escalera"); ve("sigue la bajada", j.bajada.suya())
 func cinco1() -> void: await desde(7); await pasillo5()
 func cinco2() -> void: await desde(7); await calla(); ci(0).pega(9, Vector2.RIGHT, true); ci(1).pega(9, Vector2.RIGHT, true); await pasa(4.0); await calla(); j.josefa.pos = Vector2(10.3, 8.0); await cincob()
 func cinco3() -> void: await desde(7); ci(0).pega(9, Vector2.RIGHT, true); ci(1).pega(9, Vector2.RIGHT, true); await pasa(4.0); await calla(); await cincoa()
