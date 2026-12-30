@@ -10,6 +10,7 @@ uniform float lin_f = 0.0;
 uniform float noche = 0.0; // cuánto se ve sin ninguna luz, cerca de ella
 uniform vec4 vent[4]; // eje (0 mira al sur, 1 al este), desde, hasta, cuánto
 uniform vec4 vent_c[4]; // el cuarto al que entra: x0, z0, x1, z1
+uniform float cada = 0.0; // en la bajada, cada cuántos metros se repite la ventana
 uniform vec4 luz_p[8]; // dónde y hasta dónde
 uniform vec4 luz_c[8]; // color, y si titila
 uniform vec4 luz_r[8]; // el cuarto que alumbra
@@ -43,7 +44,7 @@ float luna_en(vec3 p, bool muebles /* con el borde neto y las sombras; el aire v
 	float m = 0.0;
 	for (int i = 0; i < 4; i++) {
 		vec4 v = vent[i]; if (v.w <= 0.0) continue; float k = en_cuarto(p.xz, vent_c[i] + (muebles ? vec4(0.0) : vec4(0.14, 0.14, -0.14, -0.14))); if (k <= 0.0) continue;
-		bool h = v.x < 0.5; float t = h ? (vent_c[i].y - p.z) / LUNA.z : (vent_c[i].x - p.x) / LUNA.x; vec3 q = p + LUNA * t; float u = h ? q.x : q.z;
+		bool h = v.x < 0.5; float t = h ? (vent_c[i].y - p.z) / LUNA.z : (vent_c[i].x - p.x) / LUNA.x; vec3 q = p + LUNA * t; if (cada > 0.0) q.y = mod(q.y, cada); float u = h ? q.x : q.z;
 		float b = (muebles ? 0.025 : 0.085) + 0.012 * t; k *= smoothstep(v.y - b, v.y + b, u) * smoothstep(v.z + b, v.z - b, u) * smoothstep(0.9 - b, 0.9 + b, q.y) * smoothstep(2.15 + b, 2.15 - b, q.y);
 		if (muebles) k *= smoothstep(0.02, 0.03 + b, abs(u - (v.y + v.z) * 0.5)) * smoothstep(0.01, 0.02 + b, abs(q.y - 1.57));
 		if (k <= 0.004) continue;

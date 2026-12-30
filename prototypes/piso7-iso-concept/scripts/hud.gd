@@ -66,8 +66,11 @@ func _draw() -> void:
 	if J.estado == "agarrada":
 		var p: Vector2 = j.en_pantalla(J.position + Vector3(0, 2.4, 0)); var w := 40 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * J.zafa, 2 * e, Color("e8c060"))
 		_texto(p - Vector2(0, 14 * e), J.como.grito + (" PALANCA A LOS LADOS" if j.controles.dedos or j.controles.palanca else " A Y D" if J.como.pide == "lados" else "") if J.como.pide == "lados" else J.como.grito, Color("ffe0a0"))
+	elif not j.bajada.barra().is_empty(): # la rubia: hay que tirar rápido
+		var b: Dictionary = j.bajada.barra(); var p: Vector2 = j.en_pantalla(J.position + Vector3(0, 2.5, 0)); var w := 54 * e; _px(p.x - w / 2, p.y, w, 5 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * b.lleno, 3 * e, Color("e8c060")); _px(p.x - w / 2, p.y + 6 * e, w * b.queda, e, Color("e06a50")); _texto(p - Vector2(0, 15 * e), b.texto + ("" if j.controles.dedos else " [A]" if j.controles.palanca else " [E]"), Color("ffe0a0"))
 	elif J.apunta and J.pistola:
-		var h: Vector3 = J.position + Vector3(J.mira.x, 0, J.mira.y) * j.mira_lejos + Vector3(0, 1.0, 0); var c: Vector2 = j.en_pantalla(h).round(); var r: float = roundf(3.0 + tan(deg_to_rad(J.abre)) * j.mira_lejos * Ajustes.PPM * 0.8) * e; var k := Color("f4ecd8") if J.cargada > 0 else Color("e06a50")
+		var h: Vector3 = J.position + Vector3(J.mira.x, 0, J.mira.y) * j.mira_lejos + Vector3(0, 1.0, 0); if j.bajada.en_la_mira(): h = j.bajada.bicho.position + Vector3(0, 0.25, 0)
+		var c: Vector2 = j.en_pantalla(h).round(); var r: float = roundf(3.0 + tan(deg_to_rad(J.abre)) * j.mira_lejos * Ajustes.PPM * 0.8) * e; var k := Color("f4ecd8") if J.cargada > 0 else Color("e06a50")
 		for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: var a := c + q * r; var t := Vector2(4 if q.x else 1, 4 if q.y else 1) * e; _px(a.x - t.x / 2 - e, a.y - t.y / 2 - e, t.x + 2 * e, t.y + 2 * e, Color(0.08, 0.05, 0.05, 0.55)); _px(a.x - t.x / 2, a.y - t.y / 2, t.x, t.y, k)
 		_px(c.x - e / 2, c.y - e / 2, e, e, k)
 	if j.accion_texto() != "" and not hablando():

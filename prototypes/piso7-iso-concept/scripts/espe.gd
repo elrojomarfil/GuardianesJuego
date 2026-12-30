@@ -31,7 +31,7 @@ func venir() -> void:
 	if not esta(): _a("nada"); visible = false; return
 	_suelta(); pos = j.mundo.saca(j.josefa.pos - j.josefa.mira * 0.8, 0.2); mira = j.josefa.mira; _anda = false; _corre = false; _calma = 0.0; _libre = 0.5; _perdida = 0.0; escondida = false; visible = true; _a("sigue"); anima("quieto"); _acomoda()
 func en_el_placard(p: Vector2) -> void: pos = p; mira = Vector2.RIGHT; _a("placard"); anima("sentada"); visible = true; position = Vector3(p.x, 0.08, p.y); encara(mira)
-func en_escalera(p: Vector3, d: Vector2, dt: float) -> void: _a("escalera"); visible = true; pos = Vector2(p.x, p.z); mira = Vector2.from_angle(rotate_toward(mira.angle(), d.angle(), dt * 7.0)); position = p; encara(mira); anima("camina", Ajustes.E_CAMINA / 1.05, 0.12)
+func en_escalera(p: Vector3, d: Vector2, dt: float, como := "camina") -> void: _a("escalera"); visible = true; pos = Vector2(p.x, p.z); mira = Vector2.from_angle(rotate_toward(mira.angle(), d.angle(), dt * 7.0)) if d.length() > 0.01 else mira; position = p; encara(mira); anima(como, {"camina": Ajustes.E_CAMINA / 1.05, "corre": 1.15}.get(como, 1.0), 0.12); ap.advance(dt)
 ## Si la pueden ver y agarrar: escondida atrás de algo solo la encuentra el que pasa al lado.
 func expuesta(q: Poseido) -> bool: return esta() and modo in ["sigue", "dura", "huye", "esconde"] and _libre <= 0.0 and not (escondida and modo == "esconde" and q.pos.distance_to(pos) > 0.9)
 func agarrada(q: Poseido) -> void: quien = q; _mordida = Ajustes.E_MORDIDA * 0.6; _susto = 1.5; _a("agarrada"); anima("forcejea", 1.0, 0.08); j.sacude(2.5); j.son.toca("grito-mujer", 0.5, pos, 0.45); j.hud.cartel("¡AGARRARON A ESPE!")

@@ -39,7 +39,7 @@ func pone(cual: String) -> void:
 	if _pisos.has(cual): for q in DE_CADA: set(q, _pisos[cual][q])
 	else: _pisos[cual] = {}; _trae(cual)
 	agua = cuartos["pasillo5"] if cual == "piso5" else Rect2(); mat_piso.set_shader_parameter("agua", Vector4(agua.position.x, agua.position.y, agua.end.x, agua.end.y))
-	nodo.visible = true; _sv_memoria.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mat_alcance.set_shader_parameter("planta", _tex); reparte(); luces(prendidas and cual == "piso7")
+	nodo.visible = true; _sv_memoria.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mat_alcance.set_shader_parameter("planta", _tex); reparte(); pon("cada", Bajada.PISO if cual == "bajada" else 0.0); luces(prendidas and cual == "piso7")
 func _trae(cual: String) -> void:
 	piezas = {}; muros = []; puertas = {}; cuartos = {}; _astar = AStarGrid2D.new(); nodo = Node3D.new(); add_child(nodo)
 	datos = JSON.parse_string(FileAccess.get_file_as_string("res://datos/%s.json" % cual)); _tex = load("res://arte/planta%s.png" % cual.trim_prefix("piso")); _planta = _tex.get_image(); if _planta.is_compressed(): _planta.decompress()

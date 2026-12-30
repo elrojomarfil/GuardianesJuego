@@ -22,6 +22,7 @@ var balas := 0
 var botiquin := 0
 var zafa := 0.0
 var como := {} ## la ficha del agarre
+var piso := 0.0 ## a qué altura está: en la bajada cambia
 var barreta := false
 var _lado := 0.0
 var _agarra: Cuerpo
@@ -58,13 +59,13 @@ func dispara() -> void:
 		else: _espera = 0.4; j.son.toca("vacia", 0.8)
 		return
 	cargada -= 1; _espera = Ajustes.ENTRE_TIROS; t = 0.0; anima("tira", 1.0, 0.02, true); j.son.toca("pistola", 0.9); j.ruido(pos, 30.0); j.sacude(1.8); j.despues(0.35, func() -> void: j.son.toca("casquillo", 0.35))
-	var va := mira.rotated(deg_to_rad(randf_range(-abre, abre))); var boca := Vector3(pos.x, 1.2, pos.y) + Vector3(mira.x, 0, mira.y) * 0.75; j.fogonazo(boca)
+	var va := mira.rotated(deg_to_rad(randf_range(-abre, abre))); var boca := Vector3(pos.x, piso + 1.2, pos.y) + Vector3(mira.x, 0, mira.y) * 0.75; j.fogonazo(boca)
 	j.chispas.salta(boca, 7, Color("ffe0a0"), 6.0, Vector3(mira.x, 0.05, mira.y), 0.07, 1.3, 0.0); j.chispas.salta(boca - Vector3(mira.x, 0, mira.y) * 0.3, 1, Color(0.85, 0.66, 0.31, 0.1), 2.0, Vector3(-mira.y, 0.9, mira.x), 1.4, 1.1)
 	var hasta: float = Ajustes.ALCANCE * j.mundo.corta(pos, pos + va * Ajustes.ALCANCE, 1.15); var R: Cuerpo = null
 	for z in j.enemigos:
 		if not z.tirable(): continue
 		var d: Vector2 = z.pos - pos; var k := d.dot(va); if k > 0.0 and k < hasta + 0.35 and absf(d.cross(va)) < (0.55 if z.arriba() else 0.5 if z is Ramirez else 0.36): hasta = k; R = z
-	if R: R.pega(Ajustes.TIRO_FIRME if abre < Ajustes.ABRE * 1.15 and not R is Ramirez else Ajustes.DANIO, va, true); j.traza(boca, Vector3(R.pos.x, 2.3 if R.arriba() else 0.8 if R is Ramirez else 1.25, R.pos.y)); abre = minf(Ajustes.ABRE_MAL, abre + 1.6); return
+	if R: R.pega(Ajustes.TIRO_FIRME if abre < Ajustes.ABRE * 1.15 and not R is Ramirez else Ajustes.DANIO, va, true); j.traza(boca, R.position + Vector3(0, 0.3, 0) if R is Cuadrupedo else Vector3(R.pos.x, 2.3 if R.arriba() else 0.8 if R is Ramirez else 1.25, R.pos.y)); abre = minf(Ajustes.ABRE_MAL, abre + 1.6); return
 	var fin := boca + Vector3(va.x, 0, va.y) * maxf(0.1, hasta - 0.75); j.traza(boca, fin); j.chispas.salta(fin, 5, Color("c8b898", 0.02), 1.6, Vector3(-va.x, 0.5, -va.y), 0.7, 1.2); abre = minf(Ajustes.ABRE_MAL, abre + 1.6)
 	if cargada == 0 and balas > 0: j.despues(0.5, func() -> void: if estado == "libre" and cargada == 0: recarga())
 func recarga() -> void: if estado == "libre" and pistola and balas > 0 and cargada < Ajustes.BALAS: _pone("recarga", "recarga", dura("recarga") / Ajustes.RECARGA); t = _iba; ap.seek(t * dura("recarga") / Ajustes.RECARGA, true); j.son.toca("amartilla", 0.5)
@@ -129,7 +130,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		else: anima("camina" + c, va_ / 1.4, 0.12)
 	_paso += va_ * dt; if _paso > (1.05 if va_ > 2.3 else 0.64): _paso = 0.0; j.pisa(pos, va_ > 2.3); j.ruido(pos, (Ajustes.AGUA_RUIDO if j.mundo.moja(pos) else 8.0) if va_ > 2.3 else 3.0)
 	if linterna and j.historia.oscuro and j.titulo <= 0.0 and not j.historia.quieta(): bateria = maxf(0.0, bateria - dt / Ajustes.BATERIA)
-	position = Vector3(pos.x, 0, pos.y); encara(mira); _m_barreta.visible = barreta and ahora == "barretazo"; _m_pistola.visible = pistola and not _m_barreta.visible; _m_linterna.visible = linterna
+	position = Vector3(pos.x, piso, pos.y); encara(mira); _m_barreta.visible = barreta and ahora == "barretazo"; _m_pistola.visible = pistola and not _m_barreta.visible; _m_linterna.visible = linterna
 ## Cuánto alumbra: con poca pila baja y titila.
 var _parpadeo := 1.0
 func fuerza(dt: float) -> float:

@@ -102,3 +102,17 @@ const E_MORDIDA := 1.25
 const E_SUELTA := 1.9 ## se suelta sola
 const E_RESPIRO := 1.6 ## y un rato la dejan en paz
 const E_PARALIZA := 0.6
+
+# La bajada, del 5 a la planta baja
+const B_CORRE := 2.9 ## lo que corren por la escalera
+const B_VECINO := 3.9
+const B_ESPE := 1.05 ## cuántos metros atrás viene Espe
+const B_ANDA := 4.0 ## el cuadrúpedo por la pared
+const B_AVISA := 0.75 ## lo que se queda agazapado antes de saltar
+const B_SALTO := 0.42
+const B_ERRO := 1.15 ## lo que tarda en levantarse si Josefa se corrió
+const B_AGUANTA := [3, 4, 5] ## los tiros que hacen falta cada vez que la acorrala
+const B_SUBE := 2.7 ## lo que tarda en subir el último tramo
+const RUBIA_DURA := 3.5
+const RUBIA_TIRON := 0.13
+const RUBIA_CEDE := 0.3

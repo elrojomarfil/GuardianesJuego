@@ -38,6 +38,7 @@ func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var J: Josefa = j.josefa
 	if J.estado == "agarrada": return [["golpe", c, m * 0.15, "ZAFARSE"]] if J.como.pide == "toques" else [] # las otras dos, con la palanca
 	if j.historia.quieta(): return []
+	if j.bajada.estado == "rubia": return [["accion", c, m * 0.15, "TIRÁ"]] if j.bajada.pide() else []
 	var l := []; if J.linterna: l.append(["tira", c, m * 0.115, ("NO TIRA" if no_tira else "SOLTÁ") if j.apuntando and J.pistola else "TIRAR" if J.pistola else "ALUMBRAR"])
 	if j.apuntando: return l
 	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m if J.linterna else c, r * 1.25, a]); if j.otra_accion(): l.append(["accion2", l[-1][1] + Vector2(0.02, -0.215) * m, r * 1.1, j.otra_accion()])

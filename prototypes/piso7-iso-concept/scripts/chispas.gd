@@ -8,6 +8,7 @@ const CUANTAS := 420
 var _p: Array = []
 var _i := 0
 var mundo: Mundo
+var suelo := 0.02 ## dónde caen: en la bajada, el palier donde está
 
 func _ready() -> void:
 	var b := BoxMesh.new(); b.size = Vector3.ONE / Ajustes.PPM; b.material = mundo.material("chispa"); layers = 3
@@ -25,6 +26,6 @@ func avanza(dt: float) -> void:
 		var q: Dictionary = _p[i]; if q.t <= 0.0: continue
 		q.t -= dt; q.v.y -= q.g * dt; q.p += q.v * dt
 		if q.q and q.v.y < 0.0:
-			var y := 0.02; if q.p.y < y: q.p.y = y; q.v = Vector3.ZERO; q.g = 0.0
+			var y := suelo; if q.p.y < y: q.p.y = y; q.v = Vector3.ZERO; q.g = 0.0
 		if not q.q: q.v *= 1.0 - 2.0 * dt; q.s += dt * 1.6
 		multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * (q.s if q.t > 0.0 else 0.0) * minf(1.0, q.t * 5.0)), q.p))

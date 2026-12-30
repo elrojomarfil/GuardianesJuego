@@ -194,6 +194,7 @@ def cosas6():
     F = lambda t: ImageFont.load_default(t)
     for t in ('6A', '6B', '5A', '5B'): lugar(t.lower(), 14, 9, lambda d, w, h: (d.rectangle((0, 0, w, h), fill=c('c8a04a')), d.text((1, -2), t, fill=c('2a1a10'), font=F(9))))
     for t in '7654321': lugar('n' + t, 11, 15, lambda d, w, h: (d.rectangle((0, 0, w, h), fill=c('a8a496')), d.text((2, -2), t, fill=c('7a1e1a'), font=F(15))))
+    lugar('npb', 18, 15, lambda d, w, h: (d.rectangle((0, 0, w, h), fill=c('a8a496')), d.text((1, 0), 'PB', fill=c('7a1e1a'), font=F(11))))
     return np.array(im).astype(float)
 # el piso 5
 @capa

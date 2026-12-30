@@ -206,7 +206,7 @@ func cinco4() -> void: await desde(8); await otro(); await final5()
 ## A Espe la agarran, la defiende; después sin defenderla; y va con Josefa al 6.
 func espe() -> void:
 	await desde(8); await calla(); j.historia.tiene["huyo5"] = true; var E: Espe = j.espe; await ir(Vector2(13.2, 6.0)); j.despues(0.0, func() -> void: j.historia.cinco.puebla([]); j.quienes()); await pasa(0.2); var z := ci(1); z.pos = E.pos + Vector2(2.2, 0.3); z.estado = "busca"; await pasa(0.25); ve("se asusta: " + E.modo, E.modo in ["dura", "huye"]); await foto("n-susto"); await pasa(0.8); await foto("n-huye"); z.pos = E.pos + Vector2(0.5, 0); E._libre = 0.0; z.estado = "tiene"; E.agarrada(z); await pasa(0.3); await foto("n-agarrada"); z.empujado(Vector2.RIGHT); await pasa(0.1); ve("un empujón la salva (%d)" % E.vida, E.modo != "agarrada" and E.vida == 3)
-	z.pos = E.pos + Vector2(0.5, 0); z.estado = "tiene"; E.agarrada(z); await pasa(2.4); ve("la muerden y se suelta sola (%d)" % E.vida, E.vida == 2 and E.modo != "agarrada"); z.pega(20, Vector2.RIGHT, true); ci(0).pega(20, Vector2.RIGHT, true); await pasa(3.0); ve("vuelve con Josefa: " + E.modo, E.modo == "sigue"); await ir(Vector2(11.2, 3.0)); await usa("BAJAR", Vector2(11.2, 2.4)); await calla(); j.escalera.fase = 0; j.historia._quieta = false; j.guia = null; await pasa(0.3)
+	z.pos = E.pos + Vector2(0.5, 0); z.estado = "tiene"; E.agarrada(z); await pasa(2.4); ve("la muerden y se suelta sola (%d)" % E.vida, E.vida == 2 and E.modo != "agarrada"); z.pega(20, Vector2.RIGHT, true); ci(0).pega(20, Vector2.RIGHT, true); await pasa(3.0); ve("vuelve con Josefa: " + E.modo, E.modo == "sigue"); await ir(Vector2(11.2, 3.0)); await usa("BAJAR", Vector2(11.2, 2.4)); await calla(); j.bajada.estado = ""; j.escalera.fase = 0; j.historia._quieta = false; j.guia = null; await pasa(0.3)
 	hacia(Vector2(0, -1)); await pasa(0.1); suelta(); await pasa(0.2); await toque(KEY_Q); await pasa(2.0); await foto("n-escalera"); await pasa(6.0); ve("en el 6 con Espe", j.mundo.ahora == "piso6" and E.visible and E.pos.distance_to(j.josefa.pos) < 2.0); await foto("n-seis")
 	E.vida = 1; E._hiere(); await pasa(1.0); await foto("n-perdida"); await pasa(3.5); ve("vuelve a empezar con ella (%d)" % E.vida, E.vida >= 2 and j._hechos.has("c3Reinicio"))
 func torpes5() -> void: torpe = true; for s in 3: seed(s + 30); await desde(8); await calla(); await ir(Vector2(11.3, 5.45)); await pasa(0.8); await calla(); await lucha5(j.historia.cinco.ramirez); print("    semilla ", s, " vida ", j.josefa.vida, " Espe ", j.espe.vida, " tiros ", tiros, " R ", j.historia.cinco.ramirez.vida, " ", j.historia.cinco.ramirez.estado); await pasa(1.0)
@@ -214,3 +214,48 @@ func torpes5b() -> void: torpe = true; for s in 3: seed(s + 40); visto = {"ataca
 func dedos5() -> void:
 	await desde(7); await toca(Vector2(800, 80)); await pasa(4.0); await calla_d(); var J: Josefa = j.josefa; ci(0).pega(20, Vector2.RIGHT, true); ci(1).pega(20, Vector2.RIGHT, true); await pasa(1.6); await calla_d(); await foto("d5-pasillo"); j.mundo.abre("cuarto5a", true, true); J.pos = Vector2(15.7, 1.1); J.mira = Vector2(-1, 0); await pasa(0.7); await calla_d(); await foto("d5-placard"); ve("botón ESCUCHAR", await aprieta("accion2")); await pasa(0.2); dijo("c4Llanto"); await calla_d(); ve("botón PLACARD", await aprieta("accion")); await pasa(1.4); await foto("d5-espe"); ve("sin botones de cerca", j.controles.botones().is_empty() or j.historia.quieta()); for i in 10: if j.hud.hablando(): await pasa(0.35); await toca(Vector2(600, 480))
 	await pasa(0.6); ve("Espe la sigue", j.espe.esta() and j.hud.cuadro == ""); j.mundo.abre("5a", true, true); J.pos = Vector2(11.4, 5.45); await pasa(0.9); await foto("d5-asoma"); await calla_d(); await pasa(0.3); ve("trepó", j.historia.cinco.ramirez.estado != "asoma"); var R: Ramirez = j.historia.cinco.ramirez; R.visible = true; R._al_piso(1.0); R.pos = J.pos + Vector2(-0.8, 0.6); R.vida = 4.5; await pasa(0.2); R.pega(1.0, Vector2.LEFT, true); ve("se escapa", R.estado == "huye"); await pasa(9.0); ve("por el ducto", j.historia.tiene.has("huyo5")); await foto("d5-fin")
+var saca := [] ## qué fotos faltan
+## La bajada: la juega bien. torpe: tira tarde y no esquiva.
+func baja_todo(fotos := true) -> void:
+	var B: Bajada = j.bajada; var J: Josefa = j.josefa; var hechas := {}; var i := 0
+	var tope: int = Time.get_ticks_msec() + 80000
+	while Time.get_ticks_msec() < tope and j.acaba <= 0.0 and j._muerto <= 0.0:
+		i += 1; var clave := "%s%d%s" % [B.estado, B._van, B.bicho.estado if B.estado == "caza" else ""]
+		if fotos and not hechas.has(clave): hechas[clave] = 1; await pasa(0.22); await foto("e-" + clave); print("    ", clave, " va %.1f vida %d balas %d" % [B.va, J.vida, J.cargada])
+		if B.estado == "corre" and fotos and i % 45 == 0: await foto("e-c%03d" % int(B.va * 10))
+		if B.pide(): await toque(KEY_E); await pasa(0.02 if not torpe else 0.12); continue
+		if J.estado == "agarrada": tecla(KEY_D, i % 2 == 0); tecla(KEY_A, i % 2 == 1); await pasa(0.12); continue
+		suelta()
+		if B.estado == "caza" and B.bicho.tirable() and J.estado == "libre":
+			apunta(B.bicho.position + Vector3(0, 0.2, 0)); await pasa(0.5 if torpe else 0.3); if B.bicho.tirable(): clic(MOUSE_BUTTON_LEFT, true); await pasa(0.04); clic(MOUSE_BUTTON_LEFT, false); tiros += 1
+			continue
+		if B.estado != "caza": await baja()
+		await process_frame
+	suelta(); await baja()
+func salto(n: int, de: String) -> void: await desde(9); j._guarda.bajada = {"va": j.bajada._marca[de] - 2.0, "van": n}; j._empieza(); await pasa(0.6)
+func bajada2() -> void: await salto(1, "palier3"); await baja_todo(); ve("fin (vida %d)" % j.josefa.vida, j.acaba > 0.0 and j.historia.tiene.has("rubia") and j.historia.tiene.has("cuadrupedo"))
+func bajada() -> void: await desde(9); await foto("e-0"); await baja_todo(); ve("llega a la planta baja (vida %d)" % j.josefa.vida, j.acaba > 0.0); ve("salvó a la rubia", j.historia.tiene.has("rubia")); ve("reventó", j.historia.tiene.has("cuadrupedo"))
+func hasta(c: Callable, s := 25.0) -> void:
+	for i in int(s * 60.0):
+		if c.call(): return
+		await process_frame
+## Sin tirar: la agarra, se zafa; la mata, y sigue desde la misma frenada.
+func bajada3() -> void:
+	await salto(0, "palier2"); var B: Bajada = j.bajada; var J: Josefa = j.josefa; var c := B.bicho; await hasta(func() -> bool: return J.estado == "agarrada")
+	ve("la agarra: " + c.estado, J.estado == "agarrada" and c.estado == "encima"); await pasa(0.3); await foto("e3-agarra"); for i in 30: if J.estado == "agarrada": tecla(KEY_D, i % 2 == 0); tecla(KEY_A, i % 2 == 1); await pasa(0.1)
+	suelta(); ve("se zafa (vida %d)" % J.vida, J.estado != "agarrada" and J.vida >= 4 and c.estado != "encima"); await pasa(0.2); await foto("e3-zafa")
+	await hasta(func() -> bool: return c.estado == "salta")
+	var p0 := J.pos; await pasa(0.05); tecla(KEY_SHIFT, true); hacia(Vector2(1 if J.pos.x < 2.8 else -1, 0)); await hasta(func() -> bool: return c.estado != "salta")
+	suelta(); print("    esquivando: ", c.estado, " de ", p0, " a ", J.pos, " él caía en ", c._a); await hasta(func() -> bool: return c.estado == "salta")
+	await pasa(0.05); await toque(KEY_SPACE); await pasa(0.25); print("    empujando: ", c.estado, " ", J.estado); J.vida = 1; J._intocable = 0.0; await hasta(func() -> bool: return J.estado == "muerta")
+	ve("la mata", J.estado == "muerta"); await foto("e3-muerta"); await pasa(4.0); ve("sigue desde la frenada (van %d, vida %d)" % [B._van, J.vida], B.suya() and B._van <= 1 and B.va > 17.0 and J.vida >= 4); await foto("e3-vuelve")
+	await salto(1, "palier3"); await hasta(func() -> bool: return B.estado == "rubia" and B._apretada.fin == "mal")
+	await pasa(0.5); await foto("e3-se-la-llevan"); await pasa(2.0); ve("sin la rubia sigue: " + B.estado, B.estado != "rubia" and not j.historia.tiene.has("rubia"))
+func torpesc() -> void: await torpesb(70)
+func torpesb(de := 60) -> void: torpe = true; for s in 1: seed(s + de); await desde(9); await baja_todo(false); print("    semilla ", s, " vida ", j.josefa.vida, " tiros ", tiros, " llegó ", j.acaba > 0.0, " rubia ", j.historia.tiene.has("rubia")); tiros = 0; j.acaba = 0.0; await pasa(0.5)
+func dedosb() -> void:
+	await salto(0, "palier2"); await toca(Vector2(800, 80)); var B: Bajada = j.bajada; var C: Controles = j.controles; await salto(0, "medio1"); ve("corriendo no hay botones", C.botones().size() <= 1); await hasta(func() -> bool: return B.estado == "caza")
+	await pasa(0.5); await foto("db-caza"); var J: Josefa = j.josefa; var n := J.cargada; dedo(5, C.lugar_tiro(), true); await pasa(0.35); await foto("db-apunta"); ve("arranca apuntándole", absf(angle_difference(J.mira.angle(), (B.bicho.pos - J.pos).angle())) < 1.2); dedo(5, C.lugar_tiro(), false); await pasa(0.1); ve("tira al soltar", J.cargada == n - 1); B.bicho.aguanta = 1; B.bicho.estado = "quieto"; B.bicho.pega(1, Vector2.LEFT, true); await hasta(func() -> bool: return B.pide())
+	await foto("db-rubia"); for i in 40: if B.pide(): await aprieta("accion")
+	ve("la saca con el botón", j.historia.tiene.has("rubia"))
+func bajan() -> void: await desde(8); await calla(); j.historia.tiene["huyo5"] = true; await ir(Vector2(11.2, 3.0)); await usa("BAJAR", Vector2(11.2, 2.4)); await calla(); await pasa(2.0); ve("entra a la bajada", j.bajada.suya()); j.bajada.va = j.bajada._largo - 1.5; j.bajada._van = 4; await pasa(3.0); ve("termina", j.acaba > 0.0); await pasa(1.5); await toque(KEY_E); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and j.mundo.ahora == "piso7" and not j.bajada.activa())

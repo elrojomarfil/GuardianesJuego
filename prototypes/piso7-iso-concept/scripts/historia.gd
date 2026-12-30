@@ -4,7 +4,7 @@ extends Node
 ## Lo que pasa en el piso 7 (lo del 6 está en seis.gd), en el mismo orden y con los mismos diálogos que el juego publicado: la pieza, el apagón, el departamento, el pasillo, el 7 A y Ramírez.
 
 var j: Node
-var paso := "pieza" ## pieza, apagon, depto, pasillo, toca, 7a, bano, pelea, muerto, seis, cinco, fin
+var paso := "pieza" ## pieza, apagon, depto, pasillo, toca, 7a, bano, pelea, muerto, seis, cinco, bajada, fin
 var oscuro := false
 var tiene := {}
 var _lugares: Array = []
@@ -16,7 +16,7 @@ var _verde := 0.0
 var seis := Seis.new()
 var cinco := Cinco.new()
 
-func quieta() -> bool: return _quieta or j.hud.pizarra or j.hud.cuadro != "" or j.hud._capitulo_t > 0.8
+func quieta() -> bool: return _quieta or j.bajada.auto() or j.hud.pizarra or j.hud.cuadro != "" or j.hud._capitulo_t > 0.8
 func L(cuarto: String, x: float, y: float, z: float, r: float, texto: String, que: Callable, cuando := Callable()) -> void: _lugares.append({"c": cuarto, "p": Vector3(x, y, z), "r": r, "t": texto, "f": que, "si": cuando})
 func dos(a: String, b: String) -> Callable: return func() -> void: j.dice(b if oscuro else a, false)
 func arma(juego: Node) -> void:
@@ -42,6 +42,7 @@ func _di(k: String) -> Callable: return func() -> void: j.dice(k, false)
 
 ## Lo más cercano que se pueda usar, mirando para ese lado.
 func cerca() -> Dictionary:
+	if j.bajada.suya(): return {}
 	var J: Josefa = j.josefa; var m := {}; var d := 1e9; var c: String = j.mundo.cuarto(J.pos); var solo: bool = paso == "pelea" and j.ramirez.vivo(); if quieta() or paso == "seis" and seis.peligro() or paso == "cinco" and cinco.peligro(): return {}
 	for q in _lugares:
 		if q.c != "*" and q.c != c or q.si.is_valid() and not q.si.call(): continue
@@ -117,6 +118,7 @@ func avanza(dt: float) -> void:
 
 ## Las luces chicas de este momento.
 func luces() -> Array:
+	if j.mundo.ahora == "bajada": return j.bajada.luces()
 	if j.mundo.ahora == "escalera": return j.escalera.luces()
 	if j.mundo.ahora == "piso6": return seis.luces()
 	if j.mundo.ahora == "piso5": return cinco.luces()
@@ -131,7 +133,7 @@ func luces() -> Array:
 
 ## Deja todo como tiene que estar para empezar desde un momento.
 func acomoda(p: String, con: Dictionary, los_del_6: Array, los_del_5: Array) -> void:
-	var va := p; if p in ["seis", "cinco"]: p = "muerto"
+	j.bajada.corta(); var va := p; if p in ["seis", "cinco", "bajada"]: p = "muerto"
 	j.mundo.pone("piso7"); paso = p; tiene = con.duplicate(); _t = 0.0; _quieta = false; _golpe = 3.0; oscuro = p != "pieza"; j.mundo.luces(not oscuro); j.mundo.ventanas(1.0 if p != "apagon" else 0.0); var a := {"pieza": [], "apagon": [], "depto": ["pieza"], "pasillo": ["pieza", "7b"], "7a": ["pieza", "7b", "7a"], "muerto": ["pieza", "7b", "7a", "cuarto7a", "bano7a"]}
 	for n in j.mundo.puertas: j.mundo.abre(n, n in a.get(p, []) or n == "cuarto7a" and tiene.has("pistola"), true)
 	piezas(); seis.puebla(los_del_6); cinco.puebla(los_del_5)
@@ -140,7 +142,7 @@ func acomoda(p: String, con: Dictionary, los_del_6: Array, los_del_5: Array) -> 
 	j.son.musica("res://musica/miedo.mp3" if oscuro else "", .5)
 	for q in ["piso6", "piso5"]: if j.mundo._pisos.has(q): j.mundo.pone(q); for n in j.mundo.puertas: j.mundo.abre(n, false, true)
 	if va == "seis": paso = va; j.mundo.pone("piso6"); seis.acomoda()
-	elif va == "cinco": paso = va; j.mundo.pone("piso5"); cinco.acomoda()
+	elif va in ["cinco", "bajada"]: paso = va; j.mundo.pone("piso5"); cinco.acomoda() # la bajada la arma bajada.gd
 	else: j.mundo.pone("piso7")
 ## Desde el menú.
 func desde(k: int) -> Dictionary:
@@ -153,4 +155,5 @@ func desde(k: int) -> Dictionary:
 	if k >= 6: g.pos = Vector2(11.4, 5.45); g.mira = Vector2(1, 0); g.cargada = 12; g.tiene.merge({"barreta": true, "puerta6a": true}); g.dichos.merge({"c3Piso6": true, "c3Hernan": true}); g.seis = Seis.GENTE.map(func(q): return {"tipo": q[0], "pos": q[1], "mira": q[2], "vida": 0.0, "estado": "muerto", "como": "cae"}).slice(0, 2)
 	if k >= 7: g.paso = "cinco"; g.pos = Vector2(11.25, 2.4); g.mira = Vector2(-0.3, 1); g.cargada = 13; g.balas = 6; g.botiquin = 2; g.pilas = 3; g.dichos.merge({"c3Entra6A": true, "c3ViejaMuerta": true}); g.seis = Seis.GENTE.map(func(q): return {"tipo": q[0], "pos": q[1], "mira": q[2], "vida": 0.0, "estado": "muerto", "como": "cae"})
 	if k >= 8: g.pos = Vector2(16.0, 1.5); g.mira = Vector2(0.5, 1); g.cargada = 15; g.balas = 20; g.tiene.merge({"espe": true, "puerta5a": true, "puerta5b": true, "pilas5": true, "balas5": true, "alfajor": true}); g.dichos.merge({"c4Llega": true, "c4Entra5A": true, "c4PiezaEspe": true, "c4Espe": true}); g.cinco = Cinco.GENTE.map(func(q): return {"tipo": q[0], "pos": q[1], "mira": q[2], "vida": 0.0, "estado": "muerto", "como": "cae"})
+	if k >= 9: g.paso = "bajada"; g.tiene["huyo5"] = true; g.bajada = {}; g.dichos.merge({"c4MutHuyo": true, "c4Bajar": true})
 	return g
