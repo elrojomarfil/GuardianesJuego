@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://blal4hittohaj"
+path="res://.godot/imported/letra.fnt-867421ea43d1cded3af9757c81a0c4bd.fontdata"
+
+[deps]
+
+source_file="res://iso/arte/letra.fnt"
+dest_files=["res://.godot/imported/letra.fnt-867421ea43d1cded3af9757c81a0c4bd.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

@@ -1,13 +1,14 @@
 extends "res://herramientas/jugar_cap5.gd"
-## Juega Tunuyán, la misión escondida, con toques simulados, por partes:
+## Juega el Tunuyán de costado, el de antes (?costado), con toques simulados, por partes. El de ahora lo prueban jugar_iso.gd y iso/herramientas/probar.gd.
 ##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar_tunuyan.gd -- caballo8 | vuelve8 | campo8 | directo8 | manada8 | parado8 | tarde8 | nada8 | noche8 | quieto8 | alba8 | guarda8 | menu8
 const BAJA := {"vida": 6.0, "vidas": 3, "escopeta": true, "con_escopeta": true, "mochila": true, "mapa": true, "cartuchos": 8, "botiquines": 1}
 
 func _capitulo() -> int:
-	return 8
+	return Paquetes.TUNUYAN_DE_COSTADO
 
 func _corre() -> void:
 	await espera(20)
+	j.costado = true
 	match OS.get_cmdline_user_args()[0]:
 		"caballo8": await _el_caballo()
 		"vuelve8": await _va_y_viene()

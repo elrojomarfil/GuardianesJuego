@@ -227,12 +227,10 @@ func _el_viaje(a: String, cae := false) -> void:
 	bien(sin_mandos == 0, "los controles se ven durante todo el viaje (faltaron %d veces)" % sin_mandos)
 	if a == "S": # al sur sigue Tunuyán
 		for i in 900:
-			if j.planta is Pueblo and h.capitulo_t >= 0.0:
+			if j.iso and j.iso.is_inside_tree() and j.iso.historia.va == 0:
 				break
 			await espera(1)
-		await espera(400)
-		await lee()
-		bien(j.planta is Pueblo and not j.volando() and h.vuelo.is_empty() and h.rumbo.is_empty() and not h.limpio and h.con_controles(), "empieza Tunuyán, con los controles a la vista")
+		bien(j.iso != null and j.iso.historia.va == 0 and not j.volando(), "empieza Tunuyán y baja de la avioneta con %s" % (j.iso.lleva() if j.iso else {}))
 		bien(j.historia().get("tunuyan_visto", false), "y queda descubierto en el menú")
 		return
 	for i in 900: # sigue el Cap. 3: no tiene que quedar nada del viaje

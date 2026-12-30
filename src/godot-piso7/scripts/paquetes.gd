@@ -7,7 +7,8 @@ extends Control
 signal llego(nombre: String)
 
 const LISTA := "res://datos/paquetes.json"
-const DE_CADA := {1: ["comun", "cap1"], 2: ["comun", "cap1", "cap2"], 3: ["comun", "zombies", "miedo", "josefa", "cap3"], 4: ["comun", "zombies", "miedo", "josefa", "cap3", "cap4"], 5: ["comun", "zombies", "miedo", "horda", "cap1", "cap5"], 6: ["comun", "zombies", "miedo", "horda", "josefa", "cap6"], 7: ["comun", "miedo", "josefa", "cap1", "cap5", "cap6", "cap7"], 8: ["comun", "zombies", "miedo", "cap1", "cap8"]} ## qué partes usa cada capítulo
+const TUNUYAN_DE_COSTADO := 9 ## no es un capítulo: el Tunuyán anterior, que se ve en el viaje de la portada y se juega con ?costado
+const DE_CADA := {1: ["comun", "cap1"], 2: ["comun", "cap1", "volar", "cap2"], 3: ["comun", "zombies", "miedo", "josefa", "cap3"], 4: ["comun", "zombies", "miedo", "josefa", "cap3", "cap4"], 5: ["comun", "zombies", "miedo", "horda", "cap1", "cap5"], 6: ["comun", "zombies", "miedo", "horda", "josefa", "cap6"], 7: ["comun", "miedo", "josefa", "cap1", "cap5", "cap6", "cap7"], 8: ["comun", "miedo", "volar", "tunuyan", "iso"], TUNUYAN_DE_COSTADO: ["comun", "zombies", "miedo", "cap1", "tunuyan", "cap8"]} ## qué partes usa cada capítulo
 const TRABADA := 30.0 ## segundos sin que llegue nada: se pide de nuevo
 const REINTENTO := 2.0
 
