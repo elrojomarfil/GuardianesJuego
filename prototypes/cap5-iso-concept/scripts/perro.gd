@@ -6,6 +6,7 @@ extends Cuerpo
 var j: Node
 var pos := Vector2.ZERO
 var mira := Vector2.RIGHT
+var activo := true ## en el hospital se queda afuera
 var modo := "rincon" ## rincon, defiende, viene, sigue, sentado, escarba, mira, huele, mimo
 var t := 0.0
 var v := 0.0
@@ -31,6 +32,7 @@ var _veces := 0
 func pone(juego: Node) -> void: j = juego; carga("perro", ["quieto", "camina", "trota", "corre", "sentado", "torea", "grune", "escarba", "mimo", "huele"], Color(1.12, 1.24, 1.3)); anima("quieto")
 func planta(p: Vector2, m: Vector2, que: String) -> void: pos = p; mira = m.normalized(); modo = que; v = 0.0; t = 0.0; _muerde = -1.0; _presa = null; _manda = null; _tiene = false; _pide = ""; position = Vector3(p.x, j.mundo.piso(p.x, p.y), p.y); encara(mira)
 func avanza(dt: float) -> void:
+	if not activo: return
 	t += dt; _espera -= dt; _voz -= dt; _piensa -= dt; _mimo -= dt; var T: Tomero = j.tomero
 	if _pide: _pide_t -= dt; if _pide_t <= 0.0: _obedece(T)
 	if _manda != null and not _tiene and (not is_instance_valid(_manda) or not _manda.vivo() or _manda_t <= 0.0): _manda = null
@@ -94,7 +96,7 @@ func confianza() -> float: return j._hechos.get("confianza", 0.0)
 func confia(n: float) -> void: j._hechos.confianza = clampf(confianza() + n, 0.0, 1.0)
 ## Lo que se le puede pedir en este momento, según lo que pasa. Vacío: nada, y el botón no está.
 func orden() -> String:
-	var T: Tomero = j.tomero; if not j._hechos.has("perro") or modo in ["rincon", "defiende", "viene", "sentado", "mimo"] or j.historia.quieta() or j.acaba > 0.0 or T.estado in ["muerto", "hace"] or _pide: return ""
+	var T: Tomero = j.tomero; if not activo or not j._hechos.has("perro") or modo in ["rincon", "defiende", "viene", "sentado", "mimo"] or j.historia.quieta() or j.acaba > 0.0 or T.estado in ["muerto", "hace"] or _pide: return ""
 	if _manda == null and a_quien(): return "ATACÁ"
 	if T.estado == "agarrado": return ""
 	if modo in ["escarba", "mira", "huele"] or _manda != null or pos.distance_to(T.pos) > 8.0: return "VENÍ"

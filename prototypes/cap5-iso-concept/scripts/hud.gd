@@ -21,11 +21,23 @@ func hablando() -> bool: return not _dice.is_empty()
 func sigue() -> bool:
 	if _dice.is_empty() or _dice_t < 0.25: return false
 	_dice.pop_front(); _dice_t = 0.0; return true
+## Una foto que alguien muestra: ocupa la pantalla hasta que la toquen.
+var foto_que := Callable()
+var _foto: Texture2D = load("res://arte/foto-espe.png")
+var _foto_t := 0.0
+func mostrar_foto(que: Callable) -> void: foto_que = que; _foto_t = 0.0; j.son.toca("papel", 0.7)
+func guarda_foto() -> void: if _foto_t > 0.8: var q := foto_que; foto_que = Callable(); q.call()
+func _dibuja_foto() -> void:
+	var f := _foto; var k := maxf(1.0, floorf(size.y * 0.72 / f.get_height())); var t := f.get_size() * k; var a := clampf(_foto_t * 2.5, 0.0, 1.0); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.04, 0.72 * a))
+	draw_texture_rect(f, Rect2(((size - t) / 2).round() + Vector2(0, (1.0 - a) * 20 * e), t), false, Color(1, 1, 1, a)); if _foto_t > 1.4: _texto(Vector2(size.x / 2, size.y * 0.91), "TOCÁ PARA SEGUIR" if j.controles.dedos else "[E] SEGUIR", Color("f2e6cc"))
+var jefe := -1.0 ## la vida del jefe, de 0 a 1; menos de cero, no hay
+func _barra_jefe() -> void:
+	var w := roundf(150 * e); var x := (size.x - w) / 2; var y := 19 * e; _texto(Vector2(size.x / 2, 6 * e), "EL CONGLOMERADO", Color("d8f0c0")); _px(x - e, y - e, w + 2 * e, 6 * e, Color(0.05, 0.04, 0.06, 0.8)); _px(x, y, w * jefe, 4 * e, Color("5ab86a")); for i in range(1, 5): _px(x + w * i / 5.0, y, e, 4 * e, Color(0.05, 0.04, 0.06, 0.8))
 func cartel(s: String) -> void: _cartel = s; _cartel_t = 3.6
 func ayuda(s: String, cuanto := 6.0) -> void: _ayuda = s; _ayuda_t = cuanto
 
 func avanza(dt: float) -> void:
-	_cartel_t -= dt; _ayuda_t -= dt; _dice_t += dt
+	_cartel_t -= dt; _ayuda_t -= dt; _dice_t += dt; _foto_t += dt
 	if hablando() and _dice_t > 1.6 + _dice[0].text.length() * 0.055: _dice.pop_front(); _dice_t = 0.0
 	queue_redraw()
 
@@ -69,8 +81,10 @@ func _draw() -> void:
 	if not j.historia.quieta() and j.acaba <= 0.0: _signos(); if j._paso_zoom > 0.5: _vienen()
 	if j.controles.dedos: _tactil()
 	if size.y > size.x * 1.1: _texto(Vector2(size.x / 2, size.y * 0.1), "GIRÁ EL TELÉFONO", Color("ffe0a0"))
+	if jefe >= 0.0: _barra_jefe()
+	if foto_que.is_valid(): _dibuja_foto()
 	if nombra.is_valid(): _dibuja_nombre()
-	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), "HOSPITAL CENTRAL", Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "FIN DE LA MUESTRA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
+	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), "HOSPITAL CENTRAL", Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "HASTA ACÁ LLEGA POR AHORA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
 
 const ESCOPETA := ["......................", "###...................", "#####################.", "######################", "####.##.##########....", "###...#..............."]
 const FAL := ["............#.........", "####.##############...", "######################", "####.#.#######........", "##...#..##............", "........##............"]
@@ -152,4 +166,4 @@ func _titulo() -> void:
 	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.24), "AL HOSPITAL", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.24 + 13 * g), "CAP. 5, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
 	if not j.hud: return
 	var o: Array = j.opciones(); for i in o.size(): var q: Rect2 = o[i]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color(0.05, 0.03, 0.05, 0.62 * a)); if i == j.elegido and not j.controles.dedos: _px(q.position.x, q.position.y, 2 * e, q.size.y, Color(0.92, 0.7, 0.34, a))
-	for i in o.size(): _texto(Vector2(size.x / 2, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))
+	for i in o.size(): _texto(Vector2(o[i].get_center().x, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))

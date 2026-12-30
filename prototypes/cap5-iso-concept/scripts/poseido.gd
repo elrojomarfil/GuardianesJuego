@@ -9,6 +9,7 @@ var ficha: Dictionary
 var pos := Vector2.ZERO
 var mira := Vector2.RIGHT
 var vida := 1.0
+var ancho := 0.32 ## medio cuerpo, para los tiros y para no pasarle por adentro
 var estado := "quieto" ## quieto, duda, busca, ataca, dolor, cae, piso, para, agarra, acosa (al perro), mordido (lo tiene el perro), muerto
 var t := 0.0
 var alerta := 0.0 ## cuánto lo vio

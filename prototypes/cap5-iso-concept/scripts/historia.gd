@@ -35,6 +35,14 @@ func arma(juego: Node) -> void:
 	j = juego
 	for q in QUIENES: var c := Companero.new(); j.vp.add_child(c); c.pone(j, q[0], Vector2(-179, 40), Vector2.RIGHT, q[1]); amigos.append(c)
 	portero = Companero.new(); j.vp.add_child(portero); var p: Vector2 = j.mundo.lugar2("porton"); portero.pone(j, "portero", j.mundo.saca(p + Vector2(1.3, -1.6), 0.3), Vector2(-0.4, 1)); amigos.append(portero)
+## Al llegar a este lugar y al irse: los suyos aparecen y desaparecen.
+func entra() -> void: for o in amigos: o.visible = true
+func sale() -> void: for o in amigos: o.visible = false
+## Lo que adentro cambia la luz: luces propias, cuánto se ve sin ninguna, cuánto se cierran los bordes y quiénes hacen sombra.
+func luces() -> Array: return []
+func noche() -> float: return 0.6
+func miedo() -> float: return 0.0
+func sombras() -> Array: return []
 func desde(cual: int) -> Dictionary:
 	var g := {"pos": [Vector2(-177.0, 40.4), Vector2(-109, 13.0), j.mundo.alem(65, 9.0), j.mundo.alem(131, 9.5), j.mundo.alem(280, 8.0)][cual], "va": cual, "hechos": {}, "muertos": {}, "cartuchos": Ajustes.CARTUCHOS, "balas": Ajustes.BALAS_FAL}; var x: float = g.pos.x - 6.0
 	if cual > 0: g.hechos = {"c5Choque": true, "primera": true}; for i in HAY.size(): if HAY[i][1] < x + 14.0: g.muertos[i] = true
@@ -145,7 +153,7 @@ func _portero() -> void:
 		j.al_callar(func():
 				for z in j.poseidos: z.queue_free()
 				j.poseidos.clear(); va = 6; _quieta = false; j.guarda(4); j.hud.ayuda("Subí por la rampa hasta la puerta.", 7.0)))
-## Llegó arriba: entra, y se ve el frente entero.
+## Llegó arriba: pasa la puerta, y sigue adentro.
 func _entra() -> void:
 	va = 7; _para(); guia = j.mundo.lugar2("puerta_hospital") + Vector2(0, -0.6)
-	j.despues(1.3, func(): j.funde(func(): _lejos(Vector3(297, 5, -53), Vector3(300, 14, -60), 6.0); j.despues(6.0, j.fin)))
+	j.despues(1.1, func(): j.son.toca("puerta-abre", 0.7); j.funde(func(): guia = null; j.a_otra_parte(10)))

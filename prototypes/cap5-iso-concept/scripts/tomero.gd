@@ -52,7 +52,7 @@ func _bala() -> void:
 	balas -= 1; _rafaga -= 1; anima("tira", 1.6, 0.02, true); t = 0.0; j.son.toca("fal", 0.75); j.ruido(pos, Ajustes.RUIDO_FAL, 0.5); j.sacude(1.6)
 	var va := mira.rotated(deg_to_rad(randf_range(-abre, abre))); var boca := Vector3(pos.x, position.y + 1.22, pos.y) + Vector3(mira.x, 0, mira.y) * 1.05; j.fogonazo(boca); j.chispas.salta(boca, 6, Color("ffe0a0"), 7.0, Vector3(mira.x, 0.05, mira.y), 0.07, 1.4, 0.0); j.chispas.salta(boca - Vector3(mira.x, 0, mira.y) * 0.7, 1, Color("d8a850"), 2.0, Vector3(-mira.y, 0.8, mira.x), 1.2, 1.3)
 	var hasta: float = Ajustes.FAL_ALCANCE * j.mundo.corta(pos, pos + va * Ajustes.FAL_ALCANCE, 1.25); var le: Poseido = null
-	for z: Poseido in j.poseidos: if z.vivo() and not z.estado in ["piso"]: var d := z.pos - pos; var k := d.dot(va); if k > 0.05 and k < hasta + 0.3 and absf(d.cross(va)) < 0.36: hasta = k; le = z
+	for z: Poseido in j.poseidos: if z.vivo() and not z.estado in ["piso"]: var d := z.pos - pos; var k := d.dot(va); if k > 0.05 and k < hasta + 0.3 and absf(d.cross(va)) < 0.04 + z.ancho: hasta = k; le = z
 	j.traza(boca, boca + Vector3(va.x, 0, va.y) * hasta); if le: le.pega(Ajustes.FAL_DANIO, va, _rafaga == 0, true)
 	abre = minf(_mal(), abre + 0.9)
 	if _rafaga > 0: j.despues(Ajustes.ENTRE_BALAS, _bala)
@@ -74,7 +74,7 @@ func dispara() -> void:
 	for z: Poseido in j.poseidos.duplicate():
 		if not z.vivo(): continue
 		var d := z.pos - pos; var l := d.length(); if l > hasta + 0.3 or l < 0.05: continue
-		var fuera := absf(angle_difference(mira.angle(), d.angle())); var ancho := atan2(0.32, l); var cono := deg_to_rad(abre); if fuera > cono + ancho: continue
+		var fuera := absf(angle_difference(mira.angle(), d.angle())); var ancho := atan2(z.ancho, l); var cono := deg_to_rad(abre); if fuera > cono + ancho: continue
 		var parte := clampf((ancho * 1.6 + 0.02) / cono, 0.25, 1.0) * (1.0 if fuera < cono * 0.6 + ancho else 0.6); var c := 1.0 - clampf((l - 2.5) / (Ajustes.ALCANCE - 2.5), 0.0, 1.0) # de lejos la perdigonada se abre
 		z.pega(lerpf(Ajustes.DANIO_LEJOS, Ajustes.DANIO_CERCA, c) * parte, d.normalized(), l < 6.0, true)
 	abre = Ajustes.ABRE_MAL
@@ -90,8 +90,14 @@ func _alcanza(r: float, que: Callable) -> void:
 
 func manotazo(z: Poseido) -> void:
 	if estado == "hace": _luego = Callable()
-	if randf() < Ajustes.AGARRE and _agarra == null: _agarra = z; zafa = 0.35; _muerde = Ajustes.AGARRE_MUERDE; z.agarra(); _pone("agarrado", "agarrado"); mira = (z.pos - pos).normalized(); return
+	if randf() < Ajustes.AGARRE and _agarra == null: lo_agarra(z); return
 	_hiere(1); if estado != "muerto": _pone("dolor", "golpeado"); _intocable = 1.7
+func lo_agarra(z: Poseido) -> void: _agarra = z; zafa = 0.35; _muerde = Ajustes.AGARRE_MUERDE; z.agarra(); _pone("agarrado", "agarrado"); mira = (z.pos - pos).normalized()
+## Un golpe que lo manda lejos.
+func revolea(n: int, d: Vector2) -> void:
+	if estado == "hace": _luego = Callable()
+	_hiere(n); _empuje = d; _intocable = 1.7; if estado != "muerto": _pone("dolor", "golpeado")
+var _empuje := Vector2.ZERO
 func _hiere(n: int) -> void:
 	vida -= n; j.duele(); j.son.toca("herida", 0.8); j.chispas.salta(position + Vector3(0, 1.2, 0), 7, Color("8a1818"), 1.8, Vector3.UP * 0.6, 6.0, 1.5)
 	if vida <= 0: if _agarra: _agarra._sigue(); _agarra = null
@@ -130,8 +136,8 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 			zafa = maxf(0.0, zafa - dt * 0.22); _muerde -= dt; mira = (_agarra.pos - pos).normalized()
 			if _muerde <= 0.0: _muerde = Ajustes.AGARRE_MUERDE; j.son.toca("muerde", 0.8); _hiere(1)
 	abre = move_toward(abre, _bien() * (1.45 if quiere.length() > 0.1 else 1.0), dt * (_mal() - _bien()) / Ajustes.AFINA) if apunta or _rafaga > 0 else _mal()
-	v = v.move_toward(q.limit_length(1.0) * vel, dt * 16.0); var antes := pos; pos = j.mundo.saca(pos + v * dt, 0.3); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
-	for z: Poseido in j.poseidos: if z.parado() and z != _agarra: var e := pos - z.pos; var l := e.length(); if l < 0.55 and l > 0.01: pos += e / l * (0.55 - l) * 0.5
+	v = v.move_toward(q.limit_length(1.0) * vel, dt * 16.0); var antes := pos; pos = j.mundo.saca(pos + (v + _empuje) * dt, 0.3); _empuje = _empuje.move_toward(Vector2.ZERO, dt * 16.0); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
+	for z: Poseido in j.poseidos: if (z.parado() or z.ancho > 0.5 and z.vivo()) and z != _agarra: var e := pos - z.pos; var l := e.length(); var m := 0.23 + z.ancho; if l < m and l > 0.01: pos += e / l * (m - l) * 0.5
 	if estado == "libre":
 		if t > 0.4 or not ahora in ["tira"]:
 			if va_ < 0.15: anima("apunta" if apunta else "agachado" if agachado else "quieto", 1.0, 0.14)

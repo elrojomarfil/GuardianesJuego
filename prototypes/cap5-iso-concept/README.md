@@ -23,6 +23,14 @@ Python con bpy, numpy, scipy, shapely, scikit-image y Pillow, desde `herramienta
 
 Datos de las calles: © colaboradores de OpenStreetMap, Microsoft y Google, por Overture Maps (ODbL).
 
+## El hospital por dentro
+- `juego.gd` tiene dos lugares, `ciudad` (Mundo) y `hospi` (Adentro, que hereda de Mundo), y una historia para cada uno. `_pasa_a()` cambia dibujo, luz, material de los cuerpos e historia; `a_otra_parte()` sigue la partida con lo que Tomero lleva encima. El hospital se arma recién la primera vez que se entra.
+- La luz, las paredes que se bajan y "solo se ve lo que él alcanza a ver" son los del piso 7 isométrico (`prototypes/piso7-iso-concept`, rama del hilo del edificio): `scripts/adentro.gd` y `shaders/dentro/`. Tomero no tiene linterna; los faroles están en `Adentro.FAROLES`.
+- El plano está en `herramientas/hospital.py` (texturas en `dentro_arte.py`): deja modelo, capas, planta y `datos/hospital.json`. La gente, en `gente_hospital.py`. El jefe y los tres que se despegan, en `conglomerado.py`, que usa el modelo publicado (necesita su .blend, ver src/godot-piso7).
+- `historia_hospital.gd`: la historia; `conglomerado.gd` y `desprendido.gd`: la pelea; los números, en `ajustes.gd`.
+- Pruebas: `interior` (de la puerta a Clara), `jefe_solo`, `jefe_torpe` (cuatro peleas errándole), `clara`. Fotos: `herramientas/ver.gd`.
+- Ojo: una textura que se carga adentro de `_draw()` sin guardarla sale blanca; y un `var` después de un lambda en la misma línea queda adentro del lambda.
+
 ## Los signos
 
 Iguales a los de Tunuyán: "?" si oyó algo (estado `duda`: va adonde sonó, mira y se calma) y "!" cuando ve a Tomero o a alguno de los que van con él. Los que aparecen ya persiguiéndolo (`viene()`) no llevan. Con la lupa, la flecha del borde lleva el mismo signo. `signo()` en `scripts/poseido.gd`, `_signos()` en `scripts/hud.gd`.

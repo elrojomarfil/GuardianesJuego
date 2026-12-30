@@ -37,9 +37,23 @@ var _lento := 0.0
 var _cuadros := 0
 var _mide := 0.0
 var _rect: ColorRect
+var parte := "" ## dónde está: calle u hospital
+var ciudad: Mundo
+var hospi: Adentro
+var historias := {}
+var cam_luz: Camera3D
+var vl: SubViewport ## adentro: la luz, más fina que el dibujo, para que nunca se vea pixelada
+var va: SubViewport ## adentro: el aire
+var final_fuera: ShaderMaterial
+var final_dentro: ShaderMaterial
+var mat_aire: ShaderMaterial
+var _chispa_fuera: Material
+var _destellos: Array = []
+var _fina := 2.0
+var miedo := 0.0
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["DESDE EL PRINCIPIO", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4]]
+const DESDE := [["DESDE EL PRINCIPIO", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13]]
 var elegido := 0
 var historia: Historia
 var _callar: Array = []
@@ -51,40 +65,76 @@ func funde(que: Callable) -> void: _fundido = que; _fundiendo = true
 ## Cuando terminen de hablar.
 func al_callar(que: Callable) -> void: _callar.append(que)
 func fin() -> void: acaba = 0.01
-func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.5 + i * 19 * e, 184 * e, 17 * e))
-func empieza_en(cual: int) -> void: _guarda = historia.desde(cual); _empieza()
+func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; var n := 5; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 + (-152 if i < n else 4) * e, s.y * 0.5 + (i % n) * 19 * e, 148 * e, 17 * e))
+func empieza_en(cual: int) -> void: _pasa_a("hospital" if cual >= 10 else "calle"); _guarda = historia.desde(cual % 10); _guarda.parte = parte; _empieza()
+## Sigue en otro lugar, con lo que tiene encima.
+func a_otra_parte(cual: int) -> void:
+	var T := tomero; var h := _hechos.duplicate(true); var l := [T.vida, T.cargada, T.cartuchos, T.balas, T.con_fal]; _pasa_a("hospital" if cual >= 10 else "calle"); _guarda = historia.desde(cual % 10); _guarda.parte = parte; h.merge(_guarda.hechos); _guarda.hechos = h; _guarda.cartuchos = l[2]; _guarda.balas = l[3]; _empieza(); T.vida = l[0]; T.cargada = l[1]; T.con_fal = l[4]
+## Cambia de lugar: la calle o el hospital por dentro, cada uno con su dibujo, su luz y su historia.
+func _pasa_a(cual: String) -> void:
+	if parte == cual: return
+	if historia: historia.sale()
+	parte = cual; var dentro := cual == "hospital"; if dentro and hospi == null: _arma_hospital()
+	mundo = hospi if dentro else ciudad; ciudad.visible = not dentro; if hospi: hospi.prende(dentro)
+	Cuerpo._mat.shader = load(Adentro.SH % "cuerpo" if dentro else "res://shaders/cuerpo.gdshader"); chispas.mundo = mundo; chispas.material_override = hospi.get_meta("chispa") if dentro else null
+	final = final_dentro if dentro else final_fuera; _rect.material = final; cam.environment.background_color = Color.BLACK if dentro else Color("2a2620"); cam.cull_mask = 1 if dentro else 0xFFFFF; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _ralo = -1
+	if vl: for v in [vl, va]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if dentro else SubViewport.UPDATE_DISABLED
+	perro.activo = not dentro; perro.visible = not dentro; historia = historias[cual]; historia.entra()
+func _arma_hospital() -> void:
+	hospi = Adentro.new(); hospi.ambiente = cam.environment; vp.add_child(hospi); hospi.arma(cam.basis); hospi.todos.append(Cuerpo._mat); hospi.set_meta("chispa", hospi.material("chispa")); mat_aire = hospi.material("aire")
+	vl = SubViewport.new(); va = SubViewport.new(); va.disable_3d = true; for v in [vl, va]: v.msaa_3d = Viewport.MSAA_DISABLED; v.positional_shadow_atlas_size = 0; add_child(v)
+	vl.world_3d = vp.find_world_3d(); cam_luz = Camera3D.new(); cam_luz.projection = Camera3D.PROJECTION_ORTHOGONAL; cam_luz.near = 1.0; cam_luz.far = 80.0; cam_luz.rotation_degrees = cam.rotation_degrees; cam_luz.cull_mask = 2; var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color.BLACK; cam_luz.environment = a; vl.add_child(cam_luz)
+	var r := ColorRect.new(); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.material = mat_aire; va.add_child(r); final_dentro = ShaderMaterial.new(); final_dentro.shader = load(Adentro.SH % "final")
+	for m in [final_dentro, mat_aire]: m.set_shader_parameter("chico", vp.get_texture()); m.set_shader_parameter("clara", vl.get_texture())
+	final_dentro.set_shader_parameter("aire", va.get_texture()); mat_aire.set_shader_parameter("der", cam.basis.x); mat_aire.set_shader_parameter("arr", cam.basis.y); mat_aire.set_shader_parameter("mira", -cam.basis.z); mat_aire.set_shader_parameter("pasos", 12); hospi.reparte(); historias.hospital = HistoriaHospital.new(); add_child(historias.hospital); historias.hospital.arma(self)
+## Un resplandor que dura un instante, adentro.
+func destello(p: Vector3, c: Color, r: float, cuanto: float) -> void: if parte == "hospital": _destellos.append([p, c, r, cuanto, cuanto])
+func _luz(dt: float) -> void:
+	var W := hospi; var l := []; var todo := Rect2(Vector2.ZERO, Adentro.TAM)
+	for q in _destellos.duplicate():
+		q[3] -= dt; if q[3] <= 0.0: _destellos.erase(q); continue
+		l.append([q[0], q[2], q[1] * (q[3] / q[4]) * 1.4, todo])
+	l.append_array(historia.luces()); l.append_array(W.alumbran(tomero.pos)); var p := PackedVector4Array(); var c := PackedVector4Array(); var r := PackedVector4Array(); p.resize(8); c.resize(8); r.resize(8)
+	for i in mini(8, l.size()): var q: Array = l[i]; p[i] = Vector4(q[0].x, q[0].y, q[0].z, q[1]); c[i] = Vector4(q[2].r, q[2].g, q[2].b, 0); r[i] = Vector4(q[3].position.x, q[3].position.y, q[3].end.x, q[3].end.y)
+	W.pon("luz_p", p); W.pon("luz_c", c); W.pon("luz_r", r); W.pon("noche", historia.noche()); W.mat_memoria.set_shader_parameter("todo", 1.0); miedo = move_toward(miedo, historia.miedo(), dt * 0.6); final.set_shader_parameter("miedo", miedo)
+	var s: Array = historia.sombras(); W.pon("cuerpos", PackedVector4Array([Vector4(tomero.pos.x, tomero.pos.y, 0.21, 1.6)] + s.slice(0, 2) + [Vector4.ZERO, Vector4.ZERO].slice(mini(2, s.size()))))
 func _ready() -> void:
 	dialogos = JSON.parse_string(FileAccess.get_file_as_string("res://datos/dialogos.json"))
 	vp = SubViewport.new(); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_DISABLED; vp.positional_shadow_atlas_size = 0; add_child(vp)
 	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 90.0; cam.rotation_degrees = Vector3(Ajustes.ANGULO, Ajustes.GIRO, 0); vp.add_child(cam)
 	var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color("2a2620"); a.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; a.tonemap_mode = Environment.TONE_MAPPER_LINEAR; cam.environment = a
-	final = ShaderMaterial.new(); final.shader = load("res://shaders/final.gdshader"); mundo = Mundo.new(); mundo.ambiente = a; mundo.final = final; vp.add_child(mundo); mundo.arma(cam.basis)
+	final = ShaderMaterial.new(); final.shader = load("res://shaders/final.gdshader"); mundo = Mundo.new(); mundo.ambiente = a; mundo.final = final; vp.add_child(mundo); mundo.arma(cam.basis); ciudad = mundo; final_fuera = final
 	chispas = Chispas.new(); chispas.mundo = mundo; vp.add_child(chispas); _fogon = OmniLight3D.new(); _fogon.light_color = Color("ffc878"); _fogon.omni_range = 6.5; _fogon.light_energy = 0.0; vp.add_child(_fogon)
 	son = Sonidos.new(); add_child(son)
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
 	var t := vp.get_texture(); for k in {"chico": t, "chicos": t, "sol": load("res://arte/sol.png"), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Ajustes.ASOL.normalized(), "ppm": Ajustes.PPM}.keys(): final.set_shader_parameter(k, {"chico": t, "chicos": t, "sol": load("res://arte/sol.png"), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Ajustes.ASOL.normalized(), "ppm": Ajustes.PPM}[k])
 	tomero = Tomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
 	controles = Controles.new(); controles.j = self; c.add_child(controles); hud = Hud.new(); hud.j = self; c.add_child(hud)
-	perro = Perro.new(); vp.add_child(perro); perro.pone(self); historia = Historia.new(); add_child(historia); historia.arma(self)
+	perro = Perro.new(); vp.add_child(perro); perro.pone(self); historias.calle = Historia.new(); add_child(historias.calle); historias.calle.arma(self); for m in tomero.mallas: m.set_instance_shader_parameter("propio", 1.0)
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
-	empieza_en(0); mundo._siembra(tomero.pos, 60); _mide_pantalla()
+	empieza_en(0); ciudad._siembra(tomero.pos, 60); _mide_pantalla()
 
 func _empieza() -> void:
+	_pasa_a(_guarda.parte); _destellos.clear()
 	for z in poseidos: z.queue_free()
-	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud.nombra = Callable(); _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
+	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud.foto_que = Callable(); hud.jefe = -1.0; hud.nombra = Callable(); _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
 	tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = maxi(_guarda.cartuchos, 10); tomero.balas = maxi(_guarda.balas, 12); tomero.con_fal = false; tomero.estado = "libre"; tomero.torcido = 0.0; tomero._agarra = null; tomero._rafaga = 0; tomero.ahora = ""; rumbo = Vector2.RIGHT; tomero.mira = rumbo
 	_muerto = 0.0; _negro = 1.0; historia.acomoda(_guarda.va); foco = tomero.position + Vector3(0, 0.8, 0); _mide_pantalla()
-func guarda(va: int) -> void: _guarda = {"pos": tomero.pos, "va": va, "hechos": _hechos.duplicate(true), "muertos": _muertos.duplicate(), "cartuchos": tomero.cartuchos, "balas": tomero.balas}
+func guarda(va: int) -> void: _guarda = {"parte": parte, "pos": tomero.pos, "va": va, "hechos": _hechos.duplicate(true), "muertos": _muertos.duplicate(), "cartuchos": tomero.cartuchos, "balas": tomero.balas}
 func nuevo(tipo: String, p: Vector2, grupo: String, cual: Variant = null) -> Poseido:
 	var z := Poseido.new(); vp.add_child(z); z.pone(self, tipo, mundo.saca(p, 0.32), grupo); poseidos.append(z); if cual != null: z.set_meta("cual", cual)
 	return z
 
 var _medida := Vector2.ZERO
 func _mide_pantalla() -> void:
-	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; _medida = s; _base = maxf(1.0, roundf(s.y / (Ajustes.ALTO_CELU if dedos else Ajustes.ALTO))); var n := mini(int(_paso_zoom), 1); escala = lerpf(_escala_de(n), _escala_de(n + 1), smoothstep(0.0, 1.0, _paso_zoom - n)); if lejos: escala = maxf(1.0, floorf(_base / 2.0))
-	cam.far = 190.0 if lejos else 90.0; mundo.sol.directional_shadow_max_distance = 170.0 if lejos else 78.0
+	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; _medida = s; _base = maxf(1.0, roundf(s.y / (Ajustes.ALTO_DENTRO if parte == "hospital" else Ajustes.ALTO_CELU if dedos else Ajustes.ALTO))); var n := mini(int(_paso_zoom), 1); escala = lerpf(_escala_de(n), _escala_de(n + 1), smoothstep(0.0, 1.0, _paso_zoom - n)); if lejos: escala = maxf(1.0, floorf(_base / 2.0))
+	cam.far = 190.0 if lejos else 90.0; ciudad.sol.directional_shadow_max_distance = 170.0 if lejos else 78.0
 	var t := Vector2i((s / (escala if lejos else _escala_de(int(_paso_zoom)))).ceil()) + Vector2i(4, 4); t += t % 2 # mientras se acerca se dibuja lo de más lejos, y recién al llegar se achica
 	if vp.size != t: vp.size = t
+	if parte == "hospital":
+		var l := Vector2i(Vector2(t) * minf(_fina, escala)); if vl.size != l: vl.size = l
+		var a := Vector2i(Vector2(t) * 0.5); if va.size != a: va.size = a
+		cam_luz.size = t.y / Ajustes.PPM; mat_aire.set_shader_parameter("tam", Vector2(t)); mat_aire.set_shader_parameter("metros", Vector2(t) / Ajustes.PPM)
 	cam.size = t.y / Ajustes.PPM; hud.e = maxf(1.0, roundf(s.y / (290.0 if dedos else 330.0))); final.set_shader_parameter("pantalla", s); final.set_shader_parameter("tam", Vector2(t)); final.set_shader_parameter("escala", escala)
 
 ## La lupa. Quieta, la escala es siempre un número entero: el dibujo no se deforma, solo se ven menos cosas y más grandes.
@@ -121,7 +171,7 @@ func presa(z: Poseido) -> Node3D:
 	var m: Node3D = tomero; var d := z.pos.distance_to(tomero.pos) - 2.5
 	if not z.estado in ["quieto", "duda"]: for q in amigos(): var l: float = z.pos.distance_to(q.pos); if l < d: d = l; m = q
 	return m
-func fogonazo(p: Vector3) -> void: _fogon.position = p; _fogon_t = 0.09
+func fogonazo(p: Vector3) -> void: _fogon.position = p; _fogon_t = 0.09; destello(p, Color(2.6, 1.9, 1.0), 7.5, 0.09)
 func ruido(p: Vector2, r: float, dt: float) -> void:
 	for z in poseidos: z.oye(p, r, dt)
 func perdio() -> void: _muerto = 0.01; _hechos.perdio = true
@@ -137,6 +187,7 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 		_arranco = true; son.toca("elige", 0.6); return true
 	if acaba > 0.0: if acaba > 0.98: titulo = 1.0; _arranco = false; elegido = 0; empieza_en(0); son.musica("", 0.0)
 	if acaba > 0.0 or titulo > 0.0: return true
+	if hud.foto_que.is_valid(): hud.guarda_foto(); return true
 	if hud.nombra.is_valid(): hud.toca_nombre(donde); return true
 	if donde.x >= 0.0 and hud.caja_arma().has_point(donde): boton("cambia"); return true
 	if hud.hablando() and (donde.x < 0.0 or Rect2(hud.size * Vector2(0.28, 0.55), hud.size * Vector2(0.44, 0.4)).has_point(donde)): hud.sigue(); return true
@@ -201,7 +252,8 @@ func _process(dt: float) -> void:
 	if lejos and not historia.pasea: _ralo = (_ralo + 1) % 3; vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _ralo == 0 else SubViewport.UPDATE_DISABLED # la cámara está quieta: de lejos se dibuja uno de cada tres, que es lo que pesa
 	elif _ralo >= 0: _ralo = -1; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if titulo <= 0.0: historia.avanza(dt)
-	_pisan(); _viento(dt); mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); _historia(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
+	if parte == "calle": _pisan(); _viento(dt)
+	mundo.avanza(dt, Vector2(foco.x, foco.z) if parte == "calle" else tomero.pos); chispas.avanza(dt); _historia(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
 
 ## Lo que levanta la ráfaga donde se está mirando: briznas y hojitas.
 var _vuela_t := 0.0
@@ -230,6 +282,7 @@ func _apunta() -> Vector2:
 
 func _historia(dt: float) -> void:
 	if acaba > 0.0: acaba = minf(1.0, acaba + dt * 0.4)
+	if parte != "calle": return
 	_techo[0] = move_toward(_techo[0], 1.0 if mundo.adentro(tomero.pos.x, tomero.pos.y) == 1 else 0.0, dt * 3.5); for m: ShaderMaterial in mundo.materiales("suelas_techo"): m.set_shader_parameter("saca", _techo[0]) # el techo se abre cuando uno entra
 
 func _camara(dt: float, al: Vector2) -> void:
@@ -241,6 +294,7 @@ func _camara(dt: float, al: Vector2) -> void:
 	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / Ajustes.PPM; var x := ve.dot(cam.basis.x) * Ajustes.PPM; var y := ve.dot(cam.basis.y) * Ajustes.PPM; var fx := floorf(x); var fy := floorf(y)
 	cam.position = ve - cam.basis.x * ((x - fx) / Ajustes.PPM) - cam.basis.y * ((y - fy) / Ajustes.PPM) + cam.basis.z * (90.0 if lejos else 42.0)
 	final.set_shader_parameter("corre", Vector2(x - fx, -(y - fy))); final.set_shader_parameter("centro", ve); _dolor = move_toward(_dolor, 0.12 if tomero.vida <= 2 and tomero.vida > 0 else 0.0, dt * 0.8); final.set_shader_parameter("dolor", _dolor); final.set_shader_parameter("negro", _negro); final.set_shader_parameter("adentro", _techo[0]); mundo.faros(en_pantalla)
+	if parte == "hospital": cam_luz.position = cam.position; mat_aire.set_shader_parameter("centro", ve - cam.basis.x * ((x - fx) / Ajustes.PPM) - cam.basis.y * ((y - fy) / Ajustes.PPM)); _luz(dt); return
 	_fogon_t -= dt; _fogon.light_energy = 3.0 if _fogon_t > 0.0 else 0.0
 	var pe := tomero.position + Vector3(0, 1.0, 0)
 	for m: ShaderMaterial in mundo.recortan + [mundo.mat_hojas]: m.set_shader_parameter("jugador", pe if not lejos else Vector3(0, -200, 0))
@@ -253,5 +307,8 @@ func _calidad(dt: float) -> void:
 	if lejos: _mide = 0.0; _cuadros = 0; return
 	_mide += dt; _cuadros += 1; if _mide < 3.0: return
 	var fps := _cuadros / _mide; _mide = 0.0; _cuadros = 0; if titulo > 0.0: return
+	if parte == "hospital":
+		if fps < 40.0: _lento += 1.0; _fina = 1.3 if _lento < 4.0 else 1.0; _mide_pantalla(); mat_aire.set_shader_parameter("pasos", 12 if _lento < 3.0 else 8)
+		return
 	if fps < 38.0: _lento += 1.0; if _lento == 1.0: final.set_shader_parameter("pasos", 3) 
 	if fps < 30.0 and _lento >= 3.0: for l in mundo.get_children(): if l is DirectionalLight3D: l.directional_shadow_max_distance = 78.0; get_tree().root.get_viewport().positional_shadow_atlas_size = 0; RenderingServer.directional_shadow_atlas_set_size(1024, true)

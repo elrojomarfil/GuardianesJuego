@@ -5,6 +5,8 @@ class_name Ajustes
 const PPM := 26.0 ## píxeles por metro, los mismos de los personajes del juego
 const ALTO := 360.0 ## alto del dibujo chico, más o menos: se redondea para que cada píxel sea un cuadrado entero
 const ALTO_CELU := 310.0 ## en el teléfono, un poco más de cerca
+const ALTO_DENTRO := 240.0 ## adentro del hospital, más cerrado
+const BAJA := 0.32 ## a qué alto quedan las paredes que tapan
 const ANGULO := -48.0 ## cuánto mira para abajo la cámara
 const GIRO := 45.0
 const ASOL := Vector3(0.72, 0.62, 0.34) ## dónde está la luna: recién salida, al este. Si cambia, cambiarlo en herramientas/ciudad.py
@@ -76,3 +78,19 @@ const SIGNO := 1.3 ## segundos que se ve el "!"
 const AGARRE := 0.4 ## de cada diez manotazos, cuántos terminan en agarre
 const AGARRE_SUELTA := 9.0 ## toques para zafarse
 const AGARRE_MUERDE := 1.7
+
+# El Conglomerado, el jefe de la morgue
+const CONG_GRUPO := 14.0 ## lo que aguanta cada uno de los cinco grupos de forúnculos: dos ráfagas del FAL
+const CONG_ESPALDA := 0.35 ## por atrás no están los forúnculos: cuánto le hace un tiro
+const CONG_LLEGA := 3.0 ## hasta dónde alcanzan las manos
+const CONG_PASO := 1.0
+const CONG_APURA := 1.7 ## si está lejos, viene más rápido
+const CONG_GIRA := 1.5 ## radianes por segundo: se le puede dar la vuelta
+const CONG_PAUSA := Vector2(1.1, 1.9)
+const CONG_ACOMPANADO := 1.0 ## cuánto más espera mientras andan los que se le despegaron
+const CONG_MAZAZO := 2
+const CONG_REVOLEA := 8.5
+const CONG_SUELTA := 0.62 ## con qué parte de la vida se le despegan los tres
+const CONG_CARGADOR := 8 ## las balas que hay al lado de la planilla
+const CONG_BALAS := 24 ## con cuántas del FAL se vuelve a empezar la pelea, como mínimo
+const SUELTO := {"mujer": {"vida": 5.0, "vel": 0.95}, "medio": {"vida": 5.0, "vel": 0.85}, "parado": {"vida": 7.0, "vel": 1.2}}
