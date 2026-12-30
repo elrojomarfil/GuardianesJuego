@@ -38,6 +38,7 @@ func pone(cual: String) -> void:
 	ahora = cual; _rutas = {}; ahi = ""
 	if _pisos.has(cual): for q in DE_CADA: set(q, _pisos[cual][q])
 	else: _pisos[cual] = {}; _trae(cual)
+	agua = cuartos["pasillo5"] if cual == "piso5" else Rect2(); mat_piso.set_shader_parameter("agua", Vector4(agua.position.x, agua.position.y, agua.end.x, agua.end.y))
 	nodo.visible = true; _sv_memoria.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mat_alcance.set_shader_parameter("planta", _tex); reparte(); luces(prendidas and cual == "piso7")
 func _trae(cual: String) -> void:
 	piezas = {}; muros = []; puertas = {}; cuartos = {}; _astar = AStarGrid2D.new(); nodo = Node3D.new(); add_child(nodo)
@@ -52,9 +53,12 @@ func _trae(cual: String) -> void:
 	_sv_memoria = _tira(Vector2i(252, 120), "", SubViewport.CLEAR_MODE_ONCE)
 	_astar.region = Rect2i(0, 0, 84, 40); _astar.cell_size = Vector2(0.25, 0.25); _astar.offset = Vector2(0.125, 0.125); _astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; _astar.update()
 	for x in 84: for y in 40: var d := lejos(Vector2(x + 0.5, y + 0.5) * 0.25); _astar.set_point_solid(Vector2i(x, y), d < 0.2); _astar.set_point_weight_scale(Vector2i(x, y), 1.0 if d > 0.4 else 2.5)
-	_ven = datos.ventanas.filter(func(q): return not q.cuarto in ["cocina", "cocina6"]) # entran cuatro
+	_ven = datos.ventanas.filter(func(q): return not q.cuarto in ["cocina", "cocina6", "cocina5"]) # entran cuatro
 ## Un material que sabe de la luz: queda anotado para que todos reciban lo mismo.
 func material(sh: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); materiales.append(m); return m
+## El agua del caño roto.
+var agua := Rect2()
+func moja(p: Vector2) -> bool: return agua.has_point(p)
 func pon(k: String, v: Variant) -> void: for m in materiales: m.set_shader_parameter(k, v)
 ## Las imágenes que comparten los materiales: al crearlos todos y en cada cambio de piso.
 func reparte() -> void:
@@ -117,6 +121,11 @@ func camino(p: Vector2, q: Vector2, quien: Object = null) -> Vector2:
 	for i in l.size(): var d := l[i].distance_squared_to(p); if d < m: m = d; k = i
 	var s := mini(k + 1, l.size() - 1); for i in range(mini(k + 8, l.size() - 1), k, -1): if despejado(p, l[i], 0.22): s = i; break
 	return l[s] if s < l.size() - 1 else q
+## Si se puede ir de un lado al otro sin cruzar una puerta cerrada.
+func sin_puerta(p: Vector2, q: Vector2) -> bool:
+	var l := _astar.get_point_path(_libre(p), _libre(q)); if l.is_empty(): return false
+	for x in l: if _cerrada(x) and _seg(x, _cerrada(x).bis, _cerrada(x).bis + _cerrada(x).cierra * _cerrada(x).largo) < 0.2: return false
+	return true
 func _libre(p: Vector2) -> Vector2i:
 	var c := Vector2i((p / 0.25).floor()); if _astar.is_in_boundsv(c) and not _astar.is_point_solid(c): return c
 	var m := c; var d := 1e9; for x in range(-5, 6): for y in range(-5, 6): var q := c + Vector2i(x, y); if _astar.is_in_boundsv(q) and not _astar.is_point_solid(q): var e := (Vector2(q) * 0.25 + Vector2(0.125, 0.125)).distance_to(p); if e < d: d = e; m = q
@@ -129,13 +138,14 @@ func cuarto(p: Vector2) -> String:
 func _hoja(q: Dictionary) -> Vector2: return (q.cierra as Vector2).rotated(q.cierra.angle_to(q.hacia) * 1.08 * smoothstep(0.0, 1.0, q.va)) # abre un poco más que derecho
 func abre(n: String, si := true, ya := false) -> void: puertas[n].abierta = si; if ya: puertas[n].va = 1.0 if si else 0.0
 func avanza(dt: float, ojo: Vector2) -> void:
-	reloj += dt; var h := PackedVector4Array()
+	reloj += dt; if agua.has_area(): mat_piso.set_shader_parameter("reloj", reloj)
+	var h := PackedVector4Array()
 	for q in puertas.values():
 		q.va = move_toward(q.va, 1.0 if q.abierta else 0.0, dt / 0.45); var d := _hoja(q); q.nodo.rotation.y = atan2(-d.y, d.x) + (sin(reloj * 60.0) * 0.012 * q.get("tiembla", 0.0)); q["tiembla"] = move_toward(q.get("tiembla", 0.0), 0.0, dt * 5.0); h.append(Vector4(q.bis.x, q.bis.y, q.bis.x + d.x * q.largo, q.bis.y + d.y * q.largo))
 	while h.size() < 8: h.append(Vector4(-9, -9, -9, -8))
 	mat_alcance.set_shader_parameter("hojas", h); mat_alcance.set_shader_parameter("ojo", ojo); pon("ojo", ojo); _baja(dt, ojo);
 ## Quedan altas las paredes del fondo de donde está Josefa (y de lo que se une sin puerta); las otras se bajan para que no tapen.
-const JUNTOS := {"hall": ["hall", "living"], "cocina": ["cocina", "living"], "living": ["living"], "cocina7a": ["cocina7a", "living7a"], "hall6": ["hall6", "living6"], "cocina6": ["cocina6", "living6"], "living6": ["living6"], "cocina6a": ["cocina6a", "living6a"]}
+const JUNTOS := {"hall": ["hall", "living"], "cocina": ["cocina", "living"], "living": ["living"], "cocina7a": ["cocina7a", "living7a"], "hall6": ["hall6", "living6"], "cocina6": ["cocina6", "living6"], "living6": ["living6"], "cocina6a": ["cocina6a", "living6a"], "hall5": ["hall5", "living5"], "cocina5": ["cocina5", "living5"], "living5": ["living5"], "cocina5a": ["cocina5a", "living5a"]}
 var ahi := ""
 func _baja(dt: float, ojo: Vector2) -> void:
 	var c := cuarto(ojo); if c: ahi = c

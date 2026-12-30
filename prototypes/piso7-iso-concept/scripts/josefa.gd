@@ -63,8 +63,8 @@ func dispara() -> void:
 	var hasta: float = Ajustes.ALCANCE * j.mundo.corta(pos, pos + va * Ajustes.ALCANCE, 1.15); var R: Cuerpo = null
 	for z in j.enemigos:
 		if not z.tirable(): continue
-		var d: Vector2 = z.pos - pos; var k := d.dot(va); if k > 0.0 and k < hasta + 0.35 and absf(d.cross(va)) < (0.55 if z.arriba() else 0.5 if z == j.ramirez else 0.36): hasta = k; R = z
-	if R: R.pega(Ajustes.TIRO_FIRME if abre < Ajustes.ABRE * 1.15 and R != j.ramirez else Ajustes.DANIO, va, true); j.traza(boca, Vector3(R.pos.x, 2.3 if R.arriba() else 0.8 if R == j.ramirez else 1.25, R.pos.y)); abre = minf(Ajustes.ABRE_MAL, abre + 1.6); return
+		var d: Vector2 = z.pos - pos; var k := d.dot(va); if k > 0.0 and k < hasta + 0.35 and absf(d.cross(va)) < (0.55 if z.arriba() else 0.5 if z is Ramirez else 0.36): hasta = k; R = z
+	if R: R.pega(Ajustes.TIRO_FIRME if abre < Ajustes.ABRE * 1.15 and not R is Ramirez else Ajustes.DANIO, va, true); j.traza(boca, Vector3(R.pos.x, 2.3 if R.arriba() else 0.8 if R is Ramirez else 1.25, R.pos.y)); abre = minf(Ajustes.ABRE_MAL, abre + 1.6); return
 	var fin := boca + Vector3(va.x, 0, va.y) * maxf(0.1, hasta - 0.75); j.traza(boca, fin); j.chispas.salta(fin, 5, Color("c8b898", 0.02), 1.6, Vector3(-va.x, 0.5, -va.y), 0.7, 1.2); abre = minf(Ajustes.ABRE_MAL, abre + 1.6)
 	if cargada == 0 and balas > 0: j.despues(0.5, func() -> void: if estado == "libre" and cargada == 0: recarga())
 func recarga() -> void: if estado == "libre" and pistola and balas > 0 and cargada < Ajustes.BALAS: _pone("recarga", "recarga", dura("recarga") / Ajustes.RECARGA); t = _iba; ap.seek(t * dura("recarga") / Ajustes.RECARGA, true); j.son.toca("amartilla", 0.5)
@@ -127,7 +127,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		elif apunta: anima("alumbra_anda", va_ / 0.8, 0.14)
 		elif va_ > 2.3: anima("corre" + c, va_ / 3.5, 0.12)
 		else: anima("camina" + c, va_ / 1.4, 0.12)
-	_paso += va_ * dt; if _paso > (1.05 if va_ > 2.3 else 0.64): _paso = 0.0; j.son.toca("paso-corre" if va_ > 2.3 else "paso-camina", 0.42 if va_ > 2.3 else 0.3); j.ruido(pos, 8.0 if va_ > 2.3 else 3.0)
+	_paso += va_ * dt; if _paso > (1.05 if va_ > 2.3 else 0.64): _paso = 0.0; j.pisa(pos, va_ > 2.3); j.ruido(pos, (Ajustes.AGUA_RUIDO if j.mundo.moja(pos) else 8.0) if va_ > 2.3 else 3.0)
 	if linterna and j.historia.oscuro and j.titulo <= 0.0 and not j.historia.quieta(): bateria = maxf(0.0, bateria - dt / Ajustes.BATERIA)
 	position = Vector3(pos.x, 0, pos.y); encara(mira); _m_barreta.visible = barreta and ahora == "barretazo"; _m_pistola.visible = pistola and not _m_barreta.visible; _m_linterna.visible = linterna
 ## Cuánto alumbra: con poca pila baja y titila.

@@ -34,7 +34,7 @@ def paredes():
                 for s in (q[1] - .05, q[2] + .05): x, z = P(s, l); w, f = (.1, G + .05) if eje == 'h' else (G + .05, .1); caja(x, 0, z, w, 2.2, f, '6a4a30' if q[4] in (0, 2) else 'c8bca0')
                 _base[0] = 2.12; x, z = P((q[1] + q[2]) / 2, l); w, f = (q[2] - q[1] + .1, G + .05) if eje == 'h' else (G + .05, q[2] - q[1] + .1); caja(x, 2.12, z, w, .1, f, '6a4a30' if q[4] in (0, 2) else 'c8bca0')
             if q[0] == 'v':
-                s0, s1 = q[1], q[2]; S(s0, s1); _base[0] = 0.; tramo(eje, l, s0, s1, 0, .9, ta, tb, 'cfc4ac'); _base[0] = 2.15; tramo(eje, l, s0, s1, 2.15, ALTO, ta, tb); _base[0] = .9; marco = 'd8cdb4' if cb in ('pieza', 'living', 'cocina', 'pieza6', 'living6', 'cocina6', 'cocina6a', 'cuarto6a') else '8c8672'
+                s0, s1 = q[1], q[2]; S(s0, s1); _base[0] = 0.; tramo(eje, l, s0, s1, 0, .9, ta, tb, 'cfc4ac'); _base[0] = 2.15; tramo(eje, l, s0, s1, 2.15, ALTO, ta, tb); _base[0] = .9; marco = 'd8cdb4' if cb in ('pieza', 'living', 'cocina', 'pieza6', 'living6', 'cocina6', 'cocina6a', 'cuarto6a', 'living5', 'cocina5', 'cocina5a', 'cuarto5a') else '8c8672'
                 VENTANAS.append({'eje': eje, 'l': l, 'a': s0, 'b': s1, 'y0': .9, 'y1': 2.15, 'cuarto': cb, 'muro': n}); x, z = P((s0 + s1) / 2, l + .02)
                 for s in (s0 + .03, s1 - .03) + ((s0 + s1) / 2,): x, z = P(s, l + .02); w, f = (.06, .1) if eje == 'h' else (.1, .06); caja(x, .9, z, w, 1.25, f, marco)
                 for y in (.9, 1.55, 2.09): x, z = P((s0 + s1) / 2, l + .02); w, f = (s1 - s0, .08) if eje == 'h' else (.08, s1 - s0); caja(x, y, z, w, .06 if y != 1.55 else .04, f, marco)

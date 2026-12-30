@@ -3,6 +3,12 @@ class_name Ramirez
 extends Cuerpo
 ## Ramírez mutado. En el piso persigue, tira el manotazo o se prende; a veces trepa: arriba no se lo ve, se oye y cae revoque, y se tira encima. Si la pierde de vista ("?") va al último lugar donde supo de ella.
 
+signal escapa(que: String) ## rejilla, arranca, fuera
+var cuarto := "living7a" ## dónde trepa
+var toda := Ajustes.R_VIDA
+var se_va := false ## el del 5: cuando le queda poca vida se escapa por el ducto
+const DUCTO := Vector2(9.5, 4.95)
+
 const REPITEN := ["quieto", "camina", "corre", "acecha", "agarra", "encima", "descoloca", "rendido"]
 var j: Node
 var pos := Vector2(19.8, 1.9)
@@ -30,16 +36,16 @@ func _bulto(roto: bool) -> void:
 	for m in mallas:
 		if m.name == "bulto": m.visible = not roto
 		elif m.name == "roto": m.visible = roto
-func fuera() -> void: estado = "fuera"; visible = false; vida = Ajustes.R_VIDA; _piso = 0.0; _subio = false; sabe = false; _signo = 0.0; _bulto(false); position.y = 0.0; pos = Vector2(19.8, 1.9)
+func fuera() -> void: estado = "fuera"; visible = false; vida = toda; rotation.x = 0.0; _piso = 0.0; _subio = false; sabe = false; _signo = 0.0; _bulto(false); position.y = 0.0; pos = Vector2(19.8, 1.9)
 func deja_muerto(p: Vector2) -> void: estado = "cadaver"; visible = true; _bulto(true); pos = p; anima("muere"); ap.seek(1.09, true); position = Vector3(p.x, 0, p.y)
-func vivo() -> bool: return not estado in ["fuera", "muere", "cadaver", "rendido"]
-func arriba() -> bool: return estado in ["techo", "acecha"]
+func vivo() -> bool: return not estado in ["fuera", "muere", "cadaver", "rendido", "huye", "ducto"]
+func arriba() -> bool: return estado in ["techo", "acecha", "asoma"]
 func tirable() -> bool: return vivo() and estado != "sale" or estado == "rendido"
 func en_el_piso() -> bool: return estado in ["piso", "duda", "ataca", "salta", "golpeado", "empujado", "descoloca", "rendido"]
 func mal_parado() -> bool: return estado in ["descoloca", "empujado"]
 func _pone(e: String, a := "", vel := 1.0) -> void: estado = e; t = 0.0; _pego = false; if a: anima(a, vel, 0.08, true)
 func _voz(q: String, vol := 0.8) -> void: j.son.toca("mutado-" + q, vol, pos)
-func _anda() -> float: return lerpf(Ajustes.R_RENGO, 1.0, clampf(vida / Ajustes.R_VIDA * 1.6, 0.0, 1.0))
+func _anda() -> float: return lerpf(Ajustes.R_RENGO, 1.0, clampf(vida / toda * 1.6, 0.0, 1.0))
 func alto() -> float: return 1.75
 func signo() -> String: return "" if not visible or not vivo() or arriba() else "!" if _signo > 0.0 else "?" if estado == "duda" else ""
 func desde_el_signo() -> float: return Ajustes.SIGNO - _signo if _signo > 0.0 else 9.0
@@ -48,6 +54,12 @@ func _lo_vio() -> void: if not sabe: sabe = true; _signo = Ajustes.SIGNO; _voz("
 func oye(p: Vector2, r: float) -> void: if vivo() and pos.distance_to(p) < r: _busca = p; _olvida = Ajustes.R_OLVIDA; if estado == "duda": _pone("piso")
 
 func sale() -> void: _pone("sale", "corre", 1.2); visible = true; pos = Vector2(19.65, 1.4); mira = Vector2.DOWN; _voz("ataca", 1.0)
+## Aparece prendido del techo, cabeza abajo, y se queda ahí hasta que le digan.
+func asoma(p: Vector2) -> void: vida = toda; pos = p; mira = Vector2(-0.4, 1).normalized(); visible = true; sabe = true; _pone("asoma", "acecha"); _voz("ataca", 1.0)
+func trepa() -> void: if estado == "asoma": _pone("techo"); visible = false; _polvo = 0.0; _voz("sisea", 0.9)
+func _escapa() -> void:
+	if estado in ["agarra", "encima"]: j.josefa.zafa = 9.0; j.josefa.forcejea()
+	position.y = 0.0; _pone("huye"); _voz("chilla", 1.0)
 func suelta() -> void: if estado in ["agarra", "encima"]: position.y = 0.0; _al_piso(1.6)
 func _al_piso(pausa: float) -> void: _pone("piso"); _pausa = pausa; position.y = 0.0
 
@@ -63,6 +75,7 @@ func pega(danio: float, d: Vector2, bala: bool, _fuerte := false) -> void:
 	vida -= danio * (Ajustes.DANIO_MAL if mal_parado() else 1.0); _golpes += 1; brilla(1.0); j.despues(0.06, brilla.bind(0.0)); var y := 2.3 if arriba() else 0.75
 	j.chispas.salta(Vector3(pos.x, y, pos.y), 14, Color("6a1c22", 0.02), 2.6, Vector3(d.x, 0.5, d.y), 6.0, 1.5); j.chispas.salta(Vector3(pos.x, y, pos.y), 5, Color(0.3, 0.8, 0.3, 0.3), 2.0, Vector3(d.x, 0.6, d.y), 4.0, 1.3); j.son.toca("impacto" if bala else "golpe", 0.8, pos); _empuje = d * 1.1; _busca = j.josefa.pos; _olvida = Ajustes.R_OLVIDA; _lo_vio()
 	if arriba(): _pone("cae", "cae"); _pego = true; vida = maxf(vida, 0.5); return # lo bajó de un tiro: cae mal
+	if se_va and vida <= Ajustes.R5_HUYE: _escapa(); return
 	if vida <= 0.0: if estado in ["agarra", "encima"]: j.josefa.zafa = 9.0; j.josefa.forcejea()
 	if vida <= 0.0: position.y = 0.0; _pone("rendido", "rendido"); _voz("sisea", 0.9); return
 	if estado in ["piso", "duda", "golpeado", "salta"] and (not bala or _golpes % 3 == 0): _pone("golpeado", "golpeado"); if randf() < 0.5: _voz("chilla", 0.6)
@@ -82,7 +95,15 @@ func avanza(dt: float) -> void:
 		pos = q; _empuje = _empuje.move_toward(Vector2.ZERO, 11.0 * dt)
 	match estado:
 		"sale": _hacia(Vector2(19.6, 4.9), Ajustes.R_PISO * 1.25, dt); if pos.y > 4.4 or t > 2.0: _busca = o; _al_piso(0.5); _lo_vio()
-		"piso": _persigue(dt, d, l)
+		"asoma": y = 2.5; _cae_polvo(dt, 0.2, false)
+		"huye": _hacia(DUCTO, Ajustes.R_PISO * 1.3, dt); if pos.distance_to(DUCTO) < 0.3 or t > 7.0: _pone("ducto", "salta"); escapa.emit("rejilla")
+		"ducto": # trepa por la pared, arranca la rejilla y se mete
+			mira = Vector2.LEFT; pos = Vector2(lerpf(pos.x, 9.36, minf(1.0, dt * 8.0)) if t < 1.15 else 9.36 - (t - 1.15) * 2.4, lerpf(pos.y, DUCTO.y, minf(1.0, dt * 8.0))); y = smoothstep(0.05, 0.5, t) * 1.5 + (sin(t * 42.0) * 0.03 if t > 0.5 and t < 1.0 else 0.0)
+			if t > 1.0 and not _pego: _pego = true; anima("corre", 1.4, 0.1); escapa.emit("arranca")
+			if t > 1.75: fuera(); escapa.emit("fuera"); return
+		"piso":
+			if se_va and vida <= Ajustes.R5_HUYE: _escapa()
+			else: _persigue(dt, d, l)
 		"duda":
 			anima("quieto", 1.3, 0.2); mira = mira.rotated(sin(t * 3.0) * dt * 1.8); if _ve() and (l < 5.0 or absf(angle_difference(mira.angle(), d.angle())) < 1.2): _lo_vio(); _al_piso(0.3)
 			elif t > 2.4: _busca = j.mundo.saca(o + Vector2.from_angle(randf() * TAU) * 1.8, 0.35); _olvida = 5.0; _pone("piso") # la huele: se acerca, sin saber bien dónde está
@@ -113,7 +134,7 @@ func avanza(dt: float) -> void:
 			if t > 0.4 and _pego: position.y = 0.0; _pone("descoloca", "descoloca")
 		"rendido": if t > Ajustes.R_RENDIDO: _muere()
 		"muere": if t > 1.15: estado = "cadaver"
-	position = Vector3(pos.x, y, pos.y); encara(mira); super.avanza(dt)
+	rotation.x = PI if estado == "asoma" else 0.0; position = Vector3(pos.x, y, pos.y); encara(mira); super.avanza(dt)
 
 func _hacia(p: Vector2, vel: float, dt: float) -> void:
 	var h: Vector2 = j.mundo.camino(pos, p, self) - pos; if h.length() < 0.03: return
@@ -125,7 +146,7 @@ func _persigue(dt: float, d: Vector2, l: float) -> void:
 	_olvida -= dt; if _voz_t < 0.0: _voz_t = randf_range(2.0, 4.5); _voz("sisea", 0.6)
 	if J.estado == "muerta": anima("quieto", 1.0, 0.2); return
 	if not veo and (pos.distance_to(_busca) < 0.5 or _olvida < 0.0): sabe = false; _pone("duda"); _voz("sisea", 0.5); return
-	if veo and (_piso > Ajustes.R_SUBE and l > 1.6 or not _subio and vida < Ajustes.R_VIDA * 0.6) and _hay_techo(pos) and _hay_techo(J.pos): _piso = 0.0; _subio = true; _pone("sube", "salta"); _voz("chilla", 0.8); return
+	if veo and (_piso > Ajustes.R_SUBE and l > 1.6 or not _subio and vida < toda * 0.6) and _hay_techo(pos) and _hay_techo(J.pos): _piso = 0.0; _subio = true; _pone("sube", "salta"); _voz("chilla", 0.8); return
 	if _pausa > 0.0: # la rodea, sin entrar
 		if veo and l < 2.6: mira = mira.slerp(d.normalized(), minf(1.0, dt * 6.0)); anima("acecha", 1.0, 0.15); if l < 1.5: pos = j.mundo.saca(pos - d.normalized() * 0.8 * dt, 0.3)
 		else: _hacia(_busca, Ajustes.R_PISO * 0.55, dt)
@@ -134,8 +155,8 @@ func _persigue(dt: float, d: Vector2, l: float) -> void:
 	if veo and l < 1.0: mira = mira.slerp(d.normalized(), minf(1.0, dt * 6.0)); anima("acecha", 1.0, 0.15); return
 	_hacia(_busca, Ajustes.R_PISO * _anda(), dt)
 
-## Solo trepa en el living del 7 A, donde hay lugar.
-func _hay_techo(p: Vector2) -> bool: return (j.mundo.cuartos["living7a"] as Rect2).grow(-0.3).has_point(p)
+## Solo trepa donde hay lugar: el living del 7 A y el pasillo del 5.
+func _hay_techo(p: Vector2) -> bool: return (j.mundo.cuartos[cuarto] as Rect2).grow(-0.3).has_point(p)
 func _por_el_techo(dt: float, o: Vector2, l: float) -> void:
 	_cae_polvo(dt, 0.13, false); var va := o - pos
 	if not _hay_techo(o): if t > 1.2: _pone("cae", "cae"); return

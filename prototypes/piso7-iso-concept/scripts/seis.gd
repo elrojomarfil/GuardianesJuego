@@ -30,7 +30,7 @@ func _una(n: String, si: String, no: String, que: Callable) -> Callable: return 
 func _pizarra() -> void: j.hud.pizarra = true; j.dice("c3Pizarra")
 func _seis_a() -> void:
 	j.dice("c3Puerta6A", false); j.al_callar(func() -> void: h.abre("6a"); h.tiene["puerta6a"] = true)
-func _baja() -> void: j.dice("c3Bajar", false); j.al_callar(func() -> void: h._quieta = true; h.abre("escalera"); j.escalera.cruza(6, 5))
+func _baja() -> void: j.dice("c3Bajar", false); j.al_callar(func() -> void: h._quieta = true; h.abre("escalera"); j.escalera.cruza(6, 5, h.cinco.llega))
 func _sube() -> void: h._quieta = true; h.abre("escalera"); j.escalera.cruza(6, 7, func() -> void: h.vuelve_al_7())
 
 func foto() -> Array: return gente.map(func(z): return z.foto())

@@ -3,20 +3,22 @@
 
 **Hipótesis:** visto desde arriba, el Cap. 3 sigue dando miedo si solo se dibuja lo que Josefa alcanza a ver: lo que tapa una pared o una puerta cerrada queda negro, y lo demás depende de la linterna y de la luna.
 
-**Estado:** el Cap. 3 entero, del insomnio de Josefa a la escalera que baja al 5. A Cris le gustó el piso 7 (2026-12-30); falta que vea el 6. Sigue el Cap. 4. El juego publicado no cambia.
+**Estado:** el Cap. 3 entero y el piso 5 del Cap. 4, con Espe, hasta la escalera que baja al 4. A Cris le gustó el piso 7 (2026-12-30); falta que vea el 6 y el 5. Sigue la bajada con los vecinos. El juego publicado no cambia.
 
 ## Cómo se corre
 - `godot --path .` (Godot 4.8). La primera vez: `godot --headless --path . --import`.
 - Web: `GODOT=godot sh herramientas/exportar_web.sh`, queda en `salida/web/` (el `.pck` sale como `datos.wasm`, porque los artifacts no sirven `.pck`).
-- Modelos: `python3 herramientas/arte.py` y `piso.py` (los pisos 7 y 6 y la escalera: `piso7.py`, `piso6.py`, `escalera.py`; lo compartido, en `edificio.py`), `gente.py`, `josefa.py`, `ramirez.py` (con `bpy`).
-- Pruebas, juegan solas con teclas, mouse o dedos: `xvfb-run godot --path . --fixed-fps 60 -s herramientas/probar.gd -- todo carpeta`. Casos: `titulo pieza depto pasillo sietea pelea ramirez torpes dedos todo` (`todo` es el piso 7) y `escalera seis seis_b nelida agarres torpes6 muere6 dedos6` (`seis` es el piso 6 entero). Los de dedos van con `--resolution 1280x576`.
+- Modelos: `python3 herramientas/arte.py` y `piso.py` (los pisos 7, 6 y 5 y la escalera: `piso7.py`, `piso6.py`, `piso5.py`, `escalera.py`; lo compartido, en `edificio.py`), `gente.py`, `josefa.py`, `espe.py`, `ramirez.py` (con `bpy`).
+- Pruebas, juegan solas con teclas, mouse o dedos: `xvfb-run godot --path . --fixed-fps 60 -s herramientas/probar.gd -- todo carpeta`. Casos: `titulo pieza depto pasillo sietea pelea ramirez torpes dedos todo` (`todo` es el piso 7) y `escalera seis seis_b nelida agarres torpes6 muere6 dedos6` (`seis` es el piso 6 entero). Del piso 5: `cinco1` (pasillo), `cinco2` (5 B), `cinco3` (5 A), `cinco4` (con Espe hasta el final), `espe torpes5 torpes5b dedos5`. Los de dedos van con `--resolution 1280x576`.
 
 ## Cómo está hecho
 - `scripts/ajustes.gd`: todos los números. `historia.gd`: los pasos y los lugares que se tocan. `mundo.gd`: paredes, puertas, choques. `juego.gd`: cámara y dibujo.
 - **La vista** (`shaders/alcance.gdshader`): una franja de 1024 direcciones con lo lejos que llega la mirada de Josefa; `ve()` en `luz.gdshaderinc` la consulta para el piso, los cuerpos y el aire. La franja mide 4 de alto porque con 1 la placa no la deja leer.
 - **El dibujo va en capas:** el color en píxeles enteros, la luz aparte y suave (nunca pixelada), el aire a media resolución, y `final.gdshader` los une.
-- **Los pisos:** `Mundo.pone("piso7"|"piso6"|"escalera")` cambia de piso y guarda cómo quedó cada uno. `seis.gd` tiene los lugares y la gente del 6; `escalera.gd`, el cruce, que se saltea con un toque.
-- **Los poseídos** (`poseido.gd`): uno, la mujer y doña Nélida. Sus números y sus agarres están en `ajustes.gd` (`POSEIDO`, `AGARRES`): toques, palanca a los lados o tirar para atrás.
+- **Los pisos:** `Mundo.pone("piso7"|"piso6"|"piso5"|"escalera")` cambia de piso y guarda cómo quedó cada uno. `seis.gd` tiene los lugares y la gente del 6; `escalera.gd`, el cruce, que se saltea con un toque.
+- **El piso 5** (`cinco.gd`): el agua es un rectángulo que `piso.gdshader` oscurece y mueve (`Mundo.agua`); el otro como Ramírez es otro `Ramirez` con `se_va`, que se escapa por el ducto.
+- **Espe** (`espe.gd`): sigue a Josefa, se esconde en los puntos de `ESCONDITES` y los poseídos la eligen a ella si está más cerca y a la vista.
+- **Los poseídos** (`poseido.gd`): el hombre, la mujer, doña Nélida, el gordo y la pareja del 5 B. Sus números y sus agarres están en `ajustes.gd` (`POSEIDO`, `AGARRES`): toques, palanca a los lados o tirar para atrás.
 - `planta*.png`: distancia a las paredes, alto de los muebles y distancia a todo.
 - Las paredes que tapan se bajan solas (`Mundo._baja`).
 - Diálogos: `datos/dialogos.json`, copiados del juego sin cambios. Sonidos y música, los del juego.
@@ -25,3 +27,4 @@
 - La pelea parada contra Ramírez no se podía ganar: cada golpe cortaba la recarga y había que empezarla de nuevo. Ahora sigue desde donde quedó.
 - De cerca, el haz pasa por arriba de Ramírez y no se lo distinguía; los cuerpos se alumbran por la dirección de la linterna, no por la altura.
 - Peso: 38 MB, 32 son del motor. Falta medir la fluidez en un teléfono real.
+- En GDScript, un `elif` después de un `if x: ...; if y: ...` de una sola línea se cuelga del `if` de adentro: así Espe no se escondía. Y lo que sigue a `func(): return x; ...` en el mismo renglón no se ejecuta.

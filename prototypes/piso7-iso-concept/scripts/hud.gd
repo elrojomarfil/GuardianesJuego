@@ -22,10 +22,14 @@ func sigue() -> bool:
 	if _dice.is_empty() or _dice_t < 0.25: return false
 	_dice.pop_front(); _dice_t = 0.0; return true
 func cartel(s: String) -> void: _cartel = s; _cartel_t = 3.6
+## El nombre de un capítulo que empieza.
+var _capitulo := ["", ""]
+var _capitulo_t := 0.0
+func capitulo(a: String, b: String) -> void: _capitulo = [a, b]; _capitulo_t = 4.2
 func ayuda(s: String, cuanto := 6.0) -> void: _ayuda = s; _ayuda_t = cuanto
 
 func avanza(dt: float) -> void:
-	_cartel_t -= dt; _ayuda_t -= dt; _dice_t += dt
+	_cartel_t -= dt; _capitulo_t -= dt; _ayuda_t -= dt; _dice_t += dt
 	if hablando() and _dice_t > 1.6 + _dice[0].text.length() * 0.055: _dice.pop_front(); _dice_t = 0.0
 	queue_redraw()
 
@@ -58,6 +62,7 @@ func _draw() -> void:
 		_px(m, y, 20 * e, 7 * e, k); _px(m + 20 * e, y + 2 * e, 2 * e, 3 * e, k); _px(m + e, y + e, 18 * e, 5 * e, Color(0.08, 0.06, 0.09)); _px(m + 2 * e, y + 2 * e, roundf(16 * J.bateria) * e, 3 * e, Color("e06a50") if poca else Color("e8c060")); _texto(Vector2(m + 26 * e, c.position.y + 2 * e), "+%d" % J.pilas, si if J.pilas else Color(0.6, 0.58, 0.62, 0.55), false)
 	if J.pistola: var c := caja_arma(); _px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.5)); _icono(PISTOLA, Vector2(m, c.position.y + 4 * e), si); _texto(Vector2(m + 18 * e, c.position.y + 2 * e), "%d·%d" % [J.cargada, J.balas], si, false)
 	if J.botiquin > 0: _icono(CRUZ, Vector2(m + 58 * e, m), Color("7ac88a")); _texto(Vector2(m + 67 * e, m - 3 * e), str(J.botiquin), Color("7ac88a"), false)
+	if j.espe.esta(): var y := (47 if J.pistola else 33) * e; _texto(Vector2(m, y), "ESPE", si, false); for i in Ajustes.E_VIDA: for v in 6: for x in 7: if CORAZON[v][x] == "1": _px(m + 26 * e + (i * 9 + x) * e, y + (3 + v) * e, e, e, (Color("e8829a") if v < 3 else Color("b8506a")) if i < j.espe.vida else Color(0.2, 0.14, 0.18, 0.7))
 	if J.estado == "agarrada":
 		var p: Vector2 = j.en_pantalla(J.position + Vector3(0, 2.4, 0)); var w := 40 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * J.zafa, 2 * e, Color("e8c060"))
 		_texto(p - Vector2(0, 14 * e), J.como.grito + (" PALANCA A LOS LADOS" if j.controles.dedos or j.controles.palanca else " A Y D" if J.como.pide == "lados" else "") if J.como.pide == "lados" else J.como.grito, Color("ffe0a0"))
@@ -73,7 +78,9 @@ func _draw() -> void:
 	if _ayuda_t > 0.0 and not hablando():
 		var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); var y0 := size.y * (0.29 if j.controles.dedos else 0.88) - (l.size() - 1) * 11 * e
 		for i in l.size(): _texto(Vector2(size.x / 2, y0 + i * 11 * e), l[i], Color(1, 0.93, 0.76, clampf(_ayuda_t * 2, 0, 1)))
+	if _capitulo_t > 0.0: var a := clampf(minf(_capitulo_t, 4.2 - _capitulo_t) * 1.6, 0, 1); _px(0, 0, size.x, size.y, Color(0.01, 0.01, 0.03, 0.72 * a)); _texto(Vector2(size.x / 2, size.y * 0.36), _capitulo[0], Color(0.95, 0.9, 0.8, a)); _texto(Vector2(size.x / 2, size.y * 0.36 + 13 * e), _capitulo[1], Color(1, 0.9, 0.7, a), true, e * 2)
 	if pizarra: _pizarra()
+	elif cuadro: _de_cerca(CUADROS[cuadro], 0.4)
 	if hablando():
 		var d: Dictionary = _dice[0]; var l := _renglones(d.text, minf(size.x * 0.52 / e, 250)); var w := 0.0; for s in l: w = maxf(w, _ancho(s))
 		w = maxf(w, _ancho(d.who)) * e; var y := size.y * 0.80 - l.size() * 11 * e; var x := size.x / 2 - w / 2; _px(x - 6 * e, y - 5 * e, w + 12 * e, (l.size() * 11 + 18) * e, Color(0.05, 0.04, 0.07, 0.78)); _texto(Vector2(x, y - e), d.who, Color("e0a850"), false); var n := int(_dice_t * 48)
@@ -85,12 +92,14 @@ func _draw() -> void:
 var _luz_p: GradientTexture2D
 var pizarra := false ## la pizarra de Hernán, de cerca
 const PIZARRA := preload("res://arte/pizarra.png")
-func _pizarra() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.04, 0.94)); var t := PIZARRA.get_size(); var k := maxf(1.0, floorf(minf(size.x * 0.96 / t.x, size.y * 0.94 / t.y) * 2.0) / 2.0); var o := ((size - t * k) / 2.0).round(); draw_texture_rect(PIZARRA, Rect2(o, t * k), false, Color(1.0, 0.93, 0.80))
-	var c := size / 2.0 + Vector2(sin(_dice_t * 0.7) * 26.0, sin(_dice_t * 0.9) * 10.0) * e # la linterna, que la recorre
+const CUADROS := {"espe": preload("res://arte/espe-placard.png")}
+var cuadro := "" ## algo visto de cerca mientras hablan: la nena en el placard
+func _pizarra() -> void: _de_cerca(PIZARRA, 1.0); if not hablando(): _texto(Vector2(size.x / 2, size.y - 16 * e), "TOCÁ PARA VOLVER" if j.controles.dedos else "E PARA VOLVER", Color(1, 0.93, 0.76, 0.8))
+func _de_cerca(que: Texture2D, mueve: float) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.02, 0.04, 0.94)); var t := que.get_size(); var k := maxf(1.0, floorf(minf(size.x * 0.96 / t.x, size.y * 0.94 / t.y) * 2.0) / 2.0); var o := ((size - t * k) / 2.0).round(); draw_texture_rect(que, Rect2(o, t * k), false, Color(1.0, 0.93, 0.80))
+	var c := size / 2.0 + Vector2(sin(_dice_t * 0.7) * 26.0, sin(_dice_t * 0.9) * 10.0) * e * mueve # la linterna, que la recorre
 	if _luz_p == null: _luz_p = GradientTexture2D.new(); _luz_p.width = 512; _luz_p.height = 512; _luz_p.fill = GradientTexture2D.FILL_RADIAL; _luz_p.fill_from = Vector2(0.5, 0.5); _luz_p.fill_to = Vector2(1.0, 0.5); var g := Gradient.new(); g.offsets = [0.0, 0.16, 0.3, 0.45, 1.0]; g.colors = [Color(0.02, 0.02, 0.05, 0.0), Color(0.02, 0.02, 0.05, 0.1), Color(0.02, 0.02, 0.05, 0.5), Color(0.02, 0.02, 0.05, 0.88), Color(0.02, 0.02, 0.05, 0.97)]; _luz_p.gradient = g
 	draw_texture_rect(_luz_p, Rect2(c - Vector2.ONE * size.x * 1.25, Vector2.ONE * size.x * 2.5), false)
-	if not hablando(): _texto(Vector2(size.x / 2, size.y - 16 * e), "TOCÁ PARA VOLVER" if j.controles.dedos else "E PARA VOLVER", Color(1, 0.93, 0.76, 0.8))
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
 func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está en la más cercana; los puntos dicen en cuál de las tres está
 	var k := Color("f2e6cc"); var w := maxf(1.5, r * 0.13); var o := c - Vector2(r, r) * 0.14; draw_arc(o, r * 0.42, 0, TAU, 24, k, w, true); draw_line(o + Vector2(0.3, 0.3) * r, c + Vector2(0.48, 0.48) * r, k, w * 1.5, true); draw_line(o - Vector2(r * 0.2, 0), o + Vector2(r * 0.2, 0), k, w)
@@ -105,17 +114,18 @@ func _signo(que: String, p: Vector2, u: float) -> void:
 		if borde: draw_rect(Rect2(o + Vector2(x - 1, y - 1) * u, Vector2(3, 3) * u), Color(0.09, 0.04, 0.05, 0.9))
 		else: draw_rect(Rect2(o + Vector2(x, y) * u, Vector2(u, u)), TINTA[que].lightened(0.35) if y < 2 else TINTA[que])
 func _signos() -> void:
-	for R in j.enemigos: var s: String = R.signo(); if s != "" and j.se_ve(R.pos): _con_signo(R, s)
+	for R in j.enemigos + [j.espe]: var s: String = R.signo(); if s != "" and (R == j.espe and R.modo == "agarrada" or j.se_ve(R.pos)): _con_signo(R, s)
 func _con_signo(R: Cuerpo, s: String) -> void:
 	var u := maxf(2.0, roundf(j._lejos * 1.4)); _signo(s, j.en_pantalla(R.position + Vector3(0, R.alto(), 0)) - Vector2(0, roundf(sin(clampf(R.desde_el_signo() / 0.22, 0.0, 1.0) * PI) * 5.0) * u), u)
 func _tactil() -> void:
-	if pizarra: return
+	if pizarra or cuadro: return
 	var k: Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
 	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)
 	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f); if b[0] == "lupa": _lupa(b[1], b[2])
 
 func _titulo() -> void:
-	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * 2; _texto(Vector2(size.x / 2, size.y * 0.13), "MIEDO A LA OSCURIDAD", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.13 + 13 * g), "CAP. 3, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
+	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * 2; _texto(Vector2(size.x / 2, size.y * 0.13), "MIEDO A LA OSCURIDAD", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.13 + 13 * g), "EL EDIFICIO DE JOSEFA, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
 	if not j.hud: return
 	var o: Array = j.opciones(); for i in o.size(): var q: Rect2 = o[i]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color(0.05, 0.03, 0.05, 0.62 * a)); if i == j.elegido and not j.controles.dedos: _px(q.position.x, q.position.y, 2 * e, q.size.y, Color(0.92, 0.7, 0.34, a))
-	for i in o.size(): _texto(Vector2(size.x / 2, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))
+	for q in [[0, "CAP. 3"], [j.DEL_3, "CAP. 4"]]: _texto(o[q[0]].position + Vector2(74, -13) * e, q[1], Color(0.92, 0.7, 0.34, a))
+	for i in o.size(): _texto(Vector2(o[i].get_center().x, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))

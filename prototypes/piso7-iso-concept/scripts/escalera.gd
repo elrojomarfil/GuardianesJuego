@@ -35,7 +35,8 @@ func avanza(dt: float) -> void:
 			negro = clampf((_t - 0.35) / 0.4, 0.0, 1.0); if _t > 0.8: _entra()
 		2:
 			var tot := _largo(); _va = minf(tot, _va + Ajustes.E_CAMINA * dt); var q := _en(_va); var d := Vector2(q[1].x, q[1].z)
-			J.pos = Vector2(q[0].x, q[0].z); J.v = d.normalized() * Ajustes.E_CAMINA; J.mira = Vector2.from_angle(rotate_toward(J.mira.angle(), d.angle(), dt * 7.0)); J.position = Vector3(q[0].x, _alto(q[0]), q[0].z); J.encara(J.mira); J.anima("camina", Ajustes.E_CAMINA / 1.4, 0.12); baja = move_toward(baja, q[1].y * 0.75, dt * 2.0)
+			J.pos = Vector2(q[0].x, q[0].z); J.v = d.normalized() * Ajustes.E_CAMINA; J.mira = Vector2.from_angle(rotate_toward(J.mira.angle(), d.angle(), dt * 7.0)); J.position = Vector3(q[0].x, _alto(q[0]), q[0].z); J.encara(J.mira); J.anima("camina", Ajustes.E_CAMINA / 1.4, 0.12); if j.espe.esta(): var e := _en(maxf(0.0, _va - 0.8)); j.espe.en_escalera(Vector3(e[0].x, _alto(e[0]), e[0].z), Vector2(e[1].x, e[1].z), dt)
+			baja = move_toward(baja, q[1].y * 0.75, dt * 2.0)
 			_paso -= dt; if _paso < 0.0 and tot - _va > 1.5: _paso = 1.9; j.son.toca("pasos-escalera", 0.55)
 			if tot - _va < 1.0: _sale = true
 			if _sale: negro = move_toward(negro, 1.0, dt * 2.6)
@@ -52,7 +53,7 @@ func _entra() -> void:
 func _llega() -> void:
 	baja = 0.0
 	if not _luego.is_valid(): j.fin(); fase = 0; return
-	fase = 3; negro = 1.0; var J: Josefa = j.josefa; J.position.y = 0.0; J.pos = Vector2(11.25, 2.35); J.mira = Vector2(-0.35, 1).normalized(); J.v = Vector2.ZERO; _luego.call(); J.position = Vector3(J.pos.x, 0, J.pos.y); j.foco = J.position + Vector3(0, 0.8, 0)
+	fase = 3; negro = 1.0; var J: Josefa = j.josefa; J.position.y = 0.0; J.pos = Vector2(11.25, 2.35); J.mira = Vector2(-0.35, 1).normalized(); J.v = Vector2.ZERO; _luego.call(); j.espe.venir(); J.position = Vector3(J.pos.x, 0, J.pos.y); j.foco = J.position + Vector3(0, 0.8, 0)
 ## Los carteles de salida de las dos puertas.
 func luces() -> Array:
 	var r := Rect2(0, 0, 2.7, 4.7); return [[Vector3(0.65, 2.1, 0.3), 3.6, Color(0.10, 0.85, 0.40) * 0.8, r], [Vector3(2.05, 2.1 - PISO, 0.3), 3.6, Color(0.10, 0.85, 0.40) * 0.8, r]]

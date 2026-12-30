@@ -56,6 +56,9 @@ const SIGNO := 1.1
 const POSEIDO := {
 	"poseido": {"vida": 5.0, "vel": 1.05, "corre": 2.4, "agarre": "cuello", "agarra": 0.55, "ve": 7.0},
 	"mujer": {"vida": 4.0, "vel": 1.25, "corre": 3.0, "agarre": "espalda", "agarra": 0.6, "ve": 7.0},
+	"gordo": {"vida": 8.0, "vel": 0.85, "corre": 1.75, "agarre": "abrazo", "agarra": 0.7, "ve": 6.5, "voz": "gordo"},
+	"esposa": {"vida": 3.5, "vel": 1.25, "corre": 3.0, "agarre": "espalda", "agarra": 0.65, "ve": 7.0, "voz": "grune", "duerme": "come", "siente": 1.9},
+	"marido": {"vida": 4.5, "vel": 1.0, "corre": 2.2, "agarre": "cuello", "agarra": 0.55, "ve": 7.0, "voz": "grune", "duerme": "tirado", "siente": 2.3},
 	"viejita": {"vida": 6.0, "vel": 1.0, "corre": 2.3, "agarre": "muneca", "agarra": 0.65, "ve": 9.0},
 }
 const P_OLVIDA := 6.0
@@ -72,9 +75,30 @@ const AGARRES := {
 	"frente": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "toques": 6.0, "cede": 0.16, "muerde": 1.3, "ella": "agarrada"},
 	"encima": {"grito": "¡SACUDITE!", "pide": "lados", "toques": 6.0, "cede": 0.16, "muerde": 1.3, "ella": "agarrada"},
 	"cuello": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "toques": 5.0, "cede": 0.16, "muerde": 1.2, "ella": "agarrada"},
+	"abrazo": {"grito": "¡TE ESTÁ APRETANDO!", "pide": "toques", "toques": 6.0, "cede": 0.2, "muerde": 1.5, "ella": "agarrada"},
 	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "toques": 5.0, "cede": 0.14, "muerde": 1.3, "ella": "colgada"},
 	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "toques": 5.0, "cede": 0.12, "muerde": 1.4, "ella": "muneca"},
 }
 
 # La escalera
 const E_CAMINA := 1.9
+
+# El piso 5
+const R5_VIDA := 13.0
+const R5_HUYE := 4.0 ## con esto o menos se escapa por el ducto
+const AGUA_RUIDO := 15.0 ## hasta dónde se oye correr por el agua
+const PAREJA_OTRO := 0.7 ## cuánto después se levanta el otro
+const BALAS_5B := 20
+const ALFAJOR := 2
+
+# Espe
+const E_VIDA := 3
+const E_ANDA := 1.75
+const E_CORRE := 3.7
+const E_DETRAS := 0.95
+const E_PELIGRO := 4.0
+const E_CALMA := 1.4
+const E_MORDIDA := 1.25
+const E_SUELTA := 1.9 ## se suelta sola
+const E_RESPIRO := 1.6 ## y un rato la dejan en paz
+const E_PARALIZA := 0.6

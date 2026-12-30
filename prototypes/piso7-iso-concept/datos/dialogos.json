@@ -762,5 +762,307 @@
    "who": "JOSEFA",
    "text": "Una carpeta: \"Cálculos. Conjetura de Maldacena\". Adentro, papers en inglés subrayados."
   }
+ ],
+ "c4Llega": [
+  {
+   "who": "JOSEFA",
+   "text": "El quinto. Hay agua por todo el pasillo: se rompió un caño."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Si corro, chapoteo. Mejor despacio."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "...¿Eso es un llanto?"
+  }
+ ],
+ "c4NoBajar": [
+  {
+   "who": "JOSEFA",
+   "text": "Ese llanto... viene del 5 A. No me puedo ir sin ver qué es."
+  }
+ ],
+ "c4NoSinElla": [
+  {
+   "who": "JOSEFA",
+   "text": "Hay alguien llorando en la pieza del fondo del 5 A. No me voy sin encontrarlo."
+  }
+ ],
+ "c4Escalera": [
+  {
+   "who": "ESPE",
+   "text": "¡Josefa! ¡Arriba, en el techo!"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Escondete, Espe. Y no salgas hasta que te llame."
+  }
+ ],
+ "c4Bajar": [
+  {
+   "who": "JOSEFA",
+   "text": "Vamos, Espe. Agarrate de mi campera y no te sueltes."
+  },
+  {
+   "who": "ESPE",
+   "text": "Bueno."
+  }
+ ],
+ "c5Pieza": [
+  {
+   "who": "JOSEFA",
+   "text": "Cerrada. Del otro lado no se mueve nada."
+  }
+ ],
+ "c5Foto": [
+  {
+   "who": "JOSEFA",
+   "text": "La foto del casamiento. Eran re jóvenes."
+  }
+ ],
+ "c5Alfajor": [
+  {
+   "who": "JOSEFA",
+   "text": "En el cajón, un paquete de alfajores. Me como uno."
+  }
+ ],
+ "c5MuebleVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "No hay nada más."
+  }
+ ],
+ "c5Balas": [
+  {
+   "who": "JOSEFA",
+   "text": "Una caja de balas de 9. Le sirven a la pistola."
+  }
+ ],
+ "c5PlacardVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "Ropa y cajas. Nada más."
+  }
+ ],
+ "c5Botiquin": [
+  {
+   "who": "JOSEFA",
+   "text": "En el botiquín del baño: gasas, vendas y agua oxigenada."
+  }
+ ],
+ "c5BanoVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "Ya me llevé lo que servía."
+  }
+ ],
+ "c4MutHuyo": [
+  {
+   "who": "ESPE",
+   "text": "¿Se fue?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Por ahora. Vení, no te separes."
+  }
+ ],
+ "c4Ventana5B": [
+  {
+   "who": "JOSEFA",
+   "text": "La San Martín, desde más abajo. Ni una luz."
+  }
+ ],
+ "c4Ascensor": [
+  {
+   "who": "JOSEFA",
+   "text": "Las puertas, entreabiertas. Del hueco sube un olor a podrido."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Y ese ruido... algo se mueve allá abajo."
+  }
+ ],
+ "c4Matafuegos": [
+  {
+   "who": "JOSEFA",
+   "text": "El matafuegos. Vencido."
+  }
+ ],
+ "c4Cartelera": [
+  {
+   "who": "JOSEFA",
+   "text": "\"Reunión de consorcio el jueves. Cualquier cosa, Rubén, 1 B.\""
+  }
+ ],
+ "c4Cano": [
+  {
+   "who": "JOSEFA",
+   "text": "El caño reventó. No para de caer agua."
+  }
+ ],
+ "c4Entra5A": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Hola? ¿Hay alguien?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "La mesa puesta. La cena fría. Se fueron de golpe."
+  }
+ ],
+ "c4Pilotin": [
+  {
+   "who": "JOSEFA",
+   "text": "Un pilotín amarillo chiquito y una mochila del colegio. Acá vive una nena."
+  }
+ ],
+ "c4Juguetes": [
+  {
+   "who": "JOSEFA",
+   "text": "Bloques, una muñeca, crayones. Todo tirado."
+  }
+ ],
+ "c4Pilas": [
+  {
+   "who": "JOSEFA",
+   "text": "Las pilas del control remoto. Me sirven."
+  }
+ ],
+ "c4MesitaVacia": [
+  {
+   "who": "JOSEFA",
+   "text": "El control, sin pilas."
+  }
+ ],
+ "c4Ventana5A": [
+  {
+   "who": "JOSEFA",
+   "text": "Un dibujo pegado en el vidrio: una casa y un sol."
+  }
+ ],
+ "c4Mesa": [
+  {
+   "who": "JOSEFA",
+   "text": "Milanesas con puré. Cuatro platos."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "El reloj, parado a las 2:47. Como todos."
+  }
+ ],
+ "c4Heladera": [
+  {
+   "who": "JOSEFA",
+   "text": "Dibujos en la heladera. En uno el sol es verde."
+  }
+ ],
+ "c4Jugo": [
+  {
+   "who": "JOSEFA",
+   "text": "Un juguito y un paquete de galletitas. Me los como acá mismo."
+  }
+ ],
+ "c4AlacenaVacia": [
+  {
+   "who": "JOSEFA",
+   "text": "Vacía."
+  }
+ ],
+ "c4Bano5A": [
+  {
+   "who": "JOSEFA",
+   "text": "El baño, cerrado."
+  }
+ ],
+ "c4PiezaEspe": [
+  {
+   "who": "JOSEFA",
+   "text": "La pieza de los chicos. Una carpa hecha con sábanas."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "El llanto viene de acá adentro."
+  }
+ ],
+ "c4Llanto": [
+  {
+   "who": "JOSEFA",
+   "text": "Alguien llora bajito ahí adentro. Y trata de que no se escuche."
+  }
+ ],
+ "c4Carpa": [
+  {
+   "who": "JOSEFA",
+   "text": "Almohadones, una linterna sin pilas y un conejo de peluche."
+  }
+ ],
+ "c4Dibujos": [
+  {
+   "who": "JOSEFA",
+   "text": "Una familia de la mano. Y arriba, un sol verde."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Lo dibujó antes del apagón."
+  }
+ ],
+ "c4Ventana": [
+  {
+   "who": "JOSEFA",
+   "text": "La Ciudad a oscuras."
+  }
+ ],
+ "c4Cama": [
+  {
+   "who": "JOSEFA",
+   "text": "La camita, sin deshacer."
+  }
+ ],
+ "c4Estrellas": [
+  {
+   "who": "JOSEFA",
+   "text": "Estrellitas que brillan en la oscuridad. Es lo único que brilla."
+  }
+ ],
+ "c4PlacardVacio": [
+  {
+   "who": "JOSEFA",
+   "text": "Ropa de nena. Nada más."
+  }
+ ],
+ "c4Espe": [
+  {
+   "who": "JOSEFA",
+   "text": "¿Hola? Tranquila... no te voy a hacer nada."
+  },
+  {
+   "who": "ESPE",
+   "text": "¿Sos un monstruo?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "No. Soy Josefa, vivo en el séptimo. ¿Cómo te llamás?"
+  },
+  {
+   "who": "ESPE",
+   "text": "Esperanza. Pero me dicen Espe."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Y tus papás, Espe?"
+  },
+  {
+   "who": "ESPE",
+   "text": "Mamá me dijo que me escondiera y que no saliera hasta que ella volviera."
+  },
+  {
+   "who": "ESPE",
+   "text": "Pero no volvió."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vení conmigo. No te voy a dejar sola."
+  }
  ]
 }

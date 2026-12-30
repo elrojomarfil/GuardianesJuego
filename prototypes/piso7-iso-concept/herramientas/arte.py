@@ -195,10 +195,46 @@ def cosas6():
     for t in ('6A', '6B', '5A', '5B'): lugar(t.lower(), 14, 9, lambda d, w, h: (d.rectangle((0, 0, w, h), fill=c('c8a04a')), d.text((1, -2), t, fill=c('2a1a10'), font=F(9))))
     for t in '7654321': lugar('n' + t, 11, 15, lambda d, w, h: (d.rectangle((0, 0, w, h), fill=c('a8a496')), d.text((2, -2), t, fill=c('7a1e1a'), font=F(15))))
     return np.array(im).astype(float)
+# el piso 5
+@capa
+def pared5a(): return zocalo(manchas(ruido(lleno('b4a07c'), .025), 'a08c68', 5, 10, 24, .4), 'd8ccb4', '7e6a4a')
+@capa
+def papel5a(): # la pieza de Espe: celeste, con lunas y globitos
+    a = ruido(lleno('8ea6b0'), .02)
+    for x, y, k in ((10, 14, 'd8cc90'), (42, 30, 'c88a80'), (74, 12, 'a8bc88'), (106, 34, 'd8cc90'), (26, 52, 'a8bc88'), (58, 62, 'd8cc90'), (90, 54, 'c88a80'), (12, 88, 'c88a80'), (44, 98, 'd8cc90'), (76, 86, 'a8bc88'), (108, 100, 'c88a80')): a[y:y + 3, x:x + 4] = hx(k); a[y - 1:y + 4, x + 1:x + 3] = hx(k)
+    return zocalo(a, 'dcd8cc', '66787e')
+@capa
+def cosas5():
+    im = Image.new('RGB', (N, N), (60, 50, 44)); p = [0, 0, 0]; c = lambda h: '#' + h
+    def lugar(n, w, h, f):
+        if p[0] + w > N: p[:] = [0, p[1] + p[2], 0]
+        x, y = p[0], p[1]; p[0] += w; p[2] = max(p[2], h); assert y + h <= N and x + w <= N, n; q = Image.new('RGB', (w, h)); d = ImageDraw.Draw(q); d.fontmode = '1'; f(d, w, h); im.paste(q, (x, y)); COSAS[n] = (x, y, w, h, 'cosas5')
+    def dibujo(sol, k): # una hoja con lo que dibujó Espe
+        def f(d, w, h):
+            d.rectangle((0, 0, w, h), fill=c('ece8da')); d.line((0, h - 3, w, h - 3), fill=c('5a9a4a')); d.ellipse((w - 7, 1, w - 3, 5), fill=c(sol)); [d.line((w - 5 + a, 7, w - 5 + a, 8), fill=c(sol)) for a in (-2, 0, 2)]
+            if k == 'casa': d.rectangle((2, h - 10, 9, h - 3), fill=c('c85a4a')); d.polygon([(1, h - 10), (6, h - 15), (10, h - 10)], fill=c('7a4a2a')); d.rectangle((5, h - 7, 6, h - 3), fill=c('4a6ab0'))
+            else: [(d.line((x, h - a, x, h - 4), fill=c(t)), d.point((x, h - a - 1), fill=c('c89070')), d.point((x + 1, h - a + 2), fill=c(t))) for x, a, t in ((3, 10, '3a5a9a'), (6, 9, 'b04a6a'), (9, 7, '5a7a3a'), (12, 6, 'c88a2a'))]
+        return f
+    lugar('dibujo1', 17, 18, dibujo('4aa83a', 'gente')); lugar('dibujo2', 17, 18, dibujo('e0b83a', 'casa')); lugar('dibujo3', 17, 18, dibujo('4aa83a', 'casa'))
+    def rejilla(d, w, h): d.rectangle((0, 0, w, h), fill=c('d4d4ce')); d.rectangle((2, 2, w - 3, h - 3), fill=c('16181a')); [d.line((2, y, w - 3, y), fill=c('b4b6b2')) for y in range(3, h - 2, 2)]
+    lugar('rejilla', 21, 15, rejilla)
+    def ducto(d, w, h): d.rectangle((0, 0, w, h), fill=c('8c8c84')); d.rectangle((2, 2, w - 3, h - 3), fill=c('050607')); d.line((2, 2, w - 3, 2), fill=c('2a2c2c'))
+    lugar('ducto', 21, 15, ducto)
+    def entreabierto(d, w, h): d.rectangle((0, 0, w, h), fill=c('6e7a7c')); d.rectangle((9, 0, 16, h), fill=c('050706')); [d.line((x, 0, x, h), fill=c('a4b0b2')) for x in (8, 17)]; d.line((3, 0, 3, h), fill=c('5a6466')); d.line((22, 0, 22, h), fill=c('5a6466')); [d.point((x, y), fill=c('3f8a3c')) for x, y in ((8, 40), (9, 42), (8, 46), (10, 50), (17, 48), (16, 51), (8, 52), (15, 53))]
+    lugar('entreabierto', 26, 54, entreabierto)
+    def estrellas(d, w, h):
+        d.rectangle((0, 0, w, h), fill=c('8ea6b0')); [(d.point((x, y), fill=c('e8ffb8')), d.line((x - 1, y, x + 1, y), fill=c('c8f088')), d.line((x, y - 1, x, y + 1), fill=c('c8f088'))) for x, y in ((4, 4), (13, 8), (22, 3), (31, 9), (9, 14), (19, 16), (28, 18), (37, 5))]
+    lugar('estrellas', 42, 22, estrellas)
+    def flores(d, w, h): d.rectangle((0, 0, w, h), fill=c('d8a0a8')); [d.rectangle((x, y, x + 2, y + 2), fill=c('f0e4d8')) for x in range(1, w, 6) for y in range(1 + x % 4, h, 6)]
+    lugar('sabana', 26, 26, flores)
+    def celu(d, w, h): d.rectangle((0, 0, w, h), fill=c('d8e4f0')); d.rectangle((1, 2, w - 2, 5), fill=c('7aa0c8'))
+    lugar('celu', 7, 12, celu)
+    return np.array(im).astype(float)
 def guarda():
     q = [np.clip(f(), 0, 255).astype('u1') for f in PINTA.values()]; Image.fromarray(np.concatenate(q)).save(f'{RAIZ}/arte/capas.png'); print(len(q), 'capas', len(LISOS), 'colores lisos')
 _cosas = cosas(); PINTA['cosas'] = lambda: _cosas
 _cosas6 = cosas6(); PINTA['cosas6'] = lambda: _cosas6
+_cosas5 = cosas5(); PINTA['cosas5'] = lambda: _cosas5
 for f in (lisos2, pared6b, papel6a, parquet6a, hormigon, paredescalera): PINTA[f.__name__] = f
 CAPAS = list(PINTA)
 if __name__ == '__main__': guarda()
