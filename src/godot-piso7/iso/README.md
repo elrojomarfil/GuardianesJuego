@@ -6,7 +6,7 @@ Es el Tunuyán que se juega: Cris pidió reemplazar el anterior por este el 2026
 
 - Es una escena aparte (`iso/juego.tscn`) dentro del mismo programa. La abre `_abre_iso()` de `scripts/juego.gd`, y mientras está abierta todo lo demás duerme (`_duerme()`): sin proceso y sin dibujar. Dibuja a la medida de la pantalla, por eso cambia `content_scale_mode`, y al salir vuelve a quedar como estaba.
 - Le llega `trae` (cartuchos, botiquines, vida, si Tomero encontró el caballito de madera, si hay música y, si se continúa, el estado guardado) y avisa con dos señales: `guardo` cada vez que pasa algo (se escribe en `partida.visto.tuIso`) y `termino` cuando despegan, con lo que se lleva. De ahí sigue el Cap. 3.
-- Las partidas guardadas en el Tunuyán de costado siguen en el mismo momento (`_de_costado_a_iso()`).
+- Las partidas guardadas en el Tunuyán de costado siguen en el mismo momento (`_de_costado_a_iso()`). Los otros capítulos se unen igual: ver "Los capítulos en vista isométrica" en `src/godot-piso7/README.md`.
 - Las clases llevan `Iso` adelante para no chocar con las del juego. Los sonidos y la música son los de `sonidos/` y `musica/`.
 - En la web va en `iso.wasm`, con los sonidos en `tunuyan.wasm` y la música del vuelo en `volar.wasm`. El de costado está en `cap8.wasm`, que también usa el viaje de la portada.
 

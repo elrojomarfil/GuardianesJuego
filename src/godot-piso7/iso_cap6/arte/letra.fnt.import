@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://b0b3h6ge5ow6t"
+path="res://.godot/imported/letra.fnt-cf67ebbf92edd15a8c3bc278678ca076.fontdata"
+
+[deps]
+
+source_file="res://iso_cap6/arte/letra.fnt"
+dest_files=["res://.godot/imported/letra.fnt-cf67ebbf92edd15a8c3bc278678ca076.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
