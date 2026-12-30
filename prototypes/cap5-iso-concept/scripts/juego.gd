@@ -54,8 +54,8 @@ var _fina := 2.0
 var miedo := 0.0
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["DESDE EL PRINCIPIO", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA VUELTA", 5], ["GARIBALDI Y SAN JUAN", 20], ["EL EDIFICIO GÓMEZ", 21]]
-const PARTES := ["calle", "hospital", "garibaldi"] ## las decenas de cada punto de partida
+const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA VUELTA", 5], ["GARIBALDI Y SAN JUAN", 20], ["EL EDIFICIO GÓMEZ", 21]]
+const PARTES := ["calle", "hospital", "garibaldi", "gambarte"] ## las decenas de cada punto de partida
 var elegido := 0
 var historia: Historia
 var _callar: Array = []
@@ -67,8 +67,17 @@ func funde(que: Callable) -> void: _fundido = que; _fundiendo = true
 ## Cuando terminen de hablar.
 func al_callar(que: Callable) -> void: _callar.append(que)
 func fin() -> void: acaba = 0.01
-func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; var n := 6; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 + (-152 if i < n else 4) * e, s.y * 0.5 + (i % n) * 19 * e, 148 * e, 17 * e))
+## Las entradas del menú: si durmió en el campamento, primero la de seguir desde ahí.
+func menu() -> Array: return ([["SEGUIR DESDE LA CAMA", -1]] if _cama_hay else []) + DESDE
+func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; var n := ceili(menu().size() / 2.0); return range(menu().size()).map(func(i): return Rect2(s.x / 2 + (-152 if i < n else 4) * e, s.y * (0.5 if n < 7 else 0.44) + (i % n) * 19 * e, 148 * e, 17 * e))
 func empieza_en(cual: int) -> void: _pasa_a(PARTES[cual / 10]); _guarda = historia.desde(cual % 10); _guarda.parte = parte; _empieza()
+const CAMA := "user://iso-cama.cfg"
+var _cama_hay := false
+func guarda_en_la_cama() -> bool: var c := ConfigFile.new(); c.set_value("cama", "guarda", _guarda); _cama_hay = c.save(CAMA) == OK; return _cama_hay
+func _de_la_cama() -> void:
+	var c := ConfigFile.new(); var g: Variant = c.get_value("cama", "guarda") if c.load(CAMA) == OK else null
+	if not g is Dictionary or not g.get("parte") in PARTES or not g.has_all(["pos", "va", "hechos", "muertos", "cartuchos", "balas"]): empieza_en(30); return
+	_pasa_a(g.parte); _guarda = g; _empieza()
 ## Sigue en otro lugar, con lo que tiene encima.
 func a_otra_parte(cual: int) -> void:
 	var T := tomero; var h := _hechos.duplicate(true); var l := [T.vida, T.cargada, T.cartuchos, T.balas, T.con_fal]; _pasa_a(PARTES[cual / 10]); _guarda = historia.desde(cual % 10); _guarda.parte = parte; h.merge(_guarda.hechos); _guarda.hechos = h; _guarda.cartuchos = l[2]; _guarda.balas = l[3]; _empieza(); T.vida = l[0]; T.cargada = l[1]; T.con_fal = l[4]
@@ -84,13 +93,14 @@ func _pasa_a(cual: String) -> void:
 	Cuerpo._mat.shader = load(Adentro.SH % "cuerpo" if dentro else "res://shaders/cuerpo.gdshader"); chispas.mundo = mundo; chispas.material_override = hospi.get_meta("chispa") if dentro else null
 	final = final_dentro if dentro else calles[cual].final; _rect.material = final; cam.environment.background_color = Color.BLACK if dentro else Color("2a2620"); cam.cull_mask = 1 if dentro else 0xFFFFF; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _ralo = -1
 	if vl: for v in [vl, va]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if dentro else SubViewport.UPDATE_DISABLED
-	perro.activo = not dentro; perro.visible = not dentro; historia = historias[cual]; historia.entra()
+	perro.activo = not dentro and cual != "gambarte"; perro.visible = perro.activo; if cam.projection != Camera3D.PROJECTION_ORTHOGONAL: _camara_de_siempre()
+	historia = historias[cual]; historia.entra()
 ## Una calle: el mapa, el modelo y los dibujos con ese nombre, y su historia.
 func _arma_calle(cual: String) -> void:
 	var f := ShaderMaterial.new(); f.shader = load("res://shaders/final.gdshader"); var m := Mundo.new(); m.suf = "" if cual == "calle" else "-" + cual; m.ambiente = cam.environment; m.final = f; vp.add_child(m); m.arma(cam.basis); calles[cual] = {"mundo": m, "final": f}
 	var t := vp.get_texture(); var q := {"chico": t, "chicos": t, "sol": load("res://arte/sol%s.png" % m.suf), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Ajustes.ASOL.normalized(), "ppm": Ajustes.PPM}; for k in q: f.set_shader_parameter(k, q[k])
 	if historias.has(cual): return
-	mundo = m; historias[cual] = {"garibaldi": HistoriaVuelta}[cual].new(); add_child(historias[cual]); historias[cual].arma(self)
+	mundo = m; historias[cual] = {"garibaldi": HistoriaVuelta, "gambarte": HistoriaCampamento}[cual].new(); add_child(historias[cual]); historias[cual].arma(self)
 func _arma_hospital() -> void:
 	hospi = Adentro.new(); hospi.ambiente = cam.environment; vp.add_child(hospi); hospi.arma(cam.basis); hospi.todos.append(Cuerpo._mat); hospi.set_meta("chispa", hospi.material("chispa")); mat_aire = hospi.material("aire")
 	vl = SubViewport.new(); va = SubViewport.new(); va.disable_3d = true; for v in [vl, va]: v.msaa_3d = Viewport.MSAA_DISABLED; v.positional_shadow_atlas_size = 0; add_child(v)
@@ -122,12 +132,12 @@ func _ready() -> void:
 	controles = Controles.new(); controles.j = self; c.add_child(controles); hud = Hud.new(); hud.j = self; c.add_child(hud)
 	perro = Perro.new(); vp.add_child(perro); perro.pone(self); add_child(historias.calle); historias.calle.arma(self); for m in tomero.mallas: m.set_instance_shader_parameter("propio", 1.0)
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
-	empieza_en(0); ciudad._siembra(tomero.pos, 60); _mide_pantalla()
+	_cama_hay = FileAccess.file_exists(CAMA); empieza_en(0); ciudad._siembra(tomero.pos, 60); _mide_pantalla()
 
 func _empieza() -> void:
 	_pasa_a(_guarda.parte); _destellos.clear()
 	for z in poseidos: z.queue_free()
-	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud.foto_que = Callable(); hud.jefe = -1.0; hud.nombra = Callable(); _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
+	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud.foto_que = Callable(); hud.jefe = -1.0; hud.nombra = Callable(); hud.elige = []; _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
 	tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = maxi(_guarda.cartuchos, 10); tomero.balas = maxi(_guarda.balas, 12); tomero.con_fal = false; tomero.estado = "libre"; tomero.torcido = 0.0; tomero._agarra = null; tomero._rafaga = 0; tomero.ahora = ""; rumbo = Vector2.RIGHT; tomero.mira = rumbo
 	_muerto = 0.0; _negro = 1.0; historia.acomoda(_guarda.va); foco = tomero.position + Vector3(0, 0.8, 0); _mide_pantalla()
 func guarda(va: int) -> void: _guarda = {"parte": parte, "pos": tomero.pos, "va": va, "hechos": _hechos.duplicate(true), "muertos": _muertos.duplicate(), "cartuchos": tomero.cartuchos, "balas": tomero.balas}
@@ -200,6 +210,8 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 	if acaba > 0.0 or titulo > 0.0: return true
 	if hud.foto_que.is_valid(): hud.guarda_foto(); return true
 	if hud.nombra.is_valid(): hud.toca_nombre(donde); return true
+	if hud.elige: hud.toca_eleccion(donde); return true
+	if historia.saltea(): return true
 	if donde.x >= 0.0 and hud.caja_arma().has_point(donde): boton("cambia"); return true
 	if hud.hablando() and (donde.x < 0.0 or Rect2(hud.size * Vector2(0.28, 0.55), hud.size * Vector2(0.44, 0.4)).has_point(donde)): hud.sigue(); return true
 	return false
@@ -216,6 +228,7 @@ func boton(b: String) -> void:
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo or historia.quieta(): return
 	if b == "perro": perro.manda(); return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
+	if historia.segura() and not b in ["accion", "mudo"]: return
 	match b:
 		"tira":
 			if tomero.apunta: tomero.dispara()
@@ -247,17 +260,17 @@ func _process(dt: float) -> void:
 	for q in _tiempos.duplicate(): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); if q[1].is_valid(): q[1].call()
 	if titulo > 0.0:
 		_negro = move_toward(_negro, 0.0, dt * 0.8)
-		if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: empieza_en(DESDE[elegido][1])
+		if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: _de_la_cama() if menu()[elegido][1] < 0 else empieza_en(menu()[elegido][1])
 	elif _muerto > 0.0:
 		_muerto += dt; _negro = clampf((_muerto - 2.0) / 1.2, 0, 1); if _muerto > 3.6: _empieza()
 	elif _fundiendo:
 		_negro = move_toward(_negro, 1.0, dt * 1.3); if _negro >= 1.0 and not hud.hablando(): _fundiendo = false; _fundido.call(); _mide_pantalla(); foco = (historia.mira_a if historia.mira_a != null else Vector3(tomero.pos.x, 0.8, tomero.pos.y))
 	else: _negro = move_toward(_negro, 0.0, dt * 1.2)
 	if not hud.hablando() and not _callar.is_empty(): var c: Array = _callar; _callar = []; for q in c: q.call()
-	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and not _fundiendo and not historia.quieta(); var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and controles.apunta != Vector2.ZERO else Vector2.ZERO
+	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and not _fundiendo and not historia.quieta(); var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and not historia.segura() and controles.apunta != Vector2.ZERO else Vector2.ZERO
 	if historia.guia != null: q = (mundo.camino(tomero.pos, historia.guia, tomero) - tomero.pos).limit_length(1.0)
 	if tomero.v.length() > 0.8: rumbo = rumbo.slerp(tomero.v.normalized(), minf(1.0, dt * 1.6)) if rumbo.dot(tomero.v.normalized()) > -0.95 else tomero.v.normalized()
-	tomero.mueve(q, controles.corre and not tomero.agachado and historia.guia == null, al, dt); tomero.avanza(dt); if titulo <= 0.0: perro.avanza(dt)
+	tomero.mueve(q, controles.corre and not tomero.agachado and not tomero.carga_ and historia.guia == null, al, dt); tomero.avanza(dt); if titulo <= 0.0: perro.avanza(dt)
 	for o in historia.amigos: o.avanza(dt)
 	if not historia._quieta: for z in poseidos: z.avanza(dt)
 	if lejos and not historia.pasea: _ralo = (_ralo + 1) % 3; vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _ralo == 0 else SubViewport.UPDATE_DISABLED # la cámara está quieta: de lejos se dibuja uno de cada tres, que es lo que pesa
@@ -293,10 +306,18 @@ func _apunta() -> Vector2:
 
 func _historia(dt: float) -> void:
 	if acaba > 0.0: acaba = minf(1.0, acaba + dt * 0.4)
-	if parte != "calle": return
-	_techo[0] = move_toward(_techo[0], 1.0 if mundo.adentro(tomero.pos.x, tomero.pos.y) == 1 else 0.0, dt * 3.5); for m: ShaderMaterial in mundo.materiales("suelas_techo"): m.set_shader_parameter("saca", _techo[0]) # el techo se abre cuando uno entra
+	if parte == "hospital" or mundo.techo() == "": _techo[0] = 0.0; return
+	_techo[0] = move_toward(_techo[0], 1.0 if mundo.adentro(tomero.pos.x, tomero.pos.y) == 1 else 0.0, dt * 3.5); for m: ShaderMaterial in mundo.materiales(Mundo.TECHOS[mundo.techo()]): m.set_shader_parameter("saca", _techo[0]) # el techo se abre cuando uno entra
 
+## Mientras una escena lleva la cámara: con perspectiva, para mostrar el lugar entero.
+func _camara_de_siempre() -> void: cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.rotation_degrees = Vector3(Ajustes.ANGULO, Ajustes.GIRO, 0); cam.near = 1.0; final.set_shader_parameter("borde", 1.0); _mide_pantalla()
+func _camara_suelta(q: Transform3D) -> void:
+	if cam.projection == Camera3D.PROJECTION_ORTHOGONAL: cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = rad_to_deg(2.0 * atan(0.35)); cam.near = 0.5; cam.far = 260.0; ciudad.sol.directional_shadow_max_distance = 150.0
+	cam.transform = q; foco = q.origin; final.set_shader_parameter("corre", Vector2.ZERO); final.set_shader_parameter("negro", _negro); final.set_shader_parameter("rayos", 0.0); final.set_shader_parameter("bruma", 0.0); final.set_shader_parameter("borde", 0.35); var nada := PackedVector4Array(); nada.resize(Mundo.FAROS); final.set_shader_parameter("faros", nada)
+	for m: ShaderMaterial in mundo.recortan + [mundo.mat_hojas]: m.set_shader_parameter("jugador", Vector3(0, -200, 0))
 func _camara(dt: float, al: Vector2) -> void:
+	var suelta: Variant = historia.vuelo(); if suelta != null: _camara_suelta(suelta); return
+	if cam.projection != Camera3D.PROJECTION_ORTHOGONAL: _camara_de_siempre(); ciudad.hora(ciudad.tarde)
 	var mas := Vector2.ZERO
 	if al != Vector2.ZERO: mas = mas * 0.5 + al * minf(4.2 if tomero.con_fal else lerpf(2.6, 4.2, minf(1.0, _paso_zoom)), mira_lejos * lerpf(0.4, 0.55, minf(1.0, _paso_zoom)))
 	var en := Vector2(Vector3(mas.x, 0, mas.y).dot(cam.basis.x), Vector3(mas.x, 0, mas.y).dot(cam.basis.y)) * Ajustes.PPM * escala / (_medida * Vector2(0.36, 0.37)); if en.length() > 1.0: mas /= en.length() # sin que Tomero se salga de la pantalla

@@ -21,6 +21,18 @@ func hablando() -> bool: return not _dice.is_empty()
 func sigue() -> bool:
 	if _dice.is_empty() or _dice_t < 0.25: return false
 	_dice.pop_front(); _dice_t = 0.0; return true
+## Dos caminos: se toca uno, o con las flechas y E.
+var elige: Array = []
+var elegida := 1
+func elegir(l: Array) -> void: elige = l; elegida = 1
+func _cajas() -> Array: var w := 112.0 * e; return range(elige.size()).map(func(i): return Rect2(size.x / 2 + (i - 1) * (w + 8 * e) + 4 * e, size.y * 0.72, w, 24 * e))
+func toca_eleccion(p: Vector2) -> void:
+	if p.x >= 0.0: elegida = -1; for i in elige.size(): if _cajas()[i].grow(4 * e).has_point(p): elegida = i
+	if elegida < 0: elegida = 1; return
+	var q: Callable = elige[elegida][1]; elige = []; j.son.toca("elige", 0.5); q.call()
+func _dibuja_eleccion() -> void:
+	for i in elige.size(): var q: Rect2 = _cajas()[i]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color(0.05, 0.04, 0.07, 0.82)); if i == elegida and not j.controles.dedos: _px(q.position.x, q.position.y, 2 * e, q.size.y, Color("e0a850"))
+	for i in elige.size(): _texto(_cajas()[i].get_center() - Vector2(0, 6 * e), elige[i][0])
 ## Una foto que alguien muestra: ocupa la pantalla hasta que la toquen.
 var foto_que := Callable()
 var _foto: Texture2D = load("res://arte/foto-espe.png")
@@ -85,6 +97,7 @@ func _draw() -> void:
 	if jefe >= 0.0: _barra_jefe()
 	if foto_que.is_valid(): _dibuja_foto()
 	if nombra.is_valid(): _dibuja_nombre()
+	if elige: _dibuja_eleccion()
 	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), j.historia.remate, Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "HASTA ACÁ LLEGA POR AHORA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
 
 const ESCOPETA := ["......................", "###...................", "#####################.", "######################", "####.##.##########....", "###...#..............."]
@@ -93,9 +106,11 @@ func _icono(q: Array, p: Vector2, c: Color) -> void: for y in q.size(): for x in
 ## Donde se ve qué arma lleva; se toca para cambiar.
 func caja_arma() -> Rect2: return Rect2(5 * e, 17 * e, 58 * e, 26 * e)
 func _las_armas(T: Tomero, m: float) -> void:
-	var c := caja_arma(); _px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.55)); var si := Color("f0dcb0"); var no := Color(0.6, 0.58, 0.62, 0.55)
+	var c := caja_arma(); if j.historia.sin_fal(): c.size.y = 13 * e
+	_px(c.position.x, c.position.y, c.size.x, c.size.y, Color(0.06, 0.05, 0.09, 0.55)); var si := Color("f0dcb0"); var no := Color(0.6, 0.58, 0.62, 0.55)
 	_px(c.position.x, c.position.y + (13 * e if T.con_fal else 0.0), 2 * e, 13 * e, Color("e0a850"))
 	_icono(ESCOPETA, Vector2(m + e, c.position.y + 3 * e), si if not T.con_fal else no); _texto(Vector2(m + 27 * e, c.position.y + e), "%d·%d" % [T.cargada, T.cartuchos], si if not T.con_fal else no, false)
+	if j.historia.sin_fal(): return
 	_icono(FAL, Vector2(m + e, c.position.y + 16 * e), si if T.con_fal else no); _texto(Vector2(m + 27 * e, c.position.y + 14 * e), str(T.balas), si if T.con_fal else no, false)
 
 # ---------- el nombre del perro ----------
@@ -159,12 +174,13 @@ func _vienen() -> void:
 		var d := (p - size / 2).normalized(); var m := size / 2 - Vector2(17, 17) * e; var q := size / 2 + d * minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.y), 0.001)); var n := d.orthogonal() * 3.6 * e
 		draw_colored_polygon(PackedVector2Array([q + d * 13 * e, q + n * 1.4, q - n * 1.4]), Color(0.08, 0.04, 0.05, 0.7)); draw_colored_polygon(PackedVector2Array([q + d * 10 * e, q + n * 0.9, q - n * 0.9]), TINTA["?" if z.signo() == "?" else "!"]); _signo("?" if z.signo() == "?" else "!", q - d * 14 * e + Vector2(0, 5 * e), maxf(1.0, e - 1.0))
 func _tactil() -> void:
+	if j.historia.vuelo() != null: return
 	var k: Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
 	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)
 	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f); if b[0] == "lupa": _lupa(b[1], b[2])
 
 func _titulo() -> void:
-	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.24), "AL HOSPITAL", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.24 + 13 * g), "CAP. 5, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
+	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.24), "CAMPAMENTO GAMBARTE", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.24 + 13 * g), "CAP. 5, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
 	if not j.hud: return
 	var o: Array = j.opciones(); for i in o.size(): var q: Rect2 = o[i]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color(0.05, 0.03, 0.05, 0.62 * a)); if i == j.elegido and not j.controles.dedos: _px(q.position.x, q.position.y, 2 * e, q.size.y, Color(0.92, 0.7, 0.34, a))
-	for i in o.size(): _texto(Vector2(o[i].get_center().x, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))
+	for i in o.size(): _texto(Vector2(o[i].get_center().x, o[i].position.y + 2 * e), j.menu()[i][0], Color(1, 0.93, 0.76, a))

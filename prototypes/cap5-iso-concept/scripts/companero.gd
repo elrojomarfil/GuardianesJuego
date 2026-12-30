@@ -3,7 +3,7 @@ class_name Companero
 extends Cuerpo
 ## Uno de los que van con Tomero al hospital, o el portero. Lo siguen, pelean con lo que se acerque y no se mueren: ayudan, pero el trabajo es de él.
 
-const REPITEN := ["quieto", "camina", "corre", "habla", "guardia", "senala", "apunta", "apunta_adelante", "apunta_atras", "sentado", "atiende", "lleva", "foto", "asustada", "agacha"]
+const REPITEN := ["quieto", "camina", "corre", "habla", "guardia", "senala", "apunta", "apunta_adelante", "apunta_atras", "sentado", "atiende", "lleva", "llevaq", "foto", "asustada", "agacha"]
 var j: Node
 var quien := ""
 var pos := Vector2.ZERO

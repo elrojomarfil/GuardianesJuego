@@ -185,7 +185,8 @@ func musica() -> void:
 
 ## Oye ("?"), va a mirar, no encuentra a nadie y se calma; después lo ve ("!") y lo sigue; y la horda, que ya sabe, no lleva signo.
 func signos() -> void:
-	j.acerca(0); await elige(4); for q in j.historia.amigos: q.sigue = false
+	j.acerca(0); await elige(4); for q in j.historia.amigos: q.sigue = false; q.planta(Vector2(-205, 60))
+	j.perro.activo = false
 	var z = j.nuevo("poseido", j.mundo.alem(272, 3.0), "x"); j.poseidos.map(func(q): if q != z: q.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(265, 6.0); z.mira = Vector2(1, 0); j.perro.pos = j.tomero.pos + Vector2(-1, 0); await pasa(0.6); ve("de espaldas y en silencio, nada", z.signo() == "")
 	var suena: Vector2 = j.mundo.alem(277, -1.0); for i in 14: if z.signo() == "": z.oye(suena, 9.0, 0.05); await pasa(0.05)
 	ve("oye algo: " + z.signo(), z.signo() == "?" and z.estado == "quieto"); for i in 40: if z.estado == "quieto": z.oye(suena, 9.0, 0.05); await pasa(0.05)
@@ -209,7 +210,7 @@ func rescate() -> void:
 	for z in ronda: if z.estado != "acosa": z.pega(99, Vector2.RIGHT)
 	await pasa(0.5); for i in 3: j.ruido(j.tomero.pos, Ajustes.RUIDO_TIRO, 1.2)
 	await pasa(0.5); ve("ya suelto, pelea (%s)" % j.perro.modo, j.perro.modo == "defiende"); await pasa(1.0); await foto("c-defiende"); for z in ronda: if z.vivo(): z.pega(99, Vector2.RIGHT)
-	await pasa(0.3); ve("viene", j.perro.modo == "viene"); for i in 20: if j.perro.modo != "mimo": await pasa(0.4); await nada_si()
+	await ir(j.perro.pos, 0, 11.5, 8.0); await pasa(0.1); ve("viene", j.perro.modo == "viene"); for i in 20: if j.perro.modo != "mimo": await pasa(0.4); await nada_si()
 	ve("lo acaricia", j.perro.modo == "mimo"); for i in 20: if j.tomero.estado != "hace": await pasa(0.2)
 	await pasa(1.2); await foto("c-mimo"); ve("sin botón todavía", j.perro.orden() == ""); await pasa(2.5); ve("pide el nombre", j.hud.nombra.is_valid()); await toque(KEY_ENTER); await pasa(0.6); ve("va con él", j.historia.va == 3); await foto("c-va")
 ## Lo que se le puede pedir: mimo, busca, vení y atacá, con la tecla y con el botón del teléfono.
@@ -320,3 +321,35 @@ func rendido() -> void:
 	ve("suenan, a los %.0f s, vida %d" % [j.historia._dura, j.tomero.vida], j.historia.va == 22)
 	for i in 120: if j.historia.va == 22: await pasa(0.3); if j.tomero.estado == "agarrado": await toque(KEY_SPACE)
 	ve("se fueron", j.historia.va == 23)
+# ---------- el campamento ----------
+## Contesta: 0 es descansar, 1 dar una mano.
+func contesta(k: int) -> void:
+	ve("pregunta", await espera(func(): return not j.hud.elige.is_empty())); await foto("k-elige"); if j.hud.elige.is_empty(): return
+	await pasa(0.3); await toque(KEY_A if k == 0 else KEY_D); ve("elegida %d" % k, j.hud.elegida == k); await toque(KEY_E); await pasa(0.4)
+func va_(n: int, tope := 25.0) -> bool: return await espera(func(): return j.historia.va == n and not j.historia._quieta, tope)
+func campamento() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://iso-cama.cfg")); await empieza_(30); var H = j.historia; ve("arranca con la vista del estadio", H._vuela >= 0.0); await foto("k-vista"); await toque(KEY_E); ve("se saltea y habla", await espera(func(): return H._vuela < 0.0, 6.0)); await pasa(1.0); await espera(func(): return not j.hud.hablando(), 6.0)
+	ve("lugar seguro", H.segura()); var c: int = j.tomero.cargada; clic(MOUSE_BUTTON_LEFT, true); await pasa(0.3); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.3); ve("no se puede tirar", j.tomero.cargada == c)
+	await foto("k-llega"); await ir(H.enfermera.pos, 0, 3.0, 30.0); await contesta(1); ve("lleva la lona", await va_(1, 30.0) and j.tomero.carga_); await foto("k-rollo"); await a_la_carpa(); await al_auto()
+## Desde que tiene la lona hasta la carpa grande.
+func a_la_carpa() -> void:
+	var H = j.historia; var M = j.mundo; await ir(M.lugar2("armazon"), 0, 2.0, 40.0); ve("arma la carpa", await va_(2)); ve("suelta la lona", not j.tomero.carga_ and M.objetos.lona.visible); await foto("k-lona")
+	await ir(M.lugar2("camilla") + Vector2(-1.6, 0), 0, 0.7, 40.0); await espera(func(): return j.accion_texto() == "LEVANTAR", 14.0); print("    ", H.voluntaria.pos, H.voluntaria._va, j.tomero.pos, H._quieta, H.voluntaria.estado); await usa("LEVANTAR"); ve("agarra la camilla", await va_(3)); await ir(M.lugar2("carpa") + Vector2(-5, 3), 0, 1.0, 40.0); await foto("k-camilla")
+	await ir(M.lugar2("carpa"), 0, 1.5, 30.0); ve("la entran", await va_(4)); ve("el paciente queda en el catre", M.objetos.paciente.visible and not j.tomero.carga_); await foto("k-adentro")
+	await ir(H.medica.pos, 0, 2.2, 20.0); ve("la médica", await va_(8))
+func al_auto() -> void:
+	var H = j.historia; var M = j.mundo; await ir(H._au(), KEY_SHIFT, 4.5, 60.0); ve("le dan el FAL", await va_(9) and j.tomero.con_fal and j.tomero.balas > 0); await foto("k-auto")
+	for i in 20: if j.accion_texto() != "SUBIR": await ir(H._au(), 0, 2.4, 1.0)
+	await usa("SUBIR"); ve("se va en la camioneta: " + j.parte, await espera(func(): return j.parte != "gambarte", 8.0))
+## Descansa apenas llega; se cierra el juego y sigue desde la cama.
+func cama() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://iso-cama.cfg")); await empieza_(30); var H = j.historia; await toque(KEY_E); await espera(func(): return H._vuela < 0.0, 6.0); await pasa(1.0); await espera(func(): return not j.hud.hablando(), 6.0); j.tomero.vida = 2
+	await ir(H.enfermera.pos, 0, 3.0, 30.0); await contesta(0); ve("se acuesta", await espera(func(): return H._duerme and j._negro < 0.2, 8.0)); await foto("k-duerme"); ve("se levanta", await espera(func(): return not H._duerme and not H._quieta, 14.0)); ve("con toda la vida", j.tomero.vida == Ajustes.VIDAS); ve("partida guardada", FileAccess.file_exists("user://iso-cama.cfg")); await foto("k-guardada"); await pasa(2.5); await nada()
+	await ir(j.mundo.lugar2("frascos"), 0, 1.3, 12.0); await usa("FRASCOS"); await ir(j.mundo.lugar2("bebedero"), 0, 1.2, 12.0); await usa("BEBEDERO")
+	j.queue_free(); await pasa(0.3); j = load("res://juego.tscn").instantiate(); root.add_child(j); await pasa(1.0); ve("el menú la ofrece", j.menu()[0][0] == "SEGUIR DESDE LA CAMA"); await foto("k-menu"); raton = j.opciones()[0].get_center(); mueve_raton(raton); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.1); clic(MOUSE_BUTTON_LEFT, false); await pasa(2.0)
+	H = j.historia; ve("vuelve en la carpa: " + j.parte, j.parte == "gambarte" and j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y) > 0 and H._vuela < 0.0); await foto("k-sigue"); await ir(j.mundo.lugar2("carpa") + Vector2(-2, 5), 0, 1.0, 20.0); ve("viene la voluntaria", await va_(1, 30.0)); await a_la_carpa()
+	await ir(j.mundo.lugar2("cama"), 0, 1.5, 15.0); await usa("DORMIR"); ve("duerme otra vez", await espera(func(): return H._duerme, 6.0)); ve("y se levanta", await espera(func(): return not H._duerme and not H._quieta, 14.0)); await al_auto()
+## Con los dedos: elegir, y un solo botón a la derecha.
+func dedos_campo() -> void:
+	await empieza_(30); var H = j.historia; dedo(0, Vector2(700, 300), true); dedo(0, Vector2(700, 300), false); ve("un toque la saltea", await espera(func(): return H._vuela < 0.0, 6.0)); await pasa(1.0); await espera(func(): return not j.hud.hablando(), 6.0); await foto("k-dedos"); await ir(H.enfermera.pos, 0, 3.0, 30.0); ve("pregunta", await espera(func(): return not j.hud.elige.is_empty()))
+	dedo(0, Vector2(700, 300), true); dedo(0, Vector2(700, 300), false); await pasa(0.3); await foto("k-dedos-elige"); var q: Rect2 = j.hud._cajas()[1]; dedo(1, q.get_center(), true); dedo(1, q.get_center(), false); await pasa(0.4); ve("elige con el dedo", j.hud.elige.is_empty()); ve("lleva la lona", await va_(1, 30.0))

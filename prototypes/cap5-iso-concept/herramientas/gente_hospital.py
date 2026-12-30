@@ -11,6 +11,7 @@ flaca = dict(ancho_h=3.2, brazo=5.9, ante=5.9)
 FICHAS = {
     'medico': dict(piel='c89470', top='dfe3e2', bot='4e5a68', pie='2e2a2a', pelo='8a8682', barba='8a8682', bata='dfe3e2', bata_l=9.5, med=P.medidas(1.0)),
     'enfermera': dict(piel='b87f5c', top='dfe5e6', bot='c9d4d8', pie='e8e8e2', pelo='1e1614', cola=True, barbijo='9cc8cc', cruz=True, med=P.medidas(.95, **flaca)),
+    'medica': dict(piel='c08a64', top='3e8a7a', bot='3a7a6c', pie='e0dcd0', pelo='2a1c16', cola=True, bata='e4e6e2', bata_l=9., cruz=True, med=P.medidas(.96, **flaca)),
     'farmaceutica': dict(piel='d8a480', top='d9e0de', bot='56606e', pie='4a3a30', pelo='6e4a32', cola=True, bata='dfe3e2', bata_l=8., med=P.medidas(.94, **flaca)),
     'guardia': dict(piel='a8734e', top='2c3240', bot='24262e', pie='1c1a1a', pelo='201a18', gorra='20242e', placa=True, med=P.medidas(1.03)),
     'senior': dict(piel='c8906a', top='3e6a86', bot='5a5044', pie='403026', pelo='5a5450', med=P.medidas(1.0)),
@@ -35,12 +36,15 @@ def cojea(b, largo, brazo, vence):
     return q
 HERIDA = {**D, 'inc': 6, 'lomo': 6, 'mcx': 2.6, 'mcz': -7.6, 'mcy': -1.6, 'cc': 60}
 MIEDO = {**D, 'z': -4., 'inc': 14, 'lomo': 20, 'cab': 16, 'pcx': 1.8, 'plx': -1.8, 'mcx': 3., 'mcz': 2.4, 'mcy': .2, 'mlx': 3., 'mlz': 2.4, 'mly': .2, 'cc': 80, 'cl': 80}
+CARGA2 = {'mcx': 6., 'mcz': -5.4, 'mcy': 1., 'mlx': 6., 'mlz': -5.4, 'mly': 1., 'cc': 50, 'cl': 50} # las dos manos adelante, a la altura de la cintura
+LLEVAN = {'lleva': (1.0, 20, 1, lambda t: {**V.paso(D, 14., 2.2, .6, .7, 0.)(t), **CARGA2}), 'llevaq': (2.4, 8, 1, V.respira({**D, **CARGA2}))}
 UNO = {
     'clara': {'quieto': (2.4, 8, 1, V.respira(HERIDA)), 'camina': (1.1, 20, 1, cojea(HERIDA, 12., 2.4, 1.4)), 'corre': (.74, 24, 1, cojea({**HERIDA, 'inc': 13}, 17., 3.4, 1.8)), 'foto': (2., 10, 1, V.respira({**HERIDA, 'mlx': 8.4, 'mlz': -.8, 'mly': .6, 'cl': 24})), 'asustada': (.6, 14, 1, lambda t: {**MIEDO, 'x': .25 * S(t, 2), 'tor': 2 * S(t)}),
         'sufre': (.5, 24, 0, G.claves([(0, HERIDA), (.08, {**HERIDA, 'x': -3., 'inc': -8, 'cab': -14, 'tor': -20}), (.24, {**HERIDA, 'x': -4., 'z': -4., 'inc': 12, 'lomo': 22, 'pcx': -7.}), (.5, HERIDA)]))},
-    'enfermera': {'atiende': (1.6, 12, 1, lambda t: {**D, 'inc': 26, 'lomo': 14, 'cab': 14, 'mcx': 7. + .8 * S(t), 'mcz': -5.6 + .8 * S(t, 2), 'mlx': 7.2 - .8 * S(t), 'mlz': -5.8, 'cc': 34, 'cl': 34}), 'lleva': (1.0, 20, 1, lambda t: {**V.paso(D, 14., 2.2, .6, .7, 0.)(t), 'mcx': 6., 'mcz': -5.4, 'mcy': 1., 'mlx': 6., 'mlz': -5.4, 'mly': 1., 'cc': 50, 'cl': 50})},
+    'enfermera': {'atiende': (1.6, 12, 1, lambda t: {**D, 'inc': 26, 'lomo': 14, 'cab': 14, 'mcx': 7. + .8 * S(t), 'mcz': -5.6 + .8 * S(t, 2), 'mlx': 7.2 - .8 * S(t), 'mlz': -5.8, 'cc': 34, 'cl': 34}), **LLEVAN, 'corre': V.COMUN['corre']},
     'medico': {'atiende': (2.2, 10, 1, lambda t: {**D, 'inc': 8, 'cab': 18, 'mcx': 5. + .5 * S(t, 2), 'mcz': -3.4, 'mcy': 0., 'mlx': 5.4, 'mlz': -4., 'mly': 0., 'cc': 60, 'cl': 60})},
 }
+UNO['medica'] = {'atiende': UNO['enfermera']['atiende']}
 def hace(q):
     V.COL.clear(); f = FICHAS[q]; c = f['med']; pasa.limpia(); ar = pasa.esqueleto(q, list(P.huesos(c, N)[0])); m = cuerpo(f); pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M])
     for n, (d, fps, rep, g) in ({k: V.COMUN[k] for k in ('quieto', 'camina', 'habla', 'sentado')} | UNO.get(q, {})).items(): k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, g(i / k * (1 if rep else d)))[0] for i in range(k + 1)], k / d)

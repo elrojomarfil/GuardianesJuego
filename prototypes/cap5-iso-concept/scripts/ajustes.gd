@@ -11,6 +11,9 @@ const ANGULO := -48.0 ## cuánto mira para abajo la cámara
 const GIRO := 45.0
 const ASOL := Vector3(0.72, 0.62, 0.34) ## dónde está la luna: recién salida, al este. Si cambia, cambiarlo en herramientas/ciudad.py
 const NOCHE_LUZ := {"sol": Color("b4c4ec"), "fuerza": 0.70, "sombra": Color("5a6490"), "sombra_fuerza": 0.62, "aire": Color("6484d0"), "bruma": Color("1c2644"), "rayos": 0.10, "niebla": 0.22}
+const TARDE_LUZ := {"sol": Color("ffc08c"), "fuerza": 0.85, "sombra": Color("8f8ab4"), "sombra_fuerza": 0.72, "aire": Color("f09870"), "bruma": Color("4a3458"), "niebla": 0.16} ## en el campamento, cuando llega
+const ASOL_TARDE := Vector3(-0.80, 0.42, 0.30) ## por la cordillera
+const CARGA := 1.35 ## a qué paso va llevando algo entre dos
 
 const VISTAS := [1.0, 1.45, 2.0] ## las tres de la lupa: cuánto más grande se ve todo. Se redondea para que cada píxel siga siendo un cuadrado entero
 const ACERCA := 0.4 ## segundos que tarda cada paso

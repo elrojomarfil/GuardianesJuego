@@ -9,6 +9,7 @@ uniform sampler2D barro : source_color, filter_nearest, repeat_enable;
 uniform sampler2D ruido : filter_nearest, repeat_enable;
 uniform vec4 marco = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float ppm = 26.0;
+uniform float franja = 0.0; // el corte del pasto de la cancha: una franja clara y una oscura
 uniform vec3 der = vec3(1, 0, 0);
 uniform vec3 arr = vec3(0, 1, 0);
 uniform sampler2D huellas : filter_nearest, repeat_enable;
@@ -29,6 +30,7 @@ void fragment() {
 	vec3 b = texture(barro, p / 128.0).rgb;
 	float manchas = texture(ruido, mundo.xz / 97.0).r;
 	v = mix(v, v * vec3(1.28, 1.08, 0.72), smoothstep(0.35, 0.7, manchas + n2 * 0.3) * 0.75); // pasto que se está secando
+	v *= 1.0 + franja * (step(0.5, fract(mundo.x / 11.0 + 0.25)) - 0.5);
 	v *= mix(1.0, 0.72, m.g); // abajo del pasto alto hay sombra
 	float k = m.r + n * 0.55 + n2 * 0.5;
 	vec3 c = k > 0.5 ? t : v;

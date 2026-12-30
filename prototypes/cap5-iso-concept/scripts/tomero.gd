@@ -3,7 +3,7 @@ class_name Tomero
 extends Cuerpo
 ## Tomero: a pie o a caballo. La escopeta es de dos tiros; de cerca, culatazo o empujón. Si lo agarran, hay que zafarse.
 
-const REPITEN := ["quieto", "camina", "corre", "agachado", "agachado_camina", "apunta", "apunta_adelante", "apunta_atras", "apunta_costado", "agarrado"]
+const REPITEN := ["quieto", "camina", "corre", "agachado", "agachado_camina", "apunta", "apunta_adelante", "apunta_atras", "apunta_costado", "agarrado", "lleva", "lleva_camina"]
 
 var j: Node
 var pos := Vector2.ZERO
@@ -31,6 +31,7 @@ var balas := Ajustes.BALAS_FAL
 var _rafaga := 0
 var _luego := Callable()
 var _cuanto := 0.0
+var carga_ := false ## lleva algo entre dos: va despacio y no corre
 
 ## Hace algo con las manos un rato y después sigue.
 func hacer(a: String, cuanto: float, luego := Callable()) -> void: _pone("hace", a); _cuanto = cuanto; _luego = luego; v = Vector2.ZERO
@@ -121,7 +122,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre"
 	match estado:
 		"libre":
-			vel = Ajustes.APUNTANDO if apunta else Ajustes.AGACHADO if agachado else Ajustes.CORRE if corre else Ajustes.CAMINA
+			vel = Ajustes.CARGA if carga_ else Ajustes.APUNTANDO if apunta else Ajustes.AGACHADO if agachado else Ajustes.CORRE if corre else Ajustes.CAMINA
 			if apunta: mira = mira.slerp(al, minf(1.0, dt * 16.0)) if mira.dot(al) > -0.95 else al
 			elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
 		"hace": if t > _cuanto: estado = "libre"; var l := _luego; _luego = Callable(); if l.is_valid(): l.call()
@@ -141,7 +142,8 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	for z: Poseido in j.poseidos: if (z.parado() or z.ancho > 0.5 and z.vivo()) and z != _agarra: var e := pos - z.pos; var l := e.length(); var m := 0.23 + z.ancho; if l < m and l > 0.01: pos += e / l * (m - l) * 0.5
 	if estado == "libre":
 		if t > 0.4 or not ahora in ["tira"]:
-			if va_ < 0.15: anima("apunta" if apunta else "agachado" if agachado else "quieto", 1.0, 0.14)
+			if carga_: anima("lleva" if va_ < 0.15 else "lleva_camina", 1.0 if va_ < 0.15 else va_ / 1.25, 0.14)
+			elif va_ < 0.15: anima("apunta" if apunta else "agachado" if agachado else "quieto", 1.0, 0.14)
 			elif apunta: var f := mira.dot(v.normalized()); anima("apunta_adelante" if f > 0.5 else "apunta_atras" if f < -0.5 else "apunta_costado", va_ / 0.88, 0.14)
 			elif agachado: anima("agachado_camina", va_ / 0.83, 0.14)
 			elif va_ > 2.5: anima("corre", va_ / 3.6, 0.12)
@@ -152,4 +154,4 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", 0.2 if agachado else 0.5 if va_ > 2.5 else 0.38)
 	if va_ > 0.2: j.ruido(pos, 1.2 if agachado else 9.0 if va_ > 2.5 else 3.6, dt)
 	var y: float = j.mundo.piso(pos.x, pos.y); position = Vector3(pos.x, lerpf(position.y, y, minf(1.0, dt * 14.0)), pos.y); encara(mira)
-	arma.visible = not con_fal; fal.visible = con_fal
+	arma.visible = not con_fal and not carga_; fal.visible = con_fal and not carga_

@@ -45,6 +45,12 @@ func _clara() -> Companero: var c := Companero.new(); j.vp.add_child(c); c.pone(
 ## A quién hay que cuidar: el dibujo muestra su vida.
 func a_cuidar() -> Companero: return clara if clara and clara.sigue and clara.visible else null
 func llueve() -> float: return 0.0
+## Un lugar donde no hay ninguno: las armas no se usan y esos botones no están.
+func segura() -> bool: return false
+func sin_fal() -> bool: return false
+## Una cámara propia, para una escena: dónde está y para dónde mira. Nada, si es la de siempre.
+func vuelo() -> Variant: return null
+func saltea() -> bool: return false
 func _con_clara() -> void: clara.visible = true; clara.sigue = true; clara.minimo = 0; clara.vida = Ajustes.CLARA_VIDAS; clara.planta(j.mundo.saca(j.tomero.pos + Vector2(1.0, 0.7), 0.3))
 ## Si se adelanta mucho, ella lo llama.
 func _esperala(dt: float) -> bool:

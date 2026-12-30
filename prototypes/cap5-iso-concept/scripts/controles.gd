@@ -38,6 +38,7 @@ func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
 	if j.tomero.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]] + _del_perro(c, m)
 	if j.historia.quieta(): return []
+	if j.historia.segura(): var a_: String = j.accion_texto(); return [["accion", c, m * 0.115, a_]] if a_ else []
 	if j.apuntando: l[0][3] = "NO TIRA" if no_tira else "SOLTÁ"; return l
 	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m, r * 1.2, a])
 	l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "EMPUJAR"]); l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"]); l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "PARARSE" if j.tomero.agachado else "AGACHAR"])
@@ -48,6 +49,7 @@ func _del_perro(c: Vector2, m: float) -> Array: var o: String = j.perro.orden();
 const CORTO := 0.17 ## menos que esto es un toque: tiro apurado
 func sostiene() -> void:
 	if j.tomero.estado == "agarrado" or j.historia.quieta(): j.boton("tira"); return
+	if j.historia.segura(): return
 	_tiro = 0.0; no_tira = false
 func suelta() -> void:
 	if _tiro < 0.0: return
@@ -89,7 +91,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		dedos = false; palanca = false; if j.hud.nombra.is_valid(): j.hud.tecla_nombre(e); return
 		if (e.physical_keycode in [KEY_ENTER, KEY_E] or (e.physical_keycode == KEY_SPACE and j.titulo > 0.0)) and j.toco(): return
-		if j.titulo > 0.0 and e.physical_keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]: j.elegido = posmod(j.elegido + (1 if e.physical_keycode in [KEY_DOWN, KEY_S] else -1), j.DESDE.size())
+		if j.titulo > 0.0 and e.physical_keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]: j.elegido = posmod(j.elegido + (1 if e.physical_keycode in [KEY_DOWN, KEY_S] else -1), j.menu().size())
+		if j.hud.elige and e.physical_keycode in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]: j.hud.elegida = 0 if e.physical_keycode in [KEY_LEFT, KEY_A] else 1; return
 		match e.physical_keycode:
 			KEY_X: sostiene()
 			KEY_Z: no_tira = _tiro >= 0.0
@@ -103,7 +106,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventJoypadButton and e.pressed:
 		palanca = true; dedos = false; if j.hud.nombra.is_valid(): j.hud.joystick_nombre(e.button_index); return
 		if (e.button_index == JOY_BUTTON_A or j.titulo > 0.0) and j.toco(): return
-		if j.titulo > 0.0 and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]: j.elegido = posmod(j.elegido + (1 if e.button_index == JOY_BUTTON_DPAD_DOWN else -1), j.DESDE.size())
+		if j.titulo > 0.0 and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]: j.elegido = posmod(j.elegido + (1 if e.button_index == JOY_BUTTON_DPAD_DOWN else -1), j.menu().size())
+		if j.hud.elige and e.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]: j.hud.elegida = 0 if e.button_index == JOY_BUTTON_DPAD_LEFT else 1; return
 		match e.button_index:
 			JOY_BUTTON_A: j.boton("accion" if j.accion_texto() else "salta")
 			JOY_BUTTON_X: j.boton("golpe")

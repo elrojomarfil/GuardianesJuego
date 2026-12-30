@@ -78,9 +78,13 @@ func _dato(p: Vector2) -> Color: return _suelo.get_pixel(clampi(int((p.x - x0) *
 func pasto_alto(p: Vector2) -> float: return _dato(p).g
 func en_pasto(p: Vector2) -> bool: return _dato(p).r < 0.5
 
-func adentro(x: float, z: float) -> int: ## 1: el almacén de suelas
-	if not mapa.lugares.has("suelas_caja"): return 0
-	var q: Array = mapa.lugares.suelas_caja; var d := Vector2(x - q[0], z - q[1]); return 1 if absf(d.dot(Vector2(cos(q[4]), -sin(q[4])))) < q[2] and absf(d.dot(Vector2(sin(q[4]), cos(q[4])))) < q[3] else 0
+const TECHOS := {"suelas_caja": "suelas_techo", "carpa_caja": "carpa_techo"} ## a dónde se entra, y qué se abre
+func techo() -> String:
+	for k in TECHOS: if mapa.lugares.has(k): return k
+	return ""
+func adentro(x: float, z: float) -> int: ## 1: el almacén de suelas, o la carpa grande
+	var k := techo(); if k == "": return 0
+	var q: Array = mapa.lugares[k]; var d := Vector2(x - q[0], z - q[1]); return 1 if absf(d.dot(Vector2(cos(q[4]), -sin(q[4])))) < q[2] and absf(d.dot(Vector2(sin(q[4]), cos(q[4])))) < q[3] else 0
 
 # ---------- por dónde se va ----------
 var _astar := AStarGrid2D.new()
@@ -166,8 +170,15 @@ func _luz() -> void:
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sol.directional_shadow_max_distance = 78.0; sol.directional_shadow_fade_start = 1.0; add_child(sol); var h: Dictionary = Ajustes.NOCHE_LUZ
 	sol.light_color = h.sol; sol.light_energy = h.fuerza; sol.basis = Basis.looking_at(-(Ajustes.ASOL as Vector3).normalized()); ambiente.ambient_light_color = h.sombra; ambiente.ambient_light_energy = h.sombra_fuerza
 	final.set_shader_parameter("color_sol", h.aire); final.set_shader_parameter("color_bruma", h.bruma); final.set_shader_parameter("rayos", h.rayos); final.set_shader_parameter("bruma", h.niebla); final.set_shader_parameter("marco", Vector4(x0, z0, ancho, fondo))
+	if suf == "-gambarte": hora(1.0)
 	for q in mapa.luces:
 		var l := OmniLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.light_color = Color(q[3]); l.omni_range = q[5]; l.omni_attenuation = 1.15; l.visible = false; add_child(l); luces.append({"n": l, "base": q[4], "tipo": q[6], "halo": q[7], "pos": l.position, "color": Color(q[3]), "f": randf() * 50.0, "va": 1.0})
+## Del atardecer (1) a la noche cerrada (0). El sol se va por la cordillera; después, la luna sale del otro lado.
+var tarde := 0.0
+func hora(k: float) -> void:
+	tarde = k; var n: Dictionary = Ajustes.NOCHE_LUZ; var d: Dictionary = Ajustes.TARDE_LUZ; var s := smoothstep(0.35, 1.0, k); var l := smoothstep(0.35, 0.0, k)
+	sol.light_color = d.sol if s > 0.0 else n.sol; sol.light_energy = d.fuerza * s + n.fuerza * l; sol.basis = Basis.looking_at(-(Ajustes.ASOL_TARDE if s > 0.0 else Ajustes.ASOL as Vector3).normalized()); ambiente.ambient_light_color = n.sombra.lerp(d.sombra, k); ambiente.ambient_light_energy = lerpf(n.sombra_fuerza, d.sombra_fuerza, k)
+	final.set_shader_parameter("color_sol", n.aire.lerp(d.aire, k)); final.set_shader_parameter("color_bruma", n.bruma.lerp(d.bruma, k)); final.set_shader_parameter("rayos", n.rayos * l); final.set_shader_parameter("bruma", lerpf(n.niebla, d.niebla, k))
 var _elige_t := 0.0
 var _cerca: Array = []
 func _prende(p: Vector2, dt: float) -> void:
@@ -181,7 +192,7 @@ func _prende(p: Vector2, dt: float) -> void:
 		match q.tipo:
 			"fuego": f = 0.80 + 0.13 * sin(t * 9.0 + q.f) + 0.09 * sin(t * 23.0 + q.f * 2.0)
 			"titila": f = 0.12 if fmod(t * 0.37 + q.f, 1.0) > 0.86 and sin(t * 41.0 + q.f) > -0.2 else 1.0
-		q.va = f; q.n.light_energy = q.base * f
+		q.va = f * (1.0 - 0.45 * tarde); q.n.light_energy = q.base * q.va
 ## Para el aire de la pantalla: dónde está cada luz y cuánto resplandece.
 func faros(a_pantalla: Callable) -> void:
 	var a := PackedVector4Array(); var c := PackedVector3Array(); a.resize(FAROS); c.resize(FAROS)
@@ -201,9 +212,10 @@ const DIBUJO := {"prende": "lisos", "carteles_luz": "carteles"}
 const ABRE := {"frente": 1.7, "techos": 1.9, "sur": 5.2, "suelas": 1.9, "calesita": 1.9}
 func _ciudad() -> void:
 	var c: Node3D = load("res://modelos/%s.glb" % (suf.trim_prefix("-") if suf else "ciudad")).instantiate(); add_child(c); var marco := Vector4(x0, z0, ancho, fondo); var hechos := {}
-	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("pasto"), "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": Ajustes.PPM, "marco": marco})
+	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("cancha" if suf == "-gambarte" else "pasto"), "franja": 0.16 if suf == "-gambarte" else 0.0, "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": Ajustes.PPM, "marco": marco})
 	for o: MeshInstance3D in c.find_children("*", "MeshInstance3D"):
 		var n := String(o.name); objetos[n] = o; var fam := n.get_slice("_", 0); if n == "suelas_techo": fam = "suelas"
+		elif n.ends_with("_techo"): fam = n
 		for i in o.mesh.get_surface_count():
 			var q: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); var k := q + "|" + fam
 			if not hechos.has(k):
@@ -227,8 +239,12 @@ func _autos() -> void:
 		var ch: Node3D = hechosa[a[0]].instantiate(); ch.position = Vector3(a[1], a[4], a[2]); ch.rotation_degrees.y = a[3]; add_child(ch)
 		for o: MeshInstance3D in ch.find_children("*", "MeshInstance3D"): o.material_override = mc; o.set_instance_shader_parameter("tinte", Color(0.72, 0.74, 0.8)); o.visibility_range_end = 150.0
 	if mapa.lugares.has("camioneta"):
-		var v: Node3D = load("res://modelos/camioneta.glb").instantiate(); var q := lugar("camioneta"); v.position = Vector3(q.x, 0.15, q.y); v.rotation_degrees = Vector3(0, q.z, 4); add_child(v)
-		for o: MeshInstance3D in v.find_children("*", "MeshInstance3D"): for i in o.mesh.get_surface_count(): var r: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); o.set_surface_override_material(i, _material("mundo", {"dibujo": _arte(DIBUJO.get(r, r)), "brilla": BRILLA.get(r, 0.0)}))
+		var v := modelo("camioneta"); var q := lugar("camioneta"); v.position = Vector3(q.x, 0.15, q.y); v.rotation_degrees = Vector3(0, q.z, 4); add_child(v)
+## Un modelo suelto, con los materiales de la calle.
+func modelo(cual: String) -> Node3D:
+	var v: Node3D = load("res://modelos/%s.glb" % cual).instantiate()
+	for o: MeshInstance3D in v.find_children("*", "MeshInstance3D"): for i in o.mesh.get_surface_count(): var r: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); o.set_surface_override_material(i, _material("mundo", {"dibujo": _arte(DIBUJO.get(r, r)), "brilla": BRILLA.get(r, 0.0)}))
+	return v
 func _girar(dt: float) -> void:
 	if cales == null: return
 	cales.rotation.y += dt * 0.16 * pausa_calesita
@@ -261,9 +277,10 @@ func _siembra(p: Vector2, cuantos: int) -> void:
 				var k := c + Vector2i(i, j); if _sembrado.has(k) or k.x < 0 or k.y < 0 or k.x >= n.x or k.y >= n.y: continue
 				_sembrado[k] = true; _cantero(k); cuantos -= 1; if cuantos <= 0: return
 func _cantero(q: Vector2i) -> void:
-	var K := [Color("46582e"), Color("56683a"), Color("6e7844"), Color("8a8850")].map(func(c): return c.srgb_to_linear()); var az: RandomNumberGenerator = _matas[1]; var ru: FastNoiseLite = _matas[2]; az.seed = q.x * 31 + q.y * 977; var d := PackedFloat32Array(); var a := x0 + q.x * B; var b := z0 + q.y * B
+	var K := [Color("46582e"), Color("56683a"), Color("6e7844"), Color("8a8850")].map(func(c): return c.srgb_to_linear()); var az: RandomNumberGenerator = _matas[1]; var ru: FastNoiseLite = _matas[2]; az.seed = q.x * 31 + q.y * 977; var d := PackedFloat32Array(); var a := x0 + q.x * B; var b := z0 + q.y * B; var cancha := suf == "-gambarte"; if cancha: K = [Color("4c7434"), Color("5a8238"), Color("6c8c40"), Color("8a9448")].map(func(c): return c.srgb_to_linear())
 	for i in 330:
 		var x := a + az.randf() * B; var z := b + az.randf() * B; var s := _dato(Vector2(x, z)); var g := s.g; if az.randf() > g * 0.8 + 0.10 * (1.0 - s.r) - s.r * 0.2: continue
+		if cancha and (az.randf() < 0.62 or adentro(x, z) > 0): continue # el césped de la cancha, corto y con pocas matas
 		var n := ru.get_noise_2d(x, z) + az.randf_range(-0.22, 0.22); var v := az.randi_range(4, 5); if g > 0.62 + az.randf_range(-0.12, 0.12): v = az.randi_range(1, 3)
 		if az.randf() < 0.03: v = 6
 		var t := clampf(1.0 + n * 2.6, 0.0, 2.99); _uno(d, Vector3(x, 0.17, z), K[int(t)].lerp(K[int(t) + 1], fmod(t, 1.0)) * (0.55 + 0.45 * s.a), Vector4(v, 0, 0, 0))

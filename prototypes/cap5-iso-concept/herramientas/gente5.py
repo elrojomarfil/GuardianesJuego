@@ -41,6 +41,8 @@ MELE = {'quieto': (2.4, 8, 1, V.respira(LLEVA)), 'camina': (.96, 20, 1, con_arma
     'senala': (1.6, 10, 1, lambda t: {**LLEVA, 'mlx': 11., 'mlz': -.4 + .5 * S(t, 2), 'mly': .4, 'tor': 14, 'cabg': -8}),
     'pega': (.8, 24, 0, G.claves([(0, PELEA), (.2, {**PELEA, 'mcx': -.6, 'mcz': 2., 'b': 132, 'bl': 6, 'tor': 34, 'inc': -6, 'x': -1.}), (.38, {**PELEA, 'mcx': 9.4, 'mcz': -3., 'b': -6, 'bl': 0, 'tor': -28, 'inc': 22, 'x': 4., 'plx': 8., 'pcx': -5.}), (.52, {**PELEA, 'mcx': 8., 'mcz': -7., 'b': -34, 'bl': -6, 'tor': -28, 'inc': 22, 'x': 4., 'plx': 8., 'pcx': -5.}), (.8, PELEA)])),
     'sufre': (.5, 24, 0, G.claves([(0, PELEA), (.08, {**PELEA, 'x': -3., 'inc': -12, 'lomo': -6, 'cab': -18, 'tor': -20}), (.24, {**PELEA, 'x': -4.4, 'z': -3., 'inc': 6, 'lomo': 18, 'pcx': -8.}), (.5, PELEA)]))}
+CARGA2 = {'mcx': 6., 'mcz': -5.4, 'mcy': 1., 'mlx': 6., 'mlz': -5.4, 'mly': 1., 'cc': 50, 'cl': 50} # las dos manos adelante: una camilla, un cajón
+MELE |= {'lleva': (1.0, 20, 1, lambda t: {**V.paso(D, 14., 2.2, .6, .7, 0.)(t), **CARGA2}), 'llevaq': (2.4, 8, 1, V.respira({**D, **CARGA2})), 'sentado': V.COMUN['sentado']}
 RIFLE = {k: G.TOMERO[k] for k in ('quieto', 'camina', 'corre', 'apunta', 'apunta_adelante', 'apunta_atras', 'tira', 'golpeado')}
 def hace(q):
     V.COL.clear(); f = FICHAS[q]; c = f['med']; pasa.limpia(); ar = pasa.esqueleto(q, list(P.huesos(c, N)[0])); l = [('cuerpo', cuerpo(f))] + ([(ARMAS[q][0], ARMAS[q][1]())] if q in ARMAS else [])
@@ -56,7 +58,7 @@ def tomero():
     quien = 'tomero'; pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien); V.COL.clear()
     pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, [G.color(q) for q in m.M]); e = G.escopeta(); pasa.cuerpo('escopeta', ar, np.concatenate(e.V), e.F, e.H, [G.color(q) for q in e.M]); e = fal(); pasa.cuerpo('fal', ar, np.concatenate(e.V), e.F, e.H, [V.COL[i] for i in e.M])
     for n, (d, fps, rep, arma, f) in G.TOMERO.items():
-        if n[0] == 'm' and n != 'muere' or n in ('lleva', 'lleva_camina', 'clava', 'come', 'aguanta'): continue
+        if n[0] == 'm' and n != 'muere' or n in ('clava', 'come', 'aguanta'): continue
         k = round(d * fps); poses = [f(i / k * (1 if rep else d)) for i in range(k + 1)]; pasa.anima(ar, n, [G.con_escopeta(c, p) if arma else P.huesos(c, p)[0] for p in poses], k / d)
     pasa.guarda(quien)
 if __name__ == '__main__':

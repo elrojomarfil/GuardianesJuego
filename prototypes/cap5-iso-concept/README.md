@@ -40,6 +40,16 @@ Datos de las calles: © colaboradores de OpenStreetMap, Microsoft y Google, por 
 - Clara va con Tomero, tiene cuatro corazones, se cura sola si la dejan tranquila y si cae se pierde.
 - Pruebas: `salida`, `vuelta`, `gomez`, `rendido`.
 
+## El campamento Gambarte
+
+- `herramientas/gambarte.py`: el estadio con las medidas y el lugar del mapa (Overture Maps, que incluye OpenStreetMap; © colaboradores de OpenStreetMap), y los frentes que ya estaban modelados en el Cap. 5 de costado: la platea con TOMBA, el codo, GODOY CRUZ en la popular, los palcos, el cartel y el tanque. El mundo está girado 11,4 grados para que la cancha quede derecha; el origen es el medio de la cancha. Guarda con `-gambarte`. Las carpas, los catres y la gente son inventados, según el Cap. 5 publicado.
+- `historia_campamento.gd` sigue `src/godot-piso7/scripts/campamento.gd`: la enfermera (descansar o dar una mano), la lona, la camilla, la médica, el FAL y la camioneta. Es un lugar seguro (`segura()`): no hay zombies ni se tira, y queda un solo botón.
+- La llegada: una vuelta con perspectiva (`vuelo()`), la única vez que la cámara mira derecho, para que se vean las tribunas y la cordillera (`shaders/atardecer.gdshader`, con el relieve real del juego publicado). Se saltea con un toque.
+- Anochece mientras se camina (`hora()` en `mundo.gd`).
+- La cama cura y guarda en el dispositivo (`user://iso-cama.cfg`); el menú suma SEGUIR DESDE LA CAMA.
+- Pruebas: `campamento`, `cama`, `dedos_campo`. Fotos: `herramientas/ver.gd` con `vuelo` para la llegada.
+- Falta el viaje: la camioneta deja a Tomero directamente en la plazoleta (`SIGUE`).
+
 ## Los signos
 
 Iguales a los de Tunuyán: "?" si oyó algo (estado `duda`: va adonde sonó, mira y se calma) y "!" cuando ve a Tomero o a alguno de los que van con él. Los que aparecen ya persiguiéndolo (`viene()`) no llevan. Con la lupa, la flecha del borde lleva el mismo signo. `signo()` en `scripts/poseido.gd`, `_signos()` en `scripts/hud.gd`.
