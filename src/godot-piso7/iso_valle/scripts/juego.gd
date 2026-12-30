@@ -161,8 +161,12 @@ func _zoom(dt: float) -> void:
 
 ## Para dónde mira la cámara en ese capítulo, con todo lo que depende de eso: la luna, sus rayos, el pasto y el suelo.
 func gira(capitulo: int) -> void:
-	cam.rotation_degrees = Vector3(IsoVAjustes.ANGULO, IsoVAjustes.GIRO[capitulo], 0); der = cam.basis.x * IsoVAjustes.ESPEJO[capitulo]; var l: float = IsoVAjustes.LUNA[capitulo]; mundo.gira(cam.basis, l)
-	var pone := {"espejo": IsoVAjustes.ESPEJO[capitulo], "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": (IsoVAjustes.ASOL * Vector3(l, 1, 1)).normalized(), "sol": load("res://iso_valle/arte/sol%s.png" % ("-1" if l < 0.0 else ""))}; for k in pone: final.set_shader_parameter(k, pone[k])
+	cam.rotation_degrees = Vector3(IsoVAjustes.ANGULO, IsoVAjustes.GIRO[capitulo], 0); espeja(IsoVAjustes.ESPEJO[capitulo]); var l: float = IsoVAjustes.LUNA[capitulo]; mundo.gira(cam.basis, l)
+	var pone := {"der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": (IsoVAjustes.ASOL * Vector3(l, 1, 1)).normalized(), "sol": load("res://iso_valle/arte/sol%s.png" % ("-1" if l < 0.0 else ""))}; for k in pone: final.set_shader_parameter(k, pone[k])
+
+## Con -1 el dibujo se muestra dado vuelta de izquierda a derecha.
+var espejado := 1.0
+func espeja(e: float) -> void: espejado = e; der = cam.basis.x * e; final.set_shader_parameter("espejo", e)
 
 # ---------- de la pantalla al suelo ----------
 func en_pantalla(p: Vector3) -> Vector2: var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(der), -d.dot(cam.basis.y)) * ppm * escala

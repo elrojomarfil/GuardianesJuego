@@ -20,6 +20,6 @@ func arma(juego: Node) -> void:
 func piloto(si: bool) -> void: _partes.piloto.visible = si
 func pone(p: Vector3) -> void: position = p
 func avanza(dt: float, v: float) -> void:
-	_partes.helice.rotation.x += vueltas * dt; _partes.helice.visible = vueltas < 26.0; _partes.disco.visible = vueltas >= 26.0; basis = Basis(Vector3(0, 0, 1), cabeceo) * Basis(Vector3(1, 0, 0), alabeo)
+	_partes.helice.rotation.x += vueltas * dt; _partes.helice.visible = vueltas < 26.0; _partes.disco.visible = vueltas >= 26.0; basis = Basis(Vector3(0, 0, 1), cabeceo) * Basis(Vector3(1, 0, 0), alabeo) * Basis.from_scale(Vector3(1, 1, j.espejado)) # en el dibujo dado vuelta, el modelo también: así la matrícula se lee
 	_polvo -= dt; if vueltas > 20.0 and position.y - j.mundo.alto(position.x, position.z) < 1.2 and _polvo <= 0.0: # el viento de la hélice levanta tierra
 		_polvo = 0.05; j.chispas.salta(position + Vector3(-1.5, 0.1, randf_range(-1.6, 1.6)), 2 + int(v * 0.3), Color("c0a078"), 1.8, Vector3(-1, 0.5, 0), 0.9, 3.0, 0.5)

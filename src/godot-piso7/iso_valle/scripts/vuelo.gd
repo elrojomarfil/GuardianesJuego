@@ -132,7 +132,7 @@ func corta() -> void:
 func _mundo(si: bool) -> void:
 	for n in j.mundo.get_children(): if n is Node3D and not n is DirectionalLight3D: if si: n.visible = n.get_meta("se_ve", true)
 	else: n.set_meta("se_ve", n.visible); n.visible = false
-	j.tomero.visible = si and j.tomero.visible; j.historia.pista.visible = si; j.historia.ente.visible = si; for z in j.poseidos: z.visible = si
+	j.espeja(IsoVAjustes.ESPEJO[2] if si else 1.0); j.tomero.visible = si and j.tomero.visible; j.historia.pista.visible = si; j.historia.ente.visible = si; for z in j.poseidos: z.visible = si
 	j.mundo.sol.directional_shadow_max_distance = 78.0 if si else 230.0; j.final.set_shader_parameter("ppm", IsoVAjustes.PPM if si else PPM); j.final.set_shader_parameter("sol", load("res://iso_valle/arte/sol.png") if si else _gris()); j.chispas.custom_aabb = AABB(Vector3(-210, -5, -110), Vector3(420, 40, 220)) if si else AABB(Vector3(-200, -5, -1500), Vector3(400, 80, 1800))
 func _gris() -> Texture2D: var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(Color(0.42, 0.42, 0.42)); return ImageTexture.create_from_image(im)
 

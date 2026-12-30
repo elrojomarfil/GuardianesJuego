@@ -26,6 +26,7 @@ func a_bordo() -> bool: return fase != "parada"
 func pasa(f: String) -> void: fase = f; t = 0.0
 func _pone(dt: float) -> void:
 	avioneta.position = Vector3(pos.x, j.mundo.alto(pos.x, pos.y) * (1.0 if sube <= 0.0 else 0.0) + avioneta.position.y * (0.0 if sube <= 0.0 else 1.0) + sube * dt, pos.y); avioneta.avanza(dt, v); avioneta.basis = Basis(Vector3.UP, -rumbo) * avioneta.basis
+func _dobla() -> float: return lado * IsoVAjustes.ESPEJO[2] ## en la pantalla dobla para el lado que se eligió en la cabina, aunque se vea espejada
 func sale(l: int) -> void: lado = l; pasa("despegue"); v = 0.3
 func avanza(dt: float) -> void:
 	if Vector2(j.foco.x, j.foco.z).distance_to(pos) > 45.0 and fase == "parada": avioneta.visible = false; return
@@ -42,7 +43,7 @@ func avanza(dt: float) -> void:
 			acel = 0.35; v = move_toward(v, 3.4, 1.4 * dt); _g = minf(PI, _g + v * dt / VUELTA); rumbo = _g; pos = Vector2(DOBLA + sin(_g) * VUELTA, _casa.y + (1.0 - cos(_g)) * VUELTA); if _g >= PI: pasa("quieta"); j.historia.en_la_pista()
 		"despegue":
 			var k := clampf(t / 3.0, 0.0, 1.0); acel = 0.75 + 0.5 * k; v += 3.6 * dt; pos += Vector2.from_angle(rumbo) * v * dt
-			if v > 13.5: sube = minf(7.0, sube + 2.6 * dt); avioneta.alabeo = move_toward(avioneta.alabeo, -lado * 0.40, 0.32 * dt) if avioneta.position.y > 2.0 else avioneta.alabeo; rumbo += lado * 0.16 * dt * clampf(avioneta.position.y / 3.0, 0.0, 1.0); avioneta.cabeceo = lerpf(avioneta.cabeceo, 0.16, minf(1.0, dt * 2.0))
+			if v > 13.5: sube = minf(7.0, sube + 2.6 * dt); avioneta.alabeo = move_toward(avioneta.alabeo, -_dobla() * 0.40, 0.32 * dt) if avioneta.position.y > 2.0 else avioneta.alabeo; rumbo += _dobla() * 0.16 * dt * clampf(avioneta.position.y / 3.0, 0.0, 1.0); avioneta.cabeceo = lerpf(avioneta.cabeceo, 0.16, minf(1.0, dt * 2.0))
 			else: avioneta.cabeceo = lerpf(avioneta.cabeceo, 0.0, minf(1.0, dt * 0.9)) # primero levanta la cola
 			if t > 6.6: pasa("lejos"); despego.emit(lado)
 	avioneta.vueltas = move_toward(avioneta.vueltas, maxf(0.0, 26.0 + 30.0 * acel), 30.0 * dt); _pone(dt); if acel > 0.0: j.son.sigue("avioneta-vuela", 0.65, 0.62 + 0.42 * acel)
