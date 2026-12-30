@@ -152,8 +152,16 @@ func _ready() -> void:
 	partida.vidas = ajustes.vidas
 	partida.bateria = ajustes.bateria
 	puente.entra.connect(_entra)
-	puente.musica.connect(sonido.con_musica)
-	puente.pausa.connect(hud.pausar)
+	puente.musica.connect(func(si: bool) -> void:
+		sonido.con_musica(si)
+		if iso:
+			iso.son.con_musica(si))
+	puente.pausa.connect(func() -> void:
+		if iso:
+			iso.pausar()
+		else:
+			hud.pausar())
+	costado = "costado" in OS.get_cmdline_user_args() or OS.has_feature("web") and bool(JavaScriptBridge.eval("/[?&]costado/.test(location.search)"))
 	if puente.unido:
 		hud.titulo = false
 		hud.muestra_fps = false
@@ -277,14 +285,17 @@ func _eligio(que: String, capitulo: int) -> void:
 		_negro_meta = 1.0
 		luego(0.6, _continua if que == "continuar" else _vuelve_a_la_cama.bind(capitulo))
 	else:
-		paquetes.cuando_este(EMPIEZA_CON[capitulo], func() -> void: # si falta bajar algo, espera en la torre
+		paquetes.cuando_este(_lo_de(capitulo), func() -> void: # si falta bajar algo, espera en la torre
+			if capitulo == Tunuyan.CAPITULO and not paquetes.esta(Paquetes.TUNUYAN_DE_COSTADO): # el pueblo del viaje no llegó: derecho a la avioneta
+				_llego_al_capitulo(capitulo)
+				return
 			_arma_para_la_portada(capitulo)
 			portada.viajar(capitulo, _llego_al_capitulo.bind(capitulo), que == "nueva"))
 
 ## Lleva la cámara al lugar de un capítulo de la lista (0: la torre). Si todavía no se bajó, va cuando llega.
 func _muestra(capitulo: int) -> void:
 	_mirando = capitulo
-	if capitulo == 0 or paquetes.esta(EMPIEZA_CON[capitulo]):
+	if capitulo == 0 or paquetes.esta(Paquetes.TUNUYAN_DE_COSTADO if capitulo == Tunuyan.CAPITULO else EMPIEZA_CON[capitulo]): # el viaje de la portada sigue pasando por el pueblo de costado
 		_arma_para_la_portada(capitulo)
 		portada.muestra(capitulo)
 
@@ -363,7 +374,7 @@ func _sigue(n: int) -> void:
 		2:
 			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera, "tunuyan": false, "vida": partida.vida})
 			if historia().destino == "S":
-				con_lo_de(Tunuyan.CAPITULO, _tunuyan)
+				con_lo_de(_lo_de(Tunuyan.CAPITULO), _tunuyan)
 			else:
 				con_lo_de(3, _cap3)
 		Tunuyan.CAPITULO: # vuelve a la Ciudad, y la historia sigue donde estaba
@@ -412,9 +423,9 @@ const CAMAS := {5: ["user://campamento.json", "VOLVER AL CAMPAMENTO"], 6: ["user
 func _guarda(capitulo: int, piso: int, de: int) -> void:
 	if puente.unido or "pelea" in OS.get_cmdline_user_args() or "plazoleta" in OS.get_cmdline_user_args(): # las pruebas no pisan la partida guardada
 		return
-	paquetes.pide(EMPIEZA_CON[capitulo])
+	paquetes.pide(_lo_de(capitulo))
 	if capitulo == 2 and partida.tomado.get("mapa", false):
-		paquetes.pide(Tunuyan.CAPITULO)
+		paquetes.pide(_lo_de(Tunuyan.CAPITULO))
 	paquetes.pide(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, 7)) # lo que viene se va bajando mientras se juega
 	_escribe(ARCHIVO, _como_va(capitulo, piso, de))
 
@@ -447,7 +458,7 @@ func _borra_guardada() -> void:
 
 ## Sigue desde lo último guardado.
 func _continua() -> void:
-	con_lo_de(EMPIEZA_CON[int(_guardada().get("capitulo", 1))], func() -> void: _retoma(_guardada()))
+	con_lo_de(_lo_de(int(_guardada().get("capitulo", 1))), func() -> void: _retoma(_guardada()))
 
 ## Sigue desde donde se durmió en ese capítulo.
 func _vuelve_a_la_cama(capitulo: int) -> void:
@@ -473,8 +484,10 @@ func _retoma(d: Dictionary) -> void:
 			_al_cap5(piso)
 		elif n == 6:
 			_al_cap6(piso)
-		elif n == Tunuyan.CAPITULO:
+		elif n == Tunuyan.CAPITULO and costado:
 			_al_cap5(piso)
+		elif n == Tunuyan.CAPITULO:
+			_abre_iso(partida.visto.get("tuIso", {"va": _de_costado_a_iso(piso, partida.c8)}))
 		else:
 			_al_cap7()
 	elif n == 3 and int(d.de) == piso: # el principio del Cap. 3
@@ -691,8 +704,91 @@ func _tunuyan() -> void:
 	partida.de_cero()
 	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "con_escopeta": true, "mochila": true, "mapa": true, "campera": bool(h.get("campera", false)),
 		"cartuchos": clampi(int(h.get("cartuchos", ajustes.tunuyan_llega)), ajustes.tunuyan_llega, ajustes.tunuyan_llega + 6), "botiquines": maxi(1, int(h.get("botiquines", 1)))})
+	if not costado:
+		_abre_iso({})
+		return
 	_al_cap5(Tunuyan.PUEBLO)
 	(planta as Pueblo).empezar()
+
+# ---------- Tunuyán en vista isométrica (iso/) ----------
+# Es otra escena, con su cámara, sus botones y su dibujo a la medida de la pantalla. Mientras está abierta, todo lo de acá duerme.
+
+var iso: Node ## la escena abierta, o nada
+var costado := false ## con ?costado se juega el Tunuyán de antes (pueblo.gd y casa.gd)
+var _dormidos := {} ## SubViewport -> cómo se dibujaba
+
+## Qué hay que tener bajado para empezar ese capítulo.
+func _lo_de(capitulo: int) -> int:
+	return Paquetes.TUNUYAN_DE_COSTADO if capitulo == Tunuyan.CAPITULO and costado else EMPIEZA_CON[capitulo]
+
+## Las partidas guardadas en el Tunuyán de costado siguen en el mismo momento de la historia.
+func _de_costado_a_iso(piso: int, c8: int) -> int:
+	if piso != Tunuyan.CASA:
+		return 15 if c8 >= 20 else -1
+	return 13 if c8 >= 13 else 12 if c8 >= 11 else 10
+
+## Abre Tunuyán con lo que trae Tomero en `partida`. sigue: el estado que guardó la escena, para volver a ese lugar.
+func _abre_iso(sigue: Dictionary) -> void:
+	_cierra_portada()
+	_limpia_todo()
+	if vuelo:
+		vuelo.visible = false
+	sonido.calla()
+	_negro = 1.0
+	_negro_meta = 1.0
+	var tapa := CanvasLayer.new() # armarla tarda un momento: mientras, negro
+	tapa.layer = 50
+	var negro := ColorRect.new()
+	negro.color = Color.BLACK
+	negro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tapa.add_child(negro)
+	add_child(tapa)
+	iso = (load("res://iso/juego.tscn") as PackedScene).instantiate()
+	iso.process_mode = Node.PROCESS_MODE_ALWAYS
+	iso.adentro = true
+	iso.trae = {"cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "vida": partida.vida, "caballito": bool(historia().get("caballito", false)), "musica": sonido.suena_musica(), "sigue": sigue}
+	iso.guardo.connect(_guarda_iso)
+	iso.termino.connect(_cierra_iso)
+	iso.listo.connect(tapa.queue_free)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_duerme(true)
+	add_child(iso)
+
+func _duerme(si: bool) -> void:
+	hud.soltar()
+	hud.visible = not si
+	pantalla.visible = not si
+	process_mode = Node.PROCESS_MODE_DISABLED if si else Node.PROCESS_MODE_INHERIT
+	if si:
+		for v: SubViewport in find_children("*", "SubViewport", true, false):
+			_dormidos[v] = v.render_target_update_mode
+			v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	for v: SubViewport in _dormidos:
+		v.render_target_update_mode = _dormidos[v]
+	_dormidos.clear()
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	Input.emulate_touch_from_mouse = true
+	Input.emulate_mouse_from_touch = true
+	_mide()
+
+func _guarda_iso(estado: Dictionary) -> void:
+	partida.de_dic(iso.lleva())
+	var va: int = estado.va
+	partida.c8 = 20 if va >= 15 else maxi(va, 0) # como lo cuenta el de costado
+	partida.visto.tuIso = estado
+	var piso := Tunuyan.CASA if va >= 10 and va < 15 else Tunuyan.PUEBLO
+	_guarda(Tunuyan.CAPITULO, piso, piso)
+
+## Despegaron: la historia sigue acá, con lo que se lleva.
+func _cierra_iso(lleva: Dictionary) -> void:
+	partida.de_dic(lleva)
+	partida.visto.erase("tuIso")
+	iso.queue_free()
+	iso = null
+	_duerme(false)
+	termino.emit(Tunuyan.CAPITULO)
 
 # ---------- los pisos ----------
 

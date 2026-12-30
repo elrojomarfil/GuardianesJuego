@@ -1,0 +1,160 @@
+{
+ "tuBaja": [
+  {"who": "TOMERO", "text": "El tanque quedó seco. Con esto no vuelvo."}
+ ],
+ "tuAvioneta": [
+  {"who": "TOMERO", "text": "Sin nafta no sale."}
+ ],
+ "tuVaca": [
+  {"who": "TOMERO", "text": "Está seca. Por adentro también."},
+  {"who": "TOMERO", "text": "Ni sangre tiene."}
+ ],
+ "tuVacaOtra": [
+  {"who": "TOMERO", "text": "Las moscas no se le acercan."}
+ ],
+ "tuOveja": [
+  {"who": "TOMERO", "text": "Igual que las otras."}
+ ],
+ "tuCaballo": [
+  {"who": "TOMERO", "text": "Tranquilo. No mires."}
+ ],
+ "tuManada": [
+  {"who": "TOMERO", "text": "Despacio."}
+ ],
+ "tuBebedero": [
+  {"who": "TOMERO", "text": "Agua hay. Está quieta."}
+ ],
+ "tuHuele": [
+  {"who": "TOMERO", "text": "La huele y no la quiere."},
+  {"who": "TOMERO", "text": "Con la sed que tiene."}
+ ],
+ "tuErmita": [
+  {"who": "TOMERO", "text": "La Difunta Correa. Le dejan agua por los que andan en el camino."},
+  {"who": "TOMERO", "text": "Están todas vacías. Y con la tapa puesta."},
+  {"who": "TOMERO", "text": "Esta no. Está sellada."}
+ ],
+ "tuErmitaOtra": [
+  {"who": "TOMERO", "text": "Nadie las abrió."}
+ ],
+ "tuAlmacen": [
+  {"who": "VOZ", "text": "No hay nadie."},
+  {"who": "TOMERO", "text": "Está bien."}
+ ],
+ "tuAlmacenOtra": [
+  {"who": "VOZ", "text": "Ya le dije."}
+ ],
+ "tuArriba": [
+  {"who": "PUESTERO", "text": "¡Acá! ¡Arriba!"}
+ ],
+ "tuPuestero": [
+  {"who": "PUESTERO", "text": "Dos días llevo acá arriba."},
+  {"who": "PUESTERO", "text": "Ese bayo es mío. Se llama Manso."},
+  {"who": "TOMERO", "text": "¿Y es?"},
+  {"who": "PUESTERO", "text": "No."},
+  {"who": "PUESTERO", "text": "Quedátelo. Yo de acá no me muevo."},
+  {"who": "PUESTERO", "text": "En la plaza hay una manada. Al paso, ni te miran."}
+ ],
+ "tuPuesteroOtra": [
+  {"who": "PUESTERO", "text": "Al paso, te dije."}
+ ],
+ "tuCajones": [
+  {"who": "TOMERO", "text": "Algo quedó."}
+ ],
+ "tuCenaManso": [
+  {"who": "NENE", "text": "¿Cómo se llama el caballo?"},
+  {"who": "TOMERO", "text": "Manso."}
+ ],
+ "tuPuerta": [
+  {"who": "VECINO", "text": "Encontraste el mapa."},
+  {"who": "TOMERO", "text": "Encontré el mapa."}
+ ],
+ "tuCaballito": [
+  {"who": "NENE", "text": "¿Viste mi caballito?"},
+  {"who": "TOMERO", "text": "Te está cuidando la pieza."}
+ ],
+ "tuTarde": [
+  {"who": "VECINO", "text": "Vienen cuando baja el sol. Hay que tapar todo."},
+  {"who": "TOMERO", "text": "¿Con qué?"},
+  {"who": "VECINO", "text": "En el galpón hay tablas. Yo voy clavando."}
+ ],
+ "tuAgua": [
+  {"who": "VECINA", "text": "De la canilla no."},
+  {"who": "TOMERO", "text": "¿Está mala?"},
+  {"who": "VECINA", "text": "No sé. Por las dudas."}
+ ],
+ "tuVecina": [
+  {"who": "VECINA", "text": "En la rural quedó agua envasada. Y unas latas."}
+ ],
+ "tuAlmanaque": [
+  {"who": "ALMANAQUE", "text": "Viernes 12 de diciembre."}
+ ],
+ "tuRadioMuda": [
+  {"who": "RADIO", "text": "(Estática. Muy atrás, una voz que cuenta.)"}
+ ],
+ "tuBomba": [
+  {"who": "TOMERO", "text": "Tira agua. La dejo correr."}
+ ],
+ "tuPorton": [
+  {"who": "TOMERO", "text": "De noche no llego a ningún lado."}
+ ],
+ "tuAdentro": [
+  {"who": "VECINO", "text": "¡Adentro! ¡Ya!"}
+ ],
+ "tuListo": [
+  {"who": "VECINO", "text": "Ya está todo. Entremos."}
+ ],
+ "tuCena": [
+  {"who": "VECINA", "text": "Coman, que se enfría."},
+  {"who": "NENE", "text": "¿Cómo se llama el caballo?"},
+  {"who": "TOMERO", "text": "No me dijo."}
+ ],
+ "tuCenaPoca": [
+  {"who": "VECINA", "text": "Es lo que hay."},
+  {"who": "NENE", "text": "¿Cómo se llama el caballo?"},
+  {"who": "TOMERO", "text": "No me dijo."}
+ ],
+ "tuMesa": [
+  {"who": "VECINO", "text": "Hacía mucho que no éramos cuatro."}
+ ],
+ "tuDuerme": [
+  {"who": "VECINA", "text": "Se durmió."}
+ ],
+ "tuCallo": [
+  {"who": "TOMERO", "text": "El caballo."},
+  {"who": "VECINA", "text": "No lo escucho."},
+  {"who": "TOMERO", "text": "Yo tampoco."}
+ ],
+ "tuSinLena": [
+  {"who": "TOMERO", "text": "No queda leña."}
+ ],
+ "tuRadio": [
+  {"who": "RADIO", "text": "...domingo catorce de diciembre, siete de la mañana."},
+  {"who": "RADIO", "text": "En la Ciudad se están juntando voluntarios. En la cancha del Gambarte. Hacen falta manos."},
+  {"who": "VECINO", "text": "Andá vos. Nosotros acá aguantamos."}
+ ],
+ "tuRadioOtra": [
+  {"who": "RADIO", "text": "...en la cancha del Gambarte. Hacen falta manos. Repetimos..."}
+ ],
+ "tuAlmanaqueOtro": [
+  {"who": "ALMANAQUE", "text": "Sábado 13 de diciembre."}
+ ],
+ "tuRegalo": [
+  {"who": "VECINA", "text": "Llevate esto. Acá ya no lo vamos a usar."}
+ ],
+ "tuNafta": [
+  {"who": "TOMERO", "text": "No tengo nafta para volver."},
+  {"who": "VECINO", "text": "En el galpón hay un bidón. La dejó el fumigador."},
+  {"who": "VECINO", "text": "Dijo que volvía."}
+ ],
+ "tuNaftaOtra": [
+  {"who": "VECINO", "text": "En el galpón. Un bidón rojo."}
+ ],
+ "tuChau": [
+  {"who": "NENE", "text": "¿Vas a volver?"},
+  {"who": "TOMERO", "text": "Voy a volver."}
+ ],
+ "tuPromesa": [
+  {"who": "TOMERO", "text": "En la radio dijeron que acá juntaban voluntarios."},
+  {"who": "TOMERO", "text": "Le dije al nene que volvía."}
+ ]
+}

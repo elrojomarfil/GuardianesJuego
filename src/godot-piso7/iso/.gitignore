@@ -1,0 +1,4 @@
+.godot/
+salida/
+*.blend
+__pycache__/

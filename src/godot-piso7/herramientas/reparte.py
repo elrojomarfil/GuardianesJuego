@@ -9,7 +9,8 @@ PARTES = {
     'zombies': ['zombies3db'], # Nélida, los del 5 B y el encargado, que después aparecen en otros lados
     'josefa': ['agarrada', 'espe'],
     'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'armas', 'ente', 'tormenta-a', 'tormenta-b', 'musica/camino', 'musica/ente'],
-    'cap2': ['vuelo', 'gambarte', 'volantes', 'musica/vuelo'],
+    'cap2': ['vuelo', 'gambarte', 'volantes'],
+    'volar': ['musica/vuelo'], # la usan el 2 y Tunuyán
     'miedo': ['musica/miedo'],
     'horda': ['ciudad-a', 'ciudad-b'], # la usan el 5 y el 6
     'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado', 'musica/ramirez'],
@@ -17,7 +18,9 @@ PARTES = {
     'cap5': ['campamento', 'viaje', 'calle', 'cuadras', 'plazoleta', 'hospital', 'farmacia', 'negocios', 'cap5', 'cuadrupedo', 'conglomerado', 'desprendidos', 'pelea3d', 'fal', 'foto-espe', 'foto-manana', 'tele-cap5', 'musica/gambarte', 'musica/horda', 'musica/hospital'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'auto-motor', 'choque', 'lona', 'tictac', 'estatica', 'sierra-corta')], # el silbido va en lo común: también se le silba al caballo
     'cap6': ['centro', 'basilica', 'cap6', 'josefa6', 'cuadro-1861', 'musica/basilica', 'musica/lacrimosa'] + ['sonidos/' + s for s in ('banco', 'murmullo')], # la lluvia va en lo común: también llueve al final del 5
     'cap7': ['encuentro', 'maquinas', 'dron', 'cap7', 'espe7', 'musica/encuentro'] + ['sonidos/' + s for s in ('dron', 'dron-ve', 'dron-cae', 'chispa', 'mec-pisa', 'mec-grita', 'mec-abre', 'mec-golpe')],
-    'cap8': ['pueblo', 'casa', 'tunuyan', 'caballo', 'musica/tunuyan'] + ['sonidos/' + s for s in ['casco-camina-%d' % i for i in range(8)] + ['casco-trota-%d' % i for i in range(8)] + ['casco-galopa-%d' % i for i in range(6)] + ['bufido-%d' % i for i in range(5)] + ['relincho', 'caballo-asustado-0', 'caballo-asustado-1', 'martillo-0', 'martillo-1', 'fuego']],
+    'cap8': ['pueblo', 'casa', 'tunuyan', 'caballo'], # el Tunuyán de costado
+    'iso': ['iso/'], # y el isométrico: todo lo que hay en esa carpeta, menos el programa
+    'tunuyan': ['musica/tunuyan'] + ['sonidos/' + s for s in ['casco-camina-%d' % i for i in range(8)] + ['casco-trota-%d' % i for i in range(8)] + ['casco-galopa-%d' % i for i in range(6)] + ['bufido-%d' % i for i in range(5)] + ['relincho', 'caballo-asustado-0', 'caballo-asustado-1', 'martillo-0', 'martillo-1', 'fuego']],
 }
 SONIDOS_DEL_MENU = ['elige', 'aire', 'fondo']
 DE_QUIEN = {n: parte for parte, l in PARTES.items() for n in l}
@@ -59,7 +62,20 @@ def escribe(ruta, cabeza, archivos):
     return {'peso': len(todo), 'marca': hashlib.md5(todo).hexdigest()[:10]}
 
 
-def parte_de(nombre):
+def de_iso(archivos):
+    """Lo que es de iso/: sus modelos, dibujos y datos, y lo importado de cada uno (lo dice el .import que va en el paquete). Los scripts, los shaders y la escena quedan en datos.wasm."""
+    van = set()
+    for nombre, b, _ in archivos:
+        if nombre.startswith('iso/') and re.match(r'iso/(arte|modelos|datos)/', nombre):
+            van.add(nombre)
+            if nombre.endswith('.import'):
+                van.update(re.findall(r'"res://(\.godot/imported/[^"]+)"', b.decode()))
+    return van
+
+
+def parte_de(nombre, iso=()):
+    if nombre in iso:
+        return 'iso'
     f = nombre.removeprefix('.godot/imported/').removesuffix('.import').removesuffix('.remap')
     f = re.sub(r'-[0-9a-f]{32}\.\w+$', '', f)  # lo importado: cielo.png-<md5>.ctex
     n = os.path.basename(f).split('.')[0]
@@ -77,11 +93,12 @@ def parte_de(nombre):
 def main(ruta):
     cabeza, archivos = lee(ruta)
     archivos = [a for a in archivos if a[0] != LISTA]
+    iso = de_iso(archivos)
     van = {p: [] for p in [None, *PARTES]}
     for a in archivos:
-        van[parte_de(a[0])].append(a)
+        van[parte_de(a[0], iso)].append(a)
     hallados = {re.sub(r'^(atlas|luz)-|-n$|-suave$', '', os.path.basename(a[0]).split('.')[0]) for p in PARTES for a in van[p]}
-    faltan = [n for n in DE_QUIEN if os.path.basename(n) not in hallados]
+    faltan = [n for n in DE_QUIEN if n != 'iso/' and os.path.basename(n) not in hallados] + ['iso/'] * (not iso)
     assert not faltan, f'no están en el paquete: {faltan}'
     carpeta = os.path.dirname(ruta)
     lista = {p: escribe(os.path.join(carpeta, p + '.wasm'), cabeza, van[p]) for p in PARTES}

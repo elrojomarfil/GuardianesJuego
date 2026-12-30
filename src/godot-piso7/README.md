@@ -147,6 +147,8 @@ El que no se maneja lo lleva `companero.gd`: es el otro protagonista de verdad, 
 
 ## Tunuyán, la misión escondida
 
+**El que se juega es el de vista isométrica, en `iso/` (ver `iso/README.md`).** Lo que sigue describe el de costado, con la misma historia: se abre con `?costado` en la dirección, y el viaje de la portada pasa por su pueblo.
+
 Es un desvío del Cap. 2, sin número: la avioneta pregunta ¿ADÓNDE VAS? solo si en el Cap. 1 se llevó el mapa de los vecinos. Si elige Tunuyán, sigue acá en vez del Cap. 3, y al volver sigue el 3 donde estaba. Adentro del código es el capítulo 8. En CAPÍTULOS aparece como `???` hasta que se llega una vez (`historia.tunuyan_visto`). Los diálogos están en `datos/dialogos-tunuyan.json` y pasan a `datos/cap8.json` con `herramientas/preparar_tunuyan.py`, que también arma las hojas y hace los sonidos (provisorios). Los lugares salen de `herramientas/modelar_tunuyan.py pueblo|casa` (Blender) y los dibujos, de `tools/arte/tunuyan.sh`.
 
 - `scripts/pueblo.gd`: el aterrizaje, los animales secos, el caballo (si se le corre, se aparta), el campo para recorrerlo y, al final, la avioneta que sale. No es una carrera: se va por donde uno quiera, a caballo o a pie, y a la casa se llega cuando se quiere.
@@ -177,7 +179,7 @@ Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_
 
 `GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
 
-Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 7), `horda.wasm` (la ciudad, en el 5 y el 6), `josefa.wasm` (lo de Josefa que usan el 3, el 4, el 6 y el 7) y `cap1.wasm` a `cap8.wasm` (el 8 es Tunuyán); `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
+Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot en `datos.wasm` (el programa y la portada), `comun.wasm` (sonidos y poseídos), `miedo.wasm` (la música de los Caps. 3 a 7), `horda.wasm` (la ciudad, en el 5 y el 6), `josefa.wasm` (lo de Josefa que usan el 3, el 4, el 6 y el 7) y `cap1.wasm` a `cap8.wasm` (el 8 es el Tunuyán de costado), `iso.wasm`, `tunuyan.wasm` y `volar.wasm` (el isométrico, los sonidos que comparten los dos y la música del vuelo); `scripts/paquetes.gd` las pide en la web: primero lo que hace falta y, mientras se juega un capítulo, lo del que sigue.
 
 - Lo que está en una de esas partes se trae con `load()` recién al armar el lugar, nunca con `preload()`: el programa se abre antes de que llegue. Un dibujo o una música nueva se anota en `PARTES`, en `reparte.py`; si no, queda en `datos.wasm`.
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.

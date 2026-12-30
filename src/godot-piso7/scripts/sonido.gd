@@ -263,5 +263,15 @@ func despeja(cuanto: float, tapan: Array[String]) -> void:
 func de_fondo(si: bool) -> void:
 	_en_pieza = si
 
+func suena_musica() -> bool:
+	return _con_musica
+
+## Corta todo en el acto, sin fundido.
+func calla() -> void:
+	musica("")
+	for v: Node in find_children("*", "", true, false):
+		if v is AudioStreamPlayer or v is AudioStreamPlayer2D:
+			v.stop()
+
 func con_musica(si: bool) -> void:
 	_con_musica = si

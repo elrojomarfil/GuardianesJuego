@@ -1,0 +1,39 @@
+# Tunuyán en vista isométrica
+
+Es el Tunuyán que se juega: Cris pidió reemplazar el anterior por este el 2026-12-30. Referencia: Unfallen. El de costado (`scripts/pueblo.gd` y `casa.gd`) sigue entero y se abre con `?costado` en la dirección.
+
+## Cómo está unido al resto
+
+- Es una escena aparte (`iso/juego.tscn`) dentro del mismo programa. La abre `_abre_iso()` de `scripts/juego.gd`, y mientras está abierta todo lo demás duerme (`_duerme()`): sin proceso y sin dibujar. Dibuja a la medida de la pantalla, por eso cambia `content_scale_mode`, y al salir vuelve a quedar como estaba.
+- Le llega `trae` (cartuchos, botiquines, vida, si Tomero encontró el caballito de madera, si hay música y, si se continúa, el estado guardado) y avisa con dos señales: `guardo` cada vez que pasa algo (se escribe en `partida.visto.tuIso`) y `termino` cuando despegan, con lo que se lleva. De ahí sigue el Cap. 3.
+- Las partidas guardadas en el Tunuyán de costado siguen en el mismo momento (`_de_costado_a_iso()`).
+- Las clases llevan `Iso` adelante para no chocar con las del juego. Los sonidos y la música son los de `sonidos/` y `musica/`.
+- En la web va en `iso.wasm`, con los sonidos en `tunuyan.wasm` y la música del vuelo en `volar.wasm`. El de costado está en `cap8.wasm`, que también usa el viaje de la portada.
+
+## Qué tiene
+
+La misión completa, en un campo de 192 x 192 metros: aterriza la avioneta, el molino y Manso, la Difunta Correa, la manada, el puesto con el puestero en el techo, el almacén, la plaza, la tropilla, la casa con la familia, la tarde (tablas, leña, agua y comida), la cena, la noche, la mañana y el despegue. Los diálogos son los del juego (`datos/dialogos.json`, copiados de `dialogos-tunuyan.json`). El menú deja empezar en la tarde, en la noche o en la mañana. Propuesta nuestra, sin confirmar: volver a caballo hasta la avioneta con el bidón, y los pájaros.
+
+## Cómo se corre
+
+Todo desde `src/godot-piso7/`.
+
+- Sola, con un menú para empezar en cada parte: `godot --path . iso/juego.tscn`.
+- Teclado: WASD, SHIFT corre o galopa, CTRL al paso, sostener X apunta (WASD lleva la mira) y al soltar tira, Z se arrepiente; con el mouse, clic derecho apunta, clic tira o golpea, ESPACIO empuja o salta, E acción, C agacharse, F silbar, Q montar o bajar, H usar un botiquín, P pausa, M silencio. En el teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; correr el dedo afuera del botón no tira; un toque corto tira apurado. Joystick: lo mismo con el gatillo derecho.
+- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 -s iso/herramientas/probar.gd -- viaje` (también `aterriza`, `campo`, `casa`, `tarde`, `noche`, `vuelta`, `pelea`, `galope`, `dedos`, `pasto`). Juegan con teclas y mouse, y dicen BIEN o cuántas fallas. Que esté bien unida al resto lo prueba `herramientas/jugar_iso.gd` (`entra`, `viejas`, `menu`), y `herramientas/foto_iso.gd` saca fotos de la entrada y la salida.
+- Fotos: `iso/herramientas/foto.gd`. El viento, filmado: `iso/herramientas/viento.gd`.
+
+## Cómo se rehace
+
+Python con bpy, numpy, scipy y Pillow, desde `iso/herramientas/`: `arte.py` (texturas), `gente.py`, `vecinos.py` (la familia y el puestero) y `caballo.py` (personajes; usan los moldes de `src/godot-piso7/herramientas/`), `campo.py` (terreno, casa y choques; con `MUESTRAS=48` hornea mejor la sombra de los rincones; `campo.py chata` para la camioneta) y `sol.py` (dónde da el sol, para el aire).
+
+## Cómo funciona
+
+- Cámara ortográfica a 45° y 48° hacia abajo, 26 píxeles por metro. Se dibuja chico y se agranda por un número entero; la cámara avanza de a píxeles y el resto se corrige al final.
+- La luz (rayos, bruma, resplandor, bordes fuera de foco) va aparte, a la resolución de la pantalla: nunca se pixela. `shaders/final.gdshader`.
+- El pasto son carteles de cara a la cámara que se abren cuando pasa alguien y quedan aplastados un rato. El viento es una sola cuenta (`shaders/viento.gdshaderinc`, copiada en `IsoMundo.racha()`) que leen el pasto, el suelo, los árboles y las briznas que vuelan. La historia, por fases, está en `scripts/historia.gd`. No se usó Terrain3D: el terreno sale de Blender.
+- Los números están en `scripts/ajustes.gd`.
+
+## Falta
+
+- Medir la fluidez en un teléfono real.
