@@ -1,0 +1,37 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+shader_type spatial;
+render_mode specular_disabled;
+// El terreno. Los dibujos van alineados a la pantalla (la cámara no gira), así cada píxel del suelo es un píxel entero.
+uniform sampler2D mapa : filter_linear, repeat_disable; // tierra, pasto alto, humedad, rincones
+uniform sampler2D pasto : source_color, filter_nearest, repeat_enable;
+uniform sampler2D tierra : source_color, filter_nearest, repeat_enable;
+uniform sampler2D barro : source_color, filter_nearest, repeat_enable;
+uniform sampler2D ruido : filter_nearest, repeat_enable;
+uniform float lado = 128.0;
+uniform float ppm = 26.0;
+uniform vec3 der = vec3(1, 0, 0);
+uniform vec3 arr = vec3(0, 1, 0);
+varying vec3 mundo;
+#include "luz.gdshaderinc"
+void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = floor(vec2(dot(mundo, der), -dot(mundo, arr)) * ppm + 0.01);
+	vec4 m = texture(mapa, mundo.xz / lado + 0.5);
+	float n = texture(ruido, p / 256.0).r - 0.5;
+	float n2 = texture(ruido, floor(p / 3.0) / 256.0 + 0.37).r - 0.5;
+	vec3 v = texture(pasto, p / 256.0).rgb;
+	vec3 t = texture(tierra, p / 256.0).rgb;
+	vec3 b = texture(barro, p / 128.0).rgb;
+	float manchas = texture(mapa, mundo.xz / 41.0).g;
+	v = mix(v, v * vec3(1.28, 1.08, 0.72), smoothstep(0.35, 0.7, manchas + n2 * 0.3) * 0.75); // pasto que se está secando
+	v *= mix(1.0, 0.72, m.g); // abajo del pasto alto hay sombra
+	float k = m.r + n * 0.55 + n2 * 0.5;
+	vec3 c = k > 0.5 ? t : v;
+	if (k > 0.5 && k < 0.60) c = t * 0.74; // el borde, más hundido
+	if (k <= 0.5 && k > 0.43) c = v * 1.1;
+	float h = m.b + n * 0.35 + n2 * 0.3;
+	c = mix(c, b, h > 0.62 ? 1.0 : h > 0.45 ? 0.5 : 0.0);
+	float ao = mix(0.42, 1.0, smoothstep(0.15, 0.95, m.a));
+	ALBEDO = c * ao;
+	ROUGHNESS = 1.0;
+}

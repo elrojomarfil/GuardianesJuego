@@ -1,0 +1,101 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+class_name Controles
+extends Control
+## Lo que pide el jugador, venga del teclado y el mouse, de un joystick o de los dedos.
+## Teléfono: palanca a la izquierda; a la derecha, TIRAR es otra palanca (se corre para apuntar y al soltar dispara) y los botones.
+
+var j: Node
+var mueve := Vector2.ZERO ## en la pantalla, de largo 0 a 1
+var apunta := Vector2.ZERO ## en la pantalla, o cero
+var corre := false
+var paso := false
+var dedos := false ## la última vez usó la pantalla
+var palanca := false ## o un joystick
+var raton := Vector2.ZERO
+var _toque := 0
+var _izq := -1
+var _izq0 := Vector2.ZERO
+var _izq1 := Vector2.ZERO
+var _der := -1
+var _der0 := Vector2.ZERO
+var _der1 := Vector2.ZERO
+var _der_t := 0.0
+var _botones := {} ## nombre: dedo
+var _antes := {}
+
+func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; dedos = DisplayServer.is_touchscreen_available() and (OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile"))
+
+func medida() -> float: return minf(size.y, size.x * 0.6)
+func lugar_palanca() -> Vector2: return Vector2(medida() * 0.24, size.y - medida() * 0.25)
+func lugar_tiro() -> Vector2: return Vector2(size.x - medida() * 0.22, size.y - medida() * 0.23)
+func radio() -> float: return medida() * 0.135
+## Los botones que hay ahora: nombre, dónde, radio, letrero.
+func botones() -> Array:
+	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := []
+	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.30, 0.09) * m, r * 1.2, a])
+	l.append(["salta", c + Vector2(-0.235, -0.12) * m, r, "SALTAR" if j.tomero.montado else "EMPUJAR"])
+	if j.tomero.montado: l.append(["monta", c + Vector2(-0.03, -0.26) * m, r, "BAJAR"])
+	else: l.append(["golpe", c + Vector2(-0.03, -0.26) * m, r, "GOLPEAR"]); l.append(["agacha", c + Vector2(-0.20, -0.32) * m, r * 0.86, "AGACHAR"]); l.append(["silba", Vector2(size.x - m * 0.09, m * 0.2), r * 0.8, "SILBAR"])
+	return l
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag: _toque = Time.get_ticks_msec()
+	elif e is InputEventMouse:
+		if _toque > 0 and (Time.get_ticks_msec() - _toque < 1500 or _izq >= 0 or _der >= 0): return # el navegador repite cada toque como si fuera el mouse
+		raton = e.position
+	if e is InputEventScreenTouch:
+		if not dedos: dedos = true; j._mide_pantalla()
+		palanca = false
+		if e.pressed:
+			if j.toco(e.position): return
+			for b in botones(): if e.position.distance_to(b[1]) < b[2] * 1.25: _botones[b[0]] = e.index; j.boton(b[0]); return
+			if e.position.x < size.x * 0.45 and _izq < 0: _izq = e.index; _izq0 = e.position; _izq1 = e.position
+			elif _der < 0: _der = e.index; _der0 = e.position if e.position.distance_to(lugar_tiro()) > radio() * 1.3 else lugar_tiro(); _der1 = e.position; _der_t = 0.0
+		else:
+			for b in _botones.keys(): if _botones[b] == e.index: _botones.erase(b)
+			if e.index == _izq: _izq = -1
+			if e.index == _der: _der = -1; if not e.canceled: j.solto_tiro(_der1.distance_to(_der0) > radio() * 0.35, _der_t); apunta = Vector2.ZERO
+	elif e is InputEventScreenDrag:
+		if e.index == _izq: _izq1 = e.position; var d := _izq1 - _izq0; if d.length() > radio() * 1.25: _izq0 = _izq1 - d.normalized() * radio() * 1.25
+		if e.index == _der: _der1 = e.position
+	elif e is InputEventMouseButton:
+		dedos = false; palanca = false
+		if e.pressed and j.toco(e.position): return
+		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed: j.boton("tira" if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else "golpe")
+	elif e is InputEventMouseMotion:
+		if e.relative.length() > 2.0: dedos = false; palanca = false
+	elif e is InputEventKey and e.pressed and not e.echo:
+		dedos = false; palanca = false
+		if (e.physical_keycode in [KEY_ENTER, KEY_E] or (e.physical_keycode == KEY_SPACE and j.titulo > 0.0)) and j.toco(): return
+		match e.physical_keycode:
+			KEY_E: j.boton("accion")
+			KEY_SPACE: j.boton("salta")
+			KEY_F: j.boton("silba")
+			KEY_C: j.boton("agacha")
+			KEY_Q: j.boton("monta")
+			KEY_M: j.boton("mudo")
+	elif e is InputEventJoypadButton and e.pressed:
+		palanca = true; dedos = false; if (e.button_index == JOY_BUTTON_A or j.titulo > 0.0) and j.toco(): return
+		match e.button_index:
+			JOY_BUTTON_A: j.boton("accion" if j.accion_texto() else "salta")
+			JOY_BUTTON_X: j.boton("golpe")
+			JOY_BUTTON_B: j.boton("agacha" if not j.tomero.montado else "monta")
+			JOY_BUTTON_Y: j.boton("silba")
+			JOY_BUTTON_RIGHT_SHOULDER: j.boton("salta")
+
+func _tecla(l: Array) -> float:
+	for k in l: if Input.is_physical_key_pressed(k): return 1.0
+	return 0.0
+
+func lee(dt: float) -> void:
+	mueve = Vector2(_tecla([KEY_D, KEY_RIGHT]) - _tecla([KEY_A, KEY_LEFT]), _tecla([KEY_S, KEY_DOWN]) - _tecla([KEY_W, KEY_UP])).limit_length(1.0); corre = Input.is_physical_key_pressed(KEY_SHIFT); paso = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_ALT); var a := Vector2.ZERO
+	if _izq >= 0:
+		var d := (_izq1 - _izq0) / radio(); mueve = d.limit_length(1.0) if d.length() > 0.14 else Vector2.ZERO; corre = d.length() > 0.9; paso = d.length() < 0.5
+	if _der >= 0: _der_t += dt; var d := _der1 - _der0; if d.length() > radio() * 0.35: a = d.normalized()
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not dedos: a = (raton - j.en_pantalla(j.tomero.position + Vector3(0, 1.2, 0))).normalized()
+	for p in Input.get_connected_joypads():
+		var l := Vector2(Input.get_joy_axis(p, JOY_AXIS_LEFT_X), Input.get_joy_axis(p, JOY_AXIS_LEFT_Y)); if l.length() > 0.2: mueve = l.limit_length(1.0); corre = l.length() > 0.93; paso = l.length() < 0.55; palanca = true; dedos = false
+		var r := Vector2(Input.get_joy_axis(p, JOY_AXIS_RIGHT_X), Input.get_joy_axis(p, JOY_AXIS_RIGHT_Y)); if r.length() > 0.35: a = r.normalized()
+		var g := Input.get_joy_axis(p, JOY_AXIS_TRIGGER_RIGHT) > 0.5; if g and not _antes.get(p, false): j.boton("tira")
+		_antes[p] = g
+	apunta = a

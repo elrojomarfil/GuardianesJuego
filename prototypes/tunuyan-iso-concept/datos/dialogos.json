@@ -1,0 +1,96 @@
+{
+ "tuVaca": [
+  {
+   "who": "TOMERO",
+   "text": "Está seca. Por adentro también."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Ni sangre tiene."
+  }
+ ],
+ "tuVacaOtra": [
+  {
+   "who": "TOMERO",
+   "text": "Las moscas no se le acercan."
+  }
+ ],
+ "tuCaballo": [
+  {
+   "who": "TOMERO",
+   "text": "Tranquilo. No mires."
+  }
+ ],
+ "tuManada": [
+  {
+   "who": "TOMERO",
+   "text": "Despacio."
+  }
+ ],
+ "tuBebedero": [
+  {
+   "who": "TOMERO",
+   "text": "Agua hay. Está quieta."
+  }
+ ],
+ "tuHuele": [
+  {
+   "who": "TOMERO",
+   "text": "La huele y no la quiere."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Con la sed que tiene."
+  }
+ ],
+ "tuErmita": [
+  {
+   "who": "TOMERO",
+   "text": "La Difunta Correa. Le dejan agua por los que andan en el camino."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Están todas vacías. Y con la tapa puesta."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Esta no. Está sellada."
+  }
+ ],
+ "tuErmitaOtra": [
+  {
+   "who": "TOMERO",
+   "text": "Nadie las abrió."
+  }
+ ],
+ "tuAlmanaque": [
+  {
+   "who": "ALMANAQUE",
+   "text": "Viernes 12 de diciembre."
+  }
+ ],
+ "tuRadioMuda": [
+  {
+   "who": "RADIO",
+   "text": "(Estática. Muy atrás, una voz que cuenta.)"
+  }
+ ],
+ "tuPorton": [
+  {
+   "who": "TOMERO",
+   "text": "De noche no llego a ningún lado."
+  }
+ ],
+ "tuBomba": [
+  {
+   "who": "TOMERO",
+   "text": "Tira agua. La dejo correr."
+  }
+ ],
+ "tuNaftaOtra": [
+  {
+   "who": "VECINO",
+   "text": "En el galpón. Un bidón rojo."
+  }
+ ]
+}
