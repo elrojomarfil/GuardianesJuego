@@ -11,6 +11,8 @@ FICHAS = {
     'chofer': dict(piel='b98660', top='5e5348', bot='4a4a44', pie='3a2c22', pelo='4a4440', gorra='3c4c66', barba='4a4440', chaleco='c86a2c', med=P.medidas(1.02)),
     'pibe': dict(piel='d09a74', top='8c3a3a', bot='34363e', pie='d8d4c8', pelo='241a16', corto_pelo=True, chaleco='c86a2c', med=P.medidas(.94)),
     'soldado': dict(piel='b98660', top='5c6642', bot='525b3c', pie='211e1c', pelo='2a221c', casco='56603c', correaje='3c4430', med=P.medidas(1.02)),
+    'vecino': dict(piel='c08a64', top='6a7484', bot='4a4238', pie='2e2622', pelo='6a625a', barba='7a7268', med=P.medidas(1.02)),
+    'vecina': dict(piel='cf9d78', top='b87c78', bot='3c4258', pie='d8d4c8', pelo='2e1e18', cola=True, med=P.medidas(.93, ancho_h=3., brazo=5.7, ante=5.7)),
     'portero': dict(piel='a8734e', top='2c3240', bot='24262e', pie='1c1a1a', pelo='241c18', gorra='20242e', med=P.medidas(1.)),
 }
 def cuerpo(f):
@@ -28,7 +30,7 @@ def canio(): m = V.M(); m.tubo((0, 0, -3.), (0, 0, 17.), .62, .62, 'arma', '8c96
 def fal():
     m = V.M(); m.caja((.1, 0, 1.4), (1.25, .85, 4.2), 'arma', '2c2e34', 'arma'); m.tubo((.35, 0, 5.4), (.3, 0, 13.), 1.05, .9, 'arma', '4a3a2a', 'arma'); m.tubo((-.2, 0, 5.), (-.2, 0, 24.), .5, .45, 'arma', '26282e', 'arma'); m.tubo((-.2, 0, 24.), (-.2, 0, 26.), .7, .7, 'arma', '26282e', 'arma')
     m.caja((-3., 0, 2.6), (2.4, .6, 1.15), 'arma', '34363c', 'arma') if False else m.caja((3., 0, 3.), (2.4, .6, 1.2), 'arma', '34363c', 'arma'); m.tubo((1., 0, -.6), (2.9, 0, -1.6), .7, .6, 'arma', '26282e', 'arma'); m.caja((.7, 0, -6.4), (1.5, .75, 4.), 'arma', '4a3a2a', 'arma'); m.caja((-1.3, 0, 21.), (.7, .2, .3), 'arma', '26282e', 'arma'); return m
-ARMAS = {'voluntaria': ('maza', maza), 'chofer': ('pala', V.pala), 'pibe': ('canio', canio), 'soldado': ('fal', fal)}
+ARMAS = {'voluntaria': ('maza', maza), 'chofer': ('pala', V.pala), 'pibe': ('canio', canio), 'vecino': ('canio', canio), 'soldado': ('fal', fal)}
 L = V.LARGA; D = V.D; PELEA = {**L, 'inc': 9, 'z': -1.6}
 LLEVA = {**D, 'mcx': 2.2, 'mcz': -9.6, 'mcy': 1.8, 'b': 24, 'bl': 10} # el arma en la mano, colgando
 def con_arma(f):

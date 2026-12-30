@@ -4,6 +4,7 @@ extends Node3D
 ## La Alem de noche: la calle, los frentes, los árboles, las luces, y contra qué se choca. Todo sale de datos/, arte/ y modelos/ciudad.glb (herramientas/ciudad.py).
 
 var mapa: Dictionary
+var suf := "" ## qué calle es: vacío, Alem; "-garibaldi", la de la vuelta (herramientas/garibaldi.py). Van con ese nombre sus datos y sus dibujos
 var x0 := 0.0; var z0 := 0.0; var ancho := 0.0; var fondo := 0.0; var pm := 4.0
 var _piso: PackedByteArray
 var _pw := 0; var _ph := 0
@@ -26,12 +27,13 @@ var mira: Vector3
 var recortan: Array[ShaderMaterial] = [] ## los que se abren alrededor de Tomero
 var luces: Array = [] ## {n, base, tipo, halo, pos, color}
 var cales: Node3D ## la calesita
+var lejanos: Array[MeshInstance3D] = [] ## lo que solo se ve con la cámara de lejos
 var pausa_calesita := 1.0
 
 func arma(b: Basis) -> void:
 	der = b.x; arr = b.y; mira = -b.z
-	mapa = JSON.parse_string(FileAccess.get_file_as_string("res://datos/mapa.json")); var q: Array = mapa.marco; x0 = q[0]; z0 = q[1]; ancho = q[2]; fondo = q[3]; pm = q[4]; _pw = int(ancho * pm); _ph = int(fondo * pm)
-	_piso = FileAccess.get_file_as_bytes("res://datos/piso.bin")
+	mapa = JSON.parse_string(FileAccess.get_file_as_string("res://datos/mapa%s.json" % suf)); var q: Array = mapa.marco; x0 = q[0]; z0 = q[1]; ancho = q[2]; fondo = q[3]; pm = q[4]; _pw = int(ancho * pm); _ph = int(fondo * pm)
+	_piso = FileAccess.get_file_as_bytes("res://datos/piso%s.bin" % suf)
 	huellas = Image.create(HN, HN, false, Image.FORMAT_RGF); huellas.fill(Color(-999, 0, 0)); _huellas_t = ImageTexture.create_from_image(huellas)
 	_choques(); _caminos(); _luz(); _ciudad(); _pasto(); _arboles()
 
@@ -77,6 +79,7 @@ func pasto_alto(p: Vector2) -> float: return _dato(p).g
 func en_pasto(p: Vector2) -> bool: return _dato(p).r < 0.5
 
 func adentro(x: float, z: float) -> int: ## 1: el almacén de suelas
+	if not mapa.lugares.has("suelas_caja"): return 0
 	var q: Array = mapa.lugares.suelas_caja; var d := Vector2(x - q[0], z - q[1]); return 1 if absf(d.dot(Vector2(cos(q[4]), -sin(q[4])))) < q[2] and absf(d.dot(Vector2(sin(q[4]), cos(q[4])))) < q[3] else 0
 
 # ---------- por dónde se va ----------
@@ -189,7 +192,7 @@ func _material(sombra: String, pone := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sombra)
 	for k in pone: m.set_shader_parameter(k, pone[k])
 	return m
-func _arte(n: String) -> Texture2D: return load("res://arte/%s.png" % n)
+func _arte(n: String) -> Texture2D: return load("res://arte/%s%s.png" % [n, suf if n in ["suelo", "carteles"] else ""])
 
 # ---------- lo que se ve ----------
 const BRILLA := {"prende": 1.25, "carteles_luz": 0.9, "carteles": 0.10, "lisos": 0.03}
@@ -197,7 +200,7 @@ const DIBUJO := {"prende": "lisos", "carteles_luz": "carteles"}
 ## Cuánto se abre cada cosa alrededor de Tomero cuando lo tapa: las casas de enfrente, mucho.
 const ABRE := {"frente": 1.7, "techos": 1.9, "sur": 5.2, "suelas": 1.9, "calesita": 1.9}
 func _ciudad() -> void:
-	var c: Node3D = load("res://modelos/ciudad.glb").instantiate(); add_child(c); var marco := Vector4(x0, z0, ancho, fondo); var hechos := {}
+	var c: Node3D = load("res://modelos/%s.glb" % (suf.trim_prefix("-") if suf else "ciudad")).instantiate(); add_child(c); var marco := Vector4(x0, z0, ancho, fondo); var hechos := {}
 	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("pasto"), "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": Ajustes.PPM, "marco": marco})
 	for o: MeshInstance3D in c.find_children("*", "MeshInstance3D"):
 		var n := String(o.name); objetos[n] = o; var fam := n.get_slice("_", 0); if n == "suelas_techo": fam = "suelas"
@@ -210,18 +213,24 @@ func _ciudad() -> void:
 					var m := _material("mundo", {"dibujo": _arte(DIBUJO.get(q, q)), "brilla": BRILLA.get(q, 0.0)}); hechos[k] = m; mat[q] = m
 					if ABRE.has(fam): m.set_shader_parameter("recorta", 1.0); m.set_shader_parameter("abre", ABRE[fam]); recortan.append(m)
 			o.set_surface_override_material(i, hechos[k])
-		if fam == "suelo": o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if fam == "fondo": lejanos.append(o); o.visible = false
+		if fam in ["suelo", "fondo"]: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if objetos.has("calesita"): _calesita()
+	_autos()
+func _calesita() -> void:
 	cales = Node3D.new(); add_child(cales); cales.position = lugar("calesita"); for n in ["calesita", "calesita_techo"]: objetos[n].reparent(cales, false)
 	for n in ["reloj_min", "reloj_hora"]: objetos[n].position = lugar("reloj") + Vector3(0.02, 0, 0); objetos[n].rotation.y = deg_to_rad(mapa.lugares.suelas_giro)
+func _autos() -> void:
 	var mc := _material("cuerpo"); var hechosa := {}
 	for a in mapa.autos:
 		if not hechosa.has(a[0]): hechosa[a[0]] = load("res://modelos/auto-%s.glb" % a[0])
 		var ch: Node3D = hechosa[a[0]].instantiate(); ch.position = Vector3(a[1], a[4], a[2]); ch.rotation_degrees.y = a[3]; add_child(ch)
 		for o: MeshInstance3D in ch.find_children("*", "MeshInstance3D"): o.material_override = mc; o.set_instance_shader_parameter("tinte", Color(0.72, 0.74, 0.8)); o.visibility_range_end = 150.0
-	if ResourceLoader.exists("res://modelos/camioneta.glb"):
+	if mapa.lugares.has("camioneta"):
 		var v: Node3D = load("res://modelos/camioneta.glb").instantiate(); var q := lugar("camioneta"); v.position = Vector3(q.x, 0.15, q.y); v.rotation_degrees = Vector3(0, q.z, 4); add_child(v)
 		for o: MeshInstance3D in v.find_children("*", "MeshInstance3D"): for i in o.mesh.get_surface_count(): var r: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); o.set_surface_override_material(i, _material("mundo", {"dibujo": _arte(DIBUJO.get(r, r)), "brilla": BRILLA.get(r, 0.0)}))
 func _girar(dt: float) -> void:
+	if cales == null: return
 	cales.rotation.y += dt * 0.16 * pausa_calesita
 	var s := -reloj; objetos.reloj_min.rotation.x = s * 0.05; objetos.reloj_hora.rotation.x = 1.4 + s * 0.004 # anda para atrás
 

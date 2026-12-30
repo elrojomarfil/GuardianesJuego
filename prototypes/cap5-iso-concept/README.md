@@ -31,6 +31,15 @@ Datos de las calles: © colaboradores de OpenStreetMap, Microsoft y Google, por 
 - Pruebas: `interior` (de la puerta a Clara), `jefe_solo`, `jefe_torpe` (cuatro peleas errándole), `clara`. Fotos: `herramientas/ver.gd`.
 - Ojo: una textura que se carga adentro de `_draw()` sin guardarla sale blanca; y un `var` después de un lambda en la misma línea queda adentro del lambda.
 
+## La vuelta, Garibaldi y el edificio Gómez
+
+- El edificio Gómez real está en Garibaldi 7 y San Martín: del hospital son unos 800 metros, casi cuatro minutos corriendo. La muestra camina del hospital a la esquina de Salta, corta con un fundido y sigue en las dos últimas cuadras de Garibaldi (215 m). Qué hacer con el resto es decisión de Cris.
+- `herramientas/garibaldi.py` usa las piezas de `ciudad.py` y guarda lo suyo con `-garibaldi`. El mundo está girado 180 grados (x hacia el oeste, z hacia el norte) para que la vereda del Gómez quede de frente a la cámara. Los techos de atrás salen de `garibaldi-fondo.json` (contornos reales) y se ven solo con la cámara de lejos.
+- Sumar otro lugar: un `herramientas/<lugar>.py` con su `SUF`, una historia, y una entrada en `PARTES` y en `_arma_calle()` de `juego.gd`.
+- `historia_vuelta.gd`: la cuadra, la vecina, el vecino que se suma, la torre, la horda (`ASEDIO_*` en `ajustes.gd`) y las campanas de San Francisco. `lluvia.gd`: la llovizna.
+- Clara va con Tomero, tiene cuatro corazones, se cura sola si la dejan tranquila y si cae se pierde.
+- Pruebas: `salida`, `vuelta`, `gomez`, `rendido`.
+
 ## Los signos
 
 Iguales a los de Tunuyán: "?" si oyó algo (estado `duda`: va adonde sonó, mira y se calma) y "!" cuando ve a Tomero o a alguno de los que van con él. Los que aparecen ya persiguiéndolo (`viene()`) no llevan. Con la lupa, la flecha del borde lleva el mismo signo. `signo()` en `scripts/poseido.gd`, `_signos()` en `scripts/hud.gd`.

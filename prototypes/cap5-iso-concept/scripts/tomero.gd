@@ -98,8 +98,9 @@ func revolea(n: int, d: Vector2) -> void:
 	if estado == "hace": _luego = Callable()
 	_hiere(n); _empuje = d; _intocable = 1.7; if estado != "muerto": _pone("dolor", "golpeado")
 var _empuje := Vector2.ZERO
+var minimo := 0 ## frente al Gómez siempre le queda un corazón: las campanas llegan a tiempo
 func _hiere(n: int) -> void:
-	vida -= n; j.duele(); j.son.toca("herida", 0.8); j.chispas.salta(position + Vector3(0, 1.2, 0), 7, Color("8a1818"), 1.8, Vector3.UP * 0.6, 6.0, 1.5)
+	vida = maxi(minimo, vida - n); j.duele(); j.son.toca("herida", 0.8); j.chispas.salta(position + Vector3(0, 1.2, 0), 7, Color("8a1818"), 1.8, Vector3.UP * 0.6, 6.0, 1.5)
 	if vida <= 0: if _agarra: _agarra._sigue(); _agarra = null
 	if vida <= 0: _pone("muerto", "muere"); j.perdio()
 func forcejea() -> void:

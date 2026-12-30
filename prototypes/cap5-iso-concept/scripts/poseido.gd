@@ -28,6 +28,9 @@ var blanco: Node3D ## a quién sigue: Tomero, o uno de los que van con él
 var _piensa := 0.0
 var cerco := 0.0 ## en qué lado de la ronda está, alrededor del perro
 var terco := 1.0 ## cuánto ruido hace falta para que deje al perro
+var llamado := 0.0 ## más de cero: oyó la campana y se va; lo que falta para que arranque
+var sale: Array[Vector2] = [] ## por dónde se va
+var minimo := 0.0
 var _tirona := 0.0 ## más de cero: se le tira encima; menos: retrocede
 
 func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
@@ -35,7 +38,7 @@ func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
 	carga(cual, ["quieto", "camina"], Color.from_hsv(randf(), randf_range(0.0, 0.12), randf_range(0.9, 1.0)) * 1.08); anima("quieto"); ap.seek(randf() * 2.0, true)
 
 func vivo() -> bool: return estado != "muerto"
-func parado() -> bool: return estado in ["quieto", "duda", "busca", "ataca", "dolor", "agarra", "acosa", "mordido"]
+func parado() -> bool: return estado in ["quieto", "duda", "busca", "ataca", "dolor", "agarra", "acosa", "mordido", "escucha", "se_va"]
 
 func oye(donde: Vector2, radio: float, dt: float) -> void:
 	var d := pos.distance_to(donde); if d > radio or not vivo(): return
@@ -94,12 +97,20 @@ func avanza(dt: float) -> void:
 				if l < 1.35 and blanco.alcanzable(): blanco.manotazo(self)
 				else: j.son.toca("aire", 0.4, pos)
 			if t > 1.0 and estado == "ataca": _sigue()
+		"escucha":
+			mira = mira.slerp((_busca - pos).normalized(), minf(1.0, dt * 2.0)); anima("quieto", 1.0, 0.35)
+			if sale: llamado -= dt; if llamado <= 0.0: estado = "se_va"; t = 0.0
+		"se_va":
+			_busca = sale[0]
+			if sale.size() > 1: _camina_a(ficha.vel * 1.15, dt)
+			else: mira = mira.slerp((_busca - pos).normalized(), minf(1.0, dt * 4.0)); pos += mira * ficha.vel * 1.15 * dt; anima("camina", ficha.vel * 1.15 / 0.62 * 0.72, 0.2)
+			if pos.distance_to(sale[0]) < 2.6 and sale.size() > 1: sale.pop_front()
 		"dolor": if t > dura(ahora): _sigue()
 		"cae": if t > dura(ahora): estado = "piso"; t = 0.0
 		"piso": if t > 1.1: estado = "para"; t = 0.0; anima("parab" if ahora == "boca" else "para", 1.0, 0.1)
 		"para": if t > 1.27: _sigue()
 		"agarra": pos = pos.lerp(j.tomero.pos + (pos - j.tomero.pos).normalized() * 0.52, minf(1.0, dt * 12.0)); mira = d.normalized(); anima("camina", 1.7, 0.1)
-	if estado != "muerto": pos = j.mundo.saca(pos, 0.3)
+	if estado != "muerto" and not (estado == "se_va" and sale.size() == 1): pos = j.mundo.saca(pos, 0.3) # el último tramo lo hacen entre los micros
 	position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); super.avanza(dt)
 
 func _camina_a(vel: float, dt: float) -> void:
@@ -112,6 +123,14 @@ func _camina_a(vel: float, dt: float) -> void:
 
 func _voz(vol := 0.7) -> void: j.son.toca({"gordo": "gordo", "viejita": "nelida", "mujer": "bufido"}.get(tipo, "bufido"), vol, pos)
 ## Lo que lleva sobre la cabeza: "?" si oyó algo y no sabe qué es, "!" cuando acaba de ver a alguien.
+## Ya no pelea: está quieto, oyendo la campana, o se está yendo.
+func manso() -> bool: return estado in ["quieto", "duda", "escucha", "se_va"]
+## Oye la campana: levanta la cabeza y suelta lo que tenga. Con cuanto, además se va dentro de ese rato.
+func escucha(donde: Vector2, camino: Array[Vector2] = [], cuanto := 0.0) -> void:
+	if not vivo(): return
+	_busca = donde; if camino: sale = camino.duplicate(); llamado = cuanto
+	if estado == "agarra": j.tomero.lo_soltaron(self)
+	if not estado in ["cae", "piso", "para", "dolor", "se_va"]: estado = "escucha"; t = 0.0; anima("quieto", 1.0, 0.35)
 func signo() -> String:
 	if not vivo() or not visible: return ""
 	return "!" if _signo > 0.0 else "?" if estado == "duda" or estado == "quieto" and maxf(alerta, oyo) > 0.3 else ""
@@ -128,7 +147,9 @@ func _despierta() -> void:
 		if z.estado == "quieto": z.oyo += 0.45; z._busca = _busca
 		elif z.estado == "acosa": z.alerta += 0.45
 func _ataca() -> void: estado = "ataca"; t = 0.0; _pego = false; anima("ataca", 1.0, 0.1, true); if randf() < 0.5: _voz()
-func _sigue() -> void: _lo_vio(); estado = "busca"; _busca = blanco.pos if blanco else j.tomero.pos; _olvida = Ajustes.OLVIDA; t = 0.0
+func _sigue() -> void:
+	if sale: estado = "escucha"; t = 0.0; return
+	_lo_vio(); estado = "busca"; _busca = blanco.pos if blanco else j.tomero.pos; _olvida = Ajustes.OLVIDA; t = 0.0
 ## Se le tira al perro; recula: el perro lo sacó de un tarascón.
 func se_tira() -> void: _tirona = 0.75; anima("ataca", 1.3, 0.1, true)
 func recula() -> void: if estado == "acosa": _tirona = -0.7; anima("empujado", 1.0, 0.06, true); brilla(0.7); j.despues(0.06, brilla.bind(0.0))

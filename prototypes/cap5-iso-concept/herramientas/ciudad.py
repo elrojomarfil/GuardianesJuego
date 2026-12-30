@@ -11,7 +11,7 @@ import shapely
 from shapely import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 
-X0, Z0, ANCHO, FONDO, PM = -224., -80., 608., 152., 4; MUESTRAS = int(os.environ.get('MUESTRAS', 12)); ASOL = (.72, .62, .34); LUGAR = {}; AUTOS = []; ARBOLES = []; FLORES = []; VEREDA = .15
+X0, Z0, ANCHO, FONDO, PM = -224., -80., 608., 152., 4; MUESTRAS = int(os.environ.get('MUESTRAS', 12)); ASOL = (.72, .62, .34); LUGAR = {}; AUTOS = []; ARBOLES = []; FLORES = []; VEREDA = .15; SUF = '' # SUF: otra calle (garibaldi.py) guarda lo suyo con otro nombre
 # ---------- las calles, del mapa ----------
 ALEM = [(-205, 27.4), (-121, 22), (19, 15), (38.5, 13), (58.5, 10.5), (135, -5.5), (146.5, -6.5), (245, -1.5), (284.5, 0), (319.5, 2), (358.5, -3.5), (407.5, -13.5)]
 CALLES = {'alem': (ALEM, 6.5), 'reta': ([(-211, -90), (-205, 25.5), (-205.5, 39.5), (-206.5, 47), (-216, 90)], 4.5), 'reta2': ([(-205.5, 36), (-260, 24)], 4.5), 'sanjuan': ([(-135.5, 127), (-129, 63), (-125.5, 34.5), (-121, 22), (-115.5, 7), (-113.5, -6), (-111, -50.5), (-109, -100)], 5.), 'rioja': ([(24, -90), (19, 15), (5, 80)], 5.), 'moreno': ([(58.5, 10.5), (65, 90)], 3.8), 'frente': ([(284.5, 0), (281, 90)], 3.8), 'salta': ([(139, -90), (135, -5.5), (130.5, 80)], 5.)}
@@ -225,7 +225,12 @@ def valla(x, z, g):
 def auto(que, x, z, g, y=None): X, Z = W(x, z); AUTOS.append([que, round(X, 2), round(Z, 2), g, piso(X, Z) if y is None else y]); choca(x, z, 4.0 if que != 'fitito' else 3., 1.7, g, alto=1.35)
 def papeles(x0, x1, n):
     for _ in range(n): x = azar(x0, x1); X, Z = A(x, azar(-10, 14)); caja(X, piso(X, Z) + .012, Z, azar(.14, .3), .01, azar(.12, .24), elige(['blanco', 'tela', 'crema', 'telao', 'amarillo']), giro=azar(0, 90), lados='t')
-def mancha(x, z, r): n = 9; y = piso(x, z) + .014; q = [(x + math.cos(-i / n * math.tau) * r * azar(.6, 1.1), y, z + math.sin(-i / n * math.tau) * r * azar(.6, 1.1)) for i in range(n)]; cara(q, 'sangre')
+def mancha(x, z, r):
+    """Sangre seca en el suelo: un borde irregular y algunas gotas alrededor. Usa su propio azar para no mover el resto de la ciudad."""
+    [azar(0, 1) for _ in range(18)]; q = np.random.default_rng(int(abs(x * 71 + z * 13) * 10)); n = 30; f = q.uniform(0, math.tau, 4); y = piso(x, z) + .014
+    def borde(cx, cz, r, k): a = -k / n * math.tau; s = r * (.72 + .2 * math.sin(2 * a + f[0]) + .16 * math.sin(3 * a + f[1]) + .1 * math.sin(7 * a + f[2]) + .06 * math.sin(11 * a + f[3])); return (cx + math.cos(a) * s, y, cz + math.sin(a) * s * .8)
+    for cx, cz, t in [(x, z, r)] + [(x + math.cos(a) * d, z + math.sin(a) * d, t) for a, d, t in zip(q.uniform(0, math.tau, 9), q.uniform(1.0, 1.9, 9) * r, q.uniform(.05, .17, 9))]:
+        for k in range(n): cara([(cx, y, cz), borde(cx, cz, t, k), borde(cx, cz, t, k + 1)], 'sangre')
 def palmera(x, z, alto=6., cual=1):
     tubo((x, 0, z), (x + azar(-.2, .2), alto, z), .3 if cual else .22, .2 if cual else .15, 'palo', 8); redondo(x, z, .34); en('techos'); n = 18 if cual else 14
     for i in range(n):
@@ -466,10 +471,14 @@ def suelos():
     px = Polygon([(-191.6, 37.6), (-193., 46.4), (-184.6, 48.2), (-181., 46.6), (-180.6, 37.2)]).union(Polygon([(-164.6, 36.6), (-164.6, 41.4), (-150.4, 40.8), (-150.4, 36.)])).union(Point(-156.5, 45).buffer(4.4)).union(Polygon([(-176, 50.6), (-155, 55.4), (-155, 51.6), (-174, 48.8)])).union(Polygon([(-150.6, 47), (-143, 48), (-144.6, 57.8), (-152.4, 56)]))
     caminos = unary_union([LineString([W_(.0, -1.), W_(.3, -8), W_(.48, -3), W_(.7, -9), W_(1., -4)]).buffer(1.), Point(LUGAR['calesita'][0], LUGAR['calesita'][2]).buffer(5.2), Point(LUGAR['hamacas'][0], LUGAR['hamacas'][1]).buffer(2.6)]); pasto_[0] = pasto_[0].difference(caminos); pasto_.append(px.intersection(Polygon(PLZ).buffer(-.6))); pasto_ = unary_union(pasto_); plaza_ = Polygon(LUGAR['plaza'])
     zonas = [('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_asfalto', AUTOS_H, VEREDA + .01), ('suelo_losa', cordon, VEREDA + .02), ('suelo_barro', acequia, -.42), ('suelo_plaza', plz.union(plaza_).difference(pasto_).intersection(vereda), VEREDA), ('suelo_pasto', pasto_, VEREDA + .03), ('suelo_losa', vereda.intersection(box(-120, -60, 20, 60)).union(vereda.intersection(box(141, -80, 390, 60))).difference(plz.union(plaza_)).difference(pasto_), VEREDA)]
-    ya = unary_union([z[1] for z in zonas]); zonas.append(('suelo_vereda', vereda.difference(ya), VEREDA)); en('suelo')
+    ya = unary_union([z[1] for z in zonas]); zonas.append(('suelo_vereda', vereda.difference(ya), VEREDA)); return tiende(zonas, acequia, pasto_)
+def tiende(zonas, acequia, pasto_, rampa=True):
+    """Pone en el suelo los polígonos, los cordones y el mapa de alturas (datos/piso.bin)."""
+    global PISO
+    en('suelo')
     for m, z, y in zonas:
-        for i in range(int(ANCHO // 32)):
-            for j in range(int(FONDO // 38)):
+        for i in range(math.ceil(ANCHO / 32)):
+            for j in range(math.ceil(FONDO / 38)):
                 q = z.intersection(box(X0 + i * 32, Z0 + j * 38, X0 + i * 32 + 32, Z0 + j * 38 + 38))
                 for p in getattr(q, 'geoms', [q]):
                     if p.geom_type != 'Polygon' or p.area < .01: continue
@@ -484,7 +493,7 @@ def suelos():
     im = Image.new('L', (int(ANCHO * PM), int(FONDO * PM)), round((1 + VEREDA) * 50)); d = ImageDraw.Draw(im); E = lambda C: [((a - X0) * PM, (b - Z0) * PM) for a, b in C]
     for z, y in ((calzada, 0.), (acequia, -.34)):
         for p in getattr(z, 'geoms', [z]): d.polygon(E(p.exterior.coords), fill=round((1 + y) * 50)); [d.polygon(E(r.coords), fill=round((1 + VEREDA) * 50)) for r in p.interiors]
-    PISO = sube_rampa(np.array(im)); PISO.tofile(f'{RAIZ}/datos/piso.bin'); q = Image.new('L', im.size, 0); d = ImageDraw.Draw(q)
+    PISO = sube_rampa(np.array(im)) if rampa else np.array(im); PISO.tofile(f'{RAIZ}/datos/piso{SUF}.bin'); q = Image.new('L', im.size, 0); d = ImageDraw.Draw(q)
     for p in getattr(pasto_, 'geoms', [pasto_]): d.polygon(E(p.exterior.coords), fill=255); [d.polygon(E(r.coords), fill=0) for r in p.interiors]
     return np.array(q) / 255., acequia, zonas
 def W_(k, z):
@@ -503,7 +512,7 @@ def rayas():
 def ocluye(mascara):
     """Cycles calcula cuánto cielo ve cada punto del suelo: el pie de las cosas y los rincones quedan más oscuros."""
     M, N = int(ANCHO * PM), int(FONDO * PM)
-    if not MUESTRAS: return np.array(Image.open(f'{RAIZ}/arte/suelo.png'))[..., 3] / 255.
+    if not MUESTRAS: return np.array(Image.open(f'{RAIZ}/arte/suelo{SUF}.png'))[..., 3] / 255.
     me = bpy.data.meshes.new('ao'); y = VEREDA + .035; me.from_pydata([(X0, -Z0, y), (X0 + ANCHO, -Z0, y), (X0 + ANCHO, -Z0 - FONDO, y), (X0, -Z0 - FONDO, y)], [], [(3, 2, 1, 0)]); u = me.uv_layers.new(name='uv'); u.data.foreach_set('uv', np.array([(0, 0), (1, 0), (1, 1), (0, 1)], 'f4').ravel()); g = bpy.data.objects.new('ao', me); s = bpy.context.scene; s.collection.objects.link(g)
     m = bpy.data.materials.new('ao'); m.use_nodes = True; im = bpy.data.images.new('ao', M, N, float_buffer=True); t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; m.node_tree.nodes.active = t; me.materials.append(m); V, F = [], []
     for x, yy, z, r, *_ in ARBOLES: q = len(V); V.extend([(x + r * a, -z + r * b, yy + 3.9 + r * .6 * d) for a, b, d in ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]); F.extend([(q + i, q + (i + 1) % 4, q + 4) for i in range(4)] + [(q + (i + 1) % 4, q + i, q + 5) for i in range(4)])
@@ -521,7 +530,7 @@ def luna():
         for _ in range(16): q = np.hypot(X - x - r.normal(0, t * .45), Z - z - r.normal(0, t * .45)) < t * .3; A_[q] = np.maximum(A_[q], r.uniform(4, 6))
     L = np.ones((h, w))
     for y in np.arange(.4, 9, .3): i = np.clip(((X + s[0] * y - X0) * P).astype(int), 0, w - 1); j = np.clip(((Z + s[2] * y - Z0) * P).astype(int), 0, h - 1); L *= np.where(A_[j, i] > y, .7, 1.)
-    Image.fromarray((gaussian_filter(np.clip(L, 0, 1), .9) * 255).astype('u1')).save(f'{RAIZ}/arte/sol.png', optimize=True)
+    Image.fromarray((gaussian_filter(np.clip(L, 0, 1), .9) * 255).astype('u1')).save(f'{RAIZ}/arte/sol{SUF}.png', optimize=True)
 def nube(n, s, k): a = gaussian_filter(np.random.default_rng(k).standard_normal(n), s * PM * .5, mode='wrap'); return a / a.std()
 def cosas():
     """Lo que quedó tirado en la calle, los árboles, los faroles y lo que corta las bocacalles."""
@@ -549,6 +558,22 @@ def with_kiosco(x, z, g):
     with con(x, z, g):
         with alza(): caja(0, 0, 0, 2.4, 2.5, 1.5, 'cartelv', tapa='verde'); caja(0, .9, .76, 2., 1.2, .05, 'oscuro', lados='f'); caja(0, .8, 1., 2.2, .08, .6, 'verde'); [caja(-.8 + i * .4, .9, .95, .3, .4, .05, elige(['tela', 'rojo', 'amarillo', 'celeste'])) for i in range(5)]; choca(0, .1, 2.4, 1.8); en('techos'); cartel('DIARIOS', 0, 2.5, 2.2, .5, '20483a', 'f0e8c0', 12, z=.1); en('fijo')
 
+def termina(nombre, mascara, mas={}):
+    """Parte todo en trozos, lo exporta y calcula la sombra del suelo y la luna."""
+    trozos = {}
+    for n, l in PIEZAS.items():
+        for q in l:
+            k = n
+            if n in ('fijo', 'frente', 'techos', 'sur', 'suelo', 'hospital', 'fondo'): c = np.mean(q[0], 0); k = f'{n}_{int((c[0] - X0) // 24)}_{int((c[2] - Z0) // 38)}'
+            trozos.setdefault(k, []).append(q)
+    obs = [objeto(n, l) for n, l in trozos.items()]
+    for o in obs: o.hide_render = o.name.startswith(('suelo', 'fondo', 'techos', 'reloj', 'calesita', 'hoja', 'suelas_techo'))
+    exporta(nombre, obs); ao = ocluye(mascara); S = mascara.shape; n1, n2 = nube(S, 1.4, 1), nube(S, 6., 2); X, Z = np.meshgrid((np.arange(S[1]) + .5) / PM + X0, (np.arange(S[0]) + .5) / PM + Z0)
+    tierra = np.where(mascara > .5, np.clip((n2 + n1 * .5 - 1.) * 1.5, 0, 1), 1.); alto = np.where(mascara > .5, np.clip(.35 + n2 * .3 + n1 * .12, 0, .85) * (1 - np.clip(tierra * 1.4, 0, 1)), 0.); humedo = np.clip((n2 * .7 + n1 * .4 - 1.1) * 1.4, 0, 1) * (PISO < 53); humedo[PISO < 45] = .8
+    Image.fromarray((np.clip(np.stack([tierra, alto, humedo, ao], -1), 0, 1) * 255 + .5).astype('u1'), 'RGBA').save(f'{RAIZ}/arte/suelo{SUF}.png', optimize=True); CART.save(f'{RAIZ}/arte/carteles{SUF}.png', optimize=True)
+    luna(); MAPA = {'choca': CHOCA, 'luces': LUCES, 'arboles': ARBOLES, 'flores': FLORES, 'autos': AUTOS, 'lugares': LUGAR, 'marco': [X0, Z0, ANCHO, FONDO, PM], 'alem': ALEM, **mas}
+    json.dump(MAPA, open(f'{RAIZ}/datos/mapa{SUF}.json', 'w'), separators=(',', ':')); print({k: len(v) for k, v in MAPA.items()}, {k: v for k, v in LUGAR.items() if k != 'plaza'})
+
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); os.makedirs(f'{RAIZ}/datos', exist_ok=True)
     with alza():
@@ -559,16 +584,4 @@ if __name__ == '__main__':
     for q in ('camion',): pass
     mascara, acequia, zonas = suelos()
     with alza(): plazoleta()
-    hospital_(); consultorios(); jardin(); entrada(); cosas(); rayas(); trozos = {}
-    for n, l in PIEZAS.items():
-        for q in l:
-            k = n
-            if n in ('fijo', 'frente', 'techos', 'sur', 'suelo', 'hospital'): c = np.mean(q[0], 0); k = f'{n}_{int((c[0] - X0) // 24)}_{int((c[2] - Z0) // 38)}'
-            trozos.setdefault(k, []).append(q)
-    obs = [objeto(n, l) for n, l in trozos.items()]
-    for o in obs: o.hide_render = o.name.startswith(('suelo', 'techos', 'reloj', 'calesita', 'hoja', 'suelas_techo'))
-    exporta('ciudad', obs); ao = ocluye(mascara); S = mascara.shape; n1, n2 = nube(S, 1.4, 1), nube(S, 6., 2); X, Z = np.meshgrid((np.arange(S[1]) + .5) / PM + X0, (np.arange(S[0]) + .5) / PM + Z0)
-    tierra = np.where(mascara > .5, np.clip((n2 + n1 * .5 - 1.) * 1.5, 0, 1), 1.); alto = np.where(mascara > .5, np.clip(.35 + n2 * .3 + n1 * .12, 0, .85) * (1 - np.clip(tierra * 1.4, 0, 1)), 0.); humedo = np.clip((n2 * .7 + n1 * .4 - 1.1) * 1.4, 0, 1) * (PISO < 53); humedo[PISO < 45] = .8
-    Image.fromarray((np.clip(np.stack([tierra, alto, humedo, ao], -1), 0, 1) * 255 + .5).astype('u1'), 'RGBA').save(f'{RAIZ}/arte/suelo.png', optimize=True); CART.save(f'{RAIZ}/arte/carteles.png', optimize=True)
-    luna(); MAPA = {'choca': CHOCA, 'luces': LUCES, 'arboles': ARBOLES, 'flores': FLORES, 'autos': AUTOS, 'lugares': LUGAR, 'marco': [X0, Z0, ANCHO, FONDO, PM], 'alem': ALEM}
-    json.dump(MAPA, open(f'{RAIZ}/datos/mapa.json', 'w'), separators=(',', ':')); print({k: len(v) for k, v in MAPA.items()}, {k: v for k, v in LUGAR.items() if k != 'plaza'})
+    hospital_(); consultorios(); jardin(); entrada(); cosas(); rayas(); termina('ciudad', mascara)

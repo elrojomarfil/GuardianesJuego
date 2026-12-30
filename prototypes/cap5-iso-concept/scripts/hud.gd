@@ -59,6 +59,7 @@ func _draw() -> void:
 	var T: Tomero = j.tomero; var m := 8.0 * e
 	for i in Ajustes.VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(m + (i * 9 + x) * e, m + y * e, e, e, (Color("d84a3c") if y < 3 else Color("a82e2a")) if i < T.vida else Color(0.12, 0.08, 0.1, 0.7))
 	_las_armas(T, m)
+	var c_: Companero = j.historia.a_cuidar(); if c_ != null: var x0 := m + (Ajustes.VIDAS * 9 + 8) * e; _texto(Vector2(x0, m - 3 * e), "CLARA", Color("9fd0d8"), false); x0 += _ancho("CLARA ") * e; for i in Ajustes.CLARA_VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(x0 + (i * 9 + x) * e, m + y * e, e, e, (Color("5ab0c0") if y < 3 else Color("3a8494")) if i < c_.vida else Color(0.12, 0.08, 0.1, 0.7))
 	if T.estado == "agarrado":
 		var p: Vector2 = j.en_pantalla(T.position + Vector3(0, 2.2, 0)); var w := 34 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * T.zafa, 2 * e, Color("e8c060")); _texto(p - Vector2(0, 14 * e), "¡ZAFATE!" , Color("ffe0a0"))
 	elif T.apunta:
@@ -84,7 +85,7 @@ func _draw() -> void:
 	if jefe >= 0.0: _barra_jefe()
 	if foto_que.is_valid(): _dibuja_foto()
 	if nombra.is_valid(): _dibuja_nombre()
-	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), "HOSPITAL CENTRAL", Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "HASTA ACÁ LLEGA POR AHORA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
+	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), j.historia.remate, Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "HASTA ACÁ LLEGA POR AHORA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
 
 const ESCOPETA := ["......................", "###...................", "#####################.", "######################", "####.##.##########....", "###...#..............."]
 const FAL := ["............#.........", "####.##############...", "######################", "####.#.#######........", "##...#..##............", "........##............"]
@@ -151,9 +152,9 @@ func _signos() -> void:
 		_signo(s, j.en_pantalla(z.position + Vector3(0, 2.15, 0)) - Vector2(0, roundf(salta) * u), u)
 ## De cerca se ve menos: los que lo oyeron (amarillo) o lo vieron (rojo) y están fuera de la pantalla se marcan en el borde.
 func _vienen() -> void:
-	var l: Array = j.poseidos.filter(func(z): return z.vivo() and (z.estado != "quieto" or z.signo() != "")); l.sort_custom(func(a, b): return a.pos.distance_to(j.tomero.pos) < b.pos.distance_to(j.tomero.pos))
+	var l: Array = j.poseidos.filter(func(z): return z.vivo() and (not z.manso() or z.signo() != "")); l.sort_custom(func(a, b): return a.pos.distance_to(j.tomero.pos) < b.pos.distance_to(j.tomero.pos))
 	for z: Poseido in l.slice(0, 5):
-		if not z.vivo() or z.estado == "quieto" and z.signo() == "" or z.pos.distance_to(j.tomero.pos) > 15.0: continue
+		if not z.vivo() or z.manso() and z.signo() == "" or z.pos.distance_to(j.tomero.pos) > 15.0: continue
 		var p: Vector2 = j.en_pantalla(z.position + Vector3(0, 1.0, 0)); if Rect2(Vector2.ZERO, size).grow(-4 * e).has_point(p): continue
 		var d := (p - size / 2).normalized(); var m := size / 2 - Vector2(17, 17) * e; var q := size / 2 + d * minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.y), 0.001)); var n := d.orthogonal() * 3.6 * e
 		draw_colored_polygon(PackedVector2Array([q + d * 13 * e, q + n * 1.4, q - n * 1.4]), Color(0.08, 0.04, 0.05, 0.7)); draw_colored_polygon(PackedVector2Array([q + d * 10 * e, q + n * 0.9, q - n * 0.9]), TINTA["?" if z.signo() == "?" else "!"]); _signo("?" if z.signo() == "?" else "!", q - d * 14 * e + Vector2(0, 5 * e), maxf(1.0, e - 1.0))

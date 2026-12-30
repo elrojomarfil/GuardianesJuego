@@ -13,7 +13,6 @@ var medico: Companero
 var enfermera: Companero
 var ronda: Companero
 var farma: Companero
-var clara: Companero
 var figura: Companero
 var jefe: Conglomerado
 var _silla := 0.0
@@ -102,7 +101,7 @@ func _sale() -> void:
 	if va < 23: j.dice("c5Falta", false); return
 	_escena = true; for p in ["salida1", "salida2"]: j.mundo.abre(p)
 	j.son.toca("puerta-abre", 0.8); j.despues(0.8, _afuera)
-func _afuera() -> void: j.fin()
+func _afuera() -> void: j.funde(func(): j.a_otra_parte(5))
 
 # ---------- la historia ----------
 func avanza(dt: float) -> void:

@@ -62,6 +62,25 @@ const PERRO_ORDEN := 11.0 ## hasta dónde se le puede señalar uno
 const PERRO_BUSCA := 24.0 ## hasta dónde encuentra cosas
 const PERRO_MIMO := 35.0 ## cada cuánto se lo puede acariciar
 
+# Clara, a la vuelta
+const CLARA_VIDAS := 4
+const CLARA_SANA := 11.0 ## segundos sin que la toquen para recuperar uno
+const CLARA_CORRE := 2.6
+
+# La horda del Gómez: los números de asedio.gd, el del capítulo publicado
+const ASEDIO_HAY := Vector2(3, 15) ## cuántos hay a la vez, al principio y al final
+const ASEDIO_CRECE := 36.0
+const ASEDIO_CADA := Vector2(2.6, 0.7)
+const ASEDIO_VIDA := 1.5
+const ASEDIO_CERCA := 5.0
+const ASEDIO_ENCIMA := 5
+const ASEDIO_RODEADO := 8
+const ASEDIO_AHOGO := 4.0
+const ASEDIO_MINIMO := 32.0
+const ASEDIO_MAXIMO := 95.0
+const ASEDIO_SE_VAN := [0.0, 0.12, 0.32, 0.58, 0.84, 1.0] ## qué parte se fue con cada campanada
+const CAMPANADAS := 8
+
 # Los poseídos
 const ZOMBIE := {
 	"poseido": {"vida": 7.0, "vel": 1.15, "corre": 2.5},

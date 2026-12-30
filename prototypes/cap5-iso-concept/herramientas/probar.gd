@@ -279,3 +279,44 @@ func jefe_torpe() -> void:
 	torpe = true; var g := 0
 	for i in 4: seed(20 + i); j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return j.historia.jefe.activo); await pasa(2.0); await toque(KEY_R); await pelea_jefe(150.0); g += int(j.tomero.vida > 0 and not j.historia.jefe.vivo()); print("    vida ", j.tomero.vida, " balas ", j.tomero.balas, " cartuchos ", j.tomero.cartuchos, " jefe ", j.historia.jefe.queda()); await baja(); await pasa(4.0)
 	print("    ganó ", g, " de 4")
+
+## La vuelta: del hospital a Salta con Clara, y Garibaldi hasta el Gómez.
+func empieza_(n: int) -> void: j.titulo = 0.0; j.empieza_en(n); await pasa(1.4)
+func por_garibaldi(x: float) -> bool:
+	for k in 90:
+		if j._muerto > 0.0: print("    murió en ", j.tomero.pos); return false
+		await pelea_cerca(8.0, 12); await nada_si(); if j.tomero.pos.x > x - 1.5 or j.historia.va != 20 or j.historia._quieta: return true
+		if j.historia.clara.pos.distance_to(j.tomero.pos) > 8.0: await pasa(1.0); continue
+		await ir(j.mundo.saca(j.mundo.alem(minf(x + 1.0, j.tomero.pos.x + 6.0), 7.6), 0.35), 0, 1.2, 6.0)
+	print("    no pasó de ", j.tomero.pos); return false
+func salida() -> void:
+	await empieza_(5); await foto("s-0puerta"); ve("Clara va con él", j.historia.clara.sigue); await ir(j.mundo.lugar2("porton") + Vector2(-1.0, 3.0), 0, 1.4, 30.0); await pasa(1.5); ve("el perro lo esperaba", j._hechos.has("c5Volvio")); await foto("s-1perro"); await nada()
+	for k in 60:
+		if j.parte == "garibaldi" or j._muerto > 0.0: break
+		await pelea_cerca(9.0, 12); await nada_si(); if j.historia.clara.pos.distance_to(j.tomero.pos) > 8.0: await pasa(1.0); continue
+		await ir(j.mundo.saca(j.mundo.alem(j.tomero.pos.x - 7.0, 4.0), 0.35), 0, 1.2, 6.0)
+	await pasa(2.5); ve("habló Clara", j._hechos.has("c5ClaraAnda")); ve("llega a Garibaldi, vida %d, Clara %d" % [j.tomero.vida, j.historia.clara.vida], j.parte == "garibaldi" and j.historia.va == 20); await foto("s-2garibaldi")
+func vuelta() -> void:
+	await empieza_(20); await foto("v-0sanjuan"); ve("libros", await por_garibaldi(-40)); await foto("v-1libreria"); estado("libreria"); ve("Reta", await por_garibaldi(4)); await foto("v-2reta"); ve("pasó la vecina", j._hechos.has("c5Vecina")); ve("el vecino", await por_garibaldi(33)); await pelea_cerca(12.0); await ir(j.historia.vecino.pos + Vector2(-1.5, 0.5), 0, 1.5, 8.0); await pasa(1.0)
+	ve("habla el vecino", j._hechos.has("c5Vecino")); await foto("v-3vecino"); await nada(); estado("vecino"); ve("llega", await por_garibaldi(82)); await pasa(1.0); await nada(); for i in 40: if not j.lejos: await pasa(0.2); await nada_si()
+	ve("la torre", j.lejos); await pasa(1.2); await foto("v-4torre0"); await pasa(1.8); await foto("v-4torre1"); await pasa(2.2); await foto("v-4torre2"); await pasa(3.0); ve("la horda", j.historia.va == 21); await horda_()
+func horda_() -> void:
+	var t := 0.0; var mas := 0
+	for k in 400:
+		if j.historia.va != 21 or j._muerto > 0.0: break
+		if k == 12: await foto("v-5horda")
+		mas = maxi(mas, j.historia._quedan().size()); if mas > 9 and not j._hechos.has("f"): j._hechos.f = true; await foto("v-6horda")
+		await pelea_cerca(9.0, 1); await pasa(0.1)
+	await baja(); estado("campanas"); print("    duró %.0f s, llegaron %d, hasta %d juntos, Clara %d" % [j.historia._dura, j.historia._llegaron, mas, j.historia.clara.vida]); ve("suenan las campanas", j.historia.va == 22); await pasa(2.0); await foto("v-7campanas"); await pasa(7.0); await foto("v-8seva")
+	for i in 60: if j.historia.va == 22: if j.tomero.estado == "agarrado": await toque(KEY_SPACE)
+	else: await pasa(0.5)
+	for i in 80: if j.historia.va == 22: await pasa(0.5)
+	ve("se fueron, vida %d" % j.tomero.vida, j.historia.va == 23); await foto("v-9solos"); await nada(); await pasa(7.0); ve("termina", j.acaba > 0.5); await foto("v-10fin")
+func gomez() -> void: await empieza_(21); await horda_()
+## No tira ni se mueve: igual llegan las campanas.
+func rendido() -> void:
+	await empieza_(21)
+	for i in 240: if j.historia.va == 21 and j._muerto <= 0.0: await pasa(0.5)
+	ve("suenan, a los %.0f s, vida %d" % [j.historia._dura, j.tomero.vida], j.historia.va == 22)
+	for i in 120: if j.historia.va == 22: await pasa(0.3); if j.tomero.estado == "agarrado": await toque(KEY_SPACE)
+	ve("se fueron", j.historia.va == 23)
