@@ -6,7 +6,7 @@
 
 ## Qué tiene
 
-La camioneta chocada, la plazoleta con la pérgola, San Juan, tres cuadras de Alem, el perro acorralado (se le pone nombre y va con Tomero), la esquina de Salta donde los voluntarios se quedan peleando, la reja, el portero y la entrada. Se entra al almacén de suelas; el kiosco, el diario y lo que desentierra el perro son opcionales. Los diálogos son los del capítulo, copiados a `datos/dialogos.json` sin cambios.
+La camioneta chocada, la plazoleta con la pérgola, San Juan, las dos cuadras de Alem hasta Salta, el perro acorralado (se le pone nombre y va con Tomero), la esquina de Salta donde los voluntarios se quedan peleando, la reja, el portero y la entrada. Se entra al almacén de suelas; el kiosco, el diario y lo que desentierra el perro son opcionales. Los diálogos son los del capítulo, copiados a `datos/dialogos.json` sin cambios.
 
 **De verdad:** el trazado y las medidas de las calles, y los lugares ya decididos por Cris. **Inventado:** casi todos los frentes. **Propuesta, sin confirmar:** que lleve la escopeta y el FAL y se cambie tocando el dibujo del arma, que los voluntarios no mueran, dónde aparecen los zombies, las balas y la vista de lejos del hospital.
 

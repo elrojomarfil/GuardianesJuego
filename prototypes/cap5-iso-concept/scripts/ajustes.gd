@@ -16,7 +16,7 @@ const CORRE := 3.7
 const AGACHADO := 0.95
 const APUNTANDO := 1.05
 const VIDAS := 6
-const CARTUCHOS := 18 ## los que tiene de más al empezar; la escopeta arranca cargada
+const CARTUCHOS := 26 ## los que tiene de más al empezar; la escopeta arranca cargada
 
 # La escopeta
 const ENTRE_TIROS := 0.55
