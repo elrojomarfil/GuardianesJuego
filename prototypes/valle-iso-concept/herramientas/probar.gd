@@ -181,3 +181,27 @@ func cabina_() -> void:
 	suelta(); ve("derecha en %.0f s" % (t / 60.0), C.fase != "pista"); await nada(); await pasa(0.6); await nada(); await pasa(0.4); ve("elige: " + C.fase, C.fase == "elige"); await foto("k-elige"); await toque(KEY_A); await pasa(0.2); await toque(KEY_E); await pasa(0.4); await nada(); await pasa(3.2); await foto("k-corre"); await pasa(2.0); await foto("k-sube"); await pasa(1.4); await foto("k-sube2")
 func toca_en(q: String) -> void:
 	var C = j.historia.cabina; for i in C.cosas().size(): if C.cosas()[i][0] == q: raton = j.hud._ko + C.cosas()[i][3].get_center() * j.hud._kk; clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.25)
+
+## El vuelo entero: mantiene la altura, abre las aletas si calienta, y baja en la huella. "mal": primero lo deja recalentar abajo y se quema.
+func norte() -> void: await _vuelo(4, "n")
+func sur() -> void: await _vuelo(5, "s")
+func cruza() -> void: # mal volado: a fondo y pegado al piso, tiene que prenderse, caerse y volver a intentar
+	await desde(4); var q: IsoVuelo = j.historia.vuelo; await pasa(1.0); tecla(KEY_D, true); tecla(KEY_S, true); var t := 0.0; while q.y < 140.0: await pasa(0.05)
+	tecla(KEY_S, false); while q.fuego == 0.0 and t < 40.0: tecla(KEY_W, q.y > 160.0); await pasa(0.05); t += 0.05
+	ve("se prende, abajo y recalentado, a los %d s" % t, q.fuego > 0.0); suelta(); await foto("v-fuego"); t = 0.0; while q.estalla == 0.0 and t < 9.0: await pasa(0.05); t += 0.05
+	ve("revienta", q.estalla > 0.0); await pasa(0.3); await foto("v-revienta"); await pasa(5.0); ve("vuelve a intentar", q.fuego == 0.0 and q.avioneta.visible and q.y < 120.0); await foto("v-vuelve")
+	q.temp = 95.0; while not q.humo and t < 60.0: tecla(KEY_W, q.y > 60.0); tecla(KEY_D, true); await pasa(0.05); t += 0.05
+	ve("arriba, recalentado, solo humea", q.humo and q.fuego == 0.0); await pasa(1.0); await foto("v-humo"); suelta()
+	q.dist = q.pista().x - 300.0; q._pone_lugar(2); q.y = 70.0; tecla(KEY_D, true); t = 0.0; while not q._dicho.has("otraVuelta") and t < 30.0: tecla(KEY_W, q.y > 90.0); await pasa(0.05); t += 0.05
+	suelta(); ve("si se pasa, da otra vuelta", t < 30.0); await pasa(3.0); ve("y vuelve a tener la huella adelante", q.dist < q.pista().x)
+func _vuelo(k: int, s: String) -> void:
+	await desde(k); var q: IsoVuelo = j.historia.vuelo; ve("vuela", q.activo); var t := 0.0; var f := 0; var tope := 0.0; var salen := {}
+	while q.fin == 0.0 and t < 260.0:
+		var lejos := q.pista().x - q.dist; var a := 95.0; var baja := lejos < 330.0 and q.cual == 2 and q._sigue < 0.0
+		if baja: a = 150.0 if lejos > 0.0 else 190.0
+		tecla(KEY_A, lejos < 700.0 and q.cual == 2); tecla(KEY_W, q.y > a + 5.0 and not (baja and lejos < 20.0)); tecla(KEY_S, q.y < a - 12.0 and q.vy < 40.0); tecla(KEY_SPACE, q.temp > 70.0 and not baja and q.y < 110.0)
+		await pasa(0.05); t += 0.05; tope = maxf(tope, q.temp); if q.linea: salen[q.linea] = true
+		if int(t / 9.0) > f: f = int(t / 9.0); await foto("v%s-%02d" % [s, f]); print("    %d s  lugar %d  %d m  %d m de alto  %d°  %s" % [t, q.cual + 1, q._u(), q.alto(), q.temp, q.linea])
+		if q._sigue >= 0.0 and q._nube > 0.45 and q._nube < 0.52: await foto("v%s-nube%d" % [s, q.cual])
+	suelta(); ve("aterriza a los %d s, el motor llegó a %d°" % [t, tope], q.fin > 0.0); for l in salen: print("      ", l)
+	await foto("v%s-toca" % s); await pasa(3.5); await foto("v%s-para" % s); await pasa(5.0); await foto("v%s-fin" % s); ve("termina el capítulo", j.acaba > 0.9); await toque(KEY_ENTER); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and not q.activo and j.ppm == 26.0); await pasa(1.0); await foto("v%s-menu" % s)

@@ -19,18 +19,19 @@ var _avisos := {}
 var _fin_t := -1.0
 var pista: IsoPista ## la avioneta y la pista (Cap. 2)
 var cabina := IsoCabina.new()
+var vuelo := IsoVuelo.new()
 var cargados := 0 ## bidones en el tanque
 var bidones := 0 ## los que ya sacó del galpón
 var refuerzos := false
 var _tirado: Node3D ## el bidón que se le cayó
 
-func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); ente = IsoEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2]))
+func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2]))
 func quieta() -> bool: return j.hud.mirando() or mira_a != null or cabina.abierta
 func lugar(n: String) -> Vector3: var p: Array = j.mundo.mapa.lugares[n]; return Vector3(p[0], p[1], p[2])
 func _visto(o: String, si: bool) -> void: if j.mundo.objetos.has(o): j.mundo.objetos[o].visible = si
 
 func de_cero() -> void:
-	_del_viaje(); abiertas = 0; vueltas = 0; tomado = {}; _segura = 0; _avisos = {}; _fin_t = -1.0; _baja_ola = false; _meta = 122.3; j.mundo.llega = 122.3; j.mundo.ola = 0.0; j.mundo.corre_el_agua(); ente.revive()
+	vuelo.corta(); _del_viaje(); abiertas = 0; vueltas = 0; tomado = {}; _segura = 0; _avisos = {}; _fin_t = -1.0; _baja_ola = false; _meta = 122.3; j.mundo.llega = 122.3; j.mundo.ola = 0.0; j.mundo.corre_el_agua(); ente.revive()
 	for c in j.mundo.compuertas: c.abre = 0.0
 	for o in ["escopeta", "mochila", "mapa", "botiquin", "caja", "campera", "carta", "cartuchos"]: _visto(o, true)
 	_visto("pala", true)
@@ -46,6 +47,7 @@ func arranca(cual: int) -> void:
 	if cual == 1: j.hud.mira("cielo-a", "cielo-a-luz", 6.4); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
 	else: j.despues(1.0, j.ayuda_escopeta)
 	if cual in [2, 21]: _titulo_dos(cual == 21)
+	if cual in [22, 23]: j._tiempos.clear(); j.hud._cap_t = 99.0; j.son.musica("res://musica/vuelo.mp3", 0.5); vuelo.empieza(1 if cual == 22 else -1); mira_a = vuelo._mira()
 func acomoda(cual: int) -> void: va = cual; mira_a = null
 
 # ---------- el Cap. 2 ----------
@@ -84,7 +86,9 @@ func _la_avioneta() -> void:
 	else: j.otra("despegue"); j.al_callar(func(): j.funde(func(): T.visible = false; pista.pasa("cabina"); pista.avioneta.piloto(true); mira_a = pista.avioneta.position; cabina.entra("arranque", func(): j.son.musica("res://musica/vuelo.mp3", 0.5); pista.pasa("calienta"))))
 ## Ya dio la vuelta: otra vez a la cabina, de frente a la cordillera.
 func en_la_pista() -> void: j.despues(0.5, func(): j.funde(func(): cabina.entra("pista", func(): pista.sale(cabina.rumbo))))
-func _vuela(lado: int) -> void: j.funde(func(): j.son.musica("", 0.0); j.final_de = "FIN DEL CAPÍTULO 2"; j.fin())
+func _vuela(lado: int) -> void: j.funde(func(): j.son.musica("res://musica/vuelo.mp3", 0.5); vuelo.empieza(lado); mira_a = vuelo._mira())
+## En tierra. Al sur sigue Tunuyán, que ya está en esta vista en el juego; al norte, el Cap. 3.
+func aterrizo(destino: String) -> void: j.despues(0.2, func(): j.son.musica("", 0.0); j.final_de = "FIN DEL CAPÍTULO 2"; j.final_sigue = "SIGUE EN TUNUYÁN" if destino == "S" else "SIGUE EN EL CAPÍTULO 3"; j.fin())
 func _dos(dt: float) -> void:
 	var T: IsoTomero = j.tomero; var donde: String = j.mundo.adentro(T.pos.x, T.pos.y); cabina.avanza(dt); pista.avanza(dt)
 	if pista.a_bordo(): mira_a = pista.avioneta.position + Vector3(cos(pista.rumbo), 0, sin(pista.rumbo)) * minf(5.0, 1.0 + pista.v * 0.5); return

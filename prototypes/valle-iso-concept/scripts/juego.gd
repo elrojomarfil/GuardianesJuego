@@ -29,6 +29,7 @@ var final: ShaderMaterial
 var dialogos: Dictionary
 var foco := Vector3.ZERO
 var escala := 2.0
+var ppm := IsoAjustes.PPM ## píxeles por metro: en el vuelo se ve de más lejos
 var titulo := 1.0
 var acaba := 0.0
 var mira_lejos := 6.0
@@ -52,7 +53,7 @@ var _rect: ColorRect
 ## Dónde están: tipo, x, z. Los mismos nueve del capítulo, en el mismo orden.
 const HAY := {1: [["poseido", 126.5, 28.4], ["mujer", 108.5, 27.6], ["poseido", 91.0, 29.8], ["gordo", 75.5, 28.2], ["mujer", 50.5, 27.8], ["poseido", 35.5, 29.6], ["gordo", 16.0, 28.6], ["mujer", 5.0, 27.6], ["poseido", -13.0, 30.2]], 2: [["poseido", -115.5, -43.0], ["mujer", -123.0, -46.5], ["gordo", -128.5, -42.5], ["poseido", -134.5, -47.5], ["mujer", -162.0, -48.5]]}
 ## El menú: desde dónde se puede probar
-const DESDE := [["CAP. 1 · DESDE EL PRINCIPIO", 1], ["CAP. 1 · DIRECTO AL ENTE", 11], ["CAP. 2 · EL VIAJE", 2], ["CAP. 2 · CON EL TANQUE LLENO", 21]]
+const DESDE := [["CAP. 1 · DESDE EL PRINCIPIO", 1], ["CAP. 1 · DIRECTO AL ENTE", 11], ["CAP. 2 · EL VIAJE", 2], ["CAP. 2 · CON EL TANQUE LLENO", 21], ["CAP. 2 · VOLAR A LA CIUDAD", 22], ["CAP. 2 · VOLAR A TUNUYÁN", 23]]
 var elegido := 0
 var historia: IsoHistoria
 var _callar: Array = []
@@ -64,11 +65,11 @@ func funde(que: Callable) -> void: _fundido = que; _fundiendo = true
 ## Cuando terminen de hablar.
 func al_callar(que: Callable) -> void: _callar.append(que)
 func fin() -> void: acaba = 0.01
-func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.54 + i * 19 * e, 184 * e, 17 * e))
+func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.44 + i * 19 * e, 184 * e, 17 * e))
 func empieza_en(cual: int) -> void:
 	_hechos.clear(); _muertos.clear(); intentos = IsoAjustes.INTENTOS; historia.de_cero(); tomero.cartuchos = 0; tomero.cargada = 0; botiquines = 0; tiene = {"escopeta": false, "mochila": false, "mapa": false, "campera": false}; _guarda = {"pos": Vector2(170, 29), "va": 1}
 	if cual == 11: tiene.escopeta = true; tiene.mochila = true; tiene.mapa = true; botiquines = 1; tomero.cartuchos = 21; tomero.cargada = 2; historia.saltea(); _guarda.pos = Vector2(-9.0, 29.2); for i in 9: _muertos[i] = true
-	if cual in [2, 21]: tiene.escopeta = true; tiene.mochila = true; tiene.mapa = true; botiquines = 1; tomero.cartuchos = 10; historia.saltea(); historia.tomado.mapa = true; historia.pasa_al_dos(cual == 21)
+	if cual in [2, 21, 22, 23]: tiene.escopeta = true; tiene.mochila = true; tiene.mapa = true; botiquines = 1; tomero.cartuchos = 10; historia.saltea(); historia.tomado.mapa = true; historia.pasa_al_dos(cual >= 21)
 	_empieza(); historia.arranca(cual)
 
 func _ready() -> void:
@@ -110,7 +111,7 @@ func _mide_pantalla() -> void:
 	var s := Vector2(get_tree().root.size); _pantalla = s; var dedos := controles.dedos; _lejos = maxf(1.0, roundf(s.y / (IsoAjustes.ALTO_CELU if dedos else IsoAjustes.ALTO))); var n := mini(int(_paso_zoom), 1); escala = lerpf(_escala_de(n), _escala_de(n + 1), smoothstep(0.0, 1.0, _paso_zoom - n))
 	var t := Vector2i((s / _escala_de(int(_paso_zoom))).ceil()) + Vector2i(4, 4); t += t % 2 # mientras se mueve se dibuja lo de más lejos, y recién al llegar se achica
 	if vp.size != t: vp.size = t
-	cam.size = t.y / IsoAjustes.PPM; hud.e = maxf(1.0, roundf(s.y / (290.0 if dedos else 330.0))); final.set_shader_parameter("pantalla", s); final.set_shader_parameter("tam", Vector2(t)); final.set_shader_parameter("escala", escala)
+	cam.size = t.y / ppm; hud.e = maxf(1.0, roundf(s.y / (290.0 if dedos else 330.0))); final.set_shader_parameter("pantalla", s); final.set_shader_parameter("tam", Vector2(t)); final.set_shader_parameter("escala", escala)
 
 ## Quieta, la escala es siempre un número entero: el dibujo no se deforma, solo se ven menos cosas y más grandes.
 func _escala_de(n: int) -> float: return maxf(_lejos + n, roundf(_lejos * IsoAjustes.VISTAS[n]))
@@ -123,7 +124,7 @@ func _zoom(dt: float) -> void:
 	var va := move_toward(_paso_zoom, meta, dt / IsoAjustes.ACERCA); if va != _paso_zoom: _paso_zoom = va; _mide_pantalla()
 
 # ---------- de la pantalla al suelo ----------
-func en_pantalla(p: Vector3) -> Vector2: var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(cam.basis.x), -d.dot(cam.basis.y)) * IsoAjustes.PPM * escala
+func en_pantalla(p: Vector3) -> Vector2: var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(cam.basis.x), -d.dot(cam.basis.y)) * ppm * escala
 ## Una dirección de la pantalla, en el suelo: arriba es para el fondo, y las diagonales van adonde se ven.
 func al_suelo(d: Vector2) -> Vector2:
 	var x := Vector2(cam.basis.x.x, cam.basis.x.z); var f := Vector2(-cam.basis.z.x, -cam.basis.z.z).normalized(); return (x * d.x + f * (-d.y / sin(deg_to_rad(-IsoAjustes.ANGULO)))).normalized() * d.length()
@@ -210,6 +211,10 @@ func _process(dt: float) -> void:
 		_negro = move_toward(_negro, 1.0, dt * 1.3); if _negro >= 1.0 and not hud.hablando(): _fundiendo = false; _fundido.call(); foco = (historia.mira_a if historia.mira_a != null else Vector3(tomero.pos.x, 0.8, tomero.pos.y))
 	else: _negro = move_toward(_negro, 0.0, dt * 1.2)
 	if not hud.hablando() and not _callar.is_empty(): var c: Array = _callar; _callar = []; for q in c: q.call()
+	if historia.vuelo.activo:
+		controles.lee(dt); mundo.tiembla(dt); if titulo <= 0.0 and acaba <= 0.0 and not _fundiendo: historia.vuelo.avanza(dt)
+		if acaba > 0.0: acaba = minf(1.0, acaba + dt * 0.4)
+		chispas.avanza(dt); _camara(dt, Vector2.ZERO); hud.avanza(dt); return
 	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and not _fundiendo and not historia.quieta(); var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and controles.apunta != Vector2.ZERO else Vector2.ZERO
 	tomero.mueve(q, controles.corre and not tomero.agachado, al, dt); tomero.avanza(dt)
 	for z in poseidos: z.avanza(dt)
@@ -257,8 +262,8 @@ func _camara(dt: float, al: Vector2) -> void:
 	var en := Vector2(Vector3(mas.x, 0, mas.y).dot(cam.basis.x), Vector3(mas.x, 0, mas.y).dot(cam.basis.y)) * IsoAjustes.PPM * escala / (_pantalla * Vector2(0.36, 0.37)); if en.length() > 1.0: mas /= en.length() # sin que Tomero se salga de la pantalla
 	var a := Vector3(tomero.pos.x + mas.x, mundo.alto(tomero.pos.x, tomero.pos.y) + 0.8, tomero.pos.y + mas.y); if historia.mira_a != null and titulo <= 0.0: a = historia.mira_a
 	foco = foco.lerp(a, 1.0 - exp(-dt * (9.0 if historia.mira_a != null else 4.5))); _tiembla = move_toward(_tiembla, 0.0, dt * 14.0)
-	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / IsoAjustes.PPM; var x := ve.dot(cam.basis.x) * IsoAjustes.PPM; var y := ve.dot(cam.basis.y) * IsoAjustes.PPM; var fx := floorf(x); var fy := floorf(y)
-	cam.position = ve - cam.basis.x * ((x - fx) / IsoAjustes.PPM) - cam.basis.y * ((y - fy) / IsoAjustes.PPM) + cam.basis.z * 42.0
+	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / ppm; var x := ve.dot(cam.basis.x) * ppm; var y := ve.dot(cam.basis.y) * ppm; var fx := floorf(x); var fy := floorf(y)
+	cam.position = ve - cam.basis.x * ((x - fx) / ppm) - cam.basis.y * ((y - fy) / ppm) + cam.basis.z * (42.0 if ppm > 10.0 else 110.0); cam.far = 90.0 if ppm > 10.0 else 230.0
 	final.set_shader_parameter("corre", Vector2(x - fx, -(y - fy))); final.set_shader_parameter("centro", ve); _dolor = move_toward(_dolor, 0.12 if tomero.vida <= 2 and tomero.vida > 0 else 0.0, dt * 0.8); final.set_shader_parameter("dolor", _dolor); final.set_shader_parameter("negro", _negro); final.set_shader_parameter("adentro", _techo.values().max())
 	_fogon_t -= dt; _fogon.light_energy = 3.0 if _fogon_t > 0.0 else 0.0
 	var pe := tomero.position + Vector3(0, 1.0, 0)

@@ -34,10 +34,15 @@ func lugar_tiro() -> Vector2: return Vector2(size.x - medida() * 0.22, size.y - 
 func radio() -> float: return medida() * 0.135
 ## Los botones que hay ahora: nombre, dónde, radio, letrero.
 func botones() -> Array:
-	var l := _de_la_mano(); if not l.is_empty() or not j.historia.quieta(): var m := medida(); l.append(["lupa", Vector2(size.x - m * 0.245, m * 0.1), m * 0.05, ""]) # arriba, lejos de los pulgares
+	var l := _de_la_mano(); if j.historia.vuelo.activo: return l
+	if not l.is_empty() or not j.historia.quieta(): var m := medida(); l.append(["lupa", Vector2(size.x - m * 0.245, m * 0.1), m * 0.05, ""]) # arriba, lejos de los pulgares
 	return l
+func sostiene_aletas() -> bool:
+	for p in Input.get_connected_joypads(): if Input.is_joy_button_pressed(p, JOY_BUTTON_A): return true
+	return _botones.has("aletas") or _tecla([KEY_SPACE, KEY_Z, KEY_E]) > 0.0
 func _de_la_mano() -> Array:
-	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
+	var c := lugar_tiro(); var m := medida(); if j.historia.vuelo.activo: return [["aletas", c, m * 0.13, "ALETAS"]] if j.historia.vuelo.fin == 0.0 else []
+	var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
 	if j.tomero.estado in ["agarrado", "colgado"]: return [["golpe", c, m * 0.15, "ZAFARSE"]]
 	if j.historia.quieta(): return []
 	if j.apuntando: l[0][3] = "NO TIRA" if no_tira else "SOLTÁ"; return l

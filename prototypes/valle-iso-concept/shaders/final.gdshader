@@ -21,6 +21,9 @@ uniform float rayos = 0.52;
 uniform float bruma = 0.10;
 uniform float borde = 1.0;
 uniform float negro = 0.0;
+uniform float nube = 0.0; // el vuelo: la nube que se cruza entre un lugar y el otro
+uniform float velo = 0.0; // y las que pasan, flojas
+uniform vec3 color_nube : source_color = vec3(0.4, 0.45, 0.6);
 uniform float dolor = 0.0;
 uniform float adentro = 0.0;
 uniform int pasos = 6;
@@ -63,6 +66,12 @@ void fragment() {
 	c = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
 	c *= 1.0 - 0.38 * pow(length((UV - 0.5) * vec2(1.05, 1.15)), 2.4) * 2.2;
 	c = mix(c, vec3(0.45, 0.02, 0.02), dolor * smoothstep(0.25, 0.75, length(UV - 0.5)));
+	if (nube + velo > 0.001) {
+		vec2 w = (UV - 0.5) * vec2(pantalla.x / pantalla.y, 1.0); vec2 z = w * 2.2 + vec2(-TIME * 0.62, TIME * 0.62);
+		float h = suave(z) * 0.5 + suave(z * 2.1 + 7.0) * 0.28 + suave(z * 4.3 - TIME * 0.2) * 0.15 + suave(z * 9.0) * 0.07;
+		float d = max(smoothstep(1.02 - nube * 1.05, 1.22 - nube * 1.05, h + 0.12), velo * smoothstep(0.52, 0.86, h) * 0.55);
+		c = mix(c, color_nube * (0.62 + 0.75 * h), d);
+	}
 	c += (azar(px + fract(TIME)) - 0.5) / 255.0;
 	COLOR = vec4(c * (1.0 - negro), 1.0);
 }

@@ -123,6 +123,7 @@ const BLOQUE := preload("res://fuentes/anton.woff2")
 const CORAZON := ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"]
 func _draw() -> void:
 	if not j.tomero or j.titulo > 0.0: _titulo(); return
+	if j.historia.vuelo.activo: _vuelo(j.historia.vuelo); return
 	var T: IsoTomero = j.tomero; var m := 8.0 * e
 	for i in IsoAjustes.VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(m + (i * 9 + x) * e, m + y * e, e, e, (Color("d84a3c") if y < 3 else Color("a82e2a")) if i < ceilf(T.vida - 0.05) else Color(0.12, 0.08, 0.1, 0.7))
 	if j.tiene.escopeta:
@@ -159,6 +160,25 @@ func _draw() -> void:
 	if j.acaba > 0.0 and j.adentro: _px(0, 0, size.x, size.y, Color(0, 0, 0, j.acaba))
 	elif j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, minf(0.6, j.acaba))); _texto(Vector2(size.x / 2, size.y * 0.42), j.final_de, Color("ffe0a0"), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.55), j.final_sigue)
 
+## El vuelo: por dónde va, el motor y la altura; lo que piensa se lee arriba, sin frenar nada.
+func _vuelo(q: IsoVuelo) -> void:
+	var m := 8.0 * e; var osc := Color(0.06, 0.05, 0.09, 0.8); var w := 96.0 * e; var x := size.x / 2 - w / 2; var hu := q.fin == 0.0 and q.fuego == 0.0
+	_px(x - 2 * e, m, w + 4 * e, 5 * e, osc); _px(x, m + 2 * e, w, e, Color(0.8, 0.76, 0.62, 0.5)); for k in [1, 2]: _px(x + w * k / 3, m + e, e, 3 * e, Color(0.8, 0.76, 0.62, 0.7))
+	var px := x + w * q.alba(); _px(px - 3 * e, m + e, 7 * e, 3 * e, Color("f0c048")); _px(px - e, m - e, 2 * e, 7 * e, Color("4a6cd0")); _texto(Vector2(x + w + 6 * e, m - 3 * e), "GAMBARTE" if q.destino == "N" else "TUNUYÁN", Color("e8d8b0"), false)
+	# el motor
+	var t := q.temp / 100.0; var y0 := m + 13 * e; var tit := q.humo and fmod(q._t, 0.4) < 0.2; _texto(Vector2(m, y0 - 4 * e), "MOTOR", Color("ff8060") if tit else Color("e8d8b0"), false); _px(m + 34 * e, y0, 62 * e, 6 * e, osc); _px(m + 35 * e, y0 + e, 60 * e * t, 4 * e, Color("e04830") if t > 0.8 else Color("e8a838") if t > 0.55 else Color("6cc070")); _px(m + (35 + 48) * e, y0, e, 6 * e, Color(1, 0.9, 0.7, 0.6))
+	# la altura: la raya roja es hasta donde se puede bajar
+	var h := 62.0 * e; var ax := m + 3 * e; var ay := y0 + 14 * e; _px(ax - e, ay - e, 7 * e, h + 2 * e, osc); var r := (IsoVuelo.SUELO - IsoVuelo.BAJO) / (IsoVuelo.SUELO - IsoVuelo.TECHO); _px(ax, ay + h * (1 - r), 5 * e, h * r, Color(0.75, 0.18, 0.14, 0.75 if q.bajo > 0.0 and fmod(q._t, 0.24) < 0.12 else 0.4))
+	var a := clampf((IsoVuelo.SUELO - q.y) / (IsoVuelo.SUELO - IsoVuelo.TECHO), 0, 1); _px(ax - 2 * e, ay + h * (1 - a) - e, 9 * e, 3 * e, Color("f4ecd8")); _texto(Vector2(ax + 10 * e, ay + h * (1 - a) - 6 * e), "%d m" % roundi(q.alto()), Color("e8d8b0"), false)
+	if q.bajo > 0.0 and hu and fmod(q._t, 0.24) < 0.12: for k in 5: draw_rect(Rect2(Vector2.ONE * k * e, size - Vector2.ONE * 2 * k * e), Color(0.8, 0.1, 0.06, 0.4 - k * 0.07), false, e)
+	if q.linea: var l := _renglones(q.linea, minf(size.x * 0.6 / e, 260)); for i in l.size(): _texto(Vector2(size.x / 2, m + (13 + i * 11) * e), l[i], Color(0.96, 0.92, 0.82, q.linea_se_ve))
+	if q.aviso: _texto(Vector2(size.x / 2, size.y * 0.80), q.aviso, Color("ff7050") if q.mal and fmod(q._t, 0.5) < 0.3 else Color("ffd890"))
+	elif _ayuda_t > 0.0: var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); for i in l.size(): _texto(Vector2(size.x / 2, size.y * 0.84 + i * 11 * e), l[i], Color(1, 0.93, 0.76, clampf(_ayuda_t * 2, 0, 1)))
+	if avisa_flecha(q): _texto(j.en_pantalla(Vector3(0, 6, -IsoVuelo.HUELLA[q.destino].x)), "v" if true else "", Color("ffd890"))
+	if j.controles.dedos: _tactil()
+	if j.pausado: _px(0, 0, size.x, size.y, Color(0, 0, 0, 0.6)); _texto(size / 2 - Vector2(0, 14 * e), "PAUSA"); _texto(size / 2 + Vector2(0, 4 * e), "tocá para seguir" if j.controles.dedos else "tocá una tecla para seguir", Color("c8d4e4"))
+	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, minf(0.6, j.acaba))); _texto(Vector2(size.x / 2, size.y * 0.42), j.final_de, Color("ffe0a0"), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.55), j.final_sigue)
+func avisa_flecha(q: IsoVuelo) -> bool: return q.avisa_huella() and q.fin == 0.0 and q.fuego == 0.0 and q._u() < IsoVuelo.HUELLA[q.destino].x
 func _barra(p: Vector2, w: float, k: float, c: Color) -> void: _px(p.x - w / 2 - e, p.y, w + 2 * e, 5 * e, Color(0.06, 0.04, 0.06, 0.8)); _px(p.x - w / 2, p.y + e, w * clampf(k, 0, 1), 3 * e, c)
 func _el_ente(m: float) -> void:
 	var E: IsoEnte = j.historia.ente; if E == null or not E.despierto() or j.historia.va != 1: return
