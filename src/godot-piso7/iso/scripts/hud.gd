@@ -101,9 +101,10 @@ func _la_casa(m: float) -> void: ## la luz que queda, lo juntado, y de noche, cu
 		_texto(p - Vector2(0, 13 * e), H.ENTRADAS[i].n if k > 0.0 else "ABIERTA", c if k > 0.0 else Color("e8503c")); _barra(p + Vector2(randf_range(-1, 1) * e if H.le_dan[i] and H._golpe_t > 0.0 else 0.0, 0), 44 * e, k, c)
 
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
-func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está cerca
+func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está en la más cercana; los puntos dicen en cuál de las tres está
 	var k := Color("f2e6cc"); var w := maxf(1.5, r * 0.13); var o := c - Vector2(r, r) * 0.14; draw_arc(o, r * 0.42, 0, TAU, 24, k, w, true); draw_line(o + Vector2(0.3, 0.3) * r, c + Vector2(0.48, 0.48) * r, k, w * 1.5, true); draw_line(o - Vector2(r * 0.2, 0), o + Vector2(r * 0.2, 0), k, w)
-	if not j.cerca: draw_line(o - Vector2(0, r * 0.2), o + Vector2(0, r * 0.2), k, w)
+	for i in 3: draw_circle(c + Vector2((i - 1) * 0.42, 1.32) * r, r * (0.13 if i == j.vista else 0.08), Color(k, 1.0 if i == j.vista else 0.5))
+	if j.vista < 2: draw_line(o - Vector2(0, r * 0.2), o + Vector2(0, r * 0.2), k, w)
 const SIGNOS := {"!": ["11111", "11111", "11111", "01110", "01110", "01110", "00000", "01110", "01110"], "?": ["0111110", "1111111", "1100011", "0000111", "0011110", "0011000", "0000000", "0011100", "0011100"]}
 const TINTA := {"!": Color("ff4a30"), "?": Color("ffd24a")}
 ## Un signo en pixel art. u: el tamaño de cada píxel. p: el pie, en el medio.

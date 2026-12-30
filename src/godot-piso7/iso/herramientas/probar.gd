@@ -202,16 +202,20 @@ func mira() -> void:
 
 ## La lupa: acerca y aleja sin deformar el píxel, y se abre sola al galope.
 func lupa() -> void:
-	j.acerca(false); dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(1.0); j.tomero.pos = Vector2(-13.6, 21.5); j.poseidos.map(func(z): if z.grupo != "campo": z.pos = Vector2(-55, 55)); var z = j.poseidos.filter(func(q): return q.tipo == "viejita" and q.grupo == "campo")[0]; z.pos = Vector2(-19, 27); await pasa(1.5); await foto("l-lejos"); var e0: float = j.escala; var v0: Vector2i = j.vp.size
+	j.acerca(0); dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(1.0); j.tomero.pos = Vector2(-13.6, 21.5); j.poseidos.map(func(z): if z.grupo != "campo": z.pos = Vector2(-55, 55)); var z = j.poseidos.filter(func(q): return q.tipo == "viejita" and q.grupo == "campo")[0]; z.pos = Vector2(-19, 27); await pasa(1.5); await foto("l-lejos"); var e0: float = j.escala; var v0: Vector2i = j.vp.size
 	await boton("lupa"); await pasa(0.12); ve("se va acercando", j.escala > e0 and j.vp.size == v0); await foto("l-pasa"); await pasa(1.0); ve("cerca: de %d a %d píxeles por píxel" % [e0, j.escala], j.escala > e0 and j.escala == roundf(j.escala) and j.vp.size.y < v0.y); await foto("l-cerca")
 	z.pos = j.tomero.pos + Vector2(8, 5); z.oye(j.tomero.pos, 40.0, 5.0); await pasa(0.5); var q: Vector2 = j.en_pantalla(z.position); ve("lo oyó (%s) y está en %s" % [z.estado, q], z.estado != "quieto"); await foto("l-viene")
 	var aca: Vector2 = j.controles.lugar_tiro(); dedo(5, aca, true); await pasa(1.0); q = j.en_pantalla(z.position); ve("al apuntarle se lo ve, en %s" % q, Rect2(Vector2.ZERO, j.hud.size).has_point(q)); await foto("l-apunta"); dedo(5, aca, false); await pasa(1.0); z.pos = Vector2(-55, 55)
 	j.caballo.pos = Vector2(-9, 40); j.tomero.monta(true); await pasa(1.0); ve("montado al paso sigue cerca", j.escala > j._lejos); tecla(KEY_SHIFT, true); tecla(KEY_A, true); await pasa(2.2); ve("al galope se abre sola (%.1f)" % j.caballo.v, j.escala == j._lejos); suelta(); await pasa(4.0); ve("y al frenar vuelve", j.escala > j._lejos)
-	j.controles._toque = 0; var w := InputEventMouseButton.new(); w.button_index = MOUSE_BUTTON_WHEEL_DOWN; w.pressed = true; w.position = Vector2(600, 300); Input.parse_input_event(w); await pasa(1.0); ve("la rueda la aleja", j.escala == j._lejos and not j.cerca); await toque(KEY_V); await pasa(1.0); ve("V la acerca", j.cerca); j.acerca(false)
+	j.controles._toque = 0; var w := InputEventMouseButton.new(); w.button_index = MOUSE_BUTTON_WHEEL_DOWN; w.pressed = true; w.position = Vector2(600, 300); Input.parse_input_event(w); await pasa(1.0); ve("la rueda la aleja", j.escala == j._lejos and j.vista == 0); await toque(KEY_V); await pasa(1.0); ve("V la acerca", j.vista == 1); j.acerca(0)
+	z.pos = Vector2(-19, 27); j.caballo.pos = Vector2(-9, 40); if j.tomero.montado: j.tomero.monta(false)
+	j.tomero.pos = Vector2(-13.6, 21.5); dedo(0, Vector2(700, 60), true); dedo(0, Vector2(700, 60), false); await pasa(1.0); j.acerca(1); await pasa(1.0); var e1: float = j.escala; await boton("lupa"); await pasa(1.0); ve("más cerca: %d y %d" % [e1, j.escala], j.escala > e1 and j.escala == roundf(j.escala) and j.vista == 2); await foto("l-mas")
+	z.pos = j.tomero.pos + Vector2(5, 4); aca = j.controles.lugar_tiro(); dedo(5, aca, true); await pasa(1.2); q = j.en_pantalla(z.position); var yo: Vector2 = j.en_pantalla(j.tomero.position + Vector3(0, 1.0, 0)); var pan := Rect2(Vector2.ZERO, j.hud.size); ve("para apuntar se abre un paso, y se ven los dos: %s %s" % [yo, q], j.escala == e1 and pan.has_point(q) and pan.has_point(yo)); await foto("l-mas-apunta")
+	corre_dedo(5, aca + Vector2(-10, -500)); dedo(5, aca, false); z.pos = Vector2(-55, 55); await pasa(2.5); ve("y vuelve", j.escala > e1); await boton("lupa"); await pasa(1.3); ve("la lupa da la vuelta a la de siempre", j.vista == 0 and j.escala == j._lejos)
 
 ## Oye ("?"), va a mirar, no encuentra a nadie y se calma; después lo ve ("!") y lo sigue.
 func signos() -> void:
-	j.acerca(false); var z = j.poseidos.filter(func(q): return q.tipo == "poseido" and q.grupo == "campo")[0]; j.poseidos.map(func(q): if q != z: q.pos = Vector2(-55, 55))
+	j.acerca(0); var z = j.poseidos.filter(func(q): return q.tipo == "poseido" and q.grupo == "campo")[0]; j.poseidos.map(func(q): if q != z: q.pos = Vector2(-55, 55))
 	j.tomero.pos = Vector2(-13.6, 21.5); z.pos = Vector2(-6.5, 24.0); z.mira = Vector2(1, 0.3).normalized(); z.oyo = 0.0; z.alerta = 0.0; j.foco = j.tomero.position; await pasa(0.6); ve("de espaldas y en silencio, nada", z.signo() == ""); await foto("s-nada")
 	var suena := Vector2(-3.5, 28.0); for i in 14: if z.signo() == "": z.oye(suena, 9.0, 0.05); await pasa(0.05)
 	ve("oye algo y se da vuelta: " + z.signo(), z.signo() == "?" and z.estado == "quieto"); await foto("s-oye")
@@ -222,4 +226,4 @@ func signos() -> void:
 	while z.estado != "busca" and k < 200: k += 1; await process_frame
 	ve("lo ve a los %.1f s: %s" % [k / 60.0, z.signo()], z.signo() == "!" and z.estado == "busca"); await pasa(0.25); await foto("s-ve"); await pasa(1.6); ve("el signo se va y lo sigue", z.signo() == "" and z.estado in ["busca", "ataca"])
 	j.tomero.pos = Vector2(-40, 8); z._olvida = 0.05; await pasa(0.5); ve("lo pierde y duda", z.estado == "duda" and z.signo() == "?")
-	j.acerca(true); j.tomero.pos = Vector2(-13.6, 21.5); z.pos = Vector2(-3.4, 25.0); z._duda(); z._busca = Vector2(8, 28); await pasa(1.0); await foto("s-borde"); j.acerca(false)
+	j.acerca(1); j.tomero.pos = Vector2(-13.6, 21.5); z.pos = Vector2(-3.4, 25.0); z._duda(); z._busca = Vector2(8, 28); await pasa(1.0); await foto("s-borde"); j.acerca(0)

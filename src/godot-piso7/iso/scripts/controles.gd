@@ -89,7 +89,7 @@ func _input(e: InputEvent) -> void:
 		if e.index == _izq: _izq1 = e.position; var d := _izq1 - _izq0; if d.length() > radio() * 1.25: _izq0 = _izq1 - d.normalized() * radio() * 1.25
 	elif e is InputEventMouseButton:
 		dedos = false; palanca = false
-		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: j.acerca(e.button_index == MOUSE_BUTTON_WHEEL_UP); return
+		if e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: j.acerca(j.vista + (1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1)); return
 		if e.pressed and j.toco(e.position): return
 		if e.button_index == MOUSE_BUTTON_LEFT and e.pressed: j.boton("tira" if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else "golpe")
 	elif e is InputEventMouseMotion:

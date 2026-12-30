@@ -27,9 +27,9 @@ const CARTUCHOS := 6 ## los que tiene de más al empezar; la escopeta arranca ca
 # La escopeta
 const ENTRE_TIROS := 0.55
 const RECARGA := 1.5
-const CERCA := 1.45 ## cuánto se acerca la cámara con la lupa: se redondea para que cada píxel siga siendo un cuadrado entero
-const ACERCA := 0.4 ## segundos que tarda
-const ABRE_AL_GALOPE := 6.0 ## a esta velocidad, aunque esté cerca, se abre sola para ver lo que viene
+const VISTAS := [1.0, 1.45, 2.0] ## las tres de la lupa: cuánto más grande se ve todo. Se redondea para que cada píxel siga siendo un cuadrado entero
+const ACERCA := 0.4 ## segundos que tarda cada paso
+const ABRE_AL_GALOPE := 6.0 ## a esta velocidad, aunque esté cerca, se abre del todo sola para ver lo que viene
 const ALCANCE := 13.0
 const ABRE := 7.0 ## grados para cada lado, apuntando un rato
 const ABRE_MAL := 17.0 ## recién levantada o caminando
