@@ -18,8 +18,9 @@ El camino, el canal y la pista siguen los del Aeroclub Tupungato en OpenStreetMa
 Mapa: © OpenStreetMap contributors.
 
 ## Para dónde mira la cámara
-En el Cap. 1 mira al nordeste, así ir al oeste, hacia el Ente, es bajar por la pantalla (pedido de Cris, 2026-12-30); en el Cap. 2 y los vuelos, al noroeste. Está en `GIRO` y `LUNA` (`scripts/ajustes.gd`) y lo cambia `gira()` (`scripts/juego.gd`). El mapa no cambia. De eso dependen:
+En el Cap. 1 mira al nordeste y el dibujo se muestra espejado: el agua y Tomero van de izquierda a derecha, bajando hacia el Ente (pedido de Cris, 2026-12-30). En el Cap. 2 y los vuelos mira al noroeste, sin espejar. Está en `GIRO`, `ESPEJO` y `LUNA` (`scripts/ajustes.gd`) y lo cambia `gira()` (`scripts/juego.gd`). El mapa no cambia. De eso dependen:
 - Las casas: `espejo()` en `campo.py` las arma dadas vuelta de este a oeste, para que la pared cortada sea la que da a la cámara.
+- El espejo lo hace `final.gdshader` al agrandar el dibujo; `der` (`juego.gd`) es la derecha de la pantalla y la usan los controles y la mira. Lo que lleve letras en el Cap. 1 se modela al revés (`cartel_uva()`).
 - La luna, que va del otro lado: `sol.py uno` hace `arte/sol-1.png`.
 - El Ente: el cuerpo va girado (`FRENTE`) y la pupila nunca se esconde del todo (`_a_la_vista()`). Con el mouse, apuntar sobre el ojo es apuntarle a él.
 - El encuadre: en el camino va un poco adelantado (`ADELANTE` en `historia.gd`), más en el teléfono, para ver lo que viene por abajo.

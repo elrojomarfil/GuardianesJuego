@@ -126,8 +126,8 @@ func al_ente() -> Vector2: ## adónde se arrima la mira
 ## Cuánto se corre la cámara desde Tomero para que entre también el Ente.
 func encuadra() -> Vector2:
 	if va != 1: return Vector2.ZERO
-	if ente.modo == "dormido" or not ente.vivo(): return ADELANTE * (1.3 if j.controles.dedos else 1.0) if j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y) == "" else Vector2.ZERO # en el camino, un poco adelantada: se viene de arriba y los poseídos salen de abajo, donde está la palanca
-	var d: Vector2 = ente.pos + Vector2(1.2, -1.2) - j.tomero.pos; return d * 0.52 * clampf((27.0 - d.length()) / 8.0, 0.0, 1.0)
+	if ente.modo == "dormido" or not ente.vivo(): return ADELANTE * (1.35 if j.controles.dedos else 1.0) if j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y) == "" else Vector2.ZERO # en el camino, un poco adelantada: los poseídos salen de abajo a la derecha, donde están los botones
+	var d: Vector2 = ente.pos + Vector2(1.2, -1.2) - j.tomero.pos; return d * (0.68 if j.controles.dedos else 0.52) * clampf((27.0 - d.length()) / 8.0, 0.0, 1.0)
 func desperto() -> void: j.despues(1.6, func(): if ente.vivo(): j.son.musica("res://musica/ente.mp3", 0.55))
 func avisa(que: String) -> void:
 	if _avisos.has(que): return

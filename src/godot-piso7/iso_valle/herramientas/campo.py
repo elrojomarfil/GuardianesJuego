@@ -298,7 +298,7 @@ def tendal(x, z, L):
     tubo((x, 1.9, z), (x + L, 1.9, z), .015, .015, 'cemento', 3)
     for t, w, a, k in ((.14, .7, .8, 'rojo'), (.34, .62, .9, 'blanco'), (.55, .7, .75, 'naranja'), (.78, .8, .95, 'amarillo')): caja(x + L * t, 1.9 - a, z, w, a, .04, k, azar(-5, 5))
 def horno(x, z): bola((x, .35, z), (.95, .9, .85), 'pan', 6, 11); caja(x, -.1, z, 2.1, .5, 1.8, 'ladrillo'); caja(x + .1, .5, z + .66, .55, .42, .3, 'negro'); caja(x + .1, .4, z + .75, .75, .1, .3, 'ladrillo'); redondo(x, z, 1.05, alto=1.3)
-def cartel_uva(x, z): tubo((x, -.1, z), (x, 1.5, z), .06, .06, 'palo', 5); caja(x, 1.3, z + .05, 1.4, .72, .06, 'madera'); cara([(x - .64, 1.36, z + .1), (x + .64, 1.36, z + .1), (x + .64, 1.96, z + .1), (x - .64, 1.96, z + .1)], 'letrero', uv=[(0, 0), (.27, 0), (.27, .5), (0, .5)]); redondo(x, z, .1)
+def cartel_uva(x, z): tubo((x, -.1, z), (x, 1.5, z), .06, .06, 'palo', 5); caja(x, 1.3, z + .05, 1.4, .72, .06, 'madera'); cara([(x - .64, 1.36, z + .1), (x + .64, 1.36, z + .1), (x + .64, 1.96, z + .1), (x - .64, 1.96, z + .1)], 'letrero', uv=[(.27, 0), (0, 0), (0, .5), (.27, .5)]); redondo(x, z, .1) # las letras van al revés porque el Cap. 1 se ve espejado (ESPEJO, en ajustes.gd)
 def cajones(x, z):
     for i, (dx, a, dz) in enumerate(((0, 0, 0), (.85, 0, .1), (.4, .38, 0), (1.7, 0, -.1))): caja(x + dx, a, z + dz, .78, .36, .5, 'madera', azar(-8, 8)); [bola((x + dx + azar(-.28, .28), a + .37, z + dz + azar(-.15, .15)), .08, 'uva', 3, 5) for _ in range(7)]
     choca(x + .85, z, 2.6, .7, alto=.8)
