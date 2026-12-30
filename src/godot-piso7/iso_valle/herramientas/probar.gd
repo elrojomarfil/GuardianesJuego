@@ -40,7 +40,7 @@ func ir(p: Vector2, ritmo := 0, cerca := 1.0, limite := 40.0) -> bool:
 		if i % 40 == 0 and d.length() > 1.2: ruta = busca(j.tomero.pos, p)
 		while not ruta.is_empty() and ruta[0].distance_to(j.tomero.pos) < 0.45: ruta.remove_at(0)
 		if not ruta.is_empty(): d = ruta[0] - j.tomero.pos
-		var s := Vector2(Vector3(d.x, 0, d.y).dot(j.cam.basis.x), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y) * 1.0).normalized(); tecla(KEY_D, s.x > 0.38); tecla(KEY_A, s.x < -0.38); tecla(KEY_S, s.y > 0.38); tecla(KEY_W, s.y < -0.38); tecla(KEY_SHIFT, ritmo == KEY_SHIFT); tecla(KEY_CTRL, ritmo == KEY_CTRL)
+		var s := Vector2(Vector3(d.x, 0, d.y).dot(j.der), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y) * 1.0).normalized(); tecla(KEY_D, s.x > 0.38); tecla(KEY_A, s.x < -0.38); tecla(KEY_S, s.y > 0.38); tecla(KEY_W, s.y < -0.38); tecla(KEY_SHIFT, ritmo == KEY_SHIFT); tecla(KEY_CTRL, ritmo == KEY_CTRL)
 		if pelea and i % 20 == 0: var z = j._cercano(8.0); if z and z.estado in ["busca", "ataca", "agarra"] or j.tomero.estado == "agarrado": suelta(); await limpia()
 		if j.hud.hablando() and i % 60 == 0: toque(KEY_E)
 		await process_frame
@@ -116,7 +116,7 @@ func ente() -> void:
 		if T.vida <= 2 and j.botiquines > 0 and E.modo == "quieto": await toque(KEY_H)
 		var alto: bool = E.modo == "rayo" and not E._bajo and E.t > 1.2; if alto != T.agachado and T.estado == "libre": j.boton("agacha")
 		var huye: bool = E.modo in ["agarra", "golpe"] and E.t > 0.5 and E.t < 1.2 or E.modo == "rayo" and E._bajo and E.t > 1.3 or E._charcos.any(func(q): return Vector2(q.o.position.x, q.o.position.z).distance_to(T.pos) < 1.4) or E._acido.size() > 0
-		if huye: clic(MOUSE_BUTTON_RIGHT, false); abajo["der"] = false; var d: Vector2 = (T.pos - E.pos).normalized().orthogonal() * (1 if T.pos.y < 28.0 else -1); var s := Vector2(Vector3(d.x, 0, d.y).dot(j.cam.basis.x), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y)); tecla(KEY_D, s.x > 0.3); tecla(KEY_A, s.x < -0.3); tecla(KEY_S, s.y > 0.3); tecla(KEY_W, s.y < -0.3); tecla(KEY_SHIFT, true); continue
+		if huye: clic(MOUSE_BUTTON_RIGHT, false); abajo["der"] = false; var d: Vector2 = (T.pos - E.pos).normalized().orthogonal() * (1 if T.pos.y < 28.0 else -1); var s := Vector2(Vector3(d.x, 0, d.y).dot(j.der), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y)); tecla(KEY_D, s.x > 0.3); tecla(KEY_A, s.x < -0.3); tecla(KEY_S, s.y > 0.3); tecla(KEY_W, s.y < -0.3); tecla(KEY_SHIFT, true); continue
 		suelta(); if T.pos.distance_to(E.pos) > 9.0: await ir(E.pos + Vector2(7.0, 1.0), 0, 0.8, 1.0); continue
 		if T.pos.distance_to(E.pos) < 5.0: await ir(E.pos + Vector2(8.0, 0.5), KEY_SHIFT, 0.8, 1.0); continue
 		if T.cargada + T.cartuchos > 0 and E._cerrado <= 0.0 and T.estado == "libre" and not T.agachado: mueve_raton(j.en_pantalla(E.ojo())); clic(MOUSE_BUTTON_RIGHT, true); if T.abre < 9.0 and T.cargada > 0: clic(MOUSE_BUTTON_LEFT, true); await process_frame; clic(MOUSE_BUTTON_LEFT, false)

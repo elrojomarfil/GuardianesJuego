@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode specular_disabled, cull_disabled;
-// El agua de la acequia, que corre. UV.x a lo ancho, UV.y en metros a lo largo.
+// El agua de la acequia, que corre. UV.x a lo ancho, UV.y en metros a lo largo, contra la corriente (al exportar se da vuelta: por eso el ruido se suma).
 uniform sampler2D ruido : filter_nearest, repeat_enable;
 uniform float llega = 122.0; // hasta qué x llegó, y la crecida que viene adelante
 uniform float ola = 0.0;
@@ -16,8 +16,8 @@ void fragment() {
 	float bn = texture(ruido, floor(mundo.xz * 26.0) / 256.0 - vec2(0.0, floor(TIME * 10.0) / 256.0)).r;
 	if (d < (bn - 0.5) * 1.6) discard;
 	vec2 p = floor(vec2(UV.x * 52.0, UV.y * 26.0));
-	float a = texture(ruido, vec2(p.x / 256.0 * 2.0, p.y / 256.0 * 0.5 - floor(TIME * 13.0) / 256.0 * 0.5)).r;
-	float b = texture(ruido, vec2(p.x / 256.0 + 0.3, p.y / 256.0 * 0.25 - floor(TIME * 19.0) / 256.0 * 0.25)).r;
+	float a = texture(ruido, vec2(p.x / 256.0 * 2.0, p.y / 256.0 * 0.5 + floor(TIME * 15.0) * 3.0 / 256.0 * 0.5)).r;
+	float b = texture(ruido, vec2(p.x / 256.0 + 0.3, p.y / 256.0 * 0.25 + floor(TIME * 15.0) * 4.0 / 256.0 * 0.25)).r;
 	float s = a * 0.5 + b * 0.5;
 	float orilla = abs(UV.x - 0.5) * 2.0;
 	vec3 c = mix(vec3(0.13, 0.13, 0.10), vec3(0.18, 0.18, 0.14), step(0.5, s));

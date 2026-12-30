@@ -36,6 +36,7 @@ var vp: SubViewport
 var final: ShaderMaterial
 var dialogos: Dictionary
 var foco := Vector3.ZERO
+var der := Vector3.RIGHT ## la derecha de la pantalla, en el mundo: la de la cámara, o la contraria si el dibujo va espejado
 var escala := 2.0
 var ppm := IsoVAjustes.PPM ## píxeles por metro: en el vuelo se ve de más lejos
 var titulo := 1.0
@@ -83,13 +84,14 @@ func empieza_en(cual: int) -> void:
 func _ready() -> void:
 	dialogos = JSON.parse_string(FileAccess.get_file_as_string("res://iso_valle/datos/textos.json"))
 	vp = SubViewport.new(); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_DISABLED; vp.positional_shadow_atlas_size = 0; add_child(vp)
-	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 90.0; cam.rotation_degrees = Vector3(IsoVAjustes.ANGULO, IsoVAjustes.GIRO, 0); vp.add_child(cam)
+	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 90.0; vp.add_child(cam)
 	var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color("0c0f1a"); a.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; a.tonemap_mode = Environment.TONE_MAPPER_LINEAR; cam.environment = a
-	final = ShaderMaterial.new(); final.shader = load("res://iso_valle/shaders/final.gdshader"); mundo = IsoVMundo.new(); mundo.ambiente = a; mundo.final = final; vp.add_child(mundo); mundo.arma(cam.basis)
+	final = ShaderMaterial.new(); final.shader = load("res://iso_valle/shaders/final.gdshader"); mundo = IsoVMundo.new(); mundo.ambiente = a; mundo.final = final; vp.add_child(mundo); mundo.arma()
 	chispas = IsoVChispas.new(); chispas.mundo = mundo; vp.add_child(chispas); _fogon = OmniLight3D.new(); _fogon.light_color = Color("ffc878"); _fogon.omni_range = 6.5; _fogon.light_energy = 0.0; vp.add_child(_fogon)
 	son = IsoVSonidos.new(); add_child(son)
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
-	var t := vp.get_texture(); for k in {"chico": t, "chicos": t, "sol": load("res://iso_valle/arte/sol.png"), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": IsoVAjustes.ASOL.normalized(), "ppm": IsoVAjustes.PPM}.keys(): final.set_shader_parameter(k, {"chico": t, "chicos": t, "sol": load("res://iso_valle/arte/sol.png"), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": IsoVAjustes.ASOL.normalized(), "ppm": IsoVAjustes.PPM}[k])
+	var t := vp.get_texture(); var pone := {"chico": t, "chicos": t, "ppm": IsoVAjustes.PPM}; for k in pone: final.set_shader_parameter(k, pone[k])
+	gira(1)
 	tomero = IsoVTomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", IsoVTomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]
 	controles = IsoVControles.new(); controles.j = self; c.add_child(controles); hud = IsoVHud.new(); hud.j = self; c.add_child(hud)
 	historia = IsoVHistoria.new(); add_child(historia); historia.arma(self)
@@ -157,11 +159,20 @@ func _zoom(dt: float) -> void:
 	var meta := 0 if _abierta > 0.0 or historia.mira_a != null or titulo > 0.0 or acaba > 0.0 else mini(vista, 1) if _apunto > 0.0 else vista
 	var va := move_toward(_paso_zoom, meta, dt / IsoVAjustes.ACERCA); if va != _paso_zoom: _paso_zoom = va; _mide_pantalla()
 
+## Para dónde mira la cámara en ese capítulo, con todo lo que depende de eso: la luna, sus rayos, el pasto y el suelo.
+func gira(capitulo: int) -> void:
+	cam.rotation_degrees = Vector3(IsoVAjustes.ANGULO, IsoVAjustes.GIRO[capitulo], 0); espeja(IsoVAjustes.ESPEJO[capitulo]); var l: float = IsoVAjustes.LUNA[capitulo]; mundo.gira(cam.basis, l)
+	var pone := {"der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": (IsoVAjustes.ASOL * Vector3(l, 1, 1)).normalized(), "sol": load("res://iso_valle/arte/sol%s.png" % ("-1" if l < 0.0 else ""))}; for k in pone: final.set_shader_parameter(k, pone[k])
+
+## Con -1 el dibujo se muestra dado vuelta de izquierda a derecha.
+var espejado := 1.0
+func espeja(e: float) -> void: espejado = e; der = cam.basis.x * e; final.set_shader_parameter("espejo", e)
+
 # ---------- de la pantalla al suelo ----------
-func en_pantalla(p: Vector3) -> Vector2: var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(cam.basis.x), -d.dot(cam.basis.y)) * ppm * escala
+func en_pantalla(p: Vector3) -> Vector2: var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(der), -d.dot(cam.basis.y)) * ppm * escala
 ## Una dirección de la pantalla, en el suelo: arriba es para el fondo, y las diagonales van adonde se ven.
 func al_suelo(d: Vector2) -> Vector2:
-	var x := Vector2(cam.basis.x.x, cam.basis.x.z); var f := Vector2(-cam.basis.z.x, -cam.basis.z.z).normalized(); return (x * d.x + f * (-d.y / sin(deg_to_rad(-IsoVAjustes.ANGULO)))).normalized() * d.length()
+	var x := Vector2(der.x, der.z); var f := Vector2(-cam.basis.z.x, -cam.basis.z.z).normalized(); return (x * d.x + f * (-d.y / sin(deg_to_rad(-IsoVAjustes.ANGULO)))).normalized() * d.length()
 
 # ---------- lo que pasa ----------
 func despues(s: float, que: Callable) -> void: _tiempos.append([s, que])
@@ -226,7 +237,7 @@ func _tira_rapido() -> void:
 func primera_mira() -> Vector2:
 	var d := tomero.mira; var z := _cercano(10.0); if z and mundo.corta(tomero.pos, z.pos) > 0.98: d = (z.pos - tomero.pos).normalized()
 	elif historia.al_ente() != Vector2.INF: d = (historia.al_ente() - tomero.pos).normalized()
-	return Vector2(Vector3(d.x, 0, d.y).dot(cam.basis.x), -Vector3(d.x, 0, d.y).dot(cam.basis.y)).normalized()
+	return Vector2(Vector3(d.x, 0, d.y).dot(der), -Vector3(d.x, 0, d.y).dot(cam.basis.y)).normalized()
 func _cercano(r: float) -> IsoVPoseido:
 	var m: IsoVPoseido = null; for z in poseidos: if z.vivo() and z.pos.distance_to(tomero.pos) < r: r = z.pos.distance_to(tomero.pos); m = z
 	return m
@@ -276,7 +287,9 @@ func _pisan() -> void:
 func _apunta() -> Vector2:
 	var a := al_suelo(controles.apunta).normalized(); mira_lejos = 6.0
 	if not controles.dedos and not controles.palanca and not apuntando: # el mouse: al punto del suelo, a la altura del pecho
-		var m := (controles.raton - get_tree().root.size / 2.0) / (IsoVAjustes.PPM * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; var h := tomero.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; mira_lejos = clampf(d.length(), 1.2, IsoVAjustes.ALCANCE); return d.normalized() if d.length() > 0.2 else a
+		var m := (controles.raton - get_tree().root.size / 2.0) / (IsoVAjustes.PPM * escala); var p := foco + der * m.x - cam.basis.y * m.y; var h := tomero.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; var ente: Vector2 = historia.al_ente()
+		if ente != Vector2.INF and controles.raton.distance_to(en_pantalla(historia.ente.ojo())) < 1.3 * ppm * escala: d = ente - tomero.pos # el ojo está alto: apuntarle a lo que se ve es apuntarle a él, no al suelo de atrás
+		mira_lejos = clampf(d.length(), 1.2, IsoVAjustes.ALCANCE); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
 	for z in poseidos: if z.vivo() and z.estado != "piso": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < IsoVAjustes.ALCANCE and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	var o: Vector2 = historia.al_ente(); if o != Vector2.INF: var d := o - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < IsoVAjustes.ALCANCE and f < mejor * 0.7: s = d.normalized(); mira_lejos = d.length()
@@ -293,7 +306,7 @@ func _historia(dt: float) -> void:
 func _camara(dt: float, al: Vector2) -> void:
 	var mas := Vector2.ZERO; var con: Vector2 = historia.encuadra(); mas = con # contra el Ente, la cámara se corre para que entren los dos
 	if al != Vector2.ZERO: mas = mas * 0.8 + al * minf(lerpf(2.6, 4.2, minf(1.0, _paso_zoom)), mira_lejos * lerpf(0.4, 0.55, minf(1.0, _paso_zoom))) # de cerca se corre más hacia la mira
-	var en := Vector2(Vector3(mas.x, 0, mas.y).dot(cam.basis.x), Vector3(mas.x, 0, mas.y).dot(cam.basis.y)) * IsoVAjustes.PPM * escala / (_pantalla * Vector2(0.36, 0.37)); if en.length() > 1.0: mas /= en.length() # sin que Tomero se salga de la pantalla
+	var en := Vector2(Vector3(mas.x, 0, mas.y).dot(der), Vector3(mas.x, 0, mas.y).dot(cam.basis.y)) * IsoVAjustes.PPM * escala / (_pantalla * Vector2(0.36, 0.37)); if en.length() > 1.0: mas /= en.length() # sin que Tomero se salga de la pantalla
 	var a := Vector3(tomero.pos.x + mas.x, mundo.alto(tomero.pos.x, tomero.pos.y) + 0.8, tomero.pos.y + mas.y); if historia.mira_a != null and titulo <= 0.0: a = historia.mira_a
 	foco = foco.lerp(a, 1.0 - exp(-dt * (9.0 if historia.mira_a != null else 4.5))); _tiembla = move_toward(_tiembla, 0.0, dt * 14.0)
 	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / ppm; var x := ve.dot(cam.basis.x) * ppm; var y := ve.dot(cam.basis.y) * ppm; var fx := floorf(x); var fy := floorf(y)

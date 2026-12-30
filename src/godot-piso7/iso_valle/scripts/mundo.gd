@@ -28,18 +28,18 @@ var _huellas_ya := false
 var reloj := 0.0
 var _sube_t := 0.0
 var lampara: OmniLight3D
-var der: Vector3
-var arr: Vector3
-var mira: Vector3
+var luna := 1.0 ## -1: del otro lado (IsoVAjustes.LUNA)
 
-func arma(basis_camara: Basis) -> void:
-	der = basis_camara.x; arr = basis_camara.y; mira = -basis_camara.z
+func arma() -> void:
 	mapa = JSON.parse_string(FileAccess.get_file_as_string("res://iso_valle/datos/mapa.json"))
 	alturas = FileAccess.get_file_as_bytes("res://iso_valle/datos/alturas.bin").to_float32_array()
 	huellas = Image.create(HN, HN, false, Image.FORMAT_RGF); huellas.fill(Color(-999, 0, 0)); _huellas_t = ImageTexture.create_from_image(huellas)
 	for p in mapa.agua: agua.append(Vector2(p[0], p[1]))
 	_choques()
 	_luz(); _terreno(); _campo(); _pasto(); _arboles(); _compuertas()
+
+## La cámara mira para otro lado: lo que se dibuja de cara a ella, y la luna.
+func gira(b: Basis, l: float) -> void: luna = l; _hora = -1.0; mat_suelo.set_shader_parameter("der", b.x); mat_suelo.set_shader_parameter("arr", b.y); mat_mata.set_shader_parameter("der", b.x)
 
 # ---------- alturas y choques ----------
 func alto(x: float, z: float) -> float:
@@ -98,7 +98,7 @@ func _pixel(x: float, z: float) -> Color: var w := _suelo.get_width(); var h := 
 func adentro(x: float, z: float) -> String:
 	for q in mapa.adentro: if x > q[0] and x < q[1] and z > q[2] and z < q[3]: return q[4]
 	return ""
-const PUERTAS := {"tomero": Vector2(145.6, 24.8), "vecino": Vector2(59.6, 24.8), "galpon": Vector2(-150.0, -52.0)}
+const PUERTAS := {"tomero": Vector2(146.4, 24.8), "vecino": Vector2(60.4, 24.8), "galpon": Vector2(-150.0, -52.0)}
 ## Para ir de p a q sin quedarse contra una pared: el próximo punto (la puerta, si hay que cruzarla).
 func camino(p: Vector2, q: Vector2) -> Vector2:
 	var a := adentro(p.x, p.y); var b := adentro(q.x, q.y); if a == b: return q
@@ -157,13 +157,13 @@ func _luz() -> void:
 	var L: Dictionary = mapa.lugares; var g := func(n: String, p: Vector3, c: String, r: float, f: float) -> void: var l := OmniLight3D.new(); l.position = p; l.light_color = Color(c); l.omni_range = r; l.omni_attenuation = 1.15; l.light_energy = f; l.set_meta("f", f); add_child(l); luces[n] = l
 	var v := func(n: String, y := 0.0) -> Vector3: return Vector3(L[n][0], L[n][1] + y, L[n][2])
 	g.call("tomero", v.call("luz_tomero", 0.4), "ffb060", 8.5, 2.6); g.call("vela", v.call("vela_tomero", 0.25), "ff9c4c", 4.0, 1.3); g.call("vecino", v.call("luz_vecino", 0.4), "ffb870", 7.5, 1.9); g.call("galpon", v.call("luz_galpon"), "ffe2b0", 11.0, 2.0); g.call("fuego", v.call("fuego", 1.0), "ff8a3c", 10.0, 3.2)
-	for n in ["tomero", "vecino", "cerrada"]: var c := v.call("casa_" + n, 1.6) as Vector3; g.call("galeria_" + n, c + Vector3(0.3, 0, 0.9), "ffa850", 6.5, 1.7) # la que sale por las ventanas
+	for n in ["tomero", "vecino", "cerrada"]: var c := v.call("casa_" + n, 1.6) as Vector3; g.call("galeria_" + n, c + Vector3(-0.3, 0, 0.9), "ffa850", 6.5, 1.7) # la que sale por las ventanas
 	for i in mapa.faroles.size(): var p: Array = mapa.faroles[i]; g.call("farol%d" % i, Vector3(p[0], p[1], p[2]), "ffb35c", 9.5, 2.3)
 ## De qué hora es: 0 la noche, 1 el alba.
 func hora(h: float) -> void:
 	if is_equal_approx(h, _hora): return
 	_hora = h; var a: Dictionary = IsoVAjustes.HORAS[int(h)]; var b: Dictionary = IsoVAjustes.HORAS[mini(int(h) + 1, IsoVAjustes.HORAS.size() - 1)]; var k := fmod(h, 1.0); var c := func(n: String) -> Color: return (a[n] as Color).lerp(b[n], k)
-	sol.light_color = c.call("sol"); sol.light_energy = lerpf(a.fuerza, b.fuerza, k); sol.basis = Basis.looking_at(-(a.asol as Vector3).lerp(b.asol, k).normalized()); ambiente.ambient_light_color = c.call("sombra"); ambiente.ambient_light_energy = lerpf(a.sombra_fuerza, b.sombra_fuerza, k)
+	sol.light_color = c.call("sol"); sol.light_energy = lerpf(a.fuerza, b.fuerza, k); sol.basis = Basis.looking_at(-((a.asol as Vector3).lerp(b.asol, k) * Vector3(luna, 1, 1)).normalized()); ambiente.ambient_light_color = c.call("sombra"); ambiente.ambient_light_energy = lerpf(a.sombra_fuerza, b.sombra_fuerza, k)
 	final.set_shader_parameter("color_sol", c.call("aire")); final.set_shader_parameter("color_bruma", c.call("bruma")); final.set_shader_parameter("rayos", lerpf(a.rayos, b.rayos, k)); final.set_shader_parameter("bruma", lerpf(a.niebla, b.niebla, k))
 var relampago := 0.0 ## el de la nube del portal: ilumina todo de verde desde el oeste
 var _rayo_t := 5.0
@@ -181,7 +181,7 @@ func _material(sombra: String, pone := {}) -> ShaderMaterial:
 func _arte(n: String) -> Texture2D: return load("res://iso_valle/arte/%s.png" % n)
 
 func _terreno() -> void:
-	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("pasto"), "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": IsoVAjustes.PPM, "lados": LADOS}); var m := mat_suelo; var paso := LX / NX; var T := 32
+	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("pasto"), "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "ppm": IsoVAjustes.PPM, "lados": LADOS}); var m := mat_suelo; var paso := LX / NX; var T := 32
 	var normal := func(i: int, j: int) -> Vector3:
 		var f := func(a: int, b: int) -> float: return alturas[clampi(b, 0, NZ) * (NX + 1) + clampi(a, 0, NX)]
 		return Vector3(f.call(i - 1, j) - f.call(i + 1, j), paso * 2.0, f.call(i, j - 1) - f.call(i, j + 1)).normalized()
@@ -229,7 +229,7 @@ func _uno(d: PackedFloat32Array, p: Vector3, c: Color, q: Vector4) -> void: d.ap
 func _pasto() -> void:
 	var im: Image = _arte("suelo").get_image(); if im.is_compressed(): im.decompress()
 	_suelo = im
-	mat_mata = _material("mata", {"huellas": _huellas_t, "dibujo": _arte("matas"), "ppm": IsoVAjustes.PPM, "der": der}); var malla := _cartel(20, 30, -1, 8); var az := RandomNumberGenerator.new(); az.seed = 5; var ru := FastNoiseLite.new(); ru.frequency = 0.05; ru.seed = 3
+	mat_mata = _material("mata", {"huellas": _huellas_t, "dibujo": _arte("matas"), "ppm": IsoVAjustes.PPM}); var malla := _cartel(20, 30, -1, 8); var az := RandomNumberGenerator.new(); az.seed = 5; var ru := FastNoiseLite.new(); ru.frequency = 0.05; ru.seed = 3
 	_matas = [malla, az, ru]
 const B := 8.0 ## metros de cada cantero
 const CANTEROS := Vector2i(48, 20)

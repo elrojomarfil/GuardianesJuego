@@ -7,6 +7,7 @@ uniform sampler2D sol : filter_linear, repeat_disable; // dónde llega el sol al
 uniform vec2 pantalla = vec2(1280, 720);
 uniform vec2 tam = vec2(642, 362); // del dibujo chico
 uniform float escala = 2.0;
+uniform float espejo = 1.0; // -1: dado vuelta de izquierda a derecha
 uniform vec2 corre = vec2(0.0); // lo que le falta a la cámara para el píxel siguiente
 uniform vec3 centro = vec3(0.0); // el punto del suelo en el medio de la pantalla
 uniform vec3 der = vec3(1, 0, 0);
@@ -31,7 +32,7 @@ float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545
 float suave(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y); }
 void fragment() {
 	vec2 px = UV * pantalla;
-	vec2 q = (px - pantalla * 0.5) / escala + corre + tam * 0.5; // en píxeles del dibujo
+	vec2 q = (px - pantalla * 0.5) / escala * vec2(espejo, 1.0) + corre + tam * 0.5; // en píxeles del dibujo
 	vec3 c = texture(chico, (floor(q) + 0.5) / tam).rgb;
 	// los bordes de arriba y abajo, fuera de foco
 	float f = smoothstep(0.30, 0.5, abs(UV.y - 0.47)) * borde;
@@ -47,7 +48,7 @@ void fragment() {
 	c = mix(c, s / 8.0, f * 0.9);
 	c += g / 8.0 * 0.55 * color_sol;
 	// el aire: cuánto sol cruza la mirada desde el suelo hasta los cinco metros
-	vec2 k = (px - pantalla * 0.5) / escala + corre;
+	vec2 k = (px - pantalla * 0.5) / escala * vec2(espejo, 1.0) + corre;
 	vec3 plano = centro + der * (k.x / ppm) - arr * (k.y / ppm);
 	vec3 piso = plano + mira * (plano.y / -mira.y);
 	float luz = 0.0;

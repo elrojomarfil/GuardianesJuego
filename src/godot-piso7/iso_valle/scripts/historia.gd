@@ -13,6 +13,7 @@ var tomado := {} ## lo que ya se agarró
 var _meta := 122.0 ## hasta dónde corre el agua
 var _baja_ola := false
 var _segura := 0
+const ADELANTE := Vector2(-2.4, 0.0) ## metros
 var _llama_t := 0.0
 var _avisos := {}
 var _fin_t := -1.0
@@ -53,7 +54,7 @@ func sigue_desde(s: Dictionary) -> void:
 	else: # la última se abre de nuevo: con ella empieza la crecida, que es la mitad de la pelea
 		_segura = int(s.segura); abiertas = mini(int(s.abiertas), 3); _meta = j.mundo.compuertas[abiertas].x + 0.3; j.mundo.llega = _meta; j.mundo.corre_el_agua(); for k in abiertas: j.mundo.compuertas[k].abre = 1.0
 	tomado = {}; for k in s.tomado: tomado[str(k)] = true; _visto(str(k), false)
-func acomoda(cual: int) -> void: va = cual; mira_a = null
+func acomoda(cual: int) -> void: va = cual; mira_a = null; j.gira(cual)
 
 # ---------- el Cap. 2 ----------
 func _del_viaje() -> void:
@@ -124,8 +125,9 @@ func al_ente() -> Vector2: ## adónde se arrima la mira
 	var o := ente.ojo(); return Vector2(o.x, o.z)
 ## Cuánto se corre la cámara desde Tomero para que entre también el Ente.
 func encuadra() -> Vector2:
-	if va != 1 or ente.modo == "dormido": return Vector2.ZERO
-	var d: Vector2 = ente.pos + Vector2(-1.2, -1.2) - j.tomero.pos; return d * 0.52 * clampf((27.0 - d.length()) / 8.0, 0.0, 1.0)
+	if va != 1: return Vector2.ZERO
+	if ente.modo == "dormido" or not ente.vivo(): return ADELANTE * (1.35 if j.controles.dedos else 1.0) if j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y) == "" else Vector2.ZERO # en el camino, un poco adelantada: los poseídos salen de abajo a la derecha, donde están los botones
+	var d: Vector2 = ente.pos + Vector2(1.2, -1.2) - j.tomero.pos; return d * (0.68 if j.controles.dedos else 0.52) * clampf((27.0 - d.length()) / 8.0, 0.0, 1.0)
 func desperto() -> void: j.despues(1.6, func(): if ente.vivo(): j.son.musica("res://musica/ente.mp3", 0.55))
 func avisa(que: String) -> void:
 	if _avisos.has(que): return
@@ -184,7 +186,7 @@ func avanza(dt: float) -> void:
 	elif _baja_ola: M.ola = move_toward(M.ola, 0.0, dt * 0.5); M.corre_el_agua(); if M.ola <= 0.0: _baja_ola = false
 	ente.avanza(dt); if va == 2: _dos(dt); return
 	pista.avanza(dt); var donde := M.adentro(T.pos.x, T.pos.y) # los lugares seguros: cada casa que se pasa, y antes del Ente
-	for q in [[1, 150.0, Vector2(145.6, 28.6)], [2, 62.0, Vector2(59.6, 28.6)], [3, -7.0, Vector2(-8.4, 28.6)], [4, -20.0, Vector2(-20.0, 29.0)]]: if _segura < q[0] and T.pos.x < q[1]: _segura = q[0]; j._guarda.pos = q[2]
+	for q in [[1, 150.0, Vector2(146.4, 28.6)], [2, 62.0, Vector2(60.4, 28.6)], [3, -7.0, Vector2(-7.6, 28.6)], [4, -20.0, Vector2(-20.0, 29.0)]]: if _segura < q[0] and T.pos.x < q[1]: _segura = q[0]; j._guarda.pos = q[2]
 	if donde == "tomero" and not j._hechos.has("casaTomero"): j.dice("casaTomero"); j.son.toca("puerta-abre", 0.6)
 	if donde == "vecino" and not j._hechos.has("casaVecino"): j.dice("casaVecino"); j.son.toca("puerta-abre", 0.6)
 	_llama_t -= dt; if _llama_t <= 0.0: # el fuego del callejón
