@@ -60,7 +60,7 @@ var _termino := false
 var _humos: Array = []
 
 func arma(juego: Node) -> void:
-	j = juego; add_child(avioneta); avioneta.arma(j); visible = false; var l := OmniLight3D.new(); l.position = Vector3(0, 7, 0); l.omni_range = 11.0; l.light_energy = 0.9; l.light_color = Color("c8d4ff"); avioneta.add_child(l) # para que no se pierda de noche
+	j = juego; add_child(avioneta); avioneta.arma(j); visible = false; var l := OmniLight3D.new(); l.position = Vector3(0, 7, 0); l.omni_range = 11.0; l.light_energy = 3.0; l.light_color = Color("c8d4ff"); avioneta.add_child(l) # para que no se pierda de noche
 	var ru := load("res://arte/ruido.png")
 	for q in [["suelo", {"ruido": ru, "cancha": load("res://arte/cancha.png")}], ["casa", {"ruido": ru}], ["hilera", {"ruido": ru}], ["arbol", {"dibujo": load("res://arte/vuelo-arboles.png")}], ["ave", {}]]:
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/vuelo_%s.gdshader" % q[0]); _mat[q[0]] = m; for k in q[1]: m.set_shader_parameter(k, q[1][k])
@@ -127,7 +127,7 @@ func _de_nuevo(desde: float) -> void: dist = desde; y = 56.0; v = 65.0; vy = 0.0
 func corta() -> void:
 	if not activo: return
 	activo = false; visible = false; if _lugar: _lugar.queue_free(); _lugar = null
-	cual = -1; _nube = 0.0; j.final.set_shader_parameter("nube", 0.0); j.final.set_shader_parameter("velo", 0.0); j.ppm = IsoAjustes.PPM; _mundo(true); j._mide_pantalla()
+	cual = -1; _nube = 0.0; j.final.set_shader_parameter("nube", 0.0); j.final.set_shader_parameter("velo", 0.0); j.ppm = IsoAjustes.PPM; j.mundo._hora = -1.0; _mundo(true); j._mide_pantalla()
 ## Mientras se vuela, el valle no se dibuja: queda su luz.
 func _mundo(si: bool) -> void:
 	for n in j.mundo.get_children(): if n is Node3D and not n is DirectionalLight3D: if si: n.visible = n.get_meta("se_ve", true)
@@ -175,7 +175,7 @@ func avanza(dt: float) -> void:
 	var sube := IsoAvioneta.PARADA if fin > 0.0 and v < 25.0 else clampf(-vy * 0.006, -0.34, 0.26) if fuego == 0.0 else clampf(-vy * 0.006, -0.8, 0.2)
 	avioneta.cabeceo = lerpf(avioneta.cabeceo, sube, minf(1.0, dt * (1.6 if fin > 0.0 else 4.0))); avioneta.alabeo = lerpf(avioneta.alabeo, 0.0 if fin > 0.0 else sin(_t * 1.1) * 0.07 + (sin(fuego * 7.0) * 0.5 if fuego > 0.0 else 0.0), minf(1.0, dt * 3.0)); avioneta.position = _donde() + Vector3(0, sin(_t * 1.7) * 0.25 if fin == 0.0 else 0.0, 0); avioneta.avanza(dt, 0.0); avioneta.basis = Basis(Vector3.UP, PI / 2.0 + (sin(_t * 0.6) * 0.03 if fin == 0.0 else 0.0)) * avioneta.basis
 	_mueve_aves(dt); for p: Vector3 in _humos: if absf(p.z + _u()) < 130.0 and randf() < 0.45: j.chispas.salta(p + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 1, Color("35323a"), 3.0, Vector3(0.5, 1.2, -0.2), 3.2, 16.0, -0.6)
-	var a := smoothstep(0.22, 0.80, alba()); j.mundo.hora(a); _mat.casa.set_shader_parameter("noche", 1.0 - a); j.final.set_shader_parameter("nube", _nube); j.final.set_shader_parameter("velo", 0.55 if fin == 0.0 else 0.0); j.final.set_shader_parameter("color_nube", Color("5a6a98").lerp(Color("ffd0b4"), a))
+	var a := smoothstep(0.22, 0.80, alba()); j.mundo.hora(a); j.mundo.sol.light_energy = lerpf(1.5, 1.4, a); j.mundo.ambiente.ambient_light_energy = lerpf(1.05, 0.8, a); _mat.casa.set_shader_parameter("noche", 1.0 - a); j.final.set_shader_parameter("nube", _nube); j.final.set_shader_parameter("velo", 0.55 if fin == 0.0 else 0.0); j.final.set_shader_parameter("color_nube", Color("5a6a98").lerp(Color("ffd0b4"), a))
 	j.mundo.portal.light_energy *= 0.35; j.historia.mira_a = _mira(); _letreros()
 func _vuela(dt: float) -> float:
 	var p: Vector2 = j.controles.mueve; aletas = j.controles.sostiene_aletas(); var ix := signf(p.x) if absf(p.x) > 0.3 else 0.0; var iy := signf(p.y) if absf(p.y) > 0.3 else 0.0
@@ -200,7 +200,7 @@ func _vuela(dt: float) -> float:
 	if y >= SUELO and _sigue < 0.0: _toca()
 	if fin == 0.0 and fuego == 0.0 and dist > h.y + 130.0 and _sigue < 0.0: _sigue = h.x - 1500.0; for k in ["aterriza", "otraVuelta"]: _dicho.erase(k) # se pasó: da la vuelta
 	if fin == 0.0 and _sigue > 0.0 and cual == 2: _di("otraVuelta"); y = minf(y, BAJO - 20.0)
-	if temp > 75.0 and randf() < (temp - 70.0) / (12.0 if humo else 40.0) * dt * 60.0: j.chispas.salta(avioneta.position + Vector3(0, 1.2, -1.5), 1, Color("38383c") if humo else Color("8c8c94"), 2.0, Vector3(0.1, 0.3, -v * M * 0.2), 1.3 if humo else 0.8, 12.0 if humo else 7.0, -1.0)
+	if temp > 75.0 and randf() < (temp - 70.0) / (12.0 if humo else 40.0) * dt * 60.0: j.chispas.salta(avioneta.position + Vector3(0, 1.2, -1.5), 1, Color("6a6a74") if humo else Color("8c8c94"), 2.0, Vector3(0.1, 0.3, -v * M * 0.2), 1.3 if humo else 0.8, 12.0 if humo else 7.0, -1.0)
 	return 0.3 + 0.15 * sin(_t * 9.0) if humo else 0.45 + 0.45 * xs + (0.1 if iy < 0.0 else 0.0)
 func _toca() -> void:
 	var h := pista(); var adentro := cual == 2 and dist > h.x - 6.0 and dist < h.y
@@ -219,7 +219,7 @@ func _se_cae(dt: float) -> void:
 		return
 	vy = vy + (18.0 + sin(fuego * 9.0) * 30.0 - vy) * dt * 3.0 if fuego < 1.5 else minf(160.0, vy + 120.0 * dt); y += vy * dt; dist += v * dt; v = maxf(30.0, v - 10.0 * dt)
 	for i in 3: _llama(avioneta.position + Vector3(randf_range(-0.6, 0.6), 1.3, -1.6), Vector3(randf_range(-2, 2), 3, -v * M * 0.4), 9.0)
-	j.chispas.salta(avioneta.position + Vector3(0, 1.4, -1), 1, Color("262424"), 2.0, Vector3(0, 0.8, -v * M * 0.2), 1.6, 14.0, -0.8)
+	j.chispas.salta(avioneta.position + Vector3(0, 1.4, -1), 1, Color("4a464a"), 2.0, Vector3(0, 0.8, -v * M * 0.2), 1.6, 14.0, -0.8)
 	if y >= SUELO:
 		y = SUELO; estalla = 0.01; avioneta.visible = false; j.sacude(9.0); j.son.toca("revienta", 1.4); for i in 60: var a := randf() * TAU; _llama(avioneta.position + Vector3(0, 1, 0), Vector3(cos(a), randf(), sin(a)) * randf_range(4, 22), randf_range(8, 22))
 func _tierra(n: int) -> void: j.chispas.salta(avioneta.position + Vector3(0, 0.2, 1), n, Color("8a9a58") if destino == "N" else Color("c0a078"), 4.0, Vector3(0, 0.7, 0.6), 0.9, 9.0, 1.0)

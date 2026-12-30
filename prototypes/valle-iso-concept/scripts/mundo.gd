@@ -208,6 +208,7 @@ func _campo() -> void:
 			if tapa: m = m.duplicate(); m.set_shader_parameter("recorta", 1.0); recortan.append(m)
 			if n == "lisos" and not tapa: m.set_shader_parameter("brilla", 0.06)
 			o.set_surface_override_material(i, m)
+	var g := MeshInstance3D.new(); var gp := PlaneMesh.new(); gp.size = Vector2(13.8, 13.8); g.mesh = gp; g.position = Vector3(-150.0, 0.135, -59.0); g.material_override = _material("mundo", {"dibujo": _arte("galpon")}); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(g) # el piso del galpón
 	for n: String in objetos: if n.begins_with("cosa_"): objetos[n].visible = false
 	rueda = Node3D.new(); add_child(rueda); var q: Array = mapa.lugares.molino; rueda.position = Vector3(q[0], q[1], q[2]); rueda.rotation.y = 0.6
 	for n in ["rueda_molino", "cola_molino"]: objetos[n].reparent(rueda, false); objetos[n].transform = Transform3D(Basis(), Vector3(0, 0, 0.45))

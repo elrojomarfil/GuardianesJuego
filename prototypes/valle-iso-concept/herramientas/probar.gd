@@ -121,7 +121,7 @@ func ente() -> void:
 		suelta(); if T.pos.distance_to(E.pos) > 9.0: await ir(E.pos + Vector2(7.0, 1.0), 0, 0.8, 1.0); continue
 		if T.pos.distance_to(E.pos) < 5.0: await ir(E.pos + Vector2(8.0, 0.5), KEY_SHIFT, 0.8, 1.0); continue
 		if T.cargada + T.cartuchos > 0 and E._cerrado <= 0.0 and T.estado == "libre" and not T.agachado: mueve_raton(j.en_pantalla(E.ojo())); clic(MOUSE_BUTTON_RIGHT, true); if T.abre < 9.0 and T.cargada > 0: clic(MOUSE_BUTTON_LEFT, true); await process_frame; clic(MOUSE_BUTTON_LEFT, false)
-	ve("cayó en %.0f s, vida %.1f, intentos %d, cartuchos %d" % [t, j.tomero.vida, j.intentos, j.tomero.cartuchos + j.tomero.cargada], not E.vivo()); suelta(); clic(MOUSE_BUTTON_RIGHT, false); await pasa(1.0); await foto("e-muere1"); await pasa(1.2); await foto("e-muere2"); await pasa(3.0); await foto("e-muerto"); await pasa(4.5); ve("final", j.acaba > 0.0); await foto("e-fin"); await toque(KEY_E); await pasa(0.3); ve("vuelve al menú", j.titulo > 0.0)
+	ve("cayó en %.0f s, vida %.1f, intentos %d, cartuchos %d" % [t, j.tomero.vida, j.intentos, j.tomero.cartuchos + j.tomero.cargada], not E.vivo()); suelta(); clic(MOUSE_BUTTON_RIGHT, false); await pasa(1.0); await foto("e-muere1"); await pasa(1.2); await foto("e-muere2"); await pasa(3.0); await foto("e-muerto"); await pasa(6.5); await foto("e-sigue"); ve("sigue el Cap. 2", j.historia.va == 2 and j.tomero.pos.x < -47.0 and j.acaba <= 0.0)
 func agarres() -> void:
 	await desde(1); await nada(); var E = j.historia.ente; j.tomero.pos = Vector2(-36, 29); await pasa(1.0)
 	for q in ["pie", "cintura", "golpe", "escupe", "bajo", "alto"]:
@@ -178,7 +178,7 @@ func cabina_() -> void:
 	await pasa(3.0); await foto("k-giro"); for i in 60: if C.fase != "pista" or not C.abierta: await pasa(0.5)
 	await pasa(1.0); await nada(); await pasa(0.3); ve("a alinearse", C.fase == "pista"); await foto("k-alinea"); var t := 0
 	while C.fase == "pista" and t < 1500: t += 1; tecla(KEY_D, C.corrida > 1.5); tecla(KEY_A, C.corrida < -1.5); await process_frame
-	suelta(); ve("derecha en %.0f s" % (t / 60.0), C.fase != "pista"); await nada(); await pasa(0.6); await nada(); await pasa(0.4); ve("elige: " + C.fase, C.fase == "elige"); await foto("k-elige"); await toque(KEY_A); await pasa(0.2); await toque(KEY_E); await pasa(0.4); await nada(); await pasa(3.2); await foto("k-corre"); await pasa(2.0); await foto("k-sube"); await pasa(1.4); await foto("k-sube2")
+	suelta(); ve("derecha en %.0f s" % (t / 60.0), C.fase != "pista"); await nada(); await pasa(0.6); await nada(); await pasa(0.4); ve("elige: " + C.fase, C.fase == "elige"); await foto("k-elige"); await toque(KEY_A); await pasa(0.2); await toque(KEY_E); await pasa(0.4); await nada(); await pasa(3.2); await foto("k-corre"); await pasa(2.0); await foto("k-sube"); await pasa(1.4); await foto("k-sube2"); await pasa(3.0); ve("vuela al sur", j.historia.vuelo.activo and j.historia.vuelo.destino == "S"); await foto("k-vuela")
 func toca_en(q: String) -> void:
 	var C = j.historia.cabina; for i in C.cosas().size(): if C.cosas()[i][0] == q: raton = j.hud._ko + C.cosas()[i][3].get_center() * j.hud._kk; clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.25)
 
@@ -205,3 +205,5 @@ func _vuelo(k: int, s: String) -> void:
 		if q._sigue >= 0.0 and q._nube > 0.45 and q._nube < 0.52: await foto("v%s-nube%d" % [s, q.cual])
 	suelta(); ve("aterriza a los %d s, el motor llegó a %d°" % [t, tope], q.fin > 0.0); for l in salen: print("      ", l)
 	await foto("v%s-toca" % s); await pasa(3.5); await foto("v%s-para" % s); await pasa(5.0); await foto("v%s-fin" % s); ve("termina el capítulo", j.acaba > 0.9); await toque(KEY_ENTER); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and not q.activo and j.ppm == 26.0); await pasa(1.0); await foto("v%s-menu" % s)
+func dedosvuelo() -> void: ## volar con el teléfono
+	j.controles.dedos = true; j.titulo = 0.0; j.empieza_en(22); await pasa(1.5); var q: IsoVuelo = j.historia.vuelo; var y0: float = q.y; var c: Vector2 = j.controles.lugar_palanca(); dedo(1, c, true); corre_dedo(1, c + Vector2(60, -90)); await pasa(0.8); ve("sube y acelera", q.y < y0 and q.v > 80.0); var b: Array = j.controles.botones()[0]; dedo(5, b[1], true); await pasa(0.4); ve("abre las aletas", q.aletas); await foto("d-vuela"); dedo(5, b[1], false); dedo(1, c, false); await pasa(0.2); ve("las cierra", not q.aletas)

@@ -45,7 +45,7 @@ func arranca(cual: int) -> void:
 	if cual == 1: j.hud.capitulo("CAPÍTULO 1", ["UN GRITO", "EN LA NOCHE"])
 	j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): j.son.musica("res://musica/camino.mp3", 0.5))
 	if cual == 1: j.hud.mira("cielo-a", "cielo-a-luz", 6.4); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
-	else: j.despues(1.0, j.ayuda_escopeta)
+	elif cual == 11: j.despues(1.0, j.ayuda_escopeta)
 	if cual in [2, 21]: _titulo_dos(cual == 21)
 	if cual in [22, 23]: j._tiempos.clear(); j.hud._cap_t = 99.0; j.son.musica("res://musica/vuelo.mp3", 0.5); vuelo.empieza(1 if cual == 22 else -1); mira_a = vuelo._mira()
 func acomoda(cual: int) -> void: va = cual; mira_a = null

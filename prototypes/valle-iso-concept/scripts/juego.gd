@@ -65,7 +65,7 @@ func funde(que: Callable) -> void: _fundido = que; _fundiendo = true
 ## Cuando terminen de hablar.
 func al_callar(que: Callable) -> void: _callar.append(que)
 func fin() -> void: acaba = 0.01
-func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.44 + i * 19 * e, 184 * e, 17 * e))
+func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.47 + i * 19 * e, 184 * e, 17 * e))
 func empieza_en(cual: int) -> void:
 	_hechos.clear(); _muertos.clear(); intentos = IsoAjustes.INTENTOS; historia.de_cero(); tomero.cartuchos = 0; tomero.cargada = 0; botiquines = 0; tiene = {"escopeta": false, "mochila": false, "mapa": false, "campera": false}; _guarda = {"pos": Vector2(170, 29), "va": 1}
 	if cual == 11: tiene.escopeta = true; tiene.mochila = true; tiene.mapa = true; botiquines = 1; tomero.cartuchos = 21; tomero.cargada = 2; historia.saltea(); _guarda.pos = Vector2(-9.0, 29.2); for i in 9: _muertos[i] = true

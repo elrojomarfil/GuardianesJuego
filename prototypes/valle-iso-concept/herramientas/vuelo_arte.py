@@ -24,6 +24,15 @@ for j, f in enumerate((morera, alamo, frutal, jarilla)):
             n = np.array([x - cx, .3 if f is alamo else y - cy, d]); n = n / (np.linalg.norm(n) + 1e-6); bola(x, y, d, ra, .35 + .45 * r.random() * (.6 + .4 * n[1]), (n[0], n[1] * C - n[2] * S, max(.05, n[1] * S + n[2] * C)))
         im[j * AL:(j + 1) * AL, i * AN:(i + 1) * AN] = np.clip(o * 255, 0, 255)
 Image.fromarray(im, 'RGBA').save(f'{RAIZ}/arte/vuelo-arboles.png', optimize=True)
+# el piso del galpón: cemento gastado, con juntas, rajaduras y aceite
+r = np.random.default_rng(3); n = 364; y, x = np.mgrid[0:n, 0:n]; f = np.zeros((n, n))
+for k, w in ((60, .5), (22, .3), (7, .2)): g = r.random((n // k + 2, n // k + 2)); a, b = y / k, x / k; i, j = a.astype(int), b.astype(int); a, b = a - i, b - j; f += w * (g[i, j] * (1 - a) * (1 - b) + g[i + 1, j] * a * (1 - b) + g[i, j + 1] * (1 - a) * b + g[i + 1, j + 1] * a * b)
+f += r.uniform(-.09, .09, f.shape); f[(x % 91 < 1) | (y % 91 < 1)] -= .3
+for _ in range(9):
+    p, q, a = r.uniform(0, n), r.uniform(0, n), r.uniform(0, 6.3)
+    for _ in range(90): f[int(p) % n, int(q) % n] -= .28; a += r.uniform(-.5, .5); p += math.sin(a); q += math.cos(a)
+for cx, cy, w in ((250, 150, 26), (268, 190, 15), (120, 250, 18), (90, 90, 12), (200, 300, 20)): d = np.hypot(x - cx, (y - cy) * 1.2) / w + r.uniform(-.12, .12, f.shape); f[d < 1] -= .2; f[d < .6] -= .12
+t = np.clip(np.floor(f * 7) / 6, 0, 1)[..., None]; Image.fromarray((np.array([52, 47, 44]) * (1 - t) + np.array([122, 114, 104]) * t).astype('u1'), 'RGB').save(f'{RAIZ}/arte/galpon.png', optimize=True)
 if len(sys.argv) > 1:
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=sys.argv[1])
