@@ -4,7 +4,7 @@ extends SceneTree
 ##   morir: no se defiende. empuje: empuja o retrocede ante cada ataque y pega cuando él queda mal parado. solo: no lo remata.
 const DEL_4 := ["acido", "chapoteo", "comiendo", "gordo", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "marido", "miedo-fx", "monstruo", "mutado-pasos", "rejilla", "rejilla-tira", "revolver", "revolver-equipa", "rubia", "solloza"]
 const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-grita", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
-const DEL_5 := ["arrastre", "auto-motor", "campana", "choque", "estatica", "fal", "lona", "perro-grune", "perro-ladra", "perro-torea", "tictac", "trompeta", "portazos", "silbido",
+const DEL_5 := ["arrastre", "auto-motor", "campana", "choque", "estatica", "fal", "lona", "perro-grune", "perro-ladra", "perro-torea", "tictac", "sierra-corta", "trompeta", "portazos", "silbido",
 	"banco", "lluvia", "madera", "murmullo", "vidrio", "chispa", "dron", "dron-cae", "dron-ve", "mec-abre", "mec-golpe", "mec-grita", "mec-pisa", "bufido", "casco-camina", "casco-trota", "casco-galopa", "caballo-asustado", "fuego", "martillo", "relincho"] ## y los que siguen
 var j: Juego
 var h: Hud
@@ -26,13 +26,18 @@ func _initialize() -> void:
 		q[1] = minf(q[1], lado)
 		q[2] = maxf(q[2], lado))
 	j.ready.connect(func() -> void: # con PAQUETES=carpeta juega con lo que se baja en la web, y nada más
-		for n: String in Paquetes.DE_CADA[_capitulo()]:
+		j.costado = _de_costado()
+		for n: String in Paquetes.DE_CADA[j._lo_de(_capitulo()) if _capitulo() < Paquetes.TUNUYAN_DE_COSTADO else _capitulo()]:
 			j.paquetes._baja(n))
 	_corre()
 
 ## Con las partes de qué capítulo se juega (ver scripts/paquetes.gd).
 func _capitulo() -> int:
 	return 3
+
+## Las pruebas que heredan de esta juegan lo de costado (?costado); las que no, lo dicen.
+func _de_costado() -> bool:
+	return true
 
 var fogonazos: Array[String] = []
 

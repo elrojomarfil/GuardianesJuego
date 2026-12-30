@@ -8,7 +8,8 @@ const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("r
 	Cap6.CENTRO: preload("res://scripts/centro.gd"), Cap6.BASILICA: preload("res://scripts/basilica.gd"), Encuentro.NUMERO: preload("res://scripts/encuentro.gd"),
 	Tunuyan.PUEBLO: preload("res://scripts/pueblo.gd"), Tunuyan.CASA: preload("res://scripts/casa.gd")}
 
-const EMPIEZA_CON := {1: 1, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8} ## qué hay que tener bajado para empezar cada capítulo (ver paquetes.gd): el 2 arranca en el mismo valle que el 1
+## Los capítulos que se juegan en vista isométrica, cada uno en la escena de su carpeta. El 7 sigue de costado.
+const ISO := {1: "iso_valle", 2: "iso_valle", 3: "iso_edificio", 4: "iso_edificio", 5: "iso_cap5", 6: "iso_cap6", Tunuyan.CAPITULO: "iso"}
 
 signal termino(capitulo: int)
 
@@ -173,14 +174,14 @@ func _ready() -> void:
 	add_child(paquetes)
 	paquetes.llego.connect(_llego_paquete)
 	if puente.unido:
-		paquetes.cuando_este(3, puente.listo) # adentro de js.html se juega solo el piso 7
+		paquetes.cuando_este(Paquetes.DE_COSTADO + 3, puente.listo) # adentro de js.html se juega solo el piso 7
 		return
 	termino.connect(_sigue)
 	menu.empezo.connect(_primer_toque)
 	menu.mira.connect(_muestra)
 	menu.abre_lista.connect(func() -> void:
-		for n: int in Paquetes.DE_CADA:
-			paquetes.pide(n))
+		for n: int in menu.CAPITULOS.size(): # los lugares de los viajes; lo que se juega baja al elegirlo
+			paquetes.pide(_lo_del_viaje(n + 1)))
 	menu.eligio.connect(_eligio)
 	menu.salteo.connect(func() -> void: portada.salta())
 	abrir_portada()
@@ -247,7 +248,8 @@ func abrir_portada() -> void:
 		vuelo.visible = false
 	portada.empezar()
 	_mirando = 0
-	paquetes.pide(EMPIEZA_CON[int(_guardada().get("capitulo", 1))])
+	paquetes.pide(_lo_de(int(_guardada().get("capitulo", 1))))
+	paquetes.pide(_lo_del_viaje(1))
 	menu.descubierta = bool(historia().get("tunuyan_visto", false)) or "tunuyan" in OS.get_cmdline_user_args()
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
 	menu.de_las_camas = CAMAS.keys().filter(func(c: int) -> bool: return not _guardada(CAMAS[c][0]).is_empty()).map(func(c: int) -> Array: return [CAMAS[c][1], str(_guardada(CAMAS[c][0]).get("cuando", "")), "cama", c])
@@ -260,10 +262,10 @@ func _primer_toque() -> void:
 	if not puente.en_la_pagina() and OS.has_feature("web") and hud.tactil: # en el celu, pantalla completa con el primer toque
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if "pelea" in OS.get_cmdline_user_args(): # la prueba de pelea: derecho a la calle, sin pasar por la portada
-		paquetes.cuando_este(5, _prueba_de_pelea)
+		paquetes.cuando_este(Paquetes.DE_COSTADO + 5, _prueba_de_pelea)
 		return
 	if "plazoleta" in OS.get_cmdline_user_args(): # y la de la plazoleta: desde el viaje en la camioneta
-		paquetes.cuando_este(5, _prueba_de_plazoleta)
+		paquetes.cuando_este(Paquetes.DE_COSTADO + 5, _prueba_de_plazoleta)
 		return
 	portada.empezar()
 	_suena_portada()
@@ -286,7 +288,7 @@ func _eligio(que: String, capitulo: int) -> void:
 		luego(0.6, _continua if que == "continuar" else _vuelve_a_la_cama.bind(capitulo))
 	else:
 		paquetes.cuando_este(_lo_de(capitulo), func() -> void: # si falta bajar algo, espera en la torre
-			if capitulo == Tunuyan.CAPITULO and not paquetes.esta(Paquetes.TUNUYAN_DE_COSTADO): # el pueblo del viaje no llegó: derecho a la avioneta
+			if not paquetes.esta(_lo_del_viaje(capitulo)): # el lugar por el que pasa la cámara no llegó: derecho al capítulo
 				_llego_al_capitulo(capitulo)
 				return
 			_arma_para_la_portada(capitulo)
@@ -295,7 +297,7 @@ func _eligio(que: String, capitulo: int) -> void:
 ## Lleva la cámara al lugar de un capítulo de la lista (0: la torre). Si todavía no se bajó, va cuando llega.
 func _muestra(capitulo: int) -> void:
 	_mirando = capitulo
-	if capitulo == 0 or paquetes.esta(Paquetes.TUNUYAN_DE_COSTADO if capitulo == Tunuyan.CAPITULO else EMPIEZA_CON[capitulo]): # el viaje de la portada sigue pasando por el pueblo de costado
+	if capitulo == 0 or paquetes.esta(_lo_del_viaje(capitulo)):
 		_arma_para_la_portada(capitulo)
 		portada.muestra(capitulo)
 
@@ -325,9 +327,9 @@ func con_lo_de(capitulo: int, que: Callable) -> void:
 		_negro_meta = 1.0
 	paquetes.cuando_este(capitulo, que)
 
-## La cámara ya está en el lugar: el Cap. 1 empieza ahí mismo, sin corte; los demás, con un fundido a negro.
+## La cámara ya está en el lugar: el Cap. 1 de costado empieza ahí mismo, sin corte; los demás, con un fundido a negro.
 func _llego_al_capitulo(capitulo: int) -> void:
-	if capitulo == 1:
+	if capitulo == 1 and costado:
 		_ojo_x = portada.ojo().x - ancho / 2.0
 		empezar_capitulo(1)
 		_negro = 0.0
@@ -344,8 +346,11 @@ func empezar_capitulo(n: int) -> void:
 		3:
 			_cap3()
 		4:
-			_cierra_portada()
 			partida.de_cero()
+			if not costado:
+				_abre_iso(4)
+				return
+			_cierra_portada()
 			partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "linterna": true, "pistola": true, "barreta": true, "pilas": 1, "botiquines": 1, "llaves": true, "balas": 12,
 				"apagado": true, "puerta_b": true, "puerta_a": true, "etapa": "muerto", "piso6": true, "puerta_6a": true, "visto": {"tutorial": true}})
 			_limpia_todo()
@@ -362,39 +367,53 @@ func empezar_capitulo(n: int) -> void:
 
 func _cap3() -> void:
 	partida.de_cero()
+	if not costado:
+		_abre_iso(3)
+		return
 	_arranca({"entra": "inicio", "vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "titulo": true})
 
 ## Terminó un capítulo: viene el que sigue, o la portada.
 func _sigue(n: int) -> void:
 	desde_el_menu = false
+	_anota_lo_de(n)
 	match n:
 		1:
-			_anota({"mapaVecinos": partida.tomado.get("mapa", false), "caballito": partida.hecho.get("juguete", false)})
 			empezar_en_el_valle(2)
 		2:
-			_anota({"destino": vuelo.destino if vuelo else "N", "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "campera": partida.campera, "tunuyan": false, "vida": partida.vida})
 			if historia().destino == "S":
 				con_lo_de(_lo_de(Tunuyan.CAPITULO), _tunuyan)
 			else:
-				con_lo_de(3, _cap3)
+				con_lo_de(_lo_de(3), _cap3)
 		Tunuyan.CAPITULO: # vuelve a la Ciudad, y la historia sigue donde estaba
-			_anota({"destino": "S", "tunuyan": true, "cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "vida": partida.vida})
-			con_lo_de(3, _cap3)
+			con_lo_de(_lo_de(3), _cap3)
 		4:
-			var p := partida
-			_anota({"rubia": p.hecho.get("rubiaSalvada", false), "balas": p.balas, "balas38": p.balas38, "revolver": p.revolver, "barreta": p.barreta, "pilas": p.pilas, "vendas": p.botiquines})
-			con_lo_de(5, _cap5)
+			con_lo_de(_lo_de(5), _cap5)
 		5:
-			_anota({"balasFal": partida.balas_fal, "cartuchos5": partida.cartuchos, "recortada": partida.recortada, "perro": partida.nombre_perro, "confianza": partida.confianza})
-			con_lo_de(6, _cap6)
+			con_lo_de(_lo_de(6), _cap6)
 		6:
-			_anota({"balas386": partida.balas38, "pilas6": partida.pilas})
 			con_lo_de(7, _cap7)
 		7:
 			_borra_guardada()
 			_negro_meta = 0.0
 			sonido.musica("")
 			abrir_portada()
+
+## Lo que un capítulo deja para los que vienen después.
+func _anota_lo_de(n: int) -> void:
+	var p := partida
+	match n:
+		1:
+			_anota({"mapaVecinos": p.tomado.get("mapa", false), "caballito": p.hecho.get("juguete", false)})
+		2:
+			_anota({"destino": destino if destino else vuelo.destino if vuelo else "N", "cartuchos": p.cartuchos, "botiquines": p.botiquines, "campera": p.campera, "tunuyan": false, "vida": p.vida})
+		Tunuyan.CAPITULO:
+			_anota({"destino": "S", "tunuyan": true, "cartuchos": p.cartuchos, "botiquines": p.botiquines, "vida": p.vida})
+		4:
+			_anota({"rubia": p.hecho.get("rubiaSalvada", false), "balas": p.balas, "balas38": p.balas38, "revolver": p.revolver, "barreta": p.barreta, "pilas": p.pilas, "vendas": p.botiquines})
+		5:
+			_anota({"balasFal": p.balas_fal, "cartuchos5": p.cartuchos, "recortada": p.recortada, "perro": p.nombre_perro, "confianza": p.confianza})
+		6:
+			_anota({"balas386": p.balas38, "pilas6": p.pilas})
 
 func _limpia_todo() -> void:
 	_por_pasar.clear()
@@ -419,15 +438,15 @@ const ARCHIVO := "user://partida.json" ## se pisa sola a cada rato; en la web us
 ## Las que se guardan durmiendo, por capítulo: Tomero en el campamento y Josefa en la basílica. A cada una solo la pisa volver a dormir ahí.
 const CAMAS := {5: ["user://campamento.json", "VOLVER AL CAMPAMENTO"], 6: ["user://basilica.json", "VOLVER A LA BASÍLICA"]}
 
-## Guarda dónde va: al empezar un capítulo y cada vez que se llega a un piso.
-func _guarda(capitulo: int, piso: int, de: int) -> void:
+## Guarda dónde va: al empezar un capítulo y cada vez que se llega a un piso. estado: lo que da la escena isométrica para seguir desde ahí.
+func _guarda(capitulo: int, piso: int, de: int, estado := {}) -> void:
 	if puente.unido or "pelea" in OS.get_cmdline_user_args() or "plazoleta" in OS.get_cmdline_user_args(): # las pruebas no pisan la partida guardada
 		return
 	paquetes.pide(_lo_de(capitulo))
 	if capitulo == 2 and partida.tomado.get("mapa", false):
 		paquetes.pide(_lo_de(Tunuyan.CAPITULO))
-	paquetes.pide(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, 7)) # lo que viene se va bajando mientras se juega
-	_escribe(ARCHIVO, _como_va(capitulo, piso, de))
+	paquetes.pide(_lo_de(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, 7))) # lo que viene se va bajando mientras se juega
+	_escribe(ARCHIVO, _como_va(capitulo, piso, de) if estado.is_empty() else _como_va_iso(capitulo, estado))
 
 func _escribe(donde: String, d: Dictionary) -> bool:
 	var f := FileAccess.open(donde, FileAccess.WRITE)
@@ -437,12 +456,18 @@ func _como_va(capitulo: int, piso: int, de: int) -> Dictionary:
 	return {"capitulo": capitulo, "piso": piso, "de": de, "partida": partida.a_dic(),
 			"nombre": "TUNUYÁN · " + ("LA CASA" if piso == Tunuyan.CASA else "EL PUEBLO") if capitulo == Tunuyan.CAPITULO else "CAPÍTULO %d" % capitulo + ("" if capitulo < 3 else " · " + ["CAMPAMENTO", "LA CALLE", "HOSPITAL", "LA CAMIONETA", "EL CENTRO", "LA BASÍLICA", "SAN MARTÍN"][piso - Cap5.CAMPAMENTO] if capitulo >= 5 else " · PLANTA BAJA" if piso == 0 else " · PISO %d" % piso)}
 
+func _como_va_iso(capitulo: int, estado: Dictionary) -> Dictionary:
+	return {"capitulo": capitulo, "piso": 0, "de": 0, "partida": partida.a_dic(), "iso": estado, "nombre": "CAPÍTULO %d" % capitulo + (" · " + str(estado.donde) if estado.has("donde") else "")}
+
 ## Guarda donde se durmió (la cama del campamento, las frazadas de la basílica), aparte de la que se pisa sola: así se puede volver aunque después se pruebe otro capítulo.
 ## Lleva también lo que pasó en los capítulos de antes. Si el navegador no deja guardar (en incógnito, por ejemplo), devuelve que no.
 func guardar_en_la_cama(capitulo := 5) -> bool:
 	guardar_cap5(planta.numero)
+	return _a_la_cama(capitulo, _como_va(capitulo, planta.numero, planta.numero))
+
+func _a_la_cama(capitulo: int, como: Dictionary) -> bool:
 	var t := Time.get_datetime_dict_from_system()
-	var pudo := _escribe(CAMAS[capitulo][0], _como_va(capitulo, planta.numero, planta.numero).merged({"cuando": "GUARDADA EL %d/%d A LAS %d:%02d" % [t.day, t.month, t.hour, t.minute], "historia": historia()}))
+	var pudo := _escribe(CAMAS[capitulo][0], como.merged({"cuando": "GUARDADA EL %d/%d A LAS %d:%02d" % [t.day, t.month, t.hour, t.minute], "historia": historia()}))
 	puente.cuidar_lo_guardado()
 	return pudo and OS.is_userfs_persistent()
 
@@ -464,14 +489,20 @@ func _continua() -> void:
 func _vuelve_a_la_cama(capitulo: int) -> void:
 	var d := _guardada(CAMAS[capitulo][0])
 	_anota(d.get("historia", {}))
-	con_lo_de(capitulo, _retoma.bind(d))
+	con_lo_de(_lo_de(capitulo), _retoma.bind(d))
 
 func _retoma(d: Dictionary) -> void:
 	var n := int(d.get("capitulo", 1))
 	var piso := int(d.get("piso", 0))
 	desde_el_menu = false
-	if n == 1 or d.is_empty():
+	if d.is_empty():
 		empezar_capitulo(1)
+	elif not costado and n <= 6:
+		partida.de_cero()
+		partida.de_dic(d.partida)
+		_abre_iso(n, d.iso if d.has("iso") else _lo_viejo(n, piso, int(d.get("de", 0))))
+	elif n == 1 or d.has("iso"): # lo guardado en la isométrica no dice en qué lugar de la de costado está: el principio del capítulo
+		empezar_capitulo(n)
 	elif n == 2:
 		partida.de_cero()
 		partida.de_dic(d.partida)
@@ -487,7 +518,7 @@ func _retoma(d: Dictionary) -> void:
 		elif n == Tunuyan.CAPITULO and costado:
 			_al_cap5(piso)
 		elif n == Tunuyan.CAPITULO:
-			_abre_iso(partida.visto.get("tuIso", {"va": _de_costado_a_iso(piso, partida.c8)}))
+			_abre_iso(n, partida.visto.get("tuIso", {"va": _de_costado_a_iso(piso, partida.c8)}))
 		else:
 			_al_cap7()
 	elif n == 3 and int(d.de) == piso: # el principio del Cap. 3
@@ -533,6 +564,12 @@ func _arranca(d: Dictionary) -> void:
 
 ## Empieza el Cap. 1 o el 2, con el Tomero en el valle.
 func empezar_en_el_valle(capitulo: int, guardada := false) -> void:
+	destino = ""
+	if not costado:
+		if desde_el_menu:
+			partida.de_cero()
+		_abre_iso(capitulo)
+		return
 	_cierra_portada()
 	_limpia_todo()
 	if vuelo:
@@ -574,6 +611,9 @@ func _anota(d: Dictionary) -> void:
 func _cap5() -> void:
 	var h := historia()
 	partida.de_cero()
+	if not costado:
+		_abre_iso(5, {"desde": 30, "cartuchos": int(h.get("cartuchos", 0))})
+		return
 	partida.de_dic({"vida": clampf(float(h.get("vida", ajustes.cap5_vida)), 2.0, ajustes.vida), "vidas": ajustes.vidas, "escopeta": true, "mochila": true, "campera": bool(h.get("campera", false)), "cartuchos": clampi(int(h.get("cartuchos", ajustes.cap5_cartuchos)), ajustes.cartuchos_minimos, ajustes.cap5_cartuchos + 4), "botiquines": maxi(1, int(h.get("botiquines", 1)))})
 	_al_cap5(Cap5.CAMPAMENTO)
 	(planta as Campamento).empezar()
@@ -645,6 +685,9 @@ func _cap6() -> void:
 	partida.de_cero()
 	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "bateria": ajustes.bateria, "linterna": true, "pistola": true, "armada": true, "espe": true, "barreta": bool(h.get("barreta", true)), "revolver": true, # si no lo encontró en el 1, lo tiene igual: en la basílica le deja la pistola al fraile
 		"balas": clampi(int(h.get("balas", 12)), ajustes.cap6_balas.x, ajustes.cap6_balas.y), "balas38": clampi(int(h.get("balas38", 4)), 0, 12), "pilas": clampi(int(h.get("pilas", 1)), 0, 3), "botiquines": clampi(int(h.get("vendas", 0)), 0, 3), "hecho": {"rubiaSalvada": bool(h.get("rubia", true))}})
+	if not costado:
+		_abre_iso(6)
+		return
 	_al_cap6(Cap6.CENTRO)
 	(planta as Centro).empezar()
 
@@ -705,21 +748,27 @@ func _tunuyan() -> void:
 	partida.de_dic({"vida": ajustes.vida, "vidas": ajustes.vidas, "escopeta": true, "con_escopeta": true, "mochila": true, "mapa": true, "campera": bool(h.get("campera", false)),
 		"cartuchos": clampi(int(h.get("cartuchos", ajustes.tunuyan_llega)), ajustes.tunuyan_llega, ajustes.tunuyan_llega + 6), "botiquines": maxi(1, int(h.get("botiquines", 1)))})
 	if not costado:
-		_abre_iso({})
+		_abre_iso(Tunuyan.CAPITULO)
 		return
 	_al_cap5(Tunuyan.PUEBLO)
 	(planta as Pueblo).empezar()
 
-# ---------- Tunuyán en vista isométrica (iso/) ----------
-# Es otra escena, con su cámara, sus botones y su dibujo a la medida de la pantalla. Mientras está abierta, todo lo de acá duerme.
+# ---------- los capítulos en vista isométrica (iso_valle/, iso/, iso_edificio/, iso_cap5/ e iso_cap6/) ----------
+# Cada uno es otra escena, con su cámara, sus botones y su dibujo a la medida de la pantalla. Mientras está abierta, todo lo de acá duerme.
 
 var iso: Node ## la escena abierta, o nada
-var costado := false ## con ?costado se juega el Tunuyán de antes (pueblo.gd y casa.gd)
+var iso_cap := 0 ## qué capítulo se está jugando ahí
+var destino := "" ## adónde voló en el Cap. 2 isométrico
+var costado := false ## con ?costado se juega todo como antes, visto de costado
 var _dormidos := {} ## SubViewport -> cómo se dibujaba
 
 ## Qué hay que tener bajado para empezar ese capítulo.
 func _lo_de(capitulo: int) -> int:
-	return Paquetes.TUNUYAN_DE_COSTADO if capitulo == Tunuyan.CAPITULO and costado else EMPIEZA_CON[capitulo]
+	return _lo_del_viaje(capitulo) if costado else capitulo
+
+## Y para que la cámara de la portada viaje hasta su lugar, que sigue siendo el de costado.
+func _lo_del_viaje(capitulo: int) -> int:
+	return Paquetes.TUNUYAN_DE_COSTADO if capitulo == Tunuyan.CAPITULO else capitulo + Paquetes.DE_COSTADO if capitulo <= 6 else capitulo
 
 ## Las partidas guardadas en el Tunuyán de costado siguen en el mismo momento de la historia.
 func _de_costado_a_iso(piso: int, c8: int) -> int:
@@ -727,8 +776,51 @@ func _de_costado_a_iso(piso: int, c8: int) -> int:
 		return 15 if c8 >= 20 else -1
 	return 13 if c8 >= 13 else 12 if c8 >= 11 else 10
 
-## Abre Tunuyán con lo que trae Tomero en `partida`. sigue: el estado que guardó la escena, para volver a ese lugar.
-func _abre_iso(sigue: Dictionary) -> void:
+## Una partida guardada cuando se jugaba de costado: el lugar equivalente. "desde" son los puntos de partida de cada escena (empieza_en).
+func _lo_viejo(n: int, piso: int, de: int) -> Dictionary:
+	var p := partida
+	if n == 3:
+		return {} if not p.piso6 and piso == 7 or de == piso else {"desde": 5, "lleva": _lleva_josefa()}
+	if n == 4:
+		var k := 11 if p.piso1 else 10 if p.hall or piso < 5 else 8 if p.espe else 7
+		return {"desde": k, "lleva": _lleva_josefa(), "tiene": {"rubia": true} if p.hecho.get("rubiaSalvada", false) else {}}
+	if n == 5:
+		var d := {"cartuchos": p.cartuchos, "balas": p.balas_fal}
+		if p.nombre_perro:
+			d.hechos = {"nombre": p.nombre_perro, "confianza": p.confianza}
+			if p.perro:
+				d.hechos.merge({"perro": true, "c5Perro": true, "rodeado": true, "vioc5Escarba": true})
+		if piso == Cap5.CAMPAMENTO:
+			d.desde = 31 if p.c5 >= 8 else 30
+		elif piso == Cap5.VIAJE:
+			d.desde = 40
+		elif piso == Cap5.HOSPITAL:
+			d.desde = 10 if p.c5 <= 20 else 11 if p.c5 == 21 else 13
+		else:
+			d.desde = 21 if p.c5 >= 31 else {10: 6, 11: 0, 12: 2, 13: 3, 30: 5}.get(p.c5, 0)
+		return d
+	if n == 6:
+		if piso == Cap6.BASILICA:
+			return {"desde": 20 + clampi(p.c6 - 10, 0, 4)}
+		return {"desde": 13 if p.c6 >= 20 else 11 if p.c6 == 2 else 0}
+	return {}
+
+func _lleva_josefa() -> Dictionary:
+	return {"balas": partida.balas, "balas38": partida.balas38, "pilas": partida.pilas, "botiquin": partida.botiquines}
+
+## Con qué empieza Josefa el Cap. 6: lo que le quedó del 4, y nunca menos que lo pensado para esa escena.
+func _armas_del_6() -> Dictionary:
+	var b := clampi(partida.balas, Iso6Ajustes.BALAS + Iso6Ajustes.SUELTAS, 40)
+	var c := clampi(partida.balas38, Iso6Ajustes.TAMBOR + Iso6Ajustes.SUELTAS38, 24)
+	return {"cargada": Iso6Ajustes.BALAS, "balas": b - Iso6Ajustes.BALAS, "tambor": Iso6Ajustes.TAMBOR, "balas38": c - Iso6Ajustes.TAMBOR, "botiquin": partida.botiquines}
+
+## Qué dice Tomero al llegar al campamento, según de dónde viene.
+func _al_llegar_al_5() -> String:
+	return "tuPromesa" if historia().get("tunuyan", false) else "c5LlegaRadio" if historia().get("destino", "N") == "S" else "c5Llega"
+
+## Abre un capítulo con lo que hay en `partida`. sigue: el estado que guardó la escena, para volver a ese lugar.
+func _abre_iso(capitulo: int, sigue := {}) -> void:
+	iso_cap = capitulo
 	_cierra_portada()
 	_limpia_todo()
 	if vuelo:
@@ -743,11 +835,14 @@ func _abre_iso(sigue: Dictionary) -> void:
 	negro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tapa.add_child(negro)
 	add_child(tapa)
-	iso = (load("res://iso/juego.tscn") as PackedScene).instantiate()
+	iso = (load("res://%s/juego.tscn" % ISO[capitulo]) as PackedScene).instantiate()
 	iso.process_mode = Node.PROCESS_MODE_ALWAYS
 	iso.adentro = true
-	iso.trae = {"cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "vida": partida.vida, "caballito": bool(historia().get("caballito", false)), "musica": sonido.suena_musica(), "sigue": sigue}
+	iso.trae = {"capitulo": capitulo, "con_mapa": con_mapa(), "lleva": _armas_del_6(), "rubia": bool(partida.hecho.get("rubiaSalvada", true)), "llega": _al_llegar_al_5(), "cama": func() -> bool: return _a_la_cama(iso_cap, _como_va_iso(iso_cap, iso.estado())),
+		"cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "vida": partida.vida, "caballito": bool(historia().get("caballito", false)), "musica": sonido.suena_musica(), "sigue": sigue}
 	iso.guardo.connect(_guarda_iso)
+	if iso.has_signal("paso"):
+		iso.paso.connect(_paso_iso)
 	iso.termino.connect(_cierra_iso)
 	iso.listo.connect(tapa.queue_free)
 	await get_tree().process_frame
@@ -773,22 +868,35 @@ func _duerme(si: bool) -> void:
 	Input.emulate_mouse_from_touch = true
 	_mide()
 
+## Terminó un capítulo y el que sigue es en la misma escena (el 1 y el 2, el 3 y el 4): no hay corte.
+func _paso_iso(n: int) -> void:
+	partida.de_dic(iso.lleva())
+	_anota_lo_de(n)
+	iso_cap = n + 1
+
 func _guarda_iso(estado: Dictionary) -> void:
 	partida.de_dic(iso.lleva())
+	if iso_cap != Tunuyan.CAPITULO:
+		iso_cap = int(estado.get("capitulo", estado.get("va", iso_cap)))
+		_guarda(iso_cap, 0, 0, estado)
+		return
 	var va: int = estado.va
 	partida.c8 = 20 if va >= 15 else maxi(va, 0) # como lo cuenta el de costado
 	partida.visto.tuIso = estado
 	var piso := Tunuyan.CASA if va >= 10 and va < 15 else Tunuyan.PUEBLO
 	_guarda(Tunuyan.CAPITULO, piso, piso)
 
-## Despegaron: la historia sigue acá, con lo que se lleva.
+## Terminó: la historia sigue acá, con lo que se lleva.
 func _cierra_iso(lleva: Dictionary) -> void:
 	partida.de_dic(lleva)
 	partida.visto.erase("tuIso")
+	if iso_cap == 2:
+		destino = iso.destino
 	iso.queue_free()
 	iso = null
+	_negro = 1.0
 	_duerme(false)
-	termino.emit(Tunuyan.CAPITULO)
+	termino.emit(iso_cap)
 
 # ---------- los pisos ----------
 
@@ -910,7 +1018,7 @@ func cambiar_piso(n: int) -> void:
 		return
 	por_la_escalera([_nombre(maxi(de, n)), _nombre(mini(de, n))], n > de, func() -> void:
 		if PLANTAS.has(n):
-			con_lo_de(3 if n >= 6 else 4, _llega_por_la_escalera.bind(n, de))
+			con_lo_de(_lo_de(3 if n >= 6 else 4), _llega_por_la_escalera.bind(n, de))
 		else: # suelta, sin el resto del juego: hasta acá
 			hud.avisar("El piso %d sigue en el juego completo" % n)
 			_llega_por_la_escalera(de, n))
@@ -1270,7 +1378,7 @@ func _en_portada(dt: float) -> void:
 			(q[1] as Callable).call()
 	if not en_portada():
 		return
-	if menu.tapado and paquetes.esta(1): # atrás de la pantalla negra del principio se va armando el valle
+	if menu.tapado and paquetes.esta(_lo_del_viaje(1)): # atrás de la pantalla negra del principio se va armando el valle
 		_planta(Valle.NUMERO)
 	portada.mouse = clampf(get_viewport().get_mouse_position().x / ancho * 2.0 - 1.0, -1.0, 1.0) if not hud.tactil else 0.0
 	portada.paso(dt)
