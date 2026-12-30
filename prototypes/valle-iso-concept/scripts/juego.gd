@@ -64,7 +64,7 @@ func funde(que: Callable) -> void: _fundido = que; _fundiendo = true
 ## Cuando terminen de hablar.
 func al_callar(que: Callable) -> void: _callar.append(que)
 func fin() -> void: acaba = 0.01
-func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.5 + i * 19 * e, 184 * e, 17 * e))
+func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 - 92 * e, s.y * 0.54 + i * 19 * e, 184 * e, 17 * e))
 func empieza_en(cual: int) -> void:
 	_hechos.clear(); _muertos.clear(); intentos = IsoAjustes.INTENTOS; historia.de_cero(); tomero.cartuchos = 0; tomero.cargada = 0; botiquines = 0; tiene = {"escopeta": false, "mochila": false, "mapa": false, "campera": false}; _guarda = {"pos": Vector2(170, 29), "va": 1}
 	if cual == 11: tiene.escopeta = true; tiene.mochila = true; tiene.mapa = true; botiquines = 1; tomero.cartuchos = 21; tomero.cargada = 2; historia.saltea(); _guarda.pos = Vector2(-9.0, 29.2); for i in 9: _muertos[i] = true
@@ -92,7 +92,7 @@ func pausar() -> void: if titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and 
 func _pausa(si: bool) -> void: pausado = si; controles.nada(); AudioServer.set_bus_mute(0, si)
 func cura() -> void:
 	if botiquines <= 0 or tomero.vida >= IsoAjustes.VIDAS or tomero.lleva or tomero.estado != "libre": return
-	var ya := func(): botiquines -= 1; tomero.vida = mini(IsoAjustes.VIDAS, tomero.vida + IsoAjustes.CURA); son.toca("agarra", 0.8)
+	var ya := func(): botiquines -= 1; tomero.vida = minf(IsoAjustes.VIDAS, tomero.vida + IsoAjustes.CURA); son.toca("agarra", 0.8)
 	tomero.hacer("agacha", 1.1, ya)
 
 ## Vuelve a empezar desde el último lugar seguro.
@@ -212,7 +212,7 @@ func _process(dt: float) -> void:
 	tomero.mueve(q, controles.corre and not tomero.agachado, al, dt); tomero.avanza(dt)
 	for z in poseidos: z.avanza(dt)
 	if titulo <= 0.0: historia.avanza(dt)
-	mundo.hora(0.0); if mundo.tiembla(dt) and titulo <= 0.0: son.toca("fondo", 0.0)
+	mundo.hora(0.0); mundo.tiembla(dt)
 	_pisan(); _viento(dt); mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); mundo.rueda.get_child(0).rotation.z += dt * (0.7 + 0.5 * sin(Time.get_ticks_msec() * 0.0004)); _historia(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
 
 ## Lo que levanta la ráfaga donde se está mirando: briznas y hojitas.
@@ -250,8 +250,8 @@ func _historia(dt: float) -> void:
 		_techo[n] = move_toward(_techo[n], 1.0 if donde == n else 0.0, dt * 3.5); for m: ShaderMaterial in mundo.materiales("techo_" + n): m.set_shader_parameter("saca", _techo[n])
 
 func _camara(dt: float, al: Vector2) -> void:
-	var mas := Vector2.ZERO
-	if al != Vector2.ZERO: mas = mas * 0.5 + al * minf(lerpf(2.6, 4.2, minf(1.0, _paso_zoom)), mira_lejos * lerpf(0.4, 0.55, minf(1.0, _paso_zoom))) # de cerca se corre más hacia la mira
+	var mas := Vector2.ZERO; var con: Vector2 = historia.encuadra(); mas = con # contra el Ente, la cámara se corre para que entren los dos
+	if al != Vector2.ZERO: mas = mas * 0.8 + al * minf(lerpf(2.6, 4.2, minf(1.0, _paso_zoom)), mira_lejos * lerpf(0.4, 0.55, minf(1.0, _paso_zoom))) # de cerca se corre más hacia la mira
 	var en := Vector2(Vector3(mas.x, 0, mas.y).dot(cam.basis.x), Vector3(mas.x, 0, mas.y).dot(cam.basis.y)) * IsoAjustes.PPM * escala / (_pantalla * Vector2(0.36, 0.37)); if en.length() > 1.0: mas /= en.length() # sin que Tomero se salga de la pantalla
 	var a := Vector3(tomero.pos.x + mas.x, mundo.alto(tomero.pos.x, tomero.pos.y) + 0.8, tomero.pos.y + mas.y); if historia.mira_a != null and titulo <= 0.0: a = historia.mira_a
 	foco = foco.lerp(a, 1.0 - exp(-dt * (9.0 if historia.mira_a != null else 4.5))); _tiembla = move_toward(_tiembla, 0.0, dt * 14.0)

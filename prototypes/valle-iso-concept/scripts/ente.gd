@@ -52,7 +52,7 @@ var _pedazos: Array = []
 var _segmento: ArrayMesh
 
 func arma(juego: Node, p: Vector2) -> void:
-	j = juego; _casa = p; pos = p; var ind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://datos/ente.json")); var b := FileAccess.get_file_as_bytes("res://datos/ente.bin")
+	j = juego; _casa = p; pos = p; var ind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://datos/ente.json")); var b := FileAccess.get_file_as_bytes("res://datos/ente.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	_mat = ShaderMaterial.new(); _mat.shader = load("res://shaders/ente.gdshader")
 	for n: String in ind:
 		var q: Array = ind[n]; var nv := int(q[1]); var o := int(q[0]); var a := []; a.resize(Mesh.ARRAY_MAX)
@@ -297,7 +297,8 @@ func _dibuja(dt: float) -> void:
 	if not roto:
 		var o := OJO + _corre_ojo(); _ojo.transform = _cuerpo.transform * Transform3D(Basis(), o); var m := T.position + Vector3(0, 1.2, 0) if modo != "dormido" else ojo() + Vector3(2, -3, 4)
 		if modo == "rayo": var d := Vector2.from_angle(_rumbo) * 6.0; m = Vector3(pos.x + d.x, 0.8, pos.y + d.y)
-		var v := (m - _ojo.global_position).normalized(); _ojo.global_basis = Basis.looking_at(-v, Vector3.UP); var c = _malla.parpado_2 as Mesh if _cerrado > 0.25 or modo == "dormido" and fmod(t, 6.0) < 5.0 or fmod(t, 4.7) < 0.12 else _malla.parpado_1 if _cerrado > 0.0 or modo == "dormido" else _malla.parpado_0; _parpado.mesh = c; _parpado.transform = _cuerpo.transform * Transform3D(Basis(), o)
+		var v := (m - _ojo.global_position).normalized(); if modo != "dormido": v = Vector3(v.x, maxf(v.y, 0.34), v.z).normalized() # desde arriba no se le vería la pupila: levanta un poco la mirada
+		_ojo.global_basis = Basis.looking_at(-v, Vector3.UP); var c = _malla.parpado_2 as Mesh if _cerrado > 0.25 or modo == "dormido" and fmod(t, 6.0) < 5.0 or fmod(t, 4.7) < 0.12 else _malla.parpado_1 if _cerrado > 0.0 or modo == "dormido" else _malla.parpado_0; _parpado.mesh = c; _parpado.transform = _cuerpo.transform * Transform3D(Basis(), o)
 	for i in 6: _pata(i, dt)
 	for i in 3: _mueve_brazo(i, dt)
 func _pata(i: int, dt: float) -> void:

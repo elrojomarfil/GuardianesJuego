@@ -35,9 +35,10 @@ func saltea() -> void:
 	_segura = 3; for k in ["casaTomero", "casaVecino", "cerrada"]: j._hechos[k] = true
 func arranca(cual: int) -> void:
 	if j.titulo > 0.0: return
-	j.hud.capitulo("CAPÍTULO 1", ["UN GRITO", "EN LA NOCHE"]); j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): j.son.musica("res://musica/camino.mp3", 0.5))
+	if cual == 1: j.hud.capitulo("CAPÍTULO 1", ["UN GRITO", "EN LA NOCHE"])
+	j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): j.son.musica("res://musica/camino.mp3", 0.5))
 	if cual == 1: j.hud.mira("cielo-a", "cielo-a-luz", 6.4); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
-	else: j.despues(5.6, j.ayuda_escopeta)
+	else: j.despues(1.0, j.ayuda_escopeta)
 func acomoda(cual: int) -> void: va = cual; mira_a = null
 
 ## Tomero cayó. La primera y la segunda vez sigue desde la última casa; a la tercera, el valle entero vuelve a empezar.
@@ -57,6 +58,10 @@ func limita(antes: Vector2, p: Vector2) -> Vector2:
 func al_ente() -> Vector2: ## adónde se arrima la mira
 	if va != 1 or not ente.despierto() or ente.pos.distance_to(j.tomero.pos) > IsoAjustes.ALCANCE + 1.0: return Vector2.INF
 	var o := ente.ojo(); return Vector2(o.x, o.z)
+## Cuánto se corre la cámara desde Tomero para que entre también el Ente.
+func encuadra() -> Vector2:
+	if va != 1 or ente.modo == "dormido": return Vector2.ZERO
+	var d: Vector2 = ente.pos + Vector2(-1.2, -1.2) - j.tomero.pos; return d * 0.52 * clampf((27.0 - d.length()) / 8.0, 0.0, 1.0)
 func desperto() -> void: j.despues(1.6, func(): if ente.vivo(): j.son.musica("res://musica/ente.mp3", 0.55))
 func avisa(que: String) -> void:
 	if _avisos.has(que): return

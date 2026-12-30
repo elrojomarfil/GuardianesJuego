@@ -4,7 +4,7 @@ render_mode specular_disabled, cull_disabled;
 uniform float golpe = 0.0;
 #include "luz.gdshaderinc"
 void fragment() {
-	vec3 c = COLOR.rgb * 1.9 + 0.006;
+	vec3 c = COLOR.rgb * 2.6 + vec3(0.016, 0.014, 0.040);
 	float borde = 1.0 - abs(dot(normalize(NORMAL), VIEW));
 	ALBEDO = c * (1.0 - 0.45 * smoothstep(0.5, 0.95, borde));
 	ROUGHNESS = 1.0;

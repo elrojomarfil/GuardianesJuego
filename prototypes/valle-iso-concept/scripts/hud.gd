@@ -25,7 +25,10 @@ var _vista_dura := 0.0
 var _vista_corre := 0.0
 ## a: el dibujo; b: el mismo con el refucilo; luego: en qué se va convirtiendo.
 func mira(a: String, b: String, dura: float, luego: Array = []) -> void: vista = _dibujo(a); _vista_b = _dibujo(b) if b else null; _vista_c = luego.map(_dibujo); vista_t = 0.0; _vista_dura = dura
-func _dibujo(n: String) -> Texture2D: return load("res://arte/vistas/%s.png" % n)
+var _guardados := {}
+func _dibujo(n: String) -> Texture2D:
+	if not _guardados.has(n): _guardados[n] = load("res://arte/vistas/%s.png" % n)
+	return _guardados[n]
 func mirando() -> bool: return vista != null
 func _vista() -> void:
 	var a := clampf(minf(vista_t / 0.7, (_vista_dura - vista_t) / 0.6), 0.0, 1.0); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.04, a)); var k := maxf(size.y / 216.0, size.x / 540.0); var s := Vector2(540, 216) * k; var o := (size - s) / 2.0; if s.x > size.x + 4.0: o.x = lerpf(0.0, size.x - s.x, 0.62 + 0.3 * smoothstep(0.0, _vista_dura, vista_t))
@@ -150,7 +153,7 @@ func _tactil() -> void:
 	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f); if b[0] == "lupa": _lupa(b[1], b[2])
 
 func _titulo() -> void:
-	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, 0.45 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.33), "UN GRITO EN LA NOCHE" if j.DESDE.size() < 3 else "EL VALLE", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.33 + 13 * g), "CAPÍTULOS 1 Y 2 EN VISTA ISOMÉTRICA · MUESTRA", Color(0.95, 0.9, 0.8, a))
+	var a := clampf(j.titulo, 0, 1); var f := _dibujo("cielo-a-luz" if fmod(_cap_t, 7.0) > 6.2 and fmod(_cap_t, 0.21) > 0.08 else "cielo-a"); var k := maxf(size.y / 216.0, size.x / 540.0); var s := Vector2(540, 216) * k; draw_texture_rect(f, Rect2(Vector2(minf(0.0, (size.x - s.x) * 0.8), (size.y - s.y) * 0.5), s), false, Color(0.72, 0.72, 0.78, a)); _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, 0.3 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.33), "UN GRITO EN LA NOCHE" if j.DESDE.size() < 3 else "EL VALLE", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.33 + 12 * g), "CAPÍTULO 1 EN VISTA ISOMÉTRICA · MUESTRA" if j.DESDE.size() < 3 else "CAPÍTULOS 1 Y 2 EN VISTA ISOMÉTRICA · MUESTRA", Color(0.95, 0.9, 0.8, a)); _texto(Vector2(size.x / 2, size.y - 12 * e), "MAPA: © OPENSTREETMAP CONTRIBUTORS", Color(0.8, 0.8, 0.85, a * 0.7))
 	if not j.hud: return
 	var o: Array = j.opciones(); for i in o.size(): var q: Rect2 = o[i]; _px(q.position.x, q.position.y, q.size.x, q.size.y, Color(0.05, 0.03, 0.05, 0.62 * a)); if i == j.elegido and not j.controles.dedos: _px(q.position.x, q.position.y, 2 * e, q.size.y, Color(0.92, 0.7, 0.34, a))
 	for i in o.size(): _texto(Vector2(size.x / 2, o[i].position.y + 2 * e), j.DESDE[i][0], Color(1, 0.93, 0.76, a))
