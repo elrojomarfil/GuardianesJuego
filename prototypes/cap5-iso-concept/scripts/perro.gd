@@ -42,7 +42,7 @@ func a(que: String, p: Vector2) -> void: modo = que; _a = p; t = 0.0
 
 func _sigue(dt: float, T: Tomero) -> void:
 	if _piensa <= 0.0:
-		_piensa = 0.35; _presa = null; var m := 6.5; for z: Poseido in j.poseidos: if z.vivo() and not z.estado in ["quieto", "cae", "piso"] and z.pos.distance_to(T.pos) < 8.0 and z.pos.distance_to(pos) < m: m = z.pos.distance_to(pos); _presa = z
+		_piensa = 0.35; _presa = null; var m := 6.5; for z: Poseido in j.poseidos: if z.vivo() and not z.estado in ["quieto", "duda", "cae", "piso"] and z.pos.distance_to(T.pos) < 8.0 and z.pos.distance_to(pos) < m: m = z.pos.distance_to(pos); _presa = z
 		if _voz <= 0.0 and j.poseidos.any(func(z): return z.vivo() and z.pos.distance_to(pos) < 11.0): _voz = randf_range(1.4, 3.6); j.son.toca(["perro-ladra", "perro-grune"].pick_random(), 0.6, pos)
 	if _presa and is_instance_valid(_presa) and _presa.vivo():
 		var d := _presa.pos - pos

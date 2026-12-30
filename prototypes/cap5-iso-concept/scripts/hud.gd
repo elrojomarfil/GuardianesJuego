@@ -64,9 +64,9 @@ func _draw() -> void:
 		var d: Dictionary = _dice[0]; var l := _renglones(d.text, minf(size.x * 0.52 / e, 250)); var w := 0.0; for s in l: w = maxf(w, _ancho(s))
 		w = maxf(w, _ancho(d.who)) * e; var y := size.y * 0.74 - l.size() * 11 * e; var x := size.x / 2 - w / 2; _px(x - 6 * e, y - 5 * e, w + 12 * e, (l.size() * 11 + 18) * e, Color(0.05, 0.04, 0.07, 0.78)); _texto(Vector2(x, y - e), d.who, Color("e0a850"), false); var n := int(_dice_t * 48)
 		for i in l.size(): if n > 0: _texto(Vector2(x, y + (i + 1) * 11 * e), l[i].left(n), Color("f2e6cc"), false); n -= l[i].length()
+	if not j.historia.quieta() and j.acaba <= 0.0: _signos(); if j._paso_zoom > 0.5: _vienen()
 	if j.controles.dedos: _tactil()
 	if size.y > size.x * 1.1: _texto(Vector2(size.x / 2, size.y * 0.1), "GIRÁ EL TELÉFONO", Color("ffe0a0"))
-	if j._paso_zoom > 0.5 and not j.historia.quieta(): _vienen()
 	if nombra.is_valid(): _dibuja_nombre()
 	if j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), "HOSPITAL CENTRAL", Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "FIN DE LA MUESTRA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
 
@@ -118,14 +118,28 @@ func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(
 func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está cerca
 	var k := Color("f2e6cc"); var w := maxf(1.5, r * 0.13); var o := c - Vector2(r, r) * 0.14; draw_arc(o, r * 0.42, 0, TAU, 24, k, w, true); draw_line(o + Vector2(0.3, 0.3) * r, c + Vector2(0.48, 0.48) * r, k, w * 1.5, true); draw_line(o - Vector2(r * 0.2, 0), o + Vector2(r * 0.2, 0), k, w)
 	if not j.cerca: draw_line(o - Vector2(0, r * 0.2), o + Vector2(0, r * 0.2), k, w)
-## De cerca se ve menos: los que lo oyeron y están fuera de la pantalla se marcan en el borde.
+const SIGNOS := {"!": ["11111", "11111", "11111", "01110", "01110", "01110", "00000", "01110", "01110"], "?": ["0111110", "1111111", "1100011", "0000111", "0011110", "0011000", "0000000", "0011100", "0011100"]}
+const TINTA := {"!": Color("ff4a30"), "?": Color("ffd24a")}
+## Un signo en pixel art. u: el tamaño de cada píxel. p: el pie, en el medio.
+func _signo(que: String, p: Vector2, u: float) -> void:
+	var g: Array = SIGNOS[que]; var w: int = g[0].length(); var o := (p - Vector2(w * u / 2, g.size() * u)).round()
+	for borde in [true, false]: for y in g.size(): for x in w: if g[y][x] == "1":
+		if borde: draw_rect(Rect2(o + Vector2(x - 1, y - 1) * u, Vector2(3, 3) * u), Color(0.09, 0.04, 0.05, 0.9))
+		else: draw_rect(Rect2(o + Vector2(x, y) * u, Vector2(u, u)), TINTA[que].lightened(0.35) if y < 2 else TINTA[que])
+func _signos() -> void:
+	var u := maxf(2.0, roundf(j._base * 1.75)) # un poco más grandes que el dibujo, y con la lupa no crecen
+	for z: Poseido in j.poseidos:
+		var s := z.signo(); if s == "" or z.pos.distance_to(j.tomero.pos) > 26.0: continue
+		var k := z.desde_el_signo(); var salta := sin(clampf(k / 0.22, 0.0, 1.0) * PI) * 5.0 # el "!" pega un saltito
+		_signo(s, j.en_pantalla(z.position + Vector3(0, 2.15, 0)) - Vector2(0, roundf(salta) * u), u)
+## De cerca se ve menos: los que lo oyeron (amarillo) o lo vieron (rojo) y están fuera de la pantalla se marcan en el borde.
 func _vienen() -> void:
-	var l: Array = j.poseidos.filter(func(z): return z.vivo() and z.estado != "quieto"); l.sort_custom(func(a, b): return a.pos.distance_to(j.tomero.pos) < b.pos.distance_to(j.tomero.pos))
+	var l: Array = j.poseidos.filter(func(z): return z.vivo() and (z.estado != "quieto" or z.signo() != "")); l.sort_custom(func(a, b): return a.pos.distance_to(j.tomero.pos) < b.pos.distance_to(j.tomero.pos))
 	for z: Poseido in l.slice(0, 5):
-		if not z.vivo() or z.estado == "quieto" or z.pos.distance_to(j.tomero.pos) > 15.0: continue
+		if not z.vivo() or z.estado == "quieto" and z.signo() == "" or z.pos.distance_to(j.tomero.pos) > 15.0: continue
 		var p: Vector2 = j.en_pantalla(z.position + Vector3(0, 1.0, 0)); if Rect2(Vector2.ZERO, size).grow(-4 * e).has_point(p): continue
-		var d := (p - size / 2).normalized(); var m := size / 2 - Vector2(14, 14) * e; var q := size / 2 + d * minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.y), 0.001)); var n := d.orthogonal() * 6 * e
-		draw_colored_polygon(PackedVector2Array([q + d * 10 * e, q + n * 1.4, q - n * 1.4]), Color(0.08, 0.04, 0.05, 0.7)); draw_colored_polygon(PackedVector2Array([q + d * 7 * e, q + n * 0.9, q - n * 0.9]), Color("d84a3c"))
+		var d := (p - size / 2).normalized(); var m := size / 2 - Vector2(17, 17) * e; var q := size / 2 + d * minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.y), 0.001)); var n := d.orthogonal() * 3.6 * e
+		draw_colored_polygon(PackedVector2Array([q + d * 13 * e, q + n * 1.4, q - n * 1.4]), Color(0.08, 0.04, 0.05, 0.7)); draw_colored_polygon(PackedVector2Array([q + d * 10 * e, q + n * 0.9, q - n * 0.9]), TINTA["?" if z.signo() == "?" else "!"]); _signo("?" if z.signo() == "?" else "!", q - d * 14 * e + Vector2(0, 5 * e), maxf(1.0, e - 1.0))
 func _tactil() -> void:
 	var k: Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
 	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)

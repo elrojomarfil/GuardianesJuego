@@ -1,7 +1,7 @@
 # PROTOTYPE - NOT FOR PRODUCTION
 class_name Poseido
 extends Cuerpo
-## Un poseído: está quieto hasta que oye o ve algo; camina derecho a lo que busca, tira el manotazo y a veces se cuelga.
+## Un poseído: si oye algo se da vuelta y va a mirar adonde sonó ("?"), sin saber dónde están; recién cuando ve a alguien ("!") lo busca, tira el manotazo y a veces se cuelga.
 
 var j: Node
 var tipo := ""
@@ -9,9 +9,13 @@ var ficha: Dictionary
 var pos := Vector2.ZERO
 var mira := Vector2.RIGHT
 var vida := 1.0
-var estado := "quieto" ## quieto, busca, ataca, dolor, cae, piso, para, agarra, muerto
+var estado := "quieto" ## quieto, duda, busca, ataca, dolor, cae, piso, para, agarra, muerto
 var t := 0.0
-var alerta := 0.0
+var alerta := 0.0 ## cuánto lo vio
+var oyo := 0.0 ## cuánto lo oyó
+var sabe := false ## ya lo vio, y no lo perdió
+var _signo := 0.0 ## cuánto le queda al "!"
+var _mirando := 0.0
 var _busca := Vector2.ZERO ## el último lugar donde supo de él
 var _olvida := 0.0
 var _lado := 1.0
@@ -27,11 +31,13 @@ func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
 	carga(cual, ["quieto", "camina"], Color.from_hsv(randf(), randf_range(0.0, 0.12), randf_range(0.9, 1.0)) * 1.08); anima("quieto"); ap.seek(randf() * 2.0, true)
 
 func vivo() -> bool: return estado != "muerto"
-func parado() -> bool: return estado in ["quieto", "busca", "ataca", "dolor", "agarra", "acosa"]
+func parado() -> bool: return estado in ["quieto", "duda", "busca", "ataca", "dolor", "agarra", "acosa"]
 
 func oye(donde: Vector2, radio: float, dt: float) -> void:
 	var d := pos.distance_to(donde); if d > radio or not vivo(): return
-	if estado in ["quieto", "acosa"]: alerta += (1.25 - d / radio) * dt * 2.2; _busca = donde
+	if estado == "acosa": alerta += (1.25 - d / radio) * dt * 2.2; _busca = donde
+	elif estado == "quieto" and d < 30.0: oyo += (1.25 - d / radio) * dt * 2.2; _busca = donde
+	elif estado == "duda": _busca = donde; _mirando = 0.0
 	elif estado == "busca": _busca = donde; _olvida = Ajustes.OLVIDA
 
 func _ve(o: Vector2) -> bool:
@@ -40,7 +46,7 @@ func _ve(o: Vector2) -> bool:
 	return l < 1.2 or l < hasta and (l < 1.6 or absf(angle_difference(mira.angle(), d.angle())) < 1.15 or estado == "busca") and j.mundo.corta(pos, o, 1.4) >= 0.99
 
 func avanza(dt: float) -> void:
-	t += dt; _piensa -= dt; if (_piensa <= 0.0 and estado in ["quieto", "busca"]) or not is_instance_valid(blanco): _piensa = 0.5 + randf() * 0.4; blanco = j.presa(self)
+	t += dt; _signo -= dt; _piensa -= dt; if (_piensa <= 0.0 and estado in ["quieto", "duda", "busca"]) or not is_instance_valid(blanco): _piensa = 0.5 + randf() * 0.4; blanco = j.presa(self)
 	var o: Vector2 = blanco.pos; var d := o - pos; var l := d.length()
 	if l > 30.0 and estado in ["quieto", "muerto"]: visible = l < 40.0; return
 	visible = true; pos += _empuje * dt; _empuje = _empuje.move_toward(Vector2.ZERO, 9.0 * dt)
@@ -51,22 +57,26 @@ func avanza(dt: float) -> void:
 		"quieto":
 			if _ve(o): alerta += dt * 1.6; _busca = o
 			else: alerta = maxf(0.0, alerta - dt * 0.12)
+			oyo = maxf(0.0, oyo - dt * 0.12)
 			if alerta > 1.0: _despierta()
-			elif alerta > 0.3: mira = mira.slerp((_busca - pos).normalized(), minf(1.0, dt * 1.5))
+			elif oyo > 1.0: _duda()
+			elif maxf(alerta, oyo) > 0.3: mira = mira.slerp((_busca - pos).normalized(), minf(1.0, dt * 1.5))
+		"duda": # va hasta donde sonó, mira para los dos lados y, si no hay nada, se queda ahí
+			alerta = alerta + dt * 2.4 if _ve(o) else maxf(0.0, alerta - dt * 0.3)
+			if alerta > 1.0 or l < 1.2: _busca = o; _despierta()
+			elif pos.distance_to(_busca) < 0.9 or t > 14.0 or _mirando > 0.0:
+				_mirando += dt; mira = mira.rotated(sin(_mirando * 2.6) * dt * 1.5); anima("quieto", 1.0, 0.3)
+				if _mirando > Ajustes.DUDA: _calma()
+			else: _camina_a(ficha.vel * Ajustes.DUDA_CAMINA, dt)
 		"busca":
 			if _ve(o): _busca = o; _olvida = Ajustes.OLVIDA
 			_olvida -= dt; var a := _busca - pos
 			var ahi := l < 1.2 or _ve(o)
-			if (a.length() < 0.7 and not ahi) or _olvida <= 0.0: estado = "quieto"; alerta = 0.2; anima("quieto", 1.0, 0.3)
+			if (a.length() < 0.7 and not ahi) or _olvida <= 0.0: _duda() # lo perdió: se queda buscándolo
 			elif l < 1.15 and blanco.alcanzable() and ahi and not j.poseidos.any(func(z): return z != self and z.blanco == blanco and (z.estado == "agarra" or z.estado == "ataca") and z.pos.distance_to(o) < 1.6): _ataca() # de a uno
 			elif ahi and l < 1.0: mira = d.normalized(); anima("quieto", 1.0, 0.2) # espera a que se levante
 			else:
-				var vel: float = ficha.corre if _corre or l < 4.0 else ficha.vel; var h: Vector2 = (j.mundo.camino(pos, _busca, self) - pos).normalized()
-				for z: Poseido in j.poseidos: # se abren para no ir encimados
-					if z != self and z.parado(): var e := pos - z.pos; var q := e.length(); if q < 0.9 and q > 0.01: h += e / q * (0.9 - q) * 1.6
-				var antes := pos; mira = mira.slerp(h.normalized(), minf(1.0, dt * 4.0)); pos = j.mundo.saca(pos + h.normalized() * vel * dt, 0.3)
-				if antes.distance_to(pos) < vel * dt * 0.45: pos = j.mundo.saca(pos + Vector2(-h.y, h.x).normalized() * _lado * vel * dt, 0.3); if randf() < dt * 0.35: _lado = -_lado
-				anima("camina", vel / 0.62 * 0.72, 0.2); if randf() < dt * 0.09: _voz(0.5)
+				_camina_a(ficha.corre if _corre or l < 4.0 else ficha.vel, dt); if randf() < dt * 0.09: _voz(0.5)
 		"ataca":
 			mira = mira.slerp(d.normalized(), minf(1.0, dt * (3.0 if t < 0.6 else 0.0)))
 			if t > 0.74 and not _pego:
@@ -82,14 +92,33 @@ func avanza(dt: float) -> void:
 	if estado != "muerto": pos = j.mundo.saca(pos, 0.3)
 	position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); super.avanza(dt)
 
+func _camina_a(vel: float, dt: float) -> void:
+	var h: Vector2 = (j.mundo.camino(pos, _busca, self) - pos).normalized()
+	for z: Poseido in j.poseidos: # se abren para no ir encimados
+		if z != self and z.parado(): var e := pos - z.pos; var q := e.length(); if q < 0.9 and q > 0.01: h += e / q * (0.9 - q) * 1.6
+	var antes := pos; mira = mira.slerp(h.normalized(), minf(1.0, dt * 4.0)); pos = j.mundo.saca(pos + h.normalized() * vel * dt, 0.3)
+	if antes.distance_to(pos) < vel * dt * 0.45: pos = j.mundo.saca(pos + Vector2(-h.y, h.x).normalized() * _lado * vel * dt, 0.3); if randf() < dt * 0.35: _lado = -_lado
+	anima("camina", vel / 0.62 * 0.72, 0.2)
+
 func _voz(vol := 0.7) -> void: j.son.toca({"gordo": "gordo", "viejita": "nelida", "mujer": "bufido"}.get(tipo, "bufido"), vol, pos)
-## Ya viene: sabe dónde están.
-func viene() -> void: blanco = j.presa(self); alerta = 1.0; estado = "busca"; _busca = blanco.pos; _olvida = 25.0; _corre = randf() < 0.6
+## Lo que lleva sobre la cabeza: "?" si oyó algo y no sabe qué es, "!" cuando acaba de ver a alguien.
+func signo() -> String:
+	if not vivo() or not visible: return ""
+	return "!" if _signo > 0.0 else "?" if estado == "duda" or estado == "quieto" and maxf(alerta, oyo) > 0.3 else ""
+func desde_el_signo() -> float: return Ajustes.SIGNO - _signo if _signo > 0.0 else 9.0
+func _duda() -> void: estado = "duda"; t = 0.0; sabe = false; alerta = 0.0; oyo = 0.0; _mirando = 0.0; _voz(0.3)
+func _calma() -> void: estado = "quieto"; alerta = 0.0; oyo = 0.0; anima("quieto", 1.0, 0.3)
+func _lo_vio() -> void: if not sabe: sabe = true; _signo = Ajustes.SIGNO
+## Ya viene: sabe dónde están, así que no lleva signo.
+func viene() -> void: sabe = true; blanco = j.presa(self); alerta = 1.0; estado = "busca"; _busca = blanco.pos; _olvida = 25.0; _corre = randf() < 0.6
 func _despierta() -> void:
-	estado = "busca"; _olvida = Ajustes.OLVIDA; _voz(0.9)
-	for z: Poseido in j.poseidos: if z != self and z.estado in ["quieto", "acosa"] and z.pos.distance_to(pos) < 5.0: z.alerta += 0.45; z._busca = _busca # se contagian
+	_lo_vio(); estado = "busca"; _olvida = Ajustes.OLVIDA; _voz(0.9)
+	for z: Poseido in j.poseidos: # se contagian
+		if z == self or z.pos.distance_to(pos) >= 5.0: continue
+		if z.estado == "quieto": z.oyo += 0.45; z._busca = _busca
+		elif z.estado == "acosa": z.alerta += 0.45
 func _ataca() -> void: estado = "ataca"; t = 0.0; _pego = false; anima("ataca", 1.0, 0.1, true); if randf() < 0.5: _voz()
-func _sigue() -> void: estado = "busca"; _busca = blanco.pos if blanco else j.tomero.pos; _olvida = Ajustes.OLVIDA; t = 0.0
+func _sigue() -> void: _lo_vio(); estado = "busca"; _busca = blanco.pos if blanco else j.tomero.pos; _olvida = Ajustes.OLVIDA; t = 0.0
 func agarra() -> void: estado = "agarra"; t = 0.0; j.son.toca("agarra", 0.7, pos)
 func suelta(d: Vector2) -> void: estado = "dolor"; t = 0.0; _empuje = d * 4.2; anima("empujado", 1.0, 0.06, true)
 

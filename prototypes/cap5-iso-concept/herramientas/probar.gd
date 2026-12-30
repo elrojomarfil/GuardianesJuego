@@ -178,3 +178,18 @@ func musica() -> void:
 		var a: int = j.son.arranques; var t := Time.get_ticks_usec(); j.set_process(false)
 		for i in 60: j._process(1.0 / 60.0)
 		t = Time.get_ticks_usec() - t; var cambios: int = j.son.arranques - a; j.set_process(true); ve("tramo %d: %.1f ms por cuadro, la música cambia %d veces, suena %s" % [k, t / 60000.0, cambios, j.son._suena.get_file()], cambios <= 1 and j.son._suena != "")
+
+## Oye ("?"), va a mirar, no encuentra a nadie y se calma; después lo ve ("!") y lo sigue; y la horda, que ya sabe, no lleva signo.
+func signos() -> void:
+	j.acerca(false); await elige(4); for q in j.historia.amigos: q.sigue = false
+	var z = j.nuevo("poseido", j.mundo.alem(272, 3.0), "x"); j.poseidos.map(func(q): if q != z: q.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(265, 6.0); z.mira = Vector2(1, 0); j.perro.pos = j.tomero.pos + Vector2(-1, 0); await pasa(0.6); ve("de espaldas y en silencio, nada", z.signo() == "")
+	var suena: Vector2 = j.mundo.alem(277, -1.0); for i in 14: if z.signo() == "": z.oye(suena, 9.0, 0.05); await pasa(0.05)
+	ve("oye algo: " + z.signo(), z.signo() == "?" and z.estado == "quieto"); for i in 40: if z.estado == "quieto": z.oye(suena, 9.0, 0.05); await pasa(0.05)
+	ve("va a mirar", z.estado == "duda" and z.signo() == "?"); await pasa(1.2); await foto("s-oye"); for i in 700: if z.pos.distance_to(suena) > 1.0: await process_frame
+	ve("llega adonde sonó", z.pos.distance_to(suena) <= 1.0 and not z.sabe); await pasa(4.2); ve("no hay nadie y se calma (%s)" % z.estado, z.estado == "quieto" and z.signo() == "")
+	z.pos = j.mundo.alem(271, 3.0); z.mira = (j.tomero.pos - z.pos).normalized(); var k := 0
+	while z.estado != "busca" and k < 200: k += 1; await process_frame
+	ve("lo ve a los %.1f s: %s" % [k / 60.0, z.signo()], z.signo() == "!"); await pasa(0.25); await foto("s-ve"); await pasa(1.5); ve("el signo se va y lo sigue (%s)" % z.estado, z.signo() == "" and z.estado != "quieto")
+	j.tomero.estado = "libre"; j.tomero._agarra = null; z.estado = "busca"; j.tomero.pos = j.mundo.alem(230, 6.0); j.perro.pos = j.tomero.pos; z._olvida = 0.05; await pasa(0.5); ve("lo pierde y duda (%s)" % z.estado, z.estado == "duda")
+	j.acerca(true); j.tomero.pos = j.mundo.alem(265, 6.0); z.pos = j.mundo.alem(276, 5.0); z._duda(); z._busca = j.mundo.alem(281, 0.0); await pasa(1.0); await foto("s-borde"); j.acerca(false); z.pos = Vector2(-200, 60)
+	var h = j.nuevo("mujer", j.tomero.pos + Vector2(8, 0), "x"); h.viene(); await pasa(0.2); ve("el que ya viene no lleva signo", h.signo() == "")

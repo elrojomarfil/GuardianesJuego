@@ -101,7 +101,7 @@ func forcejea() -> void:
 	zafa += 1.0 / Ajustes.AGARRE_SUELTA; j.sacude(0.8)
 	if zafa >= 1.0:
 		var z := _agarra; _agarra = null; z.suelta((z.pos - pos).normalized()); _pone("empuja", "empuja"); _hecho = true; _intocable = 1.5; j.son.toca("golpe", 0.8)
-		for o: Poseido in j.poseidos: if o != z and o.parado() and o.estado != "quieto" and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
+		for o: Poseido in j.poseidos: if o != z and o.parado() and not o.estado in ["quieto", "duda"] and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
 ## Lo sueltan porque empieza una escena.
 func suelto() -> void:
 	if _agarra: _agarra.suelta((_agarra.pos - pos).normalized()); _agarra = null

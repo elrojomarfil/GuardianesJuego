@@ -47,7 +47,7 @@ func acomoda(donde: int) -> void:
 	if donde == 4: for i in 4: amigos[i].planta(j.mundo.alem(135.0 - i * 1.3, 4.0 + i)); amigos[i].hasta = j.mundo.alem(134, 6.0)
 	portero.planta(j.mundo.saca(j.mundo.lugar2("porton") + Vector2(0.7, 1.9), 0.3), Vector2(-0.4, 1))
 func quieta() -> bool: return _quieta or j.hud.nombra.is_valid()
-func _despiertos(r: float) -> int: return j.poseidos.filter(func(z): return z.vivo() and z.estado != "quieto" and z.pos.distance_to(j.tomero.pos) < r).size()
+func _despiertos(r: float) -> int: return j.poseidos.filter(func(z): return z.vivo() and not z.estado in ["quieto", "duda"] and z.pos.distance_to(j.tomero.pos) < r).size()
 
 func lugares() -> Array:
 	var l := []; var M: Mundo = j.mundo; var H: Dictionary = j._hechos

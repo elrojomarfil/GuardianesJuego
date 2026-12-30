@@ -115,7 +115,7 @@ func amigos() -> Array: return historia.amigos.filter(func(q): return q.sigue)
 ## A quién va cada uno: al que tenga más cerca, con ventaja para Tomero.
 func presa(z: Poseido) -> Node3D:
 	var m: Node3D = tomero; var d := z.pos.distance_to(tomero.pos) - 2.5
-	if z.estado != "quieto": for q in amigos(): var l: float = z.pos.distance_to(q.pos); if l < d: d = l; m = q
+	if not z.estado in ["quieto", "duda"]: for q in amigos(): var l: float = z.pos.distance_to(q.pos); if l < d: d = l; m = q
 	return m
 func fogonazo(p: Vector3) -> void: _fogon.position = p; _fogon_t = 0.09
 func ruido(p: Vector2, r: float, dt: float) -> void:
