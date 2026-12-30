@@ -1,3 +1,4 @@
+## PROTOTYPE - NOT FOR PRODUCTION
 class_name IsoControles
 extends Control
 ## Lo que pide el jugador, venga del teclado y el mouse, de un joystick o de los dedos.
@@ -37,16 +38,16 @@ func botones() -> Array:
 	return l
 func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
-	if j.tomero.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]]
+	if j.tomero.estado in ["agarrado", "colgado"]: return [["golpe", c, m * 0.15, "ZAFARSE"]]
 	if j.historia.quieta(): return []
 	if j.apuntando: l[0][3] = "NO TIRA" if no_tira else "SOLTÁ"; return l
 	if j.tomero.lleva: var a_: String = j.accion_texto(); l = [["golpe", c + Vector2(-0.01, -0.23) * m, r, "SOLTAR"]]; if a_: l.append(["accion", c, m * 0.115, a_])
 	if j.tomero.lleva: return l
-	if j.historia.sin_arma(): var a_: String = j.accion_texto(); return [["accion", c, m * 0.115, a_]] if a_ else [] # adentro, a la mañana, no la tiene encima
-	var a: String = j.accion_texto(); if a and a != "BAJAR": l.append(["accion", c + Vector2(-0.46, 0.08) * m, r * 1.2, a])
-	l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "SALTAR" if j.tomero.montado else "EMPUJAR"])
-	if j.tomero.montado: l.append(["monta", c + Vector2(-0.01, -0.23) * m, r, "BAJAR"])
-	else: l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"]); l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "AGACHAR"]); if j.historia.va in [0, 15]: l.append(["silba", Vector2(size.x - m * 0.09, m * 0.2), r * 0.8, "SILBAR"])
+	if not j.tomero.armado(): l = [["golpe", c, m * 0.115, "GOLPEAR"]]
+	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m, r * 1.2, a])
+	l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "EMPUJAR"])
+	if j.tomero.armado(): l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"])
+	l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "PARARSE" if j.tomero.agachado else "AGACHAR"])
 	if j.botiquines > 0 and j.tomero.vida < IsoAjustes.VIDAS: l.append(["cura", Vector2(size.x - m * 0.09, m * 0.36), r * 0.8, "CURAR"])
 	return l
 
@@ -55,8 +56,8 @@ func nada() -> void: _botones.clear(); _izq = -1; _tiro = -1.0; no_tira = false;
 
 const CORTO := 0.17 ## menos que esto es un toque: tiro apurado
 func sostiene() -> void:
-	if j.historia.sin_arma() and not j.tomero.montado: return
-	if j.tomero.estado == "agarrado" or j.tomero.lleva or j.historia.quieta(): j.boton("tira"); return
+	if not j.tomero.armado() and j.tomero.estado not in ["agarrado", "colgado"]: j.boton("golpe"); return
+	if j.tomero.estado in ["agarrado", "colgado"] or j.tomero.lleva or j.historia.quieta(): j.boton("tira"); return
 	_tiro = 0.0; no_tira = false; _anda = mueve; _anda_como = [corre, paso]
 func suelta() -> void:
 	if _tiro < 0.0: return
@@ -99,15 +100,13 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		dedos = false; palanca = false
 		if (e.physical_keycode in [KEY_ENTER, KEY_E] or (e.physical_keycode == KEY_SPACE and j.titulo > 0.0)) and j.toco(): return
-		if j.titulo > 0.0 and e.physical_keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]: j.elegido = posmod(j.elegido + (1 if e.physical_keycode in [KEY_DOWN, KEY_S] else -1), 4)
+		if j.titulo > 0.0 and e.physical_keycode in [KEY_UP, KEY_DOWN, KEY_W, KEY_S]: j.elegido = posmod(j.elegido + (1 if e.physical_keycode in [KEY_DOWN, KEY_S] else -1), j.DESDE.size())
 		match e.physical_keycode:
 			KEY_X: sostiene()
 			KEY_Z: no_tira = _tiro >= 0.0
 			KEY_E: j.boton("accion")
 			KEY_SPACE: j.boton("salta")
-			KEY_F: j.boton("silba")
 			KEY_C: j.boton("agacha")
-			KEY_Q: j.boton("monta")
 			KEY_H: j.boton("cura")
 			KEY_V: j.boton("lupa")
 			KEY_P, KEY_ESCAPE: j.pausar()
@@ -115,12 +114,12 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventJoypadButton and e.pressed and j.pausado: j._pausa(false)
 	elif e is InputEventJoypadButton and e.pressed:
 		palanca = true; dedos = false; if (e.button_index == JOY_BUTTON_A or j.titulo > 0.0) and j.toco(): return
-		if j.titulo > 0.0 and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]: j.elegido = posmod(j.elegido + (1 if e.button_index == JOY_BUTTON_DPAD_DOWN else -1), 4)
+		if j.titulo > 0.0 and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]: j.elegido = posmod(j.elegido + (1 if e.button_index == JOY_BUTTON_DPAD_DOWN else -1), j.DESDE.size())
 		match e.button_index:
 			JOY_BUTTON_A: j.boton("accion" if j.accion_texto() else "salta")
 			JOY_BUTTON_X: j.boton("golpe")
-			JOY_BUTTON_B: j.boton("agacha" if not j.tomero.montado else "monta")
-			JOY_BUTTON_Y: j.boton("silba")
+			JOY_BUTTON_B: j.boton("agacha")
+			JOY_BUTTON_Y: j.boton("golpe")
 			JOY_BUTTON_LEFT_SHOULDER: j.boton("cura")
 			JOY_BUTTON_RIGHT_STICK: j.boton("lupa")
 			JOY_BUTTON_START: j.pausar()
@@ -143,13 +142,12 @@ func lee(dt: float) -> void:
 		elif not g and _antes.get(p, false): suelta()
 		_antes[p] = g
 		if Input.get_joy_axis(p, JOY_AXIS_TRIGGER_LEFT) > 0.4: no_tira = _tiro >= 0.0; gatillo = _tiro < 0.0
-	if _tiro >= 0.0: _tiro += dt; if j.tomero.estado in ["agarrado", "muerto"] or j.tomero.lleva: _tiro = -1.0; no_tira = false
+	if _tiro >= 0.0: _tiro += dt; if j.tomero.estado in ["agarrado", "colgado", "muerto"] or j.tomero.lleva: _tiro = -1.0; no_tira = false
 	j.apuntando = _tiro > CORTO
 	if (j.apuntando or gatillo) and a == Vector2.ZERO: # la palanca de caminar pasa a llevar la mira
 		if not _apuntaba: _fija = j.primera_mira()
 		_apuntaba = true
 		if mueve.length() > 0.2: _fija = mueve.normalized()
-		a = _fija; mueve = _anda if j.tomero.montado and j.apuntando else Vector2.ZERO
-		if j.tomero.montado: corre = _anda_como[0]; paso = _anda_como[1]
+		a = _fija; mueve = Vector2.ZERO
 	else: _apuntaba = false
 	apunta = a

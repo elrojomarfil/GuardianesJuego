@@ -59,6 +59,11 @@ def teja():
             for q, f in enumerate((.62, .9, 1.08, 1.12, 1., .8)): a[j * 8:j * 8 + 8, (x + q) % n] = k * f
         a[j * 8] *= .58; a[j * 8 + 1] *= 1.1
     m = ruido(n, (7, .9), (1, .4)) > 1.7; a[m] = a[m] * .6 + hexa('6a6a38') * .4; guarda('teja', a)
+def cania():
+    n = 208; a = np.zeros((n, n, 3)); r = rampa('5c4c36 6c5a40 7a684a 887454')
+    for i in range(0, n, 3): a[:, i:i + 3] = (r[R.integers(4)] * R.uniform(.9, 1.08, (n, 1)))[:, None]; a[:, i] *= .66
+    for y in range(0, n, 26): a[y:y + 2] *= .7
+    m = ruido(n, (9, 1.), (2, .5)); a[m > 1.3] = a[m > 1.3] * .72; guarda('cania', a)
 def chapa():
     n = 208; x = np.arange(n); o = np.array((.7, .88, 1.05, 1.14, 1.05, .88))[x % 6 if n % 6 == 0 else (x % 208) * 6 // 6 % 6]; a = tonos(ruido(n, (16, .8), (1, .3)), rampa('7c8284 868c8e 90979a 9aa2a4')) * o[None, :, None]; m = ruido(n, (9, .8), (2, .6)); a[m > 1.05] = (hexa('8a5236') * o[None, :, None] * np.ones((n, n, 1)))[m > 1.05]; a[m > 1.8] *= .75
     for y in range(0, n, 52): a[y] *= .6; a[y + 1] *= 1.15
@@ -83,7 +88,7 @@ def lisos():
     for i, k in enumerate(L.values()): y, x = i // 8 * 8, i % 8 * 8; a[y:y + 8, x:x + 8] = hexa(k) * (1 + .05 * R.standard_normal((8, 8, 1)))
     guarda('lisos', a)
 COLORES = {'fierro': '4a4c54', 'fierroc': '7c8088', 'negro': '1c1a1e', 'oxido': '8a4e30', 'vidrio': '3a5260', 'vidriol': 'ffc870', 'blanco': 'e0d8c4', 'rojo': 'a03428', 'celeste': '7ca0b4', 'azul': '3e5a80', 'verde': '4e6a44', 'verdem': '6c8a5c', 'amarillo': 'd0a040', 'carbon': '2c2624', 'ceniza': '8c8478', 'hueso': 'd0c4a8', 'cuero': 'b0a48c', 'cueror': '6e4a34',
-    'lona': '8a8258', 'piel': 'c8906c', 'crema': 'c8b890', 'rosa': 'b87c78', 'plastico': '88b0b8', 'verdebot': '3c7a54', 'cemento': '9a948a', 'cementoo': '7c766c', 'goma': '26242a', 'cama': '8a5a6a', 'frazada': '9c4a38', 'mesa': '7a5236', 'pan': 'c89858', 'paja': 'c8a858', 'pajao': 'a08040', 'ladrilloliso': '9a523a', 'virgen': '4a70a0', 'vela': 'f0e0b0', 'callisa': 'd8c9ac', 'puerta': '4a6a5c', 'puertao': '3a5448', 'marron': '5a3c28', 'camion': '5e7c7a', 'camiono': '48605e', 'cromo': 'b0b4b4'}
+    'lona': '8a8258', 'piel': 'c8906c', 'crema': 'c8b890', 'rosa': 'b87c78', 'plastico': '88b0b8', 'verdebot': '3c7a54', 'cemento': '9a948a', 'cementoo': '7c766c', 'goma': '26242a', 'cama': '8a5a6a', 'frazada': '9c4a38', 'mesa': '7a5236', 'pan': 'c89858', 'paja': 'c8a858', 'pajao': 'a08040', 'ladrilloliso': '9a523a', 'virgen': '4a70a0', 'vela': 'f0e0b0', 'callisa': 'd8c9ac', 'puerta': '4a6a5c', 'puertao': '3a5448', 'marron': '5a3c28', 'camion': '5e7c7a', 'camiono': '48605e', 'cromo': 'b0b4b4', 'baba': '2c7a3c', 'babal': '62e87c', 'naranja': 'd8763c', 'bidon': '3f7038', 'uva': '5c3458', 'raiz': '3c4436'}
 
 # ---------- matas y hojas: el color lo pone el lugar, acá va la luz ----------
 def matas():
@@ -113,7 +118,7 @@ def hojas():
     guarda('hojas', np.repeat(np.clip(L * 127, 0, 255)[..., None], 3, 2), A * 255)
 
 if __name__ == '__main__':
-    for f in (pasto, tierra, barro, huella, paredes, ladrillo, teja, chapa, madera, palo, piso, lisos, matas, hojas): f()
+    for f in (pasto, tierra, barro, huella, paredes, ladrillo, teja, cania, chapa, madera, palo, piso, lisos, matas, hojas): f()
     im = Image.new('RGB', (208 * 6 + 256, 470), (90, 90, 60)); x = 0
     for n in ('pasto', 'tierra', 'cal', 'teja', 'chapa', 'madera'): q = Image.open(f'{D}/{n}.png').crop((0, 0, 208, 208)); im.paste(q, (x, 0)); x += 208
     x = 0

@@ -1,3 +1,4 @@
+## PROTOTYPE - NOT FOR PRODUCTION
 class_name IsoAjustes
 ## Los números para ajustar la muestra. Metros, segundos y metros por segundo.
 
@@ -6,13 +7,11 @@ const ALTO := 360.0 ## alto del dibujo chico, más o menos: se redondea para que
 const ALTO_CELU := 310.0 ## en el teléfono, un poco más de cerca
 const ANGULO := -48.0 ## cuánto mira para abajo la cámara
 const GIRO := 45.0
-const ASOL := Vector3(0.80, 0.52, -0.30) ## hacia dónde está el sol. Si cambia, volver a correr herramientas/sol.py
-## La luz de cada hora: la tarde, el sol que se va, la noche y el alba. sombra es el color de lo que no toca el sol; aire, el de los rayos
+const ASOL := Vector3(0.62, 0.60, -0.42) ## hacia dónde está la luna. Si cambia, volver a correr herramientas/sol.py
+## La luz de cada hora: la noche y el alba. sombra es el color de lo que no toca la luna; aire, el de los rayos
 const HORAS := [
-	{"sol": Color("ffd29a"), "fuerza": 1.72, "asol": ASOL, "sombra": Color("6c7cc4"), "sombra_fuerza": 0.72, "aire": Color("ffc77a"), "bruma": Color("8c85a8"), "rayos": 0.52, "niebla": 0.10},
-	{"sol": Color("ff8648"), "fuerza": 1.45, "asol": Vector3(0.86, 0.34, -0.30), "sombra": Color("5a5298"), "sombra_fuerza": 0.62, "aire": Color("ff8a48"), "bruma": Color("6c4468"), "rayos": 0.46, "niebla": 0.18},
-	{"sol": Color("8cb0ff"), "fuerza": 0.62, "asol": Vector3(-0.42, 0.74, -0.46), "sombra": Color("3a4c94"), "sombra_fuerza": 0.58, "aire": Color("5474c8"), "bruma": Color("18223e"), "rayos": 0.10, "niebla": 0.26},
-	{"sol": Color("ffc4a0"), "fuerza": 1.35, "asol": Vector3(0.82, 0.44, -0.30), "sombra": Color("7c8ad0"), "sombra_fuerza": 0.78, "aire": Color("ffb48c"), "bruma": Color("a49ab8"), "rayos": 0.42, "niebla": 0.24}]
+	{"sol": Color("a4c2ff"), "fuerza": 0.92, "asol": ASOL, "sombra": Color("44589c"), "sombra_fuerza": 0.62, "aire": Color("6a8ce0"), "bruma": Color("16203c"), "rayos": 0.17, "niebla": 0.24},
+	{"sol": Color("ffc4a0"), "fuerza": 1.35, "asol": Vector3(0.90, 0.40, 0.10), "sombra": Color("7c8ad0"), "sombra_fuerza": 0.78, "aire": Color("ffb48c"), "bruma": Color("a49ab8"), "rayos": 0.42, "niebla": 0.24}]
 
 # Tomero a pie
 const CAMINA := 1.75
@@ -22,7 +21,7 @@ const APUNTANDO := 1.05
 const EN_EL_AGUA := 0.55 ## cuánto baja la velocidad
 const VIDAS := 6
 const CURA := 3 ## lo que devuelve un botiquín, como en el resto del juego
-const CARTUCHOS := 6 ## los que tiene de más al empezar; la escopeta arranca cargada
+const CARTUCHOS := 6 ## los que tiene como mínimo al volver a empezar
 
 # La escopeta
 const ENTRE_TIROS := 0.55
@@ -43,22 +42,6 @@ const CULATAZO := 2.6
 const CULATAZO_LEJOS := 1.45
 const EMPUJON_LEJOS := 1.5
 
-# El caballo
-const PASO := 1.6
-const TROTE := 4.0
-const GALOPE := 9.2
-const ACELERA := 4.2
-const AFLOJA := 3.2
-const FRENA := 10.5
-const DOBLA_PASO := 2.7 ## radianes por segundo; al galope dobla más abierto
-const DOBLA_GALOPE := 1.35
-const SALTO := 4.3
-const PESO := 11.0
-const PISA := 5.2 ## desde esta velocidad se los lleva puestos
-const RUIDO_PASO := 1.6
-const RUIDO_TROTE := 8.0
-const RUIDO_GALOPE := 19.0
-
 # Los poseídos
 const ZOMBIE := {
 	"poseido": {"vida": 7.0, "vel": 1.15, "corre": 2.5},
@@ -76,18 +59,16 @@ const AGARRE := 0.4 ## de cada diez manotazos, cuántos terminan en agarre
 const AGARRE_SUELTA := 9.0 ## toques para zafarse
 const AGARRE_MUERDE := 1.7
 
-# La casa: la tarde y la noche (los números del nivel del juego)
-const TARDE := 210.0 ## segundos de luz para juntar todo
-const EN_BRAZOS := 2.1 ## cuánto camina con algo en brazos
-const CLAVA := 1.9
-const VECINO_CLAVA := 30.0 ## cada cuánto clava una él
-const NOCHE := 78.0
-const AGUANTA := 13.0 ## segundos que aguanta una entrada sin tapar
-const TABLA := 9.0 ## y lo que suma cada tabla
-const CADA := 5.2
-const JUNTOS := 4
-const FUEGO := 36.0
-const SIN_FUEGO := 1.6 ## a oscuras empujan más fuerte
-const SOSTIENE := 0.3
-const CEDE := 0.1
-const SE_ASUSTA := [3.0, 19.0, 34.0, 52.0, 68.0] ## a la noche, en qué segundos grita el caballo en el corral
+const EN_BRAZOS := 2.1 ## lo que camina con el bidón a la espalda
+
+# El valle
+const INTENTOS := 3 ## vidas: a la tercera se empieza otra vez desde la casa
+const PUNIO := 1.5
+const MEDIAS_VUELTAS := 3 ## lo que hay que girar cada compuerta
+const AGUA := 4.6 ## metros por segundo que corre por la acequia
+const OLA := 8.5
+const CAMPERA := 0.92 ## con la campera de cuero duele un 8 % menos
+
+# El Ente (los números del juego; las distancias, a 26 píxeles por metro)
+const ENTE := {"vida": 40.0, "ojo": 6.0, "ojo_lejos": 0.75, "ojo_carga": 9.0, "ojo_cierra": 1.7, "cuerpo": 1.0, "corte": 2.0, "brazo": 4, "brazo_crece": 11.0, "pata": 2, "cortes": [30.0, 20.0, 10.0], "ola": 17.0,
+	"cd": 1.7, "despierta": 13.0, "alcance": 16.0, "agarra": 8.5, "golpe": 4.4, "vel": 0.6, "amaga": 0.85, "alza": 2.6, "arrastra": 2.4, "rayo_carga": 1.7, "rayo_dura": 0.7, "rayo_dano": 2, "acido_g": 9.0, "charco": 3.5, "quema": 0.7, "zafa": 9.0}

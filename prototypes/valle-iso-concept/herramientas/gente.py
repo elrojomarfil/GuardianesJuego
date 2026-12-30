@@ -3,7 +3,7 @@
     python herramientas/gente.py [quién ...]"""
 import math, os, sys
 import numpy as np
-AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, '../../herramientas')]
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [AQUI, os.path.join(AQUI, '../../../src/godot-piso7/herramientas')]
 import pasa
 import pelea3d as P
 import pelea3d_anda as A
@@ -40,6 +40,9 @@ AG = {'z': -6.2, 'inc': 26, 'lomo': 18, 'cab': -30}
 CARGA = {**N, 'z': -.6, 'inc': 0, 'lomo': 3, 'mcx': 6.4, 'mlx': 6.4, 'mcz': -6.6, 'mlz': -6.6, 'mcy': .6, 'mly': .6, 'cc': 22, 'cl': 22, 'pcx': -1., 'plx': 1.}
 MESA = {**N, 'z': -4.4, 'inc': 5, 'lomo': 6, 'pcx': 8.2, 'plx': 8.2, 'pcy': .5, 'ply': .5, 'mcx': 7.6, 'mcz': -6.8, 'mcy': .6, 'mlx': 7.4, 'mlz': -7., 'mly': .8, 'cc': 30, 'cl': 30}
 
+SUELTO = {**N, 'z': -.4, 'inc': 2, 'lomo': 4, 'cab': -2, 'pcx': -1.2, 'plx': 1.2}
+ESPALDA = {**N, 'z': -2.6, 'inc': 30, 'lomo': 16, 'cab': -26, 'pcx': -1.5, 'plx': 1.5, 'mcx': 1., 'mlx': 1., 'mcz': .8, 'mlz': .8, 'mcy': -1.6, 'mly': -1.6, 'cc': 70, 'cl': 70}
+
 def pasos(t, largo, alza, pisa, lado=False):
     """Dónde va cada pie en el momento t (0 a 1): pisa, va para atrás con el piso, y vuelve por el aire."""
     s = {}
@@ -56,6 +59,9 @@ def anda(base, largo, alza, pisa, baja, brazo=1.6, inc=0., gira=5., adelante=1, 
         p['z'] = base['z'] - baja * (.5 + .5 * math.cos(2 * math.tau * (u - pisa * .5 + .25 * 0))) - baja * .4; p['inc'] = base['inc'] + inc; p['tor'] = base['tor'] + gira * S(u, 1, .25); p['lad'] = 2.2 * S(u, 1, .2)
         p['mcz'] = base['mcz'] + .5 * S(u, 2); p['mcx'] = base['mcx'] + brazo * .3 * S(u, 1, .25); p['b'] = base['b'] + brazo * S(u, 2, .1); return p
     return f
+def brazos(f, k): # y los brazos, al revés de las piernas
+    def g(t): p = f(t); p['mcx'] = p.get('mcx', 0) + k * S(t, 1, .75) * -1; p['mlx'] = p.get('mlx', 0) + k * S(t, 1, .75); return p
+    return g
 CORRE = {**BAJA, 'inc': 15, 'lomo': 9, 'cab': -10, 'mcz': -6.6, 'b': 4, 'bl': -52}
 def claves(l): return lambda t: A.curva(l, t)
 def quieto(b, z=.35): return lambda t: {**b, 'z': b['z'] - z * (.5 - .5 * math.cos(t * math.tau)), 'mcz': b['mcz'] - .3 * (.5 - .5 * math.cos((t - .08) * math.tau)), 'cab': b['cab'] + 1.5 * S(t)}
@@ -85,14 +91,17 @@ TOMERO = {
     'come': (2.6, 12, 1, 0, lambda t: (lambda k: {**MESA, 'mcx': 7.6 - 2.8 * k, 'mcz': -6.8 + 8. * k, 'cab': 14 - 10 * k, 'lomo': 9 - 2 * k})(max(0., math.sin(t * math.tau)) ** 1.5)),
     'aguanta': (.7, 20, 1, 0, lambda t: {**CARGA, 'inc': 24 + 3 * S(t, 2), 'lomo': 6, 'cab': -12, 'z': -2., 'x': .4 * S(t, 2), 'pcx': -7., 'pca': 20, 'plx': 1., 'mcx': 8., 'mlx': 8., 'mcz': -1.6, 'mlz': -1.2, 'mcy': 1.4, 'mly': 1.4}),
     'agacha': (.8, 20, 0, 0, claves([(0, CARGA), (.35, {'z': -7., 'inc': 34, 'lomo': 20, 'cab': -10, 'mcx': 6., 'mlx': 6., 'mcz': -9., 'mlz': -9., 'pcx': -3., 'plx': 3.}), (.8, CARGA)])),
-    # a caballo
-    'mquieto': (2.4, 8, 1, 0, lambda t: {**SILLA, 'lomo': 5 + S(t), 'cab': 2 * S(t, 1, .1)}), 'mcamina': (1.09, 16, 1, 0, lambda t: {**SILLA, 'inc': 2 + 2 * S(t, 2), 'lad': 2 * S(t), 'mcz': -8.6 + .5 * S(t, 2)}),
-    'mtrota': (.71, 20, 1, 0, lambda t: {**SILLA, 'z': 1.3 + 1.4 * S(t, 2, .1), 'inc': 8, 'lomo': 7}), 'mgalopa': (.667, 24, 1, 0, lambda t: {**SGAL, 'z': 2.2 + .8 * S(t, 1, .2), 'inc': 28 + 4 * S(t), 'mcx': 8.6 + 1.2 * S(t), 'mlx': 9.2 + 1.2 * S(t)}),
-    'mfrena': (.5, 16, 1, 0, lambda t: {**SILLA, 'inc': -16 + 2 * S(t), 'lomo': 4, 'cab': 6, 'pcx': 7., 'plx': 7., 'mcx': 4., 'mlx': 4.6, 'mcz': -6.6, 'mlz': -6.4}),
-    'mencabrita': (.8, 16, 0, 0, claves([(0, SILLA), (.25, {'inc': 26, 'lomo': 14, 'cab': -10, 'mcx': 8., 'mlx': 8.6, 'mcz': -6., 'mlz': -6.}), (.55, {'inc': 30, 'lomo': 14}), (.8, SILLA)])),
-    'msalta': (.83, 20, 0, 0, claves([(0, SGAL), (.3, {'inc': 36, 'z': 3.6}), (.6, {'inc': 4, 'z': 1.}), (.83, SGAL)])),
-    'mapunta': (2., 8, 1, 1, lambda t: {**SILLA, 'giro': 20, 'tor': 16, 'cabg': -34, 'cabl': 8, 'mcx': 5.6, 'mcz': -1.1 + .2 * S(t), 'mcy': -1.4, 'cc': 50, 'cl': 10, 'b': 0, 'bl': 0}),
-    'mtira': (.42, 24, 0, 1, claves([(0, {**SILLA, 'giro': 20, 'tor': 16, 'cabg': -34, 'mcx': 3., 'mcz': -.4, 'mcy': -1.4, 'cc': 50, 'cl': 10, 'b': 9, 'bl': 0, 'inc': -8}), (.05, {'mcx': 2.4, 'b': 15, 'inc': -11}), (.42, {'mcx': 5.6, 'mcz': -1.1, 'b': 0, 'inc': 0})])),
+    # sin nada en las manos: así sale de la casa
+    'quieto_m': (2.4, 8, 1, 0, quieto(SUELTO)), 'camina_m': (.84, 20, 1, 0, brazos(anda(SUELTO, 18., 2.6, .6, .8, inc=2.), 4.6)), 'corre_m': (.6, 24, 1, 0, brazos(anda({**SUELTO, 'inc': 15, 'lomo': 7, 'cab': -10, 'mcz': -7., 'mlz': -7., 'cc': 60, 'cl': 60}, 21., 6., .38, 1.5, 0., gira=9.), 7.)),
+    'agachado_m': (2.4, 8, 1, 0, quieto({**SUELTO, **AG})), 'agachado_camina_m': (1.05, 20, 1, 0, brazos(anda({**SUELTO, **AG}, 14., 2.4, .62, .5), 2.5)),
+    'punio': (.5, 24, 0, 0, claves([(0, {**SUELTO, 'mcx': 4., 'mcz': -3., 'mlx': 5., 'mlz': -2.}), (.13, {'x': -1.6, 'z': -2., 'inc': 2, 'tor': 34, 'giro': 20, 'mcx': 0., 'mcz': -2.6, 'plx': 4., 'cabg': -40}), (.23, {'x': 4., 'z': -2.6, 'inc': 16, 'tor': -34, 'giro': 0, 'mcx': 13., 'mcz': .6, 'mcy': -1., 'plx': 7., 'pca': 36, 'pcz': 2., 'cabg': 10}), (.32, {'x': 4.4, 'mcx': 12.}), (.5, {**SUELTO, 'x': 0})])),
+    # el volante de la compuerta: las dos manos van en redondo
+    'gira': (1.2, 20, 1, 0, lambda t: {**CARGA, 'z': -2.2, 'inc': 20 + 4 * S(t), 'lomo': 12, 'tor': 16 * S(t, 1, .2), 'cab': 4, 'pcx': -4., 'plx': 3.4, 'mcx': 8.4 + 3. * math.cos(t * math.tau), 'mlx': 8.4 - 3. * math.cos(t * math.tau), 'mcy': .4 + 2.2 * math.sin(t * math.tau), 'mly': .4 - 2.2 * math.sin(t * math.tau), 'mcz': -8.6, 'mlz': -8.6}),
+    # el bidón a la espalda, doblado por el peso
+    'espalda': (2., 10, 1, 0, quieto(ESPALDA, .5)), 'espalda_camina': (1.1, 20, 1, 0, anda(ESPALDA, 13., 2., .66, .9, 0., gira=3.)),
+    'vuelca': (2., 12, 1, 0, lambda t: {**CARGA, 'inc': -4, 'lomo': 0, 'cab': -16, 'mcx': 8.4, 'mlx': 8., 'mcz': 3.2 + .3 * S(t, 2), 'mlz': 1.6 + .3 * S(t, 2), 'cc': 40, 'cl': 40, 'plx': 3., 'pcx': -3.}),
+    # lo tiene colgado de un pie
+    'colgado': (.9, 20, 1, 0, lambda t: {**SUELTO, 'inc': 8 * S(t), 'lomo': -10 + 10 * S(t, 1, .2), 'cab': 20, 'cabg': 20 * S(t, 1, .3), 'mcx': 5 * S(t), 'mlx': -5 * S(t), 'mcz': 6. + 2 * S(t, 2), 'mlz': 6. - 2 * S(t, 2), 'cc': 30, 'cl': 30, 'pcx': 6 + 3 * S(t, 2), 'pcz': 6., 'plx': 0., 'plz': 0.}),
 }
 POSEIDO = ('quieto', 'camina', 'ataca', 'cara', 'panza', 'nuca', 'empujado', 'cae', 'boca', 'vuela', 'rodillas', 'para', 'parab')
 SIGUEN = {'quieto', 'camina'}

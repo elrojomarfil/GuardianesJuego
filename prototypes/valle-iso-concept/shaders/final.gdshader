@@ -14,7 +14,7 @@ uniform vec3 arr = vec3(0, 1, 0);
 uniform vec3 mira = vec3(0, -1, 0); // para dónde mira la cámara
 uniform vec3 asol = vec3(0.7, 0.5, 0.3);
 uniform float ppm = 26.0;
-uniform float lado = 192.0;
+uniform vec2 lados = vec2(384.0, 160.0);
 uniform vec3 color_sol : source_color = vec3(1.0, 0.78, 0.48);
 uniform vec3 color_bruma : source_color = vec3(0.55, 0.52, 0.66);
 uniform float rayos = 0.52;
@@ -53,7 +53,7 @@ void fragment() {
 		vec3 p = piso - mira * (y / -mira.y);
 		vec2 donde = p.xz - asol.xz * (y / asol.y); // adónde va a caer ese rayo
 		float d = suave(p.xz * 0.35 + vec2(TIME * 0.10, TIME * 0.04) + y * 0.3);
-		luz += texture(sol, donde / lado + 0.5).r * (0.45 + 0.9 * d) * (1.0 - 0.12 * y);
+		luz += texture(sol, donde / lados + 0.5).r * (0.45 + 0.9 * d) * (1.0 - 0.12 * y);
 	}
 	luz /= float(pasos);
 	float lejos = 1.0 - UV.y;

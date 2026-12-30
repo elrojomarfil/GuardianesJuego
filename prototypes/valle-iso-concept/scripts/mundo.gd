@@ -1,10 +1,14 @@
+## PROTOTYPE - NOT FOR PRODUCTION
 class_name IsoMundo
 extends Node3D
 ## El lugar: el terreno, el pasto, los árboles, la casa, la luz, y contra qué se choca. Todo sale de datos/, arte/ y modelos/campo.glb (herramientas/campo.py).
 
-const LADO := 192.0
-const N := 384
-const TEX := ["adobe", "cal", "ladrillo", "teja", "chapa", "madera", "palo", "piso", "barro", "lisos", "letrero"]
+const LX := 384.0 ## metros de este a oeste, y de norte a sur
+const LZ := 160.0
+const NX := 768
+const NZ := 320
+const LADOS := Vector2(LX, LZ)
+const TEX := ["adobe", "cal", "ladrillo", "cania", "chapa", "madera", "palo", "piso", "barro", "lisos", "letrero"]
 
 var mapa: Dictionary
 var alturas: PackedFloat32Array
@@ -34,28 +38,34 @@ func arma(basis_camara: Basis) -> void:
 	alturas = FileAccess.get_file_as_bytes("res://datos/alturas.bin").to_float32_array()
 	huellas = Image.create(HN, HN, false, Image.FORMAT_RGF); huellas.fill(Color(-999, 0, 0)); _huellas_t = ImageTexture.create_from_image(huellas)
 	for p in mapa.agua: agua.append(Vector2(p[0], p[1]))
-	_choques(); trancas.puerta = _uno_mas(Vector2(12.6, -30.68), Vector2(0.62, 0.18), 9.0); trancas.porton = _uno_mas(Vector2(20, -17.4), Vector2(3.3, 0.1), 1.3); tranca("puerta", true); tranca("porton", false)
-	_luz(); _terreno(); _campo(); _pasto(); _arboles()
+	_choques()
+	_luz(); _terreno(); _campo(); _pasto(); _arboles(); _compuertas()
 
 # ---------- alturas y choques ----------
 func alto(x: float, z: float) -> float:
-	var a := clampf((x / LADO + 0.5) * N, 0.0, N - 0.001); var b := clampf((z / LADO + 0.5) * N, 0.0, N - 0.001); var i := int(a); var j := int(b); a -= i; b -= j
-	var k := j * (N + 1) + i; return lerpf(lerpf(alturas[k], alturas[k + 1], a), lerpf(alturas[k + N + 1], alturas[k + N + 2], a), b)
+	var a := clampf((x / LX + 0.5) * NX, 0.0, NX - 0.001); var b := clampf((z / LZ + 0.5) * NZ, 0.0, NZ - 0.001); var i := int(a); var j := int(b); a -= i; b -= j
+	var k := j * (NX + 1) + i; return lerpf(lerpf(alturas[k], alturas[k + 1], a), lerpf(alturas[k + NX + 1], alturas[k + NX + 2], a), b)
 
-func en_puente(x: float, z: float) -> bool:
-	var p: Array = mapa.puente; var d := Vector2(x - p[0], z - p[1]); var e := Vector2(cos(p[4]), -sin(p[4])); return absf(d.dot(e)) < p[2] and absf(d.dot(Vector2(-e.y, e.x))) < p[3]
-
-## La altura de donde se pisa: el puente y los pisos de la casa cuentan.
+## La altura de donde se pisa: los pisos de las casas y del galpón cuentan.
 func piso(x: float, z: float) -> float:
-	if en_puente(x, z): return maxf(alto(x, z), mapa.puente[5])
-	if x > 8.8 and x < 22.2 and z > -38.0 and z < -27.7: return 0.12
+	for q in mapa.pisos: if x > q[0] and x < q[1] and z > q[2] and z < q[3]: return q[4]
 	return alto(x, z)
 
-func en_el_agua(x: float, z: float) -> bool:
-	if en_puente(x, z): return false
-	var p := Vector2(x, z); var i := clampi(int((x + 98.0) / 196.0 * agua.size()), 0, agua.size() - 1)
-	for k in range(maxi(0, i - 22), mini(agua.size(), i + 23)): if agua[k].distance_squared_to(p) < 0.95: return true
-	return false
+## La acequia corre derecho: a qué z pasa por ahí.
+func acequia(x: float) -> float: var k := clampf((agua[0].x - x) / (agua[0].x - agua[-1].x) * (agua.size() - 1), 0.0, agua.size() - 1.001); var i := int(k); return lerpf(agua[i].y, agua[i + 1].y, k - i)
+var llega := 122.0 ## hasta qué x llegó el agua (corre hacia -x)
+func en_la_zanja(x: float, z: float) -> bool: return absf(z - acequia(x)) < 1.0
+func en_el_agua(x: float, z: float) -> bool: return x > llega and en_la_zanja(x, z)
+var mat_agua: ShaderMaterial
+var ola := 0.0 ## 0 a 1: la crecida que baja cuando se abre la última
+func corre_el_agua() -> void: mat_agua.set_shader_parameter("llega", llega); mat_agua.set_shader_parameter("ola", ola)
+
+## Cada compuerta: el volante, la hoja que sube y dónde se para uno para girarlo.
+var compuertas: Array = []
+func _compuertas() -> void:
+	for k in 4:
+		var p: Array = mapa.lugares["compuerta%d" % k]; var v := cosa("volante"); add_child(v); v.position = Vector3(p[0], p[1] + 0.98, p[2] - 1.6); var h := cosa("hoja"); add_child(h); h.position = Vector3(p[0], p[1] - 0.95, p[2]); compuertas.append({"x": float(p[0]), "z": float(p[2]), "volante": v, "hoja": h, "y": p[1] - 0.95, "abre": 0.0, "va": 0.0})
+func compuerta(k: int, dt: float) -> void: var c: Dictionary = compuertas[k]; c.va = move_toward(c.va, c.abre, dt * 0.9); c.volante.rotation.y = c.va * TAU * 1.5; c.hoja.position.y = c.y + c.va * 1.05
 
 const HN := 256 ## cuadraditos de huella por lado: uno cada 25 centímetros
 const HL := 64.0 ## metros que cubre: es una ventana que va con el jugador y da la vuelta
@@ -81,36 +91,20 @@ func avanza(dt: float, p: Vector2) -> void:
 	reloj += dt; _sube_t -= dt; _corre_ventana(p); _siembra(p, 1); for m: ShaderMaterial in [mat_mata, mat_hojas, mat_suelo]: m.set_shader_parameter("reloj", reloj)
 	if _huellas_ya and _sube_t <= 0.0: _huellas_ya = false; _sube_t = 0.08; _huellas_t.update(huellas)
 ## Cuánto pasto alto hay ahí, de 0 a 1.
-func pasto_alto(p: Vector2) -> float: var M := _suelo.get_width(); return _suelo.get_pixel(clampi(int((p.x / LADO + 0.5) * M), 0, M - 1), clampi(int((p.y / LADO + 0.5) * M), 0, M - 1)).g
+func pasto_alto(p: Vector2) -> float: return _pixel(p.x, p.y).g
+func _pixel(x: float, z: float) -> Color: var w := _suelo.get_width(); var h := _suelo.get_height(); return _suelo.get_pixel(clampi(int((x / LX + 0.5) * w), 0, w - 1), clampi(int((z / LZ + 0.5) * h), 0, h - 1))
 
-func adentro(x: float, z: float) -> int: ## 1 la casa, 2 el galpón
-	if x > 8.6 and x < 22.4 and z > -38.2 and z < -27.4: return 1
-	if x > 26.8 and x < 36.2 and z > -41.2 and z < -34.0: return 2
-	return 0
-
-## Para ir de p a q sin quedarse contra una pared o el cerco: el próximo punto (la puerta de adentro, la de la casa o la tranquera).
+## En qué casa está: "tomero", "vecino", "galpon", o "" si está afuera.
+func adentro(x: float, z: float) -> String:
+	for q in mapa.adentro: if x > q[0] and x < q[1] and z > q[2] and z < q[3]: return q[4]
+	return ""
+const PUERTAS := {"tomero": Vector2(145.6, 24.8), "vecino": Vector2(59.6, 24.8), "galpon": Vector2(-150.0, -52.0)}
+## Para ir de p a q sin quedarse contra una pared: el próximo punto (la puerta, si hay que cruzarla).
 func camino(p: Vector2, q: Vector2) -> Vector2:
-	var cuarto := func(a: Vector2) -> int: return 0 if a.x < 9.0 or a.x > 22.0 or a.y < -38.0 or a.y > -30.6 else 1 if a.x < 15.6 else 2
-	var a: int = cuarto.call(p); var b: int = cuarto.call(q)
-	if a != b:
-		if a == 2: return _puerta(p, Vector2(15.6, -32.4), Vector2(-0.7, 0))
-		if a == 1: return _puerta(p, Vector2(15.6, -32.4), Vector2(0.7, 0)) if b == 2 else _puerta(p, Vector2(12.6, -30.68), Vector2(0, 0.7))
-		if patio(p): return _puerta(p, Vector2(12.6, -30.68), Vector2(0, -0.7))
-	if patio(p) != patio(q): return _puerta(p, paso, Vector2(0, 0.8 if patio(p) else -0.8))
-	return q
-var paso := Vector2(20.0, -17.4) ## por dónde se entra al patio: la tranquera, o el cerco caído si está cerrada
-func patio(p: Vector2) -> bool: return p.x > 3.0 and p.x < 41.0 and p.y > -45.0 and p.y < -17.4
+	var a := adentro(p.x, p.y); var b := adentro(q.x, q.y); if a == b: return q
+	return _puerta(p, PUERTAS[a], Vector2(0, 0.9)) if a else _puerta(p, PUERTAS[b], Vector2(0, -0.9))
 ## Primero se pone enfrente, después la cruza.
 func _puerta(p: Vector2, c: Vector2, d: Vector2) -> Vector2: var n := d.normalized(); var e := p - c; return c + d if absf(e.dot(Vector2(-n.y, n.x))) < 0.35 else c - d
-
-var trancas := {} ## la puerta de la casa y la tranquera: chocan solo si están cerradas
-func _uno_mas(c: Vector2, m: Vector2, alto_: float) -> int:
-	var n := choques.size(); choques.append({"c": c, "m": m, "r": 0.0, "x": Vector2.RIGHT, "y": Vector2(0, 1), "alto": 0.0, "cerrada": alto_, "tipo": "tranca"})
-	for i in range(floori((c.x - m.x - 1) / 4), floori((c.x + m.x + 1) / 4) + 1): for k in range(floori((c.y - m.y - 1) / 4), floori((c.y + m.y + 1) / 4) + 1): var q := Vector2i(i, k); if not grilla.has(q): grilla[q] = PackedInt32Array()
-	for i in range(floori((c.x - m.x - 1) / 4), floori((c.x + m.x + 1) / 4) + 1): for k in range(floori((c.y - m.y - 1) / 4), floori((c.y + m.y + 1) / 4) + 1): grilla[Vector2i(i, k)].append(n)
-	return n
-func tranca(cual: String, si: bool) -> void: var c: Dictionary = choques[trancas[cual]]; c.alto = c.cerrada if si else -1.0
-func cerrada(cual: String) -> bool: return choques[trancas[cual]].alto > 0.0
 
 func _choques() -> void:
 	for q in mapa.choca:
@@ -136,7 +130,7 @@ func saca(p: Vector2, r: float, salta := 0.0) -> Vector2:
 			elif c.m.x - absf(a) < c.m.y - absf(b): a = signf(a) * (c.m.x + r)
 			else: b = signf(b) * (c.m.y + r)
 			p = c.c + c.x * a + c.y * b
-	var t := 91.5; return p.clamp(Vector2(-t, -t), Vector2(t, t))
+	return p.clamp(Vector2(-187.0, -68.5), Vector2(188.0, 39.0))
 
 ## Hasta dónde llega un tiro o una mirada de a a b sin pegar en algo más alto que y. Devuelve la fracción, de 0 a 1.
 func corta(a: Vector2, b: Vector2, y := 1.2) -> float:
@@ -153,24 +147,32 @@ func corta(a: Vector2, b: Vector2, y := 1.2) -> float:
 var sol: DirectionalLight3D
 var ambiente: Environment
 var final: ShaderMaterial
-var luces := {} ## las de la casa
+var luces := {} ## las de adentro, el fuego y los faroles
+var portal: DirectionalLight3D ## la luz verde que viene de la cordillera
 var _hora := -1.0
 func _luz() -> void:
 	sol = DirectionalLight3D.new(); sol.shadow_enabled = true; sol.shadow_bias = 0.04; sol.shadow_normal_bias = 1.2; sol.shadow_opacity = 0.96
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sol.directional_shadow_max_distance = 78.0; sol.directional_shadow_fade_start = 1.0; add_child(sol)
-	for q in [["mesa", Vector3(12.5, 1.9, -34.3), 7.0], ["pieza", Vector3(18.9, 1.7, -35.4), 7.0], ["hogar", Vector3(10.7, 1.0, -36.3), 9.0], ["afuera", Vector3(14.0, 1.7, -28.6), 8.0]]:
-		var l := OmniLight3D.new(); l.position = q[1]; l.light_color = Color("ff9440") if q[0] == "hogar" else Color("ffb060"); l.omni_range = q[2]; l.omni_attenuation = 1.2; add_child(l); luces[q[0]] = l
-	lampara = luces.mesa
-## De qué hora es: 0 la tarde, 1 el sol que se va, 2 la noche, 3 el alba.
+	portal = DirectionalLight3D.new(); portal.light_color = Color("4effa0"); portal.basis = Basis.looking_at(Vector3(1.0, -0.42, 0.16).normalized()); portal.light_energy = 0.1; add_child(portal)
+	var L: Dictionary = mapa.lugares; var g := func(n: String, p: Vector3, c: String, r: float, f: float) -> void: var l := OmniLight3D.new(); l.position = p; l.light_color = Color(c); l.omni_range = r; l.omni_attenuation = 1.15; l.light_energy = f; l.set_meta("f", f); add_child(l); luces[n] = l
+	var v := func(n: String, y := 0.0) -> Vector3: return Vector3(L[n][0], L[n][1] + y, L[n][2])
+	g.call("tomero", v.call("luz_tomero", 0.4), "ffb060", 8.5, 2.6); g.call("vela", v.call("vela_tomero", 0.25), "ff9c4c", 4.0, 1.3); g.call("vecino", v.call("luz_vecino", 0.4), "ffb870", 7.5, 1.9); g.call("galpon", v.call("luz_galpon"), "ffe2b0", 11.0, 2.0); g.call("fuego", v.call("fuego", 1.0), "ff8a3c", 10.0, 3.2)
+	for n in ["tomero", "vecino", "cerrada"]: var c := v.call("casa_" + n, 1.6) as Vector3; g.call("galeria_" + n, c + Vector3(0.3, 0, 0.9), "ffa850", 6.5, 1.7) # la que sale por las ventanas
+	for i in mapa.faroles.size(): var p: Array = mapa.faroles[i]; g.call("farol%d" % i, Vector3(p[0], p[1], p[2]), "ffb35c", 9.5, 2.3)
+## De qué hora es: 0 la noche, 1 el alba.
 func hora(h: float) -> void:
 	if is_equal_approx(h, _hora): return
-	_hora = h; var a: Dictionary = IsoAjustes.HORAS[int(h)]; var b: Dictionary = IsoAjustes.HORAS[mini(int(h) + 1, 3)]; var k := fmod(h, 1.0); var c := func(n: String) -> Color: return (a[n] as Color).lerp(b[n], k)
+	_hora = h; var a: Dictionary = IsoAjustes.HORAS[int(h)]; var b: Dictionary = IsoAjustes.HORAS[mini(int(h) + 1, IsoAjustes.HORAS.size() - 1)]; var k := fmod(h, 1.0); var c := func(n: String) -> Color: return (a[n] as Color).lerp(b[n], k)
 	sol.light_color = c.call("sol"); sol.light_energy = lerpf(a.fuerza, b.fuerza, k); sol.basis = Basis.looking_at(-(a.asol as Vector3).lerp(b.asol, k).normalized()); ambiente.ambient_light_color = c.call("sombra"); ambiente.ambient_light_energy = lerpf(a.sombra_fuerza, b.sombra_fuerza, k)
 	final.set_shader_parameter("color_sol", c.call("aire")); final.set_shader_parameter("color_bruma", c.call("bruma")); final.set_shader_parameter("rayos", lerpf(a.rayos, b.rayos, k)); final.set_shader_parameter("bruma", lerpf(a.niebla, b.niebla, k))
-## fuego: 0 a 1. Las llamas tiemblan.
-func casa_prendida(fuego: float) -> void:
-	var de_noche := clampf(1.0 - absf(_hora - 2.0) * 1.2, 0.0, 1.0); var t := Time.get_ticks_msec() * 0.001; var ll := 0.86 + 0.09 * sin(t * 9.0) + 0.06 * sin(t * 23.0)
-	luces.mesa.light_energy = lerpf(2.4, 1.5, de_noche) * ll * (1.0 if fuego > 0.0 else 0.6); luces.pieza.light_energy = lerpf(1.3, 0.9, de_noche); luces.hogar.light_energy = 3.2 * ll * sqrt(fuego); luces.afuera.light_energy = 1.1 * de_noche * ll
+var relampago := 0.0 ## el de la nube del portal: ilumina todo de verde desde el oeste
+var _rayo_t := 5.0
+## Las llamas tiemblan, y cada tanto refucila en la cordillera. Devuelve si acaba de caer uno.
+func tiembla(dt: float) -> bool:
+	var t := reloj; var ll := 0.88 + 0.08 * sin(t * 9.0) + 0.05 * sin(t * 23.0); var cayo := false
+	for n: String in luces: var l: OmniLight3D = luces[n]; var f: float = l.get_meta("f"); l.light_energy = f * (ll if n != "galpon" else 1.0 if fmod(t, 7.3) > 0.12 else 0.35)
+	_rayo_t -= dt; if _rayo_t <= 0.0: _rayo_t = randf_range(5.0, 13.0); relampago = 1.0; cayo = true
+	relampago = maxf(0.0, relampago - dt * 1.7); portal.light_energy = 0.13 + 0.03 * sin(t * 1.3) + relampago * (0.9 if fmod(relampago, 0.24) > 0.1 else 0.25); return cayo
 
 func _material(sombra: String, pone := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sombra)
@@ -179,38 +181,36 @@ func _material(sombra: String, pone := {}) -> ShaderMaterial:
 func _arte(n: String) -> Texture2D: return load("res://arte/%s.png" % n)
 
 func _terreno() -> void:
-	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("pasto"), "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": IsoAjustes.PPM}); var m := mat_suelo; var paso := LADO / N; var T := 32
+	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("pasto"), "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": IsoAjustes.PPM, "lados": LADOS}); var m := mat_suelo; var paso := LX / NX; var T := 32
 	var normal := func(i: int, j: int) -> Vector3:
-		var f := func(a: int, b: int) -> float: return alturas[clampi(b, 0, N) * (N + 1) + clampi(a, 0, N)]
+		var f := func(a: int, b: int) -> float: return alturas[clampi(b, 0, NZ) * (NX + 1) + clampi(a, 0, NX)]
 		return Vector3(f.call(i - 1, j) - f.call(i + 1, j), paso * 2.0, f.call(i, j - 1) - f.call(i, j + 1)).normalized()
 	var ind := PackedInt32Array()
 	for j in T: for i in T: var a := j * (T + 1) + i; ind.append_array([a, a + 1, a + T + 1, a + 1, a + T + 2, a + T + 1])
-	for cj in N / T:
-		for ci in N / T:
+	for cj in NZ / T:
+		for ci in NX / T:
 			var v := PackedVector3Array(); var n := PackedVector3Array()
-			for j in T + 1: for i in T + 1: var x := ci * T + i; var z := cj * T + j; v.append(Vector3(x * paso - LADO / 2, alturas[z * (N + 1) + x], z * paso - LADO / 2)); n.append(normal.call(x, z))
+			for j in T + 1: for i in T + 1: var x := ci * T + i; var z := cj * T + j; v.append(Vector3(x * paso - LX / 2, alturas[z * (NX + 1) + x], z * paso - LZ / 2)); n.append(normal.call(x, z))
 			var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_INDEX] = ind; var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var o := MeshInstance3D.new(); o.mesh = me; o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)
 	# más allá del alambrado sigue el campo
-	var lejos := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(400, 400); lejos.mesh = p; lejos.position.y = -1.6; lejos.material_override = m; lejos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(lejos)
+	var lejos := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(900, 500); lejos.mesh = p; lejos.position.y = -1.4; lejos.material_override = m; lejos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(lejos)
 
+var recortan: Array = [] ## los que se abren alrededor de Tomero
 func _campo() -> void:
 	var c: Node3D = load("res://modelos/campo.glb").instantiate(); add_child(c)
 	for t in TEX: mat[t] = _material("mundo", {"dibujo": _arte(t)})
 	for o: MeshInstance3D in c.find_children("*", "MeshInstance3D"):
-		objetos[String(o.name)] = o; var tapa := String(o.name).begins_with("muros") or String(o.name).begins_with("techo") or String(o.name).begins_with("tapa") or String(o.name).begins_with("ventana") or String(o.name).begins_with("rota")
+		objetos[String(o.name)] = o; var tapa := String(o.name).begins_with("muros") or String(o.name).begins_with("techo")
 		for i in o.mesh.get_surface_count():
 			var n: String = o.mesh.surface_get_material(i).resource_name
-			if n == "agua": o.set_surface_override_material(i, _material("agua", {"ruido": _arte("ruido")})); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; continue
+			if n == "agua": mat_agua = _material("agua", {"ruido": _arte("ruido")}); o.set_surface_override_material(i, mat_agua); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; continue
 			var m: ShaderMaterial = mat[n]
-			if tapa: m = m.duplicate(); m.set_shader_parameter("recorta", 1.0)
+			if tapa: m = m.duplicate(); m.set_shader_parameter("recorta", 1.0); recortan.append(m)
 			if n == "lisos" and not tapa: m.set_shader_parameter("brilla", 0.06)
 			o.set_surface_override_material(i, m)
 	for n: String in objetos: if n.begins_with("cosa_"): objetos[n].visible = false
-	rueda = Node3D.new(); add_child(rueda); var q: Array = mapa.lugares.molino; rueda.position = Vector3(q[0], q[1], q[2]); rueda.rotation.y = 0.9
+	rueda = Node3D.new(); add_child(rueda); var q: Array = mapa.lugares.molino; rueda.position = Vector3(q[0], q[1], q[2]); rueda.rotation.y = 0.6
 	for n in ["rueda_molino", "cola_molino"]: objetos[n].reparent(rueda, false); objetos[n].transform = Transform3D(Basis(), Vector3(0, 0, 0.45))
-	var ch: Node3D = load("res://modelos/chata.glb").instantiate(); ch.position = Vector3(33.2, 0.0, -23.6); ch.rotation_degrees.y = 24; add_child(ch); var mc := _material("cuerpo")
-	for o: MeshInstance3D in ch.find_children("*", "MeshInstance3D"): o.material_override = mc
-
 func muestra(que: String, si: bool) -> void: objetos[que].visible = si
 ## Una copia de algo de lo que se lleva en brazos.
 func cosa(que: String) -> MeshInstance3D: var o: MeshInstance3D = objetos["cosa_" + que].duplicate(); o.visible = true; return o
@@ -228,28 +228,28 @@ func _uno(d: PackedFloat32Array, p: Vector3, c: Color, q: Vector4) -> void: d.ap
 func _pasto() -> void:
 	var im: Image = _arte("suelo").get_image(); if im.is_compressed(): im.decompress()
 	_suelo = im
-	var M := im.get_width(); mat_mata = _material("mata", {"huellas": _huellas_t, "dibujo": _arte("matas"), "ppm": IsoAjustes.PPM, "der": der}); var malla := _cartel(20, 30, -1, 8); var az := RandomNumberGenerator.new(); az.seed = 5; var ru := FastNoiseLite.new(); ru.frequency = 0.05; ru.seed = 3
+	mat_mata = _material("mata", {"huellas": _huellas_t, "dibujo": _arte("matas"), "ppm": IsoAjustes.PPM, "der": der}); var malla := _cartel(20, 30, -1, 8); var az := RandomNumberGenerator.new(); az.seed = 5; var ru := FastNoiseLite.new(); ru.frequency = 0.05; ru.seed = 3
 	_matas = [malla, az, ru]
 const B := 8.0 ## metros de cada cantero
-const CANTEROS := 24
+const CANTEROS := Vector2i(48, 20)
 var _matas: Array = []
 var _sembrado := {}
 ## Siembra los canteros que faltan alrededor, de a pocos por cuadro.
 func _siembra(p: Vector2, cuantos: int) -> void:
-	var c := Vector2i(((p + Vector2(LADO, LADO) / 2) / B).floor())
+	var c := Vector2i(((p + LADOS / 2) / B).floor())
 	for r in 4:
 		for j in range(-r, r + 1):
 			for i in range(-r, r + 1):
 				if maxi(absi(i), absi(j)) != r: continue
-				var k := c + Vector2i(i, j); if _sembrado.has(k) or k.x < 0 or k.y < 0 or k.x >= CANTEROS or k.y >= CANTEROS: continue
+				var k := c + Vector2i(i, j); if _sembrado.has(k) or k.x < 0 or k.y < 0 or k.x >= CANTEROS.x or k.y >= CANTEROS.y: continue
 				_sembrado[k] = true; _cantero(k); cuantos -= 1; if cuantos <= 0: return
 func _cantero(q: Vector2i) -> void:
-	var K := [Color("6c6a30"), Color("8a8440"), Color("a49a50"), Color("b8a45c")].map(func(c): return c.srgb_to_linear()); var im := _suelo; var M := im.get_width(); var az: RandomNumberGenerator = _matas[1]; var ru: FastNoiseLite = _matas[2]; az.seed = q.x * 31 + q.y * 977
-	var d := PackedFloat32Array(); var x0 := q.x * B - LADO / 2; var z0 := q.y * B - LADO / 2
+	var K := [Color("6c6a30"), Color("8a8440"), Color("a49a50"), Color("b8a45c")].map(func(c): return c.srgb_to_linear()); var az: RandomNumberGenerator = _matas[1]; var ru: FastNoiseLite = _matas[2]; az.seed = q.x * 31 + q.y * 977
+	var d := PackedFloat32Array(); var x0 := q.x * B - LX / 2; var z0 := q.y * B - LZ / 2
 	for i in 330:
-		var x := x0 + az.randf() * B; var z := z0 + az.randf() * B; var s := im.get_pixel(clampi(int((x / LADO + 0.5) * M), 0, M - 1), clampi(int((z / LADO + 0.5) * M), 0, M - 1)); var g := s.g; var r := az.randf()
+		var x := x0 + az.randf() * B; var z := z0 + az.randf() * B; var s := _pixel(x, z); var g := s.g; var r := az.randf()
 		if r > g * 1.05 + 0.10 * (1.0 - s.r) - s.r * 0.12: continue
-		if adentro(x, z) == 1: continue
+		if piso(x, z) == 0.12: continue
 		var n := ru.get_noise_2d(x, z) + az.randf_range(-0.22, 0.22); var alta := g > 0.45 + az.randf_range(-0.12, 0.12); var v := az.randi_range(4, 5); var flor := 0.0
 		if alta: v = az.randi_range(0, 3); if az.randf() < 0.10: v = 7
 		if az.randf() < 0.035 and n > 0.0: v = 6; flor = 1.0 if az.randf() < 0.6 else 0.0

@@ -6,7 +6,7 @@ uniform sampler2D pasto : source_color, filter_nearest, repeat_enable;
 uniform sampler2D tierra : source_color, filter_nearest, repeat_enable;
 uniform sampler2D barro : source_color, filter_nearest, repeat_enable;
 uniform sampler2D ruido : filter_nearest, repeat_enable;
-uniform float lado = 192.0;
+uniform vec2 lados = vec2(384.0, 160.0);
 uniform float ppm = 26.0;
 uniform vec3 der = vec3(1, 0, 0);
 uniform vec3 arr = vec3(0, 1, 0);
@@ -18,7 +18,7 @@ varying vec3 mundo;
 void vertex() { mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = floor(vec2(dot(mundo, der), -dot(mundo, arr)) * ppm + 0.01);
-	vec4 m = texture(mapa, mundo.xz / lado + 0.5);
+	vec4 m = texture(mapa, mundo.xz / lados + 0.5);
 	float n = texture(ruido, p / 256.0).r - 0.5;
 	float n2 = texture(ruido, floor(p / 3.0) / 256.0 + 0.37).r - 0.5;
 	float f_ = racha(mundo.xz + vec2(n2, n) * 3.0, reloj); // el pasto corto también se peina con la ráfaga

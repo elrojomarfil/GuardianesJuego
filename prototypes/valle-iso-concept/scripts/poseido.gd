@@ -1,3 +1,4 @@
+## PROTOTYPE - NOT FOR PRODUCTION
 class_name IsoPoseido
 extends IsoCuerpo
 ## Un poseído: si oye algo se da vuelta y va a mirar adonde sonó ("?"), sin saber dónde está Tomero; recién cuando lo ve ("!") lo busca, tira el manotazo y a veces se cuelga.
@@ -22,8 +23,6 @@ var _pego := false
 var _empuje := Vector2.ZERO
 var _corre := false
 var grupo := ""
-var entrada := -1 ## de noche: por cuál de las tres quiere entrar
-var _desde := Vector2.ZERO
 
 func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
 	j = juego; tipo = cual; ficha = IsoAjustes.ZOMBIE[cual]; vida = ficha.vida; pos = p; grupo = g; mira = Vector2.from_angle(randf() * TAU); _lado = [-1.0, 1.0].pick_random(); _corre = randf() < 0.3
@@ -39,8 +38,7 @@ func oye(donde: Vector2, radio: float, dt: float) -> void:
 	elif estado == "busca": _busca = donde; _olvida = IsoAjustes.OLVIDA
 
 func _ve(o: Vector2) -> bool:
-	var d := o - pos; var l := d.length(); var hasta: float = IsoAjustes.VE_AGACHADO if j.tomero.agachado and not j.tomero.montado else IsoAjustes.VE
-	if j.tomero.montado and j.caballo.v < 2.4 and estado == "quieto": hasta = 3.2 # al paso, ni lo miran
+	var d := o - pos; var l := d.length(); var hasta: float = IsoAjustes.VE_AGACHADO if j.tomero.agachado else IsoAjustes.VE
 	if estado == "busca": hasta *= 1.5
 	return l < 1.2 or l < hasta and (l < 1.6 or absf(angle_difference(mira.angle(), d.angle())) < 1.15 or estado == "busca") and j.mundo.corta(pos, o, 1.4) >= 0.99
 
@@ -49,20 +47,6 @@ func avanza(dt: float) -> void:
 	if l > 30.0 and estado in ["quieto", "muerto"]: visible = l < 40.0; return
 	visible = true; pos += _empuje * dt; _empuje = _empuje.move_toward(Vector2.ZERO, 9.0 * dt)
 	match estado:
-		"va": # derecho a un lugar, sin mirar a nadie: a golpear una entrada, o a irse
-			var a: Vector2 = j.mundo.camino(pos, _busca) - pos if entrada < 0 else _busca - pos; var falta := pos.distance_to(_busca)
-			if falta < 0.25 or t > 26.0:
-				if entrada >= 0: estado = "golpea"; t = 0.0
-				else: j.historia.se_fue(self); return
-			else:
-				var h: Vector2 = a.normalized(); for z: IsoPoseido in j.poseidos: if z != self and z.vivo(): var e := pos - z.pos; var q := e.length(); if q < 0.7 and q > 0.01: h += e / q * (0.7 - q) * 1.6
-				var vel: float = ficha.vel * (1.5 if entrada >= 0 else 1.15); mira = mira.slerp(h.normalized(), minf(1.0, dt * 4.0)); pos = j.mundo.saca(pos + h.normalized() * vel * dt, 0.3); anima("camina", vel / 0.62 * 0.72, 0.2)
-		"golpea": mira = mira.slerp((j.historia.ENTRADAS[entrada].adentro - pos).normalized(), minf(1.0, dt * 6.0)); anima("ataca", 0.85, 0.15)
-		"entra":
-			var k := clampf(t / 1.1, 0.0, 1.0); pos = _desde.lerp(j.historia.ENTRADAS[entrada].adentro, k); mira = (j.historia.ENTRADAS[entrada].adentro - _desde).normalized(); anima("camina", 1.6, 0.1)
-			position = Vector3(pos.x, j.mundo.piso(pos.x, pos.y) + (sin(k * PI) * 0.75 if entrada < 2 else 0.0), pos.y); encara(mira); super.avanza(dt)
-			if k >= 1.0: entrada = -1; _sigue()
-			return
 		"quieto":
 			if _ve(o): alerta += dt * 1.6; _busca = o
 			else: alerta = maxf(0.0, alerta - dt * 0.12)
@@ -85,7 +69,7 @@ func avanza(dt: float) -> void:
 			elif l < 1.15 and j.tomero.alcanzable() and ahi and not j.poseidos.any(func(z): return z != self and (z.estado == "agarra" or z.estado == "ataca") and z.pos.distance_to(o) < 1.6): _ataca() # de a uno
 			elif ahi and l < 1.0: mira = d.normalized(); anima("quieto", 1.0, 0.2) # espera a que se levante
 			else:
-				_camina_a(ficha.corre if _corre or l < 4.0 or j.tomero.montado else ficha.vel, dt); if randf() < dt * 0.09: _voz(0.5)
+				_camina_a(ficha.corre if _corre or l < 4.0 else ficha.vel, dt); if randf() < dt * 0.09: _voz(0.5)
 		"ataca":
 			mira = mira.slerp(d.normalized(), minf(1.0, dt * (3.0 if t < 0.6 else 0.0)))
 			if t > 0.74 and not _pego:
@@ -110,8 +94,6 @@ func _camina_a(vel: float, dt: float) -> void:
 	if antes.distance_to(pos) < vel * dt * 0.45: pos = j.mundo.saca(pos + Vector2(-h.y, h.x).normalized() * _lado * vel * dt, 0.3); if randf() < dt * 0.35: _lado = -_lado
 	anima("camina", vel / 0.62 * 0.72, 0.2)
 
-func manda(p: Vector2, por := -1) -> void: estado = "va"; t = 0.0; _busca = p; entrada = por; anima("camina", 1.0, 0.2)
-func entra() -> void: estado = "entra"; sabe = true; t = 0.0; _desde = pos; _voz(0.9)
 func _voz(vol := 0.7) -> void: j.son.toca({"gordo": "gordo", "viejita": "nelida", "mujer": "bufido"}.get(tipo, "bufido"), vol, pos)
 ## Lo que lleva sobre la cabeza: "?" si oyó algo y no sabe qué es, "!" cuando lo acaba de ver.
 func signo() -> String:
@@ -137,7 +119,6 @@ func pega(danio: float, desde: Vector2, fuerte := false, bala := false) -> void:
 	j.chispas.salta(position + Vector3(0, 1.15, 0), 16 if bala else 6, Color("7a1616"), 2.6, Vector3(desde.x, 0.5, desde.y), 7.0, 1.7); j.son.toca("impacto" if bala else "golpe", 0.8, pos); _empuje = desde * (3.4 if fuerte else 1.4); t = 0.0
 	if vida <= 0.0:
 		estado = "muerto"; anima(["vuela", "cae", "rodillas"].pick_random() if de_frente and fuerte else ["cae", "rodillas"].pick_random() if de_frente else "boca", 1.0, 0.05, true); j.son.toca("muere", 0.6, pos); j.murio(self); return
-	entrada = -1
 	if estado in ["cae", "piso", "para"]: estado = "piso"; return
 	alerta = 1.0
 	if fuerte: estado = "cae"; mira = -desde if de_frente else desde; anima("cae" if de_frente else "boca", 1.0, 0.05, true)
