@@ -8,7 +8,7 @@ Es lo que se juega: Cris dio el OK para publicarlo el 2026-12-30. El de costado 
 - Fotos: `herramientas/foto.gd`.
 
 ## Cómo se arma
-1. `herramientas/arte.py` (texturas) y `campo.py` (el valle, en Blender: `modelos/campo.glb`, `datos/mapa.json`), después `sol.py` (lo que alumbra la luna; usa el mapa).
+1. `herramientas/arte.py` (texturas) y `campo.py` (el valle, en Blender: `modelos/campo.glb`, `datos/mapa.json`), después `sol.py` y `sol.py uno` (lo que alumbra la luna; usa el mapa).
 2. `ente_iso.py`: el Ente publicado (`src/godot-piso7/herramientas/ente.py`) dado vuelta y con menos caras, en `datos/ente.bin` (gzip). `gente.py`: Tomero y los poseídos.
 3. `arte/vistas/`: cuadros sacados del juego publicado con `vistas.gd` (cordillera, portal, nave y cabina).
 4. Textos: copia de `src/godot-piso7/datos/textos.json`, sin cambios.
@@ -16,6 +16,13 @@ Es lo que se juega: Cris dio el OK para publicarlo el 2026-12-30. El de costado 
 ## El lugar
 El camino, el canal y la pista siguen los del Aeroclub Tupungato en OpenStreetMap (pista de 1024 m, canal paralelo a unos 65 m), con el mapa girado unos 15,6 grados para que el canal corra derecho. El largo del callejón (210 m) sale del nivel publicado a 26 píxeles por metro. Las casas son del juego: en el mapa no están.
 Mapa: © OpenStreetMap contributors.
+
+## Para dónde mira la cámara
+En el Cap. 1 mira al nordeste, así ir al oeste, hacia el Ente, es bajar por la pantalla (pedido de Cris, 2026-12-30); en el Cap. 2 y los vuelos, al noroeste. Está en `GIRO` y `LUNA` (`scripts/ajustes.gd`) y lo cambia `gira()` (`scripts/juego.gd`). El mapa no cambia. De eso dependen:
+- Las casas: `espejo()` en `campo.py` las arma dadas vuelta de este a oeste, para que la pared cortada sea la que da a la cámara.
+- La luna, que va del otro lado: `sol.py uno` hace `arte/sol-1.png`.
+- El Ente: el cuerpo va girado (`FRENTE`) y la pupila nunca se esconde del todo (`_a_la_vista()`). Con el mouse, apuntar sobre el ojo es apuntarle a él.
+- El encuadre: en el camino va un poco adelantado (`ADELANTE` en `historia.gd`), más en el teléfono, para ver lo que viene por abajo.
 
 ## Los vuelos
 Cada uno pasa por tres lugares reales, a escala, separados por una nube (`herramientas/vuelo_mapa.py` baja los datos de Overture Maps y escribe `datos/vuelo/`; `vuelo_arte.py`, los árboles y el estadio). Al norte: las viñas de Tupungato, la Ruta 40 sobre el río Mendoza, y Godoy Cruz hasta la cancha de Gambarte, entrando desde el oeste. Al sur: las fincas, la Ruta 40 en el arroyo Guiñazú, y la entrada a Tunuyán.
