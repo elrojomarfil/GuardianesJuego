@@ -116,3 +116,15 @@ const CONG_SUELTA := 0.62 ## con qué parte de la vida se le despegan los tres
 const CONG_CARGADOR := 8 ## las balas que hay al lado de la planilla
 const CONG_BALAS := 24 ## con cuántas del FAL se vuelve a empezar la pelea, como mínimo
 const SUELTO := {"mujer": {"vida": 5.0, "vel": 0.95}, "medio": {"vida": 5.0, "vel": 0.85}, "parado": {"vida": 7.0, "vel": 1.2}}
+
+# La camioneta por la Costanera: los números del viaje publicado, llevados a metros
+const VIAJE_AGUANTE := 10.0
+const VIAJE_VEL := 11.0
+const VIAJE_MIN := 6.0
+const VIAJE_MAX := 15.0
+const VIAJE_ACELERA := 6.0
+const VIAJE_FRENA := 11.0
+const VIAJE_DOBLA := 6.4 ## a cuánto se corre para el costado
+const VIAJE_ESPERA := 0.5
+const VIAJE_ARREGLA := 3.0
+const VIAJE_PREMIO := 4 ## balas del FAL, si llega con más de la mitad

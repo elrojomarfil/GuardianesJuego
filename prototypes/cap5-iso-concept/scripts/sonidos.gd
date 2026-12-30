@@ -26,9 +26,9 @@ func toca(nombre: String, vol := 1.0, donde: Variant = null, tono := 0.0) -> voi
 
 ## Algo que dura: mientras se lo siga llamando, suena; si no, se apaga solo.
 var _largos := {}
-func sigue(nombre: String, vol: float) -> void:
+func sigue(nombre: String, vol: float, tono := 1.0) -> void:
 	if not _largos.has(nombre): var v := AudioStreamPlayer.new(); add_child(v); var s: AudioStreamOggVorbis = load("res://sonidos/%s.ogg" % nombre); s.loop = true; v.stream = s; v.volume_db = -60.0; v.play(); _largos[nombre] = {"v": v, "vol": 0.0, "t": 0.0}
-	_largos[nombre].vol = vol; _largos[nombre].t = 0.2
+	_largos[nombre].vol = vol; _largos[nombre].t = 0.2; _largos[nombre].v.pitch_scale = tono
 func para(nombre: String) -> void: if _largos.has(nombre): _largos[nombre].t = 0.0
 func _process(dt: float) -> void:
 	for n in _largos.keys():

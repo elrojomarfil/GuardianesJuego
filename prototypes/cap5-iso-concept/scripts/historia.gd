@@ -51,6 +51,9 @@ func sin_fal() -> bool: return false
 ## Una cámara propia, para una escena: dónde está y para dónde mira. Nada, si es la de siempre.
 func vuelo() -> Variant: return null
 func saltea() -> bool: return false
+## Si maneja la camioneta: la palanca y TIRAR son de ella, la cámara se abre y no están ni los corazones ni los demás botones.
+func maneja() -> bool: return false
+func tira() -> void: pass
 func _con_clara() -> void: clara.visible = true; clara.sigue = true; clara.minimo = 0; clara.vida = Ajustes.CLARA_VIDAS; clara.planta(j.mundo.saca(j.tomero.pos + Vector2(1.0, 0.7), 0.3))
 ## Si se adelanta mucho, ella lo llama.
 func _esperala(dt: float) -> bool:

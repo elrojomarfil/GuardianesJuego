@@ -69,8 +69,9 @@ const CORAZON := ["0110110", "1111111", "1111111", "0111110", "0011100", "000100
 func _draw() -> void:
 	if not j.tomero or j.titulo > 0.0: _titulo(); return
 	var T: Tomero = j.tomero; var m := 8.0 * e
-	for i in Ajustes.VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(m + (i * 9 + x) * e, m + y * e, e, e, (Color("d84a3c") if y < 3 else Color("a82e2a")) if i < T.vida else Color(0.12, 0.08, 0.1, 0.7))
-	_las_armas(T, m)
+	if j.historia.maneja(): _tablero(m)
+	else: for i in Ajustes.VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(m + (i * 9 + x) * e, m + y * e, e, e, (Color("d84a3c") if y < 3 else Color("a82e2a")) if i < T.vida else Color(0.12, 0.08, 0.1, 0.7))
+	if not j.historia.maneja(): _las_armas(T, m)
 	var c_: Companero = j.historia.a_cuidar(); if c_ != null: var x0 := m + (Ajustes.VIDAS * 9 + 8) * e; _texto(Vector2(x0, m - 3 * e), "CLARA", Color("9fd0d8"), false); x0 += _ancho("CLARA ") * e; for i in Ajustes.CLARA_VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(x0 + (i * 9 + x) * e, m + y * e, e, e, (Color("5ab0c0") if y < 3 else Color("3a8494")) if i < c_.vida else Color(0.12, 0.08, 0.1, 0.7))
 	if T.estado == "agarrado":
 		var p: Vector2 = j.en_pantalla(T.position + Vector3(0, 2.2, 0)); var w := 34 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * T.zafa, 2 * e, Color("e8c060")); _texto(p - Vector2(0, 14 * e), "¡ZAFATE!" , Color("ffe0a0"))
@@ -103,6 +104,11 @@ func _draw() -> void:
 const ESCOPETA := ["......................", "###...................", "#####################.", "######################", "####.##.##########....", "###...#..............."]
 const FAL := ["............#.........", "####.##############...", "######################", "####.#.#######........", "##...#..##............", "........##............"]
 func _icono(q: Array, p: Vector2, c: Color) -> void: for y in q.size(): for x in q[y].length(): if q[y][x] == "#": _px(p.x + x * e, p.y + y * e, e, e, c)
+## Manejando: cómo está la camioneta y cuánto falta.
+func _tablero(m: float) -> void:
+	var h: HistoriaViaje = j.historia; var n := int(Ajustes.VIAJE_AGUANTE); var ya := ceili(h.aguante); _texto(Vector2(m, m - 3 * e), "CAMIONETA", Color("f0dcb0"), false); var x := m + (_ancho("CAMIONETA") + 6) * e; var k := Color("e0a850") if ya > 4 else Color("ff5038") if fmod(h._t, 0.4) < 0.26 else Color("963228")
+	for i in n: _px(x + i * 7 * e, m, 6 * e, 7 * e, Color(0.05, 0.05, 0.09, 0.85)); _px(x + (i * 7 + 1) * e, m + e, 4 * e, 5 * e, k if i < ya else Color("2e323e"))
+	var w := 90 * e; var a := size.x - w - m; _texto(Vector2(a - (_ancho("CENTRO") + 6) * e, m - 3 * e), "CENTRO", Color("f0dcb0"), false); _px(a - e, m + e, w + 2 * e, 5 * e, Color(0.05, 0.05, 0.09, 0.85)); _px(a, m + 2 * e, w, 3 * e, Color("323850")); _px(a, m + 2 * e, w * h.falta(), 3 * e, Color("e0a850"))
 ## Donde se ve qué arma lleva; se toca para cambiar.
 func caja_arma() -> Rect2: return Rect2(5 * e, 17 * e, 58 * e, 26 * e)
 func _las_armas(T: Tomero, m: float) -> void:

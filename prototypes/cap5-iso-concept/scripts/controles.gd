@@ -32,10 +32,11 @@ func lugar_tiro() -> Vector2: return Vector2(size.x - medida() * 0.22, size.y - 
 func radio() -> float: return medida() * 0.135
 ## Los botones que hay ahora: nombre, dónde, radio, letrero.
 func botones() -> Array:
-	var l := _de_la_mano(); if not l.is_empty() or not j.historia.quieta(): var m := medida(); l.append(["lupa", Vector2(size.x - m * 0.245, m * 0.1), m * 0.05, ""]) # arriba, lejos de los pulgares
+	var l := _de_la_mano(); if not l.is_empty() and not j.historia.maneja() or not j.historia.quieta(): var m := medida(); l.append(["lupa", Vector2(size.x - m * 0.245, m * 0.1), m * 0.05, ""]) # arriba, lejos de los pulgares
 	return l
 func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var l := [["tira", c, m * 0.115, "TIRAR"]]
+	if j.historia.maneja(): return l
 	if j.tomero.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]] + _del_perro(c, m)
 	if j.historia.quieta(): return []
 	if j.historia.segura(): var a_: String = j.accion_texto(); return [["accion", c, m * 0.115, a_]] if a_ else []
@@ -117,6 +118,8 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_RIGHT_STICK: j.boton("lupa")
 			JOY_BUTTON_RIGHT_SHOULDER: j.boton("salta")
 
+## Si está sosteniendo TIRAR, con lo que sea.
+func apreta() -> bool: return _botones.has("tira") or _tecla([KEY_SPACE, KEY_X]) > 0.0 or (not dedos and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.get_connected_joypads().any(func(p): return Input.is_joy_button_pressed(p, JOY_BUTTON_A) or Input.get_joy_axis(p, JOY_AXIS_TRIGGER_RIGHT) > 0.5)
 func _tecla(l: Array) -> float:
 	for k in l: if Input.is_physical_key_pressed(k): return 1.0
 	return 0.0

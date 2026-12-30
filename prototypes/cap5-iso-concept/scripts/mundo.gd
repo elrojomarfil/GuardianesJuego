@@ -220,7 +220,7 @@ func _ciudad() -> void:
 			var q: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); var k := q + "|" + fam
 			if not hechos.has(k):
 				if q == "suelo_pasto": hechos[k] = mat_suelo
-				elif q.begins_with("suelo_"): hechos[k] = _material("calle", {"dibujo": _arte(q.trim_prefix("suelo_")), "mapa": _arte("suelo"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": Ajustes.PPM, "marco": marco, "asfalto": 1.0 if q in ["suelo_asfalto", "suelo_barro"] else 0.0})
+				elif q.begins_with("suelo_"): hechos[k] = _material("calle", {"dibujo": _arte(q.trim_prefix("suelo_")), "mapa": _arte("suelo"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": Ajustes.PPM, "marco": marco, "asfalto": 1.0 if q in ["suelo_asfalto", "suelo_barro"] else 0.0, "agua": 1.0 if q == "suelo_agua" else 0.0})
 				else:
 					var m := _material("mundo", {"dibujo": _arte(DIBUJO.get(q, q)), "brilla": BRILLA.get(q, 0.0)}); hechos[k] = m; mat[q] = m
 					if ABRE.has(fam): m.set_shader_parameter("recorta", 1.0); m.set_shader_parameter("abre", ABRE[fam]); recortan.append(m)

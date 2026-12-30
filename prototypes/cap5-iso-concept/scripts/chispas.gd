@@ -10,7 +10,7 @@ var mundo: Mundo
 
 func _ready() -> void:
 	var b := BoxMesh.new(); b.size = Vector3.ONE / Ajustes.PPM; var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; m.roughness = 1.0; b.material = m
-	multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_colors = true; multimesh.mesh = b; multimesh.instance_count = CUANTAS; cast_shadow = SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-110, -5, -110), Vector3(220, 40, 220))
+	multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_colors = true; multimesh.mesh = b; multimesh.instance_count = CUANTAS; cast_shadow = SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-400, -5, -400), Vector3(1300, 60, 800))
 	for i in CUANTAS: _p.append({"t": 0.0}); multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
 
 func salta(p: Vector3, n: int, color: Color, fuerza: float, hacia := Vector3.UP, queda := 0.5, tam := 1.4, pesa := 9.0) -> void:

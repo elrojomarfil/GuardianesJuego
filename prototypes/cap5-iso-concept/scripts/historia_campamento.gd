@@ -140,7 +140,7 @@ func _la_lista() -> void:
 	_para(); for c: Companero in [voluntaria, chofer, soldado]: c.mira = (j.tomero.pos - c.pos).normalized()
 	j.tomero.mira = (chofer.pos - j.tomero.pos).normalized(); j.dice("c5Lista"); j.al_callar(func(): va = 9; j.tomero.balas = Ajustes.BALAS_FAL; j.tomero.con_fal = true; j.son.toca("amartilla", 0.8); _quieta = false; j.guarda(9); j.hud.cartel("FAL"); j.hud.ayuda("El FAL tira de a tres. Afuera, para volver a la escopeta %s." % ("tocá el dibujo del arma" if j.controles.dedos else "apretá R"), 8.0))
 func _sube() -> void: _para(); j.son.toca("puerta-cierra", 0.7); j.funde(func(): j.a_otra_parte(SIGUE))
-const SIGUE := 0
+const SIGUE := 40
 ## La camioneta: el tercer número del lugar es para dónde mira.
 func _au() -> Vector2: var q: Vector3 = j.mundo.lugar("auto"); return Vector2(q.x, q.y)
 func _se_miran(c: Companero) -> void: var d: Vector2 = (c.pos - j.tomero.pos).normalized(); j.tomero.mira = d; c.mira = -d

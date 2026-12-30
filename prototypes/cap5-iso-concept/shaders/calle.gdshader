@@ -8,6 +8,7 @@ uniform sampler2D ruido : filter_nearest, repeat_enable;
 uniform vec4 marco = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float ppm = 26.0;
 uniform float asfalto = 0.0;
+uniform float agua = 0.0; // el canal: corre a lo largo, y brilla
 uniform vec3 der = vec3(1, 0, 0);
 uniform vec3 arr = vec3(0, 1, 0);
 varying vec3 mundo;
@@ -19,11 +20,12 @@ void fragment() {
 	float n = texture(ruido, p / 256.0).r - 0.5;
 	float n2 = texture(ruido, floor(p / 3.0) / 256.0 + 0.37).r - 0.5;
 	vec3 c = asfalto > 0.5 ? texture(dibujo, p / 256.0).rgb : texture(dibujo, UV).rgb;
-	float h = m.b + n * 0.16 + n2 * 0.22;
+	if (agua > 0.5) c = texture(dibujo, UV - vec2(floor(TIME * 26.0) / 208.0, 0.0)).rgb * 0.6 + texture(dibujo, UV * vec2(1.0, 1.5) - vec2(floor(TIME * 41.0) / 208.0, 0.31)).rgb * 0.4;
+	float h = agua > 0.5 ? 0.7 + n * 0.5 : m.b + n * 0.16 + n2 * 0.22;
 	float w = h > 0.58 ? 1.0 : h > 0.44 ? 0.45 : 0.0;
 	c = mix(c, c * vec3(0.52, 0.56, 0.66), w);
 	moja = w;
-	ALBEDO = c * mix(0.36, 1.0, smoothstep(0.10, 0.92, m.a));
+	ALBEDO = c * (agua > 0.5 ? 1.0 : mix(0.36, 1.0, smoothstep(0.10, 0.92, m.a)));
 	EMISSION = vec3(0.012, 0.018, 0.034) * step(0.9, w); // el cielo, en el charco
 	ROUGHNESS = 1.0;
 }

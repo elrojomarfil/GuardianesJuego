@@ -353,3 +353,22 @@ func cama() -> void:
 func dedos_campo() -> void:
 	await empieza_(30); var H = j.historia; dedo(0, Vector2(700, 300), true); dedo(0, Vector2(700, 300), false); ve("un toque la saltea", await espera(func(): return H._vuela < 0.0, 6.0)); await pasa(1.0); await espera(func(): return not j.hud.hablando(), 6.0); await foto("k-dedos"); await ir(H.enfermera.pos, 0, 3.0, 30.0); ve("pregunta", await espera(func(): return not j.hud.elige.is_empty()))
 	dedo(0, Vector2(700, 300), true); dedo(0, Vector2(700, 300), false); await pasa(0.3); await foto("k-dedos-elige"); var q: Rect2 = j.hud._cajas()[1]; dedo(1, q.get_center(), true); dedo(1, q.get_center(), false); await pasa(0.4); ve("elige con el dedo", j.hud.elige.is_empty()); ve("lleva la lona", await va_(1, 30.0))
+
+# ---------- la camioneta ----------
+## Maneja mirando lo que viene: se corre al carril que tenga menos adelante y les tira a los poseídos. Sin tocar nada también tiene que llegar.
+func viaje_rapido() -> void: await viaje(true, false)
+func viaje(maneja := true, fotos := true) -> void:
+	j.empieza_en(40); await pasa(1.0); ve("se maneja", j.historia.maneja() and not j.tomero.visible); var h: HistoriaViaje = j.historia; var n := 0; var t := 0.0; var chocadas := 0; var ag := h.aguante; var vz := 0.0
+	while j.historia == h and h._fin < 90.0 and t < 120.0:
+		if maneja:
+			var peor := [0.0, 0.0]
+			for o in h._estorbos: var d: float = o.p.x - h.x; if d > -7.0 and d < 24.0 and not o.ya: var c := 0 if o.p.y > 0 else 1; peor[c] += -2.0 if o.f == "caja" else h.FICHA[o.f][0] * 10.0 / maxf(3.0, d)
+			for q in h._van: var d: float = q.p.x - h.x; if d > 1.0 and d < 12.0 and q.modo == "camina": peor[0 if q.p.y > 0 else 1] += 3.0 / maxf(2.0, d)
+			if absf(peor[0] - peor[1]) > 0.3: vz = h.LADO if peor[0] < peor[1] else -h.LADO
+			var e := vz - h.z; tecla(KEY_S, e > 0.25); tecla(KEY_W, e < -0.25); tecla(KEY_A, peor[0] > 1.5 and peor[1] > 1.5); tecla(KEY_SPACE, h._blanco(1.5, 16.0, h.z, 1.7).size() > 0)
+		if h.aguante < ag: chocadas += 1; print("    golpe de %.0f en %.0f, z %.1f, iba a %.1f: " % [ag - h.aguante, h.x, h.z, vz], h._estorbos.filter(func(o): return absf(o.p.x - h.x) < 9.0).map(func(o): return [o.f, roundf(o.p0.x), o.p.y]))
+		ag = h.aguante; await process_frame; t += 1.0 / 60.0
+		if fotos and t > n * 5.0 + 0.6: await foto("v%02d" % n); n += 1
+	suelta(); tecla(KEY_SPACE, false); print("    tardó %.0f s, golpes %d, llegó con %.0f" % [t, chocadas, h.aguante]); ve("llega", t < 119.0); if maneja: ve("llega entero", h.aguante >= 6.0)
+	await pasa(3.0); ve("sigue en la calle", j.parte == "calle" and j.tomero.visible); await foto("fin")
+func viaje_solo() -> void: await viaje(false, false)

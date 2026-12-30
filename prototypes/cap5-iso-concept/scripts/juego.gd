@@ -54,8 +54,8 @@ var _fina := 2.0
 var miedo := 0.0
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA VUELTA", 5], ["GARIBALDI Y SAN JUAN", 20], ["EL EDIFICIO GÓMEZ", 21]]
-const PARTES := ["calle", "hospital", "garibaldi", "gambarte"] ## las decenas de cada punto de partida
+const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA COSTANERA", 40], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA VUELTA", 5], ["GARIBALDI Y SAN JUAN", 20], ["EL EDIFICIO GÓMEZ", 21]]
+const PARTES := ["calle", "hospital", "garibaldi", "gambarte", "costanera"] ## las decenas de cada punto de partida
 var elegido := 0
 var historia: Historia
 var _callar: Array = []
@@ -93,14 +93,14 @@ func _pasa_a(cual: String) -> void:
 	Cuerpo._mat.shader = load(Adentro.SH % "cuerpo" if dentro else "res://shaders/cuerpo.gdshader"); chispas.mundo = mundo; chispas.material_override = hospi.get_meta("chispa") if dentro else null
 	final = final_dentro if dentro else calles[cual].final; _rect.material = final; cam.environment.background_color = Color.BLACK if dentro else Color("2a2620"); cam.cull_mask = 1 if dentro else 0xFFFFF; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _ralo = -1
 	if vl: for v in [vl, va]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if dentro else SubViewport.UPDATE_DISABLED
-	perro.activo = not dentro and cual != "gambarte"; perro.visible = perro.activo; if cam.projection != Camera3D.PROJECTION_ORTHOGONAL: _camara_de_siempre()
+	perro.activo = not dentro and not cual in ["gambarte", "costanera"]; perro.visible = perro.activo; if cam.projection != Camera3D.PROJECTION_ORTHOGONAL: _camara_de_siempre()
 	historia = historias[cual]; historia.entra()
 ## Una calle: el mapa, el modelo y los dibujos con ese nombre, y su historia.
 func _arma_calle(cual: String) -> void:
 	var f := ShaderMaterial.new(); f.shader = load("res://shaders/final.gdshader"); var m := Mundo.new(); m.suf = "" if cual == "calle" else "-" + cual; m.ambiente = cam.environment; m.final = f; vp.add_child(m); m.arma(cam.basis); calles[cual] = {"mundo": m, "final": f}
 	var t := vp.get_texture(); var q := {"chico": t, "chicos": t, "sol": load("res://arte/sol%s.png" % m.suf), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Ajustes.ASOL.normalized(), "ppm": Ajustes.PPM}; for k in q: f.set_shader_parameter(k, q[k])
 	if historias.has(cual): return
-	mundo = m; historias[cual] = {"garibaldi": HistoriaVuelta, "gambarte": HistoriaCampamento}[cual].new(); add_child(historias[cual]); historias[cual].arma(self)
+	mundo = m; historias[cual] = {"garibaldi": HistoriaVuelta, "gambarte": HistoriaCampamento, "costanera": HistoriaViaje}[cual].new(); add_child(historias[cual]); historias[cual].arma(self)
 func _arma_hospital() -> void:
 	hospi = Adentro.new(); hospi.ambiente = cam.environment; vp.add_child(hospi); hospi.arma(cam.basis); hospi.todos.append(Cuerpo._mat); hospi.set_meta("chispa", hospi.material("chispa")); mat_aire = hospi.material("aire")
 	vl = SubViewport.new(); va = SubViewport.new(); va.disable_3d = true; for v in [vl, va]: v.msaa_3d = Viewport.MSAA_DISABLED; v.positional_shadow_atlas_size = 0; add_child(v)
@@ -137,7 +137,7 @@ func _ready() -> void:
 func _empieza() -> void:
 	_pasa_a(_guarda.parte); _destellos.clear()
 	for z in poseidos: z.queue_free()
-	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud.foto_que = Callable(); hud.jefe = -1.0; hud.nombra = Callable(); hud.elige = []; _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
+	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud._cartel_t = 0.0; hud._ayuda_t = 0.0; hud.foto_que = Callable(); hud.jefe = -1.0; hud.nombra = Callable(); hud.elige = []; _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
 	tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = maxi(_guarda.cartuchos, 10); tomero.balas = maxi(_guarda.balas, 12); tomero.con_fal = false; tomero.estado = "libre"; tomero.torcido = 0.0; tomero._agarra = null; tomero._rafaga = 0; tomero.ahora = ""; rumbo = Vector2.RIGHT; tomero.mira = rumbo
 	_muerto = 0.0; _negro = 1.0; historia.acomoda(_guarda.va); foco = tomero.position + Vector3(0, 0.8, 0); _mide_pantalla()
 func guarda(va: int) -> void: _guarda = {"parte": parte, "pos": tomero.pos, "va": va, "hechos": _hechos.duplicate(true), "muertos": _muertos.duplicate(), "cartuchos": tomero.cartuchos, "balas": tomero.balas}
@@ -148,9 +148,10 @@ func nuevo(tipo: String, p: Vector2, grupo: String, cual: Variant = null) -> Pos
 var _medida := Vector2.ZERO
 func _mide_pantalla() -> void:
 	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; _medida = s; _base = maxf(1.0, roundf(s.y / (Ajustes.ALTO_DENTRO if parte == "hospital" else Ajustes.ALTO_CELU if dedos else Ajustes.ALTO))); var n := mini(int(_paso_zoom), 1); escala = lerpf(_escala_de(n), _escala_de(n + 1), smoothstep(0.0, 1.0, _paso_zoom - n)); if lejos: escala = maxf(1.0, floorf(_base / 2.0))
+	var ancha: bool = historia.maneja() and titulo <= 0.0; if ancha: escala = maxf(1.0, roundf(_base / 1.6))
 	cam.far = 190.0 if lejos else 90.0; for o in ciudad.lejanos: o.visible = lejos
-	ciudad.sol.directional_shadow_max_distance = 170.0 if lejos else 78.0
-	var t := Vector2i((s / (escala if lejos else _escala_de(int(_paso_zoom)))).ceil()) + Vector2i(4, 4); t += t % 2 # mientras se acerca se dibuja lo de más lejos, y recién al llegar se achica
+	ciudad.sol.directional_shadow_max_distance = 170.0 if lejos else 105.0 if ancha else 78.0
+	var t := Vector2i((s / (escala if lejos or ancha else _escala_de(int(_paso_zoom)))).ceil()) + Vector2i(4, 4); t += t % 2 # mientras se acerca se dibuja lo de más lejos, y recién al llegar se achica
 	if vp.size != t: vp.size = t
 	if parte == "hospital":
 		var l := Vector2i(Vector2(t) * minf(_fina, escala)); if vl.size != l: vl.size = l
@@ -225,6 +226,9 @@ func accion_donde() -> Vector3: var a := _accion(); return a[0] if a else Vector
 
 func boton(b: String) -> void:
 	if b == "lupa": acerca((vista + 1) % 3); return
+	if titulo <= 0.0 and not _fundiendo and historia.maneja():
+		if b in ["tira", "golpe", "accion", "salta"]: historia.tira()
+		return
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo or historia.quieta(): return
 	if b == "perro": perro.manda(); return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
