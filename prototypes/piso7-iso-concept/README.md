@@ -1,21 +1,23 @@
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
-# Piso 7 en vista isométrica (muestra)
+# El edificio de Josefa en vista isométrica (muestra)
 
-**Hipótesis:** visto desde arriba, el piso 7 del Cap. 3 sigue dando miedo si solo se dibuja lo que Josefa alcanza a ver: lo que tapa una pared o una puerta cerrada queda negro, y lo demás depende de la linterna y de la luna.
+**Hipótesis:** visto desde arriba, el Cap. 3 sigue dando miedo si solo se dibuja lo que Josefa alcanza a ver: lo que tapa una pared o una puerta cerrada queda negro, y lo demás depende de la linterna y de la luna.
 
-**Estado:** se juega entero, del insomnio de Josefa a la escalera. Espera la opinión de Cris. El juego publicado no cambia.
+**Estado:** el Cap. 3 entero, del insomnio de Josefa a la escalera que baja al 5. A Cris le gustó el piso 7 (2026-12-30); falta que vea el 6. Sigue el Cap. 4. El juego publicado no cambia.
 
 ## Cómo se corre
 - `godot --path .` (Godot 4.8). La primera vez: `godot --headless --path . --import`.
 - Web: `GODOT=godot sh herramientas/exportar_web.sh`, queda en `salida/web/` (el `.pck` sale como `datos.wasm`, porque los artifacts no sirven `.pck`).
-- Modelos: `python3 herramientas/arte.py`, `piso.py`, `josefa.py`, `ramirez.py` (con `bpy`).
-- Pruebas, juegan solas con teclas, mouse o dedos: `xvfb-run godot --path . --fixed-fps 60 -s herramientas/probar.gd -- todo carpeta`. Casos: `titulo pieza depto pasillo sietea pelea ramirez torpes dedos todo`. `dedos` va con `--resolution 1600x720`.
+- Modelos: `python3 herramientas/arte.py` y `piso.py` (los pisos 7 y 6 y la escalera: `piso7.py`, `piso6.py`, `escalera.py`; lo compartido, en `edificio.py`), `gente.py`, `josefa.py`, `ramirez.py` (con `bpy`).
+- Pruebas, juegan solas con teclas, mouse o dedos: `xvfb-run godot --path . --fixed-fps 60 -s herramientas/probar.gd -- todo carpeta`. Casos: `titulo pieza depto pasillo sietea pelea ramirez torpes dedos todo` (`todo` es el piso 7) y `escalera seis seis_b nelida agarres torpes6 muere6 dedos6` (`seis` es el piso 6 entero). Los de dedos van con `--resolution 1280x576`.
 
 ## Cómo está hecho
 - `scripts/ajustes.gd`: todos los números. `historia.gd`: los pasos y los lugares que se tocan. `mundo.gd`: paredes, puertas, choques. `juego.gd`: cámara y dibujo.
 - **La vista** (`shaders/alcance.gdshader`): una franja de 1024 direcciones con lo lejos que llega la mirada de Josefa; `ve()` en `luz.gdshaderinc` la consulta para el piso, los cuerpos y el aire. La franja mide 4 de alto porque con 1 la placa no la deja leer.
 - **El dibujo va en capas:** el color en píxeles enteros, la luz aparte y suave (nunca pixelada), el aire a media resolución, y `final.gdshader` los une.
-- `planta.png`: distancia a las paredes, alto de los muebles y distancia a todo.
+- **Los pisos:** `Mundo.pone("piso7"|"piso6"|"escalera")` cambia de piso y guarda cómo quedó cada uno. `seis.gd` tiene los lugares y la gente del 6; `escalera.gd`, el cruce, que se saltea con un toque.
+- **Los poseídos** (`poseido.gd`): uno, la mujer y doña Nélida. Sus números y sus agarres están en `ajustes.gd` (`POSEIDO`, `AGARRES`): toques, palanca a los lados o tirar para atrás.
+- `planta*.png`: distancia a las paredes, alto de los muebles y distancia a todo.
 - Las paredes que tapan se bajan solas (`Mundo._baja`).
 - Diálogos: `datos/dialogos.json`, copiados del juego sin cambios. Sonidos y música, los del juego.
 

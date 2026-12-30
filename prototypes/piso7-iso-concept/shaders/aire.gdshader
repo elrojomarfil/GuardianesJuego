@@ -9,13 +9,14 @@ uniform vec3 arr = vec3(0, 1, 0);
 uniform vec3 mira = vec3(0, -1, 0);
 uniform vec2 metros = vec2(20.0, 11.0); // cuánto se ve
 uniform int pasos = 16;
+uniform float base = 0.0; // a qué altura está el piso: en la escalera cambia
 uniform sampler2D chico : filter_linear, repeat_disable;
 uniform sampler2D clara : filter_linear, repeat_disable;
 uniform vec2 tam = vec2(320.0, 180.0);
 float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float suave(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y); }
 void fragment() {
-	vec2 k = (UV - 0.5) * metros; vec3 pl = centro + der * k.x - arr * k.y; vec3 piso = pl + mira * (pl.y / -mira.y); vec3 s = vec3(0.0); 
+	vec2 k = (UV - 0.5) * metros; vec3 pl = centro + der * k.x - arr * k.y; vec3 piso = pl + mira * ((pl.y - base) / -mira.y); vec3 s = vec3(0.0); 
 	for (int i = 0; i < pasos; i++) {
 		float y = (float(i) + 0.5) / float(pasos) * 2.4; vec3 p = piso - mira * (y / -mira.y); if (any(lessThan(p.xz, vec2(0.0))) || any(greaterThan(p.xz, TAMANIO))) continue;
 		float v = ve(p.xz); if (v < 0.01) continue;

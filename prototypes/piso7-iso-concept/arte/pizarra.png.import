@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpykevsqgicvv"
-path="res://.godot/imported/planta.png-c9ec71849132d583901edd19fb9f5b0f.ctex"
+uid="uid://7tuy2u3pfnrw"
+path="res://.godot/imported/pizarra.png-1d05e84981bb3d9ebb6bdb511c42861b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/planta.png"
-dest_files=["res://.godot/imported/planta.png-c9ec71849132d583901edd19fb9f5b0f.ctex"]
+source_file="res://arte/pizarra.png"
+dest_files=["res://.godot/imported/pizarra.png-1d05e84981bb3d9ebb6bdb511c42861b.ctex"]
 
 [params]
 

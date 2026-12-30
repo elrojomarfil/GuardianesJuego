@@ -36,11 +36,11 @@ func botones() -> Array:
 	return l
 func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var r := m * 0.078; var J: Josefa = j.josefa
-	if J.estado == "agarrada": return [["golpe", c, m * 0.15, "ZAFARSE"]]
+	if J.estado == "agarrada": return [["golpe", c, m * 0.15, "ZAFARSE"]] if J.como.pide == "toques" else [] # las otras dos, con la palanca
 	if j.historia.quieta(): return []
 	var l := []; if J.linterna: l.append(["tira", c, m * 0.115, ("NO TIRA" if no_tira else "SOLTÁ") if j.apuntando and J.pistola else "TIRAR" if J.pistola else "ALUMBRAR"])
 	if j.apuntando: return l
-	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m if J.linterna else c, r * 1.25, a])
+	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m if J.linterna else c, r * 1.25, a]); if j.otra_accion(): l.append(["accion2", l[-1][1] + Vector2(0.02, -0.215) * m, r * 1.1, j.otra_accion()])
 	if J.pistola: l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "EMPUJAR"]); l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"])
 	if J.botiquin > 0 and J.vida <= 4: l.append(["cura", c + Vector2(-0.215, -0.33) * m, r, "CURARSE"])
 	return l
@@ -94,6 +94,7 @@ func _input(e: InputEvent) -> void:
 			KEY_X: sostiene()
 			KEY_Z: no_tira = _tiro >= 0.0
 			KEY_E: j.boton("accion")
+			KEY_Q: j.boton("accion2")
 			KEY_SPACE: j.boton("salta")
 			KEY_R: j.boton("cambia")
 			KEY_F: j.boton("pilas")
@@ -106,6 +107,7 @@ func _input(e: InputEvent) -> void:
 		if j.titulo > 0.0 and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]: j.elegido = posmod(j.elegido + (1 if e.button_index == JOY_BUTTON_DPAD_DOWN else -1), j.DESDE.size())
 		match e.button_index:
 			JOY_BUTTON_A: j.boton("accion" if j.accion_texto() else "salta")
+			JOY_BUTTON_DPAD_UP: j.boton("accion2")
 			JOY_BUTTON_X: j.boton("golpe")
 			JOY_BUTTON_B: j.boton("cura")
 			JOY_BUTTON_Y: j.boton("cambia")

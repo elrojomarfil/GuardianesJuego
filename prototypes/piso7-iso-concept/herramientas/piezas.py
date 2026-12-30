@@ -21,12 +21,12 @@ class con:
 def W(x, z): ox, oz, c, q = _M[-1]; return ox + x * c + z * q, oz - x * q + z * c
 def liso(h):
     if h not in LISOS: LISOS.append(h)
-    i = LISOS.index(h); return [((i % 16 * 8 + 2 + 4 * (k in (1, 2))) / 128, 1 - (i // 16 * 8 + 2 + 4 * (k in (2, 3))) / 128) for k in range(4)]
+    i = LISOS.index(h) % 256; return [((i % 16 * 8 + 2 + 4 * (k in (1, 2))) / 128, 1 - (i // 16 * 8 + 2 + 4 * (k in (2, 3))) / 128) for k in range(4)]
 def cara(P, mat, uv=None, u=None, desde=None):
     """Puntos en orden contrario al reloj vistos de afuera. mat: una capa, una cosa ('@foto') o un color en hexadecimal."""
     P = [np.array(p, float) for p in P]; n = np.cross(P[1] - P[0], P[2] - P[0]); n /= max(np.linalg.norm(n), 1e-9)
-    if mat[0] == '@': x, y, w, h = COSAS[mat[1:]]; uv = [(x / 128, 1 - (y + h) / 128), ((x + w) / 128, 1 - (y + h) / 128), ((x + w) / 128, 1 - y / 128), (x / 128, 1 - y / 128)]; c = 'cosas'
-    elif mat not in CAPAS: q = liso(mat); uv = [q[k % 4] for k in range(len(P))]; c = 'lisos'
+    if mat[0] == '@': x, y, w, h, c = COSAS[mat[1:]]; uv = [(x / 128, 1 - (y + h) / 128), ((x + w) / 128, 1 - (y + h) / 128), ((x + w) / 128, 1 - y / 128), (x / 128, 1 - y / 128)]
+    elif mat not in CAPAS: q = liso(mat); uv = [q[k % 4] for k in range(len(P))]; c = 'lisos' if LISOS.index(mat) < 256 else 'lisos2'
     else:
         c = mat
         if uv is None:

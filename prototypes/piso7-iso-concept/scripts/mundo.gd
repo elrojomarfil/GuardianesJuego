@@ -1,7 +1,7 @@
 # PROTOTYPE - NOT FOR PRODUCTION
 class_name Mundo
 extends Node3D
-## El piso 7: el modelo, las paredes que se bajan, las puertas, por dónde se camina, y lo que necesitan los shaders para saber qué ve Josefa.
+## Los pisos del edificio (cada uno se trae la primera vez que se entra, y queda): el modelo, las paredes que se bajan, las puertas, por dónde se camina, y lo que necesitan los shaders para saber qué ve Josefa.
 
 const TAM := Vector2(21, 10)
 var datos: Dictionary
@@ -20,37 +20,61 @@ var _sv_memoria: SubViewport
 var mat_memoria: ShaderMaterial
 var prendidas := true
 
-func arma() -> void:
-	datos = JSON.parse_string(FileAccess.get_file_as_string("res://datos/piso.json")); var tex: Texture2D = load("res://arte/planta.png"); _planta = tex.get_image(); if _planta.is_compressed(): _planta.decompress()
+var ahora := "" ## piso7, piso6 o escalera
+var _pisos := {}
+var _capas_: Texture2DArray
+const DE_CADA := ["nodo", "datos", "piezas", "muros", "puertas", "cuartos", "_planta", "_astar", "_tex", "_sv_memoria", "_ven"]
+var nodo: Node3D
+var _tex: Texture2D
+
+func arma(cual := "piso7") -> void:
+	_capas_ = _capas(); mat_piso = material("piso"); mat_piso.set_shader_parameter("capas", _capas_); mat_memoria = ShaderMaterial.new(); mat_memoria.shader = load("res://shaders/memoria.gdshader"); materiales.append(mat_memoria)
+	_sv_alcance = _tira(Vector2i(1024, 4), "alcance", SubViewport.CLEAR_MODE_ALWAYS); mat_alcance = _sv_alcance.get_child(0).material; pone(cual)
+## Pasa a otro piso. Lo que dejó abierto o ya vio del anterior queda como estaba.
+func pone(cual: String) -> void:
+	if cual == ahora: return
+	if ahora: for q in DE_CADA: _pisos[ahora][q] = get(q)
+	if ahora: nodo.visible = false; _sv_memoria.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	ahora = cual; _rutas = {}; ahi = ""
+	if _pisos.has(cual): for q in DE_CADA: set(q, _pisos[cual][q])
+	else: _pisos[cual] = {}; _trae(cual)
+	nodo.visible = true; _sv_memoria.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mat_alcance.set_shader_parameter("planta", _tex); reparte(); luces(prendidas and cual == "piso7")
+func _trae(cual: String) -> void:
+	piezas = {}; muros = []; puertas = {}; cuartos = {}; _astar = AStarGrid2D.new(); nodo = Node3D.new(); add_child(nodo)
+	datos = JSON.parse_string(FileAccess.get_file_as_string("res://datos/%s.json" % cual)); _tex = load("res://arte/planta%s.png" % cual.trim_prefix("piso")); _planta = _tex.get_image(); if _planta.is_compressed(): _planta.decompress()
 	for n in datos.cuartos: var c: Array = datos.cuartos[n]; cuartos[n] = Rect2(c[0], c[1], c[2] - c[0], c[3] - c[1])
-	mat_piso = material("piso"); mat_piso.set_shader_parameter("capas", _capas()); var g: Node3D = load("res://modelos/piso.glb").instantiate(); add_child(g)
+	var g: Node3D = load("res://modelos/%s.glb" % cual).instantiate(); nodo.add_child(g)
 	for m: MeshInstance3D in g.find_children("*", "MeshInstance3D"): var n := String(m.name); m.material_override = mat_piso; m.layers = 3; m.extra_cull_margin = 3.0; m.set_instance_shader_parameter("corta", 9.0); m.set_instance_shader_parameter("pared", 1.0 if n.begins_with("m") else 0.0); m.set_instance_shader_parameter("moja", 1.0 if n == "baba" else 0.0); piezas[n] = m
 	for q in datos.muros: var h: bool = q.eje == "h"; muros.append({"id": q.id, "eje": q.eje, "l": q.l, "a": q.a, "b": q.b, "de": q.de, "alto": 0.3, "piezas": piezas.keys().filter(func(n): return n == q.id or n.begins_with(q.id + "_")).map(func(n): return piezas[n]), "rect": Rect2(q.a, q.l, q.b - q.a, 0) if h else Rect2(q.l, q.a, 0, q.b - q.a)})
 	for p in datos.puertas:
 		var h: bool = p.eje == "h"; var s: float = p.b if p.fin else p.a; var o: float = p.a if p.fin else p.b; var bis := Vector2(s, p.l) if h else Vector2(p.l, s); var pun := Vector2(o, p.l) if h else Vector2(p.l, o); var hacia := Vector2(0, p.abre) if h else Vector2(p.abre, 0)
 		var n: MeshInstance3D = piezas["p_" + p.id]; n.position = Vector3(bis.x, 0, bis.y); puertas[p.id] = {"nodo": n, "bis": bis, "cierra": (pun - bis).normalized(), "largo": pun.distance_to(bis), "hacia": hacia, "va": 0.0, "abierta": false, "medio": (bis + pun) / 2.0, "muro": muros.filter(func(m): return m.id == p.muro)[0]}
-	_sv_alcance = _tira(Vector2i(1024, 4), "alcance", SubViewport.CLEAR_MODE_ALWAYS); mat_alcance = _sv_alcance.get_child(0).material; mat_alcance.set_shader_parameter("planta", tex)
-	_sv_memoria = _tira(Vector2i(252, 120), "memoria", SubViewport.CLEAR_MODE_NEVER); mat_memoria = _sv_memoria.get_child(0).material; materiales.append(mat_memoria); olvida()
+	_sv_memoria = _tira(Vector2i(252, 120), "", SubViewport.CLEAR_MODE_ONCE)
 	_astar.region = Rect2i(0, 0, 84, 40); _astar.cell_size = Vector2(0.25, 0.25); _astar.offset = Vector2(0.125, 0.125); _astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; _astar.update()
 	for x in 84: for y in 40: var d := lejos(Vector2(x + 0.5, y + 0.5) * 0.25); _astar.set_point_solid(Vector2i(x, y), d < 0.2); _astar.set_point_weight_scale(Vector2i(x, y), 1.0 if d > 0.4 else 2.5)
-	ventanas(1.0)
+	_ven = datos.ventanas.filter(func(q): return not q.cuarto in ["cocina", "cocina6"]) # entran cuatro
 ## Un material que sabe de la luz: queda anotado para que todos reciban lo mismo.
 func material(sh: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); materiales.append(m); return m
 func pon(k: String, v: Variant) -> void: for m in materiales: m.set_shader_parameter(k, v)
-## Después de crear todos los materiales: las imágenes que comparten.
+## Las imágenes que comparten los materiales: al crearlos todos y en cada cambio de piso.
 func reparte() -> void:
-	pon("planta", load("res://arte/planta.png")); pon("alcance", _sv_alcance.get_texture()); for m in materiales: if m != mat_memoria: m.set_shader_parameter("memoria", _sv_memoria.get_texture())
-	_ven = datos.ventanas.filter(func(q): return q.cuarto != "cocina"); pon("vent_c", PackedVector4Array(_ven.map(func(q): var r: Rect2 = cuartos[q.cuarto]; return Vector4(r.position.x, r.position.y, r.end.x, r.end.y)))); ventanas(_luna)
+	pon("planta", _tex); pon("alcance", _sv_alcance.get_texture()); for m in materiales: if m != mat_memoria: m.set_shader_parameter("memoria", _sv_memoria.get_texture())
+	var c := _ven.map(func(q): var r: Rect2 = cuartos[q.cuarto]; return Vector4(r.position.x, r.position.y, r.end.x, r.end.y)); while c.size() < 4: c.append(Vector4.ZERO)
+	pon("vent_c", PackedVector4Array(c)); ventanas(_luna)
 var _ven := []
 var _luna := 1.0
-func ventanas(k: float) -> void: _luna = k; if _ven: pon("vent", PackedVector4Array(_ven.map(func(q): return Vector4(0.0 if q.eje == "h" else 1.0, q.a, q.b, k))))
+func ventanas(k: float) -> void:
+	_luna = k; var v := _ven.map(func(q): return Vector4(0.0 if q.eje == "h" else 1.0, q.a, q.b, k)); while v.size() < 4: v.append(Vector4.ZERO)
+	pon("vent", PackedVector4Array(v))
 func _capas() -> Texture2DArray:
 	var i: Image = load("res://arte/capas.png").get_image(); if i.is_compressed(): i.decompress()
 	i.convert(Image.FORMAT_RGBA8); var l: Array[Image] = []; for k in i.get_height() / 128: l.append(i.get_region(Rect2i(0, k * 128, 128, 128)))
 	var t := Texture2DArray.new(); t.create_from_images(l); return t
 func _tira(t: Vector2i, sh: String, limpia: int) -> SubViewport:
-	var v := SubViewport.new(); v.size = t; v.disable_3d = true; v.transparent_bg = false; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; v.render_target_clear_mode = limpia; var r := ColorRect.new(); r.size = t; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh); r.material = m; v.add_child(r); add_child(v); return v
-func olvida() -> void: _sv_memoria.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
+	var v := SubViewport.new(); v.size = t; v.disable_3d = true; v.transparent_bg = false; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; v.render_target_clear_mode = limpia; var r := ColorRect.new(); r.size = t; var m := mat_memoria; if sh: m = ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % sh)
+	r.material = m; v.add_child(r); add_child(v); return v
+func olvida() -> void: ## empieza otra partida
+	_sv_memoria.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE; for n in _pisos: if n != ahora: _pisos[n]._sv_memoria.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE
 
 # ---------- por dónde se camina ----------
 func _px(p: Vector2, canal: int) -> float:
@@ -111,7 +135,7 @@ func avanza(dt: float, ojo: Vector2) -> void:
 	while h.size() < 8: h.append(Vector4(-9, -9, -9, -8))
 	mat_alcance.set_shader_parameter("hojas", h); mat_alcance.set_shader_parameter("ojo", ojo); pon("ojo", ojo); _baja(dt, ojo);
 ## Quedan altas las paredes del fondo de donde está Josefa (y de lo que se une sin puerta); las otras se bajan para que no tapen.
-const JUNTOS := {"hall": ["hall", "living"], "cocina": ["cocina", "living"], "living": ["living"], "cocina7a": ["cocina7a", "living7a"]}
+const JUNTOS := {"hall": ["hall", "living"], "cocina": ["cocina", "living"], "living": ["living"], "cocina7a": ["cocina7a", "living7a"], "hall6": ["hall6", "living6"], "cocina6": ["cocina6", "living6"], "living6": ["living6"], "cocina6a": ["cocina6a", "living6a"]}
 var ahi := ""
 func _baja(dt: float, ojo: Vector2) -> void:
 	var c := cuarto(ojo); if c: ahi = c
@@ -124,7 +148,7 @@ func _baja(dt: float, ojo: Vector2) -> void:
 func baja_ya(ojo: Vector2) -> void: _baja(10.0, ojo)
 ## Antes y después del apagón.
 func luces(si: bool) -> void:
-	prendidas = si
+	prendidas = si; si = si and ahora == "piso7"
 	for n in piezas:
 		if n.ends_with("_ciudad") or n.ends_with("_luces") or n in ["tele_luz", "velador_luz"]: piezas[n].visible = si
 		elif n.ends_with("_noche") or n.ends_with("_apagadas"): piezas[n].visible = not si

@@ -29,7 +29,7 @@ def tablas(claro, ancho, largo, junta, var=.10, sucio=0):
 @capa
 def lisos(): # cada color liso ocupa 8 x 8
     a = np.zeros((N, N, 3))
-    for i, h in enumerate(LISOS): x, y = i % 16 * 8, i // 16 * 8; a[y:y + 8, x:x + 8] = hx(h)
+    for i, h in enumerate(LISOS[:256]): x, y = i % 16 * 8, i // 16 * 8; a[y:y + 8, x:x + 8] = hx(h)
     return a
 @capa
 def parquet(): return tablas('a8743f', 6, 32, '6e4722')
@@ -102,7 +102,7 @@ def cosas():
     im = Image.new('RGB', (N, N), (60, 50, 44)); d = ImageDraw.Draw(im); p = [0, 0, 0]
     def lugar(n, w, h, f):
         if p[0] + w > N: p[:] = [0, p[1] + p[2], 0]
-        x, y = p[0], p[1]; p[0] += w; p[2] = max(p[2], h); assert y + h <= N, n; q = Image.new('RGB', (w, h)); f(ImageDraw.Draw(q), w, h); im.paste(q, (x, y)); COSAS[n] = (x, y, w, h)
+        x, y = p[0], p[1]; p[0] += w; p[2] = max(p[2], h); assert y + h <= N, n; q = Image.new('RGB', (w, h)); f(ImageDraw.Draw(q), w, h); im.paste(q, (x, y)); COSAS[n] = (x, y, w, h, 'cosas')
     c = lambda h: '#' + h
     def libros(tonos):
         def f(d, w, h):
@@ -141,8 +141,64 @@ def cosas():
     def sangre(d, w, h): d.rectangle((0, 0, w, h), fill=c('98947a')); d.polygon([(2, h), (6, 5), (9, 2), (11, 9), (15, 3), (17, 12), (19, h)], fill=c('4c8a3a'))
     lugar('mano', 20, 18, sangre)
     return np.array(im).astype(float)
+def lisos2():
+    a = np.zeros((N, N, 3))
+    for i, h in enumerate(LISOS[256:]): x, y = i % 16 * 8, i // 16 * 8; a[y:y + 8, x:x + 8] = hx(h)
+    return a
+# ---------- lo del piso 6 y la escalera ----------
+def pared6b(): return zocalo(manchas(ruido(lleno('9ca89c'), .025), '8a968a', 5, 10, 24, .4), 'ccc8b4', '6e7a70')
+def papel6a(): # el de doña Nélida: rayas crema y rosa viejo con ramitos
+    a = ruido(lleno('b8a684'), .025); y, x = np.mgrid[:N, :N]; a[(x // 8) % 2 == 0] *= np.array((.93, .87, .88)); a[x % 16 == 0] = hx('96765e')
+    for i in range(0, N, 16):
+        for j in range(0, N, 32): k = (i // 16) % 2 * 16; [a.__setitem__(((j + dy + k) % N, (i + 12 + dx) % N), hx(c)) for dx, dy, c in ((0, 0, 'a04a50'), (1, 0, 'a04a50'), (0, 1, '8a3a44'), (-1, 1, 'b8686a'), (2, 2, '5e6e48'), (-1, 3, '5e6e48'), (0, 4, '5e6e48'))]
+    return zocalo(manchas(a, '8e7a58', 5, 8, 20, .35), '6e4a30', '4a2e1c')
+def parquet6a(): return tablas('7e4e2c', 6, 24, '4c2c18', .09)
+def hormigon(): return manchas(ruido(lleno('7e7c76'), .05), '605e58', 9, 6, 22, .45) # la escalera
+def paredescalera(): # abajo esmalte verde, arriba cal
+    a = manchas(ruido(lleno('a8a496'), .03), '86826f', 8, 8, 22, .45); y, x = np.mgrid[:N, :N]; h = N - y; a[h <= 34] = a[h <= 34] * .25 + hx('4e6a5c') * .75; a[(h == 35)] = hx('3a4e44'); return a
+def cosas6():
+    im = Image.new('RGB', (N, N), (60, 50, 44)); p = [0, 0, 0]; c = lambda h: '#' + h
+    def lugar(n, w, h, f):
+        if p[0] + w > N: p[:] = [0, p[1] + p[2], 0]
+        x, y = p[0], p[1]; p[0] += w; p[2] = max(p[2], h); assert y + h <= N and x + w <= N, n; q = Image.new('RGB', (w, h)); d = ImageDraw.Draw(q); d.fontmode = '1'; f(d, w, h); im.paste(q, (x, y)); COSAS[n] = (x, y, w, h, 'cosas6')
+    def pizarra(d, w, h):
+        d.rectangle((0, 0, w - 1, h - 1), fill=c('5a5e66')); d.rectangle((1, 1, w - 2, h - 2), fill=c('dcdcd0')); t = c('26305e'); r = c('b83434')
+        for x, y, a in ((24, 3, 16), (12, 7, 9), (46, 6, 18), (27, 11, 17), (31, 22, 20), (25, 26, 22), (47, 24, 12), (4, 28, 24)): d.line((x, y, x + a, y), fill=t); [d.point((x + i, y + 1), fill=t) for i in range(0, a, 3)]
+        [d.line((x, y + 1, x + a, y), fill=r) for x, y, a in ((23, 3, 18), (27, 11, 18), (25, 26, 20), (46, 25, 13))]
+        for x in (7, 66): d.polygon([(x - 4, 16), (x, 11), (x + 4, 16), (x, 21)], outline=t); d.line((x - 2, 16, x + 2, 16), fill=t)
+        d.line([(13, 20), (17, 13), (21, 20)], fill=t); d.rectangle((58, 12, 61, 20), outline=t); d.ellipse((25, 13, 54, 20), outline=r); [d.line((x, 15, x + 7, 15), fill=t) or d.line((x, 18, x + 7, 18), fill=t) or d.line((x + 7, 15, x, 18), fill=t) for x in (28, 43)]; d.line((38, 16, 40, 16), fill=t); d.line((38, 18, 40, 18), fill=t)
+    lugar('pizarra', 73, 32, pizarra)
+    def mapa(d, w, h):
+        d.rectangle((0, 0, w, h), fill=c('d8cca4')); d.polygon([(0, 0), (11, 0), (8, 9), (12, 18), (7, h), (0, h)], fill=c('b09468')); d.line([(17, 0), (19, 8), (17, 17), (21, h)], fill=c('5a86a8')); d.line([(12, 6), (w, 5)], fill=c('a08a6a')); d.line([(18, 0), (20, 14), (24, h)], fill=c('a08a6a'))
+        [d.point((x, y), fill=c(k)) for x, y, k in ((20, 5, 'c8302a'), (23, 7, '2a58b0'), (15, 12, 'c8302a'), (26, 11, 'c8a02a'), (18, 20, 'c8302a'), (29, 19, '2a58b0'), (13, 22, 'c8302a'), (24, 3, 'c8302a'))]; d.ellipse((9, 12, 22, 24), outline=c('c8241e')); d.ellipse((10, 13, 21, 23), outline=c('c8241e'))
+    lugar('mapa', 36, 27, mapa)
+    def hueco(d, w, h): # las puertas abiertas a la fuerza, y el hueco
+        d.rectangle((0, 0, w, h), fill=c('07080a')); [d.rectangle((x, 0, x + 5, h), fill=c('7c8488')) for x in (0, w - 6)]; d.line((5, 0, 7, 26), fill=c('a4acb0')); d.line((w - 7, 14, w - 9, 40), fill=c('a4acb0')); d.line((12, 0, 12, h), fill=c('2a2e32')); d.line((16, 0, 16, h), fill=c('2a2e32')); d.rectangle((0, h - 2, w, h), fill=c('4a5054'))
+    lugar('hueco', 26, 54, hueco)
+    def corcho(d, w, h):
+        d.rectangle((0, 0, w - 1, h - 1), fill=c('5a3a20')); d.rectangle((1, 1, w - 2, h - 2), fill=c('a8804e'))
+        for x, y, a, b, k in ((2, 2, 8, 6, '14142c'), (12, 2, 6, 7, '1c1430'), (2, 10, 7, 8, '101830')): d.rectangle((x, y, x + a, y + b), fill=c(k)); d.ellipse((x + 2, y + 2, x + a - 2, y + b - 2), outline=c('b898d8')); d.point((x + a // 2, y + b // 2), fill=c('fff0c0'))
+        d.rectangle((20, 2, 28, 14), fill=c('3a7a9a')); d.polygon([(20, 14), (23, 7), (25, 10), (27, 6), (28, 14)], fill=c('e8ecec')); d.rectangle((12, 12, 17, 17), fill=c('f0dc5a')); d.line((13, 14, 16, 14), fill=c('6a5a2a')); d.rectangle((20, 16, 27, 20), fill=c('ece4cc'))
+    lugar('corcho', 31, 23, corcho)
+    def compu(d, w, h): d.rectangle((0, 0, w, h), fill=c('12203a')); d.rectangle((3, 3, w - 4, 7), fill=c('6a9ad8')); d.line((4, 9, w - 5, 9), fill=c('3a5a8a'))
+    lugar('compu', 14, 12, compu)
+    def estampas(d, w, h): # la Virgen en el medio y los santos alrededor
+        d.rectangle((0, 0, w, h), fill=c('4a2c1a')); [d.rectangle((x, y, x + 5, y + 7), fill=c(k)) or d.line((x + 2, y + 3, x + 2, y + 6), fill=c(m)) or d.point((x + 2, y + 2), fill=c('e8c8a0')) for x, y, k, m in ((1, 9, 'd8c890', '5a3a20'), (1, 1, 'c8d8c0', '6a2a2a'), (17, 1, 'e0c8a8', '3a5a3a'), (17, 9, 'c8c8d8', '6a4a2a'))]; d.rectangle((8, 1, 15, 17), fill=c('e8d8a0')); d.polygon([(9, 16), (12, 4), (14, 16)], fill=c('4a78b8')); d.point((12, 4), fill=c('f0d0b0')); d.rectangle((11, 7, 12, 14), fill=c('f0f0e8'))
+    lugar('estampas', 24, 19, estampas)
+    def retrato(a, b): return lambda d, w, h: (d.rectangle((0, 0, w - 1, h - 1), fill=c('6a4424')), d.rectangle((1, 1, w - 2, h - 2), fill=c('b8a888')), d.rectangle((w // 2 - 3, h // 2, w // 2 - 1, h - 2), fill=c(a)), d.rectangle((w // 2 + 1, h // 2, w // 2 + 3, h - 2), fill=c(b)), d.point([(w // 2 - 2, h // 2 - 1), (w // 2 + 2, h // 2 - 1)], fill=c('d8b090')))
+    lugar('casamiento', 15, 18, retrato('24242a', 'f0ece0')); lugar('nietos', 13, 11, retrato('b84a4a', '4a6ab8')); lugar('marido', 11, 13, retrato('4a4a42', '4a4a42'))
+    def cruz(d, w, h): d.rectangle((0, 0, w - 1, h - 1), fill=c('9aa8a4')); d.rectangle((1, 1, w - 2, h - 2), fill=c('e8ece8')); d.line((w // 2, 1, w // 2, h - 2), fill=c('9aa8a4')); d.rectangle((w // 2 - 1, 5, w // 2 + 1, 13), fill=c('c02a24')); d.rectangle((w // 2 - 4, 8, w // 2 + 4, 10), fill=c('c02a24'))
+    lugar('cruz', 23, 19, cruz)
+    def manop(d, w, h): d.rectangle((0, 0, w, h), fill=c('bca986')); [d.line((x, 3 + abs(x - 6) // 2, x + 1, 9), fill=c('4c9a42'), width=1) for x in (2, 4, 6, 8, 10)]; d.rectangle((3, 8, 9, 11), fill=c('4c9a42')); [d.line((x, 10, x - 1 + x // 3, h - (x * 7) % 5), fill=c('4c8a3a')) for x in (3, 4, 6, 7, 9)]
+    lugar('manop', 14, 13, manop)
+    F = lambda t: ImageFont.load_default(t)
+    for t in ('6A', '6B', '5A', '5B'): lugar(t.lower(), 14, 9, lambda d, w, h: (d.rectangle((0, 0, w, h), fill=c('c8a04a')), d.text((1, -2), t, fill=c('2a1a10'), font=F(9))))
+    for t in '7654321': lugar('n' + t, 11, 15, lambda d, w, h: (d.rectangle((0, 0, w, h), fill=c('a8a496')), d.text((2, -2), t, fill=c('7a1e1a'), font=F(15))))
+    return np.array(im).astype(float)
 def guarda():
     q = [np.clip(f(), 0, 255).astype('u1') for f in PINTA.values()]; Image.fromarray(np.concatenate(q)).save(f'{RAIZ}/arte/capas.png'); print(len(q), 'capas', len(LISOS), 'colores lisos')
 _cosas = cosas(); PINTA['cosas'] = lambda: _cosas
+_cosas6 = cosas6(); PINTA['cosas6'] = lambda: _cosas6
+for f in (lisos2, pared6b, papel6a, parquet6a, hormigon, paredescalera): PINTA[f.__name__] = f
 CAPAS = list(PINTA)
 if __name__ == '__main__': guarda()

@@ -40,6 +40,7 @@ func mal_parado() -> bool: return estado in ["descoloca", "empujado"]
 func _pone(e: String, a := "", vel := 1.0) -> void: estado = e; t = 0.0; _pego = false; if a: anima(a, vel, 0.08, true)
 func _voz(q: String, vol := 0.8) -> void: j.son.toca("mutado-" + q, vol, pos)
 func _anda() -> float: return lerpf(Ajustes.R_RENGO, 1.0, clampf(vida / Ajustes.R_VIDA * 1.6, 0.0, 1.0))
+func alto() -> float: return 1.75
 func signo() -> String: return "" if not visible or not vivo() or arriba() else "!" if _signo > 0.0 else "?" if estado == "duda" else ""
 func desde_el_signo() -> float: return Ajustes.SIGNO - _signo if _signo > 0.0 else 9.0
 func _ve() -> bool: return j.josefa.estado != "muerta" and j.mundo.corta(pos, j.josefa.pos, 2.2) >= 0.99
@@ -53,7 +54,8 @@ func _al_piso(pausa: float) -> void: _pone("piso"); _pausa = pausa; position.y =
 func empujado(d: Vector2, zafo := false) -> void:
 	if not estado in ["piso", "duda", "ataca", "salta", "golpeado", "agarra", "encima", "descoloca", "empujado"]: return
 	mira = -d; _empuje = d * (5.6 if zafo else 4.8); position.y = 0.0; _pone("empujado", "empujado"); _voz("chilla", 0.6)
-func pega(danio: float, d: Vector2, bala: bool) -> void:
+func pegable() -> bool: return en_el_piso()
+func pega(danio: float, d: Vector2, bala: bool, _fuerte := false) -> void:
 	if estado == "rendido":
 		if bala: t = Ajustes.R_RENDIDO
 		else: remate()
@@ -94,7 +96,7 @@ func avanza(dt: float) -> void:
 		"salta":
 			if t < 0.2 and l > 0.05: mira = mira.slerp(d.normalized(), minf(1.0, dt * 9.0))
 			elif l > 0.6: pos = j.mundo.saca(pos + mira * 4.4 * dt, 0.34)
-			if t > 0.24 and l < 0.85 and J.alcanzable(): _pone("agarra", "agarra"); J.la_agarra(self, false); _voz("chilla", 0.7)
+			if t > 0.24 and l < 0.85 and J.alcanzable(): _pone("agarra", "agarra"); J.la_agarra(self, "frente"); _voz("chilla", 0.7)
 			elif t > 0.5: _pone("descoloca", "descoloca"); j.son.toca("aire", 0.5, pos)
 		"agarra": pos = pos.lerp(o - J.mira * -0.62, minf(1.0, dt * 12.0)); mira = d.normalized() if l > 0.05 else mira
 		"encima": pos = o - J.mira * 0.30; mira = J.mira; y = 0.55
@@ -107,7 +109,7 @@ func avanza(dt: float) -> void:
 			_cae_polvo(dt, 0.05, true); if t > Ajustes.R_ACECHA: _pone("cae", "cae"); visible = true; _voz("ataca", 0.9)
 		"cae":
 			visible = true; y = maxf(0.0, 2.5 - 32.0 * t * t); if t > 0.28 and y <= 0.0 and not _pego:
-				_pego = true; j.sacude(3.0); j.son.toca("golpe", 1.0, pos); if l < 0.75 and J.alcanzable(): _pone("encima", "encima"); J.la_agarra(self, true); return
+				_pego = true; j.sacude(3.0); j.son.toca("golpe", 1.0, pos); if l < 0.75 and J.alcanzable(): _pone("encima", "encima"); J.la_agarra(self, "encima"); return
 			if t > 0.4 and _pego: position.y = 0.0; _pone("descoloca", "descoloca")
 		"rendido": if t > Ajustes.R_RENDIDO: _muere()
 		"muere": if t > 1.15: estado = "cadaver"

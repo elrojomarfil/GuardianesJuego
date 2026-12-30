@@ -22,8 +22,9 @@ void fragment() {
 	if ((CAMERA_VISIBLE_LAYERS & 2u) == 0u) {
 		vec3 c = texture(capas, vec3(UV, capa)).rgb;
 		c *= nor.y > 0.6 ? 1.0 : abs(nor.x) > abs(nor.z) ? 0.80 : 0.92;
-		if (capa < 0.5) { vec3 g = floor(pos * 26.0 + 0.01); c *= 0.94 + 0.12 * azar(g.xz + g.y * 7.3); }
-		if (prende < 0.02 && pos.y < 0.03 && nor.y > 0.5) c *= 0.55 + 0.45 * smoothstep(0.0, 0.32, texture(planta, pos.xz / TAMANIO).b); // el rincón, más oscuro
+		if (capa < 0.5 || abs(capa - 19.0) < 0.5) { // los colores lisos: las capas 0 y 19
+			 vec3 g = floor(pos * 26.0 + 0.01); c *= 0.94 + 0.12 * azar(g.xz + g.y * 7.3); }
+		if (prende < 0.02 && abs(pos.y) < 0.03 && nor.y > 0.5) c *= 0.55 + 0.45 * smoothstep(0.0, 0.32, texture(planta, pos.xz / TAMANIO).b); // el rincón, más oscuro
 		else if (pared > 0.5 && nor.y < 0.5) c *= 0.72 + 0.28 * smoothstep(0.0, 0.5, pos.y);
 		ALBEDO = c;
 	} else {

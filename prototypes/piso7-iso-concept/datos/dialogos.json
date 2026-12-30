@@ -700,5 +700,67 @@
    "who": "JOSEFA",
    "text": "Con esto pego mucho más fuerte que con las manos."
   }
+ ],
+ "c3HnLibros": [
+  {
+   "who": "JOSEFA",
+   "text": "Física, física y más física. Y un libro de Borges con la tapa gastada."
+  }
+ ],
+ "c3HnBano": [
+  {
+   "who": "JOSEFA",
+   "text": "El baño. Vacío."
+  }
+ ],
+ "c3Piso6": [
+  {
+   "who": "JOSEFA",
+   "text": "El sexto. El pasillo huele a podrido."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Hay alguien ahí. Dos. No se mueven como gente."
+  }
+ ],
+ "c3HnVentana": [
+  {
+   "who": "JOSEFA",
+   "text": "Desde acá se ve el verde, al sur. Más grande que antes."
+  }
+ ],
+ "c3HnCompu": [
+  {
+   "who": "JOSEFA",
+   "text": "La compu, sin batería casi. En la pantalla bloqueada dice: \"simulación 47 de 50\"."
+  }
+ ],
+ "c3HnParciales": [
+  {
+   "who": "JOSEFA",
+   "text": "Parciales de Física del Instituto Balseiro, a medio corregir. También daba clases."
+  }
+ ],
+ "c3HnTaza": [
+  {
+   "who": "JOSEFA",
+   "text": "Café frío. Lleno hasta la mitad."
+  }
+ ],
+ "c3HnCama": [
+  {
+   "who": "JOSEFA",
+   "text": "La cama sin hacer. Arriba de la almohada, una hoja con más cuentas."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Este hombre no dormía."
+  }
+ ],
+ "c3HnPapeles": [
+  {
+   "who": "JOSEFA",
+   "text": "Una carpeta: \"Cálculos. Conjetura de Maldacena\". Adentro, papers en inglés subrayados."
+  }
  ]
 }

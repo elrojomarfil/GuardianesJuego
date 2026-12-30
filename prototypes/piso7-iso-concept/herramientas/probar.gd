@@ -9,7 +9,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
 	RenderingServer.render_loop_enabled = "video" in a; seed(7); j = load("res://juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
 	await pasa(1.6); if a[0] == "titulo": await foto("titulo"); quit(); return
-	clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(1.6); ve("empieza", j.titulo <= 0.0)
+	await toque(KEY_E); await pasa(1.6); ve("empieza", j.titulo <= 0.0)
 	await call(a[0]); print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
 func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
 func pasa(s: float) -> void: for i in int(s * (30.0 if "video" in OS.get_cmdline_user_args() else 60.0)): await process_frame
@@ -64,7 +64,7 @@ func lucha() -> void:
 		if J.vida <= 0 or R.estado in ["muere", "cadaver"]: break
 		if not visto.has(R.estado): visto[R.estado] = true; if R.estado in ["ataca", "agarra", "encima", "acecha", "duda", "descoloca", "rendido", "techo", "empujado"]: await pasa(0.18); await foto("8-" + R.estado)
 		if J.estado == "agarrada":
-			if J._de_arriba: tecla(KEY_D, i % 2 == 0); tecla(KEY_A, i % 2 == 1); await pasa(0.12)
+			if J.como.pide == "lados": tecla(KEY_D, i % 2 == 0); tecla(KEY_A, i % 2 == 1); await pasa(0.12)
 			else: await toque(KEY_SPACE)
 			continue
 		if R.arriba(): await baja(); hacia((Vector2(16.5, 5.4) - J.pos).rotated(1.2) if J.pos.distance_to(Vector2(16.5, 5.4)) < 2 else Vector2(16.5, 5.4) - J.pos); tecla(KEY_SHIFT, true); await pasa(0.1); continue
@@ -78,8 +78,8 @@ func lucha() -> void:
 		apunta(R.position + Vector3(0, 0.8, 0) + (Vector3(randf_range(-.8, .8), 0, randf_range(-.8, .8)) if torpe else Vector3.ZERO)); await pasa(0.5 if torpe else 0.3); if R.tirable() and J.estado == "libre": clic(MOUSE_BUTTON_LEFT, true); await pasa(0.04); clic(MOUSE_BUTTON_LEFT, false); tiros += 1
 		if tiros == 4 or tiros == 9: await foto("8-tira%d" % tiros)
 	suelta(); await baja()
-func final() -> void: await ir(Vector2(11.3, 4.0), 0.6, true, 25.0); await usa("ESCALERA", Vector2(11.2, 2.4)); dijo("c3Escalera"); await calla(); await pasa(1.2); await foto("9-escalera"); await pasa(4.0); ve("termina", j.acaba > 0.98); await foto("9-fin"); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.3); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.3); ve("vuelve al menú", j.titulo > 0.0)
-func todo() -> void: await pieza(); await depto(); await pasillo(); await sietea(); await pelea(); await final()
+func final() -> void: await ir(Vector2(11.3, 4.0), 0.6, true, 25.0); await usa("ESCALERA", Vector2(11.2, 2.4)); dijo("c3Escalera"); await calla(); await pasa(7.0); ve("llega al 6", j.mundo.ahora == "piso6")
+func todo() -> void: await pieza(); await depto(); await pasillo(); await sietea(); await pelea(); await final(); await pasa(1.0); dijo("c3Piso6") # el 6 sigue en "seis", que corre aparte
 func desde(k: int) -> void: j.empieza_en(k); await pasa(1.2)
 func ramirez() -> void: await desde(4); await pelea(); await final()
 func torpes() -> void: torpe = true; for s in 4: seed(s); visto = {"ataca": 1, "agarra": 1, "encima": 1, "acecha": 1, "duda": 1, "descoloca": 1, "rendido": 1, "techo": 1, "empujado": 1}; tiros = 100; await desde(4); await calla(); await ir(Vector2(17.6, 4.4)); await pasa(0.8); await calla(); await pasa(1.1); await lucha(); print("    semilla ", s, " vida ", j.josefa.vida, " tiros ", tiros - 100, " R ", j.ramirez.vida, " ", visto.keys().slice(9)); await pasa(0.5); j.vuelve_al_menu() if j.has_method("vuelve_al_menu") else null; await pasa(5.0)
@@ -98,5 +98,72 @@ func dedos() -> void:
 	await desde(4); for i in 6: if j.hud.hablando(): await pasa(0.3); dedo(0, Vector2(800, 80), true); await pasa(0.05); dedo(0, Vector2(800, 80), false)
 	var k: int = J.cargada; dedo(5, C.lugar_tiro(), true); await pasa(0.5); ve("sostener apunta, sin gastar", j.apuntando and J.cargada == k); await foto("d-apunta"); corre_dedo(5, C.lugar_tiro() + Vector2(0, -C.medida() * 0.3)); await pasa(0.1); ve("dedo afuera: NO TIRA", C.no_tira); dedo(5, Vector2(900, 100), false); await pasa(0.3); ve("no gastó", J.cargada == k)
 	dedo(5, C.lugar_tiro(), true); await pasa(0.6); dedo(5, C.lugar_tiro(), false); await pasa(0.3); ve("soltar tira", J.cargada == k - 1); await pasa(0.5); ve("empujar", await aprieta("salta") and J.estado == "empuja"); await pasa(0.7)
-	J.cargada = 5; var q: Rect2 = j.hud.caja_arma(); dedo(2, q.get_center(), true); await pasa(0.05); dedo(2, q.get_center(), false); await pasa(0.1); ve("tocar el arma recarga", J.estado == "recarga"); await pasa(1.4); var R: Ramirez = j.ramirez; R.visible = true; R.pos = J.pos + J.mira * 0.6; R._pone("agarra", "agarra"); J.la_agarra(R, false); await pasa(0.2); await foto("d-agarra"); for i in 9: await aprieta("golpe")
+	J.cargada = 5; var q: Rect2 = j.hud.caja_arma(); dedo(2, q.get_center(), true); await pasa(0.05); dedo(2, q.get_center(), false); await pasa(0.1); ve("tocar el arma recarga", J.estado == "recarga"); await pasa(1.4); var R: Ramirez = j.ramirez; R.visible = true; R.pos = J.pos + J.mira * 0.6; R._pone("agarra", "agarra"); J.la_agarra(R, "frente"); await pasa(0.2); await foto("d-agarra"); for i in 9: await aprieta("golpe")
 	ve("se zafa a toques", J.estado != "agarrada" and J.vida > 3); await foto("d-pelea")
+
+# ---------- la escalera y el piso 6 ----------
+func de(i: int) -> Poseido: return j.historia.seis.gente[i]
+func escalera() -> void:
+	await desde(4); j.ramirez.deja_muerto(Vector2(17, 6)); j.historia.paso = "muerto"; j.josefa.pos = Vector2(11.2, 3.0); await calla(); await usa("ESCALERA", Vector2(11.2, 2.4)); await calla()
+	await pasa(1.6); ve("en la escalera", j.mundo.ahora == "escalera"); await foto("e-1"); await pasa(1.2); await foto("e-2"); await pasa(1.6); await foto("e-3"); await pasa(1.3); ve("llega al 6", j.mundo.ahora == "piso6"); await foto("e-4"); await pasa(1.0); dijo("c3Piso6"); await foto("e-5"); await calla()
+func sube_y_baja() -> void:
+	await calla(); await ir(Vector2(11.2, 2.4)); hacia(Vector2(0, -1)); await pasa(0.1); suelta(); await pasa(0.2); ve("BAJAR y SUBIR", j.accion_texto() == "BAJAR" and j.otra_accion() == "SUBIR"); await toque(KEY_Q); await pasa(1.7); await toque(KEY_E); await pasa(1.8); ve("sube al 7", j.mundo.ahora == "piso7" and j.historia.paso == "muerto"); await foto("e-arriba"); await usa("ESCALERA", Vector2(11.2, 2.4)); await pasa(1.7); await toque(KEY_E); await pasa(1.8); ve("vuelve al 6", j.mundo.ahora == "piso6")
+## Pelea con los del piso 6. que: tiros o barreta.
+func pega_a(l: Array, que := "tiros") -> void:
+	var J: Josefa = j.josefa; var n := 0
+	for i in 3000:
+		if J.vida <= 0: break
+		var z: Poseido = null; for q: Poseido in l: if q.vivo() and (z == null or q.pos.distance_to(J.pos) < z.pos.distance_to(J.pos)): z = q
+		if z == null: break
+		if j.hud.hablando(): await toque(KEY_E)
+		if not visto.has(z.estado): visto[z.estado] = true; if z.estado in ["ataca", "dolor", "cae", "duda", "busca"]: await foto("s-%s-%s" % [z.tipo, z.estado])
+		if J.estado == "agarrada":
+			var k: String = J.como.pide; if not visto.has(k): visto[k] = true; await pasa(0.25); await foto("s-agarre-" + k)
+			if k == "lados": tecla(KEY_D, i % 2 == 0); tecla(KEY_A, i % 2 == 1); await pasa(0.12)
+			elif k == "tiron": hacia(-J.mira); await pasa(0.1)
+			else: await toque(KEY_SPACE)
+			continue
+		suelta(); var d := z.pos.distance_to(J.pos)
+		if J.vida <= 2 and J.botiquin > 0: await toque(KEY_C); continue
+		if not j.se_ve(z.pos): await ir(z.pos, 1.0, false, 0.4); continue
+		if que == "barreta" or J.cargada + J.balas == 0:
+			await baja(); if d > 1.45: await ir(z.pos, 1.4, false, 0.3); continue
+			mueve_raton(j.en_pantalla(z.position)); if z.estado == "ataca": await toque(KEY_SPACE); await pasa(0.35); continue
+			clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.22); n += 1; if n == 1: await foto("s-barretazo")
+			await pasa(0.5); continue
+		if d < 1.4 and z.estado == "ataca" and (not torpe or i % 2 == 0): await toque(KEY_SPACE); await pasa(0.4); continue
+		apunta(z.position + Vector3(0, 1.0, 0) + (Vector3(randf_range(-.8, .8), 0, randf_range(-.8, .8)) if torpe else Vector3.ZERO)); await pasa(0.5 if torpe else 0.35); if z.tirable() and J.estado == "libre": clic(MOUSE_BUTTON_LEFT, true); await pasa(0.04); clic(MOUSE_BUTTON_LEFT, false); tiros += 1
+	suelta(); await baja()
+func pasillo6() -> void:
+	await calla(); await foto("s-pasillo"); tiros = 0; await pega_a([de(0), de(1)]); print("    tiros ", tiros, " vida ", j.josefa.vida, " ", visto.keys()); ve("los dos del pasillo", not de(0).vivo() and not de(1).vivo() and j.josefa.vida > 0); await pasa(1.2); await foto("s-despues")
+func seisb() -> void:
+	await usa("ASCENSOR", Vector2(9.95, 2.5)); await foto("s-ascensor"); await usa("CARRITO", Vector2(10.3, 4.4)); await usa("MANCHA", Vector2(9.6, 6.6)); await ir(Vector2(8.0, 8.2)); await pasa(0.4); dijo("c3Hernan"); await calla(); await usa("BARRETA", Vector2(8.3, 7.4)); ve("barreta", j.josefa.barreta); await foto("s-6b"); await usa("ESCRITORIO", Vector2(3.4, 5.6)); ve("pilas", j.josefa.pilas == 4); await foto("s-escritorio"); await usa("CORCHO", Vector2(4.4, 5.3)); await usa("MAPA", Vector2(2.3, 5.2)); await foto("s-mapa"); await usa("TELESCOPIO", Vector2(1.6, 7.3)); await foto("s-telescopio")
+	await usa("BAÑO", Vector2(5.4, 3.1)); await pasa(0.6); dijo("c3HnBano"); await usa("HELADERA", Vector2(7.7, 1.6)); await calla(); j.josefa.vida = 3; await usa("ALACENA", Vector2(7.6, 2.6)); ve("agua: vida %d" % j.josefa.vida, j.josefa.vida == 5); await foto("s-alacena"); await usa("PIEZA", Vector2(4.6, 3.5)); await pasa(0.8); dijo("c3PiezaHernan"); await calla()
+	await usa("PIZARRA", Vector2(.8, 1.9)); await pasa(0.5); dijo("c3Pizarra"); await foto("s-pizarra"); await calla(); await foto("s-pizarra2"); await toque(KEY_E); await pasa(0.2); ve("cierra la pizarra", not j.hud.pizarra); await foto("s-pieza"); for q in [["CUADERNO", Vector2(2.0, 1.45)], ["COMPUTADORA", Vector2(1.2, 1.2)], ["TAZA", Vector2(3.0, 1.2)], ["PARCIALES", Vector2(2.1, 1.3)], ["CAMA", Vector2(2.9, 1.5)], ["CARPETA", Vector2(2.4, 3.1)], ["BIBLIOTECA", Vector2(1.0, 3.7)]]: await usa(q[0], q[1])
+	await calla()
+func seisa(como := "tiros") -> void:
+	if not j.mundo.puertas["6a"].abierta: await usa("6 A", Vector2(11.5, 5.45)); dijo("c3Puerta6A"); await calla(); await pasa(0.7)
+	await ir(Vector2(13.1, 5.5)); await pasa(0.3); dijo("c3Entra6A"); await foto("s-6a"); await calla(); await usa("BASTÓN", Vector2(14.5, 4.4)); await usa("ESTAMPITAS", Vector2(15.3, 4.6)); await foto("s-estampitas"); await usa("FOTOS", Vector2(16.5, 4.6)); await usa("TELE", Vector2(13.1, 7.5)); await foto("s-tele"); await usa("MÁQUINA", Vector2(19.9, 7.6)); await calla(); ve("Nélida sigue en su rincón", de(2).dormida())
+	await ir(Vector2(18.2, 5.8)); hacia(Vector2(1, -0.7)); await pasa(0.15); suelta(); await pasa(0.3); await foto("s-nelida-rincon"); await ir(Vector2(19.0, 5.2), 0.5, false, 2.0); await pasa(0.3); ve("se da vuelta", de(2).despierto()); await foto("s-nelida"); visto.erase("busca"); visto.erase("ataca"); await pega_a([de(2)], como); ve("Nélida (vida %d)" % j.josefa.vida, not de(2).vivo() and j.josefa.vida > 0); await pasa(1.6); dijo("c3ViejaMuerta"); await calla()
+	await usa("BAÑO", Vector2(19.5, 4.2)); await pasa(0.6); await usa("BOTIQUÍN", Vector2(19.4, 2.2)); ve("botiquines %d" % j.josefa.botiquin, j.josefa.botiquin >= 4); await foto("s-botiquin"); await calla(); await usa("PIEZA", Vector2(17.6, 4.2)); await pasa(0.6); await usa("VENTANA", Vector2(17.0, .8)); await foto("s-cuarto")
+func final6() -> void: await ir(Vector2(11.2, 4.0), 0.6, true, 25.0); await usa("BAJAR", Vector2(11.2, 2.4)); dijo("c3Bajar"); await calla(); await pasa(2.0); await foto("e-5to"); await pasa(8.0); ve("termina", j.acaba > 0.98); await foto("e-fin"); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.3); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.3); ve("vuelve al menú", j.titulo > 0.0)
+func seis() -> void: await desde(5); await pasa(0.6); dijo("c3Piso6"); await pasillo6(); await sube_y_baja(); ve("siguen muertos", not de(0).vivo()); await seisb(); await seisa(); await final6()
+func nelida() -> void: await desde(6); await pasa(0.4); await seisa("barreta"); await final6()
+func seis_b() -> void: await desde(5); de(0).pega(9, Vector2.RIGHT, true); de(1).pega(9, Vector2.RIGHT, true); await pasa(2.0); await seisb()
+func agarres() -> void:
+	for i in 3:
+		await desde(5); await calla(); var z := de(i); j.josefa.pos = Vector2(10.6, 5.0); j.josefa.mira = Vector2(1, 0.3).normalized(); z.pos = j.josefa.pos + Vector2(0.8, 0.2); z.estado = "busca"; await pasa(0.4); if j.josefa.estado != "agarrada": z._agarra(j.josefa)
+		await pasa(0.35); await foto("a-%d" % i); await pasa(0.3); await foto("a-%db" % i)
+func torpes6() -> void:
+	torpe = true
+	for s in 4: seed(s + 10); visto = {"ataca": 1, "dolor": 1, "cae": 1, "duda": 1, "busca": 1, "lados": 1, "toques": 1, "tiron": 1}; tiros = 0; await desde(5); await pasa(0.5); await calla(); await pega_a([de(0), de(1)]); print("    semilla ", s, " vida ", j.josefa.vida, " tiros ", tiros); await pasa(5.0)
+func muere6() -> void:
+	await desde(5); await calla(); j.josefa.botiquin = 0; j.josefa.vida = 1; j.josefa.pos = Vector2(10.4, 5.2); de(1)._despierta(); await pasa(8.0); ve("murió y vuelve a empezar en el 6", j._hechos.has("c3Reinicio") and j.mundo.ahora == "piso6" and j.josefa.vida >= 4 and de(1).vivo())
+func toca(p: Vector2) -> void: dedo(3, p, true); await pasa(0.05); dedo(3, p, false); await pasa(0.15)
+func calla_d() -> void: for i in 8: if j.hud.hablando(): await pasa(0.3); await toca(Vector2(600, 480))
+func dedos6() -> void:
+	await desde(5); await toca(Vector2(800, 80)); await calla_d(); var J: Josefa = j.josefa; var C: Controles = j.controles; var c := C.lugar_palanca(); J.pos = Vector2(11.25, 2.5); J.mira = Vector2(0, -1); await pasa(0.4); await foto("d6-escalera"); ve("botón SUBIR", await aprieta("accion2")); await pasa(1.8); ve("va por la escalera", j.mundo.ahora == "escalera"); await toca(Vector2(800, 300)); await pasa(1.5); ve("un toque la saltea", j.mundo.ahora == "piso7"); J.pos = Vector2(11.25, 2.5); J.mira = Vector2(0, -1); await pasa(0.6); await aprieta("accion"); await pasa(0.3); await calla_d(); await pasa(1.6); await toca(Vector2(800, 300)); await pasa(1.6); ve("de vuelta en el 6", j.mundo.ahora == "piso6"); await calla_d()
+	var z := de(2); z.pos = J.pos + J.mira * 0.8; z._agarra(J); await pasa(0.3); await foto("d6-muneca"); var h: Vector2 = -J.mira; var s := Vector2(Vector3(h.x, 0, h.y).dot(j.cam.basis.x), -Vector3(h.x, 0, h.y).dot(j.cam.basis.y)).normalized(); dedo(1, c, true); corre_dedo(1, c + s * C.radio()); await pasa(2.2); dedo(1, c, false); ve("se zafa tirando para atrás", J.estado != "agarrada"); await pasa(0.8); z.pega(20, Vector2.RIGHT, true)
+	z = de(1); z.pos = J.pos + Vector2(0.4, 0); z._agarra(J); await pasa(0.3); dedo(1, c, true); for i in 14: corre_dedo(1, c + Vector2(C.radio() * (1 if i % 2 else -1), 0)); await pasa(0.14)
+	dedo(1, c, false); ve("se la saca de la espalda", J.estado != "agarrada"); for q in j.enemigos: q.pega(20, Vector2.RIGHT, true)
+	await pasa(1.0); await calla_d(); j.mundo.abre("pieza6", true, true); J.pos = Vector2(1.2, 1.9); J.mira = Vector2(-1, 0); await pasa(0.6); await calla_d(); ve("PIZARRA", j.accion_texto() == "PIZARRA"); await aprieta("accion"); await calla_d(); await foto("d6-pizarra"); await toca(Vector2(400, 200)); ve("un toque la cierra", not j.hud.pizarra)

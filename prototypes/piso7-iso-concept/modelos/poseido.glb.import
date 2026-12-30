@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c8w0anao2lvxq"
-path="res://.godot/imported/piso.glb-1d9c01a175e02f7b8e69b51a112aef8f.scn"
+uid="uid://3bfcxbitvnb8"
+path="res://.godot/imported/poseido.glb-44a66eba4b57dba242c3cde9dc2a7170.scn"
 
 [deps]
 
-source_file="res://modelos/piso.glb"
-dest_files=["res://.godot/imported/piso.glb-1d9c01a175e02f7b8e69b51a112aef8f.scn"]
+source_file="res://modelos/poseido.glb"
+dest_files=["res://.godot/imported/poseido.glb-44a66eba4b57dba242c3cde9dc2a7170.scn"]
 
 [params]
 

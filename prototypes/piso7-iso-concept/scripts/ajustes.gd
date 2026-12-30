@@ -50,7 +50,31 @@ const R_DESCOLOCA := 1.1
 const R_AGARRA := 0.4
 const R_RENDIDO := 4.0
 const R_OLVIDA := 3.2
-const AGARRE_TOQUES := 6.0 ## para sacárselo de encima
-const AGARRE_CEDE := 0.16 ## lo que se pierde por segundo
-const AGARRE_MUERDE := 1.3
 const SIGNO := 1.1
+
+# Los poseídos del 6
+const POSEIDO := {
+	"poseido": {"vida": 5.0, "vel": 1.05, "corre": 2.4, "agarre": "cuello", "agarra": 0.55, "ve": 7.0},
+	"mujer": {"vida": 4.0, "vel": 1.25, "corre": 3.0, "agarre": "espalda", "agarra": 0.6, "ve": 7.0},
+	"viejita": {"vida": 6.0, "vel": 1.0, "corre": 2.3, "agarre": "muneca", "agarra": 0.65, "ve": 9.0},
+}
+const P_OLVIDA := 6.0
+const P_DUDA := 3.5
+const P_DUDA_CAMINA := 0.7
+const NELIDA_SIENTE := 2.45 ## a esta distancia se da vuelta
+const TIRO_FIRME := 2.0 ## con la mira cerrada del todo, el tiro saca el doble
+const BARRETAZO := 1.6
+const BARRETA_LEJOS := 1.75
+const AGUA := 2 ## cuánta vida da lo de la alacena de Hernán
+const BOTIQUIN_NELIDA := 4
+## Cómo agarra cada uno y cómo se zafa: a los toques, con la palanca a los lados, o tirando para atrás. cede: cuánto pierde por segundo.
+const AGARRES := {
+	"frente": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "toques": 6.0, "cede": 0.16, "muerde": 1.3, "ella": "agarrada"},
+	"encima": {"grito": "¡SACUDITE!", "pide": "lados", "toques": 6.0, "cede": 0.16, "muerde": 1.3, "ella": "agarrada"},
+	"cuello": {"grito": "¡SACÁTELO DE ENCIMA!", "pide": "toques", "toques": 5.0, "cede": 0.16, "muerde": 1.2, "ella": "agarrada"},
+	"espalda": {"grito": "¡SACUDITE, LA TENÉS EN LA ESPALDA!", "pide": "lados", "toques": 5.0, "cede": 0.14, "muerde": 1.3, "ella": "colgada"},
+	"muneca": {"grito": "¡TIRÁ PARA ATRÁS! ¡TE TIENE DE LA MUÑECA!", "pide": "tiron", "toques": 5.0, "cede": 0.12, "muerde": 1.4, "ella": "muneca"},
+}
+
+# La escalera
+const E_CAMINA := 1.9
