@@ -7,6 +7,7 @@ uniform vec3 der = vec3(1, 0, 0);
 uniform vec3 arr = vec3(0, 1, 0);
 uniform vec3 mira = vec3(0, -1, 0);
 uniform vec2 metros = vec2(20.0, 11.0); // cuánto se ve
+uniform float niebla = 1.0; // cuánta hay adentro del haz: en la escalera, menos, para que no tape
 uniform int pasos = 16;
 uniform float base = 0.0; // a qué altura está el piso: en la escalera cambia
 uniform sampler2D chico : filter_linear, repeat_disable;
@@ -21,7 +22,8 @@ void fragment() {
 		float v = ve(p.xz); if (v < 0.01) continue;
 		float polvo = 0.55 + 0.9 * suave(p.xz * 1.6 + vec2(TIME * 0.12, y * 1.4 - TIME * 0.05)); vec3 a = vec3(0.0);
 		if (lin_f > 0.001) { float l; vec3 h; float c = cono(p, 0.0, l, h); if (c > 0.004) { float o = 1.0; for (int j = 1; j < 3; j++) o *= sombra_cuerpo(p, -h, l, cuerpos[j]); a += C_LIN * c * lin_f * o * smoothstep(0.1, 0.8, l) * 0.17; } }
-		a += C_LUNA * luna_en(p, false) * 0.17;
+		float m = luna_en(p, false, vec3(0.0));
+		if (m > 0.002) { float n = suave(p.xz * 1.3 + vec2(-TIME * 0.16, y * 1.7 + TIME * 0.05)) * 0.6 + suave(p.zx * 3.1 + vec2(y * 2.6 - TIME * 0.10, TIME * 0.13)) * 0.4; a += C_LUNA * m * niebla * (0.07 + 0.215 * smoothstep(0.22, 0.80, n)); } // la niebla: bancos que se corren despacio adentro del haz
 		for (int j = 0; j < 8; j++) { if (luz_p[j].w <= 0.0) continue; float l = distance(p, luz_p[j].xyz) / luz_p[j].w; if (l < 1.0) a += luz_c[j].rgb * pow(1.0 - l, 3.0) * 0.09 * en_cuarto(p.xz, luz_r[j]); }
 		s += a * polvo * v;
 	}

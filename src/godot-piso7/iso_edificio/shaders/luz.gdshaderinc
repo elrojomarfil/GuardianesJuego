@@ -15,7 +15,9 @@ uniform vec4 luz_c[8]; // color, y si titila
 uniform vec4 luz_r[8]; // el cuarto que alumbra
 uniform vec4 cuerpos[3]; // los que hacen sombra: x, z, radio, alto
 const vec2 TAMANIO = vec2(21.0, 10.0);
-const vec3 LUNA = vec3(-0.602, 0.502, -0.622);
+// De dónde viene la luz de la luna: entra derecho por cada ventana, hacia adentro del cuarto (Cris, 2026-12-30). Para el lado que mira la cámara, una sola dirección para todas la hacía caer como una cortina pegada a la pared.
+const vec3 LUNA_H = vec3(-0.09, 0.405, -0.910); // las ventanas de la pared del fondo
+const vec3 LUNA_V = vec3(-0.910, 0.405, -0.09); // las de la pared de la izquierda
 const vec3 C_LUNA = vec3(0.42, 0.56, 1.0);
 const vec3 C_LIN = vec3(1.0, 0.86, 0.62);
 float lejos_(float a) { vec2 t = texture(alcance, vec2(fract(a), 0.5)).rg; return (t.r * 65280.0 + t.g * 255.0) / 65535.0 * 24.0; }
@@ -39,17 +41,21 @@ float cono(vec3 p, float derrame, out float l, out vec3 h) {
 	vec3 d = p - lin_p; l = length(d); h = d / max(l, 0.001); float c = dot(h, lin_d);
 	return (0.85 * smoothstep(0.905, 0.965, c) + 0.5 * smoothstep(0.955, 0.995, c) + derrame * smoothstep(0.35, 0.93, c)) * smoothstep(12.0, 5.0, l) / (1.25 + 0.05 * l * l);
 }
-float luna_en(vec3 p, bool muebles /* con el borde neto y las sombras; el aire va más suave */) {
+// La luz de la luna en un punto. da: de qué lado le da a lo que mira para n.
+float luna_en(vec3 p, bool muebles /* con el borde neto y las sombras; el aire va más suave */, vec3 n) {
 	float m = 0.0;
 	for (int i = 0; i < 4; i++) {
 		vec4 v = vent[i]; if (v.w <= 0.0) continue; float k = en_cuarto(p.xz, vent_c[i] + (muebles ? vec4(0.0) : vec4(0.14, 0.14, -0.14, -0.14))); if (k <= 0.0) continue;
-		bool h = v.x < 0.5; float t = h ? (vent_c[i].y - p.z) / LUNA.z : (vent_c[i].x - p.x) / LUNA.x; vec3 q = p + LUNA * t; if (cada > 0.0) q.y = mod(q.y, cada); float u = h ? q.x : q.z;
-		float b = (muebles ? 0.025 : 0.085) + 0.012 * t; k *= smoothstep(v.y - b, v.y + b, u) * smoothstep(v.z + b, v.z - b, u) * smoothstep(0.9 - b, 0.9 + b, q.y) * smoothstep(2.15 + b, 2.15 - b, q.y);
+		bool h = v.x < 0.5; vec3 LUNA = h ? LUNA_H : LUNA_V; float t = h ? (vent_c[i].y - p.z) / LUNA.z : (vent_c[i].x - p.x) / LUNA.x; vec3 q = p + LUNA * t; if (cada > 0.0) q.y = mod(q.y, cada); float u = h ? q.x : q.z;
+		float b = muebles ? 0.025 + 0.012 * t : 0.05 + 0.035 * t; float ancho = 0.0;
+		if (!muebles) { float a = 0.45; ancho = k * 0.10 * smoothstep(v.y - a, v.y + a, u) * smoothstep(v.z + a, v.z - a, u) * smoothstep(0.9 - a, 0.9 + a, q.y) * smoothstep(2.15 + a, 2.15 - a, q.y); } // la niebla de alrededor también se aclara
+		k *= smoothstep(v.y - b, v.y + b, u) * smoothstep(v.z + b, v.z - b, u) * smoothstep(0.9 - b, 0.9 + b, q.y) * smoothstep(2.15 + b, 2.15 - b, q.y);
 		if (muebles) k *= smoothstep(0.02, 0.03 + b, abs(u - (v.y + v.z) * 0.5)) * smoothstep(0.01, 0.02 + b, abs(q.y - 1.57));
+		else k = (k * (0.45 + 0.55 * smoothstep(0.0, 0.05 + 0.03 * t, abs(u - (v.y + v.z) * 0.5))) + ancho) * mix(1.25, 0.6, clamp(t / 5.2, 0.0, 1.0)); // el parante parte el haz en dos
 		if (k <= 0.004) continue;
 		for (int j = 0; j < 3; j++) k *= sombra_cuerpo(p, LUNA, t, cuerpos[j]);
-		if (muebles) for (int j = 1; j <= 8; j++) { float s = float(j) * 0.16; if (s < t) k *= 1.0 - 0.9 * smoothstep(0.0, 0.08, alto_(p.xz + LUNA.xz * s) - p.y - LUNA.y * s - 0.02); }
-		m += k * v.w;
+		if (muebles) for (int j = 1; j <= 12; j++) { float s = float(j) * 0.19; if (s < t) k *= 1.0 - 0.9 * smoothstep(0.0, 0.08, alto_(p.xz + LUNA.xz * s) - p.y - LUNA.y * s - 0.02); }
+		m += k * v.w * (muebles ? 0.25 + 0.75 * max(0.0, dot(n, LUNA)) : 1.0);
 	}
 	return m;
 }
@@ -68,7 +74,7 @@ vec3 luz(vec3 p, vec3 n, float pared, float moja) {
 				s += C_LIN * c * o * lin_f * (4.6 + moja * 1.4);
 			}
 		}
-		s += C_LUNA * luna_en(p + n * 0.03, true) * (0.25 + 0.75 * max(0.0, dot(n, LUNA))) * 2.3;
+		s += C_LUNA * luna_en(p + n * 0.03, true, n) * 2.6;
 		for (int i = 0; i < 8; i++) {
 			if (luz_p[i].w <= 0.0) continue; vec3 d = luz_p[i].xyz - p; float l = length(d); if (l > luz_p[i].w) continue;
 			float k = 1.0 - l / luz_p[i].w; s += luz_c[i].rgb * k * k * (0.45 + 0.55 * max(0.0, dot(n, d / max(l, 0.01)))) * en_cuarto(q, luz_r[i]);
