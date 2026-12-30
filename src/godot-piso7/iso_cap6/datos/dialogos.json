@@ -1,0 +1,300 @@
+{
+ "c6Sale": [
+  {
+   "who": "ESPE",
+   "text": "Está lloviendo."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Quedate cerca mío."
+  }
+ ],
+ "c6Vecinos": [
+  {
+   "who": "VECINO",
+   "text": "¡Son ellas! Las de la escalera."
+  },
+  {
+   "who": "VECINA",
+   "text": "Si no bajaban ustedes, no salíamos."
+  },
+  {
+   "who": "VECINO",
+   "text": "Tomá. Es lo que manoteé antes de salir. Llevalo vos."
+  }
+ ],
+ "c6VecinosOtra": [
+  {
+   "who": "VECINA",
+   "text": "Nosotros esperamos a que afloje el agua."
+  }
+ ],
+ "c6Rubia": [
+  {
+   "who": "RUBIA",
+   "text": "No me soltaste."
+  }
+ ],
+ "c6Grupo": [
+  {
+   "who": "OBRERO",
+   "text": "Se están juntando en San Francisco. La basílica."
+  },
+  {
+   "who": "OFICINISTA",
+   "text": "¿Quiénes?"
+  },
+  {
+   "who": "OBRERO",
+   "text": "Todos. Tiene puertas de las de antes."
+  },
+  {
+   "who": "ESPE",
+   "text": "¿Mi mamá también?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vamos a ver."
+  }
+ ],
+ "c6GrupoOtra": [
+  {
+   "who": "OBRERO",
+   "text": "Derecho por acá, cruzando Necochea."
+  }
+ ],
+ "c6Acequia": [
+  {
+   "who": "ESPE",
+   "text": "No pises el agua."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Por qué?"
+  }
+ ],
+ "c6Adentro": [
+  {
+   "who": "FRAILE",
+   "text": "Pasen. Acá hay lugar."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Buscamos a una mujer. Clara, la mamá de la nena."
+  },
+  {
+   "who": "FRAILE",
+   "text": "Pueden descansar y esperar en la iglesia hasta encontrarla. En la sacristía tenemos frazadas para dormir."
+  }
+ ],
+ "c6FraileOtra": [
+  {
+   "who": "FRAILE",
+   "text": "Las frazadas están en la sacristía. Descansen, que acá nadie las apura."
+  }
+ ],
+ "c6Durmio": [
+  {
+   "who": "ESPE",
+   "text": "¿Vino mi mamá?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Todavía no. Vamos a preguntar si alguien la vio."
+  }
+ ],
+ "c6NoSalir": [
+  {
+   "who": "JOSEFA",
+   "text": "Si Clara viene, viene para acá. Esperemos adentro."
+  }
+ ],
+ "c6Pide0": [
+  {
+   "who": "ESPE",
+   "text": "¿Viste a mi mamá?"
+  },
+  {
+   "who": "OFICINISTA",
+   "text": "No, mi amor. Hoy no."
+  }
+ ],
+ "c6Pide1": [
+  {
+   "who": "ESPE",
+   "text": "¿Viste a mi mamá?"
+  },
+  {
+   "who": "CHICA",
+   "text": "¿Cómo se llama?"
+  },
+  {
+   "who": "ESPE",
+   "text": "Clara."
+  },
+  {
+   "who": "CHICA",
+   "text": "No la vi. Perdoname."
+  }
+ ],
+ "c6Pide2": [
+  {
+   "who": "ESPE",
+   "text": "¿Viste a mi mamá?"
+  },
+  {
+   "who": "OBRERO",
+   "text": "Del hospital todavía no llegó nadie."
+  }
+ ],
+ "c6PideOtra": [
+  {
+   "who": "JOSEFA",
+   "text": "Ya preguntamos acá."
+  }
+ ],
+ "c6Capaz": [
+  {
+   "who": "JOSEFA",
+   "text": "Capaz está viniendo."
+  },
+  {
+   "who": "ESPE",
+   "text": "Capaz."
+  }
+ ],
+ "c6Tercera": [
+  {
+   "who": "SEÑORA",
+   "text": "Es la tercera."
+  },
+  {
+   "who": "MUCHACHO",
+   "text": "Es la presión del aire."
+  },
+  {
+   "who": "SEÑORA",
+   "text": "La tercera."
+  }
+ ],
+ "c6Versiculo": [
+  {
+   "who": "Mateo 27:52-53",
+   "text": "\"Y los sepulcros se abrieron, y los cuerpos de muchos santos que habían dormido resucitaron; y saliendo de los sepulcros, después de la resurrección de Jesús, entraron en la santa ciudad y se aparecieron a muchos\""
+  }
+ ],
+ "c6Biblia": [
+  {
+   "who": "JOSEFA",
+   "text": "Está subrayado. La lapicera es nueva."
+  }
+ ],
+ "c6Cuadro": [
+  {
+   "who": "JOSEFA",
+   "text": "Un cuadro de las ruinas jesuíticas de San Francisco, después del terremoto de 1861. El sol verde atrás."
+  },
+  {
+   "who": "ESPE",
+   "text": "Como mi sol."
+  }
+ ],
+ "c6Cajonera": [
+  {
+   "who": "JOSEFA",
+   "text": "Velas, un rosario. Y una caja de balas."
+  }
+ ],
+ "c6Vacio": [
+  {
+   "who": "JOSEFA",
+   "text": "No hay nada más."
+  }
+ ],
+ "c6Confesionario": [
+  {
+   "who": "JOSEFA",
+   "text": "Hay alguien rezando adentro. Mejor no."
+  }
+ ],
+ "c6Mausoleo": [
+  {
+   "who": "JOSEFA",
+   "text": "La hija de San Martín. Alguien le dejó una vela."
+  }
+ ],
+ "c6Ayuda": [
+  {
+   "who": "FRAILE",
+   "text": "Necesito que me ayudes con la puerta grande."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "¿Qué pasa?"
+  },
+  {
+   "who": "FRAILE",
+   "text": "Está anocheciendo, y se están empezando a juntar en la puerta. Hay que cerrarla y trabarla."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Espe, andá con los demás."
+  }
+ ],
+ "c6Calle": [
+  {
+   "who": "JOSEFA",
+   "text": "Si no suena la campana, los siguen a ellos."
+  }
+ ],
+ "c6Campana": [
+  {
+   "who": "FRAILE",
+   "text": "Son demasiados. No los vamos a parar."
+  },
+  {
+   "who": "FRAILE",
+   "text": "Van hacia donde hay sonido. Que los demás salgan por la puerta del costado."
+  },
+  {
+   "who": "FRAILE",
+   "text": "Vos tocá la campana del patio."
+  }
+ ],
+ "c6TomePadre": [
+  {
+   "who": "JOSEFA",
+   "text": "Tome, padre. Necesitará esto."
+  }
+ ],
+ "c6Quedate": [
+  {
+   "who": "JOSEFA",
+   "text": "Salgan por esa puerta. A la calle, y no hagan ruido."
+  },
+  {
+   "who": "ESPE",
+   "text": "Yo me quedo con vos."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Entonces esperame acá. Toco la campana y vuelvo."
+  }
+ ],
+ "c6SeFueron": [
+  {
+   "who": "ESPE",
+   "text": "Ya no se escuchan disparos."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vamos, Espe."
+  }
+ ],
+ "c6Afuera": [
+  {
+   "who": "ESPE",
+   "text": "¿Y si mamá llega y no estamos?"
+  }
+ ]
+}

@@ -7,8 +7,19 @@ extends Control
 signal llego(nombre: String)
 
 const LISTA := "res://datos/paquetes.json"
-const TUNUYAN_DE_COSTADO := 9 ## no es un capítulo: el Tunuyán anterior, que se ve en el viaje de la portada y se juega con ?costado
-const DE_CADA := {1: ["comun", "cap1"], 2: ["comun", "cap1", "volar", "cap2"], 3: ["comun", "zombies", "miedo", "josefa", "cap3"], 4: ["comun", "zombies", "miedo", "josefa", "cap3", "cap4"], 5: ["comun", "zombies", "miedo", "horda", "cap1", "cap5"], 6: ["comun", "zombies", "miedo", "horda", "josefa", "cap6"], 7: ["comun", "miedo", "josefa", "cap1", "cap5", "cap6", "cap7"], 8: ["comun", "miedo", "volar", "tunuyan", "iso"], TUNUYAN_DE_COSTADO: ["comun", "zombies", "miedo", "cap1", "tunuyan", "cap8"]} ## qué partes usa cada capítulo
+const DE_COSTADO := 10 ## 11 a 16: los Caps. 1 a 6 vistos de costado, que se ven en los viajes de la portada y se juegan con ?costado
+const TUNUYAN_DE_COSTADO := 9 ## y el Tunuyán de costado
+const DE_CADA := { ## qué partes usa cada capítulo (8: Tunuyán)
+	1: ["sonidos", "camino", "volar", "iso_valle"], 2: ["sonidos", "camino", "volar", "iso_valle"],
+	3: ["sonidos", "miedo", "ramirez", "iso_edificio"], 4: ["sonidos", "miedo", "ramirez", "iso_edificio"],
+	5: ["sonidos", "miedo", "sonidos5", "iso_cap5"], 6: ["sonidos", "miedo", "sonidos6", "iso_cap6"],
+	7: ["sonidos", "comun", "miedo", "josefa", "camino", "cap1", "sonidos5", "cap5", "sonidos6", "cap6", "cap7"],
+	8: ["sonidos", "miedo", "volar", "tunuyan", "iso"],
+	TUNUYAN_DE_COSTADO: ["sonidos", "comun", "zombies", "miedo", "camino", "cap1", "tunuyan", "cap8"],
+	DE_COSTADO + 1: ["sonidos", "comun", "camino", "cap1"], DE_COSTADO + 2: ["sonidos", "comun", "camino", "cap1", "volar", "cap2"],
+	DE_COSTADO + 3: ["sonidos", "comun", "zombies", "miedo", "ramirez", "josefa", "cap3"], DE_COSTADO + 4: ["sonidos", "comun", "zombies", "miedo", "ramirez", "josefa", "cap3", "cap4"],
+	DE_COSTADO + 5: ["sonidos", "comun", "zombies", "miedo", "horda", "camino", "cap1", "sonidos5", "cap5"],
+	DE_COSTADO + 6: ["sonidos", "comun", "zombies", "miedo", "horda", "josefa", "sonidos6", "cap6"]}
 const TRABADA := 30.0 ## segundos sin que llegue nada: se pide de nuevo
 const REINTENTO := 2.0
 
