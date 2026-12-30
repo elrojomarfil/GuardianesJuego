@@ -158,3 +158,12 @@ func pesa() -> void:
 		j.titulo = 0.0; j.tomero.pos = j.mundo.alem(143, 7.0); j.historia.va = 4; j.lejos = m; j.historia.mira_a = Vector3(196, 6, -20) if m else null; j._mide_pantalla(); for i in 20: await process_frame
 		var t := Time.get_ticks_msec(); for i in 45: await process_frame
 		print("    lejos " if m else "    cerca ", (Time.get_ticks_msec() - t) / 45.0, " ms por cuadro, ", j.vp.size)
+
+## La música no puede arrancar de nuevo en cada cuadro: en el teléfono eso lo dejaba a 3 cuadros por segundo.
+func musica() -> void:
+	for k in 4:
+		if k < 3: await elige(k)
+		else: await esquina_()
+		var a: int = j.son.arranques; var t := Time.get_ticks_usec(); j.set_process(false)
+		for i in 60: j._process(1.0 / 60.0)
+		t = Time.get_ticks_usec() - t; var cambios: int = j.son.arranques - a; j.set_process(true); ve("tramo %d: %.1f ms por cuadro, la música cambia %d veces, suena %s" % [k, t / 60000.0, cambios, j.son._suena.get_file()], cambios <= 1 and j.son._suena != "")

@@ -65,7 +65,7 @@ func _salen(s: Array) -> void:
 
 func avanza(dt: float) -> void:
 	_t += dt; var T: Tomero = j.tomero; var H: Dictionary = j._hechos; if j._muerto > 0.0 or j.acaba > 0.0: return
-	j.son.musica("res://musica/miedo.mp3", 0.32)
+	j.son.musica("res://musica/horda.mp3" if va == 4 else "res://musica/miedo.mp3", 0.32) # una sola por cuadro: pedir las dos las arrancaba de nuevo todo el tiempo
 	if va == 0 and not H.has("c5Choque") and _t > 0.9: j.dice("c5Choque"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para cambiarla. La lupa acerca la cámara. El hospital queda por Alem, para la derecha." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: cambiar de arma. V o la rueda: acercar la cámara. El hospital queda por Alem, para la derecha.", 12.0))
 	if va == 0 and T.pos.x > -110.0: va = 1; j.guarda(1)
 	for s in SALEN:
@@ -78,7 +78,6 @@ func avanza(dt: float) -> void:
 	if va in [2, 3] and H.has("perro") and T.pos.x > 139.0 and not _quieta: _esquina()
 	if va == 4 and not _quieta: # llega a la reja, solo o con zombies atrás; o ya se metió corriendo
 		var p: Vector2 = j.mundo.lugar2("porton"); if T.pos.distance_to(p) < 5.0 or (T.pos.y < p.y and absf(T.pos.x - p.x) < 34.0 and not j.mundo.corta(T.pos, p, 1.0) < 0.9): _porton()
-	if va == 4: j.son.musica("res://musica/horda.mp3", 0.32)
 
 func _con_el_perro() -> void:
 	var paso: bool = j.tomero.pos.x > 97.0 # siguió de largo: lo corren a él, y el perro se suelta

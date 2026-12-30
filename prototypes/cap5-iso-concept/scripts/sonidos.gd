@@ -35,8 +35,9 @@ func _process(dt: float) -> void:
 		var q: Dictionary = _largos[n]; q.t -= dt; var ya := db_to_linear(q.v.volume_db); var a := move_toward(ya, q.vol if q.t > 0.0 else 0.0, dt * 0.6); q.v.volume_db = linear_to_db(maxf(a, 0.0008))
 		if q.t <= 0.0 and a <= 0.001: q.v.queue_free(); _largos.erase(n)
 var _suena := ""
+var arranques := 0 ## cuántas veces empezó una música: para la prueba
 func musica(ruta: String, vol: float) -> void:
 	if ruta == _suena: return
-	_suena = ruta; if ruta == "": _musica.stop(); return
+	_suena = ruta; arranques += 1; if ruta == "": _musica.stop(); return
 	var s: AudioStreamMP3 = load(ruta); s.loop = true; _musica.stream = s; _musica.volume_db = linear_to_db(vol); _musica.play()
 func baja_musica(vol: float) -> void: _musica.volume_db = move_toward(_musica.volume_db, linear_to_db(vol), 0.3)
