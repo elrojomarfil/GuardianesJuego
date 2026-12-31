@@ -3,7 +3,7 @@
 # Lleva de los otros capítulos solo lo que usa: los scripts del 5 y las personas del 5, el 6 y la nieve.
 A="$(cd "$(dirname "$0")/../.." && pwd)"; mkdir -p "$1" && cd "$1" || exit 1
 rm -rf proyecto web; mkdir -p proyecto/musica proyecto/.godot proyecto/iso_cap5/modelos proyecto/iso_cap5/arte proyecto/iso_cap6/modelos proyecto/iso_nave/modelos web; cd proyecto
-cp -r "$A/iso_nodriza" "$A/sonidos" "$A/fuentes" .; cp -r "$A/iso_cap5/scripts" "$A/iso_cap5/shaders" iso_cap5/; cp "$A"/iso_cap5/arte/letra* "$A"/iso_cap5/arte/foto-espe* iso_cap5/arte/
+cp -r "$A/iso_nodriza" "$A/iso_sigilo" "$A/sonidos" "$A/fuentes" .; cp -r "$A/iso_cap5/scripts" "$A/iso_cap5/shaders" iso_cap5/; cp "$A"/iso_cap5/arte/letra* "$A"/iso_cap5/arte/foto-espe* iso_cap5/arte/
 lleva() { c=$1; shift; for m in "$@"; do cp "$A/$c/modelos/$m.glb" "$A/$c/modelos/$m.glb.import" "$c/modelos/" || exit 1; done; }
 lleva iso_cap5 poseido mujer gordo viejita vecina senior medica enfermera vecino seniora
 lleva iso_cap6 viejo oficinista joven senora obrero muchacho

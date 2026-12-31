@@ -75,11 +75,18 @@ func _ronda(dt: float) -> void:
 	var frena := 0.15 if visto > 0.1 else 1.0; mira = mira.slerp(h.normalized() if visto < 0.1 else (T.pos - pos).normalized(), minf(1.0, dt * (1.8 if visto < 0.1 else 2.6))); _va = _va.move_toward(h.normalized() * IsoMAjustes.RONDA_VEL * frena, dt * 2.0); pos = j.mundo.saca(pos + _va * dt, 0.4)
 	var d := T.pos - pos; var l := d.length(); var hasta: float = IsoMAjustes.RONDA_VE * (0.62 if T.agachado else 1.0); var ve: bool = not j.historia.quieta() and (l < 1.0 or l < hasta and absf(angle_difference(mira.angle(), d.angle())) < IsoMAjustes.RONDA_ABRE) and j.mundo.corta(pos, T.pos, 0.75 if T.agachado else 1.5) > 0.98
 	visto = clampf(visto + dt * (1.0 / IsoMAjustes.RONDA_TARDA * (2.0 if l < 2.5 else 1.0) if ve else -0.7), 0.0, 1.0); _ojo(ojo.lerp(Color(1.0, 0.16, 0.08), visto), 0.9 + visto); alto = move_toward(alto, 1.75, dt); position = Vector3(pos.x, alto + sin(j.mundo.reloj * 2.0) * 0.08, pos.y); encara(mira)
-	if visto >= 1.0: estado = "avisa"; t = 0.0; visto = 0.0; j.son.toca("dron-ve", 0.8); j.historia.la_vio(self)
+	alerta = visto; if visto < 1.0: return
+	if T != j.des: descubre(); return
+	estado = "avisa"; t = 0.0; visto = 0.0; j.son.toca("dron-ve", 0.8); j.historia.la_vio(self)
+## Deja de rondar y pelea. Los otros que rondan cerca se enteran.
+func descubre() -> void:
+	estado = "busca"; t = 0.0; visto = 0.0; alerta = 0.0; _cada = 1.1; blanco = j.tomero; j.son.toca("dron-ve", 0.8, pos)
+	for z: Iso5Poseido in j.poseidos: if z is IsoMDron and z.estado == "ronda" and z.pos.distance_to(pos) < IsoMAjustes.RONDA_AVISA: var d: IsoMDron = z; j.despues(0.9, func() -> void: if is_instance_valid(d) and d.estado == "ronda": d.descubre())
 
 func pega(danio: float, desde: Vector2, fuerte := false, _bala := false) -> void:
 	if not vivo(): return
 	if estado == "agarra": j.tomero.lo_soltaron(self); estado = "dolor"; t = 0.0
+	if estado == "ronda" and j.tomero != j.des: descubre()
 	vida -= danio; brilla(1.0); j.despues(0.06, brilla.bind(0.0)); j.son.toca("impacto", 0.5, pos, 0.5); j.chispas.salta(position, 8, Color("ffc060"), 3.4, Vector3(desde.x, 0.4, desde.y), 0.4, 1.4); _empuje = desde * (4.0 if fuerte else 2.0)
 	if vida <= 0.0: estado = "cae"; t = 0.0; _cayo = 0.0; _ojo(ojo, 0.0); j.son.toca("dron-cae", 0.7, pos); j.murio(self)
 	elif estado in ["avisa", "baja"] and (fuerte or danio > 5.0): estado = "dolor"; t = 0.0; _ojo(ojo, 0.9)

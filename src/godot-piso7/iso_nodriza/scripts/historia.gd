@@ -43,6 +43,8 @@ func _rotos() -> Array: return j.guarda.get("rotos", [])
 
 # ---------- lo que preguntan los demás ----------
 func maneja() -> bool: return false
+## Adónde conviene ir agachado: el pasillo de los drones, la sala de los tubos y el pasillo inundado. En lo demás se pelea.
+func hay_sigilo() -> bool: return j.titulo <= 0.0 and (P == "escudos" and j.mundo.ahi in ["brecha", "costillas"] or P == "tubo" and va >= 4 or P == "nidos" and j.mundo.ahi == "inundado")
 func quieta() -> bool: return _quieta or j.titulo > 0.0
 func segura() -> bool: return false
 func vuelo() -> Variant: return null
@@ -57,7 +59,8 @@ func oscuro() -> float: return _negro
 func miedo() -> float: return 0.75 if P in ["otro", "tubo"] else 0.4 if P == "nidos" else 0.0
 func tiembla() -> float: return 1.3 if P == "salida" and va < 4 else 0.0
 func noche() -> float: return {"escudos": 0.26, "tubo": 0.19, "nidos": 0.32, "energia": 0.24, "otro": 0.27, "nucleo": 0.24, "salida": 0.22 if va < 4 else 0.25}[P]
-func linterna() -> float: return (0.0 if P == "escudos" and va < 3 or P == "salida" and va >= 4 else 0.9) if j.tomero == j.tom else 0.30 if j.tomero == j.jos and not (P == "salida" and va >= 4) else 0.0
+func linterna() -> float: return (IsoMAjustes.TAPA_LINTERNA if hay_sigilo() and j.tomero.agachado else 1.0) * _linterna()
+func _linterna() -> float: return (0.0 if P == "escudos" and va < 3 or P == "salida" and va >= 4 else 0.9) if j.tomero == j.tom else 0.30 if j.tomero == j.jos and not (P == "salida" and va >= 4) else 0.0
 func sombras() -> Array:
 	var l := []; for q in j.poseidos + amigos: if q.visible and q.pos.distance_to(j.tomero.pos) < 9.0 and not q is IsoMBlanco: l.append(Vector4(q.pos.x, q.pos.y, 0.3 if q is IsoMDron else 0.21, 1.7))
 	return l
@@ -110,6 +113,7 @@ func _sigue_musica(m: String, vol := 0.3) -> void: j.son.musica("res://musica/%s
 func _pone_blancos(que: String, donde: String, abiertos := true) -> void:
 	for i in j.mundo.lug[donde].size(): var b := IsoMBlanco.new(); b.es(j, que, i, _p(donde, i), abiertos); j.suelta_enemigo(b); blancos.append(b); if i in _rotos(): b.roto()
 func _dron(p: Vector2, m := Vector2.LEFT, desde := 0.3) -> IsoMDron: var d := IsoMDron.new(); d.nace(j, p, m, desde); j.suelta_enemigo(d); return d
+func _rondan(l: Array[Vector2]) -> void: var d := _dron(l[0], (l[1] - l[0]).normalized(), 1.75); d.estado = "ronda"; d.ronda = l
 func _drones() -> int: return j.poseidos.filter(func(z): return z is IsoMDron and z.vivo()).size()
 func _quedan() -> int: return blancos.filter(func(b): return b.vivo()).size()
 func _abre(n: String) -> void: j.mundo.abre(n); j.son.toca("mec-abre", 0.7, j.mundo.puertas[n].medio)
@@ -131,6 +135,7 @@ func avanza(dt: float) -> void:
 	t += dt; _aviso -= dt; _reloj += dt; j.mundo.corte = move_toward(j.mundo.corte, _corte, dt * 1.6)
 	for u in tubos: u.avanza(dt)
 	for k in _agua: var a: Dictionary = _agua[k]; a.n.visible = a.sube > 0.02; a.n.position.y = a.alto; a.n.set_instance_shader_parameter("sube", a.sube)
+	if _hondo(j.tomero.pos) > 0.05 and j.tomero.v.length() > 0.3: j.ruido(j.tomero.pos, IsoMAjustes.CHAPOTEA_AGACHADO if j.tomero.agachado else IsoMAjustes.CHAPOTEA * (2.0 if j.tomero.v.length() > 2.5 else 1.0), dt)
 	if _hondo(j.tomero.pos) > 0.4 and j.tomero.v.length() > 0.6: _lat -= dt * j.tomero.v.length(); if _lat < 0.0: _lat = 0.9; j.son.toca("chapoteo", 0.4); j.chispas.salta(_v(j.tomero.pos, 0.2), 5, Color("bfeaf6"), 1.6, Vector3.UP, 0.4, 1.3)
 	j.son.zumba({"escudos": 0.34 - 0.09 * _rotos().size(), "tubo": 0.10, "nidos": 0.12, "energia": 0.30 - 0.05 * _rotos().size(), "otro": 0.07, "nucleo": 0.36, "salida": 0.0 if va >= 4 else 0.22}[P] * (0.0 if j.titulo > 0.0 or P == "escudos" and va == 3 else 1.0), {"nucleo": 1.25, "salida": 0.7, "energia": 1.0 - 0.06 * _rotos().size()}.get(P, 1.0))
 	if j.titulo <= 0.0 and j.tomero == j.tom and j.tom.cartuchos + j.tom.cargada + j.tom.balas <= 2 and not P in ["salida", "otro"]: _sin_nada += dt; if _sin_nada > 2.5: _sin_nada = 0.0; j.tom.cartuchos += 8; j.tom.cambia(false); j.son.toca("casquillo", 0.8); _ayuda("En el fondo del morral quedaban unos cartuchos.", "En el fondo del morral quedaban unos cartuchos.", 4.0)
@@ -141,12 +146,14 @@ func avanza(dt: float) -> void:
 func _a_escudos() -> void:
 	_corte = 1.0; j.encarna(j.tom, _p("entra"), Vector2.RIGHT); _pone_blancos("ancla", "anclas"); _sigue_musica("miedo", 0.26)
 	if j.titulo > 0.0: return
-	for q in [["soldado", Vector2(-1.2, 1.1)], ["voluntaria", Vector2(-1.5, -1.0)], ["pibe", Vector2(-2.4, 0.2)]]: var a := IsoMCompanero.new(); j.vp.add_child(a); a.pone(j, q[0], j.mundo.saca(_p("entra") + q[1] * 0.8, 0.35), Vector2.RIGHT, q[1]); a.sigue = true; amigos.append(a)
+	for q in [["soldado", Vector2(-1.2, 1.1)], ["voluntaria", Vector2(-1.5, -1.0)], ["pibe", Vector2(-2.4, 0.2)]]: var a := IsoMCompanero.new(); j.vp.add_child(a); a.pone(j, q[0], j.mundo.saca(_p("entra") + q[1] * 0.8, 0.35), Vector2.RIGHT, q[1]); a.sigue = true; a.imita = true; amigos.append(a)
+	_rondan([Vector2(22.4, 7.2), Vector2(15.2, 7.2)]); _rondan([Vector2(18.6, 8.9), Vector2(22.4, 8.9), Vector2(15.4, 8.9)])
 	j.despues(0.8, func(): j.dice("entra"))
 func _va_escudos(dt: float) -> void:
 	var x: float = j.tom.pos.x; mira_a = null; ojo = null
-	if va == 1 and x > 15.0: va = 2; _dron(Vector2(21.6, 7.2)); _dron(Vector2(20.4, 9.0)); _ayuda("Mouse derecho apunta, izquierdo tira. Cuando el ojo se pone rojo, corréte de la raya.", "Sostené TIRAR para apuntar. Cuando el ojo se pone rojo, corréte de la raya.")
-	if va == 2 and j.mundo.ahi == "escudos": 
+	if va == 1 and x > 15.0: va = 2; _ayuda("Mouse derecho apunta, izquierdo tira. Cuando el ojo se pone rojo, corréte de la raya.", "Sostené TIRAR para apuntar. Cuando el ojo se pone rojo, corréte de la raya.")
+	if va == 1 and x > 12.0 and not j._hechos.has("sigilo11"): j._hechos["sigilo11"] = true; _ayuda("Los drones rondan. Agachado [C] te ven de más cerca, y el primer tiro lo ponés vos.", "Los drones rondan. Agachado te ven de más cerca, y el primer tiro lo ponés vos.", 6.0)
+	if va == 2 and j.mundo.ahi == "escudos":
 		_tarda -= dt; if _tarda <= 0.0 and _drones() < 2 + _rotos().size() and _quedan() > 0: _tarda = 5.5; var p: Vector2 = [Vector2(40.4, 5.6), Vector2(39.4, 12.4), Vector2(29, 13.6), Vector2(33, 2.2)].pick_random(); _dron(j.mundo.saca(p, 0.5), Vector2.LEFT, 2.7)
 func _rompio_ancla(_z: Iso5Poseido) -> void:
 	var n := _rotos().size(); _parpadea()
@@ -178,10 +185,12 @@ func _va_tubo(dt: float) -> void:
 		return
 	_agua.tubos.sube = move_toward(_agua.tubos.sube, _moj, dt * 0.25)
 	if va == 4 and j.mundo.ahi == "ropa": va = 5
+	if va == 8: _faltan_ellos += dt; if _faltan_ellos > IsoMAjustes.LOS_BUSCAN: _faltan_ellos = 0.0; for z in j.poseidos: if z is IsoSPoseido and z.suelto() and not z.sabe: z.viene()
 	if va == 8 and not j.poseidos.any(func(z): return not z is IsoMBlanco and z.vivo()): va = 9; _moj = 1.0; j.son.toca("cruje", 0.8); j.sacude(6.0); j.despues(2.2, j.siguiente)
 	if va == 7:
-		_tarda = minf(_tarda, 6.0); if _tarda <= 0.0 and _drones() < 1 + _rotos().size() and j.mundo.ahi == "tubos": _tarda = 6.0; _dron(j.mundo.saca([Vector2(4, 32), Vector2(20, 22.5), Vector2(12, 34)].pick_random(), 0.5), Vector2.RIGHT, 2.7)
+		_tarda = minf(_tarda, 6.0); if _tarda <= 0.0 and _drones() < 1 + _rotos().size() and j.mundo.ahi == "tubos": _tarda = 6.0; _llega_uno()
 var _moj := 0.0
+var _faltan_ellos := 0.0
 func _moja(_c: String, cuanto: float) -> void: _moj = cuanto
 func _suelto() -> void: va = 4; _quieta = false; mira_a = null; ojo = null; j.des.estado = "libre"; j.des.ahora = ""; j.des.agachado = true; _ronda(); _ayuda("Agachada [C] y detrás de los tubos no te ve. La salida está al este.", "Agachada y detrás de los tubos no te ve. La salida está a la derecha.", 9.0)
 func _suelto_ya() -> void: var u := _tubo_de("josefa"); u.rompe(); u.cables.visible = false; j.des.pos = _p("josefa") + Vector2(1.0, 1.0); _moj = 0.34; _agua.tubos.sube = 0.34; _suelto()
@@ -206,19 +215,34 @@ func _vacia(i: int) -> void: for u in tubos: if u.quien in DE_CADA[i]: u.vacia =
 ## Con cada bomba se vacían unos tubos. Algunos de los que estaban adentro se levantan mal.
 func _rompio_corazon(z: Iso5Poseido) -> void:
 	_vacia(z.cual); _moj += 0.2; var salen: Array = [["muchacho", "poseido"], ["senora", "mujer"], ["vecina", "mujer"]][z.cual]; var mas: Array = [["vecino", "poseido"], ["seniora", "viejita"], ["senior", "gordo"]][z.cual]
-	for q in [salen, mas].slice(0, 2 if _rotos().size() > 1 else 1): var u := _tubo_de(q[0]); j.despues(randf_range(1.8, 2.8), _se_levanta.bind(u, q[1]))
+	for q in [salen, mas].slice(0, 2 if _rotos().size() > 1 else 1): var u := _tubo_de(q[0]); j.despues(randf_range(1.8, 2.8), _se_levanta.bind(u, q[1], z.pos))
 	if _quedan() == 0: _tarda = 1e9; j.son.musica("", 0.0); j.despues(3.4, func(): va = 8)
-func _se_levanta(u: IsoMTubo, cual: String) -> void: if P == "tubo" and not u.roto: u.rompe(); u.cuerpo.visible = false; var m := Iso5Poseido.new(); j.suelta_enemigo(m); m.pone(j, cual, j.mundo.saca(u.pos + (j.tomero.pos - u.pos).normalized() * 0.95, 0.3), "tubos"); m.viene()
+func _se_levanta(u: IsoMTubo, cual: String, que: Vector2) -> void: if P == "tubo" and not u.roto: u.rompe(); u.cuerpo.visible = false; _salido(cual, u.pos + (j.tomero.pos - u.pos).normalized() * 0.95, _VUELTA).sale_del_tubo(que)
+## Llega un dron rondando: si no la ve, no la persigue.
+func _llega_uno() -> void:
+	var v: Array[Vector2] = _VUELTA.duplicate(); for i in randi() % v.size(): v.append(v.pop_front())
+	v.push_front(j.mundo.saca([Vector2(4, 32), Vector2(20, 22.5), Vector2(12, 34)].pick_random(), 0.5)); _rondan(v)
+const _VUELTA: Array[Vector2] = [Vector2(17.6, 28.6), Vector2(12.4, 30.6), Vector2(6.4, 29.4), Vector2(6.2, 25.2), Vector2(10.4, 23.8), Vector2(17.6, 25.0)]
+## Uno de los que estaban en los tubos. Con una vuelta para dar, camina por ahí.
+func _salido(cual: String, p: Vector2, vuelta: Array[Vector2] = []) -> IsoMSalido:
+	var m := IsoMSalido.new(); j.suelta_enemigo(m); m.pone(j, cual, j.mundo.saca(p, 0.3), "tubos"); if vuelta: m.ocupa("vaga", p, vuelta)
+	return m
 
 # ---------- 3. Tomero: los nidos ----------
 func _a_nidos() -> void:
 	_corte = 0.28; j.encarna(j.tom, Vector2(47.2, 7.3), Vector2.RIGHT); _pone_blancos("nido", "nidos", false); _sigue_musica("noche", 0.3); _tarda = 0.0
 	if _rotos():
 		j.mundo.abre("nidos", true, true); va = 2; j.encarna(j.tom, Vector2(62.6, 7.4), Vector2.RIGHT); for k in ["inundado", "nidos"]: _agua[k].sube = 0.85; _agua[k].alto = 0.18
-	else: j.son.toca("mec-golpe", 0.9); j.sacude(5.0); j.despues(0.9, func(): j.dice("separa"))
+	else: _los_del_agua(); j.son.toca("mec-golpe", 0.9); j.sacude(5.0); j.despues(0.9, func(): j.dice("separa"))
+## Los que se levantaron de los tubos y siguieron el agua. Ninguno sabe que él está ahí.
+func _los_del_agua() -> void:
+	_vino = false; _salido("mujer", Vector2(53.4, 6.4), [Vector2(54.6, 6.3), Vector2(51.8, 8.2)]); _salido("gordo", Vector2(57.0, 8.2)).ocupa("mira", Vector2(57.6, 9.6)); _salido("poseido", Vector2(59.9, 7.0)).ocupa("golpea", Vector2(60.8, 7.0))
+## Lo vieron en el pasillo: con el ruido viene un dron.
+var _vino := false
+func lo_vieron() -> void: if P == "nidos" and va < 2 and not _vino: _vino = true; j.despues(3.0, func(): if P == "nidos" and va < 2: _dron(Vector2(58.4, 6.4)))
 func _va_nidos(dt: float) -> void:
 	for k in ["inundado", "nidos"]: _agua[k].sube = move_toward(_agua[k].sube, 0.9, dt * 0.09); _agua[k].alto = move_toward(_agua[k].alto, 0.18, dt * 0.012)
-	if va == 0 and j.tom.pos.x > 50.0: va = 1; _dron(Vector2(57.6, 6.4)); j.despues(3.0, func(): if P == "nidos": _dron(Vector2(59.0, 8.0)))
+	if va == 0 and j.tom.pos.x > 49.0: va = 1; _ayuda("En el agua cada paso se oye. Agachado [C], casi nada.", "En el agua cada paso se oye. Agachado, casi nada.")
 	if va == 2 and j.mundo.ahi == "nidos":
 		_tarda -= dt; var v := blancos.filter(func(b): return b.vivo())
 		if _tarda <= 0.0 and v:

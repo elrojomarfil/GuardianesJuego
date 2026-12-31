@@ -14,10 +14,17 @@ La batalla dentro de la nave nodriza: Tomero y Josefa la sabotean cada uno por s
 - `datos/dialogos.json`: los textos.
 - `scripts/mundo.gd` y `shaders/luz.gdshaderinc`: la luz, que nunca pasa por los píxeles.
 
-Tomero, sus armas, los controles y los poseídos son los de `iso_cap5`; las personas de los tubos salen de `iso_cap5`, `iso_cap6` e `iso_nave`.
+## Sigilo
+Las reglas de Cris están en `iso_sigilo/README.md`. Se juega con sigilo en tres lugares (`hay_sigilo()` en `historia.gd`); en lo demás se pelea. Lo que sigue es propuesta nuestra, sin confirmar:
+- **El primer pasillo:** los dos drones rondan. Agachado lo ven de más cerca. Si descubren a Tomero, o si les tira, pelean.
+- **La sala de los tubos:** los que se levantan (`scripts/salido.gd`) salen perdidos y van a mirar la bomba que reventó. Josefa los puede agarrar por la espalda. Rotas las tres bombas, si los deja, la van a buscar. Los drones llegan rondando. Al principio, sin ropa ni arma, el que la ve la mata, como antes.
+- **El pasillo inundado:** tres que siguieron el agua, en lugar de los dos drones de antes. En el agua cada paso se oye. Si lo ven, viene un dron.
+- La sangre y lo que ve cada zombie se dibujan con `scripts/piso.gd` y `shaders/marca.gdshader`, porque acá el color y la luz van por separado.
+
+Tomero, sus armas y los controles son los de `iso_cap5` con lo que les suma `iso_sigilo`; las personas de los tubos salen de `iso_cap5`, `iso_cap6` e `iso_nave`.
 
 ## Rehacer
 - **Ropa** (pedido de Cris): Tomero lleva la de la misión (`iso_nave/modelos/tomero.glb`); Josefa, al vestirse, un traje de viajera espacial (`con_traje` en `gente.py`; las líneas de luz van con el alfa del color y `luz_ojos`).
 - Modelos (Blender como módulo `bpy`): `python3 iso_nodriza/herramientas/{nave,gente,dron}.py`. Sonidos: `sonidos.py`. Después, `godot --headless --path . --import`.
-- Probar: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nodriza/herramientas/probar.gd -- todo /tmp/fotos` (o una sola parte: `escudos tubo nidos energia otro nucleo salida`). Juega solo y saca fotos.
+- Probar: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nodriza/herramientas/probar.gd -- todo /tmp/fotos` (o una sola parte: `escudos tubo nidos energia otro nucleo salida`, o el sigilo: `sigilo_drones sigilo_tubos sigilo_agua`). Juega solo y saca fotos.
 - Exportar la muestra: `sh iso_nodriza/herramientas/exportar_sola.sh carpeta`, queda en `carpeta/web`.

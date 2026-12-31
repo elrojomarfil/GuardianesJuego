@@ -1,5 +1,5 @@
 class_name IsoMControles
-extends Iso5Controles
+extends IsoSControles
 ## Los de siempre. En el tubo hay un solo botón; recién despierta, Josefa no tiene con qué tirar.
 func _de_la_mano() -> Array:
 	var c := lugar_tiro(); var m := medida(); var h: IsoMHistoria = j.historia; if h.boton_solo() != "": return [["golpe", c, m * 0.15, h.boton_solo()]]
