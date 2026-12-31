@@ -27,13 +27,9 @@ func acomoda(donde: int) -> void:
 	if modo < 2: for h in HAY_ if modo == 0 else MUESTRA: _planta(h)
 	if modo < 2: j.un_muerto(Vector2(-104.4, 18.7))
 	match modo:
-		0: j.despues(0.6, func() -> void: if va == 0: j.hud.cartel("SALÍ POR LA GALERÍA" if j._hechos.has("c5RelojCartuchos") else "ENTRÁ AL ALMACÉN SIN QUE TE VEAN")); j.despues(4.2, func() -> void: if va == 0 and not j._hechos.has("c5RelojCartuchos"): j.hud.ayuda(_como_se_hace(), 13.0))
+		0: j.despues(0.6, func() -> void: if va == 0: j.hud.cartel("SALÍ POR LA GALERÍA" if j._hechos.has("c5RelojCartuchos") else "ENTRÁ AL ALMACÉN SIN QUE TE VEAN")); j.despues(4.2, func() -> void: if va == 0 and not j._hechos.has("c5RelojCartuchos"): j.hud.ayuda(j.como_se_hace(), 13.0))
 		1: j.despues(0.6, func() -> void: if va == 1: j.hud.cartel("NO TE VEN: ACERCATE Y MIRALOS")); j.despues(4.2, func() -> void: if va == 1: j.hud.ayuda("Con la lupa los ves de más cerca. Si les tirás o los empujás, reaccionan." if j.controles.dedos else "V o la rueda: acercar. Si les tirás o los empujás, reaccionan. Por atrás, E: matar.", 10.0))
 		2: j.hud.cartel("PELEÁ: CADA UNO CAE DISTINTO")
-func _como_se_hace() -> String:
-	if j.controles.dedos: return "Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda: TIRAR pasa a ser ATACAR."
-	if j.controles.palanca: return "B: agacharte. Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda y matalo con A."
-	return "C: agacharte. Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda y matalo con E."
 func _planta(h: Array) -> void:
 	var z: IsoSPoseido = j.nuevo(h[0], Vector2(h[1], h[2]), ""); var r: Array[Vector2] = []; if h[4] is Array: r.assign(h[4])
 	z.ocupa(h[3], h[4] if h[4] is Vector2 else r[0], r); z.fantasma = modo == 1
@@ -51,7 +47,7 @@ func _pone_botella() -> void:
 	if _bot == null: _bot = j.una_botella(); _bot.position = Vector3(MESA.x, 1.0, MESA.y)
 	_bot.visible = modo == 0 and not j._hechos.has("botella")
 func _la_botella() -> void:
-	j._hechos.botella = 1; j.tomero.botellas = 1; _bot.visible = false; j.son.toca("casquillo", 0.5); j.hud.ayuda("Es una sola. Sostené BOTELLA, arrastrá hasta donde tiene que caer y soltá: van a ir a mirar ahí." if j.controles.dedos else "Es una sola. Sostené LB, elegí con la palanca derecha dónde cae y soltá: van a ir a mirar ahí." if j.controles.palanca else "Es una sola. Sostené G, elegí con el mouse dónde cae y soltá: van a ir a mirar ahí.", 9.0)
+	j._hechos.botella = 1; j.tomero.botellas = 1; _bot.visible = false; j.son.toca("casquillo", 0.5); j.hud.ayuda(j.como_se_tira(), 9.0)
 func _agarro() -> void:
 	j.dice("c5RelojCartuchos"); _da(8); j._hechos.botella = j.tomero.botellas; j._hechos.vistos = vistos; j.guarda(0); j.al_callar(func() -> void: j.hud.cartel("AHORA SALÍ POR LA GALERÍA, PARA LA DERECHA"))
 func _salio() -> void: remate = "NADIE TE VIO" if vistos == 0 else "SALISTE"; j.son.toca("puerta-abre", 0.6); j.fin()

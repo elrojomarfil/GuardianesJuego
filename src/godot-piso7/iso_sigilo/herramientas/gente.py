@@ -1,11 +1,10 @@
 """Los cuerpos de la muestra de sigilo: los mismos del Cap. 5 isométrico (iso_cap5/herramientas/gente.py), con las animaciones que faltaban.
     python iso_sigilo/herramientas/gente.py [quién ...]      deja modelos/*.glb y datos/cuerpos.json
-Las de andar salen de anda_z(): el pie que pisa se queda clavado en el piso, y lo que avanza el cuerpo en cada momento va a datos/cuerpos.json. El juego lo mueve con eso, y por eso no patinan."""
+Las de Tomero (ahorcar y tirar la botella) están en iso_cap5/herramientas/gente5.py. Las de andar salen de anda_z(): el pie que pisa se queda clavado en el piso, y lo que avanza el cuerpo en cada momento va a datos/cuerpos.json. El juego lo mueve con eso, y por eso no patinan."""
 import json, math, os, sys
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.join(AQUI, '..'); sys.path.insert(0, os.path.join(AQUI, '../../iso_cap5/herramientas'))
 import gente as G
-import gente5 as G5
 import pasa
 P, A = G.P, G.A; pasa.RAIZ = RAIZ
 TAU = math.tau; PZ = A.PARADO
@@ -68,30 +67,14 @@ Z = {
     # lo agarran del cuello de atrás: manotea, patalea y se afloja
     'atrapado': (2., 20, C([(0, PZ), (.12, {'x': -2., 'inc': -14, 'lomo': -8, 'cab': -30, 'cabl': 0, 'mcx': 6., 'mcz': -3., 'mlx': 7., 'mlz': -2., 'cc': 40, 'cl': 40}), (.3, {'x': -2.6, 'z': -2.4, 'inc': -17, 'lomo': 0, 'mcx': 3.4, 'mcz': 1.8, 'mlx': 3.4, 'mlz': 2., 'mcy': -.6, 'mly': -.6, 'cc': 60, 'cl': 60, 'pcx': 5., 'pcz': 2., 'plx': 0, 'pla': 0}), (.48, {'pcx': 1., 'pcz': 0, 'plx': 7., 'plz': 4., 'pla': -20, 'lad': 7, 'cabl': 14}), (.66, {'pcx': 7., 'pcz': 4.4, 'pca': -20, 'plx': 1., 'plz': 0, 'lad': -7, 'cabl': -10, 'mcz': 2.6}), (.84, {'pcx': 2., 'pcz': 0, 'plx': 6., 'plz': 3., 'lad': 6}), (1.04, {'z': -4., 'plx': 5., 'plz': 0, 'pcx': 6., 'lad': -4, 'mcz': .6, 'cabl': 8}), (1.3, {'z': -6.6, 'inc': -20, 'lomo': 12, 'cab': 0, 'pcx': 7.5, 'plx': 6., 'mcx': 3., 'mcz': -6., 'mlx': 3., 'mlz': -5., 'lad': 0, 'cc': 20, 'cl': 20}), (1.65, {'z': -12., 'x': -4., 'inc': -30, 'lomo': 26, 'cab': 26, 'cabl': 16, 'pcx': 9., 'pca': -34, 'plx': 8., 'pla': -30, 'mcx': 1.6, 'mcz': -10., 'mlx': 1.6, 'mlz': -10., 'mcy': 2, 'mly': 2}), (2., {'z': -14.6, 'x': -5., 'inc': -40, 'cab': 30})]), 0),
 }
-B = G.BAJA; AG = {**G.BAJA, **G.AG, 'mcz': -7.}
-SUELTO = {**P.NEUTRA, 'z': -1.6, 'inc': 8, 'lomo': 8, 'pcx': -5., 'plx': 5., 'pcy': .8, 'ply': .8}
-T = {
-    # por atrás: un brazo le cruza el cuello y el otro cierra; se echa atrás y lo va bajando
-    'ahorca': (2., 20, 0, C([(0, {**SUELTO, 'mcx': 8., 'mcz': -2., 'mlx': 8., 'mlz': -1., 'z': -3.}), (.12, {'x': 2.6, 'z': -.8, 'inc': 8, 'mcx': 9.6, 'mcz': 1.4, 'mcy': -2.4, 'mlx': 8.4, 'mlz': 1.2, 'mly': -1.6, 'cc': 44, 'cl': 50, 'plx': 7.}), (.3, {'x': 0, 'z': -2., 'inc': -9, 'lomo': 10, 'mcx': 7., 'mcz': .8, 'mcy': -3., 'mlx': 6.4, 'mlz': 2.2, 'mly': -2.4, 'cab': 6, 'cabg': -16, 'pcx': -7.}), (.5, {'lad': 5, 'inc': -11}), (.68, {'lad': -5, 'inc': -8}), (.86, {'lad': 4, 'inc': -11}), (1.06, {'lad': -2, 'z': -3.}), (1.3, {'lad': 0, 'z': -5., 'inc': 0, 'x': -1.}), (1.65, {'z': -8.6, 'x': -3., 'inc': 18, 'lomo': 18, 'mcz': -1.6, 'mlz': -1., 'pcx': -9., 'pca': 58, 'plx': 3.}), (2., {'z': -9., 'inc': 24, 'mcx': 8., 'mcz': -4.6, 'mlx': 8., 'mlz': -4.4, 'mcy': 0, 'mly': 0})])),
-    # la botella, con la zurda, de abajo de la cintura hasta arriba de la cabeza
-    'lanza': (.7, 24, 0, C([(0, {**AG, 'mlx': 5., 'mlz': -7.}), (.2, {'x': -2., 'z': -4., 'inc': 0, 'lomo': 2, 'tor': -30, 'mlx': -4., 'mlz': 5., 'mly': 3, 'cl': 60, 'cab': -10, 'cabg': 20, 'plx': -5., 'pcx': 5.}), (.3, {'x': 2., 'z': -4., 'inc': 18, 'lomo': 14, 'tor': 26, 'mlx': 9., 'mlz': 7., 'mly': 0, 'cabg': -14}), (.4, {'x': 2.6, 'inc': 26, 'tor': 34, 'mlx': 10., 'mlz': -3., 'mly': -3}), (.7, {**AG, 'x': 0, 'mlx': 5., 'mlz': -7., 'tor': 0, 'cabg': 0})])),
-}
-
 def cuadros(d, fps, f, rep):
     k = round(d * fps); return [f(i / k if rep == 1 else i / k * d) for i in range(k + 1)], k / d
 def hace(quien):
     pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, P.NEUTRA)[0])); m = P.cuerpo(quien); pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, [G.color(q) for q in m.M])
-    if quien == 'tomero':
-        e = G.escopeta(); pasa.cuerpo('escopeta', ar, np.concatenate(e.V), e.F, e.H, [G.color(q) for q in e.M]); e = G5.fal(); pasa.cuerpo('fal', ar, np.concatenate(e.V), e.F, e.H, [G5.V.COL[i] for i in e.M])
-        for n, (d, fps, rep, arma, f) in G.TOMERO.items():
-            if n[0] == 'm' and n != 'muere': continue # sin caballo
-            q, v = cuadros(d, fps, f, rep); pasa.anima(ar, n, [G.con_escopeta(c, p) if arma else P.huesos(c, p)[0] for p in q], v)
-        for n, (d, fps, rep, f) in T.items(): q, v = cuadros(d, fps, f, rep); pasa.anima(ar, n, [P.huesos(c, p)[0] for p in q], v)
-    else:
-        for n in G.POSEIDO:
-            if n == 'camina': continue
-            fps, d, cl = A.Z[n]; k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, A.curva(cl, i / fps))[0] for i in range(k + 1)], fps)
-        for n, (d, fps, f, rep) in Z.items(): q, v = cuadros(d, fps, f, rep); pasa.anima(ar, n, [P.huesos(c, p)[0] for p in q], v)
+    for n in G.POSEIDO:
+        if n == 'camina': continue
+        fps, d, cl = A.Z[n]; k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, A.curva(cl, i / fps))[0] for i in range(k + 1)], fps)
+    for n, (d, fps, f, rep) in Z.items(): q, v = cuadros(d, fps, f, rep); pasa.anima(ar, n, [P.huesos(c, p)[0] for p in q], v)
     pasa.guarda(quien)
 
 def datos():
@@ -100,4 +83,4 @@ def datos():
     json.dump({'medidas': M, 'anda': V, 'repiten': [n for n, q in Z.items() if q[3]]}, open(f'{RAIZ}/datos/cuerpos.json', 'w'), separators=(',', ':'))
 
 if __name__ == '__main__':
-    datos(); [hace(q) for q in sys.argv[1:] or G.QUIENES]
+    datos(); [hace(q) for q in sys.argv[1:] or [q for q in G.QUIENES if q != 'tomero']]

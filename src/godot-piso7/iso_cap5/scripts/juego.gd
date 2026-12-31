@@ -292,7 +292,7 @@ func boton(b: String) -> void:
 func _tira_rapido() -> void:
 	var m: Iso5Poseido = null; var d := tomero.alcance() * 0.8
 	for z in poseidos:
-		if not z.vivo() or z.estado == "piso": continue
+		if not z.vivo() or z.caido(): continue
 		var l := z.pos.distance_to(tomero.pos); if l < d and absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < 0.9 and mundo.corta(tomero.pos, z.pos) > 0.98: d = l; m = z
 	if m: tomero.mira = (m.pos - tomero.pos).normalized()
 	tomero.abre = tomero._bien() * 1.7; tomero.dispara()
@@ -353,7 +353,7 @@ func _apunta() -> Vector2:
 	if not controles.dedos and not controles.palanca and not apuntando: # el mouse: al punto del suelo, a la altura del pecho
 		var m := (controles.raton - get_tree().root.size / 2.0) / (Iso5Ajustes.PPM * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; var h := tomero.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; mira_lejos = clampf(d.length(), 1.2, tomero.alcance()); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
-	for z in poseidos: if z.vivo() and z.estado != "piso": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < tomero.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
+	for z in poseidos: if z.vivo() and not z.caido(): var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < tomero.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	return s
 
 func _historia(dt: float) -> void:

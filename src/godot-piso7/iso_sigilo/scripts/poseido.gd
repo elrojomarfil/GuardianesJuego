@@ -61,6 +61,7 @@ func ocupa(que: String, donde: Vector2, r: Array[Vector2] = []) -> void:
 func manso() -> bool: return estado in ["quieto", "atento", "duda", "escucha", "se_va", "atrapado"]
 func parado() -> bool: return estado in ["quieto", "atento", "alerta", "duda", "busca", "ataca", "dolor", "agarra", "traspie", "atrapado"]
 func suelto() -> bool: return vivo() and estado in ["quieto", "atento", "duda", "alerta", "busca"]
+func caido() -> bool: return estado == "trapo"
 func signo() -> String:
 	if not vivo() or not visible: return ""
 	return "!" if _signo > 0.0 else "?" if estado in ["atento", "duda"] or estado == "quieto" and maxf(alerta, oyo) > 0.3 else ""
@@ -79,7 +80,9 @@ func cuanto_ve(o: Vector2) -> float:
 	if fuera > IsoSAjustes.ABRE: r *= 0.45
 	if l > r or j.mundo.corta(pos, o, IsoSAjustes.ALTO_AGACHADO if bajo else 1.4) < 0.98: return 0.0
 	return 0.55 + 2.6 * pow(1.0 - l / r, 1.2)
-func _ve(o: Vector2) -> bool: return cuanto_ve(o) > 0.0
+func _ve(o: Vector2) -> bool:
+	if blanco == j.tomero: return cuanto_ve(o) > 0.0
+	return pos.distance_to(o) < IsoSAjustes.VE and j.mundo.corta(pos, o, 1.4) >= 0.98 # a los que van con él los ven recién cuando ya hay lío
 
 func oye(donde: Vector2, radio: float, dt: float) -> void:
 	if fantasma or not vivo(): return
@@ -88,7 +91,7 @@ func oye(donde: Vector2, radio: float, dt: float) -> void:
 	var f := (1.25 - d / radio) * dt * 2.2
 	if estado in ["quieto", "atento"]: oyo += f; _busca = donde; if oyo > 1.0 and estado == "quieto": _atiende(donde)
 	elif estado == "duda" and f > 0.02: _busca = donde; _espera_ = 0.0; _registra = IsoSAjustes.REGISTRA
-	elif estado == "busca" and not _ve(j.tomero.pos): _busca = donde; _olvida = IsoSAjustes.OLVIDA
+	elif estado == "busca" and not _ve(blanco.pos): _busca = donde; _olvida = IsoSAjustes.OLVIDA
 ## Oyó algo: deja lo que hacía, gira la cabeza, y recién después el cuerpo.
 func _atiende(donde: Vector2) -> void:
 	if estado == "atento": return
@@ -100,13 +103,13 @@ func _calma() -> void: estado = "quieto"; t = 0.0; alerta = 0.0; oyo = 0.0; _ojo
 func _lo_vio() -> void: if not sabe: sabe = true; _signo = Iso5Ajustes.SIGNO
 ## Lo vio: se sacude, se queja, y los de alrededor se dan vuelta de a uno, según lo lejos que estén.
 func _despierta() -> void:
-	if not sabe: j.historia.lo_vieron()
+	if not sabe and j.historia.has_method("lo_vieron"): j.historia.lo_vieron()
 	_lo_vio(); estado = "alerta"; t = 0.0; _olvida = IsoSAjustes.OLVIDA; _seguido = 0.0; _voz(1.0); var cerca: bool = pos.distance_to(j.tomero.pos) < 2.6; _espera_ = 0.38 if cerca else 0.85
 	if ahora in ["come", "come_oye"]: anima("come_para", 1.5, 0.1, true); _espera_ = 0.74
 	else: anima("alerta", 1.5 if cerca else 1.0, 0.1, true)
 	var o: Vector2 = j.tomero.pos
-	for z: IsoSPoseido in j.poseidos:
-		var d := z.pos.distance_to(pos); if z == self or d > IsoSAjustes.CONTAGIA: continue
+	for z: Iso5Poseido in j.poseidos:
+		var d := z.pos.distance_to(pos); if z == self or not z is IsoSPoseido or d > IsoSAjustes.CONTAGIA: continue
 		j.despues(0.25 + d * 0.11 + randf() * 0.25, func() -> void: if is_instance_valid(z) and z.estado == "quieto" and z.vivo(): z.oyo = 1.1; z._atiende(o))
 func viene() -> void: sabe = true; blanco = j.presa(self); alerta = 1.0; estado = "busca"; _busca = blanco.pos; _olvida = 25.0
 ## Va a ver qué es eso que suena, y se queda golpeándolo.
@@ -119,10 +122,11 @@ func va_al_auto(p: Vector2) -> void:
 # ---------- lo que hace ----------
 func avanza(dt: float) -> void:
 	t += dt; _signo -= dt; _mezcla = maxf(0.0, _mezcla - dt / _mezcla_en); _tropezo -= dt
-	if not is_instance_valid(blanco): blanco = j.tomero
-	var o: Vector2 = j.tomero.pos; var d := o - pos; var l := d.length()
+	_piensa -= dt; if estado in ["quieto", "atento", "duda", "agarra", "atrapado"] or not is_instance_valid(blanco): blanco = j.tomero
+	elif estado in ["busca", "alerta"] and _piensa <= 0.0: _piensa = 0.5 + randf() * 0.4; blanco = j.presa(self)
+	var o: Vector2 = blanco.pos; var d := o - pos; var l := d.length()
 	if estado in ["muerto", "trapo"]: _cae_solo(dt); return
-	visible = l < 34.0; if l > 34.0 and estado == "quieto": return
+	visible = pos.distance_to(j.tomero.pos) < 34.0; if l > 34.0 and estado == "quieto": return
 	_anda_de = ""; pos += _empuje * dt; _empuje = _empuje.move_toward(Vector2.ZERO, 7.0 * dt); _ojos = null
 	match estado:
 		"quieto": _en_lo_suyo(o, dt)
@@ -145,7 +149,7 @@ func avanza(dt: float) -> void:
 			_ojos = o; if t < 0.6: _gira(d, 3.0, dt)
 			if t > 0.58 and t < 0.82: pos = j.mundo.saca(pos + mira * 2.1 * dt * clampf(l - 0.55, 0.0, 1.0), 0.3) # se tira
 			if t > 0.74 and not _pego:
-				_pego = true; if l < 1.3 and j.tomero.alcanzable() and absf(angle_difference(mira.angle(), d.angle())) < 0.9: j.tomero.manotazo(self)
+				_pego = true; if l < 1.3 and blanco.alcanzable() and absf(angle_difference(mira.angle(), d.angle())) < 0.9: blanco.manotazo(self)
 				else: j.son.toca("aire", 0.4, pos); _da(Vector2(3.0, randf_range(-2.0, 2.0)))
 			if t > 1.0 and estado == "ataca": _sigue(); _espera_ = randf_range(0.2, 0.7)
 		"atrapado": _lo_ahorcan(dt)
@@ -214,10 +218,10 @@ func _registra_lugar(o: Vector2, dt: float) -> void:
 
 func _sigue_a(o: Vector2, d: Vector2, l: float, dt: float) -> void:
 	_seguido += dt; _espera_ -= dt; var c := _ve(o)
-	if c: _busca = o + j.tomero.v * 0.25; _olvida = IsoSAjustes.OLVIDA; _ojos = o
+	if c: _busca = o + (j.tomero.v * 0.25 if blanco == j.tomero else Vector2.ZERO); _olvida = IsoSAjustes.OLVIDA; _ojos = o
 	else: _olvida -= dt; _ojos = _busca
 	if _olvida <= 0.0 or not c and pos.distance_to(_busca) < 0.8: _duda(); return # lo perdió
-	if l < 1.12 and c and j.tomero.alcanzable() and _espera_ <= 0.0 and absf(angle_difference(mira.angle(), d.angle())) < 0.7 and not j.poseidos.any(func(z): return z != self and (z.estado == "agarra" or z.estado == "ataca")): _ataca(); return
+	if l < 1.12 and c and blanco.alcanzable() and _espera_ <= 0.0 and absf(angle_difference(mira.angle(), d.angle())) < 0.7 and not j.poseidos.any(func(z): return z != self and z.blanco == blanco and (z.estado == "agarra" or z.estado == "ataca")): _ataca(); return
 	if c and l < 0.95: _gira(d, IsoSAjustes.GIRA_SIGUE, dt); anima("quieto", 1.0, 0.25); return
 	var q := _busca; if c and l < 6.0 and l > 1.4: q = o + (pos - o).normalized().rotated(_flanco) * minf(l * 0.45, 1.6) # se abren: no vienen en fila
 	var corre: bool = _corre and _seguido > 0.3; var como := "apura" if corre else "renguea" if _rengo else "sigue"

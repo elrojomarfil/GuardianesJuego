@@ -52,7 +52,7 @@ func _bala() -> void:
 	balas -= 1; _rafaga -= 1; anima("tira", 1.6, 0.02, true); t = 0.0; j.son.toca("fal", 0.75); j.ruido(pos, Iso5Ajustes.RUIDO_FAL, 0.5); j.sacude(1.6)
 	var va := mira.rotated(deg_to_rad(randf_range(-abre, abre))); var boca := Vector3(pos.x, position.y + 1.22, pos.y) + Vector3(mira.x, 0, mira.y) * 1.05; j.fogonazo(boca); j.chispas.salta(boca, 6, Color("ffe0a0"), 7.0, Vector3(mira.x, 0.05, mira.y), 0.07, 1.4, 0.0); j.chispas.salta(boca - Vector3(mira.x, 0, mira.y) * 0.7, 1, Color("d8a850"), 2.0, Vector3(-mira.y, 0.8, mira.x), 1.2, 1.3)
 	var hasta: float = Iso5Ajustes.FAL_ALCANCE * j.mundo.corta(pos, pos + va * Iso5Ajustes.FAL_ALCANCE, 1.25); var le: Iso5Poseido = null
-	for z: Iso5Poseido in j.poseidos: if z.vivo() and not z.estado in ["piso"]: var d := z.pos - pos; var k := d.dot(va); if k > 0.05 and k < hasta + 0.3 and absf(d.cross(va)) < 0.04 + z.ancho: hasta = k; le = z
+	for z: Iso5Poseido in j.poseidos: if z.vivo() and not z.caido(): var d := z.pos - pos; var k := d.dot(va); if k > 0.05 and k < hasta + 0.3 and absf(d.cross(va)) < 0.04 + z.ancho: hasta = k; le = z
 	j.traza(boca, boca + Vector3(va.x, 0, va.y) * hasta); if le: le.pega(Iso5Ajustes.FAL_DANIO, va, _rafaga == 0, true)
 	abre = minf(_mal(), abre + 0.9)
 	if _rafaga > 0: j.despues(Iso5Ajustes.ENTRE_BALAS, _bala)
@@ -84,7 +84,7 @@ func _carga() -> void: var n := mini(2 - cargada, cartuchos); cargada += n; cart
 func golpea() -> void: if estado == "libre": _apunta_al_cercano(1.9); _pone("golpe", "culatazo"); j.son.toca("aire", 0.5)
 func empuja() -> void: if estado == "libre": _apunta_al_cercano(1.9); _pone("empuja", "empuja"); j.son.toca("aire", 0.4)
 func _apunta_al_cercano(r: float) -> void:
-	var m := r; for z: Iso5Poseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m and z.estado != "piso": m = z.pos.distance_to(pos); mira = (z.pos - pos).normalized()
+	var m := r; for z: Iso5Poseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m and not z.caido(): m = z.pos.distance_to(pos); mira = (z.pos - pos).normalized()
 func _alcanza(r: float, que: Callable) -> void:
 	for z: Iso5Poseido in j.poseidos.duplicate(): var d := z.pos - pos; if z.vivo() and d.length() < r and (d.length() < 0.5 or absf(angle_difference(mira.angle(), d.angle())) < 0.95): que.call(z, d.normalized())
 
@@ -108,7 +108,7 @@ func forcejea() -> void:
 	zafa += 1.0 / Iso5Ajustes.AGARRE_SUELTA; j.sacude(0.8)
 	if zafa >= 1.0:
 		var z := _agarra; _agarra = null; z.suelta((z.pos - pos).normalized()); _pone("empuja", "empuja"); _hecho = true; _intocable = 1.5; j.son.toca("golpe", 0.8)
-		for o: Iso5Poseido in j.poseidos: if o != z and o.parado() and not o.estado in ["quieto", "duda"] and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
+		for o: Iso5Poseido in j.poseidos: if o != z and o.parado() and not o.estado in ["quieto", "atento", "duda"] and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
 ## Lo sueltan porque empieza una escena.
 func suelto() -> void:
 	if _agarra: _agarra.suelta((_agarra.pos - pos).normalized()); _agarra = null

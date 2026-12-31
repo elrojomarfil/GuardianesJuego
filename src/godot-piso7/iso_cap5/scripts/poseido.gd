@@ -37,6 +37,7 @@ func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
 	carga(cual, ["quieto", "camina"], Color.from_hsv(randf(), randf_range(0.0, 0.12), randf_range(0.9, 1.0)) * 1.08); anima("quieto"); ap.seek(randf() * 2.0, true)
 
 func vivo() -> bool: return estado != "muerto"
+func caido() -> bool: return estado == "piso" ## en el piso: no se le tira ni se le pega
 func parado() -> bool: return estado in ["quieto", "duda", "busca", "ataca", "dolor", "agarra", "acosa", "mordido", "escucha", "se_va"]
 
 func oye(donde: Vector2, radio: float, dt: float) -> void:

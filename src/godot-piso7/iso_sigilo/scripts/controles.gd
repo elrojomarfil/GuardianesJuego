@@ -9,7 +9,7 @@ var _bot0 := Vector2.ZERO
 func _de_la_mano() -> Array:
 	var l := super._de_la_mano(); if l.size() < 4 or j.apuntando: return l
 	if j.puede_ahorcar(): l = l.filter(func(b): return b[0] != "accion"); l[0][3] = "ATACAR" # el botón de tirar pasa a ser este (pedido de Cris)
-	if j.tomero.botellas > 0: var c := lugar_tiro(); var m := medida(); l.append(["botella", c + Vector2(-0.40, -0.165) * m, m * 0.078, "BOTELLA"])
+	if j.tomero.botellas > 0 and j.hay_sigilo(): var c := lugar_tiro(); var m := medida(); l.append(["botella", c + Vector2(-0.40, -0.165) * m, m * 0.078, "BOTELLA"])
 	return l
 var _pudo := 0.0 ## cuánto hace que el botón dejó de decir ATACAR: un toque que llega tarde no tiene que ser un tiro
 func lee(dt: float) -> void: _pudo = 0.0 if j.puede_ahorcar() or j.tomero.ahora == "ahorca" and j.tomero.estado == "hace" else _pudo + dt; super.lee(dt)
