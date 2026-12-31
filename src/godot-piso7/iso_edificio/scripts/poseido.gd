@@ -118,7 +118,7 @@ func _camina_a(vel: float, dt: float) -> void:
 	var antes := pos; h = h.normalized(); mira = Vector2.from_angle(rotate_toward(mira.angle(), h.angle(), dt * 5.0)); pos = j.mundo.saca(pos + h * vel * dt, 0.27)
 	if antes.distance_to(pos) < vel * dt * 0.45: pos = j.mundo.saca(pos + Vector2(-h.y, h.x) * _lado * vel * dt, 0.27); if randf() < dt * 0.35: _lado = -_lado
 	anima("camina", vel / 0.62 * 0.72, 0.2); _paso += antes.distance_to(pos); if _paso > 0.7: _paso = 0.0; j.son.toca("paso-camina", 0.22, pos, -0.2)
-func _voz(vol := 0.75) -> void: j.son.toca("nelida" if tipo == "viejita" else ficha.get("voz", "bufido"), vol, pos, 0.18 if tipo in ["mujer", "esposa"] else 0.0)
+func _voz(vol := 0.75) -> void: j.son.voz(self, tipo, vol, pos)
 func _duda() -> void: estado = "duda"; t = 0.0; sabe = false; alerta = 0.0; oyo = 0.0; _mirando = 0.0; _voz(0.35)
 ## Lo despertó el otro.
 func se_levanta() -> void: if estado == "rincon": _despierta()
@@ -143,7 +143,7 @@ func pega(danio: float, d: Vector2, bala: bool, fuerte := false) -> void:
 	var dormia := estado == "rincon"; vida -= danio; var de_frente := mira.dot(d) < 0.0; brilla(0.4); j.despues(0.06, brilla.bind(0.0)); fuerte = fuerte or bala and danio > 1.5
 	j.chispas.salta(position + Vector3(0, 1.2 if en_el_piso() else 0.3, 0), 16 if bala else 9, Color("7a1616", 0.02), 2.6, Vector3(d.x, 0.5, d.y), 7.0, 1.6); j.son.toca("impacto" if bala else "golpe", 0.85, pos); _empuje = d * (2.4 if fuerte else 1.2)
 	if vida <= 0.0:
-		var caido: bool = estado in ["cae", "piso", "para"] or dormia and tipo == "marido"; estado = "muerto"; j.son.toca("muere", 0.6, pos); j.chispas.salta(Vector3(pos.x, 0.2, pos.y), 10, Color("5a1012", 0.02), 1.2, Vector3.UP * 0.4, 8.0, 1.4)
+		var caido: bool = estado in ["cae", "piso", "para"] or dormia and tipo == "marido"; estado = "muerto"; j.son.muere(self, tipo, pos); j.chispas.salta(Vector3(pos.x, 0.2, pos.y), 10, Color("5a1012", 0.02), 1.2, Vector3.UP * 0.4, 8.0, 1.4)
 		if not caido or ahora in ["para", "parab"]: anima(["cae", "rodillas"].pick_random() if de_frente else "boca", 1.0, 0.05, true)
 		murio.emit(); return
 	if dormia: _despierta(); if ficha.has("duerme"): return

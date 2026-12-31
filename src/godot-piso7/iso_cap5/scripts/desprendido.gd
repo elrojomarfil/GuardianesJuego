@@ -15,13 +15,13 @@ func avanza(dt: float) -> void:
 		"sale": if t > dura("sale"): estado = "anda"; t = 0.0
 		"anda":
 			mira = Vector2.from_angle(rotate_toward(mira.angle(), (j.mundo.camino(pos, T.pos, self) - pos).angle(), dt * 3.0))
-			if l < 1.05 and _descansa <= 0.0 and T.alcanzable(): estado = "ataca"; t = 0.0; _pego = false; anima("ataca", 1.0, 0.1, true); j.son.toca("bufido", 0.6, pos)
+			if l < 1.05 and _descansa <= 0.0 and T.alcanzable(): estado = "ataca"; t = 0.0; _pego = false; anima("ataca", 1.0, 0.1, true); _voz(0.6)
 			elif l > 0.85: pos = j.mundo.saca(pos + mira * ficha.vel * dt, 0.25); anima("anda", 1.0, 0.15)
 		"ataca":
 			if t > dura("ataca") * 0.5 and not _pego: _pego = true; if l < 1.25 and T.alcanzable(): T.revolea(1, d.normalized() * 1.5)
 			if t > dura("ataca"): estado = "anda"; _descansa = 1.1
 	position = Vector3(pos.x, 0, pos.y); encara(mira); ap.advance(dt)
-func cae() -> void: if vivo(): estado = "muerto"; anima("muere", 1.0, 0.08, true); j.son.toca("muere", 0.6, pos)
+func cae() -> void: if vivo(): estado = "muerto"; anima("muere", 1.0, 0.08, true); j.son.muere(self, tipo, pos)
 func pega(danio: float, desde: Vector2, _fuerte := false, bala := false) -> void:
 	if not vivo(): return
 	vida -= danio; brilla(1.0); j.despues(0.06, brilla.bind(0.0)); _empuje = desde * 2.0; j.son.toca("impacto" if bala else "golpe", 0.8, pos); j.chispas.salta(position + Vector3(0, 0.7, 0), 10, Color("7a1616"), 2.4, Vector3(desde.x, 0.5, desde.y), 6.0, 1.7); if vida <= 0.0: cae()

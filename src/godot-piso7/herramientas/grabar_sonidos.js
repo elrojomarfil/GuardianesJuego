@@ -5,6 +5,18 @@
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
 const D=path.join(__dirname,'../sonidos'),T=fs.mkdtempSync('/tmp/graba-');
 const pedazo=(n,dur,o)=>i=>`snd('${n}',{off:${i}*Math.max(0,SND['${n}'].duration-${dur+.1})/RN,dur:${dur},${o}})`;
+// Las voces de los poseídos y cómo mueren, varias de cada una para que no se repita siempre la misma (pedido de Cris, 31/12/2026). Todas salen de sus
+// grabaciones: [cuál, desde qué segundo, cuánto dura, a qué velocidad]. Más rápido es más agudo. toma() las corta sin chasquido y las deja a un volumen parejo.
+const voces=(seg,vol,l)=>[seg,l.length,i=>`toma('${l[i][0]}',${l[i].slice(1)},${vol})`],N='zombi-normal',G='zombi-gordo',M='zombi-moribundo',R='marido-muere',V='zombi-nelida';
+const VOCES={
+ grune:voces(8,.55,[[N,0,2.4,1],[N,.15,1.4,.93],[N,1,1.4,1.06],[G,.1,1.3,1.12],[G,1,1.75,1.05],[R,2.52,.75,.86],[R,1.46,.5,.8]]),
+ 'grune-mujer':voces(8,.55,[[N,0,2.4,1.3],[N,.15,1.4,1.42],[N,1,1.4,1.24],[G,1,1.75,1.45],[R,2.52,.75,1.35],[R,1.46,.5,1.25]]),
+ gordo:voces(8,.55,[[G,0,2.8,.9],[G,.05,1.4,.82],[G,1.1,1.7,.95],[G,.5,2,.78],[N,.15,2.2,.74]]),
+ muere:voces(8,.6,[[M,0,1.45,1],[M,.85,1.05,.92],[M,1.58,1.42,1],[M,.27,1.9,.88],[M,0,2.2,1.06],[R,.4,.5,.85],[R,2.52,.75,.95],[R,3.75,1.05,.92]]),
+ 'muere-mujer':voces(8,.6,[[M,0,1.45,1.3],[M,.85,1.05,1.2],[M,1.58,1.42,1.28],[M,.27,1.9,1.18],[R,2.52,.75,1.35],[R,3.75,1.05,1.3]]),
+ 'muere-gordo':voces(8,.6,[[M,0,1.45,.8],[M,.85,1.05,.74],[M,1.58,1.42,.78],[G,1.7,1.1,.7],[R,3.75,1.05,.72]]),
+ 'muere-nelida':voces(8,.6,[[V,17.5,1.3,.88],[V,21.4,1.1,.92],[M,.85,1.05,1.4],[M,1.58,1.42,1.36]]),
+};
 // nombre: [segundos, cuántas variantes, código que lo toca]. Con más de una variante, Godot elige al azar y no repite la última.
 const L={
  pistola:[6,1,"sfx('pistola')"],casquillo:[2,1,"snd('casquillo',{vol:.35})"],
@@ -21,9 +33,9 @@ const L={
  portazo:[2,1,"sfx('slam')"],apagon:[4,1,"sfx('apagon')"],'golpe-musica':[3,1,"sfx('golpeMusica')"],revienta:[3,1,"sfx('boom')"],salpica:[3,1,"sfx('splash')"],
  muerde:[3,3,i=>`snd('zombi-muerde',{off:${i}*Math.max(0,SND['zombi-muerde'].duration-CFG.sonidos.zombi.mordida)/RN,dur:CFG.sonidos.zombi.mordida,vol:CFG.sonidos.zombi.volMuerde,rev:.1})`],
  respira:[6,1,"snd('josefa-respira',{vol:CFG.cap4.bajada.respira.vol})"],
- grune:[8,1,"snd('zombi-normal',{vol:CFG.sonidos.zombi.vol,rev:.2})"],muere:[4,1,"snd('zombi-moribundo',{vol:CFG.sonidos.zombi.volMuere,rev:.2,dur:1.4})"],deshace:[3,1,"sfx('die')"],
+ ...VOCES,deshace:[3,1,"sfx('die')"],
  nelida:[5,5,pedazo('zombi-nelida',2.2,'vol:.6,rev:.3')],'nelida-lejos':[13,1,"snd('zombi-nelida',{dur:9,vol:CFG.sonidos.zombi.vol*.8,rev:.5})"],
- gordo:[6,1,"snd('zombi-gordo',{vol:CFG.sonidos.zombi.vol,rate:CFG.sonidos.zombi.rateGordo,rev:.2})"],chapoteo:[2,4,"sfx('chapoteo')"],
+ chapoteo:[2,4,"sfx('chapoteo')"],
  comiendo:[14,1,"snd('zombi-comiendo',{vol:1})"],marido:[14,1,"snd('marido-muere',{vol:1})"],
  'miedo-fx':[20,1,"snd('miedo-fx',{vol:CFG.cap4.bajada.ramirez.volFx})"],'mutado-pasos':[1.5,4,pedazo('mutado-pasos',.6,'vol:CFG.cap4.bajada.ramirez.volPasos')],
  rejilla:[2,1,"sfx('rejilla')"],'rejilla-tira':[2,1,"sfx('rejillaTira')"],
@@ -52,6 +64,9 @@ async function graba(lista,k){
  await p.goto('http://localhost:8123/js.html');await p.waitForFunction('typeof startAudio==="function"');await p.mouse.click(400,300);
  await p.waitForFunction('typeof SND==="object"&&Object.keys(SND).length>=37&&MUS.buf.miedo&&MUS.buf.ramirez',null,{timeout:60000});
  await p.evaluate(()=>{window.requestAnimationFrame=()=>0;window.SIN=AC;AC.suspend();
+  window.toma=(n,desde,dura,rate,vol)=>{const b=SND[n],x=b.getChannelData(0).subarray(desde*b.sampleRate|0,(desde+dura)*b.sampleRate|0);let e=0,m=0;for(const v of x){e+=v*v;m=Math.max(m,Math.abs(v))}
+   vol*=Math.min(.16/Math.sqrt(e/x.length),.95/m);const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),d=dura/rate;s.buffer=b;s.playbackRate.value=rate;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);s.connect(g);fxOut(g,1,.2,0);s.start(t,desde,dura)};
   // la misma cadena de startAudio(), sin conexión: master, compresor, reverberación y eco. El fondo (viento y acequia) solo se graba en «fondo»
   window.graba=async(cod,seg)=>{const Offline=OfflineAudioContext,O=new Offline(2,(seg+1)*44100,44100),ctx=window.AudioContext,wk=window.webkitAudioContext,st=window.setTimeout,lm=loadMusic,ls=loadSounds;
    const conFondo=cod==='fondo()';loadMusic=()=>{};loadSounds=()=>{};window.AudioContext=function(){return O};AC=null;startAudio();window.AudioContext=ctx;loadMusic=lm;loadSounds=ls;
