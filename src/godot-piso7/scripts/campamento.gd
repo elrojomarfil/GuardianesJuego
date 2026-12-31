@@ -143,12 +143,6 @@ func musica() -> String:
 func empezar() -> void:
 	j.titulo_de_capitulo(5, "CAMPAMENTO GAMBARTE", _di("tuPromesa" if j.historia().get("tunuyan", false) else "c5LlegaRadio" if j.historia().get("destino", "N") == "S" else "c5Llega"), false)
 
-## De fondo en la portada: el campamento de noche.
-func de_adorno() -> void:
-	j.partida.c5 = 4
-	acomodar()
-	_alba = 0.12
-
 # ---------- lo que llevan entre los dos ----------
 
 func _levanta(que: String) -> void:

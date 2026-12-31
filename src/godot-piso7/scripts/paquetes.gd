@@ -7,7 +7,7 @@ extends Control
 signal llego(nombre: String)
 
 const LISTA := "res://datos/paquetes.json"
-const DE_COSTADO := 20 ## 21 a 27: los Caps. 1 a 7 vistos de costado, que se ven en los viajes de la portada y se juegan con ?costado
+const DE_COSTADO := 20 ## 21 a 27: los Caps. 1 a 7 vistos de costado, que se juegan con ?costado
 const TUNUYAN_DE_COSTADO := DE_COSTADO + Tunuyan.CAPITULO ## y el Tunuyán de costado
 const DE_CADA := { ## qué partes usa cada capítulo
 	1: ["sonidos", "camino", "volar", "iso_valle", "iso_inventario"], 2: ["sonidos", "camino", "volar", "iso_valle", "iso_inventario"],

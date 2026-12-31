@@ -62,7 +62,6 @@ var _final: ShaderMaterial ## el del armado (final.gdshader)
 var _negro := 1.0
 var _negro_meta := 0.0
 var _guarda_t := 0.0
-var _mirando := 0 ## el capítulo marcado en la lista del menú
 var _dijo_tierra := false
 var _prox_ascensor := 5.0
 var _mats: Array[ShaderMaterial] = [] ## los que están siempre: los protagonistas, el polvo, el aire
@@ -184,12 +183,7 @@ func _ready() -> void:
 		return
 	termino.connect(_sigue)
 	menu.empezo.connect(_primer_toque)
-	menu.mira.connect(_muestra)
-	menu.abre_lista.connect(func() -> void:
-		for n: int in _ultimo(): # los lugares de los viajes; lo que se juega baja al elegirlo
-			paquetes.pide(_lo_del_viaje(n + 1)))
 	menu.eligio.connect(_eligio)
-	menu.salteo.connect(func() -> void: portada.salta())
 	abrir_portada()
 	puente.listo()
 
@@ -252,10 +246,12 @@ func abrir_portada() -> void:
 		q.partida = partida
 	if vuelo:
 		vuelo.visible = false
-	portada.empezar()
-	_mirando = 0
+	planta.poner(false)
+	for q: SpriteMundo in [ella, tomero, nena, clara, perro]:
+		q.visible = false
+		q.silueta.visible = false
 	paquetes.pide(_lo_de(int(_guardada().get("capitulo", 1))))
-	paquetes.pide(_lo_del_viaje(1))
+	paquetes.pide(_lo_de(1)) # y NUEVA PARTIDA; los demás bajan al elegirlos
 	menu.descubierta = bool(historia().get("tunuyan_visto", false)) or "tunuyan" in OS.get_cmdline_user_args()
 	menu.puede_continuar = str(_guardada().get("nombre", ""))
 	menu.de_las_camas = CAMAS.keys().filter(func(c: int) -> bool: return not _guardada(CAMAS[c][0]).is_empty()).map(func(c: int) -> Array: return [CAMAS[c][1], str(_guardada(CAMAS[c][0]).get("cuando", "")), "cama", c])
@@ -273,7 +269,6 @@ func _primer_toque() -> void:
 	if "plazoleta" in OS.get_cmdline_user_args(): # y la de la plazoleta: desde el viaje en la camioneta
 		paquetes.cuando_este(Paquetes.DE_COSTADO + 5, _prueba_de_plazoleta)
 		return
-	portada.empezar()
 	_suena_portada()
 
 func _suena_portada() -> void:
@@ -294,55 +289,17 @@ func _eligio(que: String, capitulo: int) -> void:
 		luego(0.6, _continua if que == "continuar" else _vuelve_a_la_cama.bind(capitulo))
 	else:
 		paquetes.cuando_este(_lo_de(capitulo), func() -> void: # si falta bajar algo, espera en la torre
-			if not paquetes.esta(_lo_del_viaje(capitulo)): # el lugar por el que pasa la cámara no llegó: derecho al capítulo
-				_llego_al_capitulo(capitulo)
-				return
-			_arma_para_la_portada(capitulo)
-			portada.viajar(capitulo, _llego_al_capitulo.bind(capitulo), que == "nueva"))
-
-## Lleva la cámara al lugar de un capítulo de la lista (0: la torre). Si todavía no se bajó, va cuando llega.
-func _muestra(capitulo: int) -> void:
-	_mirando = capitulo
-	if capitulo == 0 or paquetes.esta(_lo_del_viaje(capitulo)):
-		_arma_para_la_portada(capitulo)
-		portada.muestra(capitulo)
-
-## Los lugares por los que pasa la cámara se arman antes de salir, así el viaje no se traba.
-func _arma_para_la_portada(capitulo: int) -> void:
-	capitulo = Portada.PRESTADO.get(capitulo, capitulo)
-	if capitulo in [1, 2]:
-		_planta(Valle.NUMERO)
-	elif capitulo == 4:
-		_planta(0)
-	elif capitulo == 5:
-		_planta(Cap5.CAMPAMENTO)
-	elif capitulo == 6:
-		_planta(Cap6.CENTRO)
-	elif capitulo == 7:
-		_planta(Encuentro.NUMERO)
-	elif capitulo == Tunuyan.CAPITULO:
-		_planta(Tunuyan.PUEBLO)
+			_negro_meta = 1.0
+			luego(0.45, empezar_capitulo.bind(capitulo)))
 
 func _llego_paquete(_n: String) -> void:
 	sonido.trae()
-	if _mirando > 0 and en_portada() and not menu.eligiendo():
-		_muestra(_mirando)
 
 ## Hace algo en cuanto se haya bajado lo que usa un capítulo. Si hay que esperar, se espera en negro.
 func con_lo_de(capitulo: int, que: Callable) -> void:
 	if not paquetes.esta(capitulo):
 		_negro_meta = 1.0
 	paquetes.cuando_este(capitulo, que)
-
-## La cámara ya está en el lugar: el Cap. 1 de costado empieza ahí mismo, sin corte; los demás, con un fundido a negro.
-func _llego_al_capitulo(capitulo: int) -> void:
-	if capitulo == 1 and costado:
-		_ojo_x = portada.ojo().x - ancho / 2.0
-		empezar_capitulo(1)
-		_negro = 0.0
-		return
-	_negro_meta = 1.0
-	luego(0.45, empezar_capitulo.bind(capitulo))
 
 ## Empieza un capítulo de cero, con lo que se tiene a esa altura de la historia.
 func empezar_capitulo(n: int) -> void:
@@ -793,11 +750,7 @@ func _ultimo() -> int:
 
 ## Qué hay que tener bajado para empezar ese capítulo.
 func _lo_de(capitulo: int) -> int:
-	return _lo_del_viaje(capitulo) if costado else capitulo
-
-## Y para que la cámara de la portada viaje hasta su lugar, que sigue siendo el de costado.
-func _lo_del_viaje(capitulo: int) -> int:
-	return Portada.PRESTADO.get(capitulo, capitulo) + Paquetes.DE_COSTADO
+	return capitulo + Paquetes.DE_COSTADO if costado else capitulo
 
 ## Las partidas guardadas en el Tunuyán de costado siguen en el mismo momento de la historia.
 func _de_costado_a_iso(piso: int, c8: int) -> int:
@@ -1410,12 +1363,7 @@ func _en_portada(dt: float) -> void:
 			(q[1] as Callable).call()
 	if not en_portada():
 		return
-	if menu.tapado and paquetes.esta(_lo_del_viaje(1)): # atrás de la pantalla negra del principio se va armando el valle
-		_planta(Valle.NUMERO)
-	portada.mouse = clampf(get_viewport().get_mouse_position().x / ancho * 2.0 - 1.0, -1.0, 1.0) if not hud.tactil else 0.0
-	portada.paso(dt)
-	if not en_portada(): # llegó, y empezó un capítulo
-		return
+	portada.paso()
 	_ojo = portada.ojo()
 	_pone_camaras(Vector2.ZERO)
 	_luces()
@@ -1479,7 +1427,7 @@ func en_escalera() -> bool:
 
 func lo_que_brilla() -> Array:
 	if en_portada():
-		return portada.brillos()
+		return []
 	if volando():
 		return vuelo.brillos()
 	return _escalera().brillos() if en_escalera() else [] if pieza.abierta() else planta.brillos()
