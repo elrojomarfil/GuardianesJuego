@@ -18,6 +18,10 @@ const DRON_OLVIDA := 4.5 ## escondido, lo que tarda en volver a lo suyo
 const DRON_AVISA := 13.0 ## a qué distancia gruñe el perro
 const DRON_LEVANTA := 5.5 ## segundos que tarda en levantar un cuerpo
 
+## Cuánto lo ven los zombies por la hora, sin contar los faroles, y qué parte queda abajo de un árbol
+const SE_VE := {"manana": 0.85, "humo": 0.5, "noche": 0.05, "alba": 0.15}
+const A_LA_SOMBRA := 0.5
+
 ## La luz de cada momento. asol: de dónde viene; los rayos entre los árboles solo van con la dirección de siempre (Iso5Ajustes.ASOL), que es la que está calculada.
 ## faroles: cuánto prenden los de la calle; adentro: los faroles a kerosén y las velas.
 const LUZ := {

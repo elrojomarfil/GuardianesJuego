@@ -22,6 +22,11 @@ const HAY8 := {
 	21: [["viejita", -92, 2.0], ["poseido", -84, -3.0], ["poseido", -29, 11.0], ["mujer", 42, 3.0], ["poseido", 54, -4.0], ["gordo", 80, 2.0]],
 	51: [["poseido", -84, 1.0], ["mujer", -52, 0.0], ["poseido", -40, 8.0], ["poseido", -29, 11.0], ["viejita", -12, -3.0], ["gordo", 4, 3.0], ["mujer", 14, 8.0], ["poseido", 20, -2.0], ["poseido", 30, 6.0], ["mujer", 38, 9.5], ["viejita", 46, 1.0], ["poseido", 56, 7.0], ["gordo", 66, 3.0], ["mujer", 82, 0.0], ["poseido", 92, 5.0]],
 	71: [["poseido", -36, 7.5], ["mujer", 2, 6.0], ["poseido", 27, 0.0], ["viejita", 47, 9.0], ["poseido", 72, 8.0], ["mujer", 90, 2.0]]}
+## Qué hace cada uno hasta que oye o ve algo (iso_sigilo/scripts/sigilo.gd, pone_a_hacer): día y número. El 5, los que golpean las casas; la noche 7, dos comen de los que quedaron tirados.
+const TAREAS8 := {
+	21: [["vaga", 4.0], ["vaga", 6.0], ["golpea"], ["vaga", 5.0], ["come", 55.0, -4.5], ["vaga", -5.0]],
+	51: [["golpea"], ["vaga", 6.0], ["golpea"], ["golpea"], ["vaga", 5.0], ["come", 7.0, 4.0], ["come", 7.0, 4.0], ["vaga", 6.0], ["vaga", 5.0], ["golpea"], ["vaga", -4.0], ["come", 61.0, 5.0], ["come", 61.0, 5.0], ["vaga", -6.0], ["golpea"]],
+	71: [["vaga", 6.0], ["golpea"], ["tirado", 2], ["vaga", 5.0], ["tirado", 3], ["vaga", -6.0]]}
 ## Lo que hay para traer: clave, lugar, qué, cuánto.
 const TRAER := {
 	21: [["almacen_a", "comida", 2], ["almacen_b", "agua", 1], ["almacen_c", "comida", 1], ["kiosco", "comida", 1]],
@@ -33,6 +38,8 @@ const FILA := ["vecina", "obrero", "senora", "senior", "joven", "oficinista", "s
 const TIRADOS := [["mujer", -16, 1.6], ["poseido", 16, -1.0], ["gordo", 33, 2.4], ["poseido", 63, 1.0], ["mujer", 80, -2.0]]
 const RONDAS8 := [[[-58, 1.0], [-20, 3.0], [-20, -3.0], [-50, -4.0]], [[14, -2.0], [38, 4.0], [52, -1.0], [28, -5.0]], [[62, 3.0], [92, 0.0], [84, -4.0], [66, -2.0]]]
 
+var hora := "tarde" ## qué luz hay (Iso8Ajustes.LUZ)
+var _bot: Node3D ## la única botella del capítulo: el día 5, entre los bidones que dejó la fila
 var casa := {} ## los de la casa, por nombre
 var _claras: Array = [] ## el primer día, con la bata del hospital; después, con ropa de Norma
 var fila: Array[Iso5Companero] = []
@@ -58,6 +65,7 @@ func entra() -> void: pass
 func sale() -> void:
 	for o in amigos: o.visible = false
 	for o in tirados: o.visible = false
+	if _bot: _bot.visible = false
 	for d in _drones: d.termina()
 func afuera() -> bool: return va in [21, 51, 71]
 func dia() -> int: return maxi(1, va / 10)
@@ -93,8 +101,8 @@ func desde(cual: int) -> Dictionary:
 	if cual in [21, 51, 71]: g.pos = M.lugar2("puerta_out")
 	return g
 func acomoda(donde: int) -> void:
-	va = donde; mira_a = null; pasea = []; guia = null; _quieta = false; _t = 0.0; var M: Iso8Mundo = j.mundo; var H: Dictionary = j._hechos; var T: Iso5Tomero = j.tomero
-	M.pone_dia({1: 1, 2: 2, 5: 5, 7: 7, 8: 7}[dia()]); Iso8Ajustes.ilumina(M, {10: "tarde", 20: "manana", 21: "manana", 22: "tarde", 50: "humo", 51: "humo", 52: "humo"}.get(va, "alba" if va == 80 else "noche"))
+	va = donde; mira_a = null; pasea = []; guia = null; _quieta = false; _t = 0.0; var M: Iso8Mundo = j.mundo; var H: Dictionary = j._hechos; var T: Iso5Tomero = j.tomero; j.limpia(); T.botellas = int(H.get("botella", 0))
+	M.pone_dia({1: 1, 2: 2, 5: 5, 7: 7, 8: 7}[dia()]); hora = {10: "tarde", 20: "manana", 21: "manana", 22: "tarde", 50: "humo", 51: "humo", 52: "humo"}.get(va, "alba" if va == 80 else "noche"); Iso8Ajustes.ilumina(M, hora); _la_mesa()
 	for i in 8: M.muestra("raya%d" % (i + 1), i < (dia() if va != 10 or H.has("c8Raya") else 0))
 	M.muestra("tapia", H.has("tapiada")); M.muestra("platos", false); M.muestra("plato_demas", va == 80); M.muestra("vela", va >= 70 and not afuera()); M.muestra("bolso", false); _estante()
 	for o in amigos: o.visible = false; o.sigue = false
@@ -105,7 +113,7 @@ func acomoda(donde: int) -> void:
 	j.perro.planta(M.saca(T.pos + Vector2(0.9, 0.5), 0.3), Vector2.RIGHT, "sigue"); _el_gato(); _el_negro(); for o in quemados: o.visible = dia() in [5, 7]
 	if afuera(): _afuera()
 	else: _adentro()
-func _pon(q: String, l: Array, que := "") -> void: var c: Iso5Companero = casa[q]; var p: Vector2 = j.mundo.casa(l[0], l[1]); c.visible = true; c.planta(p, _para_alla(l[2], l[3]), que if que else l[4])
+func _pon(q: String, l: Array, que := "") -> void: var c: Iso5Companero = casa[q]; var p: Vector2 = j.mundo.casa(l[0], l[1]); c.visible = true; var h: String = que if que else l[4]; c.planta(p, _para_alla(l[2], l[3]), "sentado" if h == "come" and not c.ap.has_animation(h) else h)
 func _para_alla(a: float, b: float) -> Vector2: return j.mundo.casa(a, b) - j.mundo.casa(0, 0)
 func _adentro() -> void:
 	for q in CASA[va]: _pon(q, CASA[va][q])
@@ -151,6 +159,7 @@ func _lugares_afuera(l: Array, M: Iso8Mundo, H: Dictionary) -> Array:
 	l.append([M.lugar("puerta_out"), 1.5, "ENTRAR", _vuelve])
 	for q in TRAER[va]: var k := "%s%d" % [q[0], va]; if not H.has(k): l.append([M.lugar(q[0]), 1.5, "AGARRAR", _toma.bind(k, q[1], q[2])])
 	if va == 21 and not H.has("c8Fila"): l.append([M.lugar("camion"), 3.6, "PREGUNTAR", _pregunta])
+	if _bot.visible: l.append([_bot.position, 1.6, "BOTELLA", _la_botella])
 	if va == 51 and not H.has("c8Bidones"): l.append([M.lugar_en(Vector2(M.mapa.lugares.fila[6], M.mapa.lugares.fila[7])) + Vector3(0, 0.8, 0), 2.2, "MIRAR", func(): j.dice("c8Bidones")])
 	if va >= 51 and not H.has("c8Pintada"): l.append([_pinta, 3.4, "MIRAR", func(): j.dice("c8Pintada")])
 	if not H.has("medidor"): l.append([M.lugar("medidor"), 1.0, "REVISAR", func(): H.medidor = true; j.dice("c8Medidor"); _da(4)])
@@ -209,7 +218,8 @@ func _se_van() -> void: _para(); j.son.toca("puerta-abre", 0.7); j.funde(func():
 # ---------- afuera ----------
 func _afuera() -> void:
 	var M: Iso8Mundo = j.mundo; j.tomero.mira = Vector2(0, 1)
-	for i in HAY8[va].size(): var k := "s%d_%d" % [va, i]; var h: Array = HAY8[va][i]; if not j._muertos.has(k): j.nuevo(h[0], M.alem(h[1], h[2]), "", k)
+	var hay := {}; var hacen := {}; for i in HAY8[va].size(): var k := "s%d_%d" % [va, i]; var h: Array = HAY8[va][i]; hay[k] = h; hacen[k] = TAREAS8[va][i]; if not j._muertos.has(k): j.nuevo(h[0], M.alem(h[1], h[2]), "", k)
+	j.pone_a_hacer(hacen, hay)
 	if va == 21:
 		var f: Array = M.mapa.lugares.fila; for i in fila.size(): fila[i].visible = true; fila[i].planta(Vector2(f[i * 2], f[i * 2 + 1]), (M.lugar2("camion") - Vector2(f[i * 2], f[i * 2 + 1])) if i == 0 else Vector2(f[i * 2 - 2] - f[i * 2], f[i * 2 - 1] - f[i * 2 + 1]))
 		for i in HUYEN.size(): var h: Array = HUYEN[i]; j.despues(1.5 + h[3], func(): if va == 21: var c := huyen[i]; c.visible = true; c.planta(M.saca(M.alem(h[1], h[2]), 0.3), Vector2.LEFT); c.anda(M.alem(-104.0, h[2])))
@@ -218,8 +228,13 @@ func _afuera() -> void:
 			var l: Array[Vector2] = []; for q in RONDAS8[i]: l.append(M.alem(q[0], q[1]))
 			_drones[i].empieza(l)
 		for i in tirados.size(): var c := tirados[i]; var q: Array = TIRADOS[i]; var p := M.alem(q[1], q[2]); c.visible = true; c.position = Vector3(p.x, M.piso(p.x, p.y), p.y); c.rotation = Vector3(0, i * 2.1, 0); c.anima("cae", 1.0, 0.0, true); c.ap.advance(c.dura("cae") - 0.05)
+		for z in j.poseidos: var q: Array = hacen.get(z.get_meta("cual", ""), [""]); if q[0] == "tirado": var c := tirados[q[1]]; j.a_comer(z, Vector2(c.position.x, c.position.z))
 	j.despues(0.8, func(): if afuera(): j.hud.cartel({21: "BUSCÁ COMIDA Y AGUA", 51: "BUSCÁ REMEDIOS EN LA FARMACIA", 71: "BUSCÁ PILAS EN EL TALLER DE RADIO"}[va]))
 	if not j._hechos.has("ay%d" % va): j._hechos["ay%d" % va] = true; j.despues(4.4, func(): if afuera(): j.hud.ayuda({21: "El almacén está a media cuadra, para la derecha. En la mochila entran seis cosas. Lo que sobra en la calle también sirve: mirá, revisá, dejá que el perro busque.", 51: "La farmacia está en la otra cuadra, pasando Patricias Mendocinas.", 71: "El taller está al final, llegando a España. Los drones ven lo que tienen abajo: andá de árbol en árbol, o agachado por la acequia."}[va], 11.0))
+func _la_mesa() -> void:
+	var f: Array = j.mundo.mapa.lugares.fila; if _bot == null: _bot = j.una_botella()
+	var p := Vector2(f[14] - 1.1, f[15] + 0.5); _bot.position = Vector3(p.x, j.mundo.piso(p.x, p.y) + 0.1, p.y); _bot.visible = va == 51 and not j._hechos.has("botella")
+func _la_botella() -> void: j._hechos.botella = 1; j.tomero.botellas = 1; _bot.visible = false; j.son.toca("casquillo", 0.5); j.hud.ayuda(j.como_se_tira(), 9.0)
 func _pregunta() -> void:
 	_para(); for c in fila.slice(0, 4): c.mira = (j.tomero.pos - c.pos).normalized()
 	j.dice("c8Fila"); j.al_callar(func(): j.hud.elegir([["DEJARLA", func(): _quieta = false; j._hechos.agua_no = true], ["LLEVAR DOS BIDONES", func(): _quieta = false; _toma("agua_si", "agua", 2)]]))
@@ -249,6 +264,7 @@ func avanza(dt: float) -> void:
 		j.al_callar(func(): j.despues(0.05, func(): j.al_callar(_ya_hablaron)) if va == 22 else _ya_hablaron()); return
 	for d in _drones: d.avanza(dt)
 	for c in huyen: if c.visible and c._va == null: c.visible = false
+	if not H.has("sigilo") and _t > 17.0 and not j.hud.hablando() and _despiertos(12.0) == 0: H.sigilo = true; j.hud.ayuda(j.como_se_hace(), 11.0)
 	if va == 21: _la_gente(T, H)
 	elif va == 51 and _t > 3.0 and not H.has("c8Nadie") and not j.hud.hablando() and T.pos.distance_to(j.mundo.lugar2("puerta_out")) > 7.0: j.dice("c8Nadie")
 	elif va == 71: _la_noche(T, H)
@@ -269,10 +285,12 @@ func _ya_tiene_el_bolso() -> void:
 func _la_gente(T: Iso5Tomero, H: Dictionary) -> void:
 	if H.has("c8Huyen") or j.hud.hablando(): return
 	for c in huyen: if c.visible and c.pos.distance_to(T.pos) < 4.0: j.dice("c8Huyen"); return
+## Al que se lo estaba comiendo le queda la vista en lo que se lleva la luz.
+func _se_lo_sacan(c: Iso5Cuerpo) -> void: var p := Vector2(c.position.x, c.position.z); for z in j.poseidos: if z is IsoSPoseido and z.tarea == "come" and z.cosa.distance_to(p) < 0.5: z.ocupa("mira", p)
 func _la_noche(T: Iso5Tomero, H: Dictionary) -> void:
 	for d in _drones:
 		var l := d.foco.distance_to(T.pos)
 		if l < 16.0 and not H.has("c8Drones") and not j.hud.hablando(): j.dice("c8Drones")
 		if l < Iso8Ajustes.DRON_AVISA and d.alerta <= 0.0 and j.perro._voz <= 0.0 and j.perro.activo: j.perro._voz = 5.0; j.son.toca("perro-grune", 0.7, j.perro.pos)
-		if d.cuerpo == null and d.alerta <= 0.05 and l < 22.0: for c in tirados: if c.visible and Vector2(c.position.x, c.position.z).distance_to(d.foco) < 7.0 and Vector2(c.position.x, c.position.z).distance_to(T.pos) > 5.0 and not _drones.any(func(o): return o.cuerpo == c): d.levanta(c); break
+		if d.cuerpo == null and d.alerta <= 0.05 and l < 22.0: for c in tirados: if c.visible and Vector2(c.position.x, c.position.z).distance_to(d.foco) < 7.0 and Vector2(c.position.x, c.position.z).distance_to(T.pos) > 5.0 and not _drones.any(func(o): return o.cuerpo == c): d.levanta(c); _se_lo_sacan(c); break
 	if not H.has("c8Levanta") and _drones.any(func(d): return d.cuerpo != null and d._sube > 3.0 and d.foco.distance_to(T.pos) < 18.0) and not j.hud.hablando(): j.dice("c8Levanta")

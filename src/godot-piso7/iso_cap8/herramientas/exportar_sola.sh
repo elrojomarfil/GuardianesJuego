@@ -3,7 +3,7 @@
 # Lleva del Cap. 5 solo lo que usa: los scripts, las texturas, dos calles (Garibaldi y la cancha del Gambarte), las personas, los poseídos y los autos.
 A="$(cd "$(dirname "$0")/../.." && pwd)"; mkdir -p "$1" && cd "$1" || exit 1
 rm -rf proyecto web; mkdir -p proyecto/musica proyecto/.godot proyecto/iso_cap5/modelos proyecto/iso_cap5/datos web; cd proyecto
-cp -r "$A/iso_cap8" "$A/sonidos" "$A/fuentes" .; cp -r "$A/iso_cap5/scripts" "$A/iso_cap5/shaders" "$A/iso_cap5/arte" iso_cap5/; rm -f iso_cap5/arte/hos* iso_cap5/arte/*-costanera*
+cp -r "$A/iso_cap8" "$A/iso_sigilo" "$A/sonidos" "$A/fuentes" .; cp -r "$A/iso_cap5/scripts" "$A/iso_cap5/shaders" "$A/iso_cap5/arte" iso_cap5/; rm -f iso_cap5/arte/hos* iso_cap5/arte/*-costanera*
 for m in garibaldi gambarte; do cp "$A/iso_cap5/datos/mapa-$m.json" "$A/iso_cap5/datos/piso-$m.bin" iso_cap5/datos/; done
 for m in garibaldi gambarte tomero perro clara chofer voluntaria pibe soldado portero vecino vecina senior seniora enfermera medico poseido mujer gordo viejita $(cd "$A/iso_cap5/modelos" && ls auto-*.glb | sed 's/.glb//'); do cp "$A/iso_cap5/modelos/$m.glb" "$A/iso_cap5/modelos/$m.glb.import" iso_cap5/modelos/; done
 for m in miedo noche tunuyan encuentro gambarte; do cp "$A/musica/$m.mp3" "$A/musica/$m.mp3.import" musica/; done
