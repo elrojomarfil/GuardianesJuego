@@ -7,7 +7,7 @@ var fallas := 0
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
 	RenderingServer.render_loop_enabled = false; seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") else 7); j = load("res://iso_sigilo/juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
-	await pasa(0.5); for c in ["ahorca", "botella", "alarma", "visto", "tiro", "conos", "dedos", "caidas", "pasar"] if a[0] == "todo" else [a[0]]: print(c); await call(c)
+	await pasa(0.5); for c in ["ahorca", "botella", "alarma", "visto", "tiro", "conos", "ataca", "dedos", "caidas", "pasar"] if a[0] == "todo" else [a[0]]: print(c); await call(c)
 	print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
 func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
 func pasa(s: float) -> void: for i in int(s * 60.0): await process_frame
@@ -95,3 +95,9 @@ func tiro() -> void:
 ## Lo que ven: aparece al entrar en la pantalla y se va solo.
 func conos() -> void:
 	await empieza(0); pone(Vector2(-100.0, 20.0), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.9); ve("se muestra", j._conos.any(func(c): return c.visible)); await foto("cono1"); await pasa(4.0); ve("ya no", not j._conos.any(func(c): return c.visible)); await foto("cono2")
+## En el teléfono, pegado a uno que no lo vio, TIRAR es ATACAR.
+func ataca() -> void:
+	await empieza(0); _toca(9, Vector2(3, 3), true); _toca(9, Vector2(3, 3), false); var z: IsoSPoseido = j.poseidos[6]; solo(z); z.tarea = "nada"; z.pos = Vector2(-90, 18); z.casa = z.pos; z.mira = Vector2.RIGHT; z.estado = "quieto"; z.alerta = 0.0; z.oyo = 0.0; pone(Vector2(-94, 18), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.2)
+	ve("de lejos dice TIRAR", _boton("tira")[3] == "TIRAR"); pone(Vector2(-91.2, 18), Vector2.RIGHT); await pasa(0.1); ve("pegado dice ATACAR", _boton("tira")[3] == "ATACAR" and _boton("accion").is_empty()); await foto("ataca"); var c: int = j.tomero.cargada; var p: Vector2 = _boton("tira")[1]
+	_toca(1, p, true); await pasa(0.1); _toca(1, p, false); await pasa(0.3); ve("lo agarró", z.estado == "atrapado"); _toca(1, p, true); await pasa(0.05); _toca(1, p, false); await pasa(2.0); ve("lo mató sin tirar", not z.vivo() and j.tomero.cargada == c); await pasa(0.6)
+	ve("vuelve a TIRAR", _boton("tira")[3] == "TIRAR"); _toca(1, p, true); await pasa(0.1); _toca(1, p, false); await pasa(0.3); ve("y tira", j.tomero.cargada < c)

@@ -65,7 +65,7 @@ func boton(b: String) -> void:
 		if tomero.botellas <= 0: hud.cartel("NO TE QUEDAN BOTELLAS"); return
 		apunta_botella = true; cae_en = tomero.pos + tomero.mira * 6.0; return
 	if b in ["golpe", "tira"] and apunta_botella: apunta_botella = false; return
-	if b == "golpe" and titulo <= 0.0 and _muerto <= 0.0 and puede_ahorcar(): tomero.ahorca(); return
+	if b in ["golpe", "ataca"] and titulo <= 0.0 and _muerto <= 0.0 and puede_ahorcar(): tomero.ahorca(); return
 	super.boton(b)
 func larga_botella(se_arrepiente: bool) -> void:
 	if not apunta_botella: return

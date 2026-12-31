@@ -31,7 +31,7 @@ func acomoda(donde: int) -> void:
 		1: j.despues(0.6, func() -> void: if va == 1: j.hud.cartel("NO TE VEN: ACERCATE Y MIRALOS")); j.despues(4.2, func() -> void: if va == 1: j.hud.ayuda("Con la lupa los ves de más cerca. Si les tirás o los empujás, reaccionan." if j.controles.dedos else "V o la rueda: acercar. Si les tirás o los empujás, reaccionan. Por atrás, E: matar.", 10.0))
 		2: j.hud.cartel("PELEÁ: CADA UNO CAE DISTINTO")
 func _como_se_hace() -> String:
-	if j.controles.dedos: return "Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda y tocá MATAR."
+	if j.controles.dedos: return "Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda: TIRAR pasa a ser ATACAR."
 	if j.controles.palanca: return "B: agacharte. Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda y matalo con A."
 	return "C: agacharte. Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda y matalo con E."
 func _planta(h: Array) -> void:

@@ -8,9 +8,16 @@ var _bot0 := Vector2.ZERO
 
 func _de_la_mano() -> Array:
 	var l := super._de_la_mano(); if l.size() < 4 or j.apuntando: return l
-	for b in l: if b[0] == "accion" and j.puede_ahorcar(): b[2] *= 1.12
+	if j.puede_ahorcar(): l = l.filter(func(b): return b[0] != "accion"); l[0][3] = "ATACAR" # el botón de tirar pasa a ser este (pedido de Cris)
 	if j.tomero.botellas > 0: var c := lugar_tiro(); var m := medida(); l.append(["botella", c + Vector2(-0.40, -0.165) * m, m * 0.078, "BOTELLA"])
 	return l
+var _pudo := 0.0 ## cuánto hace que el botón dejó de decir ATACAR: un toque que llega tarde no tiene que ser un tiro
+func lee(dt: float) -> void: _pudo = 0.0 if j.puede_ahorcar() or j.tomero.ahora == "ahorca" and j.tomero.estado == "hace" else _pudo + dt; super.lee(dt)
+func sostiene() -> void:
+	if dedos and j.titulo <= 0.0 and not j.historia.quieta():
+		if j.puede_ahorcar(): j.boton("ataca"); return
+		if _pudo < 0.4 and not j.poseidos.any(func(z): return z.sabe and z.vivo()): return
+	super.sostiene()
 func nada() -> void: super.nada(); bot_fue = false; bot_lleva = Vector2.ZERO
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and not e.pressed and _botones.get("botella", -1) == e.index: j.larga_botella(bot_fue and bot_lleva.length() < 0.35)
