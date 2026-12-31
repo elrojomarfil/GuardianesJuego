@@ -69,7 +69,11 @@ class Malla:
         m = 2 * n; s.mete(V, [(k, m + k, m + (k + 1) % m, (k + 1) % m) for k in range(m)] + [tuple(range(m)), tuple(range(m, 2 * m))[::-1]], hueso, mat, grupo)
 
 
-def cuerpo(quien, barreta=False, cabeza=True, piernas=2):
+def la_mochila(m, H):
+    """La de Tomero, con sus correas. En el Cap. 1 va aparte: recién la agarra en su casa."""
+    mochila(m, H)
+    for s in (-1, 1): m.tubo((-2.6, s * 3.1, H - 1.), (-1.4, s * 3.5, H - 9.), .75, .75, 'pecho', 'correa', 'torso', False)
+def cuerpo(quien, barreta=False, cabeza=True, piernas=2, con_mochila=True):
     """piernas: con 1 le falta la de cerca, y con 0 las dos; queda el muñón. Con -1 sale solo la pierna que le voló."""
     c = CUERPOS[quien]; z = quien not in ('tomero', 'tomerocuero'); m = Malla(1.24 if quien == 'encargado' else 1.); k = .95 * c['esc'] if z else 1.
     gordo, mujer = quien in ('gordo', 'encargado'), quien in ('mujer', 'esposa', 'viejita'); tela, panta, piel, pelo, zapato = ROPA[quien] if z else ({'tomero': 'camisa', 'tomerocuero': 'cuero'}[quien], 'jean', 'piel', None, None)
@@ -142,8 +146,7 @@ def cuerpo(quien, barreta=False, cabeza=True, piernas=2):
         for s in (-1, 1): C((3., s * 1.65, .75), (.6, .75, .6), 'pupila', 6)
         C((-1.1, 0, .5), (2.75, 3.1, 3.), 'pelo'); m.huevo((-.3, 0, c['cuello'] - .5), (2.7, 3., 1.3), 'pecho', 'camisa', 'torso'); [m.tubo((-.8, s * 2.1, c['cuello'] + .5), (2.5, s * 1.1, c['cuello'] - 1.4), .8, .65, 'pecho', 'camisa', 'torso', m=6) for s in (-1, 1)] # el cuello de la camisa, abierto; el pañuelo se lo sacó Cris (31/12/2026)
         s = q + (.1, 0, 2.5); m.tubo(s, s + (0, 0, 1.15), 7.7, 7.5, 'cabeza', 'paja', 'cabeza', False, .86, m=28); m.tubo(s + (0, 0, 1.), s + (0, 0, 2.3), 4.5, 4.4, 'cabeza', 'cinta', 'cabeza', False, .9, m=22); m.tubo(s + (0, 0, 2.2), s + (0, 0, 5.2), 4.35, 3.9, 'cabeza', 'paja', 'cabeza', False, .9, m=22)
-        mochila(m, H)
-        for s in (-1, 1): m.tubo((-2.6, s * 3.1, H - 1.), (-1.4, s * 3.5, H - 9.), .75, .75, 'pecho', 'correa', 'torso', False)
+        if con_mochila: la_mochila(m, H)
         if barreta: # a lo largo de z en el hueso "arma", desde la mano
             m.tubo((0, 0, -3.5), (0, 0, 13.5), .85, .85, 'arma', 'fierro', 'arma'); m.tubo((0, 0, 13.5), (1.5, 0, 15.5), .9, .85, 'arma', 'fierro', 'arma'); m.tubo((1.5, 0, 15.5), (3.4, 0, 15.2), .85, .6, 'arma', 'fierro', 'arma')
     return m

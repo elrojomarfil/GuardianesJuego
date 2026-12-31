@@ -92,7 +92,7 @@ func _ready() -> void:
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
 	var t := vp.get_texture(); var pone := {"chico": t, "chicos": t, "ppm": IsoVAjustes.PPM}; for k in pone: final.set_shader_parameter(k, pone[k])
 	gira()
-	tomero = IsoVTomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", IsoVTomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]
+	tomero = IsoVTomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", IsoVTomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.mochila = tomero.mallas.filter(func(m): return String(m.name).begins_with("mochila"))[0]
 	controles = IsoVControles.new(); controles.j = self; c.add_child(controles); hud = IsoVHud.new(); hud.j = self; c.add_child(hud)
 	historia = IsoVHistoria.new(); add_child(historia); historia.arma(self)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false # el resto del juego va estirado; esta dibuja a la medida de la pantalla (scripts/juego.gd lo deja como estaba)
