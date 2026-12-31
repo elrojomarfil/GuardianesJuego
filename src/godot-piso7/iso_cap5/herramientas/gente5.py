@@ -36,13 +36,14 @@ def con_arma(f):
     def q(t): p = f(t); p['b'] = LLEVA['b'] + 5 * S(t, 2); p['bl'] = 12; p['cc'] = 26; return p
     return q
 MELE = {'quieto': (2.4, 8, 1, V.respira(LLEVA)), 'camina': (.96, 20, 1, con_arma(V.paso({**LLEVA}, 15., 2.4, .6, .7, 2.6))), 'corre': (.62, 24, 1, con_arma(V.paso({**LLEVA, 'inc': 12, 'mcz': -7.4, 'mlz': -7.4, 'mlx': 1.6}, 20., 5.4, .4, 1.3, 4.))),
+    'agachado': (2.4, 8, 1, G.quieto({**LLEVA, **G.AG, 'mcz': -7.})), 'agachado_camina': (1.05, 20, 1, G.anda({**LLEVA, **G.AG, 'mcz': -7.}, 14., 2.4, .62, .5)),
     'guardia': (1.4, 12, 1, V.respira(PELEA)), 'habla': (1.6, 12, 1, lambda t: {**LLEVA, 'mlx': 4.8 + 1.2 * S(t), 'mlz': -5.6 + 1.8 * S(t, 2, .1), 'mly': 1.4, 'cl': 34, 'cab': 3 * S(t, 2), 'tor': 4 * S(t)}),
     'senala': (1.6, 10, 1, lambda t: {**LLEVA, 'mlx': 11., 'mlz': -.4 + .5 * S(t, 2), 'mly': .4, 'tor': 14, 'cabg': -8}),
     'pega': (.8, 24, 0, G.claves([(0, PELEA), (.2, {**PELEA, 'mcx': -.6, 'mcz': 2., 'b': 132, 'bl': 6, 'tor': 34, 'inc': -6, 'x': -1.}), (.38, {**PELEA, 'mcx': 9.4, 'mcz': -3., 'b': -6, 'bl': 0, 'tor': -28, 'inc': 22, 'x': 4., 'plx': 8., 'pcx': -5.}), (.52, {**PELEA, 'mcx': 8., 'mcz': -7., 'b': -34, 'bl': -6, 'tor': -28, 'inc': 22, 'x': 4., 'plx': 8., 'pcx': -5.}), (.8, PELEA)])),
     'sufre': (.5, 24, 0, G.claves([(0, PELEA), (.08, {**PELEA, 'x': -3., 'inc': -12, 'lomo': -6, 'cab': -18, 'tor': -20}), (.24, {**PELEA, 'x': -4.4, 'z': -3., 'inc': 6, 'lomo': 18, 'pcx': -8.}), (.5, PELEA)]))}
 CARGA2 = {'mcx': 6., 'mcz': -5.4, 'mcy': 1., 'mlx': 6., 'mlz': -5.4, 'mly': 1., 'cc': 50, 'cl': 50} # las dos manos adelante: una camilla, un cajón
 MELE |= {'lleva': (1.0, 20, 1, lambda t: {**V.paso(D, 14., 2.2, .6, .7, 0.)(t), **CARGA2}), 'llevaq': (2.4, 8, 1, V.respira({**D, **CARGA2})), 'sentado': V.COMUN['sentado']}
-RIFLE = {k: G.TOMERO[k] for k in ('quieto', 'camina', 'corre', 'apunta', 'apunta_adelante', 'apunta_atras', 'tira', 'golpeado')}
+RIFLE = {k: G.TOMERO[k] for k in ('quieto', 'camina', 'corre', 'agachado', 'agachado_camina', 'apunta', 'apunta_adelante', 'apunta_atras', 'tira', 'golpeado')}
 def hace(q):
     V.COL.clear(); f = FICHAS[q]; c = f['med']; pasa.limpia(); ar = pasa.esqueleto(q, list(P.huesos(c, N)[0])); l = [('cuerpo', cuerpo(f))] + ([(ARMAS[q][0], ARMAS[q][1]())] if q in ARMAS else [])
     for n, m in l: pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M])
@@ -52,6 +53,16 @@ def hace(q):
     else:
         for n, (d, fps, rep, g) in ({k: V.COMUN[k] for k in ('quieto', 'camina', 'habla')} | {'senala': V.UNO['vecino']['senala']} if q == 'portero' else MELE).items(): k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, g(i / k * (1 if rep else d)))[0] for i in range(k + 1)], k / d)
     pasa.guarda(q)
+AGAC = {**G.BAJA, **G.AG, 'mcz': -7.}
+SUELTO = {**N, 'z': -1.6, 'inc': 8, 'lomo': 8, 'pcx': -5., 'plx': 5., 'pcy': .8, 'ply': .8}
+# Lo del sigilo: las hace con las manos vacías.
+SIGILO = {
+    # por atrás: un brazo le cruza el cuello y el otro cierra; se echa atrás y lo va bajando
+    'ahorca': (2., 20, 0, G.claves([(0, {**SUELTO, 'mcx': 8., 'mcz': -2., 'mlx': 8., 'mlz': -1., 'z': -3.}), (.12, {'x': 2.6, 'z': -.8, 'inc': 8, 'mcx': 9.6, 'mcz': 1.4, 'mcy': -2.4, 'mlx': 8.4, 'mlz': 1.2, 'mly': -1.6, 'cc': 44, 'cl': 50, 'plx': 7.}), (.3, {'x': 0, 'z': -2., 'inc': -9, 'lomo': 10, 'mcx': 7., 'mcz': .8, 'mcy': -3., 'mlx': 6.4, 'mlz': 2.2, 'mly': -2.4, 'cab': 6, 'cabg': -16, 'pcx': -7.}), (.5, {'lad': 5, 'inc': -11}), (.68, {'lad': -5, 'inc': -8}), (.86, {'lad': 4, 'inc': -11}), (1.06, {'lad': -2, 'z': -3.}), (1.3, {'lad': 0, 'z': -5., 'inc': 0, 'x': -1.}), (1.65, {'z': -8.6, 'x': -3., 'inc': 18, 'lomo': 18, 'mcz': -1.6, 'mlz': -1., 'pcx': -9., 'pca': 58, 'plx': 3.}), (2., {'z': -9., 'inc': 24, 'mcx': 8., 'mcz': -4.6, 'mlx': 8., 'mlz': -4.4, 'mcy': 0, 'mly': 0})])),
+    # la botella, con la zurda, de abajo de la cintura hasta arriba de la cabeza
+    'lanza': (.7, 24, 0, G.claves([(0, {**AGAC, 'mlx': 5., 'mlz': -7.}), (.2, {'x': -2., 'z': -4., 'inc': 0, 'lomo': 2, 'tor': -30, 'mlx': -4., 'mlz': 5., 'mly': 3, 'cl': 60, 'cab': -10, 'cabg': 20, 'plx': -5., 'pcx': 5.}), (.3, {'x': 2., 'z': -4., 'inc': 18, 'lomo': 14, 'tor': 26, 'mlx': 9., 'mlz': 7., 'mly': 0, 'cabg': -14}), (.4, {'x': 2.6, 'inc': 26, 'tor': 34, 'mlx': 10., 'mlz': -3., 'mly': -3}), (.7, {**AGAC, 'x': 0, 'mlx': 5., 'mlz': -7., 'tor': 0, 'cabg': 0})])),
+}
+
 def tomero():
     """Tomero, con la escopeta y el FAL: el juego muestra uno u otro."""
     quien = 'tomero'; pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien); V.COL.clear()
@@ -59,6 +70,7 @@ def tomero():
     for n, (d, fps, rep, arma, f) in G.TOMERO.items():
         if n[0] == 'm' and n != 'muere' or n in ('clava', 'come', 'aguanta'): continue
         k = round(d * fps); poses = [f(i / k * (1 if rep else d)) for i in range(k + 1)]; pasa.anima(ar, n, [G.con_escopeta(c, p) if arma else P.huesos(c, p)[0] for p in poses], k / d)
+    for n, (d, fps, rep, f) in SIGILO.items(): k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, f(i / k * d))[0] for i in range(k + 1)], k / d)
     pasa.guarda(quien)
 if __name__ == '__main__':
     for q in sys.argv[1:] or [*FICHAS, 'tomero']: tomero() if q == 'tomero' else hace(q)

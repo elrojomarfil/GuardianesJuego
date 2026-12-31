@@ -3,6 +3,7 @@ extends Control
 ## Las letras, la vida, la mira y los botones del teléfono. Todo en píxeles enteros.
 
 var j: Node
+var cierre := "ACÁ TERMINA EL CAPÍTULO 5. TOCÁ PARA VOLVER AL MENÚ"
 var letra: Font
 var e := 2.0 ## cuántos píxeles de pantalla mide uno del dibujo
 var _dice: Array = []
@@ -119,7 +120,7 @@ func _draw() -> void:
 	if _cap_t < 5.4: _capitulo()
 	if j.pausado: _px(0, 0, size.x, size.y, Color(0, 0, 0, 0.6)); _texto(size / 2 - Vector2(0, 14 * e), "PAUSA"); _texto(size / 2 + Vector2(0, 4 * e), "tocá para seguir" if j.controles.dedos else "tocá una tecla para seguir", Color("c8d4e4"))
 	if j.acaba > 0.0 and j.adentro: _px(0, 0, size.x, size.y, Color(0, 0, 0, j.acaba))
-	elif j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), j.historia.remate, Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), "ACÁ TERMINA EL CAPÍTULO 5. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
+	elif j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), j.historia.remate, Color(1.0, 0.88, 0.63, j.acaba), true, e * 2 if size.x > 400 * e else e); _texto(Vector2(size.x / 2, size.y * 0.21), cierre, Color(0.95, 0.9, 0.8, j.acaba))
 
 const ESCOPETA := ["......................", "###...................", "#####################.", "######################", "####.##.##########....", "###...#..............."]
 const FAL := ["............#.........", "####.##############...", "######################", "####.#.#######........", "##...#..##............", "........##............"]
