@@ -31,7 +31,7 @@ func _abierta(n: int) -> Node:
 			break
 		await espera(1)
 	await espera(5)
-	bien(j.iso != null and j.iso_cap == n and j.iso.scene_file_path == "res://%s/juego.tscn" % Juego.ISO[n], "se abre la escena del Cap. %d" % n)
+	bien(j.iso != null and j.iso_cap == n and _es_de(n), "se abre la escena del Cap. %d" % n)
 	return j.iso
 
 ## El título, con las palabras del menú.
@@ -385,3 +385,11 @@ func _lo_de_costado() -> void:
 		bien(j.iso == null and h.visible and j.planta.numero in [[Valle.NUMERO], [Valle.NUMERO], [7], [5], [Cap5.CAMPAMENTO], [Cap6.CENTRO]][n - 1], "Cap. %d de costado: %s" % [n, j._guardada().nombre])
 		j.abrir_portada()
 		await espera(5)
+
+## Que la escena abierta sea la del capítulo: la suya, o la que le suma el inventario (que hereda de la suya).
+func _es_de(n: int) -> bool:
+	var s: Script = j.iso.get_script()
+	while s:
+		if s.resource_path.begins_with("res://%s/" % Juego.ISO[n]): return true
+		s = s.get_base_script()
+	return false

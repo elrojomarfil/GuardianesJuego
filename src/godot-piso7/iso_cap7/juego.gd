@@ -14,7 +14,8 @@ var hud: Control:
 
 ## Letrero, qué parte y desde dónde.
 const DESDE := [["DESDE EL PRINCIPIO", "josefa", 0], ["LOS DRONES", "josefa", 4], ["TOMERO Y CLARA", "tomero", 0], ["EL QUINTO", "tomero", 10], ["SAN FRANCISCO", "tomero", 13], ["LA IGLESIA", "tomero", 20], ["LA CASA", "tomero", 30]]
-const GUION := {"josefa": "res://iso_cap7/scripts/juego_josefa.gd", "tomero": "res://iso_cap7/scripts/juego_tomero.gd"}
+var guion := { ## qué motor usa cada parte (con inventario, los de iso_inventario)
+	"josefa": "res://iso_cap7/scripts/juego_josefa.gd", "tomero": "res://iso_cap7/scripts/juego_tomero.gd"}
 var j: Node ## la parte que se está jugando
 var parte := ""
 var elegido := 0
@@ -40,7 +41,7 @@ func abre(cual: String, desde: int, cartel := "", sigue := {}) -> void:
 	menu = false; _al_final = false; _cartel = cartel if cartel else "CARGANDO"; _t = 0.0; if j: j.queue_free(); j = null
 	AudioServer.set_bus_mute(0, false); for i in 3: await get_tree().process_frame
 	await get_tree().create_timer(2.6 if cartel else 0.05).timeout
-	parte = cual; j = Node.new(); j.set_script(load(GUION[cual])); j.adentro = true; j.trae = {"musica": true, "sigue": sigue if sigue.has("guarda") else {"desde": desde}, "perro": _nombre, "historia": trae.get("historia", {})}; if adentro: j.trae.musica = trae.get("musica", true)
+	parte = cual; j = Node.new(); j.set_script(load(guion[cual])); j.adentro = true; j.trae = {"musica": true, "sigue": sigue if sigue.has("guarda") else {"desde": desde}, "perro": _nombre, "historia": trae.get("historia", {})}; if adentro: j.trae.musica = trae.get("musica", true)
 	j.termino.connect(_termino); j.listo.connect(func(): _cartel = ""; listo.emit()); j.guardo.connect(func(e: Dictionary): guardo.emit(e.merged({"quien": parte, "nombre": _nombre}))); add_child(j)
 func _termino(lleva: Dictionary) -> void:
 	if lleva.get("nombre_perro", ""): _nombre = lleva.nombre_perro

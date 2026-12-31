@@ -28,6 +28,7 @@ var _paso := 0.0
 var _hecho := false
 var _muerde := 0.0
 var arma: MeshInstance3D
+var mochila: MeshInstance3D ## la agarra en su casa: hasta ahí, no se ve
 var lleva := "" ## el bidón, a la espalda
 var _bulto: Node3D
 var _luego := Callable()
@@ -121,7 +122,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"dolor": if t > 0.42: estado = "libre"
 		"colgado":
 			zafa = maxf(0.0, zafa - dt * 0.22); v = Vector2.ZERO; if _ente: mira = (_ente.pos - pos).normalized()
-			position = Vector3(pos.x, j.mundo.piso(pos.x, pos.y) + en_el_aire, pos.y); encara(mira); arma.visible = false; return
+			position = Vector3(pos.x, j.mundo.piso(pos.x, pos.y) + en_el_aire, pos.y); encara(mira); arma.visible = false; mochila.visible = j.tiene.mochila; return
 		"agarrado":
 			zafa = maxf(0.0, zafa - dt * 0.22); _muerde -= dt; mira = (_agarra.pos - pos).normalized()
 			if _muerde <= 0.0: _muerde = IsoVAjustes.AGARRE_MUERDE; j.son.toca("muerde", 0.8); _hiere(1)
@@ -146,5 +147,5 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		else: j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", 0.2 if agachado else 0.5 if va_ > 2.5 else 0.38)
 	if va_ > 0.2: j.ruido(pos, 1.2 if agachado else 9.0 if va_ > 2.5 else 3.6, dt)
 	var y: float = j.mundo.piso(pos.x, pos.y) - (0.12 if agua else 0.0); position = Vector3(pos.x, lerpf(position.y, y, minf(1.0, dt * 14.0)), pos.y); encara(mira)
-	arma.visible = armado() and estado != "hace"
+	arma.visible = armado() and estado != "hace"; mochila.visible = j.tiene.mochila
 

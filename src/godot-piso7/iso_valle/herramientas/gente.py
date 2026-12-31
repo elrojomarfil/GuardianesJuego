@@ -108,9 +108,10 @@ SIGUEN = {'quieto', 'camina'}
 QUIENES = ('tomero', 'poseido', 'mujer', 'gordo', 'viejita')
 
 def hace(quien):
-    pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien)
+    pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien, con_mochila=False)
     pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, [color(q) for q in m.M])
     if quien == 'tomero':
+        b = P.Malla(); P.la_mochila(b, c['hombro']); pasa.cuerpo('mochila', ar, np.concatenate(b.V), b.F, b.H, [color(q) for q in b.M]) # aparte: sale de la casa sin ella hasta que la agarra
         e = escopeta(); pasa.cuerpo('escopeta', ar, np.concatenate(e.V), e.F, e.H, [color(q) for q in e.M])
         for n, (d, fps, rep, arma, f) in TOMERO.items():
             k = round(d * fps); poses = [f(i / k * (1 if rep else d)) for i in range(k + 1)] # las que se repiten van de 0 a 1; las otras, en segundos
