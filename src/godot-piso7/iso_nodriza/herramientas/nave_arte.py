@@ -94,9 +94,3 @@ def cosas1():
 _cosas = cosas1(); PINTA['cosas'] = lambda: _cosas; CAPAS = list(PINTA)
 def guarda():
     q = [np.clip(f(), 0, 255).astype('u1') for f in PINTA.values()]; Image.fromarray(np.concatenate(q)).save(f'{RAIZ}/arte/capas.png'); print(len(q), 'capas', len(LISOS), 'colores lisos')
-def foto():
-    """La foto del abuelo que Tomero lleva en el bolsillo: la misma de la casa del Cap. 1, con la pala en la acequia. Y el bolsillo vacío."""
-    s = lambda v: tuple(int(c * v) for c in (214, 184, 140)); im = Image.new('RGB', (74, 58), (226, 214, 188)); d = ImageDraw.Draw(im); d.rectangle((4, 4, 69, 50), fill=s(.78)); d.rectangle((4, 4, 69, 22), fill=s(.95)); d.polygon([(4, 22), (16, 12), (26, 19), (40, 9), (54, 18), (69, 13), (69, 24), (4, 24)], fill=s(.7))
-    [d.rectangle((x, 14, x + 2, 28), fill=s(.42)) for x in (9, 14, 58, 63)]; d.rectangle((4, 27, 69, 50), fill=s(.56)); d.polygon([(38, 27), (44, 27), (62, 50), (40, 50)], fill=s(.86)); [d.line((42 + k * 3, 32 + k * 5, 48 + k * 3, 32 + k * 5), fill=s(1.)) for k in range(4)]
-    d.rectangle((25, 12, 35, 13), fill=s(.3)); d.rectangle((27, 9, 33, 12), fill=s(.36)); d.rectangle((28, 14, 32, 18), fill=s(.72)); d.rectangle((26, 19, 34, 31), fill=s(.9)); d.rectangle((26, 31, 29, 43), fill=s(.34)); d.rectangle((31, 31, 34, 43), fill=s(.34)); d.rectangle((24, 20, 25, 30), fill=s(.82)); d.line((37, 14, 37, 42), fill=s(.26), width=1); d.rectangle((35, 40, 39, 46), fill=s(.3)); d.rectangle((34, 24, 37, 25), fill=s(.72))
-    a = np.array(im).astype(float); a *= 1 + .05 * (np.random.default_rng(2).random((58, 74, 1)) * 2 - 1); a[30:31, 4:70] *= .86; a[:3, -5:] *= .6; Image.fromarray(a.clip(0, 255).astype('u1')).save(f'{RAIZ}/arte/foto-abuelo.png')

@@ -18,12 +18,30 @@ var _todo := false
 var _era := ""
 var _f0 := 0
 var _frena := false
+var _en := 0
+var _tirador := false ## tira cada tanto adentro de la sala de las copias, para ver cómo vuelven los tiros
+var _parado := false ## se queda quieto
+var _cae := false ## lo matan una vez en la segunda etapa de las copias, para ver que retome ahí
+var _llego := -1.0
+var _etapa := -1
+## Camina de disco en disco, a compás: llega, espera y sale siempre a la misma distancia de la vez anterior.
+func _compas(_dt: float) -> Variant:
+	var h: IsoMHistoria = j.historia; if h.va == 0: return Vector2(13, 52.6)
+	if h.va != 2 or _parado: return null
+	if _cae and h._ecos.etapa == 1 and h._ecos._t > 4.0: _cae = false; j.tomero._hiere(9); return null
+	if _tirador and f % 80 == 0: toca(KEY_X)
+	var e: IsoMEcos = h._ecos; var l: Array = e._pisan(); if _etapa != e.etapa: _etapa = e.etapa; _en = 0; _llego = -1.0
+	var p: Vector2 = e.discos[l[_en % l.size()]].p
+	if j.tomero.pos.distance_to(p) < 0.5 and _llego < 0.0: _llego = e.hora
+	if _llego >= 0.0 and e.hora - _llego > 1.7: _en += 1; _llego = -1.0
+	return e.discos[l[_en % l.size()]].p if j.tomero.pos.distance_to(e.discos[l[_en % l.size()]].p) > 0.4 else null
 const TECLAS := [[KEY_D, Vector2(1, 0)], [KEY_A, Vector2(-1, 0)], [KEY_S, Vector2(0, 1)], [KEY_W, Vector2(0, -1)]]
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); parte = a[0]; if a.size() > 1: sale = a[1]
 	seed(7); DirAccess.make_dir_recursive_absolute(sale); j = load("res://iso_nodriza/juego.tscn").instantiate(); root.add_child(j); t0 = Time.get_ticks_msec(); _todo = parte == "todo"
 	(func():
 		if a.has("dedos"): j.controles.dedos = true
+		_tirador = a.has("tira"); _parado = a.has("parado"); _cae = a.has("cae")
 		j._mide_pantalla(); if parte == "menu": return
 		j.titulo = 0.0; var O: Array = IsoMAjustes.ORDEN; j.empieza_en(int(parte.right(1)) if parte.begins_with("foto") else maxi(0, O.find(parte)))
 		if parte.begins_with("lugar"): j.final.set_shader_parameter("prueba", 1.0)
@@ -59,24 +77,22 @@ func _juega(dt: float) -> void:
 	if h.P != _era: print("[%d] %s" % [f, h.P]); if _era and not _todo: termina(); return
 	if h.P != _era: _era = h.P; _f0 = f; n = 0
 	if j.hud.hablando() and f % 45 == 0: toca(KEY_E)
-	if j.hud.foto_que.is_valid() and f % 60 == 0: foto("abuelo"); toca(KEY_E)
 	if j._muerto > 0.0: if not _murio: _murio = true; _muertes += 1; print("  murió en %s paso %d %s" % [h.P, h.va, T.pos]); foto("murio%d" % _muertes); if _muertes > 6: mal("muere siempre"); termina()
 	if j._muerto > 0.0: hacia(Vector2.ZERO); tecla(KEY_X, false); return
 	_murio = false
 	if h.P == "tubo" and h.va < 4: if f % 12 == 0: toca(KEY_SPACE)
 	var z: Iso5Poseido = null; var c := 9.5
-	for q in j.poseidos: if q.vivo() and not q is IsoMBlanco and not q.estado in ["piso", "ronda", "quieto"]: var l: float = q.pos.distance_to(T.pos); if l < c and W.corta(T.pos, q.pos) > 0.98: c = l; z = q
+	for q in j.poseidos: if q.vivo() and not q is IsoMBlanco and not q is IsoMEco and not q.estado in ["piso", "ronda", "quieto"]: var l: float = q.pos.distance_to(T.pos); if l < c and W.corta(T.pos, q.pos) > 0.98: c = l; z = q
 	var b: Iso5Poseido = null; var cb := 1e9; for q in h.blancos: if is_instance_valid(q) and q.vivo(): var l: float = q.pos.x if h.P == "energia" else q.pos.distance_to(T.pos) + (3.0 if q.estado == "cerrado" else 0.0); if l < cb: cb = l; b = q
 	var esquiva := Vector2.ZERO # se corre de lo que viene
 	for q in j.balas._l: if q.t > 0.0 and not q.mia: var p := Vector2(q.n.position.x, q.n.position.z); var d: Vector2 = T.pos - p; if d.length() < 3.4 and q.v.normalized().dot(d.normalized()) > 0.8: esquiva = Vector2(-q.v.y, q.v.x).normalized() * (signf(Vector2(-q.v.y, q.v.x).dot(d)) if absf(Vector2(-q.v.y, q.v.x).dot(d)) > 0.01 else 1.0)
-	if z is IsoMOtro and z.estado == "avisa": var d := T.pos - z.pos; esquiva = Vector2(-d.y, d.x).normalized()
 	var a: Array = j._accion(); var texto: String = j.accion_texto(); var meta: Variant = null
 	match h.P:
 		"escudos": meta = Vector2(12.4, 8) if not W.puertas.costillas1.abierta else Vector2(22.9, 8) if not W.puertas.escudos.abierta else b.pos if b else null
 		"tubo": meta = Vector2(21.4, 26.7) if h.va == 4 and not W.puertas.membrana1.abierta else Vector2(29.0, 26.7) if h.va == 4 and not W.puertas.ropa.abierta else h._p("ropa") if h.va in [4, 5] else h._p("arma") if h.va == 6 else b.pos if b else null
 		"nidos": meta = Vector2(60.0, 7.2) if not W.puertas.nidos.abierta else b.pos if b else null
 		"energia": meta = b.pos + Vector2(0, 2.4) if b else null
-		"otro": meta = h._otro.pos if h.va in [0, 5] else null
+		"otro": meta = _compas(dt)
 		"nucleo": meta = b.pos if b else null
 		"salida": meta = Vector2(78.2, T.pos.y)
 	if texto and texto != "MIRAR" and f % 20 == 0: toca(KEY_E)
@@ -98,8 +114,8 @@ func _juega(dt: float) -> void:
 			for d in j.poseidos: if d is IsoMDron and d.estado == "ronda": var r: Vector2 = T.pos - d.pos; if r.length() < 5.5 and absf(angle_difference(d.mira.angle(), r.angle())) < 0.8: frena = true
 		_frena = frena; hacia(Vector2.ZERO if frena else W.camino(T.pos, W.saca(q, 0.4), T) - T.pos); tecla(KEY_SHIFT, true)
 	else: hacia(Vector2.ZERO); tecla(KEY_X, false)
-	if (f - _f0) % 150 == 30: foto("%s-%02d" % [h.P, n]); n += 1; print("  [%d] %s va %d %s vida %d cart %d balas %d enemigos %d faltan %d%s" % [f, h.P, h.va, T.pos.round(), T.vida, T.cartuchos, T.balas, j.poseidos.filter(func(p): return p.vivo() and not p is IsoMBlanco).size(), h._quedan(), "  el otro %d %s" % [h._otro.vida, h._otro.estado] if h._otro else "  %s %s vida %.1f mira %.2f va %.2f corta %.2f" % [b.pos, b.estado, b.vida, T.mira.angle(), (b.pos - T.pos).angle(), W.corta(T.pos, b.pos, 1.25)] if b else ""])
-	_trabado = _trabado + dt if not tiro and not _frena and T.pos.distance_to(_antes) < 0.02 and not j.hud.hablando() and not h.quieta() and j._fundiendo <= 0.0 and not (h.P in ["nidos", "nucleo"] and h._quedan() > 0 and W.ahi in ["nidos", "nucleoj", "nucleot"]) else 0.0; _antes = T.pos
+	if (f - _f0) % 150 == 30: foto("%s-%02d" % [h.P, n]); n += 1; print("  [%d] %s va %d %s vida %d cart %d balas %d enemigos %d faltan %d%s" % [f, h.P, h.va, T.pos.round(), T.vida, T.cartuchos, T.balas, j.poseidos.filter(func(p): return p.vivo() and not p is IsoMBlanco).size(), h._quedan(), "" if false else "  %s %s vida %.1f mira %.2f va %.2f corta %.2f" % [b.pos, b.estado, b.vida, T.mira.angle(), (b.pos - T.pos).angle(), W.corta(T.pos, b.pos, 1.25)] if b else ""])
+	_trabado = _trabado + dt if not tiro and not _parado and not _frena and T.pos.distance_to(_antes) < 0.02 and not j.hud.hablando() and not h.quieta() and j._fundiendo <= 0.0 and not (h.P in ["nidos", "nucleo"] and h._quedan() > 0 and W.ahi in ["nidos", "nucleoj", "nucleot"]) else 0.0; _antes = T.pos
 	if _trabado > 6.0: _trabado = -99.0; mal("trabado en %s, %s paso %d" % [T.pos, h.P, h.va]); foto("trabado"); termina()
 	if h.P == "salida" and h.va >= 4 and int(h.t * 30) % 75 == 20: foto("nieve%d-%d" % [h.va, int(h.t)])
 	if j.final_t > 1.7: foto("fin"); termina()

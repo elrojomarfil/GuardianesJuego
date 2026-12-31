@@ -1,5 +1,5 @@
 """La nave nodriza por dentro. Diez lugares en un solo plano, sin tocarse: se pasa de unos a otros por esclusas o con un corte.
-Metros, ejes de Godot (x este, y arriba, z sur). Deja modelos/nave.glb, arte/capas.png, arte/planta.png, arte/foto-abuelo.png y datos/nave.json.    python3 herramientas/nave.py"""
+Metros, ejes de Godot (x este, y arriba, z sur). Deja modelos/nave.glb, arte/capas.png, arte/planta.png y datos/nave.json.    python3 herramientas/nave.py"""
 import json
 import numpy as np
 from PIL import Image, ImageDraw
@@ -114,7 +114,7 @@ def cosas():
     for a, b in zip(LUG['conductos'], LUG['conductos'][1:]): cable((a[0], 2.0, 21.5), (b[0], 2.0, 21.5), .5, .12)
     # donde está el otro
     for x, z in ((8.6, 45.6), (17.4, 45.6), (8.6, 52.4), (17.4, 52.4)): columna(x, z, .5)
-    luz(13, 2.6, 49, 9, 'espejo', 'espejo')
+    luz(13, 2.6, 49, 9, 'espejo', 'espejo'); redondo(13, 49, 1.05, 2.4) # la losa de las copias
     # el núcleo, visto desde los dos lados: Josefa lo tiene al norte y Tomero al oeste
     LUG['nucleo'] = [37.5, 44.5]; LUG['ojoj'] = [34.5, 50.3]; LUG['ojot'] = [44.4, 42.2]
     for x, z in ((30.4, 54.6), (38.8, 54.4)): columna(x, z)
@@ -154,6 +154,13 @@ def sueltas():
     en('t_ojo'); [curva([(math.cos(g) * 1.5, .1, math.sin(g) * 1.5), (math.cos(g) * 1.75, 1.2, math.sin(g) * 1.75), (math.cos(g) * 1.2, 2.5, math.sin(g) * 1.2), (math.cos(g) * .3, 3.1, math.sin(g) * .3)], .26, .08, HU if k % 2 else 'tripa', 7) for k, g in enumerate(np.arange(9) * math.tau / 9)]; bola((0, 1.35, 0), (1.25, 1.25, 1.25), 'carne', 9, 15)
     with prende(.9): bola((.45, 1.35, .45), (.86, .86, .86), 'ffb24c', 8, 13)
     en('t_parpado'); bola((.52, 1.35, .52), (.95, .95, .95), 'carne', 8, 13)
+    # la losa que copia, con sus garras, y los discos que la aflojan
+    en('t_huso'); tubo((0, 0, 0), (0, .34, 0), 1.1, .92, 'tripa', 14, HU); [curva([(math.cos(g) * .95, .2, math.sin(g) * .95), (math.cos(g) * 1.12, 1.1, math.sin(g) * 1.12), (math.cos(g) * .7, 2.0, math.sin(g) * .7)], .14, .05, HU, 6) for g in (.2, 1.4, 2.9, 4.0, 5.4)]
+    with prende(.8): tubo((0, .34, 0), (0, .40, 0), .74, .74, AZU, 14)
+    en('t_losa'); caja(0, .4, 0, 1.25, 2.7, .30, '1c2430', 45); caja(0, .55, 0, .92, 2.35, .37, '40566e', 45)
+    with prende(.6): caja(0, .7, 0, .07, 1.95, .41, AZU, 45)
+    en('t_disco'); tubo((0, 0, 0), (0, .05, 0), 1.0, .96, OX, 18, HU)
+    with prende(.85): tubo((0, .05, 0), (0, .065, 0), .74, .74, AZU, 18)
     # lo que se suelta cuando la nave se inclina
     en('t_bulto'); tubo((0, .34, -.45), (0, .34, .45), .34, .34, 'tripa', 10, HU); [tubo((0, .34, z - .04), (0, .34, z + .04), .38, .38, OX, 10) for z in (-.3, .3)]
     en('t_viga'); caja(0, 0, 0, .5, .35, 3.2, HU, tapa='placas'); [caja(0, .1, z, .6, .4, .12, OX) for z in (-1, 0, 1)]
@@ -165,6 +172,6 @@ def planta():
     for cx, cz, r, h in DISCOS + [(*p, r, 1.) for n, r in (('anclas', .7), ('corazones', .7), ('nidos', 1.1), ('conductos', .6)) for p in LUG[n]] + [(*LUG[n], 1.6, 1.) for n in ('ojoj', 'ojot')]: al[np.hypot(x - cx, y - cz) < r] = np.maximum(al[np.hypot(x - cx, y - cz) < r], h)
     e = lambda q: ndimage.distance_transform_edt(~q) / K; ve, pisa = e(m), e(m | (al > .1)); r = np.stack([np.clip(ve / 2, 0, 1), np.clip(al / 2.6, 0, 1), np.clip(pisa, 0, 1)], -1)[1::2, 1::2]; Image.fromarray((r * 255).round().astype('u1')).save(f'{RAIZ}/arte/planta.png')
 
-bpy.ops.wm.read_factory_settings(use_empty=True); paredes(); cosas(); sueltas(); planta(); arte.guarda(); arte.foto()
+bpy.ops.wm.read_factory_settings(use_empty=True); paredes(); cosas(); sueltas(); planta(); arte.guarda()
 for n, L in PIEZAS.items(): objeto(n, L)
 exporta('nave'); json.dump({'cuartos': {k: v[0] for k, v in CUARTOS.items()}, 'muros': MUROS, 'puertas': PUERTAS, 'luces': LUCES, 'tubos': TUBOS, 'lugares': LUG}, open(f'{RAIZ}/datos/nave.json', 'w')); print(len(LUCES), 'luces')

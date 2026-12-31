@@ -25,7 +25,7 @@ var _lat := 0.0
 var _arcos: Array = []
 var _bultos: Array = []
 var _frente := 0.0
-var _otro: IsoMOtro
+var _ecos: IsoMEcos
 var _corte := 1.0 ## a dónde va el corte de las luces
 var _chocando := false
 var _reloj := 0.0
@@ -52,25 +52,27 @@ func camina() -> bool: return not (P == "tubo" and va < 4) and not (P == "energi
 func corre() -> bool: return j.tomero != j.des
 func freno() -> float: return (0.88 if j.tomero == j.des else 1.0) * (1.0 - 0.28 * _hondo(j.tomero.pos)) * (0.55 if P == "salida" and va >= 4 else 1.0)
 func _hondo(p: Vector2) -> float: var c: String = j.mundo.ahi; return _agua[c].sube if _agua.has(c) and c in ["inundado", "nidos"] else 0.0
-func zoom() -> int: return 2 if P == "tubo" and va < 4 or P == "otro" and va >= 4 else -1
+func zoom() -> int: return 0 if P == "otro" and va in [1, 3] else 2 if P == "tubo" and va < 4 else -1
 func oscuro() -> float: return _negro
 func miedo() -> float: return 0.75 if P in ["otro", "tubo"] else 0.4 if P == "nidos" else 0.0
 func tiembla() -> float: return 1.3 if P == "salida" and va < 4 else 0.0
-func noche() -> float: return {"escudos": 0.26, "tubo": 0.19, "nidos": 0.32, "energia": 0.24, "otro": 0.17, "nucleo": 0.24, "salida": 0.22 if va < 4 else 0.25}[P]
-func linterna() -> float: return (0.0 if P == "escudos" and va < 3 or P == "salida" and va >= 4 else 0.55 if P == "otro" and va >= 3 else 0.9) if j.tomero == j.tom else 0.30 if j.tomero == j.jos and not (P == "salida" and va >= 4) else 0.0
+func noche() -> float: return {"escudos": 0.26, "tubo": 0.19, "nidos": 0.32, "energia": 0.24, "otro": 0.27, "nucleo": 0.24, "salida": 0.22 if va < 4 else 0.25}[P]
+func linterna() -> float: return (0.0 if P == "escudos" and va < 3 or P == "salida" and va >= 4 else 0.9) if j.tomero == j.tom else 0.30 if j.tomero == j.jos and not (P == "salida" and va >= 4) else 0.0
 func sombras() -> Array:
 	var l := []; for q in j.poseidos + amigos: if q.visible and q.pos.distance_to(j.tomero.pos) < 9.0 and not q is IsoMBlanco: l.append(Vector4(q.pos.x, q.pos.y, 0.3 if q is IsoMDron else 0.21, 1.7))
 	return l
 func boton_solo() -> String: return "GOLPEAR" if P == "tubo" and va == 1 else ""
 func cuenta() -> Array:
+	if P == "otro": return [_ecos.prendidos, _ecos._pisan().size(), Color(0.3, 0.28, 0.3), Color("7ad0ff")] if _ecos and _ecos.anda else []
 	var l := blancos.filter(func(b): return b.tipo != "ojo"); if l.is_empty() or P == "tubo" and va < 7: return []
 	return [l.filter(func(b): return not b.vivo()).size(), l.size(), Color("58d8f0") if l[0].tipo == "corazon" else Color("ffb04c")]
-## Si el otro le gana, la próxima arranca golpeado: no se pelea siempre desde cero.
 var _sin_nada := 0.0
-func perdio() -> void: if P == "otro" and _otro: j.guarda["otro"] = minf(_otro.vida + 14.0, IsoMAjustes.OTRO.vida)
+func perdio() -> void: pass
+func _suelta_ecos() -> void: if _ecos: _ecos.queue_free(); _ecos = null
 func saltea() -> bool: return false
 ## Las luces que se mueven: lo que se puede romper, los drones y las descargas.
 func luces() -> Array:
+	if P == "otro": return _ecos.luces() if _ecos else []
 	var l := []; var T: Vector2 = j.tomero.pos; var todo := Rect2(Vector2.ZERO, IsoMMundo.TAM)
 	for a in _arcos: if P == "energia" and a.va and absf(a.x - T.x) < 9.0: l.append([Vector3(a.x, 1.3, 24.7), 6.0, Color(0.7, 1.2, 2.0), todo])
 	var b := blancos.filter(func(q): return q.vivo() and q.pos.distance_to(T) < 13.0); b.sort_custom(func(x, y): return x.pos.distance_to(T) < y.pos.distance_to(T)); for q in b.slice(0, 3): l.append_array([q.luz()])
@@ -83,7 +85,6 @@ func toca(b: String) -> bool:
 func cerrado(b: IsoMBlanco) -> void: if _aviso <= 0.0: _aviso = 14.0; j.hud.ayuda("Cerrado no le entra. Esperá a que se abra." if b.tipo in ["nido", "ojo"] else "", 4.0)
 func _ayuda(compu: String, dedos: String, cuanto := 7.0) -> void: j.hud.ayuda(dedos if j.controles.dedos else compu, cuanto)
 func murio(z: Iso5Poseido) -> void:
-	if z is IsoMOtro: _cayo_el_otro(); return
 	if not z is IsoMBlanco: return
 	var l := _rotos(); if z.tipo != "ojo": l.append(z.cual); j.guarda["rotos"] = l
 	match z.tipo:
@@ -95,7 +96,7 @@ func murio(z: Iso5Poseido) -> void:
 
 # ---------- lo común ----------
 func empieza(cual: String) -> void:
-	P = cual; va = 0; t = 0.0; blancos.clear(); mira_a = null; guia = null; ojo = null; blanco = 0.0; tinte = Color(1, 1, 1, 0); _quieta = false; _negro = 0.0; _otro = null; _tarda = 0.0; _aviso = 0.0; j.inclina(0.0, true); j._giro_ya = 0.0
+	P = cual; va = 0; t = 0.0; blancos.clear(); mira_a = null; guia = null; ojo = null; blanco = 0.0; tinte = Color(1, 1, 1, 0); _quieta = false; _negro = 0.0; _suelta_ecos(); _tarda = 0.0; _aviso = 0.0; j.inclina(0.0, true); j._giro_ya = 0.0
 	for a in amigos: a.queue_free()
 	for q in _bultos: q.n.queue_free()
 	amigos.clear(); _bultos.clear(); for a in _arcos: a.viva = true; a.va = false; for n in a.l: n.visible = false
@@ -124,7 +125,6 @@ func lugares() -> Array:
 			if va == 6 and W.piezas.c_arma.visible: l.append([_v(_p("arma"), 1.6), 1.5, "AGARRAR", _agarra_arma])
 			if va in [4, 7]: for u in tubos: if u.quien in ["viejo", "medica", "oficinista"] and not j._hechos.has(u.quien) and not u.vacia: l.append([_v(u.pos, 2.2), 1.6, "MIRAR", func(): j.dice(u.quien)])
 		"nidos": puerta.call("nidos", func(): _abre("nidos"); if va == 1: va = 2; t = 0.0)
-		"otro": if va == 5: l.append([_v(_otro.pos, 0.9), 1.5, "REVISAR", _revisa])
 	return l
 
 func avanza(dt: float) -> void:
@@ -133,7 +133,7 @@ func avanza(dt: float) -> void:
 	for k in _agua: var a: Dictionary = _agua[k]; a.n.visible = a.sube > 0.02; a.n.position.y = a.alto; a.n.set_instance_shader_parameter("sube", a.sube)
 	if _hondo(j.tomero.pos) > 0.4 and j.tomero.v.length() > 0.6: _lat -= dt * j.tomero.v.length(); if _lat < 0.0: _lat = 0.9; j.son.toca("chapoteo", 0.4); j.chispas.salta(_v(j.tomero.pos, 0.2), 5, Color("bfeaf6"), 1.6, Vector3.UP, 0.4, 1.3)
 	j.son.zumba({"escudos": 0.34 - 0.09 * _rotos().size(), "tubo": 0.10, "nidos": 0.12, "energia": 0.30 - 0.05 * _rotos().size(), "otro": 0.07, "nucleo": 0.36, "salida": 0.0 if va >= 4 else 0.22}[P] * (0.0 if j.titulo > 0.0 or P == "escudos" and va == 3 else 1.0), {"nucleo": 1.25, "salida": 0.7, "energia": 1.0 - 0.06 * _rotos().size()}.get(P, 1.0))
-	if j.titulo <= 0.0 and j.tomero == j.tom and j.tom.cartuchos + j.tom.cargada + j.tom.balas <= 2 and P != "salida": _sin_nada += dt; if _sin_nada > 2.5: _sin_nada = 0.0; j.tom.cartuchos += 8; j.tom.cambia(false); j.son.toca("casquillo", 0.8); _ayuda("En el fondo del morral quedaban unos cartuchos.", "En el fondo del morral quedaban unos cartuchos.", 4.0)
+	if j.titulo <= 0.0 and j.tomero == j.tom and j.tom.cartuchos + j.tom.cargada + j.tom.balas <= 2 and not P in ["salida", "otro"]: _sin_nada += dt; if _sin_nada > 2.5: _sin_nada = 0.0; j.tom.cartuchos += 8; j.tom.cambia(false); j.son.toca("casquillo", 0.8); _ayuda("En el fondo del morral quedaban unos cartuchos.", "En el fondo del morral quedaban unos cartuchos.", 4.0)
 	if j.titulo <= 0.0: call("_va_" + P, dt)
 	elif P == "escudos": mira_a = Vector3(32.4, 0.6, 7.4); ojo = Vector2(32.6, 10.2)
 
@@ -268,24 +268,26 @@ func _rompio_conducto(z: Iso5Poseido) -> void:
 	j.despues(1.4, func(): va = 9; _quieta = true; _corte = 0.05; j.son.toca("apagon", 0.7)); j.despues(4.6, j.siguiente)
 
 # ---------- 5. Tomero contra Tomero ----------
+## No se pelea a los tiros. Las copias repiten lo que él hace un rato después, y con eso se le gana a la nave: hay que pisar varios discos a la vez y Tomero es uno solo.
 func _a_otro() -> void:
-	_corte = 0.55; j.encarna(j.tom, Vector2(13, 56.2), Vector2.UP); _sigue_musica("", 0.0); var u: Dictionary = j.uso; var con := "escopeta"; for k in ["fal", "golpe"]: if u[k] > u[con] * (1.0 if k == "fal" else 1.3): con = k
-	_otro = IsoMOtro.new(); j.vp.add_child(_otro); _otro.aparece(j, Vector2(13, 43.4), Vector2.UP, con); _otro.vida = j.guarda.get("otro", _otro.vida); j.poseidos.append(_otro)
+	_corte = 0.7; j.encarna(j.tom, Vector2(13, 56.4), Vector2.UP); _sigue_musica("", 0.0); var e: int = j.guarda.get("etapa", 0); _ecos = IsoMEcos.new(); j.vp.add_child(_ecos); _ecos.arma(j, e); _ecos.rompio.connect(_rompio_losa)
+	if e > 0: va = 2; _ecos.empieza(); _sigue_musica("ramirez", 0.3)
+	else: _ecos.copias[0].planta(Vector2(13, 42.6), Vector2.UP)
 func _va_otro(dt: float) -> void:
-	_lat -= dt; if va < 4 and _lat < 0.0: _lat = 1.25 if va == 0 else 0.8; j.son.toca("latido", 0.45 if va == 0 else 0.3)
-	if va == 0 and j.tom.pos.distance_to(_otro.pos) < 6.4: va = 1; t = 0.0; _quieta = true; mira_a = _v((_otro.pos + j.tom.pos) / 2.0, 1.0); j.son.toca("cruje", 0.5)
-	elif va == 0 and _otro.estado != "quieto": va = 2; _sigue_musica("ramirez", 0.3)
-	if va == 1: var d: Vector2 = (j.tom.pos - _otro.pos).normalized(); if t > 0.7: _otro.mira = Vector2.from_angle(rotate_toward(_otro.mira.angle(), d.angle(), dt * 1.9))
-	if va == 1 and t > 3.0: va = 2; _quieta = false; mira_a = null; _otro.empieza(); _sigue_musica("ramirez", 0.3); _ayuda("Pelea como vos. Cuando recarga, es el momento.", "Pelea como vos. Cuando recarga, es el momento.")
-## Se apaga todo, forcejean y hay un tiro. Cuando vuelve la luz están cambiados de lugar, y el jugador sigue con el que quedó parado.
-func _cayo_el_otro() -> void:
-	va = 3; _quieta = true; var a: Vector2 = j.tom.pos; var b: Vector2 = _otro.pos; var m := (b - a).normalized(); j.balas.borra(); j.tom._pone("libre"); if not IsoMAjustes.DUDA: _otro.cae(b, -m); _despues_de_la_pelea(); return
-	_negro = 1.0; j.negro = 1.0; j.son.musica("", 0.0); j.son.toca("apagon", 0.8); for i in 5: j.despues(0.5 + i * 0.32, func(): j.son.toca("golpe", 0.7); j.son.toca("paso-corre", 0.4); j.sacude(3.0))
-	j.despues(1.1, j.son.toca.bind("respira", 0.8)); j.despues(2.6, func(): j.son.toca("escopeta", 1.0); j.sacude(8.0)); j.despues(3.2, func(): j.son.toca("cae", 0.7)); if a.distance_to(b) < 1.6: b = j.mundo.saca(a + m * 1.6, 0.3)
-	j.despues(4.6, func(): _otro.cae(a, m); j.tom.pos = b; j.tom.mira = -m; j.tom.encara(-m); j.foco = _v(b, 0.8); _corte = 0.3; _despues_de_la_pelea())
-func _despues_de_la_pelea() -> void: _negro = 0.0; va = 4; j.despues(1.8, func(): va = 5; _quieta = false)
-func _revisa() -> void:
-	j.tom.hacer("agacha" if j.tom.ap.has_animation("agacha") else "agachado", 1.1, func(): j.hud.mostrar_foto(func(): va = 6; _quieta = true; j.tom.hacer("agachado", 0.9, func(): j.son.toca("papel", 0.5); j.dice("bolsillo"); j.al_callar(func(): j.despues(1.2, j.siguiente)))))
+	_ecos.avanza(dt); _lat -= dt; if va < 3 and _lat < 0.0: _lat = 1.25 if va == 0 else 0.8; j.son.toca("latido", 0.45 if va == 0 else 0.3)
+	if va == 0 and (j.tom.pos.y < 53.4 or j.tom.pos.distance_to(Vector2(13, 56.4)) > 3.6): va = 1; t = 0.0; _quieta = true; mira_a = Vector3(13, 1.0, 45.5); j.son.toca("cruje", 0.5)
+	if va == 1:
+		var c := _ecos.copias[0]; if t > 1.2: c.mira = Vector2.from_angle(rotate_toward(c.mira.angle(), (j.tom.pos - c.pos).angle(), dt * 1.7))
+		if t > 3.4 and _negro < 0.5: _negro = 1.0; j.negro = 1.0; j.son.toca("apagon", 0.7); c._borra(0.0); c.falta = 1.0; c.visible = false
+		if t > 4.6: va = 2; _negro = 0.0; _quieta = false; mira_a = null; _ecos.empieza(); _sigue_musica("ramirez", 0.3); _ayuda("Pisá los dos discos a la vez.", "Pisá los dos discos a la vez."); j.despues(7.5, func(): if P == "otro" and va == 2 and _ecos.etapa == 0: _ayuda("Hace lo mismo que hiciste vos, un rato después.", "Hace lo mismo que hiciste vos, un rato después.", 9.0))
+func _rompio_losa(e: int) -> void:
+	j.son.toca("cruje", 0.9); j.son.toca("sordo", 0.9); j.sacude(6.0); j.guarda["etapa"] = e; _parpadea()
+	if e < IsoMAjustes.ECO.etapas.size(): return
+	# ganó: las copias se quedan quietas y se deshacen de a una; él sigue
+	va = 3; _quieta = true; j.tom.suelto(); j.balas.borra(); j.son.musica("", 0.0); var l := _ecos.copias; var c: Vector2 = IsoMAjustes.ECO.centro; mira_a = _v(c, 0.9); _corte = 1.0
+	for q in l: if q.estado != "borrado": q.frena()
+	j.despues(1.2, _ecos.revienta); for i in l.size(): j.despues(2.2 + i * 0.9, func(): if is_instance_valid(l[i]): l[i].termina())
+	j.despues(5.4, func(): _corte = 0.9; mira_a = null; _quieta = false; va = 4; j.dice("copias"); j.al_callar(func(): j.despues(1.4, j.siguiente)))
 
 # ---------- 6. El núcleo ----------
 ## Una vez de cada lado, dos veces: el que tira de un lado hace que se abra del otro. Ninguno lo sabe.

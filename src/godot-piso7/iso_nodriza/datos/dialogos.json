@@ -10,6 +10,6 @@
 "separa": [{"who": "VOLUNTARIA", "text": "¡Tomero! ¡Se cerró!"}, {"who": "TOMERO", "text": "Busquen por el otro lado. Nos vemos afuera."}],
 "nidos": [{"who": "HERNÁN, POR LA RADIO", "text": "Siguen saliendo. De algún lado salen."}],
 "cae": [{"who": "JOSEFA", "text": "Yo no hice eso."}],
-"bolsillo": [{"who": "TOMERO", "text": "¿Y la mía?"}],
+"copias": [{"who": "HERNÁN, POR LA RADIO", "text": "Tomero. ¿Seguís ahí?"}, {"who": "TOMERO", "text": "Sigo."}],
 "salgan": [{"who": "HERNÁN, POR LA RADIO", "text": "¡Se viene abajo! ¡Salgan de ahí!"}]
 }

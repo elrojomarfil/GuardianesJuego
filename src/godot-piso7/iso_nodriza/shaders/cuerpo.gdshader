@@ -9,12 +9,14 @@ instance uniform float ojos = 1.0; // cuánto prende lo que tiene luz propia (el
 instance uniform vec4 luz_ojos = vec4(1.0, 0.62, 0.24, 1.0); // ámbar, o rojo cuando va a tirar
 instance uniform float tubo = 0.0; // los de los tubos: la membrana los cubre del cuello para abajo
 instance uniform float mojado = 0.0;
+instance uniform float deshace = 0.0; // las copias de Tomero: les faltan pedacitos
 varying vec3 pos;
 varying vec3 nor;
 void vertex() { nor = normalize(mat3(MODEL_MATRIX) * NORMAL); pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 centro = MODEL_MATRIX[3].xz; float v = max(ve(pos.xz), ve(centro));
 	if (propio < 0.5 && v < 0.35) discard;
+	if (deshace > 0.0) { vec3 q = floor((pos - MODEL_MATRIX[3].xyz) * 12.0); if (fract(sin(dot(q, vec3(12.9898, 78.233, 37.719)) + floor(TIME * 7.0)) * 43758.5453) < deshace) discard; }
 	vec3 col = pow(COLOR.rgb * tinte.rgb, vec3(1.0 / 2.2)); // el color llega oscurecido una vez de más
 	vec3 n = normalize(nor); float prende = step(COLOR.a, 0.75); if (prende > 0.5) col = luz_ojos.rgb;
 	if (tubo > 0.5) col = mix(vec3(0.60, 0.70, 0.72) * (0.82 + 0.18 * step(0.5, fract(pos.y * 6.0))), col, step(1.36, pos.y - MODEL_MATRIX[3].y));

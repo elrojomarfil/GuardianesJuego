@@ -2,11 +2,14 @@
 
 La batalla dentro de la nave nodriza: Tomero y Josefa la sabotean cada uno por su lado, sin verse, hasta destruirla. Sigue a `iso_nave` (la llegada por la nieve). No la usa el juego publicado.
 
-**De Cris:** el sabotaje de los dos lados, Tomero contra sí mismo, Josefa que despierta en un tubo de líquido azul pálido con cables entre otros como ella, la ropa y el arma de plasma, y que no se sepa qué la despertó.
-**Propuesta, sin confirmar:** todo lo demás: el orden, las anclas, las bombas, los nidos, los conductos, el piso que se inclina, el ojo que se abre de un lado cuando le tiran del otro, no saber cuál Tomero queda, la foto del abuelo, las huellas del final y los diálogos.
+**De Cris:** el sabotaje de los dos lados; Tomero contra sí mismo, con más de una copia, sin resolverlo a los tiros y con el verdadero saliendo a la vista; Josefa que despierta en un tubo de líquido azul pálido con cables entre otros como ella, la ropa y el arma de plasma; que no se sepa qué la despertó. Sacado por Cris: la foto del abuelo, y la duda sobre cuál Tomero quedó.
+**Propuesta, sin confirmar:** el orden, las anclas, las bombas, los nidos, los conductos, el piso que se inclina, el ojo que se abre de un lado cuando le tiran del otro, los discos y las copias que repiten, las huellas del final y los diálogos.
+
+## Tomero contra sí mismo
+`scripts/ecos.gd` guarda el rastro del jugador, los discos y las etapas; `scripts/eco.gd` es cada copia. Repiten lo que él hizo 4,4 segundos antes (la segunda, 8,8; la tercera, 13,2). Hay que tener dos, tres y cuatro discos pisados a la vez. Cada tiro vuelve: la copia lo repite para el mismo lado. Desde la segunda etapa alguna se suelta y lo persigue; se deshace si choca con otra que está repitiendo, o si la alcanza un tiro repetido. Los números, en `ECO` de `ajustes.gd`.
 
 ## Dónde se cambia
-- `scripts/ajustes.gd`: los números. `ORDEN` es el orden de las partes; `DUDA := false` hace que se vea caer al otro Tomero.
+- `scripts/ajustes.gd`: los números. `ORDEN` es el orden de las partes.
 - `scripts/historia.gd`: cada parte tiene `_a_<parte>()` (cómo empieza) y `_va_<parte>(dt)` (qué pasa).
 - `datos/dialogos.json`: los textos.
 - `scripts/mundo.gd` y `shaders/luz.gdshaderinc`: la luz, que nunca pasa por los píxeles.

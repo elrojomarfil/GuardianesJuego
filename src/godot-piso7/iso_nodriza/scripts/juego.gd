@@ -41,7 +41,6 @@ var adentro := false
 var apuntando := false
 var mira_lejos := 6.0
 var vista := 0
-var uso := {"escopeta": 0, "fal": 0, "golpe": 0} ## con qué peleó Tomero hasta ahora: el otro lo copia
 var guarda := {} ## lo que ya se rompió de la parte donde está: no se vuelve a hacer si lo matan
 var negro := 1.0
 var _paso_zoom := 0.0
@@ -176,10 +175,9 @@ func boton(b: String) -> void:
 	match b:
 		"tira":
 			if tomero == des: return
-			if tomero == tom: uso["fal" if tom.con_fal else "escopeta"] += 1
 			if tomero.apunta: tomero.dispara()
 			else: _tira_rapido()
-		"golpe": tomero.golpea(); if tomero == tom: uso.golpe += 1
+		"golpe": tomero.golpea()
 		"salta": tomero.empuja()
 		"agacha": tomero.agachado = not tomero.agachado
 		"cambia": if tomero == tom: tomero.cambia()

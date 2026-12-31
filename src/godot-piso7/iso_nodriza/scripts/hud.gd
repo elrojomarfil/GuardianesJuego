@@ -2,7 +2,6 @@ class_name IsoMHud
 extends Iso5Hud
 ## Las letras y los botones de siempre; cambian las armas de Josefa, los avisos sobre lo que se rompe, el menú y el final.
 
-func _ready() -> void: super._ready(); _foto = load("res://iso_nodriza/arte/foto-abuelo.png")
 func limpia() -> void: _dice = []; _cartel_t = 0.0; _ayuda_t = 0.0; _cap_t = 99.0; foto_que = Callable()
 func _las_armas(T: Iso5Tomero, m: float) -> void:
 	if j.historia.boton_solo() != "": return
@@ -14,7 +13,7 @@ func _las_armas(T: Iso5Tomero, m: float) -> void:
 ## Lo que falta romper, arriba a la derecha: un cuadradito por cada cosa.
 func _falta() -> void:
 	var l: Array = j.historia.cuenta(); if l.is_empty(): return
-	var x: float = size.x - (16.0 * e if not j.controles.dedos else j.controles.medida() * 0.36) - l[1] * 10 * e; for i in l[1]: _px(x + i * 10 * e, 8 * e, 8 * e, 8 * e, Color(0.05, 0.05, 0.08, 0.85)); _px(x + (i * 10 + 2) * e, 10 * e, 4 * e, 4 * e, Color(0.3, 0.28, 0.3, 0.8) if i < l[0] else l[2])
+	var x: float = size.x - (16.0 * e if not j.controles.dedos else j.controles.medida() * 0.36) - l[1] * 10 * e; for i in l[1]: _px(x + i * 10 * e, 8 * e, 8 * e, 8 * e, Color(0.05, 0.05, 0.08, 0.85)); _px(x + (i * 10 + 2) * e, 10 * e, 4 * e, 4 * e, (l[3] if l.size() > 3 else Color(0.3, 0.28, 0.3, 0.8)) if i < l[0] else l[2])
 func _draw() -> void:
 	super._draw(); if not j.tomero or j.titulo > 0.0: return
 	if not j.historia.quieta(): _falta()
