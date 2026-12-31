@@ -13,11 +13,11 @@ Se abre con `godot --path src/godot-piso7 iso_nave/juego.tscn`. Usa los scripts,
 | El filo | menos de 33 | Se ve la nave en la montaña |
 
 - Números para ajustar: `scripts/ajustes.gd`. Diálogos: `datos/dialogos.json`.
-- Píxeles: tecla O, el botón de cuadraditos o el menú. Arranca sin píxeles.
+- Píxeles: tecla O, el botón de cuadraditos o el menú. Arranca con píxeles: lo eligió Cris el 31/12/2026, "le da continuidad al estilo".
 - Modelos y datos (Blender, módulo bpy): `herramientas/hilux.py`, `gente.py`, `nave.py`, `cordillera.py`; sonidos: `sonidos.py`.
   Después de rehacerlos: `godot --headless --path . --import`.
 - Terreno inventado (160 x 900 m); no es una quebrada real.
-- Prueba que se juega sola: `godot --path . --fixed-fps 30 -s iso_nave/herramientas/probar.gd -- PARTE CARPETA [pixeles] [dedos]`,
+- Prueba que se juega sola: `godot --path . --fixed-fps 30 -s iso_nave/herramientas/probar.gd -- PARTE CARPETA [lisa] [dedos]`,
   con PARTE = menu, sube, noche, alud, pie, dron, quieto, viento, muere, filo o foto0 a foto6.
 - Web: `sh iso_nave/herramientas/exportar_sola.sh carpeta` deja la muestra sola en `carpeta/web`.
 

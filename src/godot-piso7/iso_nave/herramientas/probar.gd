@@ -20,7 +20,7 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); parte = a[0]; if a.size() > 1: sale = a[1]
 	DirAccess.make_dir_recursive_absolute(sale); j = load("res://iso_nave/juego.tscn").instantiate(); root.add_child(j); t0 = Time.get_ticks_msec()
 	(func():
-		j._pone_pixeles(a.has("pixeles"))
+		j._pone_pixeles(not a.has("lisa"))
 		if a.has("dedos"): j.controles.dedos = true
 		j._mide_pantalla()
 		if parte != "menu": j.titulo = 0.0; j.empieza_en({"sube": 0, "noche": 1, "alud": 2, "pie": 3, "dron": 4, "quieto": 4, "viento": 5, "muere": 5, "filo": 6}.get(parte, int(parte.right(1)) if parte.begins_with("foto") else 0))

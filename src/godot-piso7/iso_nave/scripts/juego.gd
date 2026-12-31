@@ -27,7 +27,7 @@ var rumbo := Vector2(0, -1)
 var foco := Vector3.ZERO
 var escala := 2.0 ## píxeles de pantalla por píxel del dibujo
 var ppm := 26.0 ## píxeles del dibujo por metro
-var pixeles := false ## con píxeles, como el resto del juego, o sin ellos
+var pixeles := true ## con píxeles, como el resto del juego (lo eligió Cris); la O los saca
 var titulo := 1.0
 var acaba := 0.0 ## lo mira el dibujo del Cap. 5; acá el final es final_t
 var final_t := 0.0
@@ -68,7 +68,7 @@ func menu() -> Array: return DESDE.map(func(s): return [s]) + [["PÍXELES: " + (
 func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(menu().size()).map(func(i): return Rect2(s.x / 2 + (-152 if i % 2 == 0 else 4) * e, s.y * 0.50 + (i / 2) * 19 * e, 148 * e, 17 * e))
 
 func _ready() -> void:
-	dialogos = JSON.parse_string(FileAccess.get_file_as_string("res://iso_nave/datos/dialogos.json")); var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2); pixeles = bool(g.get_value("camara", "pixeles", false))
+	dialogos = JSON.parse_string(FileAccess.get_file_as_string("res://iso_nave/datos/dialogos.json")); var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2); pixeles = bool(g.get_value("camara", "con_pixeles", true))
 	Iso5Cuerpo._mat = ShaderMaterial.new(); Iso5Cuerpo._mat.shader = load("res://iso_nave/shaders/cuerpo.gdshader")
 	vp = SubViewport.new(); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.positional_shadow_atlas_size = 2048; vp.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4; vp.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4; vp.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4; vp.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4; add_child(vp)
 	cam = Camera3D.new(); vp.add_child(cam); cam.rotation_degrees = Vector3(Iso5Ajustes.ANGULO, IsoNAjustes.GIRO, 0)
@@ -93,7 +93,7 @@ func empieza_en(cual: int) -> void:
 func termina() -> void: _termina = true
 
 # ---------- la pantalla ----------
-func _pone_pixeles(si: bool) -> void: pixeles = si; mundo.pixeles(si); final.set_shader_parameter("liso", 0.0 if si else 1.0); vp.msaa_3d = Viewport.MSAA_DISABLED if si else Viewport.MSAA_2X; var c := ConfigFile.new(); c.set_value("camara", "vista", vista); c.set_value("camara", "pixeles", pixeles); c.save(GUSTOS); _mide_pantalla()
+func _pone_pixeles(si: bool) -> void: pixeles = si; mundo.pixeles(si); final.set_shader_parameter("liso", 0.0 if si else 1.0); vp.msaa_3d = Viewport.MSAA_DISABLED if si else Viewport.MSAA_2X; var c := ConfigFile.new(); c.set_value("camara", "vista", vista); c.set_value("camara", "con_pixeles", pixeles); c.save(GUSTOS); _mide_pantalla()
 func _mide_pantalla() -> void:
 	if not hud: return
 	var s := Vector2(get_tree().root.size); var dedos := controles.dedos; _medida = s; _base = maxf(1.0, roundf(s.y / (Iso5Ajustes.ALTO_CELU if dedos else Iso5Ajustes.ALTO)))
