@@ -81,7 +81,7 @@ func _ready() -> void:
 	for m in [final, mat_aire]: m.set_shader_parameter("chico", vp.get_texture()); m.set_shader_parameter("clara", vl.get_texture())
 	final.set_shader_parameter("aire", va.get_texture()); mat_aire.set_shader_parameter("pasos", 12)
 	var c := CanvasLayer.new(); add_child(c); var t := ColorRect.new(); t.set_anchors_preset(Control.PRESET_FULL_RECT); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.material = final; c.add_child(t)
-	tom = Iso5Tomero.new(); tom.j = self; vp.add_child(tom); tom.carga("tomero", Iso5Tomero.REPITEN); tom.arma = tom.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tom.fal = tom.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
+	tom = Iso5Tomero.new(); tom.j = self; vp.add_child(tom); tom.carga("../../iso_nave/modelos/tomero", Iso5Tomero.REPITEN); tom.arma = tom.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tom.fal = tom.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
 	jos = IsoMJosefa.new(); des = IsoMJosefa.new(); for q in [[jos, "josefa"], [des, "josefa-tubo"]]: q[0].j = self; vp.add_child(q[0]); q[0].viste(q[1])
 	for q in [tom, jos, des]: q.visible = false; for m in q.mallas: m.set_instance_shader_parameter("propio", 1.0)
 	tomero = tom; historia = IsoMHistoria.new(); add_child(historia); historia.arma(self); mundo.reparte()

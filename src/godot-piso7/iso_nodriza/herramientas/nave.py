@@ -96,7 +96,7 @@ def cosas():
     # la ropa: doblada y ordenada por talle
     for x, w in ((32.3, '@ropa'), (34.4, '@ropa'), (36.3, '@zapatos')): caja(x, 0, 21.95, 1.9 if 'r' in w and w != '@zapatos' else 1.5, 2.0, .5, '3a4248', frente=w); choca(x, 21.95, 1.9, .5, 2.)
     with con(30.42, 24.2, 90): caja(0, 0, 0, 1.9, 2.0, .5, '3a4248', frente='@ropa'); choca(0, 0, 1.9, .5, 2.)
-    caja(33.8, 0, 25.4, 2.4, .8, .8, '4c565e', tapa='7c8890'); choca(33.8, 25.4, 2.4, .8, .8); en('c_ropa'); [caja(33.3 + .02 * k, .8 + k * .07, 25.4, .5, .07, .4, k_) for k, k_ in enumerate(('6e6244', '4a6e96', '8a2c42'))]; caja(34.1, .8, 25.4, .3, .1, .3, 'e6e0d4'); en('fijo')
+    caja(33.8, 0, 25.4, 2.4, .8, .8, '4c565e', tapa='7c8890'); choca(33.8, 25.4, 2.4, .8, .8); en('c_ropa'); [caja(33.3 + .02 * k, .8 + k * .07, 25.4, .5, .07, .4, k_) for k, k_ in enumerate(('262c3a', 'd6dbe0', 'd6dbe0'))]; caja(33.3, 1.01, 25.4, .12, .02, .42, 'e0622e'); caja(33.95, .8, 25.4, .34, .22, .34, 'aab4bf'); caja(34.4, .8, 25.4, .3, .16, .3, '262c3a'); en('fijo')
     tubo((36.4, 0, 28.4), (36.4, .9, 28.4), .3, .16, 'tripa', 8); [curva([(36.4, .8, 28.4), (36.4 + math.cos(g) * .3, 1.0, 28.4 + math.sin(g) * .3), (36.4 + math.cos(g) * .14, 1.24, 28.4 + math.sin(g) * .14)], .05, .02, HU, 5) for g in (.4, 2.5, 4.6)]; redondo(36.4, 28.4, .32, .9); luz(36.4, 1.3, 28.4, 3.6, 'plasma', 'ropa'); LUG['ropa'] = [33.6, 25.4]; LUG['arma'] = [36.4, 28.4]
     en('c_arma'); caja(36.4, 1.08, 28.4, .34, .1, .09, 'c8d0d0', 30)
     with prende(.9): caja(36.4, 1.12, 28.4, .16, .07, .11, AZU, 30)

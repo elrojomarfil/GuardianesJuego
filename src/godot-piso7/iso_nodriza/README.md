@@ -17,6 +17,7 @@ La batalla dentro de la nave nodriza: Tomero y Josefa la sabotean cada uno por s
 Tomero, sus armas, los controles y los poseídos son los de `iso_cap5`; las personas de los tubos salen de `iso_cap5`, `iso_cap6` e `iso_nave`.
 
 ## Rehacer
+- **Ropa** (pedido de Cris): Tomero lleva la de la misión (`iso_nave/modelos/tomero.glb`); Josefa, al vestirse, un traje de viajera espacial (`con_traje` en `gente.py`; las líneas de luz van con el alfa del color y `luz_ojos`).
 - Modelos (Blender como módulo `bpy`): `python3 iso_nodriza/herramientas/{nave,gente,dron}.py`. Sonidos: `sonidos.py`. Después, `godot --headless --path . --import`.
 - Probar: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nodriza/herramientas/probar.gd -- todo /tmp/fotos` (o una sola parte: `escudos tubo nidos energia otro nucleo salida`). Juega solo y saca fotos.
 - Exportar la muestra: `sh iso_nodriza/herramientas/exportar_sola.sh carpeta`, queda en `carpeta/web`.

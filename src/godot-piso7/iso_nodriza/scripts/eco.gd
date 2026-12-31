@@ -14,7 +14,7 @@ var _tiro := 0.0 ## hasta qué momento del rastro ya tiró
 var _aviso := 0.0
 
 func nace(e: IsoMEcos, cuanto: float) -> void:
-	ecos = e; j = e.j; atras = cuanto; tipo = "eco"; ancho = 0.3; vida = 1.0; carga("tomero", Iso5Tomero.REPITEN); _arma = mallas.filter(func(q): return String(q.name).begins_with("escopeta"))[0]; _fal = mallas.filter(func(q): return String(q.name).begins_with("fal"))[0]; _fal.visible = false
+	ecos = e; j = e.j; atras = cuanto; tipo = "eco"; ancho = 0.3; vida = 1.0; carga("../../iso_nave/modelos/tomero", Iso5Tomero.REPITEN); _arma = mallas.filter(func(q): return String(q.name).begins_with("escopeta"))[0]; _fal = mallas.filter(func(q): return String(q.name).begins_with("fal"))[0]; _fal.visible = false
 	for m in mallas: m.set_instance_shader_parameter("tinte", Color(0.72, 0.84, 1.0))
 	anima("quieto"); _borra(0.0)
 func planta(p: Vector2, m: Vector2) -> void: estado = "quieto"; pos = p; mira = m; falta = 0.0; visible = true; _pone()
