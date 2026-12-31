@@ -1,5 +1,5 @@
 class_name IsoNHud
-extends Iso5Hud
+extends IsoSHud
 ## Las letras y los botones de siempre; cambian el tablero de la camioneta, el menú y el final.
 
 func _tablero(m: float) -> void:

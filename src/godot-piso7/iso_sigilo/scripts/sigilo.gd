@@ -9,8 +9,7 @@ var _destella := 0.0
 var _vuelan: Array = [] ## las botellas en el aire
 var _vidrios: Array = [] ## dónde hay vidrios en el piso
 var _cruje := 0.0
-var _conos: Array[MeshInstance3D] = []
-var _charcos: Array[MeshInstance3D] = []
+var _suelo: IsoSPiso ## la sangre y lo que ve cada uno
 var _auto := {} ## el que tiene alarma: pos, suena, nodo, luz
 var _pitido := 0.0
 var _marca: MeshInstance3D
@@ -27,18 +26,13 @@ func _ready() -> void:
 	super._ready(); _arma_sigilo()
 ## Lo que se dibuja en el piso y el auto con alarma. El Cap. 8 arma lo suyo y después llama acá.
 func _arma_sigilo() -> void:
-	var s: Shader = load("res://iso_sigilo/shaders/piso.gdshader"); var q := PlaneMesh.new(); q.size = Vector2(2, 2)
-	for k in 14: _charcos.append(_en_el_piso(q, s, 1))
-	_marca = _en_el_piso(q, s, 2)
-	for k in 8: _conos.append(_en_el_piso(ImmediateMesh.new(), s, 3))
+	_suelo = IsoSPiso.new(); vp.add_child(_suelo); _suelo.arma(self); var q := PlaneMesh.new(); q.size = Vector2(2, 2); _marca = _suelo.pone(q, 2)
 	var p := Vector2(-83.0, 24.4); _auto = {"pos": p, "suena": 0.0, "nodo": null, "sacude": 0.0, "luz": OmniLight3D.new()}; for n in ciudad.get_children(): if n is Node3D and Vector2(n.position.x, n.position.z).distance_to(p) < 0.1: _auto.nodo = n
 	var l: OmniLight3D = _auto.luz; l.light_color = Color("ff9a30"); l.omni_range = 8.0; l.light_energy = 0.0; l.position = Vector3(p.x, 1.1, p.y); vp.add_child(l)
-func _en_el_piso(m: Mesh, s: Shader, que: int) -> MeshInstance3D:
-	var o := MeshInstance3D.new(); o.mesh = m; var t := ShaderMaterial.new(); t.shader = s; t.set_shader_parameter("que", que); t.render_priority = 1 if que == 1 else 3; o.material_override = t; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visible = false; o.extra_cull_margin = 30.0; vp.add_child(o); return o
 ## Empieza de nuevo: sin vidrios, ni sangre, ni alarma.
 func limpia() -> void:
 	_vuelan.map(func(b): b.n.queue_free()); _vuelan.clear(); _vidrios.clear(); if _auto: _auto.suena = 0.0
-	apunta_botella = false; for q in _charcos: q.visible = false
+	apunta_botella = false; if _suelo: _suelo.limpia()
 
 # ---------- el ruido ----------
 func ruido(p: Vector2, r: float, dt: float) -> void:
@@ -153,7 +147,7 @@ var reloj_ := 0.0
 
 # ---------- lo que queda en el piso ----------
 func murio(z: Iso5Poseido) -> void: super.murio(z); despues(1.2, func() -> void: if is_instance_valid(z): charco(z.pos))
-func charco(p: Vector2) -> void: if _charcos: var c: MeshInstance3D = _charcos.pop_front(); _charcos.append(c); c.position = Vector3(p.x, mundo.piso(p.x, p.y) + 0.03, p.y); c.rotation.y = randf() * TAU; c.visible = true; c.set_meta("t", 0.0); c.set_meta("r", randf_range(0.55, 0.85)); (c.material_override as ShaderMaterial).set_shader_parameter("azar", randf() * 50.0)
+func charco(p: Vector2) -> void: if _suelo: _suelo.charco(p)
 ## Uno que ya estaba muerto cuando llegó.
 func un_muerto(p: Vector2, tipo := "mujer") -> void:
 	var z: IsoSPoseido = nuevo(tipo, p, "caido"); z.estado = "muerto"; z.vida = 0.0; z.ap.advance(0.0); z.encara(z.mira); z._a_trapo(z._ahora_en_el_mundo(), Vector3(1.4, 0, 0.6), 0.0); for i in 150: z.trapo.avanza(1.0 / 60.0)
@@ -165,25 +159,4 @@ func _process(dt: float) -> void:
 	_elige_donde(dt); _botellas(dt)
 	if hay_sigilo(): _el_auto(dt)
 	_marca.visible = apunta_botella; if apunta_botella: _marca.position = Vector3(cae_en.x, mundo.piso(cae_en.x, cae_en.y) + 0.07, cae_en.y); _marca.scale = Vector3(0.45, 1, 0.45)
-	for c in _charcos: if c.visible: var t: float = c.get_meta("t", 9.0) + dt; c.set_meta("t", t); var r: float = c.get_meta("r") * (1.0 - exp(-t * 0.45)) + 0.02; c.scale = Vector3(r, 1, r); c.material_override.set_shader_parameter("radio", r)
-	_dibuja_conos(dt)
-
-## Lo que ve cada uno, apenas marcado cuando aparece en la pantalla por primera vez. Después se va y no vuelve (pedido de Cris).
-func _dibuja_conos(dt: float) -> void:
-	var l := []; if titulo <= 0.0 and acaba <= 0.0 and _negro < 0.3 and hay_sigilo():
-		var caja := Rect2(Vector2.ZERO, Vector2(get_tree().root.size)).grow(-30.0)
-		for z: Iso5Poseido in poseidos:
-			if not z is IsoSPoseido: continue
-			var t: float = z.get_meta("cono", -1.0); if t > IsoSAjustes.CONO_DURA or not z.vivo(): continue
-			if t < 0.0 and (l.size() >= _conos.size() or not caja.has_point(en_pantalla(z.position + Vector3(0, 1, 0)))): continue
-			t = maxf(t, 0.0) + dt; z.set_meta("cono", 99.0 if z.sabe else t); l.append(z)
-	for i in _conos.size(): _conos[i].visible = i < l.size(); if i < l.size(): _un_cono(_conos[i], l[i])
-func _un_cono(o: MeshInstance3D, z: IsoSPoseido) -> void:
-	var t: float = z.get_meta("cono"); o.material_override.set_shader_parameter("fuerte", minf(smoothstep(0.0, 0.5, t), smoothstep(IsoSAjustes.CONO_DURA, IsoSAjustes.CONO_DURA - 1.2, t)))
-	var m := o.mesh as ImmediateMesh; m.clear_surfaces(); var r: float = IsoSAjustes.VE * lerpf(IsoSAjustes.OSCURO, 1.0, luz_de_tomero) * (IsoSAjustes.AGACHADO if tomero.agachado else 1.0); var c := Color("e8ecff"); var n := 10; var antes := Vector3.ZERO; var medio := Vector3(z.pos.x, mundo.piso(z.pos.x, z.pos.y) + 0.08, z.pos.y)
-	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in n + 1:
-		var d := Vector2.from_angle(z.hacia() + lerpf(-IsoSAjustes.ABRE, IsoSAjustes.ABRE, float(i) / n)); var q := z.pos + d * r * mundo.corta(z.pos, z.pos + d * r, IsoSAjustes.ALTO_AGACHADO if tomero.agachado else 1.4); var e := Vector3(q.x, mundo.piso(q.x, q.y) + 0.08, q.y)
-		if i > 0: for v in [[medio, 0.2], [antes, 0.02], [e, 0.02]]: m.surface_set_color(Color(c, v[1])); m.surface_add_vertex(v[0])
-		antes = e
-	m.surface_end()
+	_suelo.avanza(dt)

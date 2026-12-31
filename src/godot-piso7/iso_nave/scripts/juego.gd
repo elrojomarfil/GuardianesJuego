@@ -1,6 +1,6 @@
 extends Node
 ## El Cap. 9, "La nieve": la llegada a la nave. Lo abre scripts/juego.gd (con `adentro`); sola (iso_nave/juego.tscn) tiene un menú para empezar en cada parte. Arma la cordillera, mueve la cámara, reparte los pedidos del jugador y dibuja con píxeles o sin ellos.
-## Usa las personas, los poseídos, las armas y los controles del Cap. 5 (iso_cap5/): acá está solo lo propio de la nieve.
+## Usa las personas, los poseídos, las armas y los controles del Cap. 5 (iso_cap5/): acá está solo lo propio de la nieve. A pie se juega con el sigilo y los zombies de iso_sigilo/: este juego no hereda de su sigilo.gd, así que contesta él lo que le preguntan.
 
 signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
 signal termino(lleva: Dictionary) ## terminó: con qué se va
@@ -63,6 +63,9 @@ var _medida := Vector2.ZERO
 var _desde := 0
 var _fundido := Callable()
 var _fundiendo := false
+var luz_de_tomero := 1.0 ## cuánto se lo ve, de 0 a 1
+var apunta_botella := false ## acá no hay botellas
+var _suelo: IsoSPiso
 var nevada: IsoNNevada
 var _blanco := 0.0
 var _ancha := 0.0
@@ -86,8 +89,8 @@ func _ready() -> void:
 	var t := vp.get_texture(); var q := {"chico": t, "chicos": t, "nube": mundo.nube, "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z}; for k in q: final.set_shader_parameter(k, q[k])
 	chispas = Iso5Chispas.new(); chispas.mundo = mundo; vp.add_child(chispas); chispas.custom_aabb = AABB(Vector3(-50, -50, -50), Vector3(300, 250, 1000)); _fogon = OmniLight3D.new(); _fogon.light_color = Color("ffc878"); _fogon.omni_range = 8.0; _fogon.light_energy = 0.0; vp.add_child(_fogon); son = IsoNSonidos.new(); add_child(son)
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
-	tomero = Iso5Tomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("../../iso_nave/modelos/tomero", Iso5Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
-	hilux = IsoNHilux.new(); vp.add_child(hilux); hilux.arma(self); historia = IsoNHistoria.new(); add_child(historia); historia.arma(self); nevada = IsoNNevada.new(); vp.add_child(nevada); nevada.arma(self)
+	tomero = IsoSTomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("../../iso_nave/modelos/tomero", Iso5Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
+	hilux = IsoNHilux.new(); vp.add_child(hilux); hilux.arma(self); historia = IsoNHistoria.new(); add_child(historia); historia.arma(self); nevada = IsoNNevada.new(); vp.add_child(nevada); nevada.arma(self); _suelo = IsoSPiso.new(); _suelo.cuesta = true; vp.add_child(_suelo); _suelo.arma(self)
 	controles = IsoNControles.new(); controles.j = self; c.add_child(controles); hud = IsoNHud.new(); hud.j = self; c.add_child(hud)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false
 	if adentro: _entra()
@@ -109,7 +112,7 @@ func empieza_en(cual: int) -> void:
 	_desde = cual; for z in poseidos: z.queue_free()
 	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud._cartel_t = 0.0; hud._ayuda_t = 0.0; hud._cap_t = 99.0; _fundiendo = false; apuntando = false; final_t = 0.0; _termina = false; _muerto = 0.0; _negro = 1.0; _blanco = 0.0
 	_hechos = {}; for q in [["radio", 1], ["noche", 2], ["helados", 4], ["dron_ya", 5], ["dron", 5], ["viento", 6]]: if cual >= q[1]: _hechos[q[0]] = true
-	tomero.vida = Iso5Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = 24; tomero.balas = 30; tomero.con_fal = false; tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero._agarra = null; tomero._rafaga = 0; tomero.ahora = ""; mundo.borra_huellas(); historia.desde(cual); nevada.ya(historia.nieva()); _mide_pantalla(); foco = _adonde(); _ancha = 1.0 if historia.ancha() else 0.0; _mide_pantalla()
+	tomero.vida = Iso5Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = 24; tomero.balas = 30; tomero.con_fal = false; tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero._agarra = null; tomero._rafaga = 0; tomero.ahora = ""; mundo.borra_huellas(); _suelo.limpia(); historia.desde(cual); nevada.ya(historia.nieva()); _mide_pantalla(); foco = _adonde(); _ancha = 1.0 if historia.ancha() else 0.0; _mide_pantalla()
 	son.musica("res://musica/tunuyan.mp3" if cual == 0 else "res://musica/noche.mp3", 0.34)
 func termina() -> void: _termina = true
 
@@ -149,9 +152,22 @@ func presa(z: Iso5Poseido) -> Node3D:
 func fogonazo(p: Vector3) -> void: _fogon.position = p; _fogon_t = 0.09
 func ruido(p: Vector2, r: float, dt: float) -> void: for z in poseidos: z.oye(p, r, dt)
 func perdio() -> void: _muerto = 0.01
-func murio(_z: Iso5Poseido) -> void: pass
+func murio(z: Iso5Poseido) -> void: despues(1.2, func() -> void: if is_instance_valid(z): _suelo.charco(z.pos))
 func dice(k: String) -> void: if not _hechos.has(k): _hechos[k] = true; hud.decir(dialogos[k])
+# ---------- el sigilo (lo que preguntan las clases de iso_sigilo/) ----------
+func hay_sigilo() -> bool: return historia.va == IsoNHistoria.PIE
+func puede_ahorcar() -> bool: return hay_sigilo() and tomero.de_espaldas() != null
+func va_a_mirar(z: IsoSPoseido) -> bool: return poseidos.filter(func(q): return q != z and q.vivo() and q.estado == "duda" and q._busca.distance_to(z._busca) < 4.0).size() < IsoSAjustes.VAN
+func suena(_p: Vector2) -> bool: return false
+func golpearon(_p: Vector2) -> void: pass
+func larga_botella(_no: bool) -> void: pass
+func como_se_hace() -> String: return "Agachado podés pasar al lado de los que están bajo la nieve sin despertarlos. Un tiro los levanta." + (" [%s]" % ("B" if controles.palanca else "C") if not controles.dedos else "")
+## La noche, el farol del pibe, el fogonazo y la luz del dron.
+func _mide_luz() -> void:
+	var d := historia.dron; var f: float = historia.farol * 0.9 * maxf(0.0, 1.0 - historia._farol.position.distance_to(tomero.position) / IsoNAjustes.FAROL)
+	luz_de_tomero = 1.0 if _fogon_t > 0.0 or d.activo and d.foco.distance_to(tomero.pos) < IsoNAjustes.DRON_RADIO else clampf(IsoNAjustes.NOCHE + f, 0.0, 1.0)
 func _accion() -> Array:
+	if puede_ahorcar(): return [tomero.de_espaldas().position + Vector3(0, 1.5, 0), 9.0, "MATAR", tomero.ahorca]
 	var m := []; var d := 1e9; for l in historia.lugares(): var e := Vector2(l[0].x, l[0].z).distance_to(tomero.pos); if e < l[1] and e < d: d = e; m = l
 	return m
 func accion_texto() -> String: var a := _accion(); return a[2] if a and tomero.estado == "libre" and not hud.hablando() else ""
@@ -183,6 +199,7 @@ func boton(b: String) -> void:
 	if historia.maneja() and b in ["tira", "golpe", "accion", "salta"]: historia.tira()
 	if historia.maneja() or historia.quieta(): return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
+	if b in ["golpe", "ataca"] and puede_ahorcar(): tomero.ahorca(); return
 	match b:
 		"tira":
 			if tomero.apunta: tomero.dispara()
@@ -200,14 +217,14 @@ func primera_mira() -> Vector2:
 	return Vector2(Vector3(d.x, 0, d.y).dot(cam.basis.x), -Vector3(d.x, 0, d.y).dot(cam.basis.y)).normalized()
 func _cercano(r: float, abre: float) -> Iso5Poseido:
 	var m: Iso5Poseido = null
-	for z in poseidos: if z.vivo() and not z.estado in ["piso", "helado"]: var l := z.pos.distance_to(tomero.pos); if l < r and absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < abre and mundo.corta(tomero.pos, z.pos) > 0.98: r = l; m = z
+	for z in poseidos: if z.vivo() and not z.caido() and z.estado != "helado": var l := z.pos.distance_to(tomero.pos); if l < r and absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < abre and mundo.corta(tomero.pos, z.pos) > 0.98: r = l; m = z
 	return m
 func _apunta() -> Vector2:
 	var a := al_suelo(controles.apunta).normalized(); mira_lejos = 6.0
 	if not controles.dedos and not controles.palanca and not apuntando:
 		var m := (controles.raton - get_tree().root.size / 2.0) / (ppm * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; var h := tomero.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; mira_lejos = clampf(d.length(), 1.2, tomero.alcance()); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a
-	for z in poseidos: if z.vivo() and not z.estado in ["piso", "helado"]: var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < tomero.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
+	for z in poseidos: if z.vivo() and not z.caido() and z.estado != "helado": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < tomero.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	return s
 
 func _process(dt: float) -> void:
@@ -228,7 +245,7 @@ func _process(dt: float) -> void:
 	if _termina: final_t += dt * 0.6
 	if adentro: _va_guardando()
 	if not hud.hablando() and not _callar.is_empty(): var c := _callar; _callar = []; for q in c: q.call()
-	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and not _fundiendo; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := Vector2.ZERO
+	_mide_luz(); controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and not _fundiendo; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := Vector2.ZERO
 	if historia.maneja():
 		if titulo <= 0.0: hilux.maneja(q, dt)
 		if libre and controles.apreta(): historia.tira()
@@ -241,7 +258,7 @@ func _process(dt: float) -> void:
 	for z in poseidos: z.avanza(dt)
 	if titulo <= 0.0: historia.avanza(dt); historia.dron.avanza(dt)
 	else: hilux.alumbra(dt, 0.0); hilux.apuntan(dt)
-	mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); _zoom(dt); _camara(dt, al); nevada.avanza(dt, historia.nieva(), _blanco); hud.avanza(dt); son.oye = tomero.pos
+	mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); _zoom(dt); _camara(dt, al); nevada.avanza(dt, historia.nieva(), _blanco); _suelo.avanza(dt); hud.avanza(dt); son.oye = tomero.pos
 func _otra_vez() -> void: var z := tomero.pos.y; empieza_en(_desde if historia.maneja() and z > 505.0 else 1 if historia.maneja() else 5 if z < 116.0 else 4 if z < 199.0 else 3)
 func _camina(q: Vector2, al: Vector2, dt: float) -> void:
 	var honda := mundo.honda(tomero.pos); if tomero.v.length() > 0.8: rumbo = rumbo.slerp(tomero.v.normalized(), minf(1.0, dt * 1.6)) if rumbo.dot(tomero.v.normalized()) > -0.95 else tomero.v.normalized()

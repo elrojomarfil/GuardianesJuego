@@ -4,6 +4,8 @@ import os, sys, math
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.join(AQUI, '..'); sys.path[:0] = [os.path.join(RAIZ, '../iso_cap6/herramientas')]
 import numpy as np
 import josefa as J
+import importlib.util as iu
+_e = iu.spec_from_file_location('gente5_iso', os.path.join(RAIZ, '../iso_cap5/herramientas/gente5.py')); G5 = iu.module_from_spec(_e); _e.loader.exec_module(G5) # el agarre por la espalda es el de Tomero
 V, A, pasa, D, L, S, cl = J.V, J.A, J.pasa, J.D, J.L, J.S, J.cl; pasa.RAIZ = RAIZ
 AG = {**D, 'z': -4.6, 'inc': 26, 'lomo': 16, 'cab': -26, 'mcx': 5., 'mcz': -6.4, 'mlx': 5.4, 'mlz': -5.8, 'cc': 24, 'cl': 24, 'pcx': -3.4, 'plx': 3.8, 'b': -30}
 FL = {**D, 'inc': -4, 'lomo': 4, 'cab': 12, 'mcx': 2.2, 'mcz': -9.6, 'mcy': 3.4, 'mlx': 2.6, 'mlz': -9.2, 'mly': 3.6, 'pcx': -1.6, 'pcz': .8, 'pca': 26, 'plx': 1.2, 'pla': 30}
@@ -58,5 +60,6 @@ def hace(nombre, cuerpo, armas):
     for n, m in [('cuerpo', cuerpo)] + armas: prende(pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M]))
     sirven = ('quieto0', 'camina0', 'corre0', 'apunta', 'apunta_adelante', 'apunta_atras', 'apunta_costado', 'tira', 'golpe', 'empuja', 'toma0', 'golpeada', 'susto', 'agarrada', 'muere')
     for n, (d, fps, rep, vel, f) in {**{k: J.ANIM[k] for k in sirven}, **NUEVAS}.items(): k = round(d * fps); pasa.anima(ar, n, J.con_cola([J.huesos(f(i / k * (1 if rep else d))) for i in range(k + 1)], k / d, rep, vel), k / d)
+    d, fps, _, f = G5.SIGILO['ahorca']; k = round(d * fps); pasa.anima(ar, 'ahorca', J.con_cola([J.huesos(f(i / k * d)) for i in range(k + 1)], k / d, 0, 0.), k / d)
     pasa.guarda(nombre)
 hace('josefa-tubo', con_membrana, []); hace('josefa', con_traje, [('plasma', plasma)])

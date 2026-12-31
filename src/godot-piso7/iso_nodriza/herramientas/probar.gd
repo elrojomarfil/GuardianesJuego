@@ -1,7 +1,7 @@
 extends SceneTree
 ## Juega la muestra sola, con teclas de verdad, y saca fotos.
 ##   xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nodriza/herramientas/probar.gd -- parte carpeta [dedos] [azul]
-## parte: menu, foto0 a foto6 (solo mira), lugar:cuarto (el cuarto con luz pareja), o el nombre de una parte (la juega entera), todo (las siete seguidas), muere.
+## parte: menu, foto0 a foto6 (solo mira), lugar:cuarto (el cuarto con luz pareja), o el nombre de una parte (la juega entera), todo (las siete seguidas), muere, o el sigilo: sigilo_drones, sigilo_tubos, sigilo_agua.
 var j: Node
 var f := 0
 var parte := ""
@@ -38,12 +38,12 @@ func _compas(_dt: float) -> Variant:
 const TECLAS := [[KEY_D, Vector2(1, 0)], [KEY_A, Vector2(-1, 0)], [KEY_S, Vector2(0, 1)], [KEY_W, Vector2(0, -1)]]
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); parte = a[0]; if a.size() > 1: sale = a[1]
-	seed(7); DirAccess.make_dir_recursive_absolute(sale); j = load("res://iso_nodriza/juego.tscn").instantiate(); root.add_child(j); t0 = Time.get_ticks_msec(); _todo = parte == "todo"
+	seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") else 7); DirAccess.make_dir_recursive_absolute(sale); j = load("res://iso_nodriza/juego.tscn").instantiate(); root.add_child(j); t0 = Time.get_ticks_msec(); _todo = parte == "todo"
 	(func():
 		if a.has("dedos"): j.controles.dedos = true
 		_tirador = a.has("tira"); _parado = a.has("parado"); _cae = a.has("cae")
 		j._mide_pantalla(); if parte == "menu": return
-		j.titulo = 0.0; var O: Array = IsoMAjustes.ORDEN; j.empieza_en(int(parte.right(1)) if parte.begins_with("foto") else maxi(0, O.find(parte)))
+		j.titulo = 0.0; var O: Array = IsoMAjustes.ORDEN; j.empieza_en(int(parte.right(1)) if parte.begins_with("foto") else {"sigilo_drones": 0, "sigilo_tubos": 1, "sigilo_agua": 2}.get(parte, maxi(0, O.find(parte))))
 		if parte.begins_with("lugar"): j.final.set_shader_parameter("prueba", 1.0)
 	).call_deferred()
 func tecla(k: int, si: bool) -> void:
@@ -66,6 +66,8 @@ func _process(dt: float) -> bool:
 	f += 1; if f == 1: RenderingServer.render_loop_enabled = false
 	_saca(); if f < 4 or _cierra: return false
 	if parte.begins_with("lugar"): _lugar()
+	elif parte.begins_with("sigilo"):
+		if f == 4: call("_" + parte)
 	elif parte == "menu" or parte.begins_with("foto"):
 		if f in [70, 170]: foto(str(f)); if f == 170: termina()
 	else: _juega(dt)
@@ -120,3 +122,33 @@ func _juega(dt: float) -> void:
 	if h.P == "salida" and h.va >= 4 and int(h.t * 30) % 75 == 20: foto("nieve%d-%d" % [h.va, int(h.t)])
 	if j.final_t > 1.7: foto("fin"); termina()
 	elif f - _f0 > 6000: mal("no terminó %s: paso %d %s" % [h.P, h.va, T.pos]); termina()
+# ---------- el sigilo ----------
+func ve(q: String, si: bool) -> void: print("  ", "ok   " if si else "MAL  ", q); if not si: fallas += 1
+func pasa(s: float) -> void: for i in int(s * 30.0): await process_frame
+func saca(q: String) -> void: foto(q); while _faltan > 0: await process_frame
+func calla() -> void: for i in 20: if j.hud.hablando(): toca(KEY_E); await pasa(0.3)
+func va_hasta(p: Vector2, tope := 25.0) -> void:
+	for i in int(tope * 30.0):
+		var T: Iso5Tomero = j.tomero; if T.pos.distance_to(p) < 0.35: break
+		hacia(j.mundo.camino(T.pos, p, T) - T.pos); if j.hud.hablando() and i % 40 == 0: toca(KEY_E)
+		await process_frame
+	hacia(Vector2.ZERO)
+func por_atras(z: IsoSPoseido, q: String) -> void:
+	var T: IsoSTomero = j.tomero; for i in 240: if not z.estado in ["quieto", "atento", "duda"]: break
+	if parte == "sigilo_tubos": z.pos = Vector2(12.4, 28.6); z.mira = Vector2(0.7, 0.7)
+	T.pos = j.mundo.saca(z.pos - z.mira * 0.95, 0.3); T.mira = z.mira; await pasa(0.12); ve("dice MATAR (%s, %s)" % [j.accion_texto(), z.estado], j.accion_texto() == "MATAR"); toca(KEY_E); await pasa(0.9); await saca(q + "-lo-agarra"); await pasa(2.0); ve("cae", not z.vivo()); await pasa(1.6); await saca(q + "-cae")
+func _sigilo_agua() -> void:
+	await pasa(1.6); await calla(); var T: IsoSTomero = j.tomero; var l: Array = j.poseidos.filter(func(z): return z is IsoSPoseido); ve("hay tres en el agua", l.size() == 3); ve("se juega con sigilo", j.hay_sigilo()); await saca("0"); toca(KEY_C); await pasa(0.5); ve("agachado", T.agachado); print("  luz ", snappedf(j.luz_de_tomero, 0.01))
+	await va_hasta(Vector2(50.4, 7.4)); await pasa(0.5); await saca("1-agachado"); ve("nadie lo sabe", not l.any(func(z): return z.sabe)); await por_atras(l[0], "2"); ve("los otros no se enteran (%d)" % l.filter(func(z): return z.sabe).size(), not l.any(func(z): return z.sabe))
+	await por_atras(l[1], "3"); print("  saben ", l.filter(func(z): return z.sabe).size())
+	toca(KEY_C); await pasa(0.3); ve("parado", not T.agachado); if not l[2].sabe: T.pos = j.mundo.saca(l[2].pos + Vector2(-6.4, 0.0), 0.3); await va_hasta(T.pos + Vector2(2.0, 0.0), 2.0)
+	await pasa(1.2); ve("caminando en el agua lo oyen (%s)" % l[2].estado, l[2].estado != "quieto" or l[2].oyo > 0.3); await saca("4-lo-oyen"); termina()
+func _sigilo_drones() -> void:
+	await pasa(1.4); await calla(); var T: IsoSTomero = j.tomero; var l: Array = j.poseidos.filter(func(z): return z is IsoMDron); ve("dos rondan", l.size() == 2 and l.all(func(d): return d.estado == "ronda")); toca(KEY_C); await pasa(0.6); await va_hasta(Vector2(12.4, 8.0)); toca(KEY_E); await pasa(1.2); await saca("1"); ve("van agachados con él", j.historia.amigos.all(func(a): return a._bajo)); await calla()
+	var visto := false; for i in 300: if l[0].pos.x > 19.0 and l[0].mira.x > 0.3 and l[0].estado == "ronda": break
+	await pasa(0.1); visto = l.any(func(d): return d.estado != "ronda"); ve("todavía no lo vieron", not visto); l[0].pega(4.0, Vector2.RIGHT); await pasa(0.2); ve("al primero lo despierta el tiro", l[0].estado != "ronda"); await pasa(1.4); ve("el otro se entera", l[1].estado != "ronda"); await saca("2"); termina()
+func _sigilo_tubos() -> void:
+	j.guarda["arma"] = true; j.empieza_en(1, true); await pasa(1.5); await calla(); for z in j.poseidos.duplicate(): if z is IsoMDron: j.poseidos.erase(z); z.queue_free()
+	j.historia._tarda = 6.0; var T: IsoSTomero = j.tomero; T.pos = Vector2(18.4, 24.6); await pasa(0.5); toca(KEY_C); await pasa(0.5); ve("agachada", T.agachado); print("  luz ", snappedf(j.luz_de_tomero, 0.01)); var b: IsoMBlanco = j.historia.blancos[0]; b.pega(99.0, Vector2.LEFT); await pasa(3.4); var l: Array = j.poseidos.filter(func(z): return z is IsoMSalido); ve("se levantó uno", l.size() == 1); if l.is_empty(): termina(); return
+	await saca("1-se-levanta"); await pasa(1.6); var z: IsoMSalido = l[0]; print("  ", z.estado, " a ", snappedf(z.pos.distance_to(T.pos), 0.1)); ve("no sabe dónde está ella", not z.sabe); await saca("2-la-busca"); j.historia._tarda = 6.0; if z.estado in ["quieto", "atento", "duda"]: await por_atras(z, "3")
+	termina()

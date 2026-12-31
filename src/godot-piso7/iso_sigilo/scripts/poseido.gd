@@ -290,7 +290,7 @@ func _gira(h: Vector2, tope: float, dt: float) -> void:
 ## Un cordón o un cuerpo en el piso, de apuro: puede tropezar.
 func _por_donde_pisa(vel: float, _dt: float) -> void:
 	var y: float = j.mundo.piso(pos.x, pos.y); var salto := absf(y - _piso_antes) > 0.07; _piso_antes = y; if _tropezo > 0.0 or vel < 0.9: return
-	var cuerpo: bool = j.poseidos.any(func(z): return z.trapo != null and z.pos.distance_to(pos) < 0.45)
+	var cuerpo: bool = j.poseidos.any(func(z): return z is IsoSPoseido and z.trapo != null and z.pos.distance_to(pos) < 0.45)
 	if not salto and not cuerpo: return
 	_tropezo = 1.6; if randf() > IsoSAjustes.TROPIEZA * (1.0 if cuerpo else 0.3) * (1.5 if _corre else 1.0): return
 	estado = "traspie"; t = 0.0; _golpes = 1; anima("traspie", 1.0, 0.08, true); _da(Vector2(3.0, _lado * 2.0))

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Juega la muestra sola, con teclas de verdad, y saca fotos.
 ##   xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nave/herramientas/probar.gd -- parte carpeta [pixeles]
-## parte: foto0 a foto6 (solo mira el comienzo de cada una), sube (maneja la ruta entera), noche, alud, pie, dron, viento, filo, quieto (se queda en la luz del dron), muere.
+## parte: foto0 a foto6 (solo mira el comienzo de cada una), sube (maneja la ruta entera), noche, alud, pie, dron, viento, filo, quieto (se queda en la luz del dron), muere, sigilo (agachado entre los que están bajo la nieve, por la espalda y el tiro que los levanta), sigilo_blanco (en el viento blanco).
 var j: Node
 var f := 0
 var parte := ""
@@ -23,7 +23,7 @@ func _initialize() -> void:
 		j._pone_pixeles(not a.has("lisa"))
 		if a.has("dedos"): j.controles.dedos = true
 		j._mide_pantalla()
-		if parte != "menu": j.titulo = 0.0; j.empieza_en({"sube": 0, "noche": 1, "alud": 2, "pie": 3, "dron": 4, "quieto": 4, "viento": 5, "muere": 5, "filo": 6}.get(parte, mini(int(parte.right(1)), 5) if parte == "foto7" else int(parte.right(1)) if parte.begins_with("foto") else 0))
+		if parte != "menu": j.titulo = 0.0; j.empieza_en({"sube": 0, "noche": 1, "alud": 2, "pie": 3, "dron": 4, "quieto": 4, "viento": 5, "muere": 5, "filo": 6, "sigilo": 3, "sigilo_blanco": 5}.get(parte, mini(int(parte.right(1)), 5) if parte == "foto7" else int(parte.right(1)) if parte.begins_with("foto") else 0))
 	).call_deferred()
 func tecla(k: int, si: bool) -> void:
 	if apretadas.get(k, false) == si: return
@@ -48,6 +48,8 @@ func _process(dt: float) -> bool:
 	if parte == "menu" or parte.begins_with("foto"): _mira()
 	elif parte in ["sube", "noche", "alud"]: _maneja(dt)
 	elif parte == "filo": _filo()
+	elif parte.begins_with("sigilo"):
+		if f == 4: call("_" + parte)
 	else: _anda(dt)
 	return false
 func _mira() -> void:
@@ -114,3 +116,21 @@ func _filo() -> void:
 		if j.titulo <= 0.0: mal("no volvió al menú")
 		foto("menu"); termina()
 	elif f > 4000: mal("no terminó"); termina()
+# ---------- el sigilo ----------
+func ve(q: String, si: bool) -> void: print("  ", "ok   " if si else "MAL  ", q); if not si: fallas += 1
+func pasa(s: float) -> void: for i in int(s * 30.0): await process_frame
+func saca(q: String) -> void: foto(q); while _faltan > 0: await process_frame
+func calla() -> void: for i in 30: if j.hud.hablando(): toca(KEY_E); await pasa(0.3)
+func va_hasta(z: float, d := 0.0, tope := 40.0) -> void:
+	for i in int(tope * 30.0):
+		var T: Iso5Tomero = j.tomero; if T.pos.y < z: break
+		hacia(j.mundo.camino(T.pos, j.mundo.saca(j.mundo.en(T.pos.y - 3.0, d), 0.4), T) - T.pos); if j.hud.hablando() and i % 40 == 0: toca(KEY_E)
+		await process_frame
+	hacia(Vector2.ZERO)
+func _sigilo() -> void:
+	await pasa(1.5); await calla(); var T: IsoSTomero = j.tomero; var l: Array = j.poseidos.filter(func(z): return z.pos.y > 200.0); ve("se juega con sigilo", j.hay_sigilo()); toca(KEY_C); await pasa(0.6); ve("agachado", T.agachado)
+	await va_hasta(262.0); await calla(); ve("van agachados con él", j.historia.amigos.filter(func(a): return a._bajo).size() >= 3); await saca("1-agachados"); await va_hasta(243.5, -1.4); await saca("2-entre-ellos"); ve("no despertó a ninguno (%d)" % l.filter(func(z): return z.estado == "helado").size(), l.filter(func(z): return z.estado == "helado").size() == 3); ve("nadie lo vio", not l.any(func(z): return z.sabe))
+	var z: IsoNHelado = l.filter(func(q): return q.tarea == "vaga")[0]; ve("uno da vueltas", z.estado in ["quieto", "atento"]); T.pos = z.pos - z.mira * 0.95; T.mira = z.mira; await pasa(0.15); ve("dice MATAR (%s)" % j.accion_texto(), j.accion_texto() == "MATAR"); toca(KEY_E); await pasa(0.9); await saca("3-lo-agarra"); await pasa(2.0); ve("cae", not z.vivo()); await pasa(2.5); await saca("4-cae")
+	var b: IsoNHelado = l.filter(func(q): return q.estado == "helado")[0]; T.pos = j.mundo.saca(b.pos + Vector2(0, 2.6), 0.4); await pasa(1.0); ve("al lado no se despierta", b.estado == "helado"); j.ruido(T.pos, 3.0, 2.0); ve("un paso no lo despierta", b.estado == "helado"); await saca("5-al-lado"); T.dispara(); await pasa(0.6); ve("un tiro lo levanta (%s)" % b.estado, b.estado != "helado"); await pasa(0.7); await saca("6-se-levanta"); termina()
+func _sigilo_blanco() -> void:
+	await pasa(1.0); await calla(); toca(KEY_C); await pasa(0.5); var T: IsoSTomero = j.tomero; await va_hasta(100.0); await pasa(8.0); await saca("1"); var l: Array = j.poseidos.filter(func(q): return q.vivo() and q.estado != "helado"); print("  salieron ", l.size(), ", lo saben ", l.filter(func(q): return q.sabe).size(), ", vida ", T.vida); ve("el que sale no sabe dónde está", not l.is_empty() and l.any(func(q): return not q.sabe)); await va_hasta(40.0, 0.0, 90.0); print("  llegó a z %.0f con vida %d y %d cartuchos" % [T.pos.y, T.vida, T.cartuchos]); await saca("2"); termina()
