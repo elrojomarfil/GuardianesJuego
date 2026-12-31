@@ -6,6 +6,7 @@ enum {MANEJA, ENCAJA, BAJAN, PIE, FILO}
 var j: Node
 var va := MANEJA
 var amigos: Array[Iso5Companero] = []
+var vagan := {232.0: 5.0, 82.0: -5.0} ## los de pie que dan vueltas en la quebrada, y de cuántos metros
 var dron: IsoNDron
 var mira_a: Variant = null
 var guia: Variant = null
@@ -37,7 +38,7 @@ const QUEBRADA := [["poseido", 257, 3.0, true], ["mujer", 252, -4.2, true], ["po
 	["poseido", 106, 2.0, true], ["mujer", 103, -5.0, true], ["poseido", 95, 5.0, true], ["poseido", 90, -2.0, true], ["gordo", 82, 1.0, false], ["poseido", 76, -6.0, true], ["mujer", 70, 5.0, true], ["poseido", 62, 0.0, true]]
 
 func arma(juego: Node) -> void:
-	j = juego; for q in QUIENES: var c := IsoNCompanero.new(); j.vp.add_child(c); c.pone(j, q[0], j.mundo.en(300.0), Vector2.RIGHT, q[1]); c.visible = false; amigos.append(c)
+	j = juego; for q in QUIENES: var c := IsoNCompanero.new(); j.vp.add_child(c); c.pone(j, q[0], j.mundo.en(300.0), Vector2.RIGHT, q[1]); c.visible = false; c.imita = true; amigos.append(c)
 	dron = IsoNDron.new(); j.vp.add_child(dron); dron.arma(j); _vista()
 	_farol = OmniLight3D.new(); _farol.light_color = Color("ffb25a"); _farol.omni_range = IsoNAjustes.FAROL; _farol.omni_attenuation = 0.9; j.vp.add_child(_farol)
 	var n: Node3D = load("res://iso_nave/modelos/cosas.glb").instantiate(); var b: Array = [n.find_child("bloque0", true, false).mesh, n.find_child("bloque1", true, false).mesh]; n.free()
@@ -74,6 +75,7 @@ func desde(cual: int) -> void:
 	if va == PIE: j.hilux.faros = 0.0
 func _frio(tipo: String, z: float, d: float, tapado: bool) -> void:
 	var p: Vector2 = j.mundo.saca(j.mundo.en(z, d), 0.35); var q := IsoNHelado.new(); j.vp.add_child(q); q.pone(j, tipo, p, ""); j.poseidos.append(q); if tapado: q.entierra()
+	elif not maneja() and vagan.has(z): var r: Array[Vector2] = [p, j.mundo.saca(j.mundo.en(z - vagan[z], d + 1.5), 0.4), j.mundo.saca(j.mundo.en(z - vagan[z] * 0.4, d - 2.0), 0.4)]; q.ocupa("vaga", p, r)
 func _a_pie() -> void:
 	va = PIE; _t = 0.0; j.tomero.visible = true; j.tomero.estado = "libre"; j.tomero.mira = j.mundo.rumbo(j.tomero.pos.y); j.rumbo = j.tomero.mira; j.tomero.position = Vector3(j.tomero.pos.x, j.mundo.piso(j.tomero.pos.x, j.tomero.pos.y), j.tomero.pos.y)
 	for a in amigos: if not a.visible: var f: Vector2 = j.rumbo; a.visible = true; a.planta(j.mundo.saca(j.tomero.pos + f * a.lugar.x + Vector2(-f.y, f.x) * a.lugar.y, 0.3), f)
@@ -111,8 +113,9 @@ func _bajan() -> void:
 func _en_la_quebrada() -> void:
 	guia = null; var z: float = j.tomero.pos.y
 	if z < 262.0: j.dice("helados")
+	if z < 258.0 and z > 200.0 and j._hechos.has("helados") and not j._hechos.has("sigilo") and not j.hud.hablando(): j._hechos.sigilo = true; j.hud.ayuda(j.como_se_hace(), 9.0)
 	if _blanco > 0.5 and z > 46.0: # salen de lo blanco
-		_vienen -= get_process_delta_time(); if _vienen <= 0.0 and j.poseidos.filter(func(q): return q.vivo() and not q.manso()).size() < IsoNAjustes.VIENEN_HASTA: _vienen = randf_range(IsoNAjustes.VIENEN.x, IsoNAjustes.VIENEN.y); _frio(["poseido", "mujer", "poseido", "viejita"].pick_random(), z + [-12.0, -10.0, 11.0].pick_random(), randf_range(-9, 9), false); j.poseidos[-1].viene()
+		_vienen -= get_process_delta_time(); if _vienen <= 0.0 and j.poseidos.filter(func(q): return q.vivo() and not q.manso()).size() < IsoNAjustes.VIENEN_HASTA: _vienen = randf_range(IsoNAjustes.VIENEN.x, IsoNAjustes.VIENEN.y); _frio(["poseido", "mujer", "poseido", "viejita"].pick_random(), z + [-12.0, -10.0, 11.0].pick_random(), randf_range(-9, 9), false); _salio(j.poseidos[-1])
 	if z < 187.0 and z > 128.0 and not dron.activo and not j._hechos.has("dron_ya"):
 		j._hechos.dron_ya = true; var l: Array[Vector2] = []; for q in [[150, -8], [172, 5], [178, -4], [160, 8], [146, 3], [136, -7], [131, 6], [155, 0]]: l.append(j.mundo.en(q[0], q[1]))
 		dron.empieza(l); j.son.toca("dron-ve", 0.6); j.dice("dron"); j.hud.ayuda("QUE NO TE TOQUE LA LUZ. DETRÁS DE LAS PIEDRAS NO TE VE.", 7.0)
@@ -121,6 +124,9 @@ func _en_la_quebrada() -> void:
 	_blanco = smoothstep(128.0, 96.0, z) * smoothstep(38.0, 60.0, z)
 	if z < 33.0: _al_filo()
 
+## Si van agachados, el que sale de lo blanco sabe que hay alguien pero no dónde.
+func _salio(z: IsoNHelado) -> void:
+	z.viene(); if j.tomero.agachado and not j.poseidos.any(func(q): return q != z and q.vivo() and q.sabe): z.sabe = false; z.alerta = 0.0; z._signo = 0.0; z._busca = j.mundo.saca(j.tomero.pos + Vector2.from_angle(randf() * TAU) * randf_range(3.0, 6.0), 0.4); z._duda()
 ## El alud: los bloques bajan de la izquierda y quedan cruzados en la ruta.
 func _alud(t: float) -> void:
 	for b in _bloques:
@@ -128,9 +134,9 @@ func _alud(t: float) -> void:
 		m.visible = true; var p: Vector2 = j.mundo.en(b.z, lerpf(b.d - 24.0, b.d, 1.0 - pow(1.0 - k, 1.8))); m.position = Vector3(p.x, j.mundo.alto(p.x, p.y) + absf(sin(k * 11.0)) * (1.0 - k) * 1.6 - 0.1, p.y); m.basis = Basis(b.g, (1.0 - k) * 9.0).scaled(Vector3.ONE * b.e)
 		if k >= 1.0: m.set_meta("quieto", true)
 		else: m.remove_meta("quieto")
-## El farol: cálido y tembloroso. Con el dron cerca, lo tapan.
+## El farol: cálido y tembloroso. Con el dron cerca, o si van agachados, lo tapan.
 func _del_farol(dt: float) -> void:
-	var hay: bool = va == PIE and (_nota or j.tomero.pos.y < 196.0) and not dron.activo; farol = move_toward(farol, 1.0 if hay else 0.0, dt * 2.0); _farol.visible = farol > 0.01; _farol.light_energy = farol * (1.45 + 0.18 * sin(_t * 9.0) + 0.2 * sin(_t * 23.0)); var a := amigos[2]; _farol.position = a.position + Vector3(a.mira.x * 0.45 - a.mira.y * 0.35, 1.0, a.mira.y * 0.45 + a.mira.x * 0.35)
+	var hay: bool = va == PIE and (_nota or j.tomero.pos.y < 196.0) and not dron.activo and not j.tomero.agachado; farol = move_toward(farol, 1.0 if hay else 0.0, dt * 2.0); _farol.visible = farol > 0.01; _farol.light_energy = farol * (1.45 + 0.18 * sin(_t * 9.0) + 0.2 * sin(_t * 23.0)); var a := amigos[2]; _farol.position = a.position + Vector3(a.mira.x * 0.45 - a.mira.y * 0.35, 1.0, a.mira.y * 0.45 + a.mira.x * 0.35)
 
 # ---------- el filo ----------
 func _vista() -> void: # el Tupungato, la nave y el cielo; solo se ve al final

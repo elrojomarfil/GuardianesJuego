@@ -47,5 +47,6 @@ def hace():
     for n, (d, fps, rep, arma, g) in G.TOMERO.items():
         if n[0] == 'm' and n != 'muere' or n in ('clava', 'come', 'aguanta'): continue
         k = round(d * fps); poses = [g(i / k * (1 if rep else d)) for i in range(k + 1)]; pasa.anima(ar, n, [G.con_escopeta(C, p) if arma else P.huesos(C, p)[0] for p in poses], k / d)
+    for n, (d, fps, rep, g) in G5.SIGILO.items(): k = round(d * fps); pasa.anima(ar, n, [P.huesos(C, g(i / k * d))[0] for i in range(k + 1)], k / d)
     pasa.guarda('tomero')
 if __name__ == '__main__': hace()

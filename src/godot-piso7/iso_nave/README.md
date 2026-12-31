@@ -19,9 +19,10 @@ Se abre con `godot --path src/godot-piso7 iso_nave/juego.tscn`. Usa los scripts,
 - Modelos y datos (Blender, módulo bpy): `herramientas/hilux.py`, `gente.py`, `tomero.py`, `nave.py`, `cordillera.py`; sonidos: `sonidos.py`.
   Después de rehacerlos: `godot --headless --path . --import`.
 - **Ropa de la misión** (pedido de Cris): Tomero va con `modelos/tomero.glb` (parca dubon verde oliva con la capucha caída y a la vista por arriba de la mochila, y su sombrero de paja de siempre), acá, en la caja de la camioneta y adentro de la nave (`iso_nodriza`), copias incluidas. Los otros capítulos siguen con el de `iso_cap5`. El brazalete y la cartuchera son propuesta nuestra.
+- **Sigilo** (solo a pie; las reglas de Cris están en `iso_sigilo/README.md`): los que están bajo la nieve se levantan a 5,5 m si vas parado, a 1,3 m si vas agachado, o con un ruido fuerte cerca, como un tiro. Dos andan dando vueltas (z 232 y 82) y se los puede agarrar por la espalda. En el viento blanco ven a 4,5 m. El grupo se agacha con Tomero y no lo delata; agachado se tapa el farol. Con la camioneta, los atropellados vuelan con la velocidad que trae. No hay botellas. Los números están en `scripts/ajustes.gd`; las distancias y quiénes dan vueltas son propuesta nuestra.
 - Terreno inventado (160 x 900 m); no es una quebrada real.
 - Prueba que se juega sola: `godot --path . --fixed-fps 30 -s iso_nave/herramientas/probar.gd -- PARTE CARPETA [lisa] [dedos]`,
-  con PARTE = menu, sube, noche, alud, pie, dron, quieto, viento, muere, filo o foto0 a foto6, o foto7 (la tormenta, cuadro por cuadro).
+  con PARTE = menu, sube, noche, alud, pie, dron, quieto, viento, muere, filo, sigilo, sigilo_blanco o foto0 a foto6, o foto7 (la tormenta, cuadro por cuadro).
 - Web: `sh iso_nave/herramientas/exportar_sola.sh carpeta` deja la muestra sola en `carpeta/web`.
 
 Propuesta nuestra, sin confirmar: Tomero protagonista, los diálogos, el alud, el farol, el dron y los congelados.

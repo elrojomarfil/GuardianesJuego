@@ -78,7 +78,7 @@ func _lleva(i: int, p: Vector2) -> void: var e := InputEventScreenDrag.new(); e.
 func tarda() -> void:
 	await empieza(0); pone(Vector2(-95, 15), Vector2.RIGHT); for z in j.poseidos: z.fantasma = false
 	j.tomero.agachado = true; var a := Time.get_ticks_usec(); for k in 200: for z in j.poseidos: z.avanza(1.0 / 60.0)
-	var b := Time.get_ticks_usec(); for k in 200: j._dibuja_conos(1.0 / 60.0)
+	var b := Time.get_ticks_usec(); for k in 200: j._suelo._los_conos(1.0 / 60.0)
 	print("  %d zombies: %.2f ms; conos: %.2f ms" % [j.poseidos.size(), (b - a) / 200000.0, (Time.get_ticks_usec() - b) / 200000.0])
 ## Para grabar: con --write-movie, a 30 por segundo.
 func video() -> void:
@@ -94,7 +94,7 @@ func tiro() -> void:
 	await empieza(0); pone(Vector2(-114.5, 12.5), Vector2.LEFT); await pasa(1.5); j.tomero.dispara(); await pasa(0.15); await foto("tiro"); await pasa(0.8); var q: int = j.poseidos.filter(func(z): return z.vivo() and (z.estado != "quieto" or z.oyo > 0.3)).size(); ve("lo oyeron %d" % q, q >= 2)
 ## Lo que ven: aparece al entrar en la pantalla y se va solo.
 func conos() -> void:
-	await empieza(0); pone(Vector2(-100.0, 20.0), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.9); ve("se muestra", j._conos.any(func(c): return c.visible)); await foto("cono1"); await pasa(4.0); ve("ya no", not j._conos.any(func(c): return c.visible)); await foto("cono2")
+	await empieza(0); pone(Vector2(-100.0, 20.0), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.9); ve("se muestra", j._suelo._conos.any(func(c): return c.visible)); await foto("cono1"); await pasa(4.0); ve("ya no", not j._suelo._conos.any(func(c): return c.visible)); await foto("cono2")
 ## En el teléfono, pegado a uno que no lo vio, TIRAR es ATACAR.
 func ataca() -> void:
 	await empieza(0); _toca(9, Vector2(3, 3), true); _toca(9, Vector2(3, 3), false); var z: IsoSPoseido = j.poseidos[6]; solo(z); z.tarea = "nada"; z.pos = Vector2(-90, 18); z.casa = z.pos; z.mira = Vector2.RIGHT; z.estado = "quieto"; z.alerta = 0.0; z.oyo = 0.0; pone(Vector2(-94, 18), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.2)
