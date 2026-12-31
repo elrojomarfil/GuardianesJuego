@@ -137,18 +137,21 @@ func _luz(dt: float) -> void:
 	for i in mini(8, l.size()): var q: Array = l[i]; p[i] = Vector4(q[0].x, q[0].y, q[0].z, q[1]); c[i] = Vector4(q[2].r, q[2].g, q[2].b, 0); r[i] = Vector4(q[3].position.x, q[3].position.y, q[3].end.x, q[3].end.y)
 	W.pon("luz_p", p); W.pon("luz_c", c); W.pon("luz_r", r); W.pon("noche", historia.noche()); W.mat_memoria.set_shader_parameter("todo", 1.0); miedo = move_toward(miedo, historia.miedo(), dt * 0.6); final.set_shader_parameter("miedo", miedo)
 	var s: Array = historia.sombras(); W.pon("cuerpos", PackedVector4Array([Vector4(tomero.pos.x, tomero.pos.y, 0.21, 1.6)] + s.slice(0, 2) + [Vector4.ZERO, Vector4.ZERO].slice(mini(2, s.size()))))
+## Con qué clase se hace cada cosa: iso_sigilo/ pone las suyas.
+func _crea(que: String) -> Node:
+	return {"historia": Iso5Historia, "tomero": Iso5Tomero, "controles": Iso5Controles, "hud": Iso5Hud, "perro": Iso5Perro, "poseido": Iso5Poseido}[que].new()
 func _ready() -> void:
 	dialogos = JSON.parse_string(FileAccess.get_file_as_string("res://iso_cap5/datos/dialogos.json")); dialogos.tuPromesa = JSON.parse_string(FileAccess.get_file_as_string("res://datos/dialogos-tunuyan.json")).tuPromesa; Iso5Cuerpo._mat = null
 	vp = SubViewport.new(); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_DISABLED; vp.positional_shadow_atlas_size = 0; add_child(vp)
 	cam = Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.near = 1.0; cam.far = 90.0; cam.rotation_degrees = Vector3(Iso5Ajustes.ANGULO, Iso5Ajustes.GIRO, 0); vp.add_child(cam)
 	var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color("2a2620"); a.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; a.tonemap_mode = Environment.TONE_MAPPER_LINEAR; cam.environment = a
-	historias.calle = Iso5Historia.new(); _arma_calle("calle"); ciudad = calles.calle.mundo; mundo = ciudad; final = calles.calle.final; lluvia = Iso5Lluvia.new(); vp.add_child(lluvia)
+	historias.calle = _crea("historia"); _arma_calle("calle"); ciudad = calles.calle.mundo; mundo = ciudad; final = calles.calle.final; lluvia = Iso5Lluvia.new(); vp.add_child(lluvia)
 	chispas = Iso5Chispas.new(); chispas.mundo = mundo; vp.add_child(chispas); _fogon = OmniLight3D.new(); _fogon.light_color = Color("ffc878"); _fogon.omni_range = 6.5; _fogon.light_energy = 0.0; vp.add_child(_fogon)
 	son = Iso5Sonidos.new(); add_child(son)
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
-	tomero = Iso5Tomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Iso5Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
-	controles = Iso5Controles.new(); controles.j = self; c.add_child(controles); hud = Iso5Hud.new(); hud.j = self; c.add_child(hud)
-	perro = Iso5Perro.new(); vp.add_child(perro); perro.pone(self); add_child(historias.calle); historias.calle.arma(self); for m in tomero.mallas: m.set_instance_shader_parameter("propio", 1.0)
+	tomero = _crea("tomero"); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Iso5Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
+	controles = _crea("controles"); controles.j = self; c.add_child(controles); hud = _crea("hud"); hud.j = self; c.add_child(hud)
+	perro = _crea("perro"); vp.add_child(perro); perro.pone(self); add_child(historias.calle); historias.calle.arma(self); for m in tomero.mallas: m.set_instance_shader_parameter("propio", 1.0)
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false # el resto del juego va estirado; esta dibuja a la medida de la pantalla (scripts/juego.gd lo deja como estaba)
 	if adentro: titulo = 0.0; _entra()
@@ -179,7 +182,7 @@ func _empieza() -> void:
 	_muerto = 0.0; _negro = 1.0; historia.acomoda(_guarda.va); foco = tomero.position + Vector3(0, 0.8, 0); _mide_pantalla()
 func guarda(va: int) -> void: _guarda = {"parte": parte, "pos": tomero.pos, "va": va, "hechos": _hechos.duplicate(true), "muertos": _muertos.duplicate(), "cartuchos": tomero.cartuchos, "balas": tomero.balas}; _por_guardar = true
 func nuevo(tipo: String, p: Vector2, grupo: String, cual: Variant = null) -> Iso5Poseido:
-	var z := Iso5Poseido.new(); vp.add_child(z); z.pone(self, tipo, mundo.saca(p, 0.32), grupo); poseidos.append(z); if cual != null: z.set_meta("cual", cual)
+	var z: Iso5Poseido = _crea("poseido"); vp.add_child(z); z.pone(self, tipo, mundo.saca(p, 0.32), grupo); poseidos.append(z); if cual != null: z.set_meta("cual", cual)
 	return z
 
 var _medida := Vector2.ZERO
