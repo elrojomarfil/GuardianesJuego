@@ -489,6 +489,32 @@
    "text": "No se movió de ahí."
   }
  ],
+ "c5Despedida": [
+  {
+   "who": "VOLUNTARIA",
+   "text": "El médico nos dio la bolsa. Y conseguimos dos autos."
+  },
+  {
+   "who": "CHOFER",
+   "text": "Volvemos al Gambarte. Subí."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Vayan ustedes. Vamos a buscar a la hija de Clara, al Centro."
+  },
+  {
+   "who": "CLARA",
+   "text": "Se llama Espe. Tiene un vestido verde y una vincha roja."
+  },
+  {
+   "who": "VOLUNTARIA",
+   "text": "Si la vemos, la llevamos con nosotros. ¿Seguro que no venís?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Después los alcanzo."
+  }
+ ],
  "c5Farma": [
   {
    "who": "FARMACÉUTICA",

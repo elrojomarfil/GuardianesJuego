@@ -126,7 +126,7 @@ func _historia() -> void:
 			break
 		await espera(1)
 	bien(i.hud._dice == i.dialogos.c5Llega.slice(-i.hud._dice.size()), "dice lo de llegar volando: %s" % [i.hud._dice[0].text])
-	i.empieza_en(21)
+	i.empieza_en(5)
 	i._hechos.nombre = "Moro"
 	i._hechos.confianza = 0.8
 	i.tomero.balas = 19
@@ -185,7 +185,7 @@ func _termina_tunuyan() -> void:
 
 ## Guarda en cada punto de partida, cierra y sigue: el mismo lugar, el mismo momento y lo mismo encima.
 func _seguir(n: int) -> void:
-	var puntos: Dictionary = {1: [0, 1, 2], 3: [1, 3, 4, 5, 6, 7, 8, 9, 10, 11], 5: [30, 31, 40, 6, 0, 1, 2, 3, 5, 10, 11, 12, 13, 20, 21], 6: [0, 10, 11, 12, 13, 20, 21, 22, 23, 24]}
+	var puntos: Dictionary = {1: [0, 1, 2], 3: [1, 3, 4, 5, 6, 7, 8, 9, 10, 11], 5: [30, 31, 40, 6, 0, 1, 2, 3, 5, 10, 11, 12, 13], 6: [0, 10, 11, 12, 13, 20, 21, 22, 23, 24]}
 	j._abre_iso(n)
 	var i := await _abierta(n)
 	for k: int in puntos[n]:
@@ -213,8 +213,9 @@ func _foto(i: Node) -> Dictionary:
 func _viejas(n: int) -> void:
 	var l: Array = {
 		3: [[3, 7, 7, {}, "pieza"], [3, 6, 7, {"piso6": true, "linterna": true, "pistola": true, "balas": 22}, "seis"], [3, 7, 6, {"piso6": true, "pistola": true, "balas": 5}, "seis"], [4, 5, 6, {"piso6": true, "balas": 9}, "cinco"], [4, 0, 5, {"espe": true, "hall": true, "hecho": {"rubiaSalvada": true}}, "cero"], [4, 1, 0, {"espe": true, "hall": true, "piso1": true, "revolver": true}, "cero"]],
-		5: [[5, 20, 20, {"c5": 0, "cartuchos": 8}, 0], [5, 20, 20, {"c5": 8}, 8], [5, 23, 23, {"c5": 9}, 0], [5, 21, 21, {"c5": 10}, 0], [5, 21, 21, {"c5": 12, "perro": true, "nombre_perro": "Moro", "balas_fal": 60}, 2], [5, 21, 21, {"c5": 13, "perro": true, "nombre_perro": "Moro"}, 3], [5, 21, 21, {"c5": 30}, 30], [5, 22, 22, {"c5": 20}, 20], [5, 22, 22, {"c5": 22}, 21], [5, 21, 21, {"c5": 31}, 21]],
+		5: [[5, 20, 20, {"c5": 0, "cartuchos": 8}, 0], [5, 20, 20, {"c5": 8}, 8], [5, 23, 23, {"c5": 9}, 0], [5, 21, 21, {"c5": 10}, 0], [5, 21, 21, {"c5": 12, "perro": true, "nombre_perro": "Moro", "balas_fal": 60}, 2], [5, 21, 21, {"c5": 13, "perro": true, "nombre_perro": "Moro"}, 3], [5, 21, 21, {"c5": 30}, 30], [5, 22, 22, {"c5": 20}, 20], [5, 22, 22, {"c5": 22}, 21], [5, 21, 21, {"c5": 31}, 30]],
 		6: [[6, 24, 24, {"c6": 0, "hecho": {"rubiaSalvada": false}}, 0], [6, 24, 24, {"c6": 2}, 11], [6, 25, 25, {"c6": 10}, 20], [6, 25, 25, {"c6": 13}, 23], [6, 25, 25, {"c6": 15}, 25], [6, 24, 24, {"c6": 20}, 13]]}[n]
+	if n == 5: await _de_la_vuelta()
 	for q: Array in l:
 		j.partida.de_cero()
 		j.partida.de_dic({"vida": 3.0, "vidas": 3}.merged(q[3], true))
@@ -231,6 +232,25 @@ func _viejas(n: int) -> void:
 		_cierra()
 		j.abrir_portada()
 		await espera(5)
+
+## Una partida de cuando el Cap. 5 seguía hasta la casa de Clara: vuelve a la puerta del hospital, con lo que tenía.
+func _de_la_vuelta() -> void:
+	j._abre_iso(5)
+	var i := await _abierta(5)
+	for k: int in [7, 20, 21]:
+		i.empieza_en(k)
+		i._hechos.nombre = "Moro"
+		if k == 7:
+			i._hechos.c5ClaraAnda = true
+		i.tomero.balas = 17
+		i.guarda(30 if k == 7 else i.historia.va)
+		await espera(10)
+		i = await _de_nuevo(5)
+		await espera(20)
+		bien(i.parte == "calle" and i.historia.va == 30 and i.tomero.balas == 17 and i.lleva().nombre_perro == "Moro" and i.historia.despedida.paso == 0, "de la vuelta (%d), a la salida del hospital" % k)
+	_cierra()
+	j.abrir_portada()
+	await espera(5)
 
 func _camas() -> void:
 	for q: Array in [[5, 31], [6, 21]]:

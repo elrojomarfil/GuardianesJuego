@@ -1,5 +1,5 @@
 extends Node
-## El Cap. 5 en vista isométrica, del campamento Gambarte al edificio Gómez. Lo abre scripts/juego.gd (con `adentro`), que le da con qué llega Tomero y recibe con qué se va; sola (iso_cap5/juego.tscn) tiene un menú para probar cada parte. Arma el lugar, mueve la cámara de a píxeles enteros, reparte los pedidos del jugador y lleva la historia.
+## El Cap. 5 en vista isométrica, del campamento Gambarte a la salida del hospital. Lo abre scripts/juego.gd (con `adentro`), que le da con qué llega Tomero y recibe con qué se va; sola (iso_cap5/juego.tscn) tiene un menú para probar cada parte. Arma el lugar, mueve la cámara de a píxeles enteros, reparte los pedidos del jugador y lleva la historia.
 
 signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
 signal paso(capitulo: int) ## terminó ese capítulo y el que sigue empieza acá mismo, sin corte
@@ -63,7 +63,7 @@ var _fina := 2.0
 var miedo := 0.0
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA COSTANERA", 40], ["EL CHOQUE", 6], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA VUELTA", 5], ["GARIBALDI Y SAN JUAN", 20], ["EL EDIFICIO GÓMEZ", 21]]
+const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA COSTANERA", 40], ["EL CHOQUE", 6], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA DESPEDIDA", 5], ["GUARDADO: LA VUELTA", 7], ["GUARDADO: GARIBALDI", 20], ["GUARDADO: LA HORDA", 21]]
 const PARTES := ["calle", "hospital", "garibaldi", "gambarte", "costanera"] ## las decenas de cada punto de partida
 var elegido := 0
 var historia: Iso5Historia
@@ -89,7 +89,13 @@ func _de_la_cama() -> void:
 	var c := ConfigFile.new(); _sigue_de(c.get_value("cama", "guarda") if c.load(CAMA) == OK else null)
 func _sigue_de(g: Variant) -> void:
 	if not g is Dictionary or not g.get("parte") in PARTES or not g.has_all(["pos", "va", "hechos", "muertos", "cartuchos", "balas"]): empieza_en(30); return
+	if adentro and (g.parte == "garibaldi" or g.parte == "calle" and g.va == 30 and g.hechos.has("c5ClaraAnda")): _al_final(g); return
 	_pasa_a(g.parte); _guarda = g; _empieza()
+## Una partida guardada en la vuelta con Clara, cuando el capítulo seguía hasta su casa: vuelve a la puerta del hospital, con lo que tenía.
+func _al_final(g: Dictionary) -> void:
+	_pasa_a("calle"); _guarda = historia.desde(5); _guarda.parte = parte; for q in g.hechos: if not q in ["c5Volvio", "c5ClaraAnda"]: _guarda.hechos[q] = g.hechos[q]
+	for q in ["cartuchos", "balas"]: _guarda[q] = g[q]
+	_empieza()
 ## Sigue en otro lugar, con lo que tiene encima.
 func a_otra_parte(cual: int) -> void:
 	var T := tomero; var h := _hechos.duplicate(true); var l := [T.vida, T.cargada, T.cartuchos, T.balas, T.con_fal]; _pasa_a(PARTES[cual / 10]); _guarda = historia.desde(cual % 10); _guarda.parte = parte; h.merge(_guarda.hechos); _guarda.hechos = h; _guarda.cartuchos = l[2]; _guarda.balas = l[3]; _empieza(); T.vida = l[0]; T.cargada = l[1]; T.con_fal = l[4]; _por_guardar = true
@@ -159,7 +165,7 @@ func _entra() -> void:
 		if s.has("lugar"): _guarda.pos = mundo.saca(mundo.lugar2(s.lugar) + Vector2(-1.6, 0.6), 0.35)
 		_empieza()
 	guardo.emit(estado())
-func lleva() -> Dictionary: var H := _hechos; return {"vida": tomero.vida, "escopeta": true, "mochila": true, "cartuchos": tomero.cartuchos + tomero.cargada, "fal": not (parte == "gambarte" and historia.va < 9), "con_fal": tomero.con_fal, "balas_fal": tomero.balas, "recortada": false, "perro": H.has("perro"), "nombre_perro": str(H.get("nombre", "")), "confianza": float(H.get("confianza", 0.2)), "clara": parte == "garibaldi" or historia.va == 30}
+func lleva() -> Dictionary: var H := _hechos; return {"vida": tomero.vida, "escopeta": true, "mochila": true, "cartuchos": tomero.cartuchos + tomero.cargada, "fal": not (parte == "gambarte" and historia.va < 9), "con_fal": tomero.con_fal, "balas_fal": tomero.balas, "recortada": false, "perro": H.has("perro"), "nombre_perro": str(H.get("nombre", "")), "confianza": float(H.get("confianza", 0.2)), "clara": parte == "garibaldi" or historia.va >= 30}
 ## Lo que hace falta para seguir desde el último lugar seguro, en algo que se pueda escribir en JSON.
 func estado() -> Dictionary: return {"capitulo": 5, "donde": {"calle": "LA CALLE", "hospital": "HOSPITAL", "garibaldi": "GARIBALDI", "gambarte": "CAMPAMENTO", "costanera": "LA CAMIONETA"}[_guarda.parte], "guarda": var_to_str(_guarda)}
 func pausar() -> void: if titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and not hud.hablando(): _pausa(true)
