@@ -186,7 +186,7 @@ func _signo(que: String, p: Vector2, u: float) -> void:
 		if borde: draw_rect(Rect2(o + Vector2(x - 1, y - 1) * u, Vector2(3, 3) * u), Color(0.09, 0.04, 0.05, 0.9))
 		else: draw_rect(Rect2(o + Vector2(x, y) * u, Vector2(u, u)), TINTA[que].lightened(0.35) if y < 2 else TINTA[que])
 func _signos() -> void:
-	var u := maxf(2.0, roundf(j._base * 1.75)) # un poco más grandes que el dibujo, y con la lupa no crecen
+	var u := maxf(2.0, roundf(j._base * 1.3)) # apenas más grandes que el dibujo (Cris los pidió más chicos), y con la lupa no crecen
 	for z: Iso5Poseido in j.poseidos:
 		var s := z.signo(); if s == "" or z.pos.distance_to(j.tomero.pos) > 26.0: continue
 		var k := z.desde_el_signo(); var salta := sin(clampf(k / 0.22, 0.0, 1.0) * PI) * 5.0 # el "!" pega un saltito
