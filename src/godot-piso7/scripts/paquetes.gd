@@ -10,15 +10,15 @@ const LISTA := "res://datos/paquetes.json"
 const DE_COSTADO := 20 ## 21 a 27: los Caps. 1 a 7 vistos de costado, que se ven en los viajes de la portada y se juegan con ?costado
 const TUNUYAN_DE_COSTADO := DE_COSTADO + Tunuyan.CAPITULO ## y el Tunuyán de costado
 const DE_CADA := { ## qué partes usa cada capítulo
-	1: ["sonidos", "camino", "volar", "iso_valle"], 2: ["sonidos", "camino", "volar", "iso_valle"],
-	3: ["sonidos", "miedo", "ramirez", "iso_edificio"], 4: ["sonidos", "miedo", "ramirez", "iso_edificio"],
-	5: ["sonidos", "miedo", "sonidos5", "iso_cap5"], 6: ["sonidos", "miedo", "sonidos6", "iso_cap6"],
-	7: ["sonidos", "miedo", "sonidos5", "sonidos6", "sonidos7", "iso_cap5", "iso_cap6", "iso_cap7"],
-	8: ["sonidos", "miedo", "sonidos5", "sonidos7", "tunuyan", "iso_cap5", "iso_cap6", "iso_cap8"],
-	9: ["sonidos", "camino", "sonidos5", "sonidos7", "tunuyan", "iso_cap5", "iso_nave"],
+	1: ["sonidos", "camino", "volar", "iso_valle", "iso_inventario"], 2: ["sonidos", "camino", "volar", "iso_valle", "iso_inventario"],
+	3: ["sonidos", "miedo", "ramirez", "iso_edificio", "iso_inventario"], 4: ["sonidos", "miedo", "ramirez", "iso_edificio", "iso_inventario"],
+	5: ["sonidos", "miedo", "sonidos5", "iso_cap5", "iso_inventario"], 6: ["sonidos", "miedo", "sonidos6", "iso_cap6", "iso_inventario"],
+	7: ["sonidos", "miedo", "sonidos5", "sonidos6", "sonidos7", "iso_cap5", "iso_cap6", "iso_cap7", "iso_inventario"],
+	8: ["sonidos", "miedo", "sonidos5", "sonidos7", "tunuyan", "iso_cap5", "iso_cap6", "iso_cap8", "iso_inventario"],
+	9: ["sonidos", "camino", "sonidos5", "sonidos7", "tunuyan", "iso_cap5", "iso_nave", "iso_inventario"],
 	10: ["sonidos", "sonidos5", "sonidos6", "iso_valle", "iso_edificio", "iso_cap6", "iso_sueno"],
-	11: ["sonidos", "miedo", "camino", "ramirez", "sonidos5", "sonidos7", "mecatronico", "iso_cap5", "iso_cap6", "iso_nave", "iso_nodriza"],
-	Tunuyan.CAPITULO: ["sonidos", "miedo", "volar", "tunuyan", "iso"],
+	11: ["sonidos", "miedo", "camino", "ramirez", "sonidos5", "sonidos7", "mecatronico", "iso_cap5", "iso_cap6", "iso_nave", "iso_nodriza", "iso_inventario"],
+	Tunuyan.CAPITULO: ["sonidos", "miedo", "volar", "tunuyan", "iso", "iso_inventario"],
 	TUNUYAN_DE_COSTADO: ["sonidos", "comun", "zombies", "miedo", "camino", "cap1", "tunuyan", "cap8"],
 	DE_COSTADO + 1: ["sonidos", "comun", "camino", "cap1"], DE_COSTADO + 2: ["sonidos", "comun", "camino", "cap1", "volar", "cap2"],
 	DE_COSTADO + 3: ["sonidos", "comun", "zombies", "miedo", "ramirez", "josefa", "cap3"], DE_COSTADO + 4: ["sonidos", "comun", "zombies", "miedo", "ramirez", "josefa", "cap3", "cap4"],

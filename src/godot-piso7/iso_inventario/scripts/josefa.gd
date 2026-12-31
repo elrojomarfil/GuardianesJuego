@@ -4,7 +4,7 @@ extends "res://iso_edificio/scripts/juego.gd"
 var inv: InvEnlace
 
 func _ready() -> void:
-	super(); inv = InvEnlace.new(); add_child(inv); inv.arma(self); inv.limpia(); inv.pantalla.dedos = controles.dedos
+	super(); inv = InvEnlace.new(); add_child(inv); inv.arma(self, "josefa"); inv.de_dic(_guarda.get("inventario", {})); inv.pantalla.dedos = controles.dedos
 	for q in historia._lugares: if q.c == "pieza" and q.t == "FOTO": q["otra"] = ["LLEVAR", _la_foto]; q["otra_si"] = func() -> bool: return not historia.tiene.has("foto_hermano")
 ## Propuesta: el recuerdo. Es la foto que ya estaba en la pared de su pieza.
 func _la_foto() -> void: historia.tiene["foto_hermano"] = true; son.toca("papel", 0.7); josefa.toma()
@@ -19,6 +19,9 @@ func _process(dt: float) -> void:
 # ---------- lo que le contesta al inventario ----------
 func persona() -> IsoEJosefa: return josefa
 func filas() -> int: return 5
+func columnas() -> int: return 8
+func capitulo() -> int: return 3 if historia == null or estado().capitulo == 3 else 4
+func lleva() -> Dictionary: return super().merged(inv.para_despues() if inv else {})
 func puestos() -> Array: return []
 func donde_esta() -> String: return mundo.ahora
 func titulo_mochila() -> String: return "LA BANDOLERA DE JOSEFA"
@@ -67,10 +70,4 @@ func detalle(id: String) -> String:
 	return ""
 ## El edificio dibuja con su propia luz, y el color va en los vértices.
 func en_el_suelo(id: String, p: Vector2) -> Node3D:
-	var f := InvEnlace.chico(id); vp.add_child(f); f.position = Vector3(p.x, 0.01, p.y)
-	for m: MeshInstance3D in f.find_children("*", "MeshInstance3D", true, false):
-		var a := ArrayMesh.new()
-		for s in m.mesh.get_surface_count():
-			var q := m.mesh.surface_get_arrays(s); var b: StandardMaterial3D = m.mesh.surface_get_material(s); var c := PackedColorArray(); c.resize(q[Mesh.ARRAY_VERTEX].size()); c.fill((b.albedo_color if b and not b.albedo_texture else Color("d8ccb0")).srgb_to_linear()); var r := []; r.resize(Mesh.ARRAY_MAX); r[Mesh.ARRAY_VERTEX] = q[Mesh.ARRAY_VERTEX]; r[Mesh.ARRAY_NORMAL] = q[Mesh.ARRAY_NORMAL]; r[Mesh.ARRAY_INDEX] = q[Mesh.ARRAY_INDEX]; r[Mesh.ARRAY_COLOR] = c; a.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r)
-		m.mesh = a; m.material_override = IsoECuerpo.mat; m.layers = 3; m.set_instance_shader_parameter("golpe", 0.0); m.set_instance_shader_parameter("propio", 0.0)
-	return f
+	var f := InvEnlace.chico(id); vp.add_child(f); f.position = Vector3(p.x, 0.01, p.y); InvEnlace.pinta(f, IsoECuerpo.mat); return f

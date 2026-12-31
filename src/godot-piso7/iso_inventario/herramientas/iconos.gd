@@ -1,10 +1,10 @@
 extends SceneTree
-# Los dibujos de la cuadrícula, sacados de los modelos:  xvfb-run godot --path . -s iso_inventario/herramientas/iconos.gd     (después, --import)
-const DE := {"pilas": [0, 0.0], "botiquin": [-22, 0.25], "balas38": [-24, 0.5], "cartuchos": [-10, 0.35], "caballito": [-18, 0.2], "cinta": [-28, 0.15], "barreta": [0, 0.0], "linterna": [0, 0.25], "llaves": [0, 0.0], "manojo": [0, 0.0], "foto": [-8, 0.1], "mapa": [-6, 0.35], "carta": [-6, 0.35]}
+# Los dibujos de la cuadrícula, sacados de los modelos:  xvfb-run godot --path . -s iso_inventario/herramientas/iconos.gd [-- nombres]     (después, --import)
+const DE := {"pilas": [0, 0.0], "botiquin": [-22, 0.25], "balas38": [-24, 0.5], "cartuchos": [-10, 0.35], "caballito": [-18, 0.2], "cinta": [-28, 0.15], "barreta": [0, 0.0], "linterna": [0, 0.25], "llaves": [0, 0.0], "manojo": [0, 0.0], "foto": [-8, 0.1], "mapa": [-6, 0.35], "carta": [-6, 0.35], "gasas": [-20, 0.3], "vendas": [0, 0.2], "suero": [0, 0.0], "agua": [-20, 0.15], "comida": [0, 0.3], "vianda": [-20, 0.4], "antibioticos": [-10, 0.2]}
 func _init() -> void:
 	var f := InvMochila.lee_fichas(); var v := InvVisor.new(); root.add_child(v); v.cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	for id: String in f:
-		if int(f[id].w) == 0: continue
+	var solo := OS.get_cmdline_user_args(); for id: String in f:
+		if int(f[id].w) == 0 or InvVisor.OTRO.has(id) or solo and not id in solo: continue
 		var t := Vector2i(int(f[id].w), int(f[id].h)) * InvPantalla.CELDA; v.size = t; v.pone(id, 0.0, false); var d: Array = DE.get(id, [0, 0.12]); v.pivote.basis = Basis(Vector3.RIGHT, d[1]) * Basis(Vector3.UP, deg_to_rad(d[0]))
 		if id == "manojo": v.pivote.basis = Basis(Vector3.BACK, PI / 2) * v.pivote.basis
 		var c := AABB(); var p := true

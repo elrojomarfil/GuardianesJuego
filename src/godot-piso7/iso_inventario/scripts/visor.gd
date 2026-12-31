@@ -21,7 +21,8 @@ func _init() -> void:
 	var t := GradientTexture2D.new(); t.gradient = g; t.width = 64; t.height = 256; t.fill_from = Vector2(0, 0); t.fill_to = Vector2(0, 1); var pm := PanoramaSkyMaterial.new(); pm.panorama = t; var s := Sky.new(); s.sky_material = pm; s.radiance_size = Sky.RADIANCE_SIZE_128; a.sky = s
 	a.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; a.ambient_light_color = Color("9aa4c8"); a.ambient_light_energy = 0.55; a.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; a.tonemap_mode = Environment.TONE_MAPPER_LINEAR; cam.environment = a; cam.fov = 24.0; cam.near = 0.05; cam.far = 50.0; add_child(cam); add_child(pivote)
 	for q: Array in [[Vector3(-42, -38, 0), Color("ffe6c0"), 1.35], [Vector3(-18, 140, 0), Color("7aa0ff"), 0.9], [Vector3(30, 60, 0), Color("ffb080"), 0.18]]: var l := DirectionalLight3D.new(); l.rotation_degrees = q[0]; l.light_color = q[1]; l.light_energy = q[2]; l.shadow_enabled = false; add_child(l)
-static func trae(n: String) -> Node3D: return load("res://iso_inventario/modelos/%s.glb" % n).instantiate()
+const OTRO := {"pistola_vacia": "pistola", "pilas_radio": "pilas"} ## los que comparten el modelo
+static func trae(n: String) -> Node3D: return load("res://iso_inventario/modelos/%s.glb" % OTRO.get(n, n)).instantiate()
 static func caja_de(n: Node3D) -> AABB:
 	var c := AABB(); var primera := true
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): var b: AABB = m.transform * m.get_aabb(); c = b if primera else c.merge(b); primera = false

@@ -19,6 +19,8 @@ Lo abre `index.html`, en la raíz, desde `godot/` (el juego ya exportado). Los d
 | `iso_sueno/` | 10, En blanco |
 | `iso_nodriza/` | 11, La nave |
 
+El inventario de Josefa y el Tomero está en `iso_inventario/` (ver su README): en todos menos el 10, la escena que se abre es la de ahí, que hereda de la del capítulo.
+
 Los Caps. 8 a 11 no existen de costado (`ULTIMO_DE_COSTADO` en `scripts/juego.gd`). Tunuyán no lleva número en el menú; por dentro es el 12 (`Tunuyan.CAPITULO`), y una partida vieja que decía 8 se pasa sola. El Cap. 7 de antes, con el cruce y el mecatrónico, se abre con `?costado`.
 
 Los nombres y el orden de los capítulos no se cambian: son importantes para la historia (Cris, 2026-12-30). Los títulos de cada escena dicen lo mismo que `CAPITULOS` en `scripts/menu.gd`, y `jugar_todo.gd` lo revisa.

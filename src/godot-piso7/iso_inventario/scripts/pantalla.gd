@@ -36,11 +36,11 @@ var _iconos := {}
 var _dijo_toque := 0
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = false; _letra = load("res://iso_edificio/arte/letra.fnt"); add_child(visor)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; visible = false; _letra = load("res://iso_inventario/arte/letra.fnt"); add_child(visor)
 	_foto.texture = visor.get_texture(); _foto.stretch_mode = TextureRect.STRETCH_SCALE; _foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _foto.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _foto.mouse_filter = MOUSE_FILTER_IGNORE; var s := ShaderMaterial.new(); s.shader = load("res://iso_inventario/shaders/objeto.gdshader"); _foto.material = s; add_child(_foto)
 	_encima.set_anchors_and_offsets_preset(PRESET_FULL_RECT); _encima.mouse_filter = MOUSE_FILTER_IGNORE; _encima.draw.connect(_dibuja_arrastre); add_child(_encima); set_process_input(false)
 func _icono(id: String) -> Texture2D:
-	if not _iconos.has(id): _iconos[id] = load("res://iso_inventario/arte/%s.png" % id)
+	if not _iconos.has(id): _iconos[id] = load("res://iso_inventario/arte/%s.png" % InvVisor.OTRO.get(id, id))
 	return _iconos[id]
 func ficha(c: Dictionary) -> Dictionary: return m.fichas[c.id]
 
@@ -69,8 +69,8 @@ func cierra() -> void:
 # ---------- las medidas ----------
 func _pantalla() -> Vector2: return size
 func _mide() -> void:
-	var s := _pantalla(); e = maxf(1.0, floorf(minf(s.y / (236.0 if dedos else 262.0), s.x / 470.0)))
-func grilla() -> Rect2: var t := Vector2(m.ancho, 5) * CELDA * e; var s := _pantalla(); return Rect2(Vector2(s.x - t.x - maxf(16 * e, (s.x - 480 * e) * 0.16), (s.y - t.y) * 0.5 - 14 * e).round(), t)
+	var s := _pantalla(); e = maxf(1.0, floorf(minf(s.y / (236.0 if dedos else 262.0), s.x / (254.0 + m.ancho * CELDA))))
+func grilla() -> Rect2: var t := Vector2(m.ancho, 5) * CELDA * e; var s := _pantalla(); return Rect2(Vector2(s.x - t.x - maxf(16 * e, (s.x - (264 + m.ancho * CELDA) * e) * 0.16), (s.y - t.y) * 0.5 - 14 * e).round(), t)
 func _izquierda() -> Rect2: var g := grilla(); var x := maxf(12 * e, g.position.x - 262 * e - (g.position.x - 262 * e) * 0.35); return Rect2(x, 10 * e, g.position.x - 14 * e - x, _pantalla().y - 20 * e)
 func _lugar_visor() -> Rect2:
 	var q := _izquierda(); if mano: q.size.x -= _de_mano().size.x + 4 * e

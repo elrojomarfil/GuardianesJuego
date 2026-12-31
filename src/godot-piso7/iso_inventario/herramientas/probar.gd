@@ -1,6 +1,6 @@
 extends SceneTree
 # Juega sola, con teclas, mouse y dedos de verdad:  xvfb-run godot --path . --fixed-fps 60 --resolution 1280x720 -s iso_inventario/herramientas/probar.gd -- caso [carpeta de fotos]
-# Casos: cuentas (la cuadrícula sola), josefa, llena, tomero, celu
+# Casos: cuentas (la cuadrícula sola), josefa, llena, tomero, celu; y uno por capítulo: tunuyan, cap5, cap6, cap7j, cap7t, cap8, cap9, cap11; dedos (los demás capítulos en el celu) y pasa_de (de un capítulo al otro)
 var g: Node
 var j: Node
 var P: InvPantalla
@@ -54,7 +54,7 @@ func hasta_que_abra() -> bool:
 
 func cuentas() -> void:
 	var f := InvMochila.lee_fichas(); var m := InvMochila.new(f)
-	for id in f: ve("tiene modelo y ficha: " + id, ResourceLoader.exists("res://iso_inventario/modelos/%s.glb" % id) and (f[id].has("puesto") or ResourceLoader.exists("res://iso_inventario/arte/%s.png" % id)))
+	for id in f: var q: String = InvVisor.OTRO.get(id, id); ve("tiene modelo y ficha: " + id, f[id].has("sin_modelo") or ResourceLoader.exists("res://iso_inventario/modelos/%s.glb" % q) and (f[id].has("puesto") or ResourceLoader.exists("res://iso_inventario/arte/%s.png" % q)))
 	ve("la escopeta entra acostada", m.suma("escopeta", 1) == 0 and m.cosas[0].x == 0 and not m.cosas[0].gira); ve("no se pisan", not m.entra({"id": "pistola", "gira": false}, Vector2i(5, 1), false))
 	m.suma("balas9", 45); ve("45 balas van en dos montones", m.cosas.size() == 3 and m.total("balas9") == 45); m.resta("balas9", 20); ve("se gastan del montón chico", m.total("balas9") == 25 and m.cosas.size() == 2)
 	var c: Dictionary = m.cosas[1]; ve("parada en un hueco", m.pone(c, Vector2i(7, 3), false) and not m.pone(c, Vector2i(7, 4), false)); ve("girada entra", m.pone(c, Vector2i(6, 4), true))
@@ -99,3 +99,81 @@ func celu() -> void:
 	var b := en("linterna"); await dedo(b, true); await corre(b, b + Vector2(30, 0)); var v: Vector2 = P._lugar_visor().get_center(); await dedo(v, true, 1); await dedo(v, false, 1); ve("otro dedo la gira", P._arrastra.get("gira", false)); await dedo(b, false)
 	await dedo(v, true); var antes: Basis = P.visor.pivote.basis; await corre(v, v + Vector2(90, 20)); await dedo(v, false); ve("el dedo da vuelta el objeto", not antes.is_equal_approx(P.visor.pivote.basis)); await dedo(de_boton("listo"), true); await dedo(de_boton("listo"), false); ve("LISTO la cierra", not P.abierta)
 	J.pilas += 1; ve("agarra y se abre", await hasta_que_abra()); await foto("c3-agarra"); await dedo(de_boton("listo"), true); await dedo(de_boton("listo"), false); await pasa(0.3); ve("y se cierra", not P.abierta); ve("todos los botones entran", P.botones().all(func(q): return Rect2(Vector2.ZERO, P.size).encloses(q[1])))
+
+# ---------- los demás capítulos ----------
+var guardado := {}
+## Abre un capítulo como lo abre el juego.
+func capitulo(que: String, sigue := {}, historia := {}) -> void:
+	if j: j.queue_free(); await pasa(0.1)
+	j = load("res://iso_inventario/scripts/%s.gd" % que).new(); j.adentro = true; j.trae = {"musica": false, "sigue": sigue, "historia": historia, "cartuchos": 20, "botiquines": 1, "vida": 6, "caballito": true}; j.guardo.connect(func(e): guardado = JSON.parse_string(JSON.stringify(e))); root.add_child(j); await pasa(0.5); if "inv" in j: P = j.inv.pantalla
+func quieto() -> bool:
+	for i in 200:
+		if j.hud.hablando(): j.hud._dice_t = 1.0; j.hud.sigue()
+		elif j.inv.r.tranquila(): return true
+		await pasa(0.25)
+	return false
+func igual() -> bool: var h: Dictionary = j.inv.hay(); return h.keys().all(func(k): return P.m.total(k) == int(h[k])) and P.m.cosas.all(func(c): return int(h.get(c.id, 0)) > 0)
+func sin_nadie() -> void: # lejos, sin sacarlos: la historia los cuenta
+	for z in j.poseidos: z.pos = j.inv.r.persona().pos + Vector2(60, 60); z.set_process(false)
+## Lo que se prueba en todos: está todo adentro, abre, se ve, no pisa el resto de la pantalla.
+func basico(n: String) -> void:
+	ve("se puede abrir", await quieto()); await pasa(0.8); if P.abierta: await tecla(KEY_I); await tecla(KEY_I); await pasa(0.5); ve("cerró lo que mostraba", not P.abierta)
+	ve("tiene todo adentro (%s)" % str(j.inv.hay()), igual()); await foto(n + "-0boton"); await quieto(); await tecla(KEY_I); await pasa(0.6); ve("se abre con la I", P.abierta); await foto(n + "-1abierto"); await tecla(KEY_I); await pasa(0.2); ve("se cierra", not P.abierta)
+## Deja algo suyo en el piso, lo ve y lo levanta.
+func piso_(n: String, id: String) -> void:
+	await quieto(); await tecla(KEY_I); await pasa(0.4); P.elige(cosa(id)); await tecla(KEY_X); await tecla(KEY_I); await pasa(0.4); ve("deja: " + id, j.inv.tirados.size() == 1 and igual()); await pasa(0.3); await foto(n + "-2piso"); var a: Array = j._accion(); ve("lo puede agarrar", a.size() > 2 and a[2] == "AGARRAR")
+	j.inv.levanta(j.inv.tirados[0]); await pasa(0.2); if await hasta_que_abra(): await tecla(KEY_I)
+	ve("vuelve a estar", j.inv.tirados.is_empty() and igual() and P.m.total(id) > 0)
+
+func cap5() -> void:
+	await capitulo("cap5", {"desde": 10}, {"mapaVecinos": true}); await quieto(); await basico("5"); sin_nadie(); await piso_("5", "cartuchos")
+	var T: Iso5Tomero = j.tomero; await quieto(); T.con_fal = true; T.cargada = 0; await tecla(KEY_I); await pasa(0.4); await arrastra(en("cartuchos"), en("escopeta")); await pasa(3.0); ve("carga la escopeta desde ahí", T.cargada == 2 and not T.con_fal)
+	j._hechos.c5Armario = true; ve("las gasas entran y se muestran", await hasta_que_abra() and P.nuevo.id == "gasas"); await foto("5-3gasas"); await tecla(KEY_I)
+	j._hechos.c5Heladera = true; await hasta_que_abra(); P.elige(cosa("insulina")); await tecla(KEY_X); ve("los insumos no se dejan", P.m.total("insulina") == 1); await tecla(KEY_T); await tecla(KEY_I); await quieto(); j.guarda(j.historia.va); await pasa(0.2); var antes := str(P.m.a_dic())
+	await capitulo("cap5", guardado); await pasa(0.5); ve("sigue la partida: igual que como estaba", str(P.m.a_dic()) == antes and not P.abierta)
+	await capitulo("cap5", {}); await pasa(1.0); ve("en el campamento, todavía sin el FAL", P.m.total("fal") == 0 and P.m.total("escopeta") == 1); await foto("5-4campamento")
+
+func cap6() -> void:
+	await capitulo("cap6"); await basico("6"); sin_nadie(); await piso_("6", "balas9"); var J: Iso6Josefa = j.josefa; await quieto(); J.vida = 1; J.botiquin += 1; await hasta_que_abra(); await tecla(KEY_I); await tecla(KEY_I); await pasa(0.4); P.elige(cosa("botiquin")); await tecla(KEY_F); await pasa(2.0); ve("se cura (%d)" % J.vida, J.vida > 1 and igual())
+	J.con_revolver = false; J.tambor = 1; await tecla(KEY_I); await pasa(0.4); await arrastra(en("balas38"), en("revolver")); await pasa(3.5); ve("carga el revólver (%d)" % J.tambor, J.con_revolver and J.tambor > 1 and igual()); J.pistola = false; await pasa(0.2); ve("si entrega la pistola, sale de la bandolera", P.m.total("pistola") == 0)
+
+func cap7j() -> void:
+	await capitulo("cap7"); await pasa(1.5); g = j; for i in 60: if g.j == null or not "inv" in g.j or g.j.inv == null: await pasa(0.2)
+	j = g.j; P = j.inv.pantalla; await basico("7j"); ve("la parte la abre el Cap. 7 con inventario", j.inv.quien == "josefa")
+func cap7t() -> void:
+	await capitulo("cap7t", {"desde": 20}); await basico("7t"); sin_nadie(); j._hechos.c7Pistola = true; await quieto(); ve("la pistola vacía se la lleva", await hasta_que_abra() and P.nuevo.id == "pistola_vacia"); await pasa(1.0); await foto("7t-3pistola"); await tecla(KEY_I); await piso_("7t", "pistola_vacia")
+	await quieto(); await tecla(KEY_I); await pasa(0.4); P.elige(cosa("pistola_vacia")); await tecla(KEY_X); await tecla(KEY_I); await pasa(0.5); ve("si la deja, no vuelve sola", P.m.total("pistola_vacia") == 0 and not P.abierta)
+
+func cap8() -> void:
+	await capitulo("cap8"); await basico("8"); j.empieza_en(1); await pasa(1.0); await quieto(); sin_nadie(); ve("salió a la calle", j.historia.afuera()); j._hechos.mochila = {"agua": 6}; j._hechos.carta1 = true; j._hechos.carta3 = true
+	ve("agua y cartas", await hasta_que_abra()); await foto("8-3agua"); for i in 8: if P.abierta: await tecla(KEY_T); await tecla(KEY_I)
+	ve("seis bidones entran", igual() and P.m.total("agua") == 6 and not P.abierta); await quieto(); await tecla(KEY_I); await pasa(0.4); await foto("8-4llena"); await tecla(KEY_I); j._hechos.mochila = {}; j._hechos.c8Truco = true; await pasa(0.3); ve("en la casa los deja, y las cartas también", P.m.total("agua") == 0 and P.m.total("cartas") == 0)
+	j.empieza_en(5); await pasa(1.0); await quieto(); j._hechos.c8Bolso = true; await pasa(0.2); ve("Norma le da lo del plato", await hasta_que_abra() and P.nuevo.id == "vianda"); await pasa(1.0); await foto("8-5vianda"); await tecla(KEY_I); await quieto(); j.tomero.vida = 2; await tecla(KEY_I); await pasa(0.4); P.elige(cosa("vianda")); await tecla(KEY_F); await pasa(0.6); ve("la come una sola vez (%d)" % j.tomero.vida, j.tomero.vida == 5 and P.m.total("vianda") == 0 and igual()); await pasa(0.5); ve("no vuelve", P.m.total("vianda") == 0)
+
+func cap9() -> void: await capitulo("cap9", {"desde": 3}, {"mapaVecinos": true}); await basico("9"); sin_nadie(); await piso_("9", "cartuchos"); ve("la parca", "PARCA DE ABRIGO" in j.inv.puesto()); var e := JSON.parse_string(JSON.stringify(j.estado())) as Dictionary; P.m.cambia(cosa("mapa"), Vector2i(8, 3), false); e = JSON.parse_string(JSON.stringify(j.estado())); await capitulo("cap9", e); await pasa(0.5); ve("sigue como estaba", cosa("mapa").get("x", -1) == 8)
+
+func cap11() -> void:
+	await capitulo("cap11", {}, {"mapaVecinos": true}); await basico("11t"); ve("es el Tomero", j.inv.quien == "tomero" and P.m.total("mapa") == 1); P.m.cambia(cosa("mapa"), Vector2i(8, 3), false)
+	j.empieza_en(3); await pasa(1.0); ve("Josefa, con lo que encontró", j.inv.quien == "josefa"); await quieto(); sin_nadie(); await basico("11j"); ve("solo el arma de la nave", P.m.cosas.size() == 1 and P.m.total("plasma") == 1)
+	j.empieza_en(4); await pasa(1.0); ve("vuelve el Tomero con lo suyo donde lo dejó", j.inv.quien == "tomero" and cosa("mapa").get("x", -1) == 8); await pasa(1.0); var e := guardado; await capitulo("cap11", e); await pasa(0.5); ve("sigue la partida", j.inv.quien == "tomero" and cosa("mapa").get("x", -1) == 8)
+	j.empieza_en(1); await pasa(2.0); ve("recién despierta no hay inventario", not j.inv.puede_abrir()); await foto("11-tubo")
+
+func tunuyan() -> void: await capitulo("tunuyan"); await basico("tu"); sin_nadie(); await piso_("tu", "botiquin"); await quieto(); j.tomero.vida = 1; await tecla(KEY_I); await pasa(0.4); P.elige(cosa("botiquin")); await tecla(KEY_F); await pasa(2.0); ve("se cura", j.tomero.vida > 1 and igual()); var e := JSON.parse_string(JSON.stringify(j.estado())) as Dictionary; await capitulo("tunuyan", e); await pasa(0.5); ve("sigue como estaba", igual() or P.m.total("mapa") == 1)
+
+## Lo que lleva y cómo lo acomodó, de un capítulo al otro.
+func pasa_de() -> void:
+	await capitulo("tomero", {}); j.historia.tomado.mapa = true; j.historia.tomado.juguete = true; j.tiene.mochila = true; j.tiene.escopeta = true; await pasa(1.0); for i in 6: if P.abierta: await tecla(KEY_I)
+	await quieto_del_1(); P.m.cambia(cosa("caballito"), Vector2i(9, 4), false); var donde := [cosa("caballito").x, cosa("caballito").y]; var h: Dictionary = JSON.parse_string(JSON.stringify(j.lleva())); ve("sale con las mochilas (%s)" % str(h.mochilas.keys()), h.mochilas.keys() == ["tomero 1"]); await foto("p0")
+	await capitulo("cap5", {"desde": 10}, h); await pasa(0.8); ve("el caballito llega al 5, en el mismo lugar", [cosa("caballito").get("x"), cosa("caballito").get("y")] == donde and P.m.total("mapa") == 1 and igual()); h.mochilas.merge(j.lleva().mochilas, true); await foto("p1")
+	await capitulo("cap9", {}, h); await pasa(0.8); ve("y al 9", [cosa("caballito").get("x"), cosa("caballito").get("y")] == donde and igual()); await capitulo("cap5", {"desde": 10}, {"mochilas": {"tomero 7": h.mochilas["tomero 5"]}}); await pasa(0.5); ve("no trae cosas de más adelante", P.m.total("caballito") == 0)
+	await capitulo("josefa", {"desde": 7}); j.historia.tiene.foto_hermano = true; await pasa(1.0); if P.abierta: await tecla(KEY_I)
+	h = j.lleva(); ve("Josefa sale del %s" % str(h.mochilas.keys()), h.mochilas.keys() == ["josefa 4"]); await capitulo("cap6", {}, h); await pasa(0.8); ve("la foto llega al 6", P.m.total("foto") == 1 and P.m.total("linterna") == 1 and P.m.total("pilas") > 0 and igual()); await foto("p2")
+func quieto_del_1() -> void:
+	for i in 20: if P.abierta: await tecla(KEY_I)
+	await pasa(0.2)
+
+func dedos() -> void:
+	for q in [["cap8", 0]] if OS.get_cmdline_user_args().size() > 2 else [["cap5", 10], ["cap6", 0], ["cap8", 0], ["cap9", 3], ["cap11", 0], ["tunuyan", 0]]:
+		await capitulo(q[0], {"desde": q[1]} if q[1] else {}); await quieto(); j.controles.dedos = true; j._mide_pantalla()
+		if q[0] == "cap8": j.empieza_en(1); await pasa(1.0); await quieto(); j._hechos.mochila = {"agua": 2, "comida": 1, "remedios": 1}; await hasta_que_abra(); for i in 4: if P.abierta: P.aprieta("listo")
+		await pasa(1.0); await quieto(); await foto("d-%s-0" % q[0]); var c: Vector2 = j.inv.caja().get_center(); await dedo(c, true); await dedo(c, false); await pasa(0.6); ve(q[0] + ": se abre con el dedo", P.abierta); ve("todo entra en la pantalla", P.botones().all(func(b): return Rect2(Vector2.ZERO, P.size).encloses(b[1])) and Rect2(Vector2.ZERO, P.size).encloses(P.grilla())); await foto("d-%s-1" % q[0]); await dedo(de_boton("listo"), true); await dedo(de_boton("listo"), false); ve("y se cierra", not P.abierta)

@@ -3,10 +3,9 @@ extends "res://iso_valle/scripts/juego.gd"
 
 var inv: InvEnlace
 
-func _ready() -> void: super(); inv = InvEnlace.new(); add_child(inv); inv.arma(self); inv.limpia(); inv.pantalla.dedos = controles.dedos
+func _ready() -> void: super(); inv = InvEnlace.new(); add_child(inv); inv.arma(self, "tomero"); inv.pantalla.dedos = controles.dedos; var s: Dictionary = trae.get("sigue", {}); inv.de_dic(str_to_var(s.inventario) if s.has("inventario") else {})
 func empieza_en(cual: int) -> void: super(cual); if inv: inv.limpia()
 func _empieza() -> void: super(); if inv: inv.calla() # al perder, acá no se vuelve atrás lo que tenía: la mochila tampoco
-func _entra() -> void: super(); if inv and trae.get("sigue", {}).has("inventario"): inv.de_dic(str_to_var(trae.sigue.inventario))
 func estado() -> Dictionary:
 	var e := super(); if inv: e["inventario"] = var_to_str(inv.a_dic())
 	return e
@@ -26,6 +25,9 @@ func _es_el_caballito(a: Array) -> bool: var l: Vector3 = historia.lugar("juguet
 # ---------- lo que le contesta al inventario ----------
 func persona() -> IsoVTomero: return tomero
 func filas() -> int: return 5 if tiene.mochila else 3
+func columnas() -> int: return 10 if tiene.mochila else 8
+func capitulo() -> int: return maxi(1, mini(2, historia.va))
+func lleva() -> Dictionary: return super().merged(inv.para_despues() if inv else {})
 func puestos() -> Array: return ["mochila", "campera"].filter(func(k): return tiene[k])
 func donde_esta() -> String: return "valle"
 func titulo_mochila() -> String: return "LA MOCHILA DEL TOMERO" if tiene.mochila else "LO QUE LLEVO ENCIMA"
