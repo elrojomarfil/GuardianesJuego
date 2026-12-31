@@ -1,5 +1,5 @@
-extends "res://iso_cap5/scripts/juego.gd"
-## El Cap. 5 con el inventario del Tomero. El capítulo es el mismo, sin tocar: esto solo le agrega la mochila.
+extends "res://iso_sigilo/scripts/juego_cap5.gd"
+## El Cap. 5 (con el sigilo) con el inventario del Tomero. El capítulo es el mismo, sin tocar: esto solo le agrega la mochila.
 
 var inv: InvEnlace
 func _ready() -> void: super(); if not inv: InvEnlace.nuevo(self, "tomero", InvLleva5.new(self, 5))

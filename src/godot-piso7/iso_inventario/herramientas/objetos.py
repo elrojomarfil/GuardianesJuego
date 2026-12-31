@@ -267,6 +267,9 @@ def comida():
         n = len(P); torno([(0, 0), (0, 3.5), (.3, 3.75), (.6, 3.6), (10.0, 3.6), (10.3, 3.75), (10.6, 3.5), (10.5, 3.2), (10.3, 0)], 'cromo', 30, 'z'); torno([(1.0, 3.66), (9.6, 3.66)], col, 30, 'z'); torno([(4.0, 3.7), (7.4, 3.7)], 'crema', 30, 'z')
         t = dibujo('lata-' + s.lower(), (52, 26), (214, 200, 168), lambda d, i: rotulo(d, (26, 13), s, 14, (70, 40, 30))); cartel((0, -3.74, 5.7), (5.2, 2.6), t); [mueve(o, p) for o in P[n:]]
     lata((-3.6, .6, 0), 'rojo', 'TOMATE'); lata((4.2, 0, 0), 'verde', 'ARVEJAS'); blando((.4, -5.6, 2.2), (17, 5, 4.6), 'amarillo', 4, 16, arruga=.01); t = dibujo('fideos', (72, 20), (226, 172, 48), lambda d, i: rotulo(d, (36, 10), 'FIDEOS', 15, (130, 28, 26))); cartel((.4, -8.15, 2.3), (9.6, 2.7), t); [cil((-9.4 + (k % 2) * .4, -6.6 + k * .5, 1.4 + (k * 7 % 5) * .4), (-7, -6.6 + k * .5, 1.4 + (k * 7 % 5) * .4), .12, 'pino', 6) for k in range(5)]
+def botella():
+    torno([(-11, 0), (-11, 3.0), (-10.4, 3.5), (3.0, 3.5), (5.4, 2.7), (7.6, 1.5), (12.0, 1.35), (12.1, 1.7), (13.0, 1.7), (13.1, 1.2), (12.4, 0)], 'verde', 30, 'z')
+    t = dibujo('botella', (44, 44), (222, 206, 164), lambda d, i: (d.rectangle((2, 2, 41, 41), outline=(120, 40, 36), width=2), rotulo(d, (22, 15), 'VINO', 14, (120, 40, 36)), rotulo(d, (22, 31), 'DE MESA', 9, (80, 60, 50)))); cartel((0, -3.56, -4.2), (3.8, 4.6), t)
 def vianda():
     blando((0, 0, 0), (20, 16, 8), 'gasa', 4, 20, arruga=.012); [caja((x, 0, 0), (1.0, 16.3, 8.2), 'rojo', .4) for x in (-5.6, 0, 5.6)]; [caja((0, y, 0), (20.3, 1.0, 8.2), 'rojo', .4) for y in (-4.4, 4.4)]; blando((0, 0, 4.8), (5, 5, 3.4), 'gasa', 3, 12, arruga=.03)
     for g in (30, 150, 215, 325): tubo([(0, 0, 4.6), (math.cos(math.radians(g)) * 3.4, math.sin(math.radians(g)) * 3.4, 7.8), (math.cos(math.radians(g)) * 7.4, math.sin(math.radians(g)) * 7.4, 6.4)], lambda t: (.8 + 1.6 * t, .5 - .2 * t), 'gasa' if g < 200 else 'rojo', 10)
@@ -303,7 +306,7 @@ def caballito():
     lamina([(5.6, 20.4), (4.6, 20.2), (2.4, 16.6), (.6, 13.6), (1.8, 12.8), (4.0, 15.4)], 2.0, 'madera_osc', .5, 3); tubo([(-7.2, 0, 12.2), (-8.8, 0, 11.8), (-9.8, 0, 9.6), (-9.6, 0, 7.0)], lambda t: (.9 - .5 * t, .9 - .5 * t), 'madera_osc'); blando((-1.6, 0, 12.8), (6.4, 4.8, 2.0), 'rojo', 4, 14); torno([(-2.6, 2.75), (-.6, 2.75)], 'amarillo', 26); mueve(P[-1], (0, 0, 10.4), e=(1, .80, 1.0))
     [cil((8.0, y, 18.0), (8.0, y * 1.04, 18.0), .42, 'negro', 12) for y in (-2.02, 2.02)]; tubo([(9.9, -2.1, 15.2), (9.3, -2.15, 17.6), (7.4, -2.15, 18.9)], .18, 'rojo'); tubo([(9.9, 2.1, 15.2), (9.3, 2.15, 17.6), (7.4, 2.15, 18.9)], .18, 'rojo'); tubo([(9.4, 0, 2.8), (12, -.6, 2.2), (14.5, .4, 1.0), (17, -.2, .4)], .22, 'hilo'); blando((17.6, -.2, .5), (1.8, 1.8, 1.8), 'amarillo', 2, 10)
     t = dibujo('abajo', (96, 34), (48, 120, 78), lambda d, i: (rotulo(d, (48, 11), 'PARA EL VIAJE', 13, (238, 220, 160)), rotulo(d, (48, 25), 'A TUNUYÁN', 13, (238, 220, 160)))); cartel((0, 0, 1.86), (13, 4.6), t, 'abajo')
-TODOS = [llaves, manojo, linterna, pilas, botiquin, pistola, revolver, balas9, balas38, cartuchos, escopeta, barreta, cinta, foto, mapa, carta, mochila, campera, caballito, fal, balas_fal, gasas, vendas, suero, antibioticos, insulina, agua, comida, remedios, vianda, cartas, plasma]
+TODOS = [llaves, manojo, linterna, pilas, botiquin, pistola, revolver, balas9, balas38, cartuchos, escopeta, barreta, cinta, foto, mapa, carta, mochila, campera, caballito, fal, balas_fal, gasas, vendas, suero, antibioticos, insulina, agua, comida, remedios, vianda, cartas, plasma, botella]
 
 def guarda(n):
     bpy.ops.object.select_all(action='DESELECT')

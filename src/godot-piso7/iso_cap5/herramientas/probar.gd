@@ -198,10 +198,12 @@ func signos() -> void:
 	var z = j.nuevo("poseido", j.mundo.alem(272, 3.0), "x"); j.poseidos.map(func(q): if q != z: q.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(265, 6.0); z.mira = Vector2(1, 0); j.perro.pos = j.tomero.pos + Vector2(-1, 0); await pasa(0.6); ve("de espaldas y en silencio, nada", z.signo() == "")
 	var suena: Vector2 = j.mundo.alem(277, -1.0); for i in 14: if z.signo() == "": z.oye(suena, 9.0, 0.05); await pasa(0.05)
 	ve("oye algo: " + z.signo(), z.signo() == "?" and z.estado == "quieto"); for i in 40: if z.estado == "quieto": z.oye(suena, 9.0, 0.05); await pasa(0.05)
+	for i in 200: if z.estado == "atento": await process_frame
 	ve("va a mirar", z.estado == "duda" and z.signo() == "?"); await pasa(1.2); await foto("s-oye"); for i in 700: if z.pos.distance_to(suena) > 1.0: await process_frame
-	ve("llega adonde sonó", z.pos.distance_to(suena) <= 1.0 and not z.sabe); await pasa(4.2); ve("no hay nadie y se calma (%s)" % z.estado, z.estado == "quieto" and z.signo() == "")
-	z.pos = j.mundo.alem(271, 3.0); z.mira = (j.tomero.pos - z.pos).normalized(); var k := 0
-	while z.estado != "busca" and k < 200: k += 1; await process_frame
+	ve("llega adonde sonó", z.pos.distance_to(suena) <= 1.0 and not z.sabe); for i in 40 * 60: if z.estado != "quieto": await process_frame
+	ve("no hay nadie y se calma (%s)" % z.estado, z.estado == "quieto" and z.signo() == "")
+	z.pos = j.mundo.alem(268.5, 4.5); z.casa = z.pos; z.mira = (j.tomero.pos - z.pos).normalized(); var k := 0
+	while not z.sabe and k < 200: k += 1; await process_frame
 	ve("lo ve a los %.1f s: %s" % [k / 60.0, z.signo()], z.signo() == "!"); await pasa(0.25); await foto("s-ve"); await pasa(1.5); ve("el signo se va y lo sigue (%s)" % z.estado, z.signo() == "" and z.estado != "quieto")
 	j.tomero.estado = "libre"; j.tomero._agarra = null; z.estado = "busca"; j.tomero.pos = j.mundo.alem(230, 6.0); j.perro.pos = j.tomero.pos; z._olvida = 0.05; await pasa(0.5); ve("lo pierde y duda (%s)" % z.estado, z.estado == "duda")
 	j.acerca(1); j.tomero.pos = j.mundo.alem(265, 6.0); z.pos = j.mundo.alem(276, 5.0); z._duda(); z._busca = j.mundo.alem(281, 0.0); await pasa(1.0); await foto("s-borde"); j.acerca(0); z.pos = Vector2(-200, 60)
@@ -424,3 +426,19 @@ func choque() -> void:
 	await pasa(2.0); await foto("w1"); ve("hablan", j._hechos.has("c5Choque")); await nada(); var p0: Vector2 = j.tomero.pos; tecla(KEY_D, true); await pasa(1.0); suelta(); ve("camina", j.tomero.pos.distance_to(p0) > 1.0)
 	j.empieza_en(0); await pasa(1.0); ve("desde la plazoleta ya pasó", not j.historia._chocando and j.mundo.camioneta.visible and j.historia.asalto.bicho.visible); await foto("w2")
 func viaje_solo() -> void: await viaje(false, false)
+
+## El sigilo en la calle: cada uno en lo suyo, la botella, ATACAR por la espalda, los voluntarios agachados y los que salen sin saber dónde está.
+func sigilo() -> void:
+	await elige(1); await pasa(1.0); ve("son los nuevos", j.poseidos.all(func(z): return z is IsoSPoseido)); print("    ", j.poseidos.filter(func(z): return z.vivo()).map(func(z): return z.tarea)); ve("nadie lo vio al empezar", not j.poseidos.any(func(z): return z.sabe)); await foto("sg-0")
+	await toque(KEY_C); await pasa(1.0); ve("agachado", j.tomero.agachado); ve("los voluntarios se agachan", j.historia.amigos.slice(0, 4).all(func(o): return o.ahora in ["agachado", "agachado_camina"]))
+	await ir(Vector2(-110.2, 9.8), 0, 0.4, 12.0); ve("la botella: " + j.accion_texto(), j.accion_texto() == "BOTELLA"); await toque(KEY_E); ve("la tiene", j.tomero.botellas == 1); await foto("sg-1")
+	var m = j.poseidos.filter(func(z): return z.tarea == "come" and z.vivo())[0]; j.tomero.pos = j.mundo.saca(m.pos + (m.pos - m.cosa).normalized() * 4.0, 0.3); await pasa(0.5); await ir(m.pos + (m.pos - m.cosa).normalized() * 1.1, 0, 0.35, 40.0); await foto("sg-2"); ve("llega sin que lo vean: " + m.estado + " " + j.accion_texto(), j.accion_texto() == "MATAR")
+	await toque(KEY_E); await pasa(1.0); await foto("sg-3"); await pasa(2.0); ve("lo mató en silencio", not m.vivo() and not j.poseidos.any(func(z): return z.sabe and z.vivo())); ve("queda muerto en la partida", j._muertos.has(m.get_meta("cual")))
+	j.controles.raton = j.en_pantalla(j.tomero.position + Vector3(6, 0, 1)); tecla(KEY_G, true); await pasa(0.5); await foto("sg-4"); tecla(KEY_G, false); await pasa(1.6); ve("la tiró", j.tomero.botellas == 0 and int(j._hechos.botella) == 0)
+	j.poseidos.map(func(z): if z.vivo(): z.pos = Vector2(-200, 60)); var n: int = j.poseidos.size(); j.tomero.pos = j.mundo.alem(-73.5, 8.0); await pasa(1.0); await ir(j.mundo.alem(-71.5, 8.0), 0, 0.5, 5.0); ve("salen de la galería sin saber dónde está", j.poseidos.size() > n and j.poseidos.slice(n).any(func(z): return z.signo() == "?")); await foto("sg-5")
+	j.guarda(1); var g: Dictionary = j._guarda; ve("la botella no vuelve", int(g.hechos.botella) == 0); j._empieza(); await pasa(1.0); ve("sigue sin estar", not j.historia._bot.visible and j.tomero.botellas == 0)
+	await elige(12); ve("adentro no hay sigilo", not j.hay_sigilo())
+## Fotos de cada tramo de Alem, sin que lo vean.
+func tramos() -> void:
+	await elige(1); j.poseidos.map(func(z): z.fantasma = true); for o in j.historia.amigos: o.sigue = false; o.planta(Vector2(-205, 60))
+	for x in [-122, -100, -84, -44, -5, 20, 36, 52, 112]: j.tomero.pos = j.mundo.saca(j.mundo.alem(x, 1.0), 0.4); await pasa(1.6); await foto("t%d" % x)

@@ -8,6 +8,10 @@ La camioneta chocada, la plazoleta con la pérgola, San Juan, las dos cuadras de
 
 **De verdad:** el trazado y las medidas de las calles, los lugares ya decididos por Cris y el Hospital Central: el lugar y el ancho salen del contorno del mapa (la entrada está en x 294, no en los consultorios de x 208), y las formas, de sus cinco fotos (cuerpo del medio con cuatro aletas, torres curvas, alas, alero con las letras, rampa, escalera, helipuerto, fuente); los altos, los senderos y los árboles son aproximados. **Inventado:** casi todos los demás frentes. **Propuesta, sin confirmar:** que lleve la escopeta y el FAL y se cambie tocando el dibujo del arma, que los voluntarios no mueran, dónde aparecen los zombies, las balas y la vista de lejos del hospital.
 
+## Sigilo y zombies con peso en la calle
+
+La escena usa `iso_sigilo/scripts/juego_cap5.gd`, que hereda de este `juego.gd`: en Alem los zombies son los de `iso_sigilo/` y cada uno está en algo (`TAREAS`, en `historia_cap5.gd`). Los Caps. 7 a 11 usan las clases de acá, sin sigilo. Los voluntarios se agachan con Tomero (`imita`, en `companero.gd`). Pruebas: `sigilo` y `tramos` (fotos).
+
 ## Cómo se corre
 
 - Desde `src/godot-piso7/`: `godot --path . iso_cap5/juego.tscn` lo abre solo, con un menú para empezar en cada parte.

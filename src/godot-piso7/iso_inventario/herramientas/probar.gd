@@ -1,6 +1,6 @@
 extends SceneTree
 # Juega sola, con teclas, mouse y dedos de verdad:  xvfb-run godot --path . --fixed-fps 60 --resolution 1280x720 -s iso_inventario/herramientas/probar.gd -- caso [carpeta de fotos]
-# Casos: cuentas (la cuadrícula sola), josefa, llena, tomero, celu; y uno por capítulo: tunuyan, cap5, cap6, cap7j, cap7t, cap8, cap9, cap11; dedos (los demás capítulos en el celu) y pasa_de (de un capítulo al otro)
+# Casos: cuentas (la cuadrícula sola), josefa, llena, tomero, celu; y uno por capítulo: tunuyan, cap5, calle5, cap6, cap7j, cap7t, cap8, cap9, cap11; dedos (los demás capítulos en el celu) y pasa_de (de un capítulo al otro)
 var g: Node
 var j: Node
 var P: InvPantalla
@@ -132,6 +132,11 @@ func cap5() -> void:
 	j._hechos.c5Heladera = true; await hasta_que_abra(); P.elige(cosa("insulina")); await tecla(KEY_X); ve("los insumos no se dejan", P.m.total("insulina") == 1); await tecla(KEY_T); await tecla(KEY_I); await quieto(); j.guarda(j.historia.va); await pasa(0.2); var antes := str(P.m.a_dic())
 	await capitulo("cap5", guardado); await pasa(0.5); ve("sigue la partida: igual que como estaba", str(P.m.a_dic()) == antes and not P.abierta)
 	await capitulo("cap5", {}); await pasa(1.0); ve("en el campamento, todavía sin el FAL", P.m.total("fal") == 0 and P.m.total("escopeta") == 1); await foto("5-4campamento")
+
+## La calle del 5, con el sigilo.
+func calle5() -> void:
+	await capitulo("cap5", {"desde": 0}); await basico("5c"); ve("es la calle, con el sigilo", j.parte == "calle" and j.hay_sigilo()); await quieto(); sin_nadie(); j.historia._la_botella(); ve("la botella entra y se muestra", await hasta_que_abra() and P.nuevo.id == "botella"); await pasa(0.8); await foto("5c-2botella"); await tecla(KEY_I); await pasa(0.3); await foto("5c-3")
+	j.guarda(j.historia.va); await pasa(0.2); j.tomero.lanza(j.tomero.pos + Vector2(5, 0)) if j.tomero.has_method("lanza") else j.tomero.set("botellas", 0); await pasa(1.0); ve("al tirarla, sale", P.m.total("botella") == 0 and j.tomero.botellas == 0); j._empieza(); await pasa(1.0); ve("si pierde, vuelve con la que tenía guardada", P.m.total("botella") == 1 and j.tomero.botellas == 1 and not P.abierta)
 
 func cap6() -> void:
 	await capitulo("cap6"); await basico("6"); sin_nadie(); await piso_("6", "balas9"); var J: Iso6Josefa = j.josefa; await quieto(); J.vida = 1; J.botiquin += 1; await hasta_que_abra(); await tecla(KEY_I); await tecla(KEY_I); await pasa(0.4); P.elige(cosa("botiquin")); await tecla(KEY_F); await pasa(2.0); ve("se cura (%d)" % J.vida, J.vida > 1 and igual())

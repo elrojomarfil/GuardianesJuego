@@ -3,7 +3,7 @@ cuando hace falta (scripts/paquetes.gd). No cambia ni un byte de lo que hay aden
    python3 herramientas/reparte.py salida/web/datos.wasm      deja las partes (comun.wasm, cap1.wasm...) al lado"""
 import hashlib, json, os, re, struct, sys
 
-ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap8', 'iso_nave', 'iso_sueno', 'iso_nodriza', 'iso_inventario', 'iso'] # Caps. 1 y 2, 3 y 4, 5 a 11, el inventario y Tunuyán
+ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap8', 'iso_nave', 'iso_sueno', 'iso_nodriza', 'iso_sigilo', 'iso_inventario', 'iso'] # Caps. 1 y 2, 3 y 4, 5 a 11, el sigilo, el inventario y Tunuyán
 
 # lo que no está acá queda en datos.wasm
 PARTES = {
@@ -21,7 +21,7 @@ PARTES = {
     'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado'],
     'cap4': ['piso5', 'piso1', 'piso0', 'esc5', 'vecinos', 'ascensor'],
     'cap5': ['campamento', 'viaje', 'calle', 'cuadras', 'plazoleta', 'hospital', 'farmacia', 'negocios', 'cap5', 'cuadrupedo', 'conglomerado', 'desprendidos', 'pelea3d', 'fal', 'foto-espe', 'foto-manana', 'tele-cap5'],
-    'sonidos5': ['musica/gambarte', 'musica/horda', 'musica/hospital'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'auto-motor', 'choque', 'lona', 'tictac', 'sierra-corta')], # el silbido va en lo común: también se le silba al caballo
+    'sonidos5': ['musica/gambarte', 'musica/horda', 'musica/hospital'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'auto-motor', 'choque', 'lona', 'tictac', 'sierra-corta', 'alarma')], # el silbido va en lo común: también se le silba al caballo
     'cap6': ['centro', 'basilica', 'cap6', 'josefa6', 'cuadro-1861'],
     'sonidos6': ['musica/basilica', 'musica/lacrimosa'] + ['sonidos/' + s for s in ('banco', 'murmullo')], # la lluvia va en lo común: también llueve al final del 5
     'cap7': ['encuentro', 'maquinas', 'dron', 'cap7', 'espe7'],

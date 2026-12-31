@@ -25,6 +25,7 @@
 	"vendas": {"nombre": "VENDAS Y ALCOHOL", "w": 1, "h": 1, "texto": "De la farmacia. Son para el médico.", "fija": true, "frente": -10},
 	"antibioticos": {"nombre": "ANTIBIÓTICOS", "w": 2, "h": 1, "texto": "Del subsuelo. Cajas y cajas. Son para el médico.", "fija": true, "frente": -20},
 	"insulina": {"nombre": "INSULINA", "w": 1, "h": 1, "texto": "Todavía está fría. Es para el médico.", "fija": true, "frente": -10},
+	"botella": {"nombre": "BOTELLA VACÍA", "w": 1, "h": 2, "texto": "Hay una sola. Si la tirás lejos, van a ver qué fue.", "fija": true, "frente": -15},
 	"agua": {"nombre": "BIDÓN DE AGUA", "w": 1, "h": 2, "texto": "Cinco litros. En la casa son ocho, con el bebé.", "fija": true, "frente": -25},
 	"comida": {"nombre": "COMIDA", "w": 1, "h": 1, "pila": 2, "texto": "Latas y fideos, para la despensa de Norma.", "fija": true, "frente": -10},
 	"remedios": {"nombre": "REMEDIOS", "w": 1, "h": 1, "pila": 2, "texto": "Para bajar la fiebre. Los esperan en la casa.", "fija": true, "frente": -15},

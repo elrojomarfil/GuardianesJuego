@@ -20,6 +20,6 @@ Mientras está abierta el juego queda en pausa. Al perder, Josefa vuelve con la 
 ## Probar
 `xvfb-run godot --path . --fixed-fps 60 --resolution 1280x720 -s iso_inventario/herramientas/probar.gd -- caso carpeta`, con caso `cuentas`, `josefa`, `llena`, `tomero`, `celu` (1280x576), `cap5`, `cap6`, `cap7j`, `cap7t`, `cap8`, `cap9`, `cap11`, `tunuyan`, `pasa_de` (de un capítulo al otro) o `dedos` (1520x684). `herramientas/lamina.gd` dibuja todos los modelos. La muestra web: `herramientas/exportar_sola.sh`.
 
-Cuando se una el sigilo (`iso_sigilo/`), `cap5.gd` tiene que heredar de `iso_sigilo/scripts/juego_cap5.gd`.
+`cap5.gd` hereda de `iso_sigilo/scripts/juego_cap5.gd`, que hereda del Cap. 5.
 
 Propuesta nuestra, sin confirmar: que el Tomero se lleve la pistola vacía de San Francisco, que coma lo que le da Norma (tres corazones, una vez), que los botiquines del Cap. 2 y de Tunuyán sigan con él, los tamaños, los textos, llevarse la foto del hermano y el caballito, lo escrito atrás y abajo de cada uno, y que las cosas de la historia no se puedan dejar.
