@@ -26,7 +26,7 @@ func arma(juego: Node) -> void:
 func entra() -> void: for o in amigos: o.visible = false
 func llueve() -> float: return 1.0 if va >= 21 else smoothstep(-20.0, 60.0, j.tomero.pos.x) * 0.8
 func desde(cual: int) -> Dictionary:
-	var g := {"pos": j.mundo.alem([-99.0, 72.0][cual], 1.0 if cual == 0 else 7.0), "va": 20 + cual, "hechos": {}, "muertos": {}, "cartuchos": 24, "balas": 24}; for q in ["c5Choque", "perro", "c5Perro", "c5Portero", "c5Quedate", "c5Volvio", "c5ClaraAnda"]: g.hechos[q] = true
+	var g := {"pos": j.mundo.alem([-99.0, 72.0][cual], 1.0 if cual == 0 else 7.0), "va": 20 + cual, "hechos": {}, "muertos": {}, "cartuchos": 24, "balas": 24}; for q in ["c5Choque", "c5Portero", "c5Quedate", "c5Volvio", "c5ClaraAnda"]: g.hechos[q] = true
 	if cual == 1: for q in ["c5Vecina", "c5Vecino", "c5Casa", "sube"]: g.hechos[q] = true
 	if cual == 1: for i in HAY_G.size(): g.muertos["g%d" % i] = true
 	return g

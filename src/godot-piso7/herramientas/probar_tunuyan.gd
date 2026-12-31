@@ -7,7 +7,7 @@ func _corre(cual: String) -> void:
 	if cual in ["portada", "menu"]:
 		j.menu.tapado = false
 		if cual == "portada":
-			j._muestra(8)
+			j._muestra(Tunuyan.CAPITULO)
 		else:
 			await cuadros(40)
 			j.menu._elige(j.menu.items().size() - 1)
@@ -15,7 +15,7 @@ func _corre(cual: String) -> void:
 		await foto(cual)
 		quit()
 		return
-	j.empezar_capitulo(8)
+	j.empezar_capitulo(Tunuyan.CAPITULO)
 	await cuadros(60)
 	j.hud.callar()
 	j.hud.capitulo_t = -1.0

@@ -4,6 +4,7 @@ extends "res://iso_cap5/scripts/juego.gd"
 
 const LUGARES7 := ["calle", "espana", "hospital", "espana"] ## las decenas de cada punto de partida
 
+func _init() -> void: con_perro = true
 func _arma_calle(cual: String) -> void:
 	if cual == "calle": historias.calle.free(); historias.calle = Iso7HistoriaGaribaldi.new(); dialogos.merge(JSON.parse_string(FileAccess.get_file_as_string("res://iso_cap7/datos/dialogos.json")), true); dialogos.c5Perro = dialogos.c7Perro
 	var f := ShaderMaterial.new(); f.shader = load("res://iso_cap5/shaders/final.gdshader"); var m: Iso5Mundo = Iso5Mundo.new() if cual == "calle" else Iso7Mundo.new(); m.suf = "-garibaldi" if cual == "calle" else "-espana"; m.ambiente = cam.environment; m.final = f; vp.add_child(m); m.arma(cam.basis); calles[cual] = {"mundo": m, "final": f}
@@ -23,12 +24,15 @@ func _pasa_a(cual: String) -> void:
 func _luz(dt: float) -> void: super(dt); var h: Dictionary = historia.hora(); for k in h: hospi.pon(k, h[k])
 
 func _entra() -> void:
-	son.con_musica(trae.get("musica", true)); var k := int(trae.get("sigue", {}).get("desde", 0)); _pasa_a(LUGARES7[k / 10]); _guarda = historia.desde(k); _guarda.parte = parte; if trae.get("perro", "") and k >= 10: _guarda.hechos.nombre = trae.perro
+	son.con_musica(trae.get("musica", true)); var s: Dictionary = trae.get("sigue", {}); var k := int(s.get("desde", 0)); var g: Variant = str_to_var(s.guarda) if s.has("guarda") else null
+	if g is Dictionary and g.get("parte") in LUGARES7 and g.has_all(["pos", "va", "hechos", "muertos", "cartuchos", "balas"]): _pasa_a(g.parte); _guarda = g; _empieza(); guardo.emit(estado()); return
+	_pasa_a(LUGARES7[k / 10]); _guarda = historia.desde(k); _guarda.parte = parte; if trae.get("perro", "") and k >= 10: _guarda.hechos.nombre = trae.perro
+	var h: Dictionary = trae.get("historia", {}); if k == 0: _guarda.cartuchos = clampi(int(h.get("cartuchos5", 0)), _guarda.cartuchos, 30); _guarda.balas = clampi(int(h.get("balasFal", 0)), _guarda.balas, 40)
 	_empieza(); guardo.emit(estado())
 func empieza_en(cual: int) -> void: _pasa_a(LUGARES7[cual / 10]); _guarda = historia.desde(cual); _guarda.parte = parte; _empieza()
 ## Sigue en otro lugar, con lo que tiene encima.
 func a_otra_parte(cual: int) -> void:
 	var T := tomero; var h := _hechos.duplicate(true); var l := [T.vida, T.cargada, T.cartuchos, T.balas, T.con_fal]; var de := clara_vida(); _pasa_a(LUGARES7[cual / 10]); _guarda = historia.desde(cual); _guarda.parte = parte; h.merge(_guarda.hechos); _guarda.hechos = h; _guarda.cartuchos = l[2]; _guarda.balas = l[3]; _empieza(); T.vida = maxi(3, l[0]); T.cargada = l[1]; T.con_fal = l[4]; historia.clara.vida = maxi(2, de); _por_guardar = true
 func clara_vida() -> int: return historia.clara.vida
-func lleva() -> Dictionary: return {"vida": tomero.vida, "cartuchos": tomero.cartuchos + tomero.cargada, "balas_fal": tomero.balas, "con_fal": tomero.con_fal, "perro": str(_hechos.get("nombre", "Perro")), "clara": true}
-func estado() -> Dictionary: return {"capitulo": 7, "donde": {"calle": "GARIBALDI", "espana": "EL CENTRO", "hospital": "SAN FRANCISCO"}[parte], "guarda": var_to_str(_guarda)}
+func lleva() -> Dictionary: return {"vida": tomero.vida, "cartuchos": tomero.cartuchos + tomero.cargada, "balas_fal": tomero.balas, "con_fal": tomero.con_fal, "escopeta": true, "fal": true, "perro": _hechos.has("perro"), "nombre_perro": str(_hechos.get("nombre", "")), "confianza": float(_hechos.get("confianza", 0.3)), "clara": true}
+func estado() -> Dictionary: return {"capitulo": 7, "donde": {"calle": "GARIBALDI", "espana": "EL CENTRO", "hospital": "SAN FRANCISCO"}[_guarda.parte], "guarda": var_to_str(_guarda)}

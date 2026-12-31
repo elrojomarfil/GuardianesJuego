@@ -4,15 +4,15 @@ Es lo que se juega: Cris dio el OK para publicarlo el 2026-12-30. El de costado 
 
 ## Qué tiene
 
-La camioneta chocada, la plazoleta con la pérgola, San Juan, las dos cuadras de Alem hasta Salta, el perro acorralado (se le pone nombre y va con Tomero), la esquina de Salta donde los voluntarios se quedan peleando, la reja, el portero y la entrada. Se entra al almacén de suelas; el kiosco, el diario y lo que desentierra el perro son opcionales. Los diálogos son los del capítulo, copiados a `datos/dialogos.json` sin cambios.
+La camioneta chocada, la plazoleta con la pérgola, San Juan, las dos cuadras de Alem hasta Salta, la esquina de Salta donde los voluntarios se quedan peleando, la reja, el portero y la entrada. Se entra al almacén de suelas; el kiosco y el diario son opcionales. Los diálogos son los del capítulo, en `datos/dialogos.json`; los que nombraban al perro no están.
 
 **De verdad:** el trazado y las medidas de las calles, los lugares ya decididos por Cris y el Hospital Central: el lugar y el ancho salen del contorno del mapa (la entrada está en x 294, no en los consultorios de x 208), y las formas, de sus cinco fotos (cuerpo del medio con cuatro aletas, torres curvas, alas, alero con las letras, rampa, escalera, helipuerto, fuente); los altos, los senderos y los árboles son aproximados. **Inventado:** casi todos los demás frentes. **Propuesta, sin confirmar:** que lleve la escopeta y el FAL y se cambie tocando el dibujo del arma, que los voluntarios no mueran, dónde aparecen los zombies, las balas y la vista de lejos del hospital.
 
 ## Cómo se corre
 
 - Desde `src/godot-piso7/`: `godot --path . iso_cap5/juego.tscn` lo abre solo, con un menú para empezar en cada parte.
-- Teclado: WASD, SHIFT corre, sostener X apunta y al soltar tira, Z se arrepiente; clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, C agacharse, R cambia de arma, F le pide algo al perro, V o la rueda acercan la cámara, P pausa, M silencio. Teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; tocar el arma la cambia; la lupa acerca la cámara.
-- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s iso_cap5/herramientas/probar.gd -- final /tmp/f` (también `recorrido`, `torpes`, `suelas`, `hospital`, `dedos`, `muere`, `entrada`, `jardin`, `signos`, `rescate`, `ordenes`, `corrido`, `musica`). Juegan con teclas, mouse o dedos.
+- Teclado: WASD, SHIFT corre, sostener X apunta y al soltar tira, Z se arrepiente; clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, C agacharse, R cambia de arma, V o la rueda acercan la cámara, P pausa, M silencio. Teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; tocar el arma la cambia; la lupa acerca la cámara.
+- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s iso_cap5/herramientas/probar.gd -- final /tmp/f` (también `recorrido`, `torpes`, `suelas`, `hospital`, `dedos`, `muere`, `entrada`, `jardin`, `signos`, `corrido`, `musica`). Juegan con teclas, mouse o dedos.
 - Fotos de la calle sin juego: `herramientas/mirar.gd`.
 
 ## Cómo se rehace
@@ -31,7 +31,7 @@ Datos de las calles: © colaboradores de OpenStreetMap, Microsoft y Google, por 
 
 ## El final: la despedida en la puerta del hospital
 
-- El capítulo termina al salir del hospital (Cris, 2026-12-31). Tomero sale con Clara, el perro lo espera en el portón y los voluntarios están en la calle con dos autos y la bolsa que les dio el médico. Se despiden (`c5Despedida`), los autos se van y ellos tres salen caminando para el Centro.
+- El capítulo termina al salir del hospital (Cris, 2026-12-31). Tomero sale con Clara, y los voluntarios están en la calle con dos autos y la bolsa que les dio el médico. Se despiden (`c5Despedida`), los autos se van y ellos dos salen caminando para el Centro.
 - `scripts/despedida.gd`: los autos, dónde espera cada uno, a qué puerta sube y los tiempos. Lo arranca `_sale_con_clara()` de `historia.gd` (`va` 30, punto de partida 5).
 - De Cris: que termine ahí, que Tomero se separe de los voluntarios y que ellos vayan en dos autos. **Propuesta, sin confirmar:** los diálogos, que Clara cuente cómo está vestida Espe (así los voluntarios la reconocen cuando la crucen) y que no haya zombies en esa cuadra.
 - Una partida guardada en la vuelta de antes sigue desde la puerta del hospital (`_al_final()` en `juego.gd`).
@@ -77,6 +77,8 @@ Ya no se juega en el capítulo. Está entero y se abre desde el menú de la esce
 Iguales a los de Tunuyán: "?" si oyó algo (estado `duda`: va adonde sonó, mira y se calma) y "!" cuando ve a Tomero o a alguno de los que van con él. Los que aparecen ya persiguiéndolo (`viene()`) no llevan. Con la lupa, la flecha del borde lleva el mismo signo. `signo()` en `scripts/poseido.gd`, `_signos()` en `scripts/hud.gd`.
 
 ## El perro
+
+**En este capítulo ya no aparece**: Cris lo pasó al camino al Centro (31/12/2026), que es el Cap. 7. El código sigue acá porque los Caps. 7 y 8 heredan de este: `con_perro` (en `scripts/juego.gd`) lo prende. Los casos `perro`, `sinperro`, `rescate` y `ordenes` de `probar.gd` lo prueban con `con_perro`. De costado (`?costado`) sigue como antes.
 
 - El rescate: seis poseídos (`RONDA` en `scripts/historia.gd`) lo rodean frente al kiosco, en estado `acosa`. Se le tiran de a uno. La mitad se da vuelta con el primer tiro; los tercos, cuando Tomero se acerca o sigue tirando. Los voluntarios no se meten hasta que se dan vuelta. Cuando no queda ninguno encima, el perro pelea (`defiende`); al terminar viene, Tomero lo acaricia y le pone el nombre.
 - Las órdenes siguen el Cap. 5 de costado: un solo botón que cambia (`orden()` en `scripts/perro.gd`): ATACÁ si hay a quién, VENÍ si está lejos u ocupado, MIMO si Tomero está quieto y sin peligro, BUSCÁ si no. `confianza` sube con los mimos y con lo que encuentra: obedece antes y muerde más seguido.

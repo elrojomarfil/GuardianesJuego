@@ -1,6 +1,6 @@
-# El sueño de Josefa (Cap. 10, "En blanco"): muestra isométrica
+# El sueño de Josefa (Cap. 10, "En blanco"), en vista isométrica
 
-Muestra aparte: **no está unida al juego publicado**. Guión: C10-01 a 04, 06 y 07. La pelea contra sí misma (C10-05) salió del sueño: es de Tomero, adentro de la nave (Cris, 31/12/2026).
+Cómo está unido al juego: "Los capítulos en vista isométrica", en el README de `src/godot-piso7/`. Guión: C10-01 a 04, 06 y 07. La pelea contra sí misma (C10-05) salió del sueño: es de Tomero, adentro de la nave (Cris, 31/12/2026).
 
 Se abre con `godot --path . res://iso_sueno/juego.tscn`. El menú arranca en cualquier escena.
 

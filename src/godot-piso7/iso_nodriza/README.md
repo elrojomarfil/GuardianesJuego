@@ -1,6 +1,6 @@
-# Adentro de la nave (muestra, sin publicar)
+# Cap. 11, "La nave": adentro de la nave nodriza
 
-La batalla dentro de la nave nodriza: Tomero y Josefa la sabotean cada uno por su lado, sin verse, hasta destruirla. Sigue a `iso_nave` (la llegada por la nieve). No la usa el juego publicado.
+La batalla dentro de la nave nodriza: Tomero y Josefa la sabotean cada uno por su lado, sin verse, hasta destruirla. Sigue a `iso_nave` (la llegada por la nieve). En el medio va el sueño (Cap. 10). Cómo está unido al juego: "Los capítulos en vista isométrica", en el README de `src/godot-piso7/`.
 
 **De Cris:** el sabotaje de los dos lados; Tomero contra sí mismo, con más de una copia, sin resolverlo a los tiros y con el verdadero saliendo a la vista; Josefa que despierta en un tubo de líquido azul pálido con cables entre otros como ella, la ropa y el arma de plasma; que no se sepa qué la despertó. Sacado por Cris: la foto del abuelo, y la duda sobre cuál Tomero quedó.
 **Propuesta, sin confirmar:** el orden, las anclas, las bombas, los nidos, los conductos, el piso que se inclina, el ojo que se abre de un lado cuando le tiran del otro, los discos y las copias que repiten, las huellas del final y los diálogos.

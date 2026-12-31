@@ -3,7 +3,7 @@ cuando hace falta (scripts/paquetes.gd). No cambia ni un byte de lo que hay aden
    python3 herramientas/reparte.py salida/web/datos.wasm      deja las partes (comun.wasm, cap1.wasm...) al lado"""
 import hashlib, json, os, re, struct, sys
 
-ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso'] # Caps. 1 y 2, 3 y 4, 5, 6 y Tunuyán
+ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap8', 'iso_nave', 'iso_sueno', 'iso_nodriza', 'iso'] # Caps. 1 y 2, 3 y 4, 5 a 11 y Tunuyán
 
 # lo que no está acá queda en datos.wasm
 PARTES = {
@@ -24,7 +24,9 @@ PARTES = {
     'sonidos5': ['musica/gambarte', 'musica/horda', 'musica/hospital'] + ['sonidos/' + s for s in ('perro-ladra-0', 'perro-ladra-1', 'perro-ladra-2', 'perro-ladra-3', 'perro-ladra-4', 'perro-torea-0', 'perro-torea-1', 'perro-torea-2', 'perro-torea-3', 'perro-grune-0', 'perro-grune-1', 'fal', 'auto-motor', 'choque', 'lona', 'tictac', 'sierra-corta')], # el silbido va en lo común: también se le silba al caballo
     'cap6': ['centro', 'basilica', 'cap6', 'josefa6', 'cuadro-1861'],
     'sonidos6': ['musica/basilica', 'musica/lacrimosa'] + ['sonidos/' + s for s in ('banco', 'murmullo')], # la lluvia va en lo común: también llueve al final del 5
-    'cap7': ['encuentro', 'maquinas', 'dron', 'cap7', 'espe7', 'musica/encuentro'] + ['sonidos/' + s for s in ('dron', 'dron-ve', 'dron-cae', 'mec-pisa', 'mec-grita', 'mec-abre', 'mec-golpe')],
+    'cap7': ['encuentro', 'maquinas', 'dron', 'cap7', 'espe7'],
+    'sonidos7': ['musica/encuentro'] + ['sonidos/' + s for s in ('dron', 'dron-ve', 'dron-cae')], # la música y los drones, del 7 en adelante
+    'mecatronico': ['sonidos/' + s for s in ('mec-pisa', 'mec-grita', 'mec-abre', 'mec-golpe')], # el 7 de costado; en el 11 son las puertas y los golpes de la nave
     'cap8': ['pueblo', 'casa', 'tunuyan', 'caballo'], # el Tunuyán de costado
     **{c: [c + '/'] for c in ISO}, # y lo isométrico: todo lo que hay en cada carpeta, menos el programa
     'tunuyan': ['musica/tunuyan'] + ['sonidos/' + s for s in ['casco-camina-%d' % i for i in range(8)] + ['casco-trota-%d' % i for i in range(8)] + ['casco-galopa-%d' % i for i in range(6)] + ['relincho', 'caballo-asustado-0', 'caballo-asustado-1', 'martillo-0', 'martillo-1']],
@@ -70,10 +72,10 @@ def escribe(ruta, cabeza, archivos):
 
 
 def de_iso(archivos):
-    """nombre -> parte, para lo que es de cada carpeta isométrica: sus modelos, dibujos y datos, y lo importado de cada uno (lo dice el .import que va en el paquete). Los scripts, los shaders y la escena quedan en datos.wasm."""
+    """nombre -> parte, para lo que es de cada carpeta isométrica: sus modelos, dibujos, sonidos y datos, y lo importado de cada uno (lo dice el .import que va en el paquete). Los scripts, los shaders y la escena quedan en datos.wasm."""
     van = {}
     for nombre, b, _ in archivos:
-        m = re.match(r'(\w+)/(arte|modelos|datos)/', nombre)
+        m = re.match(r'(\w+)/(arte|modelos|datos|sonidos)/', nombre)
         if m and m[1] in ISO:
             van[nombre] = m[1]
             if nombre.endswith('.import'):

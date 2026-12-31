@@ -6,7 +6,9 @@ func _arma_calle(cual: String) -> void:
 	historias[cual] = null; super(cual); dialogos.merge(JSON.parse_string(FileAccess.get_file_as_string("res://iso_cap7/datos/dialogos.json")), true); mundo = calles[cual].mundo
 	vidrio = Iso7Vidrio.new(); vidrio.j = self; add_child(vidrio); historias[cual] = Iso7HistoriaJosefa.new(); add_child(historias[cual]); historias[cual].arma(self)
 func _entra() -> void:
-	son.con_musica(trae.get("musica", true)); con_rubia = trae.get("rubia", true); var k := int(trae.get("sigue", {}).get("desde", 0)); _pasa_a("espana"); _guarda = historia.desde(k); _guarda.parte = parte; _guarda.lleva.merge(trae.get("lleva", {}), true); _empieza()
+	son.con_musica(trae.get("musica", true)); con_rubia = trae.get("rubia", true); var s: Dictionary = trae.get("sigue", {}); var k := int(s.get("desde", 0)); var g: Variant = str_to_var(s.guarda) if s.has("guarda") else null; _pasa_a("espana")
+	if g is Dictionary and g.has_all(["pos", "va", "hechos", "muertos", "lleva"]): _guarda = g; _empieza(); guardo.emit(estado()); return
+	_guarda = historia.desde(k); _guarda.parte = parte; _guarda.lleva.balas38 = clampi(int(trae.get("historia", {}).get("balas386", 0)) - _guarda.lleva.tambor, _guarda.lleva.balas38, 30); _empieza() # las del revólver que le quedaron del 6
 	if k == 0: hud.capitulo("CAPÍTULO 7", ["EL ENCUENTRO"])
 	guardo.emit(estado())
 func empieza_en(cual: int) -> void: _guarda = historia.desde(cual); _guarda.parte = parte; _empieza()

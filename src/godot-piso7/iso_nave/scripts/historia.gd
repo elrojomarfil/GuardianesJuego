@@ -67,7 +67,7 @@ func desde(cual: int) -> void:
 	if cual <= 2:
 		va = MANEJA; _camino = [889.0, 500.0, 336.0][cual]; var r: Vector2 = j.mundo.rumbo(_camino); j.hilux.planta(j.mundo.en(_camino, 0.6), r.angle()); j.tomero.visible = false
 		for q in RUTA: if q[1] < _camino - 14.0: _frio(q[0], q[1], q[2], false)
-		if cual == 0: j.despues(5.6, func() -> void: j.dice("sale")); j.hud.capitulo("MUESTRA", ["LA NAVE"])
+		if cual == 0: j.despues(5.6, func() -> void: j.dice("sale")); j.hud.capitulo("CAPÍTULO 9", ["LA NIEVE"])
 	else:
 		j.hilux.planta(j.mundo.en(299.0, 0.3), j.mundo.rumbo(299.0).angle()); j.hilux.trabada = true; j.hilux.baja_a_todos(); _camino = [0, 0, 0, 292.0, 199.0, 116.0, 47.0][cual]; j.tomero.pos = j.mundo.saca(j.mundo.en(_camino, 0.0), 0.3); _a_pie()
 	_hora = _que_hora(); _luces = _que_luces(); j.mundo.hora(_hora)

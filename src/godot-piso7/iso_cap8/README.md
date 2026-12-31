@@ -1,6 +1,6 @@
-# Cap. 8, "Ocho días", en vista isométrica (muestra)
+# Cap. 8, "Ocho días", en vista isométrica
 
-Muestra jugable, **sin publicar ni unir al juego**: se abre sola con `iso_cap8/juego.tscn`. Tomero y Clara llegan a una casa con otras personas, pasan ocho días, y van al campamento, donde Clara encuentra a Espe. Guión: C8-01 a C8-08.
+Cómo está unido al juego: "Los capítulos en vista isométrica", en el README de `src/godot-piso7/`. También se abre solo, con `iso_cap8/juego.tscn`. Tomero y Clara llegan a una casa con otras personas, pasan ocho días, y van al campamento, donde Clara encuentra a Espe. Guión: C8-01 a C8-08.
 
 ## Cómo está hecha
 

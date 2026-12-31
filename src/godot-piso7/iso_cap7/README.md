@@ -1,6 +1,6 @@
-# Cap. 7, "El encuentro", en vista isométrica (muestra)
+# Cap. 7, "El encuentro", en vista isométrica
 
-La historia nueva de Cris (31/12/2026): Josefa y Tomero no se cruzan. No está unida al juego publicado. Raíz: `juego.tscn` (menú y las dos partes, una detrás de la otra).
+La historia nueva de Cris (31/12/2026): Josefa y Tomero no se cruzan. Raíz: `juego.tscn` (menú y las dos partes, una detrás de la otra). Cómo está unido al juego: "Los capítulos en vista isométrica", en el README de `src/godot-piso7/`.
 
 - **Josefa** (`juego_josefa.gd`, motor de `iso_cap6`): sale por el costado de San Francisco con Espe, se cruzan con los voluntarios, los drones atacan el auto de adelante, la luz se lleva a Josefa y Espe se va con ellos.
 - **Tomero** (`juego_tomero.gd`, motor de `iso_cap5`): un rato antes, de noche. `historia_garibaldi.gd` (a pie con Clara, el rescate del perro y su nombre), `historia_espana.gd` (el quinto, la horda, las campanas, la luz de lejos, la puerta de los vecinos y la casa) e `historia_iglesia.gd` (la basílica rota, el fraile, la pistola vacía, el sol de Espe).
@@ -17,6 +17,6 @@ Todo hereda: no se cambió nada de `iso_cap5` ni `iso_cap6`. Los números están
 
 `sh iso_cap7/herramientas/exportar_sola.sh carpeta` deja `carpeta/web`. Los datos van en dos archivos porque donde se publica entran de hasta 32 MB.
 
-## Al unirlo al juego
+## Unido al juego
 
-Sacar al perro del Cap. 5 (campamento, hospital y despedida): ahora aparece acá. En `?costado` queda la versión anterior, con el cruce y el mecatrónico.
+El perro aparece acá y ya no en el Cap. 5. En `?costado` queda la versión anterior, con el cruce y el mecatrónico.

@@ -11,7 +11,8 @@ const PUNTA := -129.0 ## la antena, en las medidas de la torre
 const VENTANA_X := 0.0 ## la ventana prendida
 const VENTANA_Z := 40.0
 const PIEZA_PISO := 187.0
-const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall", 5: "cancha", 6: "iglesia", 7: "esquina", 8: "sur"}
+const LUGAR := {1: "finca", 2: "pista", 3: "ventana", 4: "hall", 5: "cancha", 6: "iglesia", 7: "esquina", 8: "esquina", 9: "cancha", 10: "ventana", 11: "pista", Tunuyan.CAPITULO: "sur"}
+const PRESTADO := {8: 7, 9: 5, 10: 3, 11: 2} ## los capítulos nuevos se muestran en el lugar de otro: el Centro, el campamento, la pieza de Josefa y la pista con la cordillera
 const OJOS := [Vector2(10, 12), Vector2(33, 9), Vector2(26, 20), Vector2(8, 31), Vector2(37, 34), Vector2(12, 50)] ## los del ascensor
 
 var j: Juego

@@ -1,6 +1,10 @@
 extends Node
-## La batalla en la nave nodriza (muestra): se abre sola, con un menú para empezar en cada parte. Tomero y Josefa la sabotean cada uno por su lado, sin verse.
+## El Cap. 11, "La nave": la batalla adentro de la nave nodriza. Lo abre scripts/juego.gd (con `adentro`); sola (iso_nodriza/juego.tscn) tiene un menú para empezar en cada parte. Tomero y Josefa la sabotean cada uno por su lado, sin verse.
 ## Arma el lugar, mueve la cámara, reparte los pedidos del jugador y dibuja. La historia está en historia.gd; las armas, los controles y los poseídos son los del Cap. 5 (iso_cap5/).
+
+signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
+signal termino(lleva: Dictionary) ## terminó: con qué se va
+signal listo ## ya está todo armado y se puede ver
 
 class SinPerro extends RefCounted: # acá no va, pero los controles preguntan por él
 	var pos := Vector2(-999, -999)
@@ -37,7 +41,10 @@ var acaba := 0.0
 var final_t := 0.0
 var elegido := 0
 var pausado := false
-var adentro := false
+var adentro := false ## la abrió el juego: sin menú, y al terminar avisa
+var trae := {} ## capitulo, musica y "sigue": lo de guardo
+var _anotado := "" ## lo último que se guardó
+var _aviso := false
 var apuntando := false
 var mira_lejos := 6.0
 var vista := 0
@@ -86,7 +93,21 @@ func _ready() -> void:
 	for q in [tom, jos, des]: q.visible = false; for m in q.mallas: m.set_instance_shader_parameter("propio", 1.0)
 	tomero = tom; historia = IsoMHistoria.new(); add_child(historia); historia.arma(self); mundo.reparte()
 	controles = IsoMControles.new(); controles.j = self; c.add_child(controles); hud = IsoMHud.new(); hud.j = self; c.add_child(hud)
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false; _mide_pantalla(); empieza_en(0); al_menu()
+	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false; _mide_pantalla()
+	if adentro: titulo = 0.0; son.con_musica(trae.get("musica", true)); _entra()
+	else: empieza_en(0); al_menu()
+	(func(): listo.emit()).call_deferred()
+# ---------- lo que va y viene con el resto del juego ----------
+func _entra() -> void:
+	var s: Dictionary = trae.get("sigue", {}); var g: Variant = str_to_var(s.guarda) if s.has("guarda") else null; if g is Dictionary: guarda = g
+	empieza_en(clampi(int(s.get("desde", 0)), 0, IsoMAjustes.ORDEN.size() - 1), true)
+	if not s.has("desde"): hud.capitulo("CAPÍTULO 11", ["LA NAVE"]); for q in _tiempos: q[0] += 4.8 # que no hablen arriba del título
+func lleva() -> Dictionary: return {}
+func estado() -> Dictionary: return {"capitulo": 11, "donde": {"escudos": "LOS ESCUDOS", "tubo": "EL TUBO", "nidos": "LOS NIDOS", "energia": "LA ENERGÍA", "otro": "TOMERO", "nucleo": "EL NÚCLEO", "salida": "LA SALIDA"}[parte()], "desde": _parte, "guarda": var_to_str(guarda)}
+## Se guarda al empezar cada parte y cada vez que se rompe algo.
+func _va_guardando() -> void:
+	if _muerto > 0.0 or _fundiendo > 0.0 or _termina: return
+	var e := estado(); var a := "%s %s" % [e.desde, e.guarda]; if a != _anotado: _anotado = a; guardo.emit(e)
 func al_menu() -> void: titulo = 1.0; _arranco = false; _termina = false; final_t = 0.0; _tiempos.clear(); _callar.clear(); hud.limpia()
 
 ## Pone a uno de los dos en su lugar y saca a los otros.
@@ -158,6 +179,9 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 		var o := opciones(); if donde.x >= 0.0: elegido = -1; for i in o.size(): if o[i].grow(3).has_point(donde): elegido = i
 		if elegido < 0: elegido = 0; return true
 		son.toca("elige", 0.6); _arranco = true; return true
+	if final_t > 0.0 and adentro:
+		if final_t > 1.6 and not _aviso: _aviso = true; termino.emit(lleva())
+		return true
 	if final_t > 0.0:
 		if final_t > 1.6: elegido = 0; empieza_en(0); al_menu()
 		return true
@@ -213,6 +237,7 @@ func _process(dt: float) -> void:
 		negro = move_toward(negro, 1.0, dt * _fundiendo); if negro >= 1.0: _fundiendo = 0.0; _fundido.call()
 	elif not _termina: negro = move_toward(negro, historia.oscuro(), dt * (0.9 if historia.oscuro() < negro else 9.0))
 	if _termina: final_t += dt * 0.6
+	if adentro: _va_guardando()
 	if not hud.hablando() and not _callar.is_empty(): var c := _callar; _callar = []; for q in c: q.call()
 	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and _fundiendo <= 0.0; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := Vector2.ZERO
 	if historia.quieta(): q = Vector2.ZERO

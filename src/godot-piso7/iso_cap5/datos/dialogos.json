@@ -73,20 +73,6 @@
   {
    "who": "PORTERO",
    "text": "¿Venís del Gambarte? Pasá."
-  },
-  {
-   "who": "PORTERO",
-   "text": "El perro se queda acá. Adentro no puede entrar."
-  }
- ],
- "c5Quedate": [
-  {
-   "who": "TOMERO",
-   "text": "{perro}. Quedate acá."
-  },
-  {
-   "who": "TOMERO",
-   "text": "Ya vuelvo."
   }
  ],
  "c5Chapita": [
@@ -481,12 +467,6 @@
   {
    "who": "TOMERO",
    "text": "Dormí de un tirón."
-  }
- ],
- "c5Volvio": [
-  {
-   "who": "PORTERO",
-   "text": "No se movió de ahí."
   }
  ],
  "c5Despedida": [

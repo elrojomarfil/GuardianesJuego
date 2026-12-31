@@ -55,7 +55,7 @@ func _entra() -> void:
 		await espera(1)
 	await espera(10)
 	var d := j._guardada()
-	bien(i.historia.va == 0 and int(d.get("capitulo", 0)) == 8 and d.partida.visto.has("tuIso"), "baja y queda guardado: " + str(d.get("nombre", "")))
+	bien(i.historia.va == 0 and int(d.get("capitulo", 0)) == Tunuyan.CAPITULO and d.partida.visto.has("tuIso"), "baja y queda guardado: " + str(d.get("nombre", "")))
 	print("— pausa, música y botiquín —")
 	for k in 400:
 		if i.hud.hablando():
@@ -144,7 +144,7 @@ func _menu() -> void:
 	j._anota({"tunuyan_visto": true, "cartuchos": 7})
 	j.abrir_portada()
 	await espera(20)
-	j._eligio("capitulo", 8)
+	j._eligio("capitulo", Tunuyan.CAPITULO)
 	for k in 1500:
 		if j.iso and j.iso.is_inside_tree():
 			break

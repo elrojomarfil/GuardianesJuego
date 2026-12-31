@@ -36,7 +36,7 @@ func hacia(d: Vector2) -> void: # la combinación de teclas que más se parece
 # Se dibuja solo para las fotos (sin placa de video es lo que tarda): necesita --fixed-fps, y habría que sacarlo si el juego usara partículas de la placa.
 var _pide := ""
 var _faltan := 0
-func foto(q: String) -> void: if _faltan <= 0: _pide = q; _faltan = 5; RenderingServer.render_loop_enabled = true
+func foto(q: String) -> void: if _faltan <= 0 and DisplayServer.get_name() != "headless": _pide = q; _faltan = 5; RenderingServer.render_loop_enabled = true
 func _saca() -> void: if _faltan > 0: _faltan -= 1; if _faltan == 0: root.get_texture().get_image().save_png("%s/%s-%s.png" % [sale, parte, _pide]); RenderingServer.render_loop_enabled = false; if _cierra: _sale()
 func mal(s: String) -> void: fallas += 1; print("MAL: ", s)
 var _cierra := false

@@ -1,5 +1,5 @@
 extends "res://iso_cap5/scripts/juego.gd"
-## Cap. 8, "Ocho días", en vista isométrica: la casa de Lorenzo Barcala, las tres salidas, la caminata y el campamento. Es una muestra: se abre sola (iso_cap8/juego.tscn) y no está unida al juego.
+## Cap. 8, "Ocho días", en vista isométrica: la casa de Lorenzo Barcala, las tres salidas, la caminata y el campamento. Lo abre scripts/juego.gd (con `adentro`); sola (iso_cap8/juego.tscn) tiene un menú para probar cada parte.
 ## Usa el juego del Cap. 5 entero (Tomero, el perro, los poseídos, la cámara) con otras calles y otra historia.
 
 ## El menú: nombre, lugar y punto de partida de esa historia.
@@ -14,7 +14,8 @@ func _de_la_cama() -> void:
 	if not g is Dictionary or not HISTORIA.has(g.get("parte", "")) or not g.has_all(["pos", "va", "hechos", "muertos", "cartuchos", "balas"]): empieza_en(0); return
 	_pasa_a(g.parte); _guarda = g; _empieza()
 func guarda(va: int) -> void:
-	super.guarda(va); var c := ConfigFile.new(); c.set_value("cama", "guarda", _guarda); _cama_hay = c.save(GUARDADO) == OK
+	super.guarda(va); if adentro: return
+	var c := ConfigFile.new(); c.set_value("cama", "guarda", _guarda); _cama_hay = c.save(GUARDADO) == OK
 ## Sigue en otro lugar, con lo que tiene encima.
 func sigue_en(lugar: String, desde: int) -> void:
 	var T := tomero; var h := _hechos.duplicate(true); var l := [T.vida, T.cargada, T.cartuchos, T.balas, T.con_fal]; _pasa_a(lugar); _guarda = historia.desde(desde); _guarda.parte = parte; h.merge(_guarda.hechos); _guarda.hechos = h; _guarda.cartuchos = l[2]; _guarda.balas = l[3]; _empieza(); T.vida = l[0]; T.cargada = l[1]; T.con_fal = l[4]; guarda(historia.va)
@@ -41,7 +42,21 @@ func _ready() -> void:
 	_arma_calle("barrio"); ciudad = calles.barrio.mundo; mundo = ciudad; chispas.mundo = mundo; perro.pone(self); for m in tomero.mallas: m.set_instance_shader_parameter("propio", 1.0)
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false
-	_cama_hay = FileAccess.file_exists(GUARDADO); empieza_en(0); ciudad._siembra(tomero.pos, 60); _mide_pantalla(); (func(): listo.emit()).call_deferred()
+	if adentro: titulo = 0.0; _entra()
+	else: _cama_hay = FileAccess.file_exists(GUARDADO); empieza_en(0)
+	ciudad._siembra(tomero.pos, 60); _mide_pantalla(); (func(): listo.emit()).call_deferred()
+
+## Lo que va y viene con el resto del juego: el perro con su nombre, y desde dónde sigue.
+func _entra() -> void:
+	son.con_musica(trae.get("musica", true)); var s: Dictionary = trae.get("sigue", {}); var g: Variant = str_to_var(s.guarda) if s.has("guarda") else null
+	if g is Dictionary and HISTORIA.has(g.get("parte", "")) and g.has_all(["pos", "va", "hechos", "muertos", "cartuchos", "balas"]): _pasa_a(g.parte); _guarda = g; _empieza()
+	else:
+		var h: Dictionary = trae.get("historia", {}); _pasa_a("barrio"); _guarda = historia.desde(10); _guarda.parte = parte; _guarda.cartuchos = clampi(int(h.get("cartuchos5", 0)), _guarda.cartuchos, 30); _guarda.balas = clampi(int(h.get("balasFal", 0)), _guarda.balas, 40)
+		if h.get("perro", ""): _guarda.hechos.nombre = h.perro; _guarda.hechos.confianza = maxf(0.4, float(h.get("confianza", 0.4)))
+		_empieza()
+	guardo.emit(estado())
+func lleva() -> Dictionary: return super().merged({"clara": true}, true)
+func estado() -> Dictionary: return {"capitulo": 8, "donde": "DÍA %d" % maxi(1, int(_guarda.va) / 10) if _guarda.parte == "barrio" else {"garibaldi": "GARIBALDI", "gambarte": "CAMPAMENTO"}[_guarda.parte], "guarda": var_to_str(_guarda)}
 
 var _techos := {}
 ## Cada lugar adonde se entra se abre solo cuando uno está ahí.

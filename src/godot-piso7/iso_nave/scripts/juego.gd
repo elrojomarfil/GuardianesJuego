@@ -1,6 +1,10 @@
 extends Node
-## La llegada a la nave (muestra): se abre sola, con un menú para empezar en cada parte. Arma la cordillera, mueve la cámara, reparte los pedidos del jugador y dibuja con píxeles o sin ellos.
+## El Cap. 9, "La nieve": la llegada a la nave. Lo abre scripts/juego.gd (con `adentro`); sola (iso_nave/juego.tscn) tiene un menú para empezar en cada parte. Arma la cordillera, mueve la cámara, reparte los pedidos del jugador y dibuja con píxeles o sin ellos.
 ## Usa las personas, los poseídos, las armas y los controles del Cap. 5 (iso_cap5/): acá está solo lo propio de la nieve.
+
+signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
+signal termino(lleva: Dictionary) ## terminó: con qué se va
+signal listo ## ya está todo armado y se puede ver
 
 class SinPerro extends RefCounted: # en esta misión no va, pero los controles preguntan por él
 	var pos := Vector2(-999, -999)
@@ -33,7 +37,10 @@ var acaba := 0.0 ## lo mira el dibujo del Cap. 5; acá el final es final_t
 var final_t := 0.0
 var elegido := 0
 var pausado := false
-var adentro := false
+var adentro := false ## la abrió el juego: sin menú, y al terminar avisa
+var trae := {} ## capitulo, musica y "sigue": lo de guardo
+var _llego := -1 ## hasta qué parte (DESDE) llegó: de ahí sigue la partida guardada
+var _aviso := false
 var apuntando := false
 var mira_lejos := 6.0
 var vista := 0
@@ -83,7 +90,20 @@ func _ready() -> void:
 	hilux = IsoNHilux.new(); vp.add_child(hilux); hilux.arma(self); historia = IsoNHistoria.new(); add_child(historia); historia.arma(self); nevada = IsoNNevada.new(); vp.add_child(nevada); nevada.arma(self)
 	controles = IsoNControles.new(); controles.j = self; c.add_child(controles); hud = IsoNHud.new(); hud.j = self; c.add_child(hud)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false
-	_pone_pixeles(pixeles); empieza_en(0); hud._cap_t = 99.0; _tiempos.clear()
+	if adentro: _entra()
+	else: _pone_pixeles(pixeles); empieza_en(0); hud._cap_t = 99.0; _tiempos.clear()
+	(func(): listo.emit()).call_deferred()
+# ---------- lo que va y viene con el resto del juego ----------
+func _entra() -> void:
+	pixeles = true; titulo = 0.0; _pone_pixeles(true); son.con_musica(trae.get("musica", true)); var s: Dictionary = trae.get("sigue", {}); _llego = clampi(int(s.get("desde", 0)), 0, DESDE.size() - 1); empieza_en(_llego); guardo.emit(estado())
+	if s.has("desde"): hud._cap_t = 99.0
+func lleva() -> Dictionary: return {"vida": tomero.vida, "escopeta": true, "fal": true}
+func estado() -> Dictionary: return {"capitulo": 9, "donde": ["LA SUBIDA", "DE NOCHE", "EL ALUD", "A PIE", "EL DRON", "EL VIENTO BLANCO", "EL FILO"][maxi(0, _llego)], "desde": maxi(0, _llego)}
+## En qué parte está, por lo que lleva andado.
+func _por_donde() -> int: var z: float = historia._camino if historia.va < IsoNHistoria.BAJAN else tomero.pos.y; return (0 if z > 505.0 else 1 if z > 340.0 else 2) if historia.va < IsoNHistoria.BAJAN else 6 if historia.va == IsoNHistoria.FILO or z < 48.0 else 5 if z < 117.0 else 4 if z < 200.0 else 3
+func _va_guardando() -> void:
+	if _termina and final_t >= 1.0 and not _aviso: _aviso = true; termino.emit(lleva()); return
+	if _muerto <= 0.0 and not _fundiendo and not _termina and _por_donde() > _llego: _llego = _por_donde(); guardo.emit(estado())
 
 func empieza_en(cual: int) -> void:
 	_desde = cual; for z in poseidos: z.queue_free()
@@ -148,6 +168,7 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 		if elegido < 0: elegido = 0; return true
 		son.toca("elige", 0.6); if elegido == DESDE.size(): _pone_pixeles(not pixeles); return true
 		_arranco = true; return true
+	if adentro and final_t > 0.0: return true
 	if final_t > 0.0: if final_t > 1.6: _camara_de_siempre(); titulo = 1.0; _arranco = false; elegido = 0; empieza_en(0); hud._cap_t = 99.0; _tiempos.clear()
 	if final_t > 0.0: return true
 	if donde.x >= 0.0 and historia.va == IsoNHistoria.PIE and hud.caja_arma().has_point(donde): boton("cambia"); return true
@@ -155,6 +176,7 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 	return false
 func boton(b: String) -> void:
 	if b == "lupa": acerca((vista + 1) % 3); return
+	if b == "pixeles" and adentro: return # el juego va con píxeles (lo eligió Cris)
 	if b == "pixeles": _pone_pixeles(not pixeles); son.toca("elige", 0.4); if titulo <= 0.0: hud.cartel("CON PÍXELES" if pixeles else "SIN PÍXELES")
 	if b == "mudo": AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0)); return
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo: return
@@ -201,8 +223,10 @@ func _process(dt: float) -> void:
 	elif _fundiendo:
 		_negro = move_toward(_negro, 1.0, dt * 1.1)
 		if _negro >= 1.0: _fundiendo = false; _fundido.call()
+	elif _termina and adentro: _negro = move_toward(_negro, 1.0, dt * 0.7)
 	else: _negro = move_toward(_negro, 0.0, dt * 0.9)
 	if _termina: final_t += dt * 0.6
+	if adentro: _va_guardando()
 	if not hud.hablando() and not _callar.is_empty(): var c := _callar; _callar = []; for q in c: q.call()
 	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and not _fundiendo; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := Vector2.ZERO
 	if historia.maneja():

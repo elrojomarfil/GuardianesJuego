@@ -19,7 +19,7 @@ func _draw() -> void:
 	if menu and not hablando(): _dibuja_menu()
 	if _cap_t < 5.4: _capitulo()
 	if j.pausado: _px(0, 0, size.x, size.y, Color(0, 0, 0, 0.6)); _texto(size / 2 - Vector2(0, 14 * e), "PAUSA"); _texto(size / 2 + Vector2(0, 4 * e), "tocá para seguir" if j.controles.dedos else "tocá una tecla para seguir", Color("c8d4e4"))
-	if j.acaba > 0.0: _texto(Vector2(size.x / 2, size.y * 0.44), "HASTA ACÁ LLEGA LA MUESTRA", Color(1.0, 0.88, 0.63, j.acaba)); _texto(Vector2(size.x / 2, size.y * 0.44 + 16 * e), "TOCÁ PARA VOLVER AL MENÚ", Color(0.75, 0.72, 0.7, j.acaba))
+	if j.acaba > 0.0 and not j.adentro: _texto(Vector2(size.x / 2, size.y * 0.44), "HASTA ACÁ LLEGA LA MUESTRA", Color(1.0, 0.88, 0.63, j.acaba)); _texto(Vector2(size.x / 2, size.y * 0.44 + 16 * e), "TOCÁ PARA VOLVER AL MENÚ", Color(0.75, 0.72, 0.7, j.acaba))
 func _tactil() -> void:
 	var k: SuControles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); if k.hay_palanca(): _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
 	var f := maxf(1.0, e - 1.0 if e > 3.0 else e); for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f)

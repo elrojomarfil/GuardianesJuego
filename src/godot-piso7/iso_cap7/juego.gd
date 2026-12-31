@@ -1,5 +1,16 @@
 extends Node
-## La muestra del Cap. 7 nuevo en vista isométrica: el menú, la parte de Josefa (motor del Cap. 6) y la de Tomero (motor del Cap. 5), una después de la otra. No toca el juego publicado ni los capítulos 5 y 6: los usa.
+## El Cap. 7 en vista isométrica: la parte de Josefa (motor del Cap. 6) y la de Tomero (motor del Cap. 5), una después de la otra. Lo abre scripts/juego.gd (con `adentro`); sola (iso_cap7/juego.tscn) tiene un menú para probar cada parte. No cambia los capítulos 5 y 6: los usa.
+
+signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
+signal termino(lleva: Dictionary) ## terminó: con qué se va
+signal listo ## ya está todo armado y se puede ver
+
+var adentro := false ## la abrió el juego: sin menú, y al terminar avisa
+var trae := {} ## capitulo, musica, historia (lo que quedó de los capítulos de antes) y "sigue": lo de guardo
+var son: Node: ## el de la parte que se está jugando, o nada mientras carga la otra
+	get: return j.son if j and _cartel == "" else null
+var hud: Control:
+	get: return j.hud if j else null
 
 ## Letrero, qué parte y desde dónde.
 const DESDE := [["DESDE EL PRINCIPIO", "josefa", 0], ["LOS DRONES", "josefa", 4], ["TOMERO Y CLARA", "tomero", 0], ["EL QUINTO", "tomero", 10], ["SAN FRANCISCO", "tomero", 13], ["LA IGLESIA", "tomero", 20], ["LA CASA", "tomero", 30]]
@@ -18,18 +29,26 @@ var _al_final := false
 
 func _ready() -> void:
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; _letra = load("res://iso_cap6/arte/letra.fnt"); _capa = CanvasLayer.new(); _capa.layer = 20; add_child(_capa); _dibuja = Control.new(); _dibuja.set_anchors_preset(Control.PRESET_FULL_RECT); _dibuja.mouse_filter = Control.MOUSE_FILTER_IGNORE; _dibuja.draw.connect(_pinta); _capa.add_child(_dibuja)
+	if adentro: var s: Dictionary = trae.get("sigue", {}); _nombre = str(s.get("nombre", "")); abre(s.get("quien", "josefa"), 0, "", s)
 func _process(dt: float) -> void: _t += dt; _dibuja.queue_redraw()
 func empieza(cual: int) -> void: elegido = cual; abre(DESDE[cual][1], DESDE[cual][2])
-func abre(cual: String, desde: int, cartel := "") -> void:
+func pausar() -> void: if j and _cartel == "": j.pausar()
+func lleva() -> Dictionary: return j.lleva() if j else {}
+func estado() -> Dictionary: return j.estado().merged({"quien": parte, "nombre": _nombre})
+## sigue: lo guardado, para volver a ese lugar.
+func abre(cual: String, desde: int, cartel := "", sigue := {}) -> void:
 	menu = false; _al_final = false; _cartel = cartel if cartel else "CARGANDO"; _t = 0.0; if j: j.queue_free(); j = null
 	AudioServer.set_bus_mute(0, false); for i in 3: await get_tree().process_frame
 	await get_tree().create_timer(2.6 if cartel else 0.05).timeout
-	parte = cual; j = Node.new(); j.set_script(load(GUION[cual])); j.adentro = true; j.trae = {"musica": true, "sigue": {"desde": desde}, "perro": _nombre}; j.termino.connect(_termino); j.listo.connect(func(): _cartel = ""); add_child(j)
+	parte = cual; j = Node.new(); j.set_script(load(GUION[cual])); j.adentro = true; j.trae = {"musica": true, "sigue": sigue if sigue.has("guarda") else {"desde": desde}, "perro": _nombre, "historia": trae.get("historia", {})}; if adentro: j.trae.musica = trae.get("musica", true)
+	j.termino.connect(_termino); j.listo.connect(func(): _cartel = ""; listo.emit()); j.guardo.connect(func(e: Dictionary): guardo.emit(e.merged({"quien": parte, "nombre": _nombre}))); add_child(j)
 func _termino(lleva: Dictionary) -> void:
-	if lleva.get("perro", ""): _nombre = lleva.perro
+	if lleva.get("nombre_perro", ""): _nombre = lleva.nombre_perro
 	if parte == "josefa": abre("tomero", 0, "UN RATO ANTES")
+	elif adentro: termino.emit(lleva)
 	else: j.queue_free(); j = null; _al_final = true; _t = 0.0; menu = true
 func _input(e: InputEvent) -> void:
+	if adentro: return
 	if not menu: 
 		if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE and _cartel == "": j.queue_free(); j = null; menu = true
 		return

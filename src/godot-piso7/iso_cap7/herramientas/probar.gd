@@ -34,6 +34,7 @@ func clic(b: int, si: bool) -> void: var e := InputEventMouseButton.new(); e.but
 var raton := Vector2(640, 360)
 func mueve_raton(p: Vector2) -> void: var e := InputEventMouseMotion.new(); e.relative = p - raton; raton = p; e.position = p; e.global_position = p; Input.parse_input_event(e)
 func foto(n: String) -> void:
+	if DisplayServer.get_name() == "headless": return # sin pantalla no hay foto, y esperarla cuelga la prueba
 	RenderingServer.render_loop_enabled = true
 	for i in 3: await process_frame
 	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("%s/%s.png" % [dir, n]); RenderingServer.render_loop_enabled = false

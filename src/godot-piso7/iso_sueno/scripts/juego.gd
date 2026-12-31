@@ -1,5 +1,10 @@
 extends Node
 ## El Cap. 10, "En blanco": el sueño de Josefa. Seis escenas cortadas en seco, cada una en su archivo (scripts/e_*.gd, que extienden SuEscena). Esto es lo que comparten: el dibujo de a píxeles enteros, la cámara, los pedidos del jugador, el menú para probar y los cortes.
+## Lo abre scripts/juego.gd (con `adentro`); sola (iso_sueno/juego.tscn) tiene un menú.
+
+signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
+signal termino(lleva: Dictionary) ## terminó: con qué se va
+signal listo ## ya está todo armado y se puede ver
 
 const DESDE := [["DESDE EL PRINCIPIO", 0], ["EL TREN DEL FUTRE", 1], ["LAS RUINAS", 2], ["LA MESA DE ESPE", 3], ["EL CALLAO", 4], ["LA CASA DEL DIBUJO", 5]]
 var ESCENAS := [SuBlanco, SuTren, SuRuinas, SuMesa, SuCallao, SuCasa, SuTubo]
@@ -7,6 +12,9 @@ var historia: SuEscena: ## como la llaman los controles del Cap. 6
 	get: return escena
 var escena: SuEscena
 var cual := -1
+var adentro := false ## la abrió el juego: sin menú, y al terminar avisa
+var trae := {} ## capitulo, musica y "sigue": lo de guardo
+var _aviso := false
 var josefa: SuJosefa
 var cuerpos := {}
 var son: SuSonidos
@@ -48,7 +56,16 @@ func _ready() -> void:
 	var c := CanvasLayer.new(); add_child(c); var r := ColorRect.new(); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.material = final; c.add_child(r)
 	valle = IsoVMundo.new(); valle.ambiente = a; valle.final = ShaderMaterial.new(); valle.final.shader = load("res://iso_valle/shaders/final.gdshader"); vp.add_child(valle); valle.arma(); valle.visible = false
 	controles = SuControles.new(); controles.j = self; c.add_child(controles); hud = SuHud.new(); hud.j = self; c.add_child(hud)
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false; va_a(0)
+	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false
+	if adentro: _entra()
+	else: va_a(0)
+	(func(): listo.emit()).call_deferred()
+# ---------- lo que va y viene con el resto del juego ----------
+func _entra() -> void:
+	titulo = 0.0; son.con_musica(trae.get("musica", true)); var s: Dictionary = trae.get("sigue", {}); va_a(clampi(int(s.get("desde", 0)), 0, DESDE.size() - 1)); _abre = 1.2
+	if not s.has("desde"): hud.capitulo("CAPÍTULO 10", ["EN BLANCO"])
+func lleva() -> Dictionary: return {}
+func estado() -> Dictionary: var n := mini(cual, DESDE.size() - 1); return {"capitulo": 10, "donde": ["EL BLANCO", "EL TREN", "LAS RUINAS", "LA MESA", "EL CALLAO", "LA CASA"][n], "desde": n}
 
 func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 + (-152 if i < 3 else 4) * e, s.y * 0.54 + (i % 3) * 21 * e, 148 * e, 18 * e))
 
@@ -64,6 +81,7 @@ func va_a(n: int) -> void:
 	for k in cuerpos: if cuerpos[k].get_parent(): vp.remove_child(cuerpos[k])
 	josefa = cuerpos[escena.quien]; vp.add_child(josefa); josefa.estado = "libre"; josefa.v = Vector2.ZERO; josefa._empuje = Vector2.ZERO; josefa._luego = Callable(); josefa.quieta_ = "quieto0"; josefa.camina_ = "camina0"; josefa.corre_ = "corre0"; josefa.pisa = "descalzo"; josefa.ahora = ""; josefa.visible = true; josefa.vida = SuAjustes.VIDAS; josefa.pone("tinte", Color.WHITE); josefa.scale = Vector3.ONE; josefa.position = Vector3.ZERO
 	vp.add_child(escena); encuadra(); escena.arma(); escena.empieza(); josefa.mueve(Vector2.ZERO, false, 0.0); josefa.avanza(0.01); foco = escena.camara()
+	if adentro and n < DESDE.size(): guardo.emit(estado())
 func encuadra() -> void: cam.rotation_degrees = Vector3(escena.angulo, escena.giro, 0); final.set_shader_parameter("espejo", escena.espejo); _mide_pantalla()
 func _mide_pantalla() -> void:
 	var s := Vector2(get_tree().root.size); _medida = s; escala = maxf(1.0, roundf(s.y / ((SuAjustes.ALTO_CELU if controles.dedos else SuAjustes.ALTO) * escena.alto))); var t := Vector2i((s / escala).ceil()) + Vector2i(4, 4); t += t % 2; if vp.size != t: vp.size = t
@@ -96,7 +114,7 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 		var o := opciones(); if donde.x >= 0.0: elegido = -1; for i in o.size(): if o[i].grow(3).has_point(donde): elegido = i
 		if elegido < 0: elegido = 0; return true
 		_arranco = true; son.toca("elige", 0.6); return true
-	if acaba > 0.0: if acaba > 0.98: titulo = 1.0; _arranco = false; elegido = 0; negro = 1.0; va_a(0); _abre = 0.8
+	if acaba > 0.0 and not adentro: if acaba > 0.98: titulo = 1.0; _arranco = false; elegido = 0; negro = 1.0; va_a(0); _abre = 0.8
 	if acaba > 0.0 or titulo > 0.0: return true
 	if hud.menu and not hud.hablando(): hud.toca_menu(donde); return true
 	if hud.hablando() and (donde.x < 0.0 or Rect2(hud.size * Vector2(0.28, 0.5), hud.size * Vector2(0.44, 0.45)).has_point(donde)): hud.sigue(); return true
@@ -117,6 +135,7 @@ func _process(dt: float) -> void:
 	else: negro = move_toward(negro, clampf(acaba * 2.0, 0.0, 1.0), dt * _abre) if acaba <= 0.0 else 1.0
 	if titulo > 0.0: if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: negro = 1.0; va_a(DESDE[elegido][1]); _abre = 1.2; if cual == 0: hud.capitulo("CAPÍTULO 10", ["EN BLANCO"])
 	if acaba > 0.0: acaba = minf(1.0, acaba + dt * 0.6)
+	if adentro and acaba >= 1.0 and not _aviso: _aviso = true; termino.emit(lleva())
 	var esta := escena
 	for q in _tiempos.duplicate(): if _tiempos.has(q): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); q[1].call(); if escena != esta: break
 	if not hud.hablando() and not _callar.is_empty(): var c: Array = _callar; _callar = []; for q in c: q.call()

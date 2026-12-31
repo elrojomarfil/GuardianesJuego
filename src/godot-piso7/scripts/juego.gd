@@ -8,8 +8,9 @@ const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("r
 	Cap6.CENTRO: preload("res://scripts/centro.gd"), Cap6.BASILICA: preload("res://scripts/basilica.gd"), Encuentro.NUMERO: preload("res://scripts/encuentro.gd"),
 	Tunuyan.PUEBLO: preload("res://scripts/pueblo.gd"), Tunuyan.CASA: preload("res://scripts/casa.gd")}
 
-## Los capítulos que se juegan en vista isométrica, cada uno en la escena de su carpeta. El 7 sigue de costado.
-const ISO := {1: "iso_valle", 2: "iso_valle", 3: "iso_edificio", 4: "iso_edificio", 5: "iso_cap5", 6: "iso_cap6", Tunuyan.CAPITULO: "iso"}
+## Los capítulos que se juegan en vista isométrica, cada uno en la escena de su carpeta.
+const ISO := {1: "iso_valle", 2: "iso_valle", 3: "iso_edificio", 4: "iso_edificio", 5: "iso_cap5", 6: "iso_cap6", 7: "iso_cap7", 8: "iso_cap8", 9: "iso_nave", 10: "iso_sueno", 11: "iso_nodriza", Tunuyan.CAPITULO: "iso"}
+const ULTIMO_DE_COSTADO := 7 ## con ?costado la historia termina ahí, con el cruce de antes
 
 signal termino(capitulo: int)
 
@@ -156,7 +157,9 @@ func _ready() -> void:
 	puente.musica.connect(func(si: bool) -> void:
 		sonido.con_musica(si)
 		if iso:
-			iso.son.con_musica(si))
+			iso.trae.musica = si
+			if iso.son:
+				iso.son.con_musica(si))
 	puente.pausa.connect(func() -> void:
 		if iso:
 			iso.pausar()
@@ -167,6 +170,7 @@ func _ready() -> void:
 		hud.titulo = false
 		hud.muestra_fps = false
 	menu.hud = hud
+	menu.hasta = _ultimo()
 	hud.menu = menu
 	add_child(menu)
 	menu.cerrar()
@@ -180,7 +184,7 @@ func _ready() -> void:
 	menu.empezo.connect(_primer_toque)
 	menu.mira.connect(_muestra)
 	menu.abre_lista.connect(func() -> void:
-		for n: int in menu.CAPITULOS.size(): # los lugares de los viajes; lo que se juega baja al elegirlo
+		for n: int in _ultimo(): # los lugares de los viajes; lo que se juega baja al elegirlo
 			paquetes.pide(_lo_del_viaje(n + 1)))
 	menu.eligio.connect(_eligio)
 	menu.salteo.connect(func() -> void: portada.salta())
@@ -303,6 +307,7 @@ func _muestra(capitulo: int) -> void:
 
 ## Los lugares por los que pasa la cámara se arman antes de salir, así el viaje no se traba.
 func _arma_para_la_portada(capitulo: int) -> void:
+	capitulo = Portada.PRESTADO.get(capitulo, capitulo)
 	if capitulo in [1, 2]:
 		_planta(Valle.NUMERO)
 	elif capitulo == 4:
@@ -362,6 +367,8 @@ func empezar_capitulo(n: int) -> void:
 			_cap6()
 		7:
 			_cap7()
+		8, 9, 10, 11:
+			_cap_nuevo(n)
 		Tunuyan.CAPITULO:
 			_tunuyan()
 
@@ -391,8 +398,10 @@ func _sigue(n: int) -> void:
 		5:
 			con_lo_de(_lo_de(6), _cap6)
 		6:
-			con_lo_de(7, _cap7)
-		7:
+			con_lo_de(_lo_de(7), _cap7)
+		var q when q >= 7 and q < _ultimo():
+			con_lo_de(_lo_de(n + 1), _cap_nuevo.bind(n + 1))
+		_:
 			_borra_guardada()
 			_negro_meta = 0.0
 			sonido.musica("")
@@ -414,6 +423,8 @@ func _anota_lo_de(n: int) -> void:
 			_anota({"balasFal": p.balas_fal, "cartuchos5": p.cartuchos, "recortada": p.recortada, "perro": p.nombre_perro, "confianza": p.confianza})
 		6:
 			_anota({"balas386": p.balas38, "pilas6": p.pilas})
+		7:
+			_anota({"perro": p.nombre_perro, "confianza": p.confianza, "cartuchos5": p.cartuchos, "balasFal": p.balas_fal})
 
 func _limpia_todo() -> void:
 	_por_pasar.clear()
@@ -445,7 +456,7 @@ func _guarda(capitulo: int, piso: int, de: int, estado := {}) -> void:
 	paquetes.pide(_lo_de(capitulo))
 	if capitulo == 2 and partida.tomado.get("mapa", false):
 		paquetes.pide(_lo_de(Tunuyan.CAPITULO))
-	paquetes.pide(_lo_de(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, 7))) # lo que viene se va bajando mientras se juega
+	paquetes.pide(_lo_de(3 if capitulo == Tunuyan.CAPITULO else mini(capitulo + 1, _ultimo()))) # lo que viene se va bajando mientras se juega
 	_escribe(ARCHIVO, _como_va(capitulo, piso, de) if estado.is_empty() else _como_va_iso(capitulo, estado))
 
 func _escribe(donde: String, d: Dictionary) -> bool:
@@ -475,7 +486,11 @@ func _guardada(donde := ARCHIVO) -> Dictionary:
 	if not FileAccess.file_exists(donde):
 		return {}
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(donde))
-	return d if d is Dictionary and d.has("partida") else {}
+	if not (d is Dictionary and d.has("partida")):
+		return {}
+	if int(d.get("capitulo", 0)) == 8 and str(d.get("nombre", "")).begins_with("TUNUYÁN"): # cuando los capítulos eran siete, Tunuyán era el 8
+		d.capitulo = Tunuyan.CAPITULO
+	return d
 
 func _borra_guardada() -> void:
 	if FileAccess.file_exists(ARCHIVO):
@@ -497,12 +512,12 @@ func _retoma(d: Dictionary) -> void:
 	desde_el_menu = false
 	if d.is_empty():
 		empezar_capitulo(1)
-	elif not costado and n <= 6:
+	elif not costado and n != Tunuyan.CAPITULO:
 		partida.de_cero()
 		partida.de_dic(d.partida)
 		_abre_iso(n, d.iso if d.has("iso") else _lo_viejo(n, piso, int(d.get("de", 0))))
 	elif n == 1 or d.has("iso"): # lo guardado en la isométrica no dice en qué lugar de la de costado está: el principio del capítulo
-		empezar_capitulo(n)
+		empezar_capitulo(n if n == Tunuyan.CAPITULO else mini(n, _ultimo()))
 	elif n == 2:
 		partida.de_cero()
 		partida.de_dic(d.partida)
@@ -701,9 +716,12 @@ func _al_cap6(n: int) -> void:
 
 # ---------- el Cap. 7 ----------
 
-## El Cap. 7: primero se elige con quién. Cada uno trae lo que le quedó del suyo (el 5 o el 6); si no se jugaron, lo de siempre.
+## El Cap. 7: primero Josefa y después Tomero. De costado sigue el de antes: se elige con quién, y cada uno trae lo que le quedó del suyo (el 5 o el 6).
 func _cap7() -> void:
 	partida.de_cero()
+	if not costado:
+		_abre_iso(7)
+		return
 	partida.c7 = Encuentro.ELIGE
 	_cierra_portada()
 	_limpia_todo()
@@ -738,6 +756,11 @@ func _al_cap7() -> void:
 	con(tomero if partida.con_quien == "tomero" else ella)
 	_llega_al_cap5(Encuentro.NUMERO)
 
+## Los que existen solo en vista isométrica: del 8 en adelante. Lo que llevan de un capítulo a otro lo leen de historia().
+func _cap_nuevo(n: int) -> void:
+	partida.de_cero()
+	_abre_iso(n)
+
 # ---------- Tunuyán ----------
 
 ## La misión escondida, entre el 2 y el 3, con lo que traía en la avioneta. Se llega volando al sur, y al sur se vuela solo con el mapa de los vecinos.
@@ -753,7 +776,7 @@ func _tunuyan() -> void:
 	_al_cap5(Tunuyan.PUEBLO)
 	(planta as Pueblo).empezar()
 
-# ---------- los capítulos en vista isométrica (iso_valle/, iso/, iso_edificio/, iso_cap5/ e iso_cap6/) ----------
+# ---------- los capítulos en vista isométrica (cada uno en su carpeta: ver ISO) ----------
 # Cada uno es otra escena, con su cámara, sus botones y su dibujo a la medida de la pantalla. Mientras está abierta, todo lo de acá duerme.
 
 var iso: Node ## la escena abierta, o nada
@@ -762,13 +785,17 @@ var destino := "" ## adónde voló en el Cap. 2 isométrico
 var costado := false ## con ?costado se juega todo como antes, visto de costado
 var _dormidos := {} ## SubViewport -> cómo se dibujaba
 
+## El último capítulo de la historia.
+func _ultimo() -> int:
+	return ULTIMO_DE_COSTADO if costado else Menu.CAPITULOS.size()
+
 ## Qué hay que tener bajado para empezar ese capítulo.
 func _lo_de(capitulo: int) -> int:
 	return _lo_del_viaje(capitulo) if costado else capitulo
 
 ## Y para que la cámara de la portada viaje hasta su lugar, que sigue siendo el de costado.
 func _lo_del_viaje(capitulo: int) -> int:
-	return Paquetes.TUNUYAN_DE_COSTADO if capitulo == Tunuyan.CAPITULO else capitulo + Paquetes.DE_COSTADO if capitulo <= 6 else capitulo
+	return Portada.PRESTADO.get(capitulo, capitulo) + Paquetes.DE_COSTADO
 
 ## Las partidas guardadas en el Tunuyán de costado siguen en el mismo momento de la historia.
 func _de_costado_a_iso(piso: int, c8: int) -> int:
@@ -786,10 +813,6 @@ func _lo_viejo(n: int, piso: int, de: int) -> Dictionary:
 		return {"desde": k, "lleva": _lleva_josefa(), "tiene": {"rubia": true} if p.hecho.get("rubiaSalvada", false) else {}}
 	if n == 5:
 		var d := {"cartuchos": p.cartuchos, "balas": p.balas_fal}
-		if p.nombre_perro:
-			d.hechos = {"nombre": p.nombre_perro, "confianza": p.confianza}
-			if p.perro:
-				d.hechos.merge({"perro": true, "c5Perro": true, "rodeado": true, "vioc5Escarba": true})
 		if piso == Cap5.CAMPAMENTO:
 			d.desde = 31 if p.c5 >= 8 else 30
 		elif piso == Cap5.VIAJE:
@@ -839,7 +862,7 @@ func _abre_iso(capitulo: int, sigue := {}) -> void:
 	iso.process_mode = Node.PROCESS_MODE_ALWAYS
 	iso.adentro = true
 	iso.trae = {"capitulo": capitulo, "con_mapa": con_mapa(), "lleva": _armas_del_6(), "rubia": bool(partida.hecho.get("rubiaSalvada", true)), "llega": _al_llegar_al_5(), "cama": func() -> bool: return _a_la_cama(iso_cap, _como_va_iso(iso_cap, iso.estado())),
-		"cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "vida": partida.vida, "caballito": bool(historia().get("caballito", false)), "musica": sonido.suena_musica(), "sigue": sigue}
+		"cartuchos": partida.cartuchos, "botiquines": partida.botiquines, "vida": partida.vida, "caballito": bool(historia().get("caballito", false)), "musica": sonido.suena_musica(), "historia": historia(), "sigue": sigue}
 	iso.guardo.connect(_guarda_iso)
 	if iso.has_signal("paso"):
 		iso.paso.connect(_paso_iso)

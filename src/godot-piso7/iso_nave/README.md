@@ -1,7 +1,7 @@
-# La llegada a la nave (muestra)
+# Cap. 9, "La nieve": la llegada a la nave
 
 Pedido de Cris (31/12/2026): "llegas en camioneta con un grupo de voluntarios a través de la nieve, pero no pueden
-avanzar más. Y tienen que seguir a pié". Va justo antes de C10-01, "El sabotaje". **No está unida al juego publicado.**
+avanzar más. Y tienen que seguir a pié". Va justo antes del sueño (Cap. 10). Cómo está unido al juego: "Los capítulos en vista isométrica", en el README de `src/godot-piso7/`.
 
 Se abre con `godot --path src/godot-piso7 iso_nave/juego.tscn`. Usa los scripts, personas y poseídos de `iso_cap5/`.
 

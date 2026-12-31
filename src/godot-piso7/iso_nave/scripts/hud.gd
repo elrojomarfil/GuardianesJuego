@@ -17,8 +17,8 @@ func _franja() -> void:
 func _draw() -> void:
 	_franja(); super._draw(); if not j.tomero or j.titulo > 0.0: return
 	if j.historia.dron.activo and j.historia.dron.visto > 0.02 and j.tomero.estado != "muerto": var p: Vector2 = j.en_pantalla(j.tomero.position + Vector3(0, 2.3, 0)); var w := 30 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * j.historia.dron.visto, 2 * e, Color("e8c060").lerp(Color("ff4a30"), j.historia.dron.visto))
-	if not j.controles.dedos and not j.historia.quieta(): var s := "[O] PÍXELES   [V] LUPA"; _texto(Vector2(size.x - (_ancho(s) + 9) * e, size.y - 17 * e), s, Color(0.95, 0.9, 0.8, 0.8), false)
-	if j.final_t > 0.0:
+	if not j.controles.dedos and not j.historia.quieta(): var s := "[V] LUPA" if j.adentro else "[O] PÍXELES   [V] LUPA"; _texto(Vector2(size.x - (_ancho(s) + 9) * e, size.y - 17 * e), s, Color(0.95, 0.9, 0.8, 0.8), false)
+	if j.final_t > 0.0 and not j.adentro:
 		var a := clampf(j.final_t, 0.0, 1.0); _px(0, size.y * 0.80, size.x, size.y * 0.2, Color(0, 0, 0, 0.45 * a)); _bloque("CONTINUARÁ", size.y * 0.90, 24.0 * size.y / 216.0, Color(0.89, 0.09, 0.12, a), 2.0 * size.y / 216.0); if j.final_t > 1.0: _texto(Vector2(size.x / 2, size.y * 0.925), "TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, a * 0.8))
 ## Un cuadradito partido: grandes de un lado, chicos del otro.
 func _cuadros(c: Vector2, r: float) -> void:
