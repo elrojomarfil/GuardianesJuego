@@ -1,8 +1,9 @@
 """La plaza San Martín, en oblicuo a la basílica: de España a 9 de Julio y de Gutiérrez a Necochea. El contorno, los canteros, los senderos y el lugar del monumento son los del mapa
-(© colaboradores de OpenStreetMap, por Overture Maps, ODbL), en los metros de avenida.py. De fotos: el piso de listones, el cordón de piedra, las palmeras, los postes de luz y el monumento.
-Estimados: dónde está cada árbol y cada banco. Los frentes de Necochea tienen el ancho de verdad de cada edificio, pero el dibujo es inventado."""
+(© colaboradores de OpenStreetMap, por Overture Maps, ODbL), en los metros de avenida.py. De fotos: el piso de listones, el cordón de piedra, las palmeras, los postes de luz, el monumento, y la franja de adoquines con los bancos de hormigón y los taburetes.
+Estimados: dónde está cada árbol y cuántos bancos hay. Los frentes de Necochea tienen el ancho de verdad de cada edificio, pero el dibujo es inventado."""
 import ciudad as C
 from ciudad import *
+from shapely.ops import nearest_points
 from monumento import monumento, RADIO
 CX, CZ = 57.6, -60.3 # el monumento
 PLAZA = Polygon([(7.2, -109.8), (6.4, -6.4), (109.1, -5.4), (110.3, -108.7)])
@@ -10,7 +11,13 @@ CANTEROS = [Polygon(p).buffer(0) for p in (
     [(60.1, -36.5), (67.5, -9.3), (96.6, -9.), (69., -39.3), (65.9, -37.6)], [(76.4, -45.6), (105.8, -18.), (106.4, -52.2), (80.8, -54.5), (77.9, -47.3)], [(53.6, -36.9), (50.5, -37.4), (43.6, -41.), (42.6, -42.), (15.4, -10.), (61., -9.4)],
     [(9.2, -19.2), (34., -44.3), (33.5, -46.8), (9.5, -52.9)], [(10., -99.6), (9.7, -69.7), (33.2, -73.8), (34., -76.3)], [(17.1, -107.5), (29.3, -95.8), (32.4, -98.6), (34., -100.9), (35.6, -103.6), (36.5, -106.9)],
     [(40., -106.8), (39.2, -103.2), (37.9, -99.4), (35., -95.4), (32.3, -92.9), (46.1, -79.7), (50.1, -81.7), (53.8, -82.6), (57.9, -83.1), (62.2, -82.6), (68.5, -80.4), (71.6, -78.3), (98.9, -105.9)], [(77.3, -72.3), (79.2, -69.6), (81., -63.1), (106.5, -61.7), (107.1, -99.7)])]
-REDONDO = Point(CX, CZ).buffer(RADIO - .5); PASTO = unary_union(CANTEROS + [REDONDO])
+REDONDO = Point(CX, CZ).buffer(RADIO - .5)
+# como en las fotos: del lado de los senderos y de la explanada cada cantero tiene una franja de adoquines, y ahí van los bancos; el pasto empieza más adentro
+FRANJA = 2.3; ADENTRO = [] # (cantero, a, b): los bordes que dan a los senderos
+for _p in CANTEROS:
+    _L = list(_p.exterior.coords); ADENTRO += [(_p, a, b) for a, b in zip(_L[:-1], _L[1:]) if PLAZA.exterior.distance(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) > 6.5]
+BORDES = unary_union([LineString([a, b]) for _, a, b in ADENTRO]).buffer(FRANJA)
+VERDE = [p.difference(BORDES).buffer(-.7).buffer(.7) for p in CANTEROS]; PASTO = unary_union(VERDE + [REDONDO]); ADOQUIN = unary_union(CANTEROS).difference(PASTO)
 C.ALTO.append((REDONDO, .62))
 # por dónde se cruza la acequia: las esquinas, los senderos y las paradas
 PUENTES = [box(104, -22, 132, 13), box(104, -135, 132, -100), box(3, -70, 9, -53.5), box(104, -62, 112, -52)] + [box(x - 2, z - 3, x + 2, z + 3) for x in (36, 64, 92) for z in (-5.6, 5.6, -115.2, -127.8)] + [box(x - 3, z - 1.6, x + 3, z + 1.6) for x in (111, 125) for z in (-40, -80)]
@@ -27,19 +34,52 @@ def mata(x, z, r):
     """Un arbusto: hojas de las mismas que los árboles, al ras del suelo."""
     X, Z = W(x, z); ARBOLES.append([round(X, 2), -2.55, round(Z, 2), round(r + .35, 2), 0]); redondo(x, z, r * .7, .8)
 
+PALMAS = ((41., -36.6, 9.2, 1), (73.4, -34.2, 8.8, 1), (31.4, -80.4, 9.4, 1), (77., -84.6, 9., 1), (84., -48.6, 7.4, 1), (27.6, -43.2, 8.6, 0), (56.4, -88.6, 10.4, 0), (90.4, -66.4, 9.6, 0), (62.6, -29.8, 8.4, 0), (20., -88., 8., 0), (46., -92.4, 8.6, 1), (98., -26., 7.6, 1))
+ARBOLEDA = ((24., -14.8, 2.6), (36., -20., 2.5), (48., -15., 2.8), (52., -27.4, 2.3), (14., -30., 2.6), (18., -45., 2.4), (76., -14.6, 2.7), (88., -18.6, 2.4), (68.6, -20.6, 2.5), (99., -36., 2.7), (90., -40.6, 2.5), (102., -48., 2.2), (14.6, -76., 2.7), (15., -92., 2.4), (26.4, -76.6, 2.3), (24.6, -103.8, 2.4), (52., -100., 2.8), (66., -96., 2.7), (80., -100.6, 2.6), (42., -88.4, 2.4), (62., -88.6, 2.3), (101., -90., 2.7), (92., -78., 2.6), (101., -70., 2.4))
+POSTES = ((44.6, -46.2), (71.6, -45.6), (73.6, -73.), (42.4, -74.8), (34.6, -61.), (22.4, -26.2), (24.6, -83.2), (92., -90.6), (92.8, -29.6), (64.2, -21.6), (20., -66.6), (94., -57.6), (56.4, -38.6))
+def al_pasto(l):
+    """Ni palmeras ni árboles en medio de un sendero: los que quedan afuera pasan al pasto de al lado."""
+    v = unary_union([q.buffer(-.9) for q in VERDE]); r = []
+    for x, z, *o in l: q = Point(x, z); q = q if v.contains(q) else nearest_points(v, q)[0]; r.append((round(q.x, 2), round(q.y, 2), *o))
+    return r
+PALMAS, ARBOLEDA = al_pasto(PALMAS), al_pasto(ARBOLEDA)
+def asiento(x, z, g):
+    """El banco largo de hormigón, de una pieza y sin respaldo."""
+    with con(x, z, g): caja(0, .34, 0, 2.3, .13, .56, 'marmolo'); [caja(s * .72, 0, 0, .42, .34, .46, 'marmolo') for s in (-1, 1)]; choca(0, 0, 2.3, .6, alto=.5)
+def taburete(x, z): tubo((x, 0, z), (x, .24, z), .25, .15, 'marmolo', 8); tubo((x, .24, z), (x, .48, z), .15, .26, 'marmolo', 8); redondo(x, z, .26, .5)
+def asientos(estorba):
+    """Los bancos, en la franja de adoquines: a lo largo del sendero, uno cada tanto, y los taburetes en las puntas que dan al monumento (menos en la del fogón: por ahí se pasa)."""
+    libre = lambda x, z, r: all(math.hypot(x - a, z - b) > r for a, b in estorba); PUNTAS = []
+    for x, z in ((34., -46.), (34., -75.4), (77.2, -46.2), (77.8, -71.), (65.9, -37.6), (44.6, -80.6)):
+        p = min(CANTEROS, key=lambda q: q.distance(Point(x, z))); d = p.buffer(-1.15).exterior; q = d.interpolate(d.project(Point(x, z))); PUNTAS.append((q.x, q.y))
+        for i in range(4): a = i * 1.571 + x; X, Z = q.x + math.cos(a) * .72, q.y + math.sin(a) * .72; p.contains(Point(X, Z)) and taburete(X, Z)
+    n = 0
+    for p, a, b in ADENTRO:
+        l = math.dist(a, b); k = int(l // 9)
+        if not k: continue
+        ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; s = 1 if p.contains(Point((a[0] + b[0]) / 2 - uz * .5, (a[1] + b[1]) / 2 + ux * .5)) else -1
+        for i in range(k):
+            for corre in (0, 1.8, -1.8, 3.4, -3.4): # si hay un árbol, se corre
+                t = (i + .5) * l / k + corre; x, z = a[0] + ux * t - s * uz * 1.45, a[1] + uz * t + s * ux * 1.45
+                if 1.6 < t < l - 1.6 and p.contains(Point(x, z)) and libre(x, z, 1.75) and all(math.dist((x, z), q) > 3.2 for q in PUNTAS): asiento(x, z, math.degrees(math.atan2(-uz, ux))); n += 1; break
+    print('bancos', n)
+def al_borde(x, z):
+    """Los postes de luz van en fila, justo en el borde de la franja."""
+    p = min(CANTEROS, key=lambda q: q.exterior.distance(Point(x, z))); d = p.buffer(-.3).exterior; q = d.interpolate(d.project(Point(x, z))); return q.x, q.y
+
 def plaza():
     with alza():
         monumento(CX, CZ); LUGAR['monumento'] = [CX, CZ]; LUGAR['placas'] = [CX + .4, CZ + RADIO + .9]; LUGAR['fogon'] = [47.6, -45.4]
         en('fijo')
-        for p in CANTEROS: # el cordón de piedra
+        for p, alto, ancho, k in [(p, .035, .2, 'negro') for p in CANTEROS] + [(p, .15, .16, 'marmolo') for p in VERDE]: # el borde de la franja, al ras y oscuro, y el cordón del pasto
             L = list(p.exterior.coords)
-            for (a, b), (c, d) in zip(L[:-1], L[1:]): l = math.hypot(c - a, d - b); g = math.degrees(math.atan2(b - d, c - a)); caja((a + c) / 2, 0, (b + d) / 2, l + .26, .17, .28, 'marmolo', giro=g)
+            for (a, b), (c, d) in zip(L[:-1], L[1:]): l = math.hypot(c - a, d - b); g = math.degrees(math.atan2(b - d, c - a)); caja((a + c) / 2, 0, (b + d) / 2, l + ancho * .9, alto, ancho, k, giro=g)
         # las palmeras altas alrededor del monumento, las de abanico y los árboles
-        for x, z, a, q in ((41., -36.6, 9.2, 1), (73.4, -34.2, 8.8, 1), (31.4, -80.4, 9.4, 1), (77., -84.6, 9., 1), (84., -48.6, 7.4, 1), (27.6, -43.2, 8.6, 0), (56.4, -88.6, 10.4, 0), (90.4, -66.4, 9.6, 0), (62.6, -29.8, 8.4, 0), (20., -88., 8., 0), (46., -92.4, 8.6, 1), (98., -26., 7.6, 1)): alta(x, z, a, q)
-        for x, z, r in ((24., -14.8, 2.6), (36., -20., 2.5), (48., -15., 2.8), (52., -27.4, 2.3), (14., -30., 2.6), (18., -45., 2.4), (76., -14.6, 2.7), (88., -18.6, 2.4), (68.6, -20.6, 2.5), (99., -36., 2.7), (90., -40.6, 2.5), (102., -48., 2.2), (14.6, -76., 2.7), (15., -92., 2.4), (26.4, -76.6, 2.3), (24.6, -103.8, 2.4), (52., -100., 2.8), (66., -96., 2.7), (80., -100.6, 2.6), (42., -88.4, 2.4), (62., -88.6, 2.3), (101., -90., 2.7), (92., -78., 2.6), (101., -70., 2.4)): arbol(x, z, r)
-        for x, z in ((30., -13.6), (42., -11.4), (22., -48.4), (84., -12.6), (71.4, -31.), (103., -24.), (12., -84.), (30.6, -98.8), (58., -104.), (72., -104.4), (104.6, -80.), (86., -64.6), (49., -84.4), (66., -83.6)): mata(x, z, azar(.5, .9))
-        for x, z, g in ((26.6, -33.6, 45), (33.4, -28.6, 225), (20.4, -39.8, 45), (62.8, -34.4, 105), (81.6, -39., 137), (88.4, -32.6, 137), (24., -89.6, 135), (31.4, -91.2, 315), (18.2, -95.4, 135), (83., -88.8, 45), (90.2, -84., 225), (20., -55.6, 180), (28., -68.4, 10), (82., -56.4, 185), (92., -55.2, 185), (76.6, -75.2, 230), (38.6, -80., 135)): banco(x, z, g)
-        for i, (x, z) in enumerate(((44.6, -46.2), (71.6, -45.6), (73.6, -73.), (42.4, -74.8), (34.6, -61.), (22.4, -26.2), (24.6, -83.2), (92., -90.6), (92.8, -29.6), (64.2, -21.6), (20., -66.6), (94., -57.6), (56.4, -38.6))): poste(x, z, i not in (5, 9, 11), 'titila' if i in (3, 7) else 'fija')
+        for x, z, a, q in PALMAS: alta(x, z, a, q)
+        for x, z, r in ARBOLEDA: arbol(x, z, r)
+        for x, z in ((30., -13.6), (42., -11.4), (22., -48.4), (84., -12.6), (71.4, -31.), (103., -24.), (12., -84.), (30.6, -98.8), (58., -104.), (72., -104.4), (104.6, -80.), (86., -64.6), (49., -84.4), (66., -83.6)): PASTO.contains(Point(x, z)) and mata(x, z, azar(.5, .9))
+        asientos([(x, z) for x, z, *_ in PALMAS + ARBOLEDA] + [al_borde(*q) for q in POSTES] + [(38.4, -50.4), (77.6, -52.), (12.6, -12.4), (103.6, -11.4), (35., -84.4), (12.4, -10.8), (66.6, -77.4), (13., -60.8)])
+        for i, (x, z) in enumerate(POSTES): poste(*al_borde(x, z), i not in (5, 9, 11), 'titila' if i in (3, 7) else 'fija')
         reflector(38.4, -50.4, 120); reflector(77.6, -52., 215)
         for x, z, n in ((12.6, -12.4, 5), (40.4, -56.4, 4), (103.6, -11.4, 5), (35., -84.4, 4)): bolsas(x, z, n)
         with con(12.4, -10.8, 40): caja(-1.8, 0, 0, .1, 1.8, .1, 'fierro'); caja(1.8, 0, 0, .1, 1.8, .1, 'fierro'); cartel('PLAZA SAN MARTÍN', 0, 1.15, 4.4, .55, '24503c', 'f0ecd8', 11, z=.08); choca(0, 0, 4.2, .3, alto=1.)

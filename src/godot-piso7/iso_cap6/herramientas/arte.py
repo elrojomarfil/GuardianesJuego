@@ -208,7 +208,9 @@ def plaza_san_martin():
             y, x = i * 26, j * 52 + (i % 2) * 26; k = c[R.integers(4)]; X = np.arange(x, x + 52) % n; a[np.ix_(range(y, y + 26), X)] = k * R.uniform(.96, 1.04)
             if R.random() < .72: [a.__setitem__(np.ix_([y + q], X), a[np.ix_([y + q], X)] * .84) for q in range(0, 26, 4)]
             a[y, X] = hexa('6a645a'); a[y:y + 26, X[0]] = hexa('6a645a')
-    manchas(a, n, 1.8, '5e5850', .3); guarda('sanmartin', a); L = np.array(Image.open(f'{D}/lisos.png').convert('RGB')).astype(float)
+    manchas(a, n, 1.8, '5e5850', .3); guarda('sanmartin', a)
+    a = np.array(Image.open(f'{D}/adoq.png').convert('L')).astype(float)[..., None] / 100. * hexa('8e8676'); guarda('franja', np.clip(a, 0, 255)) # los adoquines grises del borde de los canteros
+    L = np.array(Image.open(f'{D}/lisos.png').convert('RGB')).astype(float)
     for i, (k, v) in enumerate(COLORES.items()):
         if k in ('bronce', 'bronceo', 'broncec', 'granegro', 'granegroc'): y, x = i // 8 * 8, i % 8 * 8; assert y < 128; L[y:y + 8, x:x + 8] = hexa(v) * (1 + .05 * R.standard_normal((8, 8, 1)))
     guarda('lisos', L); R = antes

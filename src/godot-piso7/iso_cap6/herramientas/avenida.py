@@ -90,7 +90,7 @@ def suelos():
     for z in (143, 131, 101, 87, 76, 67.6, 58, 48.6, 38.6, -16, -26, -35, -43, -52, -58, -68, -80, -90, -100): puentes.append(box(-9, z - 1.6, -3, z + 1.6))
     for z in (100, 80, 60, 40, 22, -20, -40, -80, -100, -140, -160): puentes.append(box(3, z - 1.4, 9, z + 1.4))
     acequia = ditch.difference(unary_union(puentes)).intersection(calzada.buffer(3)); vereda = MARCO.difference(calzada.buffer(.35)).difference(acequia); atrio = box(-100, -184, -5, NECO - 5).intersection(vereda); plz = box(-26, 7.4, -MURO, 33).intersection(vereda)
-    q = C.tiende([('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_losa', cordon, VEREDA + .02), ('suelo_barro', acequia, -.42), ('suelo_placita', plz, VEREDA), ('suelo_losa', atrio, VEREDA), ('suelo_sanmartin', PZ.PLAZA.difference(PZ.PASTO).intersection(vereda), VEREDA), ('suelo_pasto', PZ.PASTO, VEREDA + .03), ('suelo_vereda', vereda.difference(atrio).difference(plz).difference(PZ.PLAZA), VEREDA)], acequia, PZ.PASTO, False)
+    q = C.tiende([('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_losa', cordon, VEREDA + .02), ('suelo_barro', acequia, -.42), ('suelo_placita', plz, VEREDA), ('suelo_losa', atrio, VEREDA), ('suelo_sanmartin', PZ.PLAZA.difference(PZ.PASTO).difference(PZ.ADOQUIN).intersection(vereda), VEREDA), ('suelo_pasto', PZ.PASTO, VEREDA + .03), ('suelo_franja', PZ.ADOQUIN, VEREDA + .01), ('suelo_vereda', vereda.difference(atrio).difference(plz).difference(PZ.PLAZA), VEREDA)], acequia, PZ.PASTO, False)
     C.PISO = escalones(C.PISO.copy()); C.PISO.tofile(f'{RAIZ}/datos/piso{SUF}.bin')
     en('suelo'); [caja((a + c) / 2, -.3, (b + d) / 2, c - a, .01, d - b, 'vidrio', lados='t') for p in getattr(acequia, 'geoms', [acequia]) for a, b, c, d in [p.bounds] if min(c - a, d - b) < 1.2]
     return q
@@ -116,7 +116,7 @@ def cosas():
     [chapa(*q) for q in ((-8.6, 7.4, 'AV. ESPAÑA', 90), (-9.9, 7., 'GUTIÉRREZ', 0), (-8.8, -114.6, 'AV. ESPAÑA', 90), (-13.6, NECO - 6.6, 'NECOCHEA', 0), (-8.6, 111., 'ESPEJO', 0))]
     with alza():
         for x, z, n in ((-9.2, 90, 5), (-9., 69, 4), (-9., -39.6, 5), (-9., -71.5, 6), (8.2, 26, 5), (8.4, -64, 5)): bolsas(x, z, n)
-        contenedor(-7.4, -24.4, 90); contenedor(7.5, 46., 90); banco(-9.2, -83., 90); banco(-9.2, 80.4, 90); banco(-9.6, -129.4, 0)
+        contenedor(-7.4, -24.4, 90); contenedor(7.5, 46., 90)
         [(tubo((-6.4, 0, z), (-6.4, .55, z), .13, .11, 'hierro', 7), redondo(-6.4, z, .15, .6)) for z in np.arange(-164, -132, 3.2)] # los bolardos de la iglesia
     papeles(-150, 176, 520)
     for x, z, r in ((-2, 84, 1.), (3, 47, .9), (-7.6, 27, .8), (1, 6, 1.1), (-3, -28, 1.), (2, -52, .9), (-1, -88, 1.2), (4, -106, .8), (-1, -118, 1.)): mancha(x, z, r)

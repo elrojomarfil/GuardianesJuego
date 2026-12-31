@@ -17,11 +17,11 @@ Los diálogos son los del capítulo, copiados a `datos/dialogos.json`. Los de la
 
 **El edificio de Josefa y Espe no es el Gómez** (corrección de Cris, 31/12/2026): es España 1224, al lado del hotel de la esquina de Espejo. De Espejo al norte: el hotel, el 1224, un edificio con negocios, el gremio, el súper con el edificio de vidrio arriba, un paredón con portón y el ex Banco Hipotecario con su entrada. El menú sigue con el Gómez, y de costado (`?costado`) todavía salen de ahí.
 
-**La plaza San Martín** (pedido de Cris): primero van a la plaza; ahí dicen que en la basílica están armando un refugio. Contorno, canteros, senderos y lugar del monumento, del mapa; monumento, piso y palmeras, de fotos. El frente del ex Hipotecario gira unos 25 grados hacia España: en diagonal, como es, esta cámara lo ve justo de canto.
+**La plaza San Martín** (pedido de Cris): primero van a la plaza; ahí dicen que en la basílica están armando un refugio. Contorno, canteros, senderos y lugar del monumento, del mapa; monumento, piso, palmeras y bancos, de fotos (todas de la plaza de la Ciudad de Mendoza, no la de San Rafael). Los bancos van en la franja de adoquines que bordea cada cantero, a lo largo del sendero, y los taburetes en las puntas. No lleva fuente: Cris no la recuerda y no se ve en las fotos. El frente del ex Hipotecario gira unos 25 grados hacia España: en diagonal, como es, esta cámara lo ve justo de canto.
 
 **De verdad:** el trazado y las distancias de las calles; la avenida se camina a su largo real, unos 270 m. Los frentes de Av. España y de la basílica son los modelos ya trabajados en el juego.
 **Inventado o aproximado:** nombres de los carteles, árboles, y el plano del interior, adaptado de la vista de costado.
-**Propuesta, sin confirmar:** las palabras nuevas de la plaza; el viejo que se queda a esperar al hermano; dónde está cada árbol y cada banco de la plaza; los frentes de Necochea; Espe camina atrás y tiene cuatro corazones; la barreta voltea; el tiro firme saca el doble y el .38 una vez y media; se empieza con 15+9 balas y 6+6 del .38; la rubia se da por salvada (+14 balas); nueve zombies atrás en vez de los 22 dibujados; los del patio llegan por la galería.
+**Propuesta, sin confirmar:** las palabras nuevas de la plaza; el viejo que se queda a esperar al hermano; dónde está cada árbol y cuántos bancos hay en la plaza; los frentes de Necochea; Espe camina atrás y tiene cuatro corazones; la barreta voltea; el tiro firme saca el doble y el .38 una vez y media; se empieza con 15+9 balas y 6+6 del .38; la rubia se da por salvada (+14 balas); nueve zombies atrás en vez de los 22 dibujados; los del patio llegan por la galería.
 
 ## Cómo se corre
 
