@@ -89,7 +89,7 @@ func _corre_ojo() -> Vector3: return Vector3.ZERO if modo not in ["rayo", "herid
 func en_suelo(p: Vector3) -> Vector2: return Vector2(p.x, p.z)
 func despierta() -> void:
 	if modo != "dormido": return
-	_pone("quieto"); _cd = 2.2; j.son.toca("ente-grita", 1.0); j.sacude(7.0); j.historia.desperto()
+	_pone("quieto"); _cd = 2.2; j.son.toca("ente-despierta", 1.0); j.sacude(7.0); j.historia.desperto()
 
 # ---------- lo que le hacen ----------
 func _salpica(p: Vector3, n: int) -> void: j.chispas.salta(p, n, Color("58ff86"), 3.4, Vector3.UP * 0.8, 0.9, 1.9, 8.0)

@@ -135,7 +135,7 @@ func despertar() -> void:
 		return
 	_pone("quieto")
 	_cd = 2.2
-	j.sonido.toca("ente-grita")
+	j.sonido.toca("ente-despierta")
 	j.sacudir(1.2)
 	desperto.emit()
 

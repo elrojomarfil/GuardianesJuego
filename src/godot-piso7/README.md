@@ -60,7 +60,7 @@ Con el repo servido en el puerto 8123 (`python3 -m http.server 8123` en la raíz
 | Los siete poseídos, animados en 3D, y Tomero en la pelea contra varios | `pelea3d_anda.py` (Blender, con los cuerpos de `pelea3d.py`; unos seis minutos, o menos con el nombre de los que cambiaron; `tira /tmp/x.png poseido cae` para mirar una sola) |
 | Portada | `exportar_portada.js` → `modelar_portada.py` (usa `horno.py`) |
 | Ente | `ente.py` |
-| Sonidos | `grabar_sonidos.js [nombres]`: los toca `js.html` con su volumen y su eco, y los graba. `probar_sonidos.js` los mide |
+| Sonidos | `grabar_sonidos.js [nombres]`: los toca `js.html` con su volumen y su eco, y los graba. `probar_sonidos.js` los mide. El del Ente al despertar, `ente-despierta`, sale de `tools/sonidos/ente_despierta.py`: la grabación del título (`ente-grita-lejos`) no se usa ahí, porque en la historia ese grito no es del Ente |
 
 Siempre al final: `python3 herramientas/aligera.py`, `godot --headless --path . --import` y `godot --headless --path . -s herramientas/armar_malla.gd [-- valle casas ...]`.
 

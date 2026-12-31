@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --fixed-fps 60 -s herramientas/jugar.gd -- [morir | punos | empuje | empujepunos | solo | seis | seispunos | seismorir]
 ##   morir: no se defiende. empuje: empuja o retrocede ante cada ataque y pega cuando él queda mal parado. solo: no lo remata.
 const DEL_4 := ["acido", "chapoteo", "comiendo", "gordo", "grito-hombre", "grito-lejos", "grito-mujer", "llanto-bebe", "marido", "miedo-fx", "monstruo", "mutado-pasos", "rejilla", "rejilla-tira", "revolver", "revolver-equipa", "rubia", "solloza"]
-const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-grita", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
+const DEL_VALLE := ["avioneta-arranca", "avioneta-tose", "avioneta-vuela", "casa", "compuerta", "ente-carga", "ente-escupe", "ente-grita-lejos", "ente-despierta", "ente-muere", "ente-pasos", "ente-rayo", "ente-ruge", "escopeta", "manivela", "nafta", "quema", "radio"] ## los que suenan en los Caps. 1 y 2
 const DEL_5 := ["arrastre", "auto-motor", "campana", "choque", "estatica", "fal", "lona", "perro-grune", "perro-ladra", "perro-torea", "tictac", "sierra-corta", "trompeta", "portazos", "silbido",
 	"banco", "lluvia", "madera", "murmullo", "vidrio", "chispa", "dron", "dron-cae", "dron-ve", "mec-abre", "mec-golpe", "mec-grita", "mec-pisa", "bufido", "casco-camina", "casco-trota", "casco-galopa", "caballo-asustado", "fuego", "martillo", "relincho"] ## y los que siguen
 var j: Juego

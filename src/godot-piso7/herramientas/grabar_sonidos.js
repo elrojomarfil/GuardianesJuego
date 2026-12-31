@@ -38,7 +38,7 @@ const L={
  escopeta:[6,1,"sfx('shot')"],manivela:[3,2,"sfx('crank')"],compuerta:[4,1,"sfx('gate');sfx('flow')"],radio:[1,1,"sfx('radio')"],
  nafta:[4,1,"sfx('flow')"],'avioneta-tose':[2,1,"snd('avioneta-arranca',{dur:1.5,vol:2})"],'avioneta-arranca':[14,1,"snd('avioneta-arranca',{vol:2.2})"],'avioneta-vuela':[24,1,"snd('avioneta-vuela',{vol:.8})"],
  casa:[5,1,"sfx('casa')"],
- 'ente-grita':[12,1,"sfx('scream')"],'ente-grita-lejos':[12,1,"sfx('screamFar')"],'ente-muere':[10,1,"sfx('enteMuere')"],'ente-pasos':[5,2,"sfx('entePasos')"],'ente-ruge':[2.5,1,"sfx('roar')"],
+ 'ente-grita-lejos':[12,1,"sfx('screamFar')"],'ente-muere':[10,1,"sfx('enteMuere')"],'ente-pasos':[5,2,"sfx('entePasos')"],'ente-ruge':[2.5,1,"sfx('roar')"],
  'ente-escupe':[1.5,2,"sfx('spit')"],quema:[2,1,"sfx('sizzle')"],'ente-carga':[2,1,"sfx('beam')"],'ente-rayo':[1.5,1,"sfx('beamfire')"],
  fondo:[29,1,'fondo()'],_musica:[20,1,"musicaPrueba()"],
 };
