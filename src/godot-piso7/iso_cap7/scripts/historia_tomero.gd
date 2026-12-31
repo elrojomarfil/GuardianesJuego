@@ -8,7 +8,7 @@ var _llegaron := 0
 var _falta := 0.0
 var _luego := Callable()
 
-func arma(juego: Node) -> void: j = juego; remate = ""; clara = _clara()
+func arma(juego: Node) -> void: j = juego; remate = ""; clara = _clara(); clara.imita = true # se agacha cuando él se agacha, y no lo delata
 func entra() -> void: for o in amigos: o.visible = o == clara
 func sale() -> void: super(); j.son.para("lluvia")
 func a_quien_da(cartuchos: int, balas: int) -> Dictionary: return {"pos": Vector2.ZERO, "va": 0, "hechos": {}, "muertos": {}, "cartuchos": cartuchos, "balas": balas}
@@ -35,6 +35,8 @@ func _llega_de(l: Array, mas := 0.0) -> Iso5Poseido:
 func _amanece(n: float) -> void:
 	var h: Dictionary = Iso5Ajustes.NOCHE_LUZ; var M: Iso5Mundo = j.mundo; M.sol.light_color = h.sol.lerp(DIA.sol, n); M.sol.light_energy = lerpf(h.fuerza, 0.74, n); M.ambiente.ambient_light_color = h.sombra.lerp(DIA.sombra, n); M.ambiente.ambient_light_energy = lerpf(h.sombra_fuerza, 0.74, n); M.final.set_shader_parameter("color_sol", h.aire.lerp(DIA.aire, n)); M.final.set_shader_parameter("color_bruma", h.bruma.lerp(DIA.bruma, n)); if M is Iso7Mundo: M.faroles = 1.0 - 0.75 * n
 func _musica(cual: String, vol := 0.32) -> void: j.son.musica("res://musica/%s.mp3" % cual if cual else "", vol)
+## Cuánta luz hay adentro sin contar las velas.
+func claridad() -> float: return 0.3
 func hora() -> Dictionary: return {}
 func lugares() -> Array: return []
 func tesoros() -> Array: return []

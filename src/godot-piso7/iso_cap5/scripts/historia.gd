@@ -154,7 +154,7 @@ func avanza(dt: float) -> void:
 func _con_el_perro() -> void:
 	var paso: bool = j.tomero.pos.x > 104.0 # siguió de largo: lo corren a él, y el perro se suelta
 	var d: float = j.tomero.pos.distance_to(j.perro.pos)
-	if not j._hechos.has("rodeado") and d < 15.0 and not j.hud.hablando() and not j.tomero.estado in ["agarrado", "muerto"] and j.mundo.corta(j.tomero.pos, j.perro.pos, 2.0) > 0.9 and not j.poseidos.any(func(z): return z.vivo() and not z.estado in ["quieto", "acosa"] and z.pos.distance_to(j.tomero.pos) < 10.0):
+	if not j._hechos.has("rodeado") and d < 15.0 and not j.hud.hablando() and not j.tomero.estado in ["agarrado", "muerto"] and j.mundo.corta(j.tomero.pos, j.perro.pos, 2.0) > 0.9 and not j.poseidos.any(func(z): return z.vivo() and not z.manso() and z.estado != "acosa" and z.pos.distance_to(j.tomero.pos) < 10.0):
 		j._hechos.rodeado = true; _lo_ve = 2.4; mira_a = j.perro.position + Vector3(0, 0.6, 0); j.son.toca("perro-torea", 1.0, j.perro.pos); j.hud.cartel("LO TIENEN RODEADO")
 	if j.poseidos.any(func(z): return z.grupo == "perro" and z.vivo()):
 		if paso: for z in j.poseidos: if z.grupo == "perro" and z.estado == "acosa": z.viene()

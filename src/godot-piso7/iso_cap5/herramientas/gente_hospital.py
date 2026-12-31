@@ -34,11 +34,12 @@ def cojea(b, largo, brazo, vence):
     def q(t): p = f(t); k = max(0., S(t, 1, .1)); p['z'] = p.get('z', 0) - vence * k; p['inc'] = b['inc'] + 5 * k; p['mcx'] = 2.6; p['mcz'] = -7.6; p['mcy'] = -1.6; p['cc'] = 60; return p # con la mano en la venda
     return q
 HERIDA = {**D, 'inc': 6, 'lomo': 6, 'mcx': 2.6, 'mcz': -7.6, 'mcy': -1.6, 'cc': 60}
+BAJO = {**HERIDA, **G.AG, 'cab': -26} # agachada detrás de Tomero
 MIEDO = {**D, 'z': -4., 'inc': 14, 'lomo': 20, 'cab': 16, 'pcx': 1.8, 'plx': -1.8, 'mcx': 3., 'mcz': 2.4, 'mcy': .2, 'mlx': 3., 'mlz': 2.4, 'mly': .2, 'cc': 80, 'cl': 80}
 CARGA2 = {'mcx': 6., 'mcz': -5.4, 'mcy': 1., 'mlx': 6., 'mlz': -5.4, 'mly': 1., 'cc': 50, 'cl': 50} # las dos manos adelante, a la altura de la cintura
 LLEVAN = {'lleva': (1.0, 20, 1, lambda t: {**V.paso(D, 14., 2.2, .6, .7, 0.)(t), **CARGA2}), 'llevaq': (2.4, 8, 1, V.respira({**D, **CARGA2}))}
 UNO = {
-    'clara': {'quieto': (2.4, 8, 1, V.respira(HERIDA)), 'camina': (1.1, 20, 1, cojea(HERIDA, 12., 2.4, 1.4)), 'corre': (.74, 24, 1, cojea({**HERIDA, 'inc': 13}, 17., 3.4, 1.8)), 'foto': (2., 10, 1, V.respira({**HERIDA, 'mlx': 8.4, 'mlz': -.8, 'mly': .6, 'cl': 24})), 'asustada': (.6, 14, 1, lambda t: {**MIEDO, 'x': .25 * S(t, 2), 'tor': 2 * S(t)}),
+    'clara': {'quieto': (2.4, 8, 1, V.respira(HERIDA)), 'camina': (1.1, 20, 1, cojea(HERIDA, 12., 2.4, 1.4)), 'corre': (.74, 24, 1, cojea({**HERIDA, 'inc': 13}, 17., 3.4, 1.8)), 'agachado': (2.4, 8, 1, V.respira(BAJO)), 'agachado_camina': (1.05, 20, 1, cojea(BAJO, 14., 1.2, .5)), 'foto': (2., 10, 1, V.respira({**HERIDA, 'mlx': 8.4, 'mlz': -.8, 'mly': .6, 'cl': 24})), 'asustada': (.6, 14, 1, lambda t: {**MIEDO, 'x': .25 * S(t, 2), 'tor': 2 * S(t)}),
         'sufre': (.5, 24, 0, G.claves([(0, HERIDA), (.08, {**HERIDA, 'x': -3., 'inc': -8, 'cab': -14, 'tor': -20}), (.24, {**HERIDA, 'x': -4., 'z': -4., 'inc': 12, 'lomo': 22, 'pcx': -7.}), (.5, HERIDA)]))},
     'enfermera': {'atiende': (1.6, 12, 1, lambda t: {**D, 'inc': 26, 'lomo': 14, 'cab': 14, 'mcx': 7. + .8 * S(t), 'mcz': -5.6 + .8 * S(t, 2), 'mlx': 7.2 - .8 * S(t), 'mlz': -5.8, 'cc': 34, 'cl': 34}), **LLEVAN, 'corre': V.COMUN['corre']},
     'medico': {'atiende': (2.2, 10, 1, lambda t: {**D, 'inc': 8, 'cab': 18, 'mcx': 5. + .5 * S(t, 2), 'mcz': -3.4, 'mcy': 0., 'mlx': 5.4, 'mlz': -4., 'mly': 0., 'cc': 60, 'cl': 60})},

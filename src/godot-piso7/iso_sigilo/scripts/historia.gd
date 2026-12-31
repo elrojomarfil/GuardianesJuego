@@ -34,7 +34,7 @@ func _planta(h: Array) -> void:
 	var z: IsoSPoseido = j.nuevo(h[0], Vector2(h[1], h[2]), ""); var r: Array[Vector2] = []; if h[4] is Array: r.assign(h[4])
 	z.ocupa(h[3], h[4] if h[4] is Vector2 else r[0], r); z.fantasma = modo == 1
 func lugares() -> Array:
-	var l := []; if j.puede_ahorcar(): var z: IsoSPoseido = j.tomero.de_espaldas(); l.append([z.position + Vector3(0, 1.5, 0), 9.0, "MATAR", j.tomero.ahorca]); return l
+	var l := []
 	if modo == 0 and not j._hechos.has("botella"): l.append([Vector3(MESA.x, 1.0, MESA.y), 1.5, "BOTELLA", _la_botella])
 	if modo == 0 and not j._hechos.has("c5RelojCartuchos"): l.append([j.mundo.lugar("mostrador"), 1.7, "REVISAR", _agarro])
 	if modo == 0 and j._hechos.has("c5RelojCartuchos"): var g: Vector2 = j.mundo.lugar2("galeria"); l.append([Vector3(g.x, 1.0, g.y + 0.8), 2.4, "SALIR", _salio])

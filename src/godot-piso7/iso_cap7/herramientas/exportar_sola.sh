@@ -3,7 +3,7 @@
 # Lleva lo que usa de los Caps. 5 y 6: los motores, sus calles, la basílica y las personas.
 A="$(cd "$(dirname "$0")/../.." && pwd)"; mkdir -p "$1" && cd "$1" || exit 1
 rm -rf proyecto web; mkdir -p proyecto/musica proyecto/datos proyecto/.godot web; cd proyecto
-cp -r "$A/iso_cap7" "$A/iso_cap6" "$A/iso_cap5" "$A/sonidos" "$A/fuentes" .; cp "$A/datos/dialogos-tunuyan.json" datos/
+cp -r "$A/iso_cap7" "$A/iso_cap6" "$A/iso_cap5" "$A/iso_sigilo" "$A/sonidos" "$A/fuentes" .; cp "$A/datos/dialogos-tunuyan.json" datos/
 for m in basilica encuentro horda miedo noche; do cp "$A/musica/$m.mp3" "$A/musica/$m.mp3.import" musica/; done
 for m in $(cat iso_cap7/herramientas/no-lleva.txt); do rm -f "$m" "$m.import"; done
 cp -r "$A/.godot/imported" .godot/; cp iso_cap7/herramientas/sola-project.cfg project.godot; cp iso_cap7/herramientas/sola-presets.cfg export_presets.cfg

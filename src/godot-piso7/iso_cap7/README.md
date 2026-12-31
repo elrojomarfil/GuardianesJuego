@@ -13,6 +13,10 @@ Todo hereda: no se cambió nada de `iso_cap5` ni `iso_cap6`. Los números están
 
 `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 -s iso_cap7/herramientas/probar.gd -- CASO carpeta`, desde `src/godot-piso7`. Casos: `josefa`, `drones`, `muere`, `sigue`, `tomero`, `quinto`, `iglesia`, `casa`, `muere_tomero`, `dedos`. Con `SEMILLA=21` cambia el azar.
 
+## Sigilo (la parte de Tomero)
+
+`juego_tomero.gd` hereda de `iso_sigilo/scripts/sigilo.gd`: por Garibaldi, frente a San Francisco y adentro (hasta que se levanta el fraile, y después de que cae) se puede ir agachado y matar por la espalda; `hay_sigilo()` dice cuándo. Con la horda y cuando los corren, no. Qué hace cada zombie está en `TAREAS7` de `historia_garibaldi.gd` y de `historia_iglesia.gd`. No hay botellas (Cris: tirar cosas, solo en algunos lugares). El fraile se mueve y cae como los demás. Pruebas: `sigilo` y `sigilo_iglesia`.
+
 ## Exportar la muestra
 
 `sh iso_cap7/herramientas/exportar_sola.sh carpeta` deja `carpeta/web`. Los datos van en dos archivos porque donde se publica entran de hasta 32 MB.

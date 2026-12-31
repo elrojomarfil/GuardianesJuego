@@ -9,6 +9,8 @@ const EN_EL_PASTO := 0.4 ## agachado en pasto alto
 const ABRE := 0.95 ## para cada lado de adonde mira la cabeza
 const DE_REOJO := 1.5 ## hasta acá, un poco
 const ALTO_AGACHADO := 0.8 ## lo que tapa a uno agachado: un auto sí, un cordón no
+const VE_HORDA := 30.0 ## los que vienen en horda: ya saben que está
+const CON_EL_PERRO := 0.45 ## qué parte ven los que están encima del perro
 const LUZ_CADA := 0.15
 
 # Lo que oyen
