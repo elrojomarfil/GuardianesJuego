@@ -13,7 +13,7 @@ LUZ = np.array((.3, -.62, .72)); LUZ /= np.linalg.norm(LUZ)
 # ---------- los colores: contorno | de lo más oscuro a lo más claro (los mismos de arte/25) ----------
 TONOS = {
     'paja': '372813|77552a 8f6c38 b0894f c9a25e d7ae67 ffe19b', 'cinta': '342113|671a25 6e2228 76282c', 'piel': '3d241b|8f523d b1755b ca8d6a d79a72 e6a67c f4b285',
-    'barba': '371b16|834736 8f523d 9c5e45 bd8162', 'pelo': '1a1213|291917 2f2017 3a261c', 'pupila': '3d231a|3d231a', 'paniuelo': '3d1617|7a2226 972634 a3333a b03e42',
+    'barba': '371b16|6e4a34 7e563c 8c6246 ab8060', 'pelo': '1a1213|291917 2f2017 3a261c', 'pupila': '3d231a|3d231a', 'paniuelo': '3d1617|7a2226 972634 a3333a b03e42',
     'camisa': '1f1e17|43412c 575335 736e47 8a8656 97925f a59d69', 'cuero': '231716|362524 4a3430 61443d 6b4e43 76574a 816052', 'mochila': '241610|482b19 654127 7b5634 88603c aa7d4f b88958',
     'correa': '241610|4e321c 55391f 654628', 'jean': '0f182a|1a2e4e 26426a 324c70 3d5577 495e7f 657ca4', 'bota': '1a1213|261616 2c1d17 3a211d 4b3324 523828',
     'fierro': '101117|1c1d25 2a2c36 3e414d 5b5f6d 7d8291', 'estela': '|8f8b80 b4ae9f d6cfbd',
@@ -140,7 +140,7 @@ def cuerpo(quien, barreta=False, cabeza=True, piernas=2):
             m.huevo((3.2, -2.4, H - 4.2), (.7, 1.3, .9), 'pecho', 'mraya', 'torso', 5); m.tubo((0, 0, -2.), (0, 0, 9.), .85, .95, 'arma', 'llave', 'arma'); m.caja((-.9, 0, 11.4), (1.1, 1.1, 2.4), 'arma', 'llave', 'arma'); m.caja((1.3, 0, 10.2), (1.4, 1.1, 1.), 'arma', 'llave', 'arma'); m.caja((1.1, 0, 13.2), (1.6, 1.1, .9), 'arma', 'llave', 'arma')
     else:
         for s in (-1, 1): C((3., s * 1.65, .75), (.6, .75, .6), 'pupila', 6)
-        C((-1.1, 0, .5), (2.75, 3.1, 3.), 'pelo'); m.huevo((.2, 0, c['cuello'] + .2), (2.9, 2.9, 1.5), 'pecho', 'paniuelo', 'torso'); m.huevo((2.2, 0, c['cuello'] - 1.4), (1.2, 1.4, 1.5), 'pecho', 'paniuelo', 'torso', 6)
+        C((-1.1, 0, .5), (2.75, 3.1, 3.), 'pelo'); m.huevo((-.3, 0, c['cuello'] - .5), (2.7, 3., 1.3), 'pecho', 'camisa', 'torso'); [m.tubo((-.8, s * 2.1, c['cuello'] + .5), (2.5, s * 1.1, c['cuello'] - 1.4), .8, .65, 'pecho', 'camisa', 'torso', m=6) for s in (-1, 1)] # el cuello de la camisa, abierto; el pañuelo se lo sacó Cris (31/12/2026)
         s = q + (.1, 0, 2.5); m.tubo(s, s + (0, 0, 1.15), 7.7, 7.5, 'cabeza', 'paja', 'cabeza', False, .86, m=28); m.tubo(s + (0, 0, 1.), s + (0, 0, 2.3), 4.5, 4.4, 'cabeza', 'cinta', 'cabeza', False, .9, m=22); m.tubo(s + (0, 0, 2.2), s + (0, 0, 5.2), 4.35, 3.9, 'cabeza', 'paja', 'cabeza', False, .9, m=22)
         mochila(m, H)
         for s in (-1, 1): m.tubo((-2.6, s * 3.1, H - 1.), (-1.4, s * 3.5, H - 9.), .75, .75, 'pecho', 'correa', 'torso', False)

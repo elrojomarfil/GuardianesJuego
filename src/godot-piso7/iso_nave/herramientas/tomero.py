@@ -2,7 +2,7 @@
 De la dubon: acolchada, solapa al frente con cuatro broches de metal, dos bolsillos en diagonal, cintura ajustada, charreteras, coderas ovaladas y puños elásticos. De rebelde: brazalete y cartuchera (el pañuelo no le gustó a Cris).
 El cuerpo mide lo mismo que el de siempre, y las armas y las animaciones son las suyas (iso_cap5/herramientas/gente5.py). Se usa en la nieve (iso_nave) y adentro de la nave (iso_nodriza).
     python herramientas/tomero.py     deja modelos/tomero.glb"""
-import os, sys
+import math, os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQUI, '../../iso_cap5/herramientas'))
 import numpy as np
 import gente5 as G5
@@ -27,8 +27,9 @@ def cuerpo():
     a, b = np.array((3.7, 3.3, H - .8)), np.array((4., -3.2, c + 4.6)); m.tubo(a, b, .7, .7, 'pecho', CUERO, 'torso', m=6); m.tubo((-3.7, 3.3, H - .8), (-3.9, -3.2, c + 4.6), .7, .7, 'pecho', CUERO, 'torso', m=6)
     [m.huevo(a + (b - a) * k + (.75, 0, 0), (.45, .5, .85), 'pecho', 'c8443a' if i % 2 else 'd8ac50', 'torso', 5) for i, k in enumerate((.2, .36, .52, .68, .84))]
     # la capucha caída: el cuello alto abierto adelante, la bolsa atrás con su boca oscura, y los cordones
-    m.huevo((-1., 0, H + 1.2), (3.6, 4.1, 1.8), 'pecho', OLIVA, 'torso', 12); m.huevo((-3.3, 0, H + 1.4), (2.4, 3.4, 1.7), 'pecho', OLIVA, 'torso', 10); m.huevo((-3., 0, H + 2.6), (1.7, 2.5, .9), 'pecho', FORRO, 'torso', 8)
-    mochila(m, H, COLORES, 'torso', -.9, -1.3, 4., .6)
+    m.huevo((-1., 0, H + 1.2), (3.6, 4.2, 1.9), 'pecho', OLIVA, 'torso', 12); m.huevo((-4.3, 0, H + .9), (3.3, 4.2, 2.7), 'pecho', OLIVA, 'torso', 12); m.huevo((-3.6, 0, H + 3.1), (2.5, 3., 1.), 'pecho', FORRO, 'torso', 9)
+    aro = [(-3.6 + 3.1 * math.cos(w), 3.6 * math.sin(w), H + 3. - .5 * math.cos(w)) for w in (math.tau * i / 12 for i in range(13))]; [m.tubo(aro[i], aro[i + 1], .85, .85, 'pecho', OLIVA3, 'torso', m=6) for i in range(12)] # el borde de la capucha, que asoma por arriba de la mochila
+    mochila(m, H, COLORES, 'torso', -1., -3., 4., .6)
     [m.huevo((2.3, s * 2.2, H + .4), (1.4, 1.1, 1.7), 'pecho', OLIVA3, 'torso', 7) for s in (-1, 1)]; [m.tubo((3.7, s * 1.5, H - .4), (4.4, s * 1.6, H - 2.8), .25, .25, 'pecho', 'd8d2b4', 'torso', m=4) for s in (-1, 1)]
     m.tubo((.2, 0, H + .9), (.35, 0, H + 2.), 2.75, 2.45, 'pecho', OLIVA2, 'torso', False) # el cuello de la parca, cerrado
     for l, s in (('c', -1), ('l', 1)):
