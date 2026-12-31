@@ -287,7 +287,27 @@ func jefe_torpe() -> void:
 	for i in 4: seed(20 + i); j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return j.historia.jefe.activo); await pasa(2.0); await toque(KEY_R); await pelea_jefe(150.0); g += int(j.tomero.vida > 0 and not j.historia.jefe.vivo()); print("    vida ", j.tomero.vida, " balas ", j.tomero.balas, " cartuchos ", j.tomero.cartuchos, " jefe ", j.historia.jefe.queda()); await baja(); await pasa(4.0)
 	print("    ganó ", g, " de 4")
 
-## La vuelta: del hospital a Salta con Clara, y Garibaldi hasta el Gómez.
+## El final: sale con Clara, el perro lo espera, se despide de los voluntarios y se van los autos. Termina el capítulo.
+func despedida() -> void:
+	await empieza_(5); await foto("d-0puerta"); ve("Clara va con él, y no hay zombies", j.historia.clara.sigue and j.poseidos.is_empty()); var g: Vector2 = j.mundo.lugar2("porton"); await ir(g + Vector2(-0.2, -4.0), 0, 1.4, 60.0); await espera(func(): return j.historia.clara.pos.distance_to(j.tomero.pos) < 4.0); await foto("d-1sale")
+	await ir(g + Vector2(-1.4, 3.0), 0, 1.4, 20.0); await pasa(0.5); ve("el perro lo esperaba", j._hechos.has("c5Volvio")); await foto("d-2perro"); await nada(); await pasa(1.0); var D: Iso5Despedida = j.historia.despedida; ve("los cuatro y los dos autos", j.historia.amigos.slice(0, 4).all(func(c): return c.visible) and D._autos.all(func(a): return a.n.visible))
+	for i in 40: if D.paso == 0: await ir(D._uno("voluntaria").pos + Vector2(-0.6, -1.4), 0, 0.8, 0.5)
+	ve("se despiden", D.paso == 1 and j.hud.hablando()); await pasa(1.2); await foto("d-3hablan"); await foto_linea("d-3b", 3); for i in 30: if D.paso == 1: await toque(KEY_E); await pasa(0.15)
+	await pasa(1.3); await foto("d-4suben"); ve("suben todos", await espera(func(): return D.paso == 3, 9.0) and j.historia.amigos.slice(0, 4).all(func(c): return not c.visible)); await pasa(3.4); await foto("d-5sevan"); ve("arrancan", D._autos[0].v > 3.0 and D._autos[1].v > 1.0 and D._autos[0].x > D._autos[1].x + 5.0)
+	for i in 40: if D.paso < 4 or not j.hud.hablando(): await pasa(0.1)
+	ve("habla Clara", D.paso == 4 and j.hud.hablando()); await foto("d-6clara"); await nada(); var x: float = j.tomero.pos.x; await pasa(3.4); await foto("d-7caminan"); ve("caminan los tres para el Centro", j.tomero.pos.x < x - 3.0 and j.historia.clara.pos.x < x - 1.0 and j.perro.pos.x < x + 1.0)
+	ve("termina, en la calle del hospital", await espera(func(): return j.acaba > 0.98, 8.0) and j.parte == "calle"); await foto("d-8fin"); ve("lleva a Clara y al perro", j.lleva().clara and j.lleva().perro)
+func foto_linea(n: String, k: int) -> void:
+	for i in k: await toque(KEY_E); await pasa(0.9); await toque(KEY_E); await pasa(0.4)
+	await foto(n)
+## Del encuentro con Clara, adentro, al final del capítulo, sin cortes.
+func cierre() -> void: j.empieza_en(13); await pasa(1.0); seguido = true; await clara(); ve("sale a la calle", await espera(func(): return j.parte == "calle", 12.0)); await despedida()
+## Se va para otro lado, vuelve y habla igual; y contra los autos se choca.
+func despedida_lejos() -> void:
+	await empieza_(5); var g: Vector2 = j.mundo.lugar2("porton"); await ir(g + Vector2(-0.2, -4.0), KEY_SHIFT, 1.4, 60.0); await ir(g + Vector2(-2.0, 3.0), KEY_SHIFT, 1.4, 20.0); await nada(); await ir(j.mundo.alem(268, 4.0), KEY_SHIFT, 1.5, 25.0); var D: Iso5Despedida = j.historia.despedida; ve("no termina ni se va del lugar", D.paso == 0 and j.parte == "calle"); ve("lo llaman", D._llamo > 0.0)
+	var a := Vector2(D._autos[1].n.position.x, D._autos[1].n.position.z); ve("el auto es sólido", j.mundo.saca(a + Vector2(0.3, 0.2), 0.3).distance_to(a) > 0.9); await ir(D._uno("voluntaria").pos + Vector2(-1.4, -0.8), KEY_SHIFT, 1.0, 10.0); await espera(func(): return D.paso > 0, 15.0); ve("se despiden", D.paso > 0); await nada(); ve("termina", await espera(func(): return D.paso == 4, 25.0)); await nada(); ve("y sigue", await espera(func(): return j.acaba > 0.9, 15.0))
+	ve("ya no estorban", j.mundo.saca(a, 0.3).distance_to(a) < 0.01); j.empieza_en(5); await pasa(1.0); ve("de nuevo, todos en su lugar", D.paso == 0 and D._autos.all(func(q): return q.n.visible and q.v == 0.0) and j.historia.guia == null); j.empieza_en(3); await pasa(0.5); ve("antes del hospital no hay autos", D._autos.all(func(q): return not q.n.visible))
+## GUARDADA, ya no está en el capítulo. La vuelta: del hospital a Salta con Clara, y Garibaldi hasta el Gómez.
 func empieza_(n: int) -> void:
 	if not seguido: j.titulo = 0.0; j.empieza_en(n)
 	await pasa(1.4)
@@ -299,7 +319,7 @@ func por_garibaldi(x: float) -> bool:
 		await ir(j.mundo.saca(j.mundo.alem(minf(x + 1.0, j.tomero.pos.x + 6.0), 7.6), 0.35), 0, 1.2, 6.0)
 	print("    no pasó de ", j.tomero.pos); return false
 func salida() -> void:
-	await empieza_(5); await foto("s-0puerta"); ve("Clara va con él", j.historia.clara.sigue); await ir(j.mundo.lugar2("porton") + Vector2(-1.0, 3.0), 0, 1.4, 30.0); await pasa(1.5); ve("el perro lo esperaba", j._hechos.has("c5Volvio")); await foto("s-1perro"); await nada()
+	await empieza_(7); await foto("s-0puerta"); ve("Clara va con él", j.historia.clara.sigue); await ir(j.mundo.lugar2("porton") + Vector2(-1.0, 3.0), 0, 1.4, 30.0); await pasa(1.5); ve("el perro lo esperaba", j._hechos.has("c5Volvio")); await foto("s-1perro"); await nada()
 	for k in 60:
 		if j.parte == "garibaldi" or j._muerto > 0.0: break
 		await pelea_cerca(9.0, 12); await nada_si(); if j.historia.clara.pos.distance_to(j.tomero.pos) > 8.0: await pasa(1.0); continue
@@ -384,7 +404,7 @@ func viaje(maneja := true, fotos := true) -> void:
 var seguido := false
 func todo() -> void:
 	j.empieza_en(30); seguido = true
-	for q in [["campamento", campamento, "costanera"], ["viaje", viaje, "calle"], ["Alem", recorrido, "hospital"], ["hospital", interior, "calle"], ["salida", salida, "garibaldi"], ["vuelta", vuelta, "garibaldi"]]:
+	for q in [["campamento", campamento, "costanera"], ["viaje", viaje, "calle"], ["Alem", recorrido, "hospital"], ["hospital", interior, "calle"], ["despedida", despedida, "calle"]]:
 		var t := reloj; print("  -- ", q[0]); await q[1].call(); await espera(func(): return j.parte == q[2], 12.0); ve("de %s a %s" % [q[0], q[2]], j.parte == q[2]); estado("%s, %.0f s" % [q[0], reloj - t]); if j.parte != q[2] or j._muerto > 0.0: return
 ## La llegada, el cuadrúpedo y el choque, sin tocar nada; después, que se pueda jugar.
 func choque() -> void:

@@ -1,5 +1,6 @@
 class_name Iso5HistoriaVuelta
 extends Iso5Historia
+## GUARDADA: ya no se juega en el capítulo, que termina al salir del hospital (Cris, 2026-12-31); queda para el Cap. 7. Se abre desde el menú de esta escena, sola.
 ## Las dos últimas cuadras de Garibaldi con Clara, de San Juan al edificio Gómez, y la horda. Lo mismo que calle.gd y asedio.gd del capítulo publicado: van llegando de todos lados,
 ## cada vez más, hasta que no se puede aguantar; recién ahí suenan las campanas de San Francisco y se van de a poco. Se maneja a Tomero todo el tiempo.
 ## va: 20 viene caminando, 21 la horda, 22 las campanas, 23 se fueron.

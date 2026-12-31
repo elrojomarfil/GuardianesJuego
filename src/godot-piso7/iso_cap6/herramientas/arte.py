@@ -84,7 +84,8 @@ def lisos():
     guarda('lisos', a)
 COLORES = {'fierro': '4a4c54', 'fierroc': '7c8088', 'negro': '1c1a1e', 'oxido': '8a4e30', 'vidrio': '3a5260', 'vidriol': 'ffc870', 'blanco': 'e0d8c4', 'rojo': 'a03428', 'celeste': '7ca0b4', 'azul': '3e5a80', 'verde': '4e6a44', 'verdem': '6c8a5c', 'amarillo': 'd0a040', 'carbon': '2c2624', 'ceniza': '8c8478', 'hueso': 'd0c4a8', 'cuero': 'b0a48c', 'cueror': '6e4a34',
     'lona': '8a8258', 'piel': 'c8906c', 'crema': 'c8b890', 'rosa': 'b87c78', 'plastico': '88b0b8', 'verdebot': '3c7a54', 'cemento': '9a948a', 'cementoo': '7c766c', 'goma': '26242a', 'cama': '8a5a6a', 'frazada': '9c4a38', 'mesa': '7a5236', 'pan': 'c89858', 'paja': 'c8a858', 'pajao': 'a08040', 'ladrilloliso': '9a523a', 'virgen': '4a70a0', 'vela': 'f0e0b0', 'callisa': 'd8c9ac', 'puerta': '4a6a5c', 'puertao': '3a5448', 'marron': '5a3c28', 'camion': '5e7c7a', 'camiono': '48605e', 'cromo': 'b0b4b4', 'hierro': '2e5a48', 'hierroc': '4a7c66', 'marmol': 'd4d2cc', 'marmolo': 'aaa8a6', 'travertino': 'b8a888', 'asfaltoc': '5a5c64', 'linea': 'b4b0a4', 'cartelv': '2e6a50', 'morado': '5c3c5c', 'naranja': 'c87038', 'bolsa': '1e2024', 'bolsac': '34383e', 'bronco': '2a4272', 'broncoc': '4a68a0', 'franja1': 'f4aa3a', 'franja2': 'ec762c', 'franja3': 'ce4230',
-    'plzverde': '3c6e50', 'luzc': 'ffd89a', 'luzf': 'dff0ff', 'luzv': '4cff9a', 'luzr': 'ff4a3c', 'luza': '6ab8ff', 'brasa': 'ff8a30', 'tela': 'c8c4bc', 'telao': '9a968e', 'sangre': '3a1614', 'tanque': '9aa0a4', 'tanqueo': '5a6268', 'oscuro': '12121a', 'noche': '1c2434'}
+    'plzverde': '3c6e50', 'luzc': 'ffd89a', 'luzf': 'dff0ff', 'luzv': '4cff9a', 'luzr': 'ff4a3c', 'luza': '6ab8ff', 'brasa': 'ff8a30', 'tela': 'c8c4bc', 'telao': '9a968e', 'sangre': '3a1614', 'tanque': '9aa0a4', 'tanqueo': '5a6268', 'oscuro': '12121a', 'noche': '1c2434',
+    'bronce': '46483e', 'bronceo': '2e302c', 'broncec': '6a6e5c', 'granegro': '2a2c32', 'granegroc': '464a52'}
 PRENDE = {'luzc', 'luzf', 'luzv', 'luzr', 'luza', 'brasa'}
 
 # ---------- matas y hojas: el color lo pone el lugar, acá va la luz ----------
@@ -198,6 +199,29 @@ def hospital():
     grietas(a[:, :h], 7, (30, 90), '8a867c'); guarda('helip', a); R = antes
 def cesped():
     n = 256; a = tonos(ruido(n, (20, .8), (4, .5), (.7, .6)), rampa('3c4a30 445436 4e5e3c 586842')); rayas(a, 4200, (2, 4), 1, rampa('3a482e 4e5e3a 627048 6c7850'), 1); guarda('pasto', a)
+def plaza_san_martin():
+    """La plaza San Martín: el granito del monumento, el piso de listones grises y los colores del bronce, que se agregan a lisos.png sin tocar los demás."""
+    global R; antes, R = R, np.random.default_rng(1904); n = 208; a = tonos(ruido(n, (22, .9), (5, .5), (1, .45)), rampa('8c6c54 a07e60 b0906e bc9c78 c8aa86')); manchas(a, n, 1.5, '7a5a4a', .5, 7); manchas(a, n, 1.6, 'd8bc98', .5, 4); grietas(a, 14, (30, 90), '5e4838'); guarda('roca', a)
+    a = np.zeros((n, n, 3)); c = rampa('8c867c 968f84 a0998c aaa396')
+    for i in range(8): # paños de un metro; en cada uno, listones finos, y uno cada tanto liso
+        for j in range(4):
+            y, x = i * 26, j * 52 + (i % 2) * 26; k = c[R.integers(4)]; X = np.arange(x, x + 52) % n; a[np.ix_(range(y, y + 26), X)] = k * R.uniform(.96, 1.04)
+            if R.random() < .72: [a.__setitem__(np.ix_([y + q], X), a[np.ix_([y + q], X)] * .84) for q in range(0, 26, 4)]
+            a[y, X] = hexa('6a645a'); a[y:y + 26, X[0]] = hexa('6a645a')
+    manchas(a, n, 1.8, '5e5850', .3); guarda('sanmartin', a)
+    a = np.array(Image.open(f'{D}/adoq.png').convert('L')).astype(float)[..., None] / 100. * hexa('8e8676'); guarda('franja', np.clip(a, 0, 255)) # los adoquines grises del borde de los canteros
+    L = np.array(Image.open(f'{D}/lisos.png').convert('RGB')).astype(float)
+    for i, (k, v) in enumerate(COLORES.items()):
+        if k in ('bronce', 'bronceo', 'broncec', 'granegro', 'granegroc'): y, x = i // 8 * 8, i % 8 * 8; assert y < 128; L[y:y + 8, x:x + 8] = hexa(v) * (1 + .05 * R.standard_normal((8, 8, 1)))
+    guarda('lisos', L); R = antes
+def cuadra():
+    """La cuadra de España 1200: la laja gris del hotel las baldosas de la entrada del ex Banco Hipotecario y las tejuelas de sus techos."""
+    global R; antes, R = R, np.random.default_rng(1224); n = 208; a = np.zeros((n, n, 3)); a[:] = hexa('463f3e'); k = hexa('645a58')
+    for y in range(0, n, 4):
+        x = -int(R.integers(24))
+        while x < n: w = int(R.integers(12, 30)); a[np.ix_(range(y, y + 3), np.arange(x, x + w - 1) % n)] = k * R.uniform(.84, 1.16); x += w
+    guarda('laja', a * (1 + .05 * ruido(n, (24, 1.))[..., None])); guarda(*baldosas('placita', 'a09484 a89c8a b0a492', '7a7064', 13, .05, rotas=.01))
+    n = 104; y, x = np.mgrid[:n, :n]; a = tonos(ruido(n, (8, .6), (.8, .4)), rampa('544c44 5e554c 685f55 72685d')); a[((x + y) % 8 == 0) | ((x - y) % 8 == 0)] *= .6; m = ruido(n, (5, 1.), (1, .3)) > 1.; a[m] = a[m] * .45 + hexa('567a68') * .55; guarda('tejuela', a); R = antes # las tejuelas en rombo, con verdín
 CIUDAD = (asfalto, veredas, revoques, persiana, techos, vidriera, marmol, hospital, cesped)
 
 if __name__ == '__main__':

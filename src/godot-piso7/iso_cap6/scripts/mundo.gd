@@ -3,7 +3,7 @@ extends Node3D
 ## La Alem de noche: la calle, los frentes, los árboles, las luces, y contra qué se choca. Todo sale de datos/, arte/ y modelos/ciudad.glb (herramientas/ciudad.py).
 
 var mapa: Dictionary
-var suf := "" ## qué calle es: vacío, Alem; "-garibaldi", la de la vuelta (herramientas/garibaldi.py). Van con ese nombre sus datos y sus dibujos
+var suf := "" ## qué calle es: "-espana", Av. España y la plaza San Martín (herramientas/avenida.py). Van con ese nombre sus datos y sus dibujos
 var x0 := 0.0; var z0 := 0.0; var ancho := 0.0; var fondo := 0.0; var pm := 4.0
 var _piso: PackedByteArray
 var _pw := 0; var _ph := 0
@@ -199,7 +199,7 @@ func _arte(n: String) -> Texture2D: return load("res://iso_cap6/arte/%s%s.png" %
 const BRILLA := {"prende": 1.25, "carteles_luz": 0.9, "carteles": 0.10, "lisos": 0.03, "frentes": 0.05, "frentes_luz": 0.9, "basilica": 0.10, "basilica_luz": 0.95}
 const DIBUJO := {"prende": "lisos", "carteles_luz": "carteles", "frentes_luz": "frentes", "basilica_luz": "basilica"}
 ## Cuánto se abre cada cosa alrededor de Josefa cuando lo tapa: las casas de enfrente, mucho.
-const ABRE := {"frente": 1.7, "techos": 1.9, "sur": 5.2, "suelas": 1.9, "calesita": 1.9, "iglesia": 1.7}
+const ABRE := {"frente": 1.7, "techos": 1.9, "sur": 5.2, "suelas": 1.9, "calesita": 1.9, "iglesia": 1.7, "monumento": 1.9}
 func _ciudad() -> void:
 	var c: Node3D = load("res://iso_cap6/modelos/%s.glb" % (suf.trim_prefix("-") if suf else "ciudad")).instantiate(); add_child(c); var marco := Vector4(x0, z0, ancho, fondo); var hechos := {}
 	mat_suelo = _material("suelo", {"huellas": _huellas_t, "mapa": _arte("suelo"), "pasto": _arte("pasto"), "tierra": _arte("tierra"), "barro": _arte("barro"), "ruido": _arte("ruido"), "der": der, "arr": arr, "ppm": Iso6Ajustes.PPM, "marco": marco})

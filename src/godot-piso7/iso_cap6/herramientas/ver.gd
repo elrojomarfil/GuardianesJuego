@@ -1,5 +1,5 @@
 extends SceneTree
-# Fotos de un lugar: godot --path . -s herramientas/ver.gd -- carpeta [en=N] x z nombre [vista] + ...     en: el punto de partida (0, el Gómez; 10, España; 20 a 24, la basílica)
+# Fotos de un lugar: godot --path . -s herramientas/ver.gd -- carpeta [en=N] x z nombre [vista] + ...     en: el punto de partida (0, el 1224; 12, la plaza; 20 a 24, la basílica)
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var j = load("res://iso_cap6/juego.tscn").instantiate(); root.add_child(j); await process_frame
 	j.titulo = 0.0; var en := 20; if a[1].begins_with("en="): en = int(a[1].trim_prefix("en=")); a.remove_at(1)

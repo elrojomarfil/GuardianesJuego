@@ -1,4 +1,4 @@
-// Los vecinos del edificio Gómez que escapan por la escalera (Cap. 4, la bajada del 5 a planta baja).
+// Los vecinos de España 1224 que escapan por la escalera (Cap. 4, la bajada del 5 a planta baja).
 // Pedido de Cris: una cinemática en la escalera; en cada piso se abre la puerta y salen vecinos corriendo.
 //  - 4º piso: una familia con un bebé (el padre con el celular alumbrando y la madre con el bebé en brazos).
 //  - 3º piso: un hombre de unos 40 que sale corriendo (después aparece muerto en el lobby: "cuarenton_muerto").

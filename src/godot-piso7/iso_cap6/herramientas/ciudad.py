@@ -10,7 +10,7 @@ import shapely
 from shapely import Polygon, LineString, Point, box
 from shapely.ops import unary_union
 
-X0, Z0, ANCHO, FONDO, PM = -224., -80., 608., 152., 4; MUESTRAS = int(os.environ.get('MUESTRAS', 12)); ASOL = (.72, .62, .34); LUGAR = {}; AUTOS = []; ARBOLES = []; FLORES = []; VEREDA = .15; SUF = '' # SUF: otra calle (garibaldi.py) guarda lo suyo con otro nombre
+X0, Z0, ANCHO, FONDO, PM = -224., -80., 608., 152., 4; MUESTRAS = int(os.environ.get('MUESTRAS', 12)); ASOL = (.72, .62, .34); LUGAR = {}; AUTOS = []; ARBOLES = []; FLORES = []; ALTO = []; VEREDA = .15; SUF = '' # ALTO: [zona, cuánto], donde el pasto va crecido. SUF: otra calle (avenida.py) guarda lo suyo con otro nombre
 # ---------- las calles, del mapa ----------
 ALEM = [(-205, 27.4), (-121, 22), (19, 15), (38.5, 13), (58.5, 10.5), (135, -5.5), (146.5, -6.5), (245, -1.5), (284.5, 0), (319.5, 2), (358.5, -3.5), (407.5, -13.5)]
 CALLES = {'alem': (ALEM, 6.5), 'reta': ([(-211, -90), (-205, 25.5), (-205.5, 39.5), (-206.5, 47), (-216, 90)], 4.5), 'reta2': ([(-205.5, 36), (-260, 24)], 4.5), 'sanjuan': ([(-135.5, 127), (-129, 63), (-125.5, 34.5), (-121, 22), (-115.5, 7), (-113.5, -6), (-111, -50.5), (-109, -100)], 5.), 'rioja': ([(24, -90), (19, 15), (5, 80)], 5.), 'moreno': ([(58.5, 10.5), (65, 90)], 3.8), 'frente': ([(284.5, 0), (281, 90)], 3.8), 'salta': ([(139, -90), (135, -5.5), (130.5, 80)], 5.)}
@@ -569,6 +569,7 @@ def termina(nombre, mascara, mas={}):
     for o in obs: o.hide_render = o.name.startswith(('suelo', 'fondo', 'techos', 'reloj', 'calesita', 'hoja', 'suelas_techo'))
     exporta(nombre, obs); ao = ocluye(mascara); S = mascara.shape; n1, n2 = nube(S, 1.4, 1), nube(S, 6., 2); X, Z = np.meshgrid((np.arange(S[1]) + .5) / PM + X0, (np.arange(S[0]) + .5) / PM + Z0)
     tierra = np.where(mascara > .5, np.clip((n2 + n1 * .5 - 1.) * 1.5, 0, 1), 1.); alto = np.where(mascara > .5, np.clip(.35 + n2 * .3 + n1 * .12, 0, .85) * (1 - np.clip(tierra * 1.4, 0, 1)), 0.); humedo = np.clip((n2 * .7 + n1 * .4 - 1.1) * 1.4, 0, 1) * (PISO < 53); humedo[PISO < 45] = .8
+    for zona, cuanto in ALTO: q = shapely.contains_xy(zona, X, Z) & (mascara > .5); alto[q] = np.clip(cuanto + n1[q] * .16, 0, .95); tierra[q] *= .4
     Image.fromarray((np.clip(np.stack([tierra, alto, humedo, ao], -1), 0, 1) * 255 + .5).astype('u1'), 'RGBA').save(f'{RAIZ}/arte/suelo{SUF}.png', optimize=True); CART.save(f'{RAIZ}/arte/carteles{SUF}.png', optimize=True)
     luna(); MAPA = {'choca': CHOCA, 'luces': LUCES, 'arboles': ARBOLES, 'flores': FLORES, 'autos': AUTOS, 'lugares': LUGAR, 'marco': [X0, Z0, ANCHO, FONDO, PM], 'alem': ALEM, **mas}
     json.dump(MAPA, open(f'{RAIZ}/datos/mapa{SUF}.json', 'w'), separators=(',', ':')); print({k: len(v) for k, v in MAPA.items()}, {k: v for k, v in LUGAR.items() if k != 'plaza'})

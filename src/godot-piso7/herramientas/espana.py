@@ -64,11 +64,13 @@ def frente_en(p, q):
         panel(L(s, h + alto, desde), (n[0] * d, 0, n[1] * d), a, tuple(-v for v in N_), liso(osc(k, .92)), m); panel(L(s + w, h + alto, sale), (-n[0] * d, 0, -n[1] * d), a, N_, liso(osc(k, .92)), m)
         for y, v, c in ((h + alto, -1, 1.1), (h, 1, .7)): panel(L(s, y, desde), f, (n[0] * d, 0, n[1] * d), (0, v, 0), liso(osc(k, c)), m)
     return pone, bulto, L
-def hipotecario(x):
+def hipotecario(x, abre=False):
     """El edificio más grande de la cuadra, copiado de las fotos de Cris. No hace esquina: la vereda sigue recta, pero el frente va en diagonal, metido
     hacia adentro, entre un ala que sigue a España y otra que da a Gutiérrez; en el medio queda la placita con los canteros y los faroles.
-    Ocupa HIPO de ancho. Devuelve los lugares de sus luces."""
+    Ocupa HIPO de ancho. Devuelve los lugares de sus luces. abre: para la vista isométrica, que mira desde el sudeste y en diagonal lo vería justo de canto:
+    el frente gira un poco hacia España, la placita tiene el fondo del mapa y van los canteros de la entrada."""
     K, FR_, ALA, HF, HA, EM = ARENA, 300, 300, 360, 276, 14; W = HIPO - 512; xa, xb = x + W, x + HIPO; zc = 124; A, B_ = (xa, zc + ALA), (xa + 212, zc + ALA + 212)
+    if abre: ALA = 200; A = (xa, zc + ALA); B_ = (xa + 282, A[1] + 103); xb = B_[0] + ALA
     LAB = lambda r, a, y, w, h, k=K: (r(a, y, w, h, osc(k, 1.12)), r(a, y, 1, h, osc(k, .7)), r(a + w - 1, y, 1, h, osc(k, .74)), [(r(a + w / 2 - 2 + (i % 2) * 2, y + 3 + i * 4, 2, 2, osc(k, .66)), r(a + w / 2 + (i % 2) - 1, y + 5 + i * 4, 1, 1, osc(k, 1.3))) for i in range(int(h // 4) - 1)]) # una pilastra labrada
     def tondo(r, d, a, y, rx, ry, k=K): d.ellipse((a - rx, y - ry, a + rx, y + ry), fill=osc(k, 1.16), outline=osc(k, .62)); d.ellipse((a - rx + 3, y - ry + 3, a + rx - 3, y + ry - 3), fill=osc(k, .76)); r(a - 1, y - ry / 2, 3, ry, osc(k, 1.2)); r(a - 3, y - 1, 7, 2, osc(k, 1.1))
     def ven(r, d, a, y, w, h, k=K, copete=True): # la ventana de reja, con su copete de hierro
@@ -109,7 +111,7 @@ def hipotecario(x):
         r(0, 25, 166, 3, osc(K, 1.1)); tondo(r, d, 83, 12, 8, 10)
     pone(c - 83, es(HF), tex(166, 28, coro, .02), 6, (0, 0, 1, .4))
     # el techo y la espalda, para que no se vea hueco
-    n = np.array((1, -1)) / 2 ** .5; panel((A[0], G - es(HF), A[1]), (212, 0, 212), (-90, 0, 90), (0, -1, 0), liso((112, 62, 46)), M, (0, 0, 16, 16))
+    n = np.array((1, -1)) / 2 ** .5; panel((A[0], G - es(HF), A[1]), (B_[0] - A[0], 0, B_[1] - A[1]), (-90, 0, 90), (0, -1, 0), liso((112, 62, 46)), M, (0, 0, 16, 16))
     # --- las dos alas que cierran la placita: tres arcos ciegos con ventanas de reja, la banda, el balcón, los medallones y el alero de tejas ---
     def tejas(r, w): r(0, 0, w, 9, (124, 70, 50)); [(r(a, 1, 1, 8, (84, 46, 36)), r(a + 2, 6, 3, 3, (158, 96, 68))) for a in range(0, w, 6)]; r(0, 9, w, 3, (58, 42, 36)); [r(a, 12, 3, 5, osc(K, .6)) for a in range(1, w, 8)]
     def ala(espejo):
@@ -124,7 +126,7 @@ def hipotecario(x):
         return tex(ALA, HA, p, .03)
     AL = ala(0); lado = tex(124, HA, lambda r, d: (_piedra(r, 124, HA, osc(K, .94)), _chorrea(r, 124, 18, 90, K), tejas(r, 124), banda(r, 0, 20, 124), banda(r, 0, HA - 106, 124), [(ven(r, d, a, HA - 244, 24, 38), ven(r, d, a, HA - 160, 24, 38), moldura(r, d, a - 14, HA - 92, 52, 92, osc(K, .84), 5), ven(r, d, a, HA - 62, 24, 42)) for a in (20, 80)], r(0, HA - 5, 124, 5, osc(K, .56))), .03)
     for p, q in (((xa, zc), A), (B_, (xb, B_[1]))):
-        pone, bulto, _ = frente_en(p, q); pone(0, 3, AL); bulto(-2, HA, ALA + 4, 5, 12, (112, 62, 46)); bulto(0, 103, ALA, 4, 6, osc(K, 1.12)); bulto(126, 106, 48, 4, 13, osc(K, .92)); pone(126, 110, tex(48, 17, lambda r, d: _reja(r, 0, 0, 47, 17, 3), 0), 13, (0, 0, 1, .1)); [bulto(a, 3, 12, 60, 5, osc(K, 1.06), tex(12, 60, lambda r, d: LAB(r, 0, 0, 12, 60), .02)) for a in (94, 194)]
+        pone, bulto, _ = frente_en(p, q); pone(0, 3, AL); bulto(-2, HA, ALA + 4, 5, 12, (112, 62, 46)); bulto(0, 103, ALA, 4, 6, osc(K, 1.12)); bulto(126, 106, 48, 4, 13, osc(K, .92)); pone(126, 110, tex(48, 17, lambda r, d: _reja(r, 0, 0, 47, 17, 3), 0), 13, (0, 0, 1, .1)); [bulto(a, 3, 12, 60, 5, osc(K, 1.06), tex(12, 60, lambda r, d: LAB(r, 0, 0, 12, 60), .02)) for a in (94, 194) if a + 12 <= ALA]
     [frente_en((xb, B_[1] + i * 124), (xb, B_[1] + i * 124 + 124))[0](0, 3, lado) for i in range(3)] # el costado que sigue por Gutiérrez
     plano((x, G - HA - 3, zc + ALA + 90), (W, 0, 0), (0, 0, -ALA - 90), (0, -1, 0), (112, 62, 46), M); plano((B_[0], G - HA - 3, B_[1] + 380), (ALA, 0, 0), (0, 0, -380), (0, -1, 0), (112, 62, 46), M)
     # --- el ala de España, como en la foto del costado: columnas labradas con su capitel, balcón y frontón; abajo, la librería ---
@@ -140,6 +142,7 @@ def hipotecario(x):
     pone, bulto, _ = frente_en((x, zc), (xa, zc)); pone(0, 3, tex(W, HA, esp, .03)); bulto(-2, HA, W + 6, 5, 12, (112, 62, 46)); bulto(0, 107, W, 5, 8, osc(K, 1.12)); bulto(0, 201, W, 5, 8, osc(K, 1.1)); pila = tex(13, 90, lambda r, d: LAB(r, 0, 0, 13, 90), .02)
     for a in (W / 2 - 108, W / 2 - 43, W / 2 + 30, W / 2 + 95): bulto(a, 112, 13, 88, 7, osc(K, 1.1), pila); bulto(a - 2, 194, 17, 8, 11, osc(K, 1.2)); bulto(a, 3, 13, 104, 7, osc(K, 1.04), pila); bulto(a - 2, 96, 17, 11, 11, osc(K, 1.2)); bulto(a - 2, 3, 17, 16, 10, osc(K, .86))
     bulto(W / 2 - 26, 112, 52, 4, 15, osc(K, .9)); pone(W / 2 - 26, 116, tex(52, 17, lambda r, d: _reja(r, 0, 0, 51, 17, 3), 0), 15, (0, 0, 1, .1)); frente_en((x, zc + 90), (x, zc))
+    if abre: return _entrada(xa, xb, zc, A, B_, frente_en(A, B_), K)
     # --- la placita: el piso, la escalinata, los canteros con su cerco, los faroles de tres brazos ---
     pi = tex(256, 256, lambda r, d: [r(a, b, 15, 15, osc((156, 140, 122), azar(.86, 1.08))) for a in range(0, 256, 16) for b in range(0, 256, 16)] + [r(azar(0, 230), azar(0, 250), 5, 2, elige([(150, 108, 58), (128, 88, 48), (166, 128, 70)])) for _ in range(70)])
     [panel((xa + i * 256, G - 3, zc + j * 256 + 256), (256, 0, 0), (0, 0, -256), (0, -1, 0), pi, (0, .4, 1, .25)) for i in range(2) for j in range(2)]
@@ -154,6 +157,21 @@ def hipotecario(x):
         for o, h in ((-11, 70), (0, 80), (11, 70)): caja(a + o - 3, G - h - 5, 6, 8, b - 3, b + 3, (255, 222, 160), m=(1.4, 0, 0, 0)); caja(a + o - 4, G - h - 7, 8, 2, b - 4, b + 4, HIERRO_)
         luces.append(((a, G - 92, b - 6), 42000))
     p = L(c, 60, 70); return luces + [((p[0], p[1], p[2]), 90000), ((L(c, 210, 90)[0], G - 210, L(c, 210, 90)[2]), 120000), ((xb - 150, G - 130, B_[1] - 110), 90000), ((xa + 100, G - 130, zc + 170), 60000)]
+def _entrada(xa, xb, zc, A, B_, en_, K):
+    """La entrada de la esquina, de las fotos de Cris: la escalinata de mármol, los pilares bajos, los canteros con su cerco contra las dos alas y sobre la vereda, y los faroles de tres brazos."""
+    pone, bulto, L = en_; c = 150; es_ = (214, 200, 180); EM = 14
+    [bulto(c - 96 - i * 6, 3, 192 + i * 12, EM - 1 - i * 2.4, 16 + i * 9, osc(es_, 1 - .035 * i), m=(0, .3, 1, .2)) for i in range(5)]
+    for s in (-1, 1): bulto(c + s * 128 - 10, 3, 20, 26, 44, osc(K, 1.06)); bulto(c + s * 128 - 12, 29, 24, 4, 47, osc(K, 1.18))
+    for i, (x0, d0, w, f) in enumerate(CANTEROS_H):
+        x0 += xa; z0 = zc + d0; ver = tex(int(w), 24, lambda r, d: (r(0, 0, w, 24, (36, 54, 34)), [r(azar(0, w - 2), azar(0, 22), 2, 2, osc((66, 92, 48), azar(.6, 1.35))) for _ in range(int(w * 4))]), 0); lad = tex(int(f), 24, lambda r, d: (r(0, 0, f, 24, (32, 48, 30)), [r(azar(0, f - 2), azar(0, 22), 2, 2, osc((60, 84, 44), azar(.6, 1.3))) for _ in range(int(f * 4))]), 0)
+        dentro = tex(int(w), int(f), lambda r, d: (r(0, 0, w, f, (58, 44, 34)), [r(azar(0, w - 2), azar(0, f - 2), 2, 2, osc((70, 96, 50), azar(.6, 1.35))) for _ in range(int(w * f / (5 if min(w, f) < 30 else 9)))], min(w, f) > 30 and [r(azar(4, w - 8), azar(4, f - 8), 3, 3, elige([(196, 78, 92), (220, 196, 104), (228, 224, 210), (158, 104, 176)])) for _ in range(int(w * f / 190))]), 0)
+        caja(x0 - 3, G - 7, w + 6, 4, z0 - 3, z0 + f + 3, (170, 160, 142)); h = 17 if min(w, f) < 30 else 11 # el cerco va más alto que las flores
+        caja(x0, G - 7 - h, w, h, z0, z0 + f, (42, 62, 38), f=ver, s=lad, t=dentro, fs=(0, 0, w, h), ss=(0, 0, f, h), ts=(0, 0, w, f))
+    for s in (-1, 1):
+        a, _, b = L(c + s * 150, 0, 66); torre(a, b, G - 13, G - 3, 8, 9, (170, 158, 138), 8); torre(a, b, G - 72, G - 13, 1.4, 2.4, HIERRO_, 6, False); tubo((a - 11, G - 68, b), (a + 11, G - 68, b), 1., HIERRO_)
+        for o, h in ((-11, 70), (0, 80), (11, 70)): caja(a + o - 3, G - h - 5, 6, 8, b - 3, b + 3, (255, 222, 160), m=(1.4, 0, 0, 0)); caja(a + o - 4, G - h - 7, 8, 2, b - 4, b + 4, HIERRO_)
+    return []
+CANTEROS_H = ((12, 16, 44, 150), (320, 246, 150, 44), (70, 4, 104, 18), (292, 4, 176, 18), (452, 42, 18, 84), (452, 176, 18, 58)) # de la entrada: cuánto al norte del ala de España, cuánto adentro de la vereda, ancho y fondo
 HIPO = 732 # el ancho de todo: 220 del ala de España y 512 de la placita
 
 # ---------- los frentes comunes del centro ----------
@@ -440,27 +458,43 @@ def gremial(x, W=376):
         r(0, 258, W, 4, osc(HO_, .6))
     bloque(x, W, H, tex(W, H, p, .03), tex(90, H, lambda r, d: (_piedra(r, 90, H, HO_), _chorrea(r, 90, 0, 120, HO_))), m=(0, .2, 1, .4))
     for i in range(5): a = min(max(i * PAN - 6, 0), W - 12); caja(x + a, G - 204, 12, 118, 117, 124, PI_, m=(0, .08, 1, .3)); caja(x + a + 4, G - 204, 4, 118, 116.4, 117, CE, m=(0, .08, 1, .3))
-    n = 'SECCIONAL MENDOZA'
+    n = 'SECCIONAL MENDOZA' if W > 300 else 'SECCIONAL'; eg = 2 if W > 300 else 1
     def car(r, d):
-        r(0, 0, W, 24, (232, 234, 232)); r(0, 0, W, 1, (250, 250, 250)); r(0, 22, W, 2, osc(CE, .8)); letrero(r, n, 6, 5, (74, 78, 86), 2)
+        r(0, 0, W, 24, (232, 234, 232)); r(0, 0, W, 1, (250, 250, 250)); r(0, 22, W, 2, osc(CE, .8)); letrero(r, n, 6, 5 if eg == 2 else 8, (74, 78, 86), eg)
         e = W - largo('GREMIAL', 2) - 22; letrero(r, 'GREMIAL', e, 5, (40, 104, 168), 2); q = W - 18; d.ellipse((q, 3, q + 9, 12), fill=(92, 168, 84)); d.ellipse((q + 5, 7, q + 13, 15), fill=(118, 190, 98)); r(q + 6, 13, 2, 7, (92, 120, 70)) # el arbolito del logo
         [r(azar(0, W), azar(2, 20), 1, azar(2, 8), (206, 208, 204)) for _ in range(40)]
     caja(x, G - 86, W, 24, 104, 124, (232, 234, 232), f=tex(W, 24, car, .015), m=(.05, .15, 1, .15))
     panel((x + HALL + 2, G - 57, 123.5), (PAN - 4, 0, 0), (0, 11, 0), (0, 0, -1), liso(LUZ), (.55, 0, 1, 0), (0, 0, 16, 11)); return [((x + HALL + PAN / 2, G - 42, 98), 9000)]
 
 # ---------- el Súper Express ----------
-def super_express(x, W=200, puerta=150, abierto=True, marquesa=None):
+def _hilera(r, d, W, y, a):
+    """Una hilera de paños de vidrio del 1234."""
+    for i in range(W // 15 + 1):
+        k = elige([(54, 62, 64), (62, 72, 74), (48, 54, 58), (74, 82, 80), (60, 60, 56)]); r(i * 15 + 1, y + 1, 13, a - 2, k)
+        if azar(0, 1) < .3: r(i * 15 + 1, y + 1, 13, int(azar(3, a - 3)), elige([(150, 140, 120), (128, 60, 48), (112, 118, 112)]))
+        else: d.line([(i * 15 + 3, y + a - 3), (i * 15 + 9, y + 2)], fill=osc(k, 1.35))
+def super_express(x, W=200, puerta=150, abierto=True, marquesa=None, vidrio=False):
     """El supermercado chico de la cuadra del Gómez, copiado de la foto de Cris (sin la marca): el marquesón gris oscuro con la tira naranja prendida abajo, los
-    banderines, la columna de acero y la vidriera entera, con la luz de adentro. puerta: a cuánto del borde está. abierto: False, con las cortinas bajas (Cap. 6); marquesa: si quedó prendida la tira de abajo del marquesón (si no se dice, como abierto)."""
+    banderines, la columna de acero y la vidriera entera, con la luz de adentro. puerta: a cuánto del borde está. abierto: False, con las cortinas bajas (Cap. 6); marquesa: si quedó prendida la tira de abajo del marquesón (si no se dice, como abierto).
+    vidrio: arriba, el edificio de paños de vidrio del 1234, como está en la cuadra de verdad."""
     marquesa = abierto if marquesa is None else marquesa
-    H, GR_, NA, LU = 250, (66, 68, 74), (240, 92, 36), (236, 214, 170); Y = H - 84; px = puerta
+    H, GR_, NA, LU = 376 if vidrio else 250, (66, 68, 74), (240, 92, 36), (236, 214, 170); Y = H - 84; px = puerta
     def p(r, d):
         r(0, 0, W, H, osc(GR_, .8)); [r(a, 0, 2, Y, osc(GR_, 1.08)) for a in range(0, W, 5)]; r(0, 0, W, 4, osc(GR_, 1.4))
-        for y in range(16, Y - 34, 44): # los departamentos de arriba
-            r(0, y + 34, W, 4, osc(GR_, 1.3)); r(0, y + 38, W, 1, osc(GR_, .5))
-            for i in range(4):
-                a = 10 + i * 48; r(a - 1, y - 1, 34, 30, osc(GR_, .5)); r(a, y, 32, 28, (38, 46, 58)); r(a + 15, y, 1, 28, (120, 122, 124)); r(a, y, 14, int(azar(4, 26)), (150, 142, 124))
-                if (i + y) % 3 == 0: r(a + 18, y + 20, 13, 8, (196, 196, 190)); [r(a + 19, y + 22 + j, 11, 1, (136, 138, 138)) for j in (0, 2, 4)]
+        if vidrio:
+            r(0, 0, W, Y, (120, 114, 106)); y = 6
+            for f in range(16):
+                a = (20, 13)[f % 2]
+                if y + a > Y - 14: break
+                _hilera(r, d, W, y, a); y += a
+                if f % 2: r(0, y, W, 3, (84, 80, 76)); y += 3
+            r(0, y, W, Y - y, (98, 94, 90)); [r(a, y, 1, Y - y, (74, 70, 68)) for a in range(0, W, 4)]
+        else:
+          for y in range(16, Y - 34, 44): # los departamentos de arriba
+              r(0, y + 34, W, 4, osc(GR_, 1.3)); r(0, y + 38, W, 1, osc(GR_, .5))
+              for i in range(4):
+                  a = 10 + i * 48; r(a - 1, y - 1, 34, 30, osc(GR_, .5)); r(a, y, 32, 28, (38, 46, 58)); r(a + 15, y, 1, 28, (120, 122, 124)); r(a, y, 14, int(azar(4, 26)), (150, 142, 124))
+                  if (i + y) % 3 == 0: r(a + 18, y + 20, 13, 8, (196, 196, 190)); [r(a + 19, y + 22 + j, 11, 1, (136, 138, 138)) for j in (0, 2, 4)]
         r(0, Y, W, 84, (40, 38, 40)); r(0, H - 6, W, 6, (120, 116, 108))
     bloque(x, W, H, tex(W, H, p, .035), una('medianera-super', lambda: tex(90, H, lambda r, d: [r(0, 0, 90, H, (118, 74, 60))] + [r(a, y, 9, 3, osc((118, 74, 60), azar(.82, 1.14))) for y in range(0, H, 4) for a in range(-(y // 4 % 2) * 5, 90, 10)])), m=(0, .16, 1, .3))
     # la vidriera: paños altos con su banderola, las góndolas de adelante, los canastos y los afiches

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhd45sqy6inaa"
-path="res://.godot/imported/granito.png-7ef01419fd3b4578c1c10b6b7bbd4bbc.ctex"
+uid="uid://cvc7karh18bm5"
+path="res://.godot/imported/sanmartin.png-5440254e49538749247e6756c16a42a1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://iso_cap6/arte/granito.png"
-dest_files=["res://.godot/imported/granito.png-7ef01419fd3b4578c1c10b6b7bbd4bbc.ctex"]
+source_file="res://iso_cap6/arte/sanmartin.png"
+dest_files=["res://.godot/imported/sanmartin.png-5440254e49538749247e6756c16a42a1.ctex"]
 
 [params]
 

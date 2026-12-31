@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dquhquc3x26j1"
-path="res://.godot/imported/sol-garibaldi.png-cadcb1e8dcf566ff9520a51a4db5141b.ctex"
+uid="uid://1hin7l3ubopw"
+path="res://.godot/imported/franja.png-76a252742ddd5dd12780553f452f8226.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://iso_cap6/arte/sol-garibaldi.png"
-dest_files=["res://.godot/imported/sol-garibaldi.png-cadcb1e8dcf566ff9520a51a4db5141b.ctex"]
+source_file="res://iso_cap6/arte/franja.png"
+dest_files=["res://.godot/imported/franja.png-76a252742ddd5dd12780553f452f8226.ctex"]
 
 [params]
 

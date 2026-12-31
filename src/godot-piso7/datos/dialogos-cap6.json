@@ -35,6 +35,16 @@
    "text": "No me soltaste."
   }
  ],
+ "c6APlaza": [
+  {
+   "who": "ESPE",
+   "text": "¿Adónde vamos?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "A la plaza San Martín. Si alguien más pudo salir, va a estar ahí."
+  }
+ ],
  "c6Grupo": [
   {
    "who": "OBRERO",
@@ -57,10 +67,72 @@
    "text": "Vamos a ver."
   }
  ],
+ "c6Plaza": [
+  {
+   "who": "VIEJO",
+   "text": "Miren. Una nena."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Buscamos a la mamá. Clara."
+  },
+  {
+   "who": "OBRERO",
+   "text": "Se están juntando en San Francisco. La basílica. Están armando un refugio, chiquito."
+  },
+  {
+   "who": "OFICINISTA",
+   "text": "¿Quiénes?"
+  },
+  {
+   "who": "OBRERO",
+   "text": "Todos. Tiene puertas de las de antes."
+  },
+  {
+   "who": "ESPE",
+   "text": "¿Mi mamá también?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Vamos a ver."
+  }
+ ],
  "c6GrupoOtra": [
   {
    "who": "OBRERO",
    "text": "Derecho por acá, cruzando Necochea."
+  }
+ ],
+ "c6PlazaOtra": [
+  {
+   "who": "VIEJO",
+   "text": "Yo me quedo. Quedé en encontrarme acá con mi hermano, en el monumento."
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Si llega, vayan para la basílica."
+  },
+  {
+   "who": "VIEJO",
+   "text": "Si llega."
+  }
+ ],
+ "c6Monumento": [
+  {
+   "who": "ESPE",
+   "text": "¿Qué señala?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "La cordillera. Por ahí cruzó."
+  },
+  {
+   "who": "ESPE",
+   "text": "¿Y nosotras para dónde vamos?"
+  },
+  {
+   "who": "JOSEFA",
+   "text": "Primero, a buscar a tu mamá."
   }
  ],
  "c6Acequia": [

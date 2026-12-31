@@ -1,4 +1,4 @@
-"""Av. España, de Espejo a Necochea, y la Basílica de San Francisco por fuera. Calles, esquinas, largos de cada frente y planta de la basílica salen del mapa, a escala
+"""Av. España, de Espejo a Necochea, la plaza San Martín (plaza.py) y la Basílica de San Francisco por fuera. Calles, esquinas, largos de cada frente y planta de la basílica salen del mapa, a escala
 (© colaboradores de OpenStreetMap, Microsoft y Google, por Overture Maps, ODbL). Los frentes son los del Cap. 6 publicado (frentes.py). Todos están en la vereda oeste,
 así que miran a la cámara; la de enfrente va baja, para no tapar la calle. Escribe modelos/espana.glb, arte/*-espana.png, arte/frentes.png, arte/basilica.png y datos/*-espana.
     [MUESTRAS=16] python herramientas/avenida.py
@@ -6,16 +6,16 @@ Metros. El cero es el cruce de España y Gutiérrez; el mundo va girado 12,2 gra
 import ciudad as C
 from ciudad import *
 from piezas import _y
-import frentes as FR
+import frentes as FR, plaza as PZ, cuadra as CU
 from frentes import ES, BA, F, frente, solo_pared
 
-PRENDE.add('vidriol'); SUF = C.SUF = '-espana'; X0, Z0, ANCHO, FONDO = C.X0, C.Z0, C.ANCHO, C.FONDO = -100., -184., 152., 336.
+PRENDE.add('vidriol'); SUF = C.SUF = '-espana'; X0, Z0, ANCHO, FONDO = C.X0, C.Z0, C.ANCHO, C.FONDO = -100., -184., 246., 336.
 MURO, ESTE = 10.5, 9.4 # a cuánto del medio de la calle están los frentes de cada lado
 ESPEJO, GUTI, NECO = 119.3, 0., -121.5 # las esquinas
 A = C.A = lambda s, f=0.: (-f, -s) # s: cuánto al norte de Gutiérrez; f: cuánto al oeste del medio
 rumbo = C.rumbo = lambda s: 90.
 C.ALEM = [[-152, 0], [184, 0]]
-C.CALLES = {'espana': ([(0, 200), (0, -200)], 5.2), 'espejo': ([(-140, ESPEJO), (90, ESPEJO)], 4.4), 'gutierrez': ([(-140, GUTI), (90, GUTI)], 4.6), 'necochea': ([(-140, NECO), (90, NECO)], 5.)}
+C.CALLES = {'espana': ([(0, 200), (0, -200)], 5.2), 'espejo': ([(-140, ESPEJO), (90, ESPEJO)], 4.4), 'gutierrez': ([(-140, GUTI), (190, GUTI)], 4.6), 'necochea': ([(-140, NECO), (190, NECO)], 5.), 'julio': ([(118.2, 200), (118.2, -200)], 5.)}
 ESQUINAS = C.ESQUINAS = [(0, ESPEJO), (0, GUTI), (0, NECO)]; MARCO = C.MARCO = box(X0, Z0, X0 + ANCHO, Z0 + FONDO); C.eje = LineString([(0, 160), (0, -190)])
 calzada = unary_union([LineString(p).buffer(w, cap_style='flat', join_style='mitre') for p, w in C.CALLES.values()]).buffer(2.6).buffer(-2.6); C.calzada = calzada
 # ---------- la basílica: su frente, en (BX, BZ), mira al este ----------
@@ -51,21 +51,28 @@ def atras(z0, z1, alto, f=13., m='rev_gris', x=-MURO, techo='membrana'):
 def cuadras():
     en('frente'); x = -MURO; w = lambda m: round(m * 20)
     frente(ES.edificio, x, 150, 90, w(12), 'casona', (190, 170, 140), 'MERCERIA', (92, 48, 58)); atras(150, 138, 10.8); frente(ES.edificio, x, 138, 90, w(12.4), 'ladrillo', (160, 92, 72), 'ELECTRO', (40, 62, 96)); atras(138, 125.6, 14.2, m='ladrillo')
-    frente(ES.gremial, x, 110, 90, 760); atras(110, 72, 13.2); frente(ES.edificio, x, 72, 90, 180, 'casona', (178, 150, 120), 'TELAS', (64, 84, 66)); atras(72, 63, 10.8, m='rev_ocre')
-    frente(ES.super_express, x, 63, 90, abierto=False, marquesa=True); atras(63, 53, 12.6); frente(ES.vidrios, x, 53, 90); atras(53, 44, 11.9)
-    frente(ES.hipotecario, x, 44, 90) # el ala, la diagonal y la placita
+    for z, que in ((113, CU.hotel), (92, CU.casa), (80, CU.negocios), (50.1, CU.porton)): # el orden de la cuadra es el de verdad: cuadra.py
+        with con(x, z, 90): que()
+    en('frente'); frente(ES.gremial, x, 72, 90, 184); atras(72, 62.8, 13.2); frente(ES.super_express, x, 62.8, 90, 254, abierto=False, marquesa=True, vidrio=True); atras(62.8, 50.1, 18.9)
+    frente(ES.hipotecario, x, 44, 90, True) # el ala, la entrada en diagonal y la placita
     with con(x, 44, 90):
-        en('techos'); caja(5.5, 0, -9.6, 11, 13.9, 10.2, 'rev_ocre', tapa='tejuela'); caja(5.5, 0, -22, 11, 13.9, 14.6, 'rev_ocre', tapa='tejuela'); cara([(11, 18.1, -14.9), (21.7, 18.1, -25.5), (18.2, 18.1, -29), (0, 18.1, -29), (0, 18.1, -14.9)], 'tejuela', u=(1, 0, 0)); caja(5.5, 13.9, -22, 11, 4.2, 14, 'rev_ocre'); en('frente')
-        choca(5.5, -14.5, 11, 29); choca(16.4, -20.4, 15.4, 3., -45); choca(28., -28, 18., 5.); choca(13., -27., 14., 6.); LUGAR['placita'] = [*W(24., -9.)]
-        [luz(a, 4.2, b, 'ffd890', 1.7, 8., t, 1.) for a, b, t in ((15.8, -10.7, 'fija'), (26., -20.6, 'titila'), (14.7, -2., 'fija'))]; luz(5.5, 4., 1.6, 'ffc478', 1.4, 8., 'titila', .6); luz(19.4, 5.4, -14.4, 'ffcf90', 1.8, 10., 'fija', .5)
-        for a, b, g in ((12.6, -4.6, 90), (12.6, -9., 90), (22., -20.7, 0), (27, -20.7, 0), (32, -20.7, 0)): choca(a, b, 3.6, 1.7, g, alto=1.)
+        en('techos'); caja(5.5, 0, -9.6, 11, 13.9, 10.2, 'rev_ocre', tapa='tejuela'); caja(5.5, 0, -22, 11, 13.9, 14.6, 'rev_ocre', tapa='tejuela'); caja(5.5, 13.9, -22, 11, 4.8, 14, 'rev_ocre'); [cara([(a, 18.72, b) for a, b in P], 'tejuela', u=(1, 0, 0)) for P in (((11, -10), (25.1, -15.15), (25.1, -29), (11, -29)), ((11, -14.9), (11, -29), (0, -29), (0, -14.9)))]; en('frente')
+        choca(5.5, -14.5, 11, 29); choca(17.5, -14., 15., 3., 20); choca(30.1, -17.2, 10., 4.); choca(18.5, -11.3, 12.4, 2.6, 20, alto=.8); choca(18., -27., 14., 6.); LUGAR['placita'] = [*W(20., -5.)]
+        [choca(11 + (a + w / 2) / 20, -(b + f / 2) / 20, w / 20 + .2, f / 20 + .2, alto=1.) for a, b, w, f in ES.CANTEROS_H]
+        u, v = math.cos(math.radians(20)), math.sin(math.radians(20)); D = lambda s, o: (11 + u * s + v * o, -10 - v * s + u * o) # a lo largo del frente, y saliendo de él
+        for q, t in ((0., 'fija'), (15., 'titila')): a, b = D(q, 3.3); redondo(a, b, .42, 1.); luz(a, 4.2, b, 'ffd890', 1.8, 9., t, 1.)
+        luz(5.5, 4., 1.6, 'ffc478', 1.4, 8., 'titila', .6); a, b = D(7.5, 2.4); luz(a, 5.4, b, 'ffcf90', 2., 11., 'fija', .5)
+        en('suelo') # el óvalo de piedra negra del piso
+        for r0, r1, k in ((2.7, 2.35, 'granegro'), (1.7, 1.5, 'granegro'), (.9, .0, 'cementoo')):
+            for i in range(28): t = lambda q, r: (lambda e: (e[0], .02, e[1]))(D(7.5 + math.cos(q) * r * 1.5, 5.6 + math.sin(q) * r * .8)); a, b = i / 28 * math.tau, (i + 1) / 28 * math.tau; P = [t(a, r0), t(b, r0), t(b, r1), t(a, r1)][:3 if r1 == 0 else 4]; n = np.cross(np.subtract(P[1], P[0]), np.subtract(P[2], P[0])); cara(P if n[1] > 0 else P[::-1], k)
+        en('frente')
     z = -9.
     for i in range(3): (frente if i == 0 else solo_pared)(ES.hotel_blanco, x, z - i * 9.5, 90)
     atras(z, z - 28.5, 11.9, m='rev_blanco'); frente(ES.torre_ladrillo, x, -37.5, 90); solo_pared(ES.torre_ladrillo, x, -46.5, 90, nombre=' '); atras(-37.5, -55.5, 16.6, m='ladrillo')
     frente(ES.sucursal, x, -55.5, 90); atras(-55.5, -60.5, 7.4, m='rev_ocre'); frente(ES.edificio, x, -60.5, 90, 290, 'deco', (150, 146, 138), 'OPTICA', (48, 70, 92)); atras(-60.5, -75, 12.4)
     frente(ES.banco_piedra, x, -75, 90, 780); atras(-75, -111.7, 11.4, 16., 'rev_crema')
-    with con(x, 110, 90): luz(24, 2.2, 1.8, 'fff0c0', 2., 9., 'fija', .7); LUGAR['gremial'] = [*W(19, 2.4)]
-    with con(x, 63, 90): luz(5, 3., 1.9, 'ff7a38', 2.2, 8., 'titila', .9); LUGAR['super'] = [*W(5, 1.5)]
+    with con(x, 72, 90): luz(5.8, 2.2, 1.8, 'fff0c0', 1.8, 8., 'fija', .7); LUGAR['gremial'] = [*W(5, 2.4)]
+    with con(x, 62.8, 90): luz(5, 3., 1.9, 'ff7a38', 2.2, 8., 'titila', .9); LUGAR['super'] = [*W(5, 1.5)]
     with con(x, -9, 90): luz(8.3, 2.4, 1.4, 'ffcf88', 1.7, 7., 'fija', .7); luz(4., 4.4, 2.4, 'dfe8ff', 1., 7., 'fija', .6); LUGAR['hotel'] = [*W(8, 2.)]
     with con(x, -55.5, 90): luz(1.9, 2.2, 1.4, 'dff0e8', 1.5, 7., 'titila', .6)
     with con(x, -37.5, 90): luz(1.8, 2.2, 1.6, 'ffd8a0', 1.1, 6., 'fija', .5)
@@ -76,14 +83,14 @@ def cuadras():
     en('frente'); z = BZ - m_(102); caja(-15.4, 0, z - 9, .5, 3.2, 18., 'rev_rosa', tapa='marmol'); choca(-15.4, z - 9, .6, 18); caja(-18.4, 0, z - .4, 6., 3.2, .5, 'rev_rosa', tapa='marmol'); choca(-18.4, z - .4, 6, .6); caja(-15.4, 0, z - 9, .62, .7, 18., 'marmolt'); [palmera(a, z - b, c) for a, b, c in ((-20, 6, 7.4), (-24, 13, 6.))]; [arbol(a, z - b, 2.6) for a, b in ((-19, 11), (-26, 5), (-31, 12), (-39, 6))]
 def enfrente():
     """La vereda este, baja y de espaldas."""
-    sur(-150, -125, ESTE); sur(-113, -6.4, ESTE); sur(6.6, 115, ESTE); sur(128, 184, ESTE)
-    for x0, z0, x1, z1, al, m in ((23, 126, 52, 150, 3.4, 'rev_ocre'), (23, 8, 52, 112, 3.6, 'rev_gris'), (23, -112, 52, -8, 3.4, 'rev_crema'), (23, -184, 52, -130, 3.6, 'rev_rosa')): esquina_sur((x0, z0, x1, z1), al, m)
+    sur(-150, -125, ESTE); sur(-113, -6.4, ESTE); sur(128, 184, ESTE)
+    for x0, z0, x1, z1, al, m in ((23, 126, 52, 150, 3.4, 'rev_ocre'), (23, 8, 52, 112, 3.6, 'rev_gris'), (23, -184, 31, -131.6, 3.6, 'rev_rosa')): esquina_sur((x0, z0, x1, z1), al, m)
 def suelos():
-    ditch = calzada.buffer(1.3).difference(calzada.buffer(.35)); cordon = calzada.buffer(.35, join_style='round').difference(calzada); puentes = [box(-14, z - 13, 14, z + 13) for _, z in ESQUINAS] + [box(-60, NECO - 8, -13, NECO + 8), box(-100, NECO - 8, -72, NECO + 8), box(-13, -166, -3, -130), box(-13, 13, -3, 33)]
+    ditch = calzada.buffer(1.3).difference(calzada.buffer(.35)); cordon = calzada.buffer(.35, join_style='round').difference(calzada); puentes = [box(-14, z - 13, 14, z + 13) for _, z in ESQUINAS] + [box(-60, NECO - 8, -13, NECO + 8), box(-100, NECO - 8, -72, NECO + 8), box(-13, -166, -3, -130), box(-13, 13, -3, 33)] + PZ.PUENTES
     for z in (143, 131, 101, 87, 76, 67.6, 58, 48.6, 38.6, -16, -26, -35, -43, -52, -58, -68, -80, -90, -100): puentes.append(box(-9, z - 1.6, -3, z + 1.6))
-    for z in (100, 80, 60, 40, 22, -20, -40, -60, -80, -100, -140, -160): puentes.append(box(3, z - 1.4, 9, z + 1.4))
-    acequia = ditch.difference(unary_union(puentes)).intersection(calzada.buffer(3)); vereda = MARCO.difference(calzada.buffer(.35)).difference(acequia); atrio = box(-100, -184, -5, NECO - 5).intersection(vereda); plz = box(-40, 7.4, -MURO, 33).intersection(vereda); nada = box(-900, -900, -890, -890)
-    q = C.tiende([('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_losa', cordon, VEREDA + .02), ('suelo_barro', acequia, -.42), ('suelo_plaza', plz, VEREDA), ('suelo_losa', atrio, VEREDA), ('suelo_vereda', vereda.difference(atrio).difference(plz), VEREDA)], acequia, nada, False)
+    for z in (100, 80, 60, 40, 22, -20, -40, -80, -100, -140, -160): puentes.append(box(3, z - 1.4, 9, z + 1.4))
+    acequia = ditch.difference(unary_union(puentes)).intersection(calzada.buffer(3)); vereda = MARCO.difference(calzada.buffer(.35)).difference(acequia); atrio = box(-100, -184, -5, NECO - 5).intersection(vereda); plz = box(-26, 7.4, -MURO, 33).intersection(vereda)
+    q = C.tiende([('suelo_asfalto', calzada.intersection(MARCO), 0.), ('suelo_losa', cordon, VEREDA + .02), ('suelo_barro', acequia, -.42), ('suelo_placita', plz, VEREDA), ('suelo_losa', atrio, VEREDA), ('suelo_sanmartin', PZ.PLAZA.difference(PZ.PASTO).difference(PZ.ADOQUIN).intersection(vereda), VEREDA), ('suelo_pasto', PZ.PASTO, VEREDA + .03), ('suelo_franja', PZ.ADOQUIN, VEREDA + .01), ('suelo_vereda', vereda.difference(atrio).difference(plz).difference(PZ.PLAZA), VEREDA)], acequia, PZ.PASTO, False)
     C.PISO = escalones(C.PISO.copy()); C.PISO.tofile(f'{RAIZ}/datos/piso{SUF}.bin')
     en('suelo'); [caja((a + c) / 2, -.3, (b + d) / 2, c - a, .01, d - b, 'vidrio', lados='t') for p in getattr(acequia, 'geoms', [acequia]) for a, b, c, d in [p.bounds] if min(c - a, d - b) < 1.2]
     return q
@@ -101,7 +108,7 @@ def cosas():
     for q in ((-3.9, 97, 'toro', 92), (-3.8, 78, 'corola', 88), (3.9, 86, 'fitito', 270), (3.8, 63, 'etio', 268), (-1.2, 41., 'furgon', 118), (3.7, 31, 'clasico', 90), (-3.9, -20., 'doce', 90), (1.2, -33, 'corola', 64), (-3.8, -47, 'clasico', 91), (3.9, -58, 'toro', 270), (-1.8, -79, 'fitito', 142), (3.7, -94, 'etio', 92), (3.8, -146, 'corola', 90), (-3.9, -168, 'furgon', 88)): auto(q[2], q[0], q[1], q[3])
     for x, z, g, q in ((-30, ESPEJO - 1.5, 4, 'corola'), (-19, GUTI + 1.6, 172, 'furgon'), (-31, GUTI - 2., 6, 'etio'), (-52, NECO + 2.6, 0, 'toro'), (-68, NECO + 3.2, 180, 'clasico'), (-80, NECO + 2.8, 2, 'corola'), (19, GUTI - 1, 170, 'doce'), (18, NECO + 1, 12, 'clasico')): auto(q, x, z, g)
     # hasta dónde se puede ir: Espejo, Gutiérrez, el lado este de Necochea y España más al norte
-    for c, w, g in (((0, 126.6), 22, 0), ((-15., ESPEJO), 16, 90), ((14., ESPEJO), 16, 90), ((-15.6, GUTI), 15, 90), ((14., GUTI), 16, 90), ((14., NECO), 18, 90), ((0, -173.), 22, 0)):
+    for c, w, g in (((0, 126.6), 22, 0), ((-15., ESPEJO), 16, 90), ((14., ESPEJO), 16, 90), ((-15.6, GUTI), 15, 90), ((0, -173.), 22, 0)):
         n = int(w / 2.3); a, b = math.cos(math.radians(g)), -math.sin(math.radians(g)); [valla(c[0] + (i - (n - 1) / 2) * 2.35 * a + azar(-.3, .3), c[1] + (i - (n - 1) / 2) * 2.35 * b + azar(-.3, .3), g + azar(-10, 10)) for i in range(n)]; choca(c[0], c[1], w + 8, .6, g, alto=1.2)
     choca(-97., NECO, .6, 30, alto=2.); choca(-16, -174, .6, 12)
     for x, z in ((-3., 109.), (2.4, 71.), (-2.4, 20.), (3.2, -14.), (2., -70.), (-3., -112.)): tacho_fuego(x, z)
@@ -109,7 +116,7 @@ def cosas():
     [chapa(*q) for q in ((-8.6, 7.4, 'AV. ESPAÑA', 90), (-9.9, 7., 'GUTIÉRREZ', 0), (-8.8, -114.6, 'AV. ESPAÑA', 90), (-13.6, NECO - 6.6, 'NECOCHEA', 0), (-8.6, 111., 'ESPEJO', 0))]
     with alza():
         for x, z, n in ((-9.2, 90, 5), (-9., 69, 4), (-9., -39.6, 5), (-9., -71.5, 6), (8.2, 26, 5), (8.4, -64, 5)): bolsas(x, z, n)
-        contenedor(-7.4, -24.4, 90); contenedor(7.5, 46., 90); banco(-9.2, -83., 90); banco(-9.2, 80.4, 90); banco(-9.6, -129.4, 0); [macetero(-26.6 - i * 5., 11.4, .8, False) for i in range(2)]
+        contenedor(-7.4, -24.4, 90); contenedor(7.5, 46., 90)
         [(tubo((-6.4, 0, z), (-6.4, .55, z), .13, .11, 'hierro', 7), redondo(-6.4, z, .15, .6)) for z in np.arange(-164, -132, 3.2)] # los bolardos de la iglesia
     papeles(-150, 176, 520)
     for x, z, r in ((-2, 84, 1.), (3, 47, .9), (-7.6, 27, .8), (1, 6, 1.1), (-3, -28, 1.), (2, -52, .9), (-1, -88, 1.2), (4, -106, .8), (-1, -118, 1.)): mancha(x, z, r)
@@ -121,7 +128,7 @@ def rayas():
     for x in (-8.6, 8.4): [R.random() > .1 and r(x, z + i * 1.05, 3., .5) for z in (GUTI - 3.8, NECO - 4.2, ESPEJO - 3.6) for i in range(8)]
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); FR.nuevo(6)
-    with alza(): cuadras(); enfrente()
+    with alza(): cuadras(); enfrente(); PZ.alrededor()
     FR.atlas('frentes'); FR.nuevo(1861); BA.K = 3.6
     with alza(): basilica_()
-    FR.atlas('basilica'); mascara, acequia, zonas = suelos(); cosas(); rayas(); LUGAR['espejo'] = [-7.6, 121.]; LUGAR['acequia'] = [-6., 14.5]; termina('espana', mascara, {'norte': [1]})
+    FR.atlas('basilica'); mascara, acequia, zonas = suelos(); cosas(); rayas(); PZ.plaza(); LUGAR['espejo'] = [-7.6, 121.]; LUGAR['acequia'] = [-6., 14.5]; termina('espana', mascara, {'norte': [1]})
