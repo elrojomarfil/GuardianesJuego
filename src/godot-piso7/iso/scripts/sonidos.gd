@@ -21,7 +21,31 @@ func toca(nombre: String, vol := 1.0, donde: Variant = null, tono := 0.0) -> voi
 		while ResourceLoader.exists("res://sonidos/%s-%d.ogg" % [nombre, i]): l.append(load("res://sonidos/%s-%d.ogg" % [nombre, i])); i += 1
 		_cache[nombre] = l
 	var q: Array = _cache[nombre]; if q.is_empty(): return
-	for v in _voces: if not v.playing: v.stream = q.pick_random(); v.volume_db = linear_to_db(vol); v.pitch_scale = 1.0 + tono + randf_range(-0.05, 0.05); v.play(); return
+	for v in _voces: if not v.playing: v.stream = _elige(nombre, q); v.volume_db = linear_to_db(vol); v.pitch_scale = 1.0 + tono + randf_range(-0.05, 0.05); v.play(); _sono = v; return
+
+## Las voces de los poseídos: cada uno con la suya, nunca la del caballo («bufido» es de él y de nadie más). No gruñen todos juntos, y al que se muere se le corta lo que venía diciendo.
+const VOZ := {"poseido": "grune", "marido": "grune", "mujer": "grune-mujer", "esposa": "grune-mujer", "gordo": "gordo", "encargado": "gordo", "viejita": "nelida", "dron": ""} ## los drones no gruñen
+const MUERE := {"mujer": "muere-mujer", "esposa": "muere-mujer", "gordo": "muere-gordo", "encargado": "muere-gordo", "viejita": "muere-nelida"}
+const ENTRE := 0.9 ## segundos entre un gruñido y el que sigue
+const ENTRE_FUERTE := 0.25 ## lo mismo, cuando es porque lo vio
+var _reloj := 0.0
+var _hablo := -9.0
+var _dice := {} ## quién -> la voz que está usando
+var _sono: AudioStreamPlayer ## la última que arrancó
+var _ultimas := {}
+func voz(quien: Object, tipo: String, vol: float, donde: Vector2) -> void:
+	if VOZ.get(tipo) == "" or _reloj - _hablo < (ENTRE_FUERTE if vol >= 0.8 else ENTRE) or oye.distance_to(donde) > 28.0: return
+	_hablo = _reloj; _calla(quien); _suelta(quien, VOZ.get(tipo, "grune"), vol, donde)
+func muere(quien: Object, tipo: String, donde: Vector2) -> void: _calla(quien); _suelta(quien, MUERE.get(tipo, "muere"), 0.6, donde)
+func _suelta(quien: Object, nombre: String, vol: float, donde: Vector2) -> void:
+	_sono = null; toca(nombre, vol, donde); if _sono: _dice[quien.get_instance_id()] = [_sono, _sono.stream]
+func _calla(quien: Object) -> void:
+	var q: Array = _dice.get(quien.get_instance_id(), []); if q and q[0].stream == q[1]: q[0].stop()
+	_dice.erase(quien.get_instance_id())
+## Una toma cualquiera, menos las que sonaron recién.
+func _elige(nombre: String, q: Array) -> AudioStream:
+	var u: Array = _ultimas.get_or_add(nombre, []); var s: AudioStream = q.filter(func(x): return not x in u).pick_random(); u.append(s); if u.size() > q.size() / 2: u.pop_front()
+	return s
 
 ## Algo que dura: mientras se lo siga llamando, suena; si no, se apaga solo.
 var _largos := {}
@@ -30,6 +54,7 @@ func sigue(nombre: String, vol: float) -> void:
 	_largos[nombre].vol = vol; _largos[nombre].t = 0.2
 func para(nombre: String) -> void: if _largos.has(nombre): _largos[nombre].t = 0.0
 func _process(dt: float) -> void:
+	_reloj += dt
 	for n in _largos.keys():
 		var q: Dictionary = _largos[n]; q.t -= dt; var ya := db_to_linear(q.v.volume_db); var a := move_toward(ya, q.vol if q.t > 0.0 else 0.0, dt * 0.6); q.v.volume_db = linear_to_db(maxf(a, 0.0008))
 		if q.t <= 0.0 and a <= 0.001: q.v.queue_free(); _largos.erase(n)
