@@ -143,7 +143,7 @@ func _signo(que: String, p: Vector2, u: float) -> void:
 func _signos() -> void:
 	for R in j.enemigos + [j.espe]: var s: String = R.signo(); if s != "" and (R == j.espe and R.modo == "agarrada" or j.se_ve(R.pos)): _con_signo(R, s)
 func _con_signo(R: IsoECuerpo, s: String) -> void:
-	var u := maxf(2.0, roundf(j._lejos * 1.4)); _signo(s, j.en_pantalla(R.position + Vector3(0, R.alto(), 0)) - Vector2(0, roundf(sin(clampf(R.desde_el_signo() / 0.22, 0.0, 1.0) * PI) * 5.0) * u), u)
+	var u := maxf(2.0, roundf(j._lejos * 1.05)); _signo(s, j.en_pantalla(R.position + Vector3(0, R.alto(), 0)) - Vector2(0, roundf(sin(clampf(R.desde_el_signo() / 0.22, 0.0, 1.0) * PI) * 5.0) * u), u)
 func _tactil() -> void:
 	if pizarra or cuadro: return
 	var k: IsoEControles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
