@@ -6,7 +6,7 @@ extends Cap5
 
 const PUEBLO := 27
 const CASA := 28
-const CAPITULO := 8
+const CAPITULO := 12
 
 func _init() -> void:
 	cual = "c8"

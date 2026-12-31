@@ -30,7 +30,7 @@ func _tiene(k: String) -> bool: return j._hechos.has(k)
 func _cuantos() -> int: return INSUMOS.filter(func(k): return _tiene(k)).size()
 
 func desde(cual: int) -> Dictionary:
-	var g := {"pos": [Vector2(4.95, 12.2), Vector2(1.9, 21.6), Vector2(27.2, 22.7), Vector2(19.5, 9.2)][cual], "va": 20 if cual == 0 else 21, "hechos": {}, "muertos": {}, "cartuchos": 22, "balas": 30}; for q in ["c5Choque", "perro", "c5Perro", "c5Portero", "c5Quedate"]: g.hechos[q] = true
+	var g := {"pos": [Vector2(4.95, 12.2), Vector2(1.9, 21.6), Vector2(27.2, 22.7), Vector2(19.5, 9.2)][cual], "va": 20 if cual == 0 else 21, "hechos": {}, "muertos": {}, "cartuchos": 22, "balas": 30}; for q in ["c5Choque", "c5Portero", "c5Quedate"]: g.hechos[q] = true
 	if cual > 0: for q in ["c5Medico", "c5Armario", "c5Farma", "c5FarmaSuero", "c5FarmaVendas", "c5FarmaAbajo", "c5Abajo", "c5Silla", "c5Golpean", "c5Figura"]: g.hechos[q] = true
 	if cual > 1: g.hechos.c5Cajon = true
 	if cual > 2: for q in ["c5Pelea2", "c5Jefe", "c5JefeMuerto", "c5JefeCae", "c5Planilla", "c5Cargador", "c5Estante", "c5Heladera"]: g.hechos[q] = true

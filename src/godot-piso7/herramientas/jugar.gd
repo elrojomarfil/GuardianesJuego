@@ -27,7 +27,7 @@ func _initialize() -> void:
 		q[2] = maxf(q[2], lado))
 	j.ready.connect(func() -> void: # con PAQUETES=carpeta juega con lo que se baja en la web, y nada más
 		j.costado = _de_costado()
-		for n: String in Paquetes.DE_CADA[j._lo_de(_capitulo()) if _capitulo() < Paquetes.TUNUYAN_DE_COSTADO else _capitulo()]:
+		for n: String in Paquetes.DE_CADA[j._lo_de(_capitulo()) if _capitulo() <= Tunuyan.CAPITULO else _capitulo()]:
 			j.paquetes._baja(n))
 	_corre()
 

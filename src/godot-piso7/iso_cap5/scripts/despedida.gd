@@ -1,6 +1,6 @@
 class_name Iso5Despedida
 extends RefCounted
-## El final del capítulo: en la puerta del hospital esperan los voluntarios con dos autos y la bolsa que les dio el médico. Tomero les dice que sigan sin él, se van, y él sale a pie con Clara y el perro.
+## El final del capítulo: en la puerta del hospital esperan los voluntarios con dos autos y la bolsa que les dio el médico. Tomero les dice que sigan sin él, se van, y él sale a pie con Clara. El perro aparece después, en el Cap. 7.
 ## La idea es de Cris (2026-12-27 y 2026-12-31): el capítulo termina al salir del hospital. Lo que venía después está guardado en historia_vuelta.gd.
 ## paso: 0 esperan, 1 hablan, 2 suben, 3 se van los autos, 4 se van ellos.
 
@@ -66,7 +66,7 @@ func _esperan(dt: float) -> void:
 	_llamo -= dt; var T: Iso5Tomero = j.tomero; var v := _uno("voluntaria"); var d := T.pos.distance_to(v.pos)
 	if d < 9.0: v.mira = v.mira.slerp((T.pos - v.pos).normalized(), minf(1.0, dt * 4.0))
 	if d > 17.0 and T.pos.y > j.mundo.lugar2("porton").y + 1.0 and _llamo <= 0.0: _llamo = 9.0; j.hud.cartel("LOS VOLUNTARIOS TE ESPERAN EN LA PUERTA")
-	if d < 4.2 and j._hechos.has("c5Volvio") and not j.hud.hablando() and h.clara.pos.distance_to(T.pos) < 7.0: _hablan(v)
+	if d < 4.2 and not j.hud.hablando() and h.clara.pos.distance_to(T.pos) < 7.0: _hablan(v)
 func _hablan(v: Iso5Companero) -> void:
 	_a(1); h._para(); var T: Iso5Tomero = j.tomero; T.v = Vector2.ZERO; T.mira = (v.pos - T.pos).normalized(); for q in ["voluntaria", "chofer", "pibe"]: var c := _uno(q); c.mira = (T.pos - c.pos).normalized()
 	h.clara.mira = (v.pos - h.clara.pos).normalized(); h.mira_a = Vector3((T.pos.x + v.pos.x) / 2.0 + 2.0, 0.9, (T.pos.y + v.pos.y) / 2.0 + 1.2); j.dice("c5Despedida", false); j.al_callar(_suben)
@@ -88,4 +88,4 @@ func _se_van(dt: float) -> void:
 	if paso == 3 and t > SE_FUERON: _se_queda_con_ella()
 func _se_queda_con_ella() -> void:
 	_a(4); t = -999.0; h.clara.mira = (j.tomero.pos - h.clara.pos).normalized(); j.tomero.mira = -h.clara.mira; j.dice("c5ClaraAnda", false)
-	j.al_callar(func(): t = 0.0; h.mira_a = Vector3(j.tomero.pos.x - 4.0, 0.9, j.tomero.pos.y + 0.5); j.perro.modo = "sigue"; h.guia = j.mundo.saca(j.mundo.alem(j.tomero.pos.x - CAMINAN, 5.0), 0.4))
+	j.al_callar(func(): t = 0.0; h.mira_a = Vector3(j.tomero.pos.x - 4.0, 0.9, j.tomero.pos.y + 0.5); h.guia = j.mundo.saca(j.mundo.alem(j.tomero.pos.x - CAMINAN, 5.0), 0.4))

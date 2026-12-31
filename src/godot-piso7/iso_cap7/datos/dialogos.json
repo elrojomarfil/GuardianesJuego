@@ -1,0 +1,56 @@
+{
+ "c7Voluntaria": [
+  {"who": "VOLUNTARIA", "text": "Vestido verde, vincha roja. ¿Vos sos Espe?"},
+  {"who": "ESPE", "text": "Sí."},
+  {"who": "VOLUNTARIA", "text": "Tu mamá te está buscando. Está con un amigo nuestro."},
+  {"who": "JOSEFA", "text": "¿Quién?"},
+  {"who": "VOLUNTARIA", "text": "Le dicen Tomero."},
+  {"who": "CHOFER", "text": "Volvemos al Gambarte. Atrás hay lugar."}
+ ],
+ "c7Baja": [
+  {"who": "ESPE", "text": "Dijiste que no me ibas a dejar sola."},
+  {"who": "JOSEFA", "text": "Ya vengo."}
+ ],
+ "c7Luz": [
+  {"who": "ESPE", "text": "¡Josefa!"}
+ ],
+ "c7Atras": [
+  {"who": "CHOFER", "text": "Este no arranca más."},
+  {"who": "VOLUNTARIA", "text": "Todos al de atrás. Vamos, Espe."}
+ ],
+ "c7Lento": [
+  {"who": "CLARA", "text": "No puedo ir más rápido. Perdoname."},
+  {"who": "TOMERO", "text": "Vamos a tu paso."}
+ ],
+ "c7Perro": [
+  {"who": "CLARA", "text": "Espe siempre quiso uno."},
+  {"who": "TOMERO", "text": "Bueno. Vení, entonces."}
+ ],
+ "c7Quinto": [
+  {"who": "CLARA", "text": "Es acá. El quinto."}
+ ],
+ "c7Campanas": [
+  {"who": "CLARA", "text": "San Francisco. Hace años que no suena."},
+  {"who": "TOMERO", "text": "Alguien la está tocando."},
+  {"who": "CLARA", "text": "Si Espe la oye, va para ahí."}
+ ],
+ "c7Padre": [
+  {"who": "CLARA", "text": "¿Padre?"}
+ ],
+ "c7Pistola": [
+  {"who": "TOMERO", "text": "Vacía. Las tiró todas."}
+ ],
+ "c7Sol": [
+  {"who": "CLARA", "text": "Estuvo acá."}
+ ],
+ "c7Vecinos": [
+  {"who": "VECINO", "text": "Acá, rápido. ¡Adentro!"}
+ ],
+ "c7Casa": [
+  {"who": "CLARA", "text": "Mi hija. Un vestido verde, una vincha roja."},
+  {"who": "VECINA", "text": "La nena está con la chica del séptimo. Con Josefa."},
+  {"who": "CLARA", "text": "¿Está viva?"},
+  {"who": "VECINA", "text": "Salió con nosotros. Las dos salieron."},
+  {"who": "VECINO", "text": "Acá no nos podemos quedar. Vengan, por los fondos."}
+ ]
+}
