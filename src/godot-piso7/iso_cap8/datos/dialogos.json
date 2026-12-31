@@ -1,0 +1,834 @@
+{
+ "c8Llegan": [
+  {
+   "who": "NORMA",
+   "text": "Pasen, pasen. Y cierren."
+  },
+  {
+   "who": "NORMA",
+   "text": "Lugar hay. Comodidades, no."
+  },
+  {
+   "who": "CLARA",
+   "text": "Mi hija está con esa chica. Josefa. ¿Nadie sabe adónde fueron?"
+  },
+  {
+   "who": "LA RUBIA",
+   "text": "Salieron. Es lo único que sé."
+  },
+  {
+   "who": "CLARA",
+   "text": "Mañana la busco."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Mañana salgo yo y pregunto. Hoy no se ve nada."
+  },
+  {
+   "who": "NORMA",
+   "text": "Entonces hoy la ventana, la comida, y a dormir."
+  }
+ ],
+ "c8Despensa": [
+  {
+   "who": "NORMA",
+   "text": "Unos fideos, una lata y dos bidones."
+  },
+  {
+   "who": "TOMERO",
+   "text": "¿Cuántos somos?"
+  },
+  {
+   "who": "NORMA",
+   "text": "Ocho, con el bebé. Al perro no lo conté."
+  }
+ ],
+ "c8Raya": [
+  {
+   "who": "TOMERO",
+   "text": "¿Qué hacés?"
+  },
+  {
+   "who": "CLARA",
+   "text": "Los relojes no sirven. Una raya por día y listo."
+  },
+  {
+   "who": "TOMERO",
+   "text": "¿Y cuántas pensás hacer?"
+  },
+  {
+   "who": "CLARA",
+   "text": "Las menos posibles."
+  }
+ ],
+ "c8Reloj": [
+  {
+   "who": "TOMERO",
+   "text": "Las 2:47."
+  },
+  {
+   "who": "NORMA",
+   "text": "Dale cuerda, si querés. Marca eso igual."
+  }
+ ],
+ "c810abuelo": [
+  {
+   "who": "CACHO",
+   "text": "Me falta media baraja. Con lo que queda no se puede ni envidar."
+  }
+ ],
+ "c810madre": [
+  {
+   "who": "LA MADRE",
+   "text": "Durmió todo el camino. Mejor que nosotros."
+  }
+ ],
+ "c8Dia2": [
+  {
+   "who": "NORMA",
+   "text": "Con lo que hay llegamos a mañana."
+  },
+  {
+   "who": "CACHO",
+   "text": "A media cuadra hay un almacén. Pobre Quiroga, no creo que se enoje."
+  },
+  {
+   "who": "LA RUBIA",
+   "text": "Y en la esquina paró un camión de agua. Hay fila."
+  },
+  {
+   "who": "CLARA",
+   "text": "Preguntá por ella. Vestido verde, vincha roja. Esperanza. Espe le decimos nosotros."
+  }
+ ],
+ "c820clara": [
+  {
+   "who": "CLARA",
+   "text": "Si salgo, no vuelvo hasta encontrarla. Por eso no salgo."
+  }
+ ],
+ "c820abuelo": [
+  {
+   "who": "CACHO",
+   "text": "Si ves una carta tirada, traela. Mi hermana se ríe, pero estaban las cuatro bravas."
+  }
+ ],
+ "c820rubia": [
+  {
+   "who": "LA RUBIA",
+   "text": "Desde la terraza se ve la cordillera. Lo otro ya no."
+  }
+ ],
+ "c8Huyen": [
+  {
+   "who": "TOMERO",
+   "text": "¿Adónde van?"
+  },
+  {
+   "who": "UN HOMBRE",
+   "text": "Para arriba. Al Challao, a Potrerillos, adonde sea."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Busco a una nena. Esperanza."
+  },
+  {
+   "who": "UN HOMBRE",
+   "text": "Todos buscan a alguien, maestro."
+  }
+ ],
+ "c8Fila": [
+  {
+   "who": "TOMERO",
+   "text": "¿Es buena?"
+  },
+  {
+   "who": "UNA SEÑORA",
+   "text": "Es agua."
+  },
+  {
+   "who": "TOMERO",
+   "text": "¿Y por qué no la llevan?"
+  },
+  {
+   "who": "UN HOMBRE",
+   "text": "Estamos esperando que alguien tome primero."
+  }
+ ],
+ "c8Falta21": [
+  {
+   "who": "TOMERO",
+   "text": "No puedo volver con las manos vacías. Comida y agua."
+  }
+ ],
+ "c8Falta51": [
+  {
+   "who": "TOMERO",
+   "text": "Sin los remedios, no."
+  }
+ ],
+ "c8Falta71": [
+  {
+   "who": "TOMERO",
+   "text": "Las pilas. Al taller, y vuelvo."
+  }
+ ],
+ "c8Vuelta1": [
+  {
+   "who": "NORMA",
+   "text": "Con esto tiramos unos días."
+  },
+  {
+   "who": "CLARA",
+   "text": "¿Preguntaste?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Nadie la vio."
+  },
+  {
+   "who": "CLARA",
+   "text": "Eso no es malo."
+  },
+  {
+   "who": "TOMERO",
+   "text": "No."
+  }
+ ],
+ "c8AguaSi": [
+  {
+   "who": "CACHO",
+   "text": "¿Esa es del camión?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Sí."
+  },
+  {
+   "who": "NORMA",
+   "text": "Para lavar, entonces. Hasta que sepamos."
+  }
+ ],
+ "c8AguaNo": [
+  {
+   "who": "CACHO",
+   "text": "¿Y la del camión?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Nadie quería tomar primero."
+  },
+  {
+   "who": "NORMA",
+   "text": "Yo tampoco."
+  }
+ ],
+ "c822madre": [
+  {
+   "who": "LA MADRE",
+   "text": "Comió. Es la primera vez desde el edificio."
+  }
+ ],
+ "c822clara": [
+  {
+   "who": "CLARA",
+   "text": "Dos."
+  }
+ ],
+ "c822padre": [
+  {
+   "who": "EL PADRE",
+   "text": "Mañana voy yo. Pasado, vos. Así no se acostumbra nadie."
+  }
+ ],
+ "c8Dia5": [
+  {
+   "who": "LA MADRE",
+   "text": "Está con fiebre. Desde anoche."
+  },
+  {
+   "who": "EL PADRE",
+   "text": "Voy yo."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Vos quedate con ellos."
+  },
+  {
+   "who": "NORMA",
+   "text": "Hay una farmacia pasando Patricias. Si queda algo."
+  }
+ ],
+ "c850clara": [
+  {
+   "who": "CLARA",
+   "text": "Ayer pasaron dos personas en todo el día. Hoy, ninguna."
+  }
+ ],
+ "c850abuelo": [
+  {
+   "who": "CACHO",
+   "text": "¿Escuchaste anoche? Como una bocina, pero de arriba."
+  }
+ ],
+ "c850rubia": [
+  {
+   "who": "LA RUBIA",
+   "text": "La radio agarra algo a la noche. Ya casi no tiene pilas."
+  }
+ ],
+ "c8Nadie": [
+  {
+   "who": "TOMERO",
+   "text": "No hay nadie."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Ni pájaros."
+  }
+ ],
+ "c8Bidones": [
+  {
+   "who": "TOMERO",
+   "text": "Los bidones siguen en la fila."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Están llenos."
+  }
+ ],
+ "c8Pintada": [
+  {
+   "who": "TOMERO",
+   "text": "Ya sonó la cuarta."
+  },
+  {
+   "who": "TOMERO",
+   "text": "¿Quién las va contando?"
+  }
+ ],
+ "c8Vuelta2": [
+  {
+   "who": "LA MADRE",
+   "text": "Gracias."
+  },
+  {
+   "who": "NORMA",
+   "text": "Le va a bajar. Dale agua de a poco."
+  },
+  {
+   "who": "EL PADRE",
+   "text": "¿Cómo está afuera?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Vacío."
+  },
+  {
+   "who": "EL PADRE",
+   "text": "¿Vacío bien o vacío mal?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Vacío."
+  }
+ ],
+ "c852clara": [
+  {
+   "who": "CLARA",
+   "text": "No es nada. Un auto."
+  },
+  {
+   "who": "CLARA",
+   "text": "Corrí la cortina, nomás."
+  }
+ ],
+ "c852abuelo": [
+  {
+   "who": "CACHO",
+   "text": "Cinco días. Una vez jugué al truco cinco días. Perdí igual."
+  }
+ ],
+ "c8Dia7": [
+  {
+   "who": "LA RUBIA",
+   "text": "Se murió la radio. Son las pilas."
+  },
+  {
+   "who": "CACHO",
+   "text": "En el taller de Tito tiene que haber. Al fondo, llegando a España."
+  },
+  {
+   "who": "CLARA",
+   "text": "Voy con vos."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Uno solo se esconde mejor."
+  },
+  {
+   "who": "NORMA",
+   "text": "Hay luces en la calle."
+  },
+  {
+   "who": "CACHO",
+   "text": "No hay luz hace cinco días, Norma."
+  },
+  {
+   "who": "NORMA",
+   "text": "Ya sé."
+  }
+ ],
+ "c870clara": [
+  {
+   "who": "CLARA",
+   "text": "Si te ven, no vengas para acá."
+  },
+  {
+   "who": "CLARA",
+   "text": "Perdoname. Hay un bebé."
+  }
+ ],
+ "c870padre": [
+  {
+   "who": "EL PADRE",
+   "text": "Los miré desde la terraza. No buscan a los vivos. Limpian."
+  }
+ ],
+ "c8Drones": [
+  {
+   "who": "TOMERO",
+   "text": "Quieto, {perro}. Abajo de los árboles."
+  }
+ ],
+ "c8Levanta": [
+  {
+   "who": "TOMERO",
+   "text": "Se los llevan."
+  }
+ ],
+ "c8Pilas": [
+  {
+   "who": "LA RUBIA",
+   "text": "A ver. Andá, andá, andá."
+  },
+  {
+   "who": "CACHO",
+   "text": "Ruido."
+  },
+  {
+   "who": "LA RUBIA",
+   "text": "Pero ruido fuerte. Antes ni eso."
+  },
+  {
+   "who": "NORMA",
+   "text": "Déjenla prendida y vengan a comer."
+  }
+ ],
+ "c8Cena": [
+  {
+   "who": "CACHO",
+   "text": "Hay un plato de más."
+  },
+  {
+   "who": "CLARA",
+   "text": "A Espe le gustan las milanesas."
+  },
+  {
+   "who": "NORMA",
+   "text": "Son de polenta."
+  },
+  {
+   "who": "CLARA",
+   "text": "No se va a dar cuenta."
+  },
+  {
+   "who": "CACHO",
+   "text": "Que quede servido, entonces."
+  }
+ ],
+ "c872clara": [
+  {
+   "who": "CLARA",
+   "text": "Siete."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Descansá."
+  },
+  {
+   "who": "CLARA",
+   "text": "Vos también."
+  }
+ ],
+ "c8Truco": [
+  {
+   "who": "CACHO",
+   "text": "El ancho de espadas. El de bastos. Los dos sietes."
+  },
+  {
+   "who": "CACHO",
+   "text": "Treinta años jugando y nunca las tuve juntas en la mano."
+  },
+  {
+   "who": "CACHO",
+   "text": "Tomá. Eran para las perdices. Yo ya no le pego a nada."
+  }
+ ],
+ "c8Carta1": [
+  {
+   "who": "TOMERO",
+   "text": "El ancho de espadas."
+  }
+ ],
+ "c8Carta2": [
+  {
+   "who": "TOMERO",
+   "text": "El ancho de bastos. Mojado, pero está."
+  }
+ ],
+ "c8Carta3": [
+  {
+   "who": "TOMERO",
+   "text": "El siete de espadas."
+  }
+ ],
+ "c8Carta4": [
+  {
+   "who": "TOMERO",
+   "text": "El siete de oros."
+  }
+ ],
+ "c8Lista": [
+  {
+   "who": "RADIO",
+   "text": "...del campamento Gambarte. Leemos los nombres de los que buscan a alguien."
+  },
+  {
+   "who": "RADIO",
+   "text": "Ramón Funes. Pregunta por su hermano."
+  },
+  {
+   "who": "RADIO",
+   "text": "Lidia y Mateo. Preguntan por la abuela Rosa."
+  },
+  {
+   "who": "RADIO",
+   "text": "...Esperanza. Pregunta por su mamá."
+  },
+  {
+   "who": "RADIO",
+   "text": "Alberto Sosa. Pregunta..."
+  }
+ ],
+ "c8Bolso": [
+  {
+   "who": "TOMERO",
+   "text": "Clara."
+  },
+  {
+   "who": "CLARA",
+   "text": "Ya estoy."
+  },
+  {
+   "who": "NORMA",
+   "text": "Lleven esto. Es lo del plato."
+  }
+ ],
+ "c880abuelo": [
+  {
+   "who": "CACHO",
+   "text": "Vayan por la sombra. Lo digo en serio."
+  }
+ ],
+ "c880madre": [
+  {
+   "who": "LA MADRE",
+   "text": "Dale un beso de parte nuestra. Ella nos hacía dibujos y los pasaba por abajo de la puerta."
+  }
+ ],
+ "c880padre": [
+  {
+   "who": "EL PADRE",
+   "text": "Cuando baje la fiebre del todo, vamos nosotros también."
+  }
+ ],
+ "c8Medidor": [
+  {
+   "who": "TOMERO",
+   "text": "Cuatro cartuchos en el medidor del gas. Alguien pensaba volver."
+  }
+ ],
+ "c8Baul": [
+  {
+   "who": "TOMERO",
+   "text": "Un botiquín. Vencido hace dos años. Sirve."
+  }
+ ],
+ "c8AutoRadio": [
+  {
+   "who": "RADIO DEL AUTO",
+   "text": "...no salgan a mirar. Repetimos. Si la escuchan, no salgan a mirar..."
+  },
+  {
+   "who": "TOMERO",
+   "text": "¿Si escuchan qué?"
+  }
+ ],
+ "c8Tiza": [
+  {
+   "who": "TOMERO",
+   "text": "Una casa con una acequia. Lo hizo un chico."
+  },
+  {
+   "who": "TOMERO",
+   "text": "El sol es verde."
+  }
+ ],
+ "c8Archivo": [
+  {
+   "who": "TOMERO",
+   "text": "Archivo Histórico del Agua."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Cinco siglos peleando por el agua y ahora nadie la quiere tomar."
+  }
+ ],
+ "c8Difunta": [
+  {
+   "who": "TOMERO",
+   "text": "Para usted, Difunta. Usted sabe lo que es la sed."
+  }
+ ],
+ "c8DifuntaDa": [
+  {
+   "who": "TOMERO",
+   "text": "La botella está vacía."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Y alguien dejó vendas y cartuchos. Gracias, sea quien sea."
+  }
+ ],
+ "c8Gato2": [
+  {
+   "who": "TOMERO",
+   "text": "Mirá vos. Gordo, encima."
+  }
+ ],
+ "c8Gato5": [
+  {
+   "who": "TOMERO",
+   "text": "¿Vos de nuevo?"
+  }
+ ],
+ "c8Gato7": [
+  {
+   "who": "TOMERO",
+   "text": "Andá para la casa, sonso. Es la de las tablas."
+  }
+ ],
+ "c8GatoCasa": [
+  {
+   "who": "TOMERO",
+   "text": "Encontró la casa."
+  }
+ ],
+ "c8Negro2": [
+  {
+   "who": "TOMERO",
+   "text": "Está limpio. Es el único auto limpio de Mendoza."
+  }
+ ],
+ "c8Negro5": [
+  {
+   "who": "TOMERO",
+   "text": "El mismo auto. Ayer no estaba acá."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Hay un saco doblado en el asiento."
+  }
+ ],
+ "c8Negro7": [
+  {
+   "who": "TOMERO",
+   "text": "Enfrente de la casa."
+  },
+  {
+   "who": "TOMERO",
+   "text": "El motor está tibio."
+  }
+ ],
+ "c8Escarba0": [
+  {
+   "who": "TOMERO",
+   "text": "Una caja de cartuchos en una bolsa de nailon. Bien ahí, {perro}."
+  }
+ ],
+ "c8Escarba1": [
+  {
+   "who": "TOMERO",
+   "text": "Vendas y alcohol. ¿Cómo hacés?"
+  }
+ ],
+ "c8Escarba2": [
+  {
+   "who": "TOMERO",
+   "text": "Un juguete. Un cohete de lata."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Dejalo ahí, {perro}. Capaz vuelven."
+  }
+ ],
+ "c8Camino": [
+  {
+   "who": "CLARA",
+   "text": "Garibaldi. De acá al Gambarte es todo derecho para el sur."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Con esos arriba, derecho no va nada. De sombra en sombra."
+  }
+ ],
+ "c8Avisa": [
+  {
+   "who": "TOMERO",
+   "text": "Cuando {perro} gruñe, hay uno cerca."
+  }
+ ],
+ "c8Mitad": [
+  {
+   "who": "CLARA",
+   "text": "¿Y si leyeron mal el nombre?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Esperanza que pregunta por la mamá."
+  },
+  {
+   "who": "CLARA",
+   "text": "Hay muchas Esperanzas."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Hoy vamos por esta."
+  }
+ ],
+ "c8Sigue": [
+  {
+   "who": "TOMERO",
+   "text": "Desde acá no hay más drones. Vamos."
+  }
+ ],
+ "c8Entran": [
+  {
+   "who": "VOLUNTARIO",
+   "text": "¡Alto! ¿Los mordieron?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "No. Buscamos a una nena. Esperanza."
+  },
+  {
+   "who": "VOLUNTARIO",
+   "text": "La de los dibujos. Está con los del fogón."
+  }
+ ],
+ "c8Abrazo": [
+  {
+   "who": "CLARA",
+   "text": "Te dije que no salieras."
+  },
+  {
+   "who": "ESPE",
+   "text": "Me vino a buscar Josefa."
+  }
+ ],
+ "c8Linterna": [
+  {
+   "who": "ESPE",
+   "text": "Es de ella. Se la llevó la luz."
+  },
+  {
+   "who": "TOMERO",
+   "text": "..."
+  },
+  {
+   "who": "ESPE",
+   "text": "¿Tu casa tiene acequia?"
+  },
+  {
+   "who": "TOMERO",
+   "text": "Sí."
+  }
+ ],
+ "c8Plato": [
+  {
+   "who": "CLARA",
+   "text": "Te guardé la milanesa."
+  },
+  {
+   "who": "ESPE",
+   "text": "Es de polenta."
+  },
+  {
+   "who": "CLARA",
+   "text": "Sí."
+  }
+ ],
+ "c8Hernan": [
+  {
+   "who": "HERNÁN",
+   "text": "Hace seis días que no está en el cielo. La última trayectoria termina acá, en la cordillera."
+  },
+  {
+   "who": "HERNÁN",
+   "text": "Se cayó."
+  },
+  {
+   "who": "VOLUNTARIA",
+   "text": "¿Seguro?"
+  },
+  {
+   "who": "HERNÁN",
+   "text": "No."
+  },
+  {
+   "who": "TOMERO",
+   "text": "¿Y qué piensan hacer?"
+  },
+  {
+   "who": "HERNÁN",
+   "text": "Subir a ver. Y si está rota, que no se arregle."
+  }
+ ],
+ "c8Sol": [
+  {
+   "who": "HERNÁN",
+   "text": "¿Cuándo lo hiciste?"
+  },
+  {
+   "who": "ESPE",
+   "text": "Antes."
+  }
+ ],
+ "c8Voluntaria": [
+  {
+   "who": "VOLUNTARIA",
+   "text": "Somos once y una camioneta. Si sabés tirar, somos doce."
+  }
+ ],
+ "c8Chofer": [
+  {
+   "who": "CHOFER",
+   "text": "Volviste. Pensamos que no."
+  },
+  {
+   "who": "TOMERO",
+   "text": "Yo también."
+  }
+ ]
+}
