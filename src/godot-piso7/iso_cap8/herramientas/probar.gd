@@ -11,7 +11,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
 	RenderingServer.render_loop_enabled = false; seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") else 7); j = load("res://iso_cap8/juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
 	await pasa(1.5); if FileAccess.file_exists("user://iso-cap8.cfg"): j._cama_hay = false
-	var cual: int = {"dia1": 0, "dia2": 1, "dia5": 2, "noche7": 3, "cena": 4, "lista": 5, "camino": 6, "campamento": 7, "secretos": 1, "luz": 3}.get(a[0], 0); mueve_raton(j.opciones()[cual].get_center()); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(2.0); ve("empieza", j.titulo <= 0.0)
+	var cual: int = {"dia1": 0, "dia2": 1, "dia5": 2, "noche7": 3, "cena": 4, "lista": 5, "camino": 6, "campamento": 7, "secretos": 1, "luz": 3, "sigilo": 2, "sigilo_noche": 3, "sigilo_camino": 6, "sigilo_ida": 2}.get(a[0], 0); mueve_raton(j.opciones()[cual].get_center()); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(2.0); ve("empieza", j.titulo <= 0.0)
 	await call(a[0]); print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
 func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
 func pasa(s: float) -> void:
@@ -61,8 +61,8 @@ func pelea_cerca(r := 9.0, tope := 40) -> void:
 			for i in 14: if j.tomero.estado == "agarrado": await toque(KEY_SPACE)
 			continue
 		var z = null; var m := r
-		for q in j.poseidos: if q.vivo() and not q.estado in ["quieto", "piso"] and j.mundo.corta(j.tomero.pos, q.pos) > 0.98: var l: float = q.pos.distance_to(j.tomero.pos); if l < m: m = l; z = q
-		if z == null: await baja(); if not j.poseidos.any(func(q): return q.vivo() and q.estado != "quieto" and q.pos.distance_to(j.tomero.pos) < r): return
+		for q in j.poseidos: if q.vivo() and not q.manso() and not q.caido() and j.mundo.corta(j.tomero.pos, q.pos) > 0.98: var l: float = q.pos.distance_to(j.tomero.pos); if l < m: m = l; z = q
+		if z == null: await baja(); if not j.poseidos.any(func(q): return q.vivo() and not q.manso() and not q.caido() and q.pos.distance_to(j.tomero.pos) < r): return
 		if z == null: await pasa(0.4); continue
 		if j.tomero.cargada + j.tomero.cartuchos + j.tomero.balas == 0:
 			await baja(); if m > 1.5: await ir(z.pos, 0, 1.3, 1.0); continue
@@ -167,3 +167,28 @@ func secretos() -> void:
 			await anda(j.mundo.saca(p, 0.35), 0.9, 10.0)
 		await hace(q[1]); for i in 8: await pasa(0.25); if j.hud.hablando(): await toque(KEY_E)
 		ve(q[0], H.has(q[2])); if q[0] in ["difunta", "negro1", "gato"]: await foto("s-" + q[0])
+func vieron() -> int: return j.poseidos.filter(func(z): return z.vivo() and z.sabe).size()
+func agacha() -> void: await toque(KEY_C); await pasa(0.5); ve("agachado", j.tomero.agachado)
+func por_atras(z, n: String) -> void:
+	j.tomero.pos = z.pos - z.mira * 0.95; j.tomero.mira = z.mira; await pasa(0.15); ve("dice MATAR (%s)" % j.accion_texto(), j.accion_texto() == "MATAR"); await toque(KEY_E); await pasa(0.9); await foto(n); await pasa(1.6); ve("cae", not z.vivo())
+## El día 5: cada uno en lo suyo, la botella entre los bidones, tirarla y que vayan a mirar, y pasar agachado.
+func sigilo() -> void:
+	await pasa(3.0); await calla(4); ve("se juega con sigilo", j.hay_sigilo()); ve("con el ojo", j.hud.debajo() > 0.0); var l: Array = j.poseidos.filter(func(z): return z.vivo()); ve("quince", l.size() == 15); for q in ["come", "golpea", "vaga"]: print("    ", q, ": ", l.filter(func(z): return z.tarea == q).size()); ve("hay de los que " + q, l.any(func(z): return z.tarea == q))
+	await agacha(); var M = j.mundo; var b: Vector2 = Vector2(j.historia._bot.position.x, j.historia._bot.position.z); j.tomero.pos = M.saca(b + Vector2(-0.8, 0.6), 0.3); await pasa(1.0); print("    luz ", j.luz_de_tomero); await foto("s1-botella"); ve("BOTELLA", await hace("BOTELLA")); ve("la lleva", j.tomero.botellas == 1); await foto("s2-la-lleva")
+	var a: Vector2 = M.saca(b + Vector2(-7.0, 1.0), 0.4); j.tomero.lanza(a); await pasa(2.5); var van: int = l.filter(func(z): return z.vivo() and z.estado in ["duda", "atento"]).size(); ve("van a mirar (%d)" % van, van > 0 and van < 6); ve("no le queda", j.tomero.botellas == 0); await foto("s3-van")
+	for z in l: if z.tarea == "come" and z.estado == "quieto": await por_atras(z, "s4-agarra"); break
+	var g: Array = l.filter(func(z): return z.vivo() and z.tarea == "golpea" and z.pos.x > 25.0 and z.estado == "quieto"); if g: j.tomero.pos = M.saca(g[0].pos + Vector2(-3.0, 5.0), 0.3); await pasa(0.6); await foto("s5-golpea")
+## La noche 7: el que come de un tirado se queda mirando cuando un dron se lo lleva; la luz del dron lo deja a la vista.
+func sigilo_noche() -> void:
+	await pasa(2.0); await calla(4); await agacha(); var l: Array = j.poseidos.filter(func(z): return z.vivo() and z.tarea == "come"); ve("dos comen", l.size() == 2); var t: Vector2 = l[0].cosa; j.tomero.pos = j.mundo.saca(t + Vector2(-4.5, 3.5), 0.3); await pasa(0.8); await foto("n1-come"); print("    luz a oscuras ", j.luz_de_tomero)
+	var d = j.historia.drones()[1]; var c = j.historia.tirados[2]; j.tomero.pos = j.mundo.saca(j.mundo.alem(-70.0, 6.0), 0.3); d.levanta(c); j.historia._se_lo_sacan(c); await pasa(0.5); ve("se queda mirando", l[0].tarea == "mira"); j.tomero.pos = d.foco; await pasa(0.3); ve("la luz del dron lo muestra", j.luz_de_tomero > 0.9)
+## Garibaldi: agachado, Clara también, y ninguno los ve.
+func sigilo_camino() -> void:
+	await pasa(2.0); await calla(8); ve("sigilo", j.hay_sigilo()); await agacha(); ve("Clara también", j.historia.clara._bajo); await foto("c1-agachados"); await ir(j.mundo.alem(62.0, 9.5), 0, 1.0, 30.0); await foto("c2-camina"); print("    lo vieron ", vieron())
+	for z in j.poseidos: if z.vivo() and z.tarea == "come" and z.estado == "quieto": await por_atras(z, "c3-agarra"); break
+var v_ := 0
+## El día 5 entero sin pelear: agachado hasta la farmacia y vuelta. Dice cuántos lo vieron.
+func sigilo_ida() -> void:
+	await pasa(3.0); await calla(4); await agacha(); var cuenta := func(): var n := vieron(); if n > v_: v_ = n; print("      lo ven ", n, " en ", j.tomero.pos, " agachado ", j.tomero.agachado, " luz ", j.luz_de_tomero, " ", j.poseidos.filter(func(z): return z.vivo() and z.sabe).map(func(z): return [z.tipo, z.estado, z.tarea, snappedf(z.pos.distance_to(j.tomero.pos), 0.1)])) else: v_ = n
+	process_frame.connect(cuenta)
+	for n in ["farmacia_a", "puerta_out"]: await ir(lugar(n), 0, 1.3, 150.0); await hace("AGARRAR" if n == "farmacia_a" else "ENTRAR"); print("    en ", n, " vida ", j.tomero.vida, ", muerto ", j._muerto)

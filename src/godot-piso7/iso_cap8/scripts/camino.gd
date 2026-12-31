@@ -4,11 +4,14 @@ extends Iso5Historia
 ## va: 90 caminando; 91 ya pasaron.
 
 const HAY_C := [["poseido", 54, 1.0], ["mujer", 28, -3.0], ["gordo", -14, 5.0], ["viejita", -42, 0.0], ["poseido", -68, 6.0], ["mujer", -84, -2.0]]
+## Qué hace cada uno hasta que oye o ve algo (iso_sigilo/scripts/sigilo.gd, pone_a_hacer)
+const TAREAS_C := {"c0": ["vaga", 6.0], "c1": ["vaga", -5.0], "c2": ["golpea"], "c3": ["come", -43.0, 1.0], "c4": ["vaga", 6.0], "c5": ["come", -85.0, -2.0]}
 const RONDAS_C := [[[62, 2.0], [40, 7.0], [30, 0.0], [52, -4.0]], [[22, 0.0], [0, 6.0], [-12, 0.0], [10, -4.0]], [[-22, 5.0], [-46, 1.0], [-34, -4.0], [-18, 0.0]], [[-52, 0.0], [-78, 6.0], [-88, 0.0], [-64, -4.0]]]
+var hora := "alba"
 var _drones: Array[Iso8Dron] = []
 
 func arma(juego: Node) -> void:
-	j = juego; remate = "OCHO DÍAS"; clara = Iso8Cosas.persona(j, "clara_ropa", amigos); clara.lugar = Vector2(-1.1, 0.5); clara.tope = Iso5Ajustes.CLARA_CORRE + 0.6
+	j = juego; remate = "OCHO DÍAS"; clara = Iso8Cosas.persona(j, "clara_ropa", amigos); clara.lugar = Vector2(-1.1, 0.5); clara.tope = Iso5Ajustes.CLARA_CORRE + 0.6; clara.imita = true
 	for i in RONDAS_C.size(): var d := Iso8Dron.new(); d.arma(j, j.mundo); _drones.append(d)
 func entra() -> void: pass
 func sale() -> void: super.sale(); for d in _drones: d.termina()
@@ -16,9 +19,10 @@ func drones() -> Array: return _drones
 func quieta() -> bool: return _quieta
 func desde(_cual: int) -> Dictionary: return {"pos": j.mundo.saca(j.mundo.alem(80.0, 8.5), 0.4), "va": 90, "hechos": {"perro": true, "confianza": 0.6}, "muertos": {}, "cartuchos": 18, "balas": 0}
 func acomoda(donde: int) -> void:
-	va = donde; mira_a = null; pasea = []; guia = null; _quieta = false; _t = 0.0; var M: Iso5Mundo = j.mundo; Iso8Ajustes.ilumina(M, "alba"); _con_clara(); if not j._hechos.has("nombre"): j._hechos.nombre = "Perro"
+	va = donde; mira_a = null; pasea = []; guia = null; _quieta = false; _t = 0.0; var M: Iso5Mundo = j.mundo; j.limpia(); j.tomero.botellas = int(j._hechos.get("botella", 0)); Iso8Ajustes.ilumina(M, "alba"); _con_clara(); if not j._hechos.has("nombre"): j._hechos.nombre = "Perro"
 	j.perro.planta(M.saca(j.tomero.pos + Vector2(1.2, 1.0), 0.3), Vector2.LEFT, "sigue"); j.rumbo = Vector2.LEFT; j.tomero.mira = Vector2.LEFT
-	for i in HAY_C.size(): var k := "c%d" % i; var h: Array = HAY_C[i]; if not j._muertos.has(k): j.nuevo(h[0], M.alem(h[1], h[2]), "", k)
+	var hay := {}; for i in HAY_C.size(): var k := "c%d" % i; var h: Array = HAY_C[i]; hay[k] = h; if not j._muertos.has(k): j.nuevo(h[0], M.alem(h[1], h[2]), "", k)
+	j.pone_a_hacer(TAREAS_C, hay)
 	for i in _drones.size():
 		var l: Array[Vector2] = []; for q in RONDAS_C[i]: l.append(M.alem(q[0], q[1]))
 		_drones[i].empieza(l)
