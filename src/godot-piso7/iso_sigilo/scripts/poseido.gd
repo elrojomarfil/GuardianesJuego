@@ -292,7 +292,6 @@ func _por_donde_pisa(vel: float, _dt: float) -> void:
 	if not salto and not cuerpo: return
 	_tropezo = 1.6; if randf() > IsoSAjustes.TROPIEZA * (1.0 if cuerpo else 0.3) * (1.5 if _corre else 1.0): return
 	estado = "traspie"; t = 0.0; _golpes = 1; anima("traspie", 1.0, 0.08, true); _da(Vector2(3.0, _lado * 2.0))
-func _voz(vol := 0.7) -> void: j.son.toca({"gordo": "gordo", "viejita": "nelida", "mujer": "bufido"}.get(tipo, "bufido"), vol, pos)
 
 # ---------- los golpes ----------
 ## Un envión al cuerpo: para adelante y para el costado de él.

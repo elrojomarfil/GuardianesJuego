@@ -56,10 +56,10 @@ const SIGNO := 1.1
 const POSEIDO := {
 	"poseido": {"vida": 5.0, "vel": 1.05, "corre": 2.4, "agarre": "cuello", "agarra": 0.55, "ve": 7.0},
 	"mujer": {"vida": 4.0, "vel": 1.25, "corre": 3.0, "agarre": "espalda", "agarra": 0.6, "ve": 7.0},
-	"gordo": {"vida": 8.0, "vel": 0.85, "corre": 1.75, "agarre": "abrazo", "agarra": 0.7, "ve": 6.5, "voz": "gordo"},
-	"esposa": {"vida": 3.5, "vel": 1.25, "corre": 3.0, "agarre": "espalda", "agarra": 0.65, "ve": 7.0, "voz": "grune", "duerme": "come", "siente": 1.9},
-	"marido": {"vida": 4.5, "vel": 1.0, "corre": 2.2, "agarre": "cuello", "agarra": 0.55, "ve": 7.0, "voz": "grune", "duerme": "tirado", "siente": 2.3},
-	"encargado": {"vida": 9.0, "vel": 0.95, "corre": 1.9, "agarre": "cuello", "agarra": 0.0, "ve": 9.0, "voz": "gordo", "duro": true, "lejos": 1.35, "siente": 0.0},
+	"gordo": {"vida": 8.0, "vel": 0.85, "corre": 1.75, "agarre": "abrazo", "agarra": 0.7, "ve": 6.5},
+	"esposa": {"vida": 3.5, "vel": 1.25, "corre": 3.0, "agarre": "espalda", "agarra": 0.65, "ve": 7.0, "duerme": "come", "siente": 1.9},
+	"marido": {"vida": 4.5, "vel": 1.0, "corre": 2.2, "agarre": "cuello", "agarra": 0.55, "ve": 7.0, "duerme": "tirado", "siente": 2.3},
+	"encargado": {"vida": 9.0, "vel": 0.95, "corre": 1.9, "agarre": "cuello", "agarra": 0.0, "ve": 9.0, "duro": true, "lejos": 1.35, "siente": 0.0},
 	"viejita": {"vida": 6.0, "vel": 1.0, "corre": 2.3, "agarre": "muneca", "agarra": 0.65, "ve": 9.0},
 }
 const P_OLVIDA := 6.0

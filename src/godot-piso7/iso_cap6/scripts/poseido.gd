@@ -114,7 +114,7 @@ func _camina_a(vel: float, dt: float) -> void:
 	if antes.distance_to(pos) < vel * dt * 0.45: pos = j.mundo.saca(pos + Vector2(-h.y, h.x).normalized() * _lado * vel * dt, 0.3); if randf() < dt * 0.35: _lado = -_lado
 	anima("camina", vel / 0.62 * 0.72, 0.2)
 
-func _voz(vol := 0.7) -> void: j.son.toca({"gordo": "gordo", "viejita": "nelida", "marido": "marido"}.get(tipo, "bufido"), vol, pos)
+func _voz(vol := 0.7) -> void: j.son.voz(self, tipo, vol, pos)
 ## Un herido que se quedó en el piso, y cuando se levanta ya es otro.
 func tira_() -> void: estado = "tirado"; anima("levanta", 0.0, 0.0, true)
 func levanta() -> void: if estado == "tirado": estado = "levanta"; t = 0.0; anima("levanta", 1.0, 0.1, true); _voz(0.8)
@@ -155,7 +155,7 @@ func pega(danio: float, desde: Vector2, fuerte := false, bala := false) -> void:
 	vida -= danio; var de_frente := mira.dot(desde) < 0.0; brilla(1.0); j.despues(0.06, brilla.bind(0.0))
 	j.chispas.salta(position + Vector3(0, 1.15, 0), 16 if bala else 6, Color("7a1616"), 2.6, Vector3(desde.x, 0.5, desde.y), 7.0, 1.7); j.son.toca("impacto" if bala else "golpe", 0.8, pos); _empuje = desde * (3.4 if fuerte else 1.4); t = 0.0
 	if vida <= 0.0:
-		estado = "muerto"; anima(["vuela", "cae", "rodillas"].pick_random() if de_frente and fuerte else ["cae", "rodillas"].pick_random() if de_frente else "boca", 1.0, 0.05, true); j.son.toca("muere", 0.6, pos); j.murio(self); return
+		estado = "muerto"; anima(["vuela", "cae", "rodillas"].pick_random() if de_frente and fuerte else ["cae", "rodillas"].pick_random() if de_frente else "boca", 1.0, 0.05, true); j.son.muere(self, tipo, pos); j.murio(self); return
 	if estado in ["cae", "piso", "para"]: estado = "piso"; return
 	alerta = 1.0
 	if fuerte: estado = "cae"; mira = -desde if de_frente else desde; anima("cae" if de_frente else "boca", 1.0, 0.05, true)

@@ -7,7 +7,7 @@ ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap
 
 # lo que no está acá queda en datos.wasm
 PARTES = {
-    'sonidos': [], # los que no estén en otra: los usan todos (los bufidos también son la voz de los poseídos en la isométrica)
+    'sonidos': [], # los que no estén en otra: los usan todos
     'camino': ['musica/camino', 'musica/ente'],
     'ramirez': ['musica/ramirez'],
     'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve con ?costado

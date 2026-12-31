@@ -11,7 +11,7 @@ func manso() -> bool: return estado == "helado" or super.manso()
 func parado() -> bool: return estado != "helado" and super.parado()
 func despierta() -> void:
 	if estado != "helado": return
-	tapado = false; estado = "para"; t = 0.0; anima("para", 1.0, 0.1, true); sabe = true; blanco = j.presa(self); _busca = blanco.pos; alerta = 1.0; _signo = Iso5Ajustes.SIGNO; j.son.toca("bufido", 0.8, pos); j.son.toca("nieve", 0.9, pos); j.chispas.salta(position + Vector3(0, 0.4, 0), 22, Color("cfdaf0"), 2.6, Vector3.UP, 0.9, 2.6, 6.0)
+	tapado = false; estado = "para"; t = 0.0; anima("para", 1.0, 0.1, true); sabe = true; blanco = j.presa(self); _busca = blanco.pos; alerta = 1.0; _signo = Iso5Ajustes.SIGNO; _voz(0.8); j.son.toca("nieve", 0.9, pos); j.chispas.salta(position + Vector3(0, 0.4, 0), 22, Color("cfdaf0"), 2.6, Vector3.UP, 0.9, 2.6, 6.0)
 func pega(danio: float, desde: Vector2, fuerte := false, bala := false) -> void:
 	if estado == "helado": despierta(); return
 	super.pega(danio, desde, fuerte, bala); j.chispas.salta(position + Vector3(0, 1.1, 0), 5, Color("dfe8f8"), 2.0, Vector3(desde.x, 0.4, desde.y), 0.8, 2.0)
