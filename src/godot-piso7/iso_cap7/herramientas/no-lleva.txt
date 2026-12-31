@@ -1,0 +1,13 @@
+iso_cap5/modelos/ciudad.glb
+iso_cap5/modelos/costanera.glb
+iso_cap5/modelos/jefe.glb
+iso_cap5/modelos/gambarte.glb
+iso_cap5/modelos/hospital.glb
+iso_cap5/modelos/cuadrupedo.glb
+iso_cap5/modelos/suelta_parado.glb
+iso_cap5/modelos/suelta_medio.glb
+iso_cap5/modelos/suelta_mujer.glb
+iso_cap5/arte/suelo-costanera.png
+iso_cap5/arte/avioneta.png
+iso_cap5/arte/sierra-a.png
+iso_cap5/arte/sierra-b.png

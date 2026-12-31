@@ -32,3 +32,13 @@ const LUZ_TARDA := 4.2 ## lo que tarda en recorrerla de los pies a la cabeza
 static func modelo(cual: String, primero := "") -> String:
 	for c in [primero, "iso_cap7", "iso_cap6", "iso_cap5"]: if c != "": var r := "res://%s/modelos/%s.glb" % [c, cual]; if ResourceLoader.exists(r): return r
 	return ""
+
+# Tomero y Clara
+const CLARA_PASO := 1.9 ## va herida: lo más rápido que puede
+const CLARA_ESCAPA := 2.5 ## y cuando corren
+const HORDA_HAY := Vector2(3, 11) ## en el quinto: cuántos hay a la vez, al principio y al final
+const HORDA_CRECE := 26.0
+const HORDA_CADA := Vector2(2.4, 0.9)
+const HORDA_DURA := Vector2(24.0, 48.0) ## lo que hay que aguantar, como poco y como mucho, hasta que suena la campana
+const FRAILE := {"vida": 13.0, "vel": 1.05, "corre": 2.1}
+const PUERTA_TARDA := 20.0 ## lo que tardan los vecinos en abrir
