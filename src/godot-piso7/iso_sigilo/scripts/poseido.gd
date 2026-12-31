@@ -2,6 +2,7 @@ class_name IsoSPoseido
 extends Iso5Poseido
 ## Un poseído con cuerpo: tiene peso, renguea a su modo, gira primero la cabeza y después lo demás, se lleva cosas por delante y, cuando cae, cae como caiga.
 ## Está en lo suyo (tarea) hasta que oye o ve algo. Si oye, se queda atento, mira para ese lado y algunos van; si ve a alguien, se sacude, se queja y lo sigue; si lo pierde, lo busca donde lo vio por última vez y vuelve a lo suyo.
+## Con una horda (grupo "horda") no hay a quién esconderse: no lo pierden. También rodean al perro (acosa) y se van detrás de las campanas (escucha, se_va).
 ## Suma a los estados del Cap. 5: atento (oyó y todavía no se mueve), alerta (lo acaba de ver), traspie, atrapado (lo tienen del cuello), trapo (se cayó y se va a levantar).
 
 const SUELTOS := ["quieto", "camina", "vaga", "renguea", "sigue", "apura", "pisotea", "mira", "come", "golpea"]
@@ -59,7 +60,7 @@ func ocupa(que: String, donde: Vector2, r: Array[Vector2] = []) -> void:
 	if que in ["come", "mira", "golpea"]: mira = (donde - pos).normalized()
 	if que == "come": anima("come", _ritmo); ap.seek(randf() * 2.0, true)
 func manso() -> bool: return estado in ["quieto", "atento", "duda", "escucha", "se_va", "atrapado"]
-func parado() -> bool: return estado in ["quieto", "atento", "alerta", "duda", "busca", "ataca", "dolor", "agarra", "traspie", "atrapado"]
+func parado() -> bool: return estado in ["quieto", "atento", "alerta", "duda", "busca", "ataca", "dolor", "agarra", "traspie", "atrapado", "acosa", "mordido", "escucha", "se_va"]
 func suelto() -> bool: return vivo() and estado in ["quieto", "atento", "duda", "alerta", "busca"]
 func caido() -> bool: return estado == "trapo"
 func signo() -> String:
@@ -81,6 +82,7 @@ func cuanto_ve(o: Vector2) -> float:
 	if l > r or j.mundo.corta(pos, o, IsoSAjustes.ALTO_AGACHADO if bajo else 1.4) < 0.98: return 0.0
 	return 0.55 + 2.6 * pow(1.0 - l / r, 1.2)
 func _ve(o: Vector2) -> bool:
+	if grupo == "horda": return pos.distance_to(o) < IsoSAjustes.VE_HORDA and j.mundo.corta(pos, o, 1.4) >= 0.98
 	if blanco == j.tomero: return cuanto_ve(o) > 0.0
 	return pos.distance_to(o) < IsoSAjustes.VE and j.mundo.corta(pos, o, 1.4) >= 0.98 # a los que van con él los ven recién cuando ya hay lío
 
@@ -89,7 +91,8 @@ func oye(donde: Vector2, radio: float, dt: float) -> void:
 	var d := pos.distance_to(donde); if d > radio: return
 	if j.mundo.corta(pos, donde, 1.8) < 0.98: radio *= IsoSAjustes.PARED; if d > radio: return
 	var f := (1.25 - d / radio) * dt * 2.2
-	if estado in ["quieto", "atento"]: oyo += f; _busca = donde; if oyo > 1.0 and estado == "quieto": _atiende(donde)
+	if estado == "acosa": oyo += f; _busca = donde
+	elif estado in ["quieto", "atento"]: oyo += f; _busca = donde; if oyo > 1.0 and estado == "quieto": _atiende(donde)
 	elif estado == "duda" and f > 0.02: _busca = donde; _espera_ = 0.0; _registra = IsoSAjustes.REGISTRA
 	elif estado == "busca" and not _ve(blanco.pos): _busca = donde; _olvida = IsoSAjustes.OLVIDA
 ## Oyó algo: deja lo que hacía, gira la cabeza, y recién después el cuerpo.
@@ -110,7 +113,14 @@ func _despierta() -> void:
 	var o: Vector2 = j.tomero.pos
 	for z: Iso5Poseido in j.poseidos:
 		var d := z.pos.distance_to(pos); if z == self or not z is IsoSPoseido or d > IsoSAjustes.CONTAGIA: continue
-		j.despues(0.25 + d * 0.11 + randf() * 0.25, func() -> void: if is_instance_valid(z) and z.estado == "quieto" and z.vivo(): z.oyo = 1.1; z._atiende(o))
+		j.despues(0.25 + d * 0.11 + randf() * 0.25, func() -> void: if is_instance_valid(z): z._se_entera(o))
+func _se_entera(o: Vector2) -> void:
+	if estado == "quieto": oyo = 1.1; _atiende(o)
+	elif estado == "acosa": oyo += 0.6
+## Oye la campana. Al que está en el piso o a los tropezones le llega igual: se va cuando se levanta.
+func escucha(donde: Vector2, camino: Array[Vector2] = [], cuanto := 0.0) -> void:
+	if not estado in ["trapo", "atrapado", "traspie"]: super.escucha(donde, camino, cuanto); alerta = 0.0; _signo = 0.0
+	elif camino: sale = camino.duplicate(); llamado = cuanto
 func viene() -> void: sabe = true; blanco = j.presa(self); alerta = 1.0; estado = "busca"; _busca = blanco.pos; _olvida = 25.0
 ## Va a ver qué es eso que suena, y se queda golpeándolo.
 func va_al_auto(p: Vector2) -> void:
@@ -122,7 +132,7 @@ func va_al_auto(p: Vector2) -> void:
 # ---------- lo que hace ----------
 func avanza(dt: float) -> void:
 	t += dt; _signo -= dt; _mezcla = maxf(0.0, _mezcla - dt / _mezcla_en); _tropezo -= dt
-	_piensa -= dt; if estado in ["quieto", "atento", "duda", "agarra", "atrapado"] or not is_instance_valid(blanco): blanco = j.tomero
+	_piensa -= dt; if estado in ["quieto", "atento", "duda", "agarra", "atrapado", "acosa"] or not is_instance_valid(blanco): blanco = j.tomero
 	elif estado in ["busca", "alerta"] and _piensa <= 0.0: _piensa = 0.5 + randf() * 0.4; blanco = j.presa(self)
 	var o: Vector2 = blanco.pos; var d := o - pos; var l := d.length()
 	if estado in ["muerto", "trapo"]: _cae_solo(dt); return
@@ -153,12 +163,35 @@ func avanza(dt: float) -> void:
 				else: j.son.toca("aire", 0.4, pos); _da(Vector2(3.0, randf_range(-2.0, 2.0)))
 			if t > 1.0 and estado == "ataca": _sigue(); _espera_ = randf_range(0.2, 0.7)
 		"atrapado": _lo_ahorcan(dt)
+		"acosa": _con_el_perro(o, dt)
+		"mordido": # el perro lo tiene de una pierna: no camina ni agarra
+			_tirona -= dt; var al: Vector2 = j.perro.pos - pos; _ojos = j.perro.pos; _gira(al, 3.0, dt); pos += al.normalized() * maxf(0.0, sin(t * 11.0)) * 0.5 * dt; anima("panza", 0.5, 0.15); if fmod(t, 0.57) < dt: _da(Vector2(-1.6, _lado * 1.6))
+			if _tirona <= 0.0: _sigue()
+		"escucha":
+			_ojos = _busca; if t > 0.4: _gira(_busca - pos, IsoSAjustes.GIRA, dt)
+			anima("pisotea" if absf(_gira_v) > 0.4 else "quieto", _ritmo, 0.35); if sale: llamado -= dt; if llamado <= 0.0: estado = "se_va"; t = 0.0
+		"se_va": _se_va(dt)
 		"dolor": if t > dura(ahora): _sigue()
 		"piso": _calma()
 		"para": if t > 1.27: _sigue()
 		"agarra": pos = pos.lerp(o + (pos - o).normalized() * 0.52, minf(1.0, dt * 12.0)); mira = d.normalized(); anima("sigue", 1.5, 0.1); _ojos = o
-	pos = j.mundo.saca(pos, 0.3); _fisica(dt); position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); ap.advance(dt)
+	if not (estado == "se_va" and sale.size() == 1): pos = j.mundo.saca(pos, 0.3)
+	_fisica(dt); position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); ap.advance(dt)
 	if l < 26.0: _acomoda()
+
+## Tienen al perro contra la pared: se balancean mirándolo y de a uno se le tiran. Están en eso: les cuesta darse cuenta de que viene alguien, y al que está de espaldas se lo puede agarrar. Hasta que Tomero los descubre no lo dejan, para que la escena se vea entera.
+func _con_el_perro(o: Vector2, dt: float) -> void:
+	var p: Vector2 = j.perro.pos; _ojos = p; _gira(p - pos, 2.6, dt); var r := 2.0 + sin(t * 0.9 + _lado + cerco * 3.0) * 0.35
+	if _tirona > 0.0: _tirona = maxf(0.0, _tirona - dt); r = 1.05
+	elif _tirona < 0.0: _tirona = minf(0.0, _tirona + dt); r = 2.6
+	pos = pos.move_toward(p + Vector2.from_angle(cerco) * r, dt * (2.4 if _tirona != 0.0 else 0.45)); if _tirona == 0.0: anima("pisotea", _ritmo * 0.8, 0.25)
+	alerta = maxf(0.0, alerta + (cuanto_ve(o) * IsoSAjustes.CON_EL_PERRO - 0.12) * dt); oyo = maxf(0.0, oyo - dt * 0.14); if (alerta > 1.0 or oyo > terco) and (j._hechos.has("rodeado") or pos.distance_to(o) < 3.4): _busca = o; _despierta()
+func recula() -> void: super.recula(); if estado == "acosa": _da(Vector2(-3.0, randf_range(-1.5, 1.5)))
+## Se va caminando detrás de las campanas. El último tramo lo hace entre los micros cruzados.
+func _se_va(dt: float) -> void:
+	var como := "renguea" if _rengo else "vaga"; var vel: float = ficha.vel * 1.25; _busca = sale[0]
+	if sale.size() > 1: _camina_hasta(_busca, como, vel / _natural(como), dt); if pos.distance_to(_busca) < 2.6: sale.pop_front()
+	else: _gira(_busca - pos, IsoSAjustes.GIRA, dt); var k := vel / _natural(como); anima(como, k, 0.22); pos += mira * vel * dt
 
 ## Mira a ver si está: junta sospecha. Con poca gira la cabeza, con bastante lo ve.
 func _mira_si_esta(o: Vector2, dt: float) -> void:
@@ -220,7 +253,8 @@ func _sigue_a(o: Vector2, d: Vector2, l: float, dt: float) -> void:
 	_seguido += dt; _espera_ -= dt; var c := _ve(o)
 	if c: _busca = o + (j.tomero.v * 0.25 if blanco == j.tomero else Vector2.ZERO); _olvida = IsoSAjustes.OLVIDA; _ojos = o
 	else: _olvida -= dt; _ojos = _busca
-	if _olvida <= 0.0 or not c and pos.distance_to(_busca) < 0.8: _duda(); return # lo perdió
+	if not c and grupo == "horda": _busca = o; _olvida = IsoSAjustes.OLVIDA
+	elif _olvida <= 0.0 or not c and pos.distance_to(_busca) < 0.8: _duda(); return # lo perdió
 	if l < 1.12 and c and blanco.alcanzable() and _espera_ <= 0.0 and absf(angle_difference(mira.angle(), d.angle())) < 0.7 and not j.poseidos.any(func(z): return z != self and z.blanco == blanco and (z.estado == "agarra" or z.estado == "ataca")): _ataca(); return
 	if c and l < 0.95: _gira(d, IsoSAjustes.GIRA_SIGUE, dt); anima("quieto", 1.0, 0.25); return
 	var q := _busca; if c and l < 6.0 and l > 1.4: q = o + (pos - o).normalized().rotated(_flanco) * minf(l * 0.45, 1.6) # se abren: no vienen en fila

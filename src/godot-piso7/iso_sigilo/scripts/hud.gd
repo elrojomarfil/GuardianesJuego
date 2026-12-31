@@ -12,9 +12,10 @@ func _tactil() -> void:
 func avanza(dt: float) -> void:
 	var s := 0.0; if j.hay_sigilo(): for z: Iso5Poseido in j.poseidos: if z.vivo() and z.pos.distance_to(j.tomero.pos) < 34.0: s = maxf(s, 1.0 if z.estado in ["alerta", "busca", "ataca", "agarra", "traspie"] else z.alerta)
 	_sospecha = move_toward(_sospecha, s, dt * 4.0); super.avanza(dt)
+func debajo() -> float: return 14.0 * e if j.hay_sigilo() else 0.0
 func _draw() -> void:
 	super._draw(); if not j.tomero or j.titulo > 0.0 or j.acaba > 0.0 or j.historia == null: return
-	var T: IsoSTomero = j.tomero; var m := 8.0 * e; var y := 34.0 * e
+	var T: IsoSTomero = j.tomero; var m := 8.0 * e; var y := caja_arma().end.y + 4 * e # debajo de las dos armas
 	if j.hay_sigilo():
 		var k := Color("ff6a4a") if _sospecha > 0.95 else Color("ffd24a") if _sospecha > 0.08 else Color("b8c4d8"); _px(5 * e, y - 2 * e, 58 * e, 12 * e, Color(0.06, 0.05, 0.09, 0.55)); _icono(OJO[2 if _sospecha > 0.95 else 1 if _sospecha > 0.08 else 0], Vector2(m, y + e), k)
 		var x := m + 15 * e; _px(x, y + 2 * e, 36 * e, 2 * e, Color(0.2, 0.2, 0.28, 0.9)); _px(x, y + 2 * e, 36 * e * clampf(_sospecha, 0, 1), 2 * e, k) # arriba, cuánto lo vieron; abajo, cuánta luz le da

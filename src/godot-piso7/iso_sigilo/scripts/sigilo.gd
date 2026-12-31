@@ -1,5 +1,5 @@
 extends "res://iso_cap5/scripts/juego.gd"
-## El sigilo, encima del juego del Cap. 5: la luz que le da a Tomero, el ruido, la botella, el auto con alarma y lo que queda en el piso. Lo usan la muestra (juego.gd) y la calle del Cap. 5 (juego_cap5.gd).
+## El sigilo, encima del juego del Cap. 5: la luz que le da a Tomero, el ruido, la botella, el auto con alarma y lo que queda en el piso. Lo usan la muestra (juego.gd), la calle del Cap. 5 (juego_cap5.gd) y la parte de Tomero del Cap. 7 (iso_cap7/scripts/juego_tomero.gd).
 
 var luz_de_tomero := 1.0
 var apunta_botella := false
@@ -51,10 +51,40 @@ func va_a_mirar(z: IsoSPoseido) -> bool:
 		elif q.estado == "atento" and q.pos.distance_to(z._busca) < z.pos.distance_to(z._busca) - 0.5: cerca += 1
 	return n + cerca < IsoSAjustes.VAN
 
+# ---------- lo que hace cada uno ----------
+## Los que están en la calle, cada uno en lo suyo. hay: [quién, x por la calle, cuánto corrido]. tareas, por su número: vaga (vueltas de tantos metros), come (a un muerto, en x y cuánto corrido), golpea (el frente que tenga al norte). El que no está se queda quieto.
+func pone_a_hacer(tareas: Dictionary, hay: Array) -> void:
+	var muertos := {}
+	for z: Iso5Poseido in poseidos.duplicate():
+		if not z is IsoSPoseido or not z.has_meta("cual") or not tareas.has(z.get_meta("cual")): continue
+		var q: Array = tareas[z.get_meta("cual")]; var h: Array = hay[z.get_meta("cual")]
+		match q[0]:
+			"vaga":
+				var r: Array[Vector2] = []; for p in [Vector2.ZERO, Vector2(1.0, 0.45), Vector2(0.35, -0.5)]: r.append(mundo.saca(mundo.alem(h[1] + p.x * q[1], clampf(h[2] + p.y * absf(q[1]), -4.0, 11.5)), 0.4))
+				z.ocupa("vaga", z.pos, r)
+			"come":
+				var m: Vector2 = mundo.alem(q[1], q[2]); if not muertos.has(m): muertos[m] = 0; un_muerto(m)
+				a_comer(z, m, muertos[m]); muertos[m] += 1
+			"golpea":
+				var p := _pared(h[1], h[2]); if p == Vector2.INF: continue
+				z.pos = mundo.saca(p, 0.35); z.ocupa("golpea", p + (p - mundo.alem(h[1], h[2] - 3.0)).normalized() * 0.8)
+## Lo pone a comer a ese muerto, del lado que esté libre.
+func a_comer(z: IsoSPoseido, m: Vector2, lado := 0) -> void: z.pos = mundo.saca(m + Vector2(0.75, 0.35).rotated(lado * PI), 0.3); z.ocupa("come", m)
+## Parado contra el frente que hay al norte de ese punto, o nada si está lejos.
+func _pared(x: float, fuera: float) -> Vector2:
+	for i in 50: var p: Vector2 = mundo.alem(x, fuera + i * 0.15); if mundo.corta(p, mundo.alem(x, fuera + i * 0.15 + 0.7), 1.2) < 0.98: return p
+	return Vector2.INF
+## Salen a ver qué hay, sin saber dónde está.
+func salen_a_buscar(l: Array) -> void:
+	for z in l: if z is IsoSPoseido: z.sabe = false; z.alerta = 0.0; z._signo = 0.0; z._busca = mundo.saca(tomero.pos + Vector2.from_angle(randf() * TAU) * randf_range(3.0, 6.0), 0.4); z._duda()
+
 # ---------- la luz ----------
 ## Cuánta luz le da a Tomero, de 0 a 1: los faroles, el fuego, la vidriera, el fogonazo.
 func _mide_luz() -> void:
 	var s := 0.0; var o := tomero.pos
+	if parte == "hospital": # adentro alumbran las velas, y un poco lo que entra por las ventanas
+		for q in mundo.alumbran(o): var p := Vector2(q[0].x, q[0].z); s += pow(maxf(0.0, 1.0 - p.distance_to(o) / q[1]), 1.2) * q[2].r * 0.45 * (1.0 if mundo.corta(o, o.lerp(p, 0.9), 1.0) > 0.97 else 0.15)
+		luz_de_tomero = clampf(maxf(s + historia.claridad(), _destella), 0.0, 1.0); return
 	for q in ciudad.luces:
 		var p := Vector2(q.pos.x, q.pos.z); var d := Vector2(p.distance_to(o), q.pos.y - 0.9).length(); if d > q.n.omni_range: continue
 		var k: float = pow(1.0 - d / q.n.omni_range, 1.2) * q.base * 0.62; if k > 0.04 and mundo.corta(o, o.lerp(p, 0.9), 1.0 if q.pos.y < 2.0 else 2.5) < 0.97: k *= 0.15
@@ -63,6 +93,9 @@ func _mide_luz() -> void:
 
 # ---------- la botella ----------
 func puede_ahorcar() -> bool: return hay_sigilo() and tomero.de_espaldas() != null
+func _accion() -> Array:
+	if puede_ahorcar(): return [tomero.de_espaldas().position + Vector3(0, 1.5, 0), 9.0, "MATAR", tomero.ahorca]
+	return super._accion()
 func boton(b: String) -> void:
 	if b == "perro" and not con_perro: b = "botella" # LB
 	if b == "botella":
@@ -117,10 +150,10 @@ var reloj_ := 0.0
 
 # ---------- lo que queda en el piso ----------
 func murio(z: Iso5Poseido) -> void: super.murio(z); despues(1.2, func() -> void: if is_instance_valid(z): charco(z.pos))
-func charco(p: Vector2) -> void: if _charcos and parte == "calle": var c: MeshInstance3D = _charcos.pop_front(); _charcos.append(c); c.position = Vector3(p.x, mundo.piso(p.x, p.y) + 0.03, p.y); c.rotation.y = randf() * TAU; c.visible = true; c.set_meta("t", 0.0); c.set_meta("r", randf_range(0.55, 0.85)); (c.material_override as ShaderMaterial).set_shader_parameter("azar", randf() * 50.0)
+func charco(p: Vector2) -> void: if _charcos: var c: MeshInstance3D = _charcos.pop_front(); _charcos.append(c); c.position = Vector3(p.x, mundo.piso(p.x, p.y) + 0.03, p.y); c.rotation.y = randf() * TAU; c.visible = true; c.set_meta("t", 0.0); c.set_meta("r", randf_range(0.55, 0.85)); (c.material_override as ShaderMaterial).set_shader_parameter("azar", randf() * 50.0)
 ## Uno que ya estaba muerto cuando llegó.
-func un_muerto(p: Vector2) -> void:
-	var z: IsoSPoseido = nuevo("mujer", p, ""); z.estado = "muerto"; z.vida = 0.0; z.ap.advance(0.0); z.encara(z.mira); z._a_trapo(z._ahora_en_el_mundo(), Vector3(1.4, 0, 0.6), 0.0); for i in 150: z.trapo.avanza(1.0 / 60.0)
+func un_muerto(p: Vector2, tipo := "mujer") -> void:
+	var z: IsoSPoseido = nuevo(tipo, p, "caido"); z.estado = "muerto"; z.vida = 0.0; z.ap.advance(0.0); z.encara(z.mira); z._a_trapo(z._ahora_en_el_mundo(), Vector3(1.4, 0, 0.6), 0.0); for i in 150: z.trapo.avanza(1.0 / 60.0)
 	z._mezcla = 0.0; z.trapo.golpes = 0; z.trapo.quieto = false; charco(p)
 
 func _process(dt: float) -> void:

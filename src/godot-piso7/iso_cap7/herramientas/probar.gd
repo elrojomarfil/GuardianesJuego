@@ -1,5 +1,5 @@
 extends SceneTree
-# Juega sola, con teclas y mouse de verdad: godot --path . --fixed-fps 60 -s iso_cap7/herramientas/probar.gd -- caso [carpeta] [-v]     casos: josefa, drones, muere, tomero, quinto, iglesia, casa, menu
+# Juega sola, con teclas y mouse de verdad: godot --path . --fixed-fps 60 -s iso_cap7/herramientas/probar.gd -- caso [carpeta] [-v]     casos: josefa, drones, muere, tomero, quinto, iglesia, casa, sigilo, sigilo_iglesia, menu
 var j: Node
 var dir := "/tmp/f"
 var abajo := {}
@@ -130,7 +130,7 @@ func avanza_a(p: Vector2, listo: Callable, vueltas := 40, paso := 9.0) -> bool:
 func _estado() -> void: print("    va %d en %s, vida %d, clara %d, cartuchos %d, balas %d" % [j.historia.va, P.pos.round(), P.vida, j.historia.clara.vida, P.cartuchos + P.cargada, P.balas])
 func tomero() -> void:
 	await parte("tomero", 0); await pasa(1.0); await foto("t01-garibaldi"); await avanza_a(j.mundo.alem(-60, 2.0), func(): return P.pos.x > -62.0); ve("Clara habla", hecho("c7Lento")); _estado()
-	await avanza_a(j.mundo.alem(-14, 3.0), func(): return hecho("rodeado") or P.pos.x > -15.0); await pasa(0.8); await foto("t02-rodeado"); ve("lo ve rodeado", hecho("rodeado")); await espera(func(): return not j.historia.quieta(), 6.0)
+	await avanza_a(j.mundo.alem(-14, 3.0), func(): return hecho("rodeado") or P.pos.x > -15.0); await pasa(0.8); await foto("t02-rodeado"); if not hecho("rodeado"): print("    ", P.pos, " perro ", j.perro.pos, " ", P.estado, " habla ", j.hud.hablando(), " corta ", j.mundo.corta(P.pos, j.perro.pos, 2.0), " cerca ", j.poseidos.filter(func(z): return z.vivo() and z.pos.distance_to(P.pos) < 10.0).map(func(z): return z.estado + z.grupo)); ve("lo ve rodeado", hecho("rodeado")); await espera(func(): return not j.historia.quieta(), 6.0)
 	await avanza_a(j.mundo.alem(-8, 5.0), func(): return hecho("c5Perro"), 60); await pasa(1.2); await foto("t03-perro"); ve("lo rescatan", hecho("c5Perro")); ve("la tarjeta del nombre", await espera(func(): return j.hud.nombra.is_valid(), 14.0)); await pasa(0.4); await foto("t04-nombre")
 	for k in [KEY_L, KEY_O, KEY_L, KEY_O]: await toque(k)
 	await toque(KEY_ENTER); await pasa(1.0); ve("se llama Lolo (%s)" % j.historia.perro_se_llama(), j.historia.perro_se_llama() == "Lolo" and hecho("perro")); await foto("t05-lolo"); _estado()
@@ -168,3 +168,17 @@ func dedos() -> void:
 	ve("el nombre con los dedos: " + j.historia.perro_se_llama(), j.historia.perro_se_llama() == "Toby")
 ## Al irse Espe sigue sola la parte de Tomero.
 func sigue() -> void: await parte("josefa", 4); r._termino({}); await pasa(1.0); ve("UN RATO ANTES", r._cartel == "UN RATO ANTES"); await foto("s-antes"); await _lista(); ve("sigue con Tomero", r.parte == "tomero" and j.historia.va == 0)
+## El sigilo por Garibaldi: agachado pasa al lado de los dos que comen, a uno de los que rodean al perro lo agarra por la espalda, y Clara no lo delata.
+func sigilo() -> void:
+	await parte("tomero", 0); await pasa(1.0); var A: Iso5Mundo = j.mundo; var dormidos := func() -> int: return j.poseidos.filter(func(z): return z.vivo() and z.sabe).size()
+	ve("cada uno en lo suyo", j.poseidos.any(func(z): return z.vivo() and z.tarea == "come") and j.poseidos.any(func(z): return z.tarea == "golpea")); ve("se juega con sigilo", j.hay_sigilo())
+	P.pos = A.saca(A.alem(-52.0, -2.0), 0.3); j.historia.clara.planta(A.saca(A.alem(-54.0, -2.0), 0.3)); tecla(KEY_C, true); await pasa(0.1); tecla(KEY_C, false); await pasa(1.4); ve("Tomero agachado", P.agachado); ve("Clara también", j.historia.clara._bajo); await foto("g01-comen")
+	await ir(A.alem(-30.0, -3.0), 0, 1.0, 40.0); await pasa(0.3); await foto("g02-paso"); ve("pasó sin que lo vean (%d lo vieron)" % dormidos.call(), dormidos.call() == 0); ve("Clara lo sigue", j.historia.clara.pos.distance_to(P.pos) < 6.0)
+	var l: Array = j.poseidos.filter(func(z): return z.estado == "acosa"); ve("seis rodean al perro", l.size() == 6); await pasa(1.0); var z = l[0]; for q in l: if q.pos.x - q.mira.x < z.pos.x - z.mira.x and j.mundo.saca(q.pos - q.mira * 0.8, 0.3).distance_to(q.pos - q.mira * 0.8) < 0.1: z = q
+	P.pos = z.pos - z.mira * 1.4; await espera(func(): return hecho("rodeado") and not j.historia.quieta(), 6.0); P.pos = z.pos - z.mira * 0.95; P.mira = z.mira; await pasa(0.15); await foto("g03-ronda"); ve("dice MATAR (%s)" % j.accion_texto(), j.accion_texto() == "MATAR"); await toque(KEY_E); await pasa(0.9); await foto("g04-lo-agarra"); await pasa(1.6); ve("cae uno de la ronda", l.any(func(q): return not q.vivo())); ve("los otros siguen con el perro (%d)" % l.filter(func(q): return q.estado == "acosa").size(), l.filter(func(q): return q.estado == "acosa").size() >= 3)
+	await pasa(0.2); clic(MOUSE_BUTTON_LEFT, false); j.ruido(P.pos, 30.0, 2.0); await pasa(1.4); ve("un ruido fuerte los despierta", l.filter(func(q): return q.vivo() and q.estado == "acosa").size() <= 3); await foto("g05-despiertan")
+## Lo mismo adentro de la basílica, y las campanas con uno en el piso.
+func sigilo_iglesia() -> void:
+	await parte("tomero", 20); await pasa(1.0); tecla(KEY_C, true); await pasa(0.1); tecla(KEY_C, false); await pasa(0.6); ve("sigilo adentro", j.hay_sigilo() and P.agachado); P.pos = Vector2(48.6, 14.6); await pasa(0.8); await foto("g11-nave"); ve("hay luz de velas (%.2f)" % j.luz_de_tomero, j.luz_de_tomero > 0.2)
+	var z = j.poseidos.filter(func(q): return q is IsoSPoseido and q.vivo() and "tarea" in q and q.tarea == "come")[0]; P.pos = z.pos - z.mira * 0.9; P.mira = z.mira; await pasa(0.2); ve("MATAR adentro (%s)" % j.accion_texto(), j.accion_texto() == "MATAR"); await toque(KEY_E); await pasa(1.0); await foto("g12-agarra"); await pasa(1.6); ve("cae", not z.vivo())
+	j.historia._mete(0); var q = j.poseidos[-1]; q.pega(0.1, Vector2.RIGHT, true); ve("está en el piso", q.caido()); var s: Array[Vector2] = [Vector2(50, 15)]; q.escucha(Vector2(60, 15), s, 0.5); ve("sigue en el piso", q.caido()); ve("se levanta y se va", await espera(func(): return q.estado == "se_va", 8.0)); ve("y no pelea", q.manso())

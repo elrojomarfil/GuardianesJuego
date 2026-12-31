@@ -1,10 +1,12 @@
-extends "res://iso_cap5/scripts/juego.gd"
-## Cap. 7, la parte de Tomero: del hospital a la casa. Es el juego del Cap. 5 con otras historias: Garibaldi (su mapa), Av. España y Necochea (el mapa del Cap. 6) y la basílica rota. No toca nada de iso_cap5. La abre iso_cap7/juego.gd, siempre con `adentro`.
+extends "res://iso_sigilo/scripts/sigilo.gd"
+## Cap. 7, la parte de Tomero: del hospital a la casa. Es el juego del Cap. 5, con el sigilo y los zombies con peso de iso_sigilo/, y otras historias: Garibaldi (su mapa), Av. España y Necochea (el mapa del Cap. 6) y la basílica rota. No toca nada de iso_cap5. La abre iso_cap7/juego.gd, siempre con `adentro`.
 ## Para el motor, "calle" es Garibaldi y "hospital" es la basílica por dentro: son los nombres con los que decide la luz y la cámara.
 
 const LUGARES7 := ["calle", "espana", "hospital", "espana"] ## las decenas de cada punto de partida
 
 func _init() -> void: con_perro = true
+## Por Garibaldi, frente a la iglesia y adentro hasta que se levanta el fraile, y después de él. Con la horda y cuando los corren no hay a quién esconderse.
+func hay_sigilo() -> bool: return historia is Iso7HistoriaTomero and (parte == "calle" or parte == "espana" and historia.va == 13 or parte == "hospital" and historia.va in [20, 22])
 func _arma_calle(cual: String) -> void:
 	if cual == "calle": historias.calle.free(); historias.calle = Iso7HistoriaGaribaldi.new(); dialogos.merge(JSON.parse_string(FileAccess.get_file_as_string("res://iso_cap7/datos/dialogos.json")), true); dialogos.c5Perro = dialogos.c7Perro
 	var f := ShaderMaterial.new(); f.shader = load("res://iso_cap5/shaders/final.gdshader"); var m: Iso5Mundo = Iso5Mundo.new() if cual == "calle" else Iso7Mundo.new(); m.suf = "-garibaldi" if cual == "calle" else "-espana"; m.ambiente = cam.environment; m.final = f; vp.add_child(m); m.arma(cam.basis); calles[cual] = {"mundo": m, "final": f}

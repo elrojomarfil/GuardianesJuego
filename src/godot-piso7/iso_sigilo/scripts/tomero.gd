@@ -10,7 +10,7 @@ func de_espaldas() -> IsoSPoseido:
 	var m: IsoSPoseido = null; var r := IsoSAjustes.POR_ATRAS
 	for z: Iso5Poseido in j.poseidos:
 		if not z is IsoSPoseido: continue
-		var d := pos - z.pos; var l := d.length(); if l > r or not z.vivo() or not z.estado in ["quieto", "atento", "duda"]: continue
+		var d := pos - z.pos; var l := d.length(); if l > r or not z.vivo() or not z.estado in ["quieto", "atento", "duda", "acosa"]: continue
 		if absf(angle_difference(z.mira.angle(), d.angle())) > 1.5 and absf(angle_difference(mira.angle(), (-d).angle())) < 2.3: r = l; m = z
 	return m
 func ahorca() -> void:

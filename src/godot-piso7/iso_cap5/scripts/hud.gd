@@ -101,7 +101,7 @@ func _draw() -> void:
 		var p: Vector2 = j.en_pantalla(j.accion_donde())
 		_texto(p, ("[A] " if j.controles.palanca else "[E] ") + j.accion_texto())
 	if not j.controles.dedos and not hablando():
-		var o: String = j.perro.orden(); if o: var s: String = ("[LB] " if j.controles.palanca else "[F] ") + o; var y := caja_arma().end.y + 3 * e; _px(5 * e, y, _ancho(s) * e + 8 * e, 13 * e, Color(0.06, 0.05, 0.09, 0.55)); _texto(Vector2(9 * e, y), s, Color("e0a850"), false)
+		var o: String = j.perro.orden(); if o: var s: String = ("[LB] " if j.controles.palanca else "[F] ") + o; var y := caja_arma().end.y + 3 * e + debajo(); _px(5 * e, y, _ancho(s) * e + 8 * e, 13 * e, Color(0.06, 0.05, 0.09, 0.55)); _texto(Vector2(9 * e, y), s, Color("e0a850"), false)
 	if _cartel_t > 0.0: var a := clampf(minf(_cartel_t, 3.6 - _cartel_t) * 2.5, 0, 1); _px(0, size.y * 0.17 - 5 * e, size.x, 20 * e, Color(0.04, 0.03, 0.05, 0.5 * a)); _texto(Vector2(size.x / 2, size.y * 0.17), _cartel, Color(0.96, 0.9, 0.78, a))
 	if _ayuda_t > 0.0 and not hablando():
 		var l := _renglones(_ayuda, size.x * (0.44 if j.controles.dedos else 0.8) / e); var y0 := size.y * (0.29 if j.controles.dedos else 0.88) - (l.size() - 1) * 11 * e
@@ -131,6 +131,8 @@ func _tablero(m: float) -> void:
 	for i in n: _px(x + i * 7 * e, m, 6 * e, 7 * e, Color(0.05, 0.05, 0.09, 0.85)); _px(x + (i * 7 + 1) * e, m + e, 4 * e, 5 * e, k if i < ya else Color("2e323e"))
 	var w := 90 * e; var a := size.x - w - m; _texto(Vector2(a - (_ancho("CENTRO") + 6) * e, m - 3 * e), "CENTRO", Color("f0dcb0"), false); _px(a - e, m + e, w + 2 * e, 5 * e, Color(0.05, 0.05, 0.09, 0.85)); _px(a, m + 2 * e, w, 3 * e, Color("323850")); _px(a, m + 2 * e, w * h.falta(), 3 * e, Color("e0a850"))
 ## Donde se ve qué arma lleva; se toca para cambiar.
+## Cuánto ocupa lo que otro capítulo ponga debajo de las armas.
+func debajo() -> float: return 0.0
 func caja_arma() -> Rect2: return Rect2(5 * e, 17 * e, 58 * e, 26 * e)
 func _las_armas(T: Iso5Tomero, m: float) -> void:
 	var c := caja_arma(); if j.historia.sin_fal(): c.size.y = 13 * e

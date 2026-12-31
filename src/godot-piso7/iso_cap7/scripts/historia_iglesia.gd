@@ -6,6 +6,8 @@ extends Iso7HistoriaTomero
 
 const HAY7 := [["mujer", Vector2(50.0, 9.5)], ["poseido", Vector2(44.0, 22.0)], ["viejita", Vector2(37.0, 8.0)], ["poseido", Vector2(30.5, 23.0)], ["gordo", Vector2(25.5, 8.0)]]
 const CAIDOS := [["poseido", Vector2(56.0, 14.8)], ["mujer", Vector2(47.5, 16.8)], ["obrero", Vector2(38.0, 19.0)], ["gordo", Vector2(33.2, 14.4)], ["poseido", Vector2(26.6, 15.0)], ["mujer", Vector2(20.2, 21.8)]]
+## Qué hace cada uno de HAY7: come a uno de los CAIDOS, por su número, o va y viene hasta un punto. Los otros están parados.
+const TAREAS7 := {0: ["vaga", Vector2(54.0, 19.5)], 1: ["come", 1], 3: ["come", 2], 4: ["vaga", Vector2(31.0, 10.5)]}
 const ALTAR := Vector2(21.6, 15.5)
 const PISTOLA := Vector2(22.6, 17.0)
 const HOJA := Vector2(9.7, 25.5)
@@ -25,8 +27,12 @@ func desde(cual: int) -> Dictionary:
 func acomoda(donde: int) -> void:
 	_de_nuevo(donde, Vector2.LEFT); var W: Iso7Adentro = j.mundo; W.olvida(); W.ahi = ""; W.gastan = 0.9; _motores = false; for q in ["puerta1", "puerta2"]: W.abre(q, true, true)
 	W.abre("sacristia", true, true); W.abre("patio", false, true); W.abre("calle", false, true)
-	for i in CAIDOS.size(): var c: Array = CAIDOS[i]; var z: Iso5Poseido = j.nuevo(c[0] if Iso5Ajustes.ZOMBIE.has(c[0]) else "poseido", c[1], "caido"); z.estado = "muerto"; z.vida = 0.0; z.mira = Vector2.from_angle(i * 1.9); z.pos = c[1]; z.anima(["cae", "boca", "rodillas"][i % 3], 1.0, 0.0, true); z.ap.seek(z.dura(z.ahora), true); z.position = Vector3(z.pos.x, 0, z.pos.y); z.encara(z.mira)
-	for i in HAY7.size(): if not j._muertos.has("i%d" % i) and donde < 22: j.nuevo(HAY7[i][0], HAY7[i][1], "nave", "i%d" % i)
+	for c in CAIDOS: j.un_muerto(c[1], c[0] if Iso5Ajustes.ZOMBIE.has(c[0]) else "poseido")
+	for i in HAY7.size():
+		if j._muertos.has("i%d" % i) or donde >= 22: continue
+		var z: IsoSPoseido = j.nuevo(HAY7[i][0], HAY7[i][1], "nave", "i%d" % i); if not TAREAS7.has(i): continue
+		if TAREAS7[i][0] == "come": j.a_comer(z, CAIDOS[TAREAS7[i][1]][1])
+		else: var r: Array[Vector2] = [z.pos, j.mundo.saca(TAREAS7[i][1], 0.4)]; z.ocupa("vaga", z.pos, r)
 	fraile = null; if donde < 22: fraile = Iso7Fraile.new(); j.vp.add_child(fraile); fraile.pone(j, "fraile", ALTAR, "fraile"); j.poseidos.append(fraile)
 	_pistola.visible = not j._hechos.has("c7Pistola"); if donde == 20: j.despues(0.8, func(): if va == 20 and j.parte == "hospital": j.hud.cartel("BUSCÁ A ESPE"))
 	if donde == 20: j.despues(1.5, func(): if va == 20: _avisa(HAY7[0][1]))

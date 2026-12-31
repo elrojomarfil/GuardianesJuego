@@ -107,7 +107,7 @@ func a_quien() -> Iso5Poseido:
 	var T: Iso5Tomero = j.tomero; var m: Iso5Poseido = null; var d := Iso5Ajustes.PERRO_ORDEN + 2.0
 	for z: Iso5Poseido in j.poseidos:
 		if z.vivo() and z == T._agarra: return z
-		if not z.vivo() or z.estado in ["cae", "piso", "acosa", "escucha", "se_va"]: continue
+		if not z.vivo() or z.caido() or z.estado in ["cae", "acosa", "escucha", "se_va", "atrapado"]: continue
 		var e := z.pos - T.pos; var l := e.length(); if l > Iso5Ajustes.PERRO_ORDEN: continue
 		l += absf(angle_difference(T.mira.angle(), e.angle())) * 1.5; if l < d and j.mundo.corta(T.pos, z.pos, 1.4) > 0.98: d = l; m = z
 	return m
@@ -145,8 +145,8 @@ func _sigue(dt: float, T: Iso5Tomero) -> void: if not _pelea(dt, T.pos, 8.0): _a
 ## Muerde a los que se acercan. Devuelve si está en eso.
 func _pelea(dt: float, centro: Vector2, r: float) -> bool:
 	if _piensa <= 0.0:
-		_piensa = 0.35; _presa = null; var m := minf(r, 9.0) - 1.5; for z: Iso5Poseido in j.poseidos: if z.vivo() and not z.manso() and not z.estado in ["acosa", "cae", "piso"] and z.pos.distance_to(centro) < r and z.pos.distance_to(pos) < m: m = z.pos.distance_to(pos); _presa = z
-		if _voz <= 0.0 and j.poseidos.any(func(z): return z.vivo() and z.pos.distance_to(pos) < 11.0): _voz = randf_range(1.4, 3.6); j.son.toca(["perro-ladra", "perro-grune"].pick_random(), 0.6, pos)
+		_piensa = 0.35; _presa = null; var m := minf(r, 9.0) - 1.5; for z: Iso5Poseido in j.poseidos: if z.vivo() and not z.manso() and not z.caido() and not z.estado in ["acosa", "cae"] and z.pos.distance_to(centro) < r and z.pos.distance_to(pos) < m: m = z.pos.distance_to(pos); _presa = z
+		if _voz <= 0.0 and not j.tomero.agachado and j.poseidos.any(func(z): return z.vivo() and z.pos.distance_to(pos) < 11.0): _voz = randf_range(1.4, 3.6); j.son.toca(["perro-ladra", "perro-grune"].pick_random(), 0.6, pos)
 	if not (_presa and is_instance_valid(_presa) and _presa.vivo()): return false
 	var d := _presa.pos - pos
 	if _espera <= 0.0:
