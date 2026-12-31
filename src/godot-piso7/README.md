@@ -1,6 +1,6 @@
 # TEOREMA en Godot 4.8
 
-El juego entero. **Los Caps. 1 a 6 y Tunuyán se juegan en vista isométrica**, cada uno en su carpeta; la portada y el Cap. 7 se ven de costado. La carpeta se llama así porque empezó por el piso 7.
+El juego entero. **Los once capítulos y Tunuyán se juegan en vista isométrica**, cada uno en su carpeta; la portada se ve de costado. La carpeta se llama así porque empezó por el piso 7.
 Los escenarios se modelan y se iluminan en Blender (`bpy`); los personajes son los dibujos pxl de `arte/`, en la raíz, y otros propios.
 Lo abre `index.html`, en la raíz, desde `godot/` (el juego ya exportado). Los diálogos no se escriben acá: salen de `LINES` en `js.html` con el exportador, así que la historia es la misma.
 
@@ -13,6 +13,13 @@ Lo abre `index.html`, en la raíz, desde `godot/` (el juego ya exportado). Los d
 | `iso_edificio/` | 3, Miedo a la oscuridad, y 4, Una pequeña esperanza |
 | `iso_cap5/` | 5, Campamento Gambarte |
 | `iso_cap6/` | 6, Mateo 27:52-53, hasta la salida de la iglesia |
+| `iso_cap7/` | 7, El encuentro (la historia nueva: Josefa y Tomero no se cruzan) |
+| `iso_cap8/` | 8, Ocho días |
+| `iso_nave/` | 9, La nieve |
+| `iso_sueno/` | 10, En blanco |
+| `iso_nodriza/` | 11, La nave |
+
+Los Caps. 8 a 11 no existen de costado (`ULTIMO_DE_COSTADO` en `scripts/juego.gd`). Tunuyán no lleva número en el menú; por dentro es el 12 (`Tunuyan.CAPITULO`), y una partida vieja que decía 8 se pasa sola. El Cap. 7 de antes, con el cruce y el mecatrónico, se abre con `?costado`.
 
 Los nombres y el orden de los capítulos no se cambian: son importantes para la historia (Cris, 2026-12-30). Los títulos de cada escena dicen lo mismo que `CAPITULOS` en `scripts/menu.gd`, y `jugar_todo.gd` lo revisa.
 
@@ -22,8 +29,9 @@ Los nombres y el orden de los capítulos no se cambian: son importantes para la 
 - Las partidas guardadas de costado siguen en el lugar equivalente (`_lo_viejo()`). Las camas del 5 y del 6 guardan aparte, como siempre (`CAMAS`).
 - Con `?costado` en la dirección se juega todo de costado. Una partida guardada en la isométrica empieza ahí el capítulo.
 - Las clases llevan prefijo (`Iso`, `IsoV`, `IsoE`, `Iso5`, `Iso6`) porque los nombres son de todo el proyecto. Los sonidos, la música y las letras son los de `sonidos/`, `musica/` y `fuentes/`.
+- La mochila roll top de Tomero es una sola para todos sus modelos en 3D (`herramientas/mochila.py`, pedido de Cris): si cambia, se rehace `tomero` con el `gente.py` de `iso` e `iso_valle`, el `gente5.py` de `iso_cap5` y el `tomero.py` de `iso_nave`. La que está en la silla de la casa sale de `iso_valle/herramientas/campo.py`.
 - Los diálogos están copiados en `datos/` de cada carpeta: si cambia un texto, se cambia en los dos lados.
-- Pruebas: `godot --headless --path . --fixed-fps 60 -s herramientas/jugar_todo.gd -- historia` (y `sur`, `seguir1`, `seguir3`, `seguir5`, `seguir6`, `viejas3`, `viejas5`, `viejas6`, `camas`, `costado`). Cada capítulo por dentro, con el `herramientas/probar.gd` de su carpeta. Los demás `jugar_*.gd` prueban lo de costado.
+- Pruebas: `godot --headless --path . --fixed-fps 60 -s herramientas/jugar_todo.gd -- historia` (y `sur`, `seguir1`, `seguir3`, `seguir5` a `seguir11`, `viejas3`, `viejas5`, `viejas6`, `viejas7`, `camas`, `costado`). Cada capítulo por dentro, con el `herramientas/probar.gd` de su carpeta. Los demás `jugar_*.gd` prueban lo de costado.
 
 ## Dónde está cada cosa
 
@@ -162,6 +170,8 @@ Cuando ya no se puede más, el fraile dice lo de la campana y Josefa le da la pi
 
 ## Capítulo 7
 
+**El que se juega es el de `iso_cap7/`, con la historia nueva de Cris (31/12/2026).** Lo que sigue describe el de costado, que se abre con `?costado`.
+
 "El encuentro": se cruzan Tomero (con el perro y Clara) y Josefa (con Espe) en la peatonal San Martín, y se elige con quién jugarlo (`partida.con_quien`). Es una sola planta, `encuentro.gd`, que hereda de `cap6.gd`; `partida.c7` dice por dónde va la historia. La modela `herramientas/modelar_cap7.py`; los dibujos salen de `arte/maquinas.px.js`, `arte/cap7.px.js` y `arte/espe7.px.js` (`tools/arte/cap7.sh`), los drones de `herramientas/invasores.py`, y los diálogos (`datos/dialogos-cap7.json`) y los sonidos pasan por `herramientas/preparar_cap7.py`.
 
 La nave nodriza y los drones copian los diseños de Cris (`herramientas/invasores.py`). La nave está en la montaña, es parte de la trama: se la ve solo desde el Valle de Uco (Caps. 1 y 2, `NAVE_*` en `aerodromo.gd`), derecha y de costado. Desde el centro no se ve: Cris la hizo sacar del Cap. 7.
@@ -202,7 +212,7 @@ Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_
 
 `GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
 
-Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot: `datos.wasm` (el programa y la portada), una parte por carpeta isométrica (`iso_valle.wasm`...), `sonidos.wasm` (los que usan todos), los sonidos y músicas de algunos capítulos (`camino`, `volar`, `miedo`, `ramirez`, `sonidos5`, `sonidos6`, `tunuyan`) y lo que se ve de costado (`comun`, `zombies`, `josefa`, `horda` y `cap1` a `cap8`; el 8 es Tunuyán), que usan el Cap. 7, los viajes de la portada y `?costado`. `DE_CADA`, en `scripts/paquetes.gd`, dice qué usa cada capítulo y las pide en la web: primero lo que hace falta y, mientras se juega uno, lo del que sigue. Si el lugar de un viaje de la portada no llegó, se entra derecho al capítulo.
+Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot: `datos.wasm` (el programa y la portada), una parte por carpeta isométrica (`iso_valle.wasm`...), `sonidos.wasm` (los que usan todos), los sonidos y músicas de algunos capítulos (`camino`, `volar`, `miedo`, `ramirez`, `sonidos5`, `sonidos6`, `tunuyan`) y lo que se ve de costado (`comun`, `zombies`, `josefa`, `horda` y `cap1` a `cap8`; el 8 es Tunuyán), que usan los viajes de la portada y `?costado`. `sonidos7` y `mecatronico` son del Cap. 7. En `DE_CADA`, lo de costado lleva 20 más el número (`DE_COSTADO`). `DE_CADA`, en `scripts/paquetes.gd`, dice qué usa cada capítulo y las pide en la web: primero lo que hace falta y, mientras se juega uno, lo del que sigue. Si el lugar de un viaje de la portada no llegó, se entra derecho al capítulo.
 
 - Lo que está en una de esas partes se trae con `load()` recién al armar el lugar, nunca con `preload()`: el programa se abre antes de que llegue. Un dibujo o una música nueva se anota en `PARTES`, en `reparte.py`; si no, queda en `datos.wasm`.
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.

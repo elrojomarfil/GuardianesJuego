@@ -1,0 +1,7 @@
+{
+ "adonde": [{"who": "JOSEFA", "text": "¿Adónde va este tren?"}, {"who": "EL FUTRE", "text": "A pagar. Hace rato que estoy yendo."}],
+ "lista": [{"who": "JOSEFA", "text": "¿Yo estoy en la lista?"}, {"who": "EL FUTRE", "text": "Usted, una vez."}],
+ "nena": [{"who": "EL FUTRE", "text": "La nena, dos."}],
+ "donde": [{"who": "HOMBRE", "text": "¿Dónde queda esta casa?"}],
+ "decile": [{"who": "CLARA", "text": "Decile, hija."}]
+}

@@ -23,6 +23,7 @@ func clic(b: int, si: bool) -> void: var e := InputEventMouseButton.new(); e.but
 var raton := Vector2(640, 360)
 func mueve_raton(p: Vector2) -> void: var e := InputEventMouseMotion.new(); e.relative = p - raton; raton = p; e.position = p; e.global_position = p; Input.parse_input_event(e)
 func foto(n: String) -> void:
+	if DisplayServer.get_name() == "headless": return # sin pantalla no hay foto, y esperarla cuelga la prueba
 	if seguido: return
 	RenderingServer.render_loop_enabled = true
 	for i in 3: await process_frame
@@ -82,7 +83,9 @@ func recorrido() -> void:
 	await elige(0)
 	await foto("r-0choque"); await nada(); ve("cruza la plazoleta", await ir(Vector2(-171.5, 43.4), 0, 1.2, 20.0)); await foto("r-1pergola"); ve("cruza San Juan", await ir(Vector2(-108, 13), KEY_SHIFT, 1.5, 60.0)); await pelea_cerca(); estado("San Juan"); ve("guarda", j.historia.va == 1)
 	ve("galería", await hasta(-60)); estado("galería"); await foto("r-2galeria"); ve("obra", await hasta(-24)); estado("obra"); ve("mercado", await hasta(16)); estado("mercado"); await foto("r-3mercado"); ve("plaza", await hasta(62)); estado("plaza"); await foto("r-4plaza")
-	await perro_(); ve("esquina", await hasta(140.5)); estado("esquina"); await hospital_()
+	ve("esquina", await hasta(140.5)); estado("esquina"); await hospital_()
+## El perro pasó al Cap. 7: estos casos prueban acá lo que hace, con con_perro.
+func con_perro_() -> void: j.con_perro = true; j.perro.activo = true; j.perro.visible = true
 func perro_() -> void:
 	ve("llega al perro", await hasta(76, 9.0)); await pelea_cerca(12.0); await ir(j.mundo.lugar2("rincon") + Vector2(-1, 3), 0, 1.5, 10.0); await pelea_cerca(12.0); for i in 12: if not j.hud.nombra.is_valid(): await pasa(0.7); await nada_si()
 	for i in 12: if not j.hud.nombra.is_valid(): await pasa(0.7)
@@ -108,14 +111,14 @@ func jardin() -> void:
 func elige(k: int) -> void:
 	if not seguido: j.empieza_en(k)
 	await pasa(1.2)
-func perro() -> void: await elige(2); await foto("p-0"); await perro_()
+func perro() -> void: con_perro_(); await elige(2); await foto("p-0"); await perro_()
 func torpes() -> void: torpe = true; await recorrido()
 func hospital() -> void: await elige(3); ve("llega a Salta", await hasta(140.5)); await hospital_()
 ## Entra al almacén, mira todo y prueba el FAL.
 func suelas() -> void:
 	await elige(1); j.poseidos.map(func(z): z.pos = Vector2(-200, 60) if z.pos.x > -106 and z.pos.x < -60 else z.pos); ve("entra", await ir(j.mundo.lugar2("suelas"), 0, 0.8, 25.0)); ve("al mostrador", await ir(j.mundo.lugar2("mostrador"), 0, 1.5, 8.0)); ve("adentro", j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y) == 1); await pasa(0.6); print("    ", j.accion_texto()); await foto("s-adentro"); var c: int = j.tomero.cartuchos; await toque(KEY_E); await pasa(0.5); ve("cartuchos", j.tomero.cartuchos > c); await nada(); await ir(j.mundo.lugar2("reloj"), 0, 1.5, 8.0); await foto("s-reloj")
 	ve("cambia al fal", not j.tomero.con_fal); await toque(KEY_R); ve("tiene el fal", j.tomero.con_fal and j.tomero.fal.visible); await pasa(0.4); var b: int = j.tomero.balas; await toque(KEY_X); await pasa(0.6); ve("ráfaga de tres: %d" % (b - j.tomero.balas), b - j.tomero.balas == 3)
-func final() -> void: await elige(2); await perro_(); ve("esquina", await hasta(140.5)); estado("esquina"); await foto("f-esquina"); await hospital_()
+func final() -> void: await elige(2); ve("sin el perro", not j.perro.visible and not j.poseidos.any(func(z): return z.grupo == "perro")); ve("esquina", await hasta(140.5)); estado("esquina"); await foto("f-esquina"); await hospital_()
 func finales() -> void: torpe = true; await final()
 
 func dedo(i: int, p: Vector2, si: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = si; Input.parse_input_event(e)
@@ -134,12 +137,12 @@ func dedos() -> void:
 ## Muere y vuelve donde guardó.
 func muere() -> void:
 	await elige(1); j.tomero.vida = 1; var z = j.poseidos[0]; j.tomero._hiere(1); ve("muere", j.tomero.estado == "muerto"); await pasa(5.0); ve("vuelve a la galería", j.tomero.vida == 6 and j.historia.va == 1 and absf(j.tomero.pos.x + 109) < 2.0 and j._muerto == 0.0)
-	await elige(3); await hasta(140.5); await pasa(12.0); ve("en la esquina", j.historia.va == 4); await nada(); j.tomero._hiere(99); await pasa(5.0); ve("vuelve con vida", j.tomero.vida == 6 and j.perro.modo == "sigue"); await foto("m-vuelve")
+	await elige(3); await hasta(140.5); await pasa(12.0); ve("en la esquina", j.historia.va == 4); await nada(); j.tomero._hiere(99); await pasa(5.0); ve("vuelve con vida", j.tomero.vida == 6); await foto("m-vuelve")
 ## Para el video: --write-movie x.avi --fixed-fps 30, con el dibujo siempre prendido.
 func video() -> void:
 	RenderingServer.render_loop_enabled = true; j.hud._ayuda_t = 0.0; await pasa(2.2); await nada(); j.hud._ayuda_t = 0.0; await ir(Vector2(-171.5, 43.4), 0, 1.0, 6.0); await ir(Vector2(-161, 44), KEY_SHIFT, 1.5, 5.0)
 	j.empieza_en(1); j.tomero.pos = j.mundo.alem(-77, 9.0); j.historia.acomoda(1); await pasa(0.8); await ir(j.mundo.alem(-69, 8.0), 0, 1.0, 6.0); await toque(KEY_R); await pelea_cerca(10.0, 12)
-	j.empieza_en(2); await pasa(0.8); await ir(j.mundo.alem(73, 8.0), 0, 1.0, 5.0); await pelea_cerca(11.0, 10); for i in 14: if not j.hud.nombra.is_valid(): await pasa(0.5)
+	con_perro_(); j.empieza_en(2); await pasa(0.8); await ir(j.mundo.alem(73, 8.0), 0, 1.0, 5.0); await pelea_cerca(11.0, 10); for i in 14: if not j.hud.nombra.is_valid(): await pasa(0.5)
 	await pasa(0.5); for l in "TOBY": for t in j.hud._teclas(): if t[1] == l: j.hud.toca_nombre(t[0].get_center()); await pasa(0.25)
 	await toque(KEY_ENTER); await pasa(2.5); j.empieza_en(3); await pasa(0.8); await ir(j.mundo.alem(144, 6.0), KEY_SHIFT, 1.0, 5.0); await pasa(8.0); await nada(); await pasa(1.0)
 	j.poseidos.map(func(z): z.pos = Vector2(-200, 60)); j.tomero.pos = j.mundo.alem(287, 6.0); j.perro.pos = j.tomero.pos + Vector2(-2, 0); await pasa(0.5); await ir(j.mundo.lugar2("porton") + Vector2(-0.5, 3.5), 0, 1.5, 6.0); await pasa(14.0)
@@ -168,7 +171,7 @@ func corrido() -> void: # con zombies pegados atrás
 func adentro() -> void: # pasó la reja sin hablar
 	await esquina_(); j.tomero.pos = j.mundo.lugar2("porton") + Vector2(-0.5, -9.0); await pasa(3.0); ve("igual empieza", j.historia.va >= 5); await llega_(); ve("termina", j.parte == "hospital" and j.historia.va == 20)
 func sinperro() -> void: # sigue de largo sin ayudar al perro
-	await elige(2); j.tomero.pos = j.mundo.alem(105.5, -3); await pasa(1.0); ve("lo corren a él", not j.poseidos.any(func(z): return z.estado == "acosa")); for z in j.poseidos.duplicate(): if z.grupo == "perro" or z.pos.x > 90: z.pega(99, Vector2.RIGHT)
+	con_perro_(); await elige(2); j.tomero.pos = j.mundo.alem(105.5, -3); await pasa(1.0); ve("lo corren a él", not j.poseidos.any(func(z): return z.estado == "acosa")); for z in j.poseidos.duplicate(): if z.grupo == "perro" or z.pos.x > 90: z.pega(99, Vector2.RIGHT)
 	for i in 40: if not j.hud.nombra.is_valid(): await pasa(0.4); await nada_si()
 	ve("el perro lo alcanza", j.hud.nombra.is_valid() and j.perro.pos.distance_to(j.tomero.pos) < 4.0); await toque(KEY_ENTER); await pasa(0.5); ve("va con él", j.historia.va == 3)
 ## Cuánto cuesta dibujar, de cerca y de lejos. Sin --fixed-fps.
@@ -206,7 +209,7 @@ func signos() -> void:
 
 ## Llega al perro rodeado: se ve la ronda, un tiro se lleva a la mitad, los otros quedan; y al terminar viene, lo acaricia y le pone el nombre.
 func rescate() -> void:
-	await elige(2); j.poseidos.map(func(z): z.pos = Vector2(-200, 60) if z.grupo != "perro" else z.pos); var P: Vector2 = j.perro.pos; j.tomero.pos = P + Vector2(-13.0, 5.0); for q in j.historia.amigos: if q.sigue: q.sigue = false; q.pos = P + Vector2(-20, 6)
+	con_perro_(); await elige(2); j.poseidos.map(func(z): z.pos = Vector2(-200, 60) if z.grupo != "perro" else z.pos); var P: Vector2 = j.perro.pos; j.tomero.pos = P + Vector2(-13.0, 5.0); for q in j.historia.amigos: if q.sigue: q.sigue = false; q.pos = P + Vector2(-20, 6)
 	await pasa(1.3); ve("la cámara lo muestra", j.historia._lo_ve > 0.0 and j.historia.quieta()); await foto("c-rodeado"); await pasa(0.7); await foto("c-rodeado2"); await pasa(2.0); ve("sigue jugando", not j.historia.quieta())
 	var ronda: Array = j.poseidos.filter(func(z): return z.grupo == "perro"); ve("son seis, todos con el perro", ronda.size() == 6 and ronda.all(func(z): return z.estado == "acosa"))
 	var lados := {}; for z in ronda: lados[int(fposmod((z.pos - P).angle(), TAU) / (TAU / 4))] = true
@@ -220,7 +223,7 @@ func rescate() -> void:
 	await pasa(1.2); await foto("c-mimo"); ve("sin botón todavía", j.perro.orden() == ""); await pasa(2.5); ve("pide el nombre", j.hud.nombra.is_valid()); await toque(KEY_ENTER); await pasa(0.6); ve("va con él", j.historia.va == 3); await foto("c-va")
 ## Lo que se le puede pedir: mimo, busca, vení y atacá, con la tecla y con el botón del teléfono.
 func ordenes() -> void:
-	await elige(3); for q in j.historia.amigos: q.sigue = false; q.pos = Vector2(-179, 40)
+	con_perro_(); await elige(3); for q in j.historia.amigos: q.sigue = false; q.pos = Vector2(-179, 40)
 	var H = j._hechos; var T = j.tomero; var B = j.perro; j.poseidos.map(func(z): z.pos = Vector2(-200, 60)); T.pos = j.mundo.alem(118, 9); B.pos = T.pos + Vector2(1.6, 0); B.modo = "sigue"; H["vioc5Chapita"] = true; await pasa(1.0); B.modo = "sigue"; B.pos = T.pos + Vector2(1.6, 0); await pasa(0.3)
 	ve("quieto y cerca: " + B.orden(), B.orden() == "MIMO"); await foto("o-mimo"); await toque(KEY_F); for i in 20: if T.estado != "hace": await pasa(0.2)
 	await pasa(1.2); ve("lo acaricia", T.estado == "hace" and B.modo == "mimo"); await foto("o-acaricia"); await pasa(2.0); ve("confía más: %.2f" % B.confianza(), B.confianza() > 0.1 and T.estado == "libre")
@@ -287,16 +290,16 @@ func jefe_torpe() -> void:
 	for i in 4: seed(20 + i); j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return j.historia.jefe.activo); await pasa(2.0); await toque(KEY_R); await pelea_jefe(150.0); g += int(j.tomero.vida > 0 and not j.historia.jefe.vivo()); print("    vida ", j.tomero.vida, " balas ", j.tomero.balas, " cartuchos ", j.tomero.cartuchos, " jefe ", j.historia.jefe.queda()); await baja(); await pasa(4.0)
 	print("    ganó ", g, " de 4")
 
-## El final: sale con Clara, el perro lo espera, se despide de los voluntarios y se van los autos. Termina el capítulo.
+## El final: sale con Clara, se despide de los voluntarios y se van los autos. Termina el capítulo.
 func despedida() -> void:
 	await empieza_(5); await foto("d-0puerta"); ve("Clara va con él, y no hay zombies", j.historia.clara.sigue and j.poseidos.is_empty()); var g: Vector2 = j.mundo.lugar2("porton"); await ir(g + Vector2(-0.2, -4.0), 0, 1.4, 60.0); await espera(func(): return j.historia.clara.pos.distance_to(j.tomero.pos) < 4.0); await foto("d-1sale")
-	await ir(g + Vector2(-1.4, 3.0), 0, 1.4, 20.0); await pasa(0.5); ve("el perro lo esperaba", j._hechos.has("c5Volvio")); await foto("d-2perro"); await nada(); await pasa(1.0); var D: Iso5Despedida = j.historia.despedida; ve("los cuatro y los dos autos", j.historia.amigos.slice(0, 4).all(func(c): return c.visible) and D._autos.all(func(a): return a.n.visible))
+	await ir(g + Vector2(-1.4, 3.0), 0, 1.4, 20.0); await pasa(0.5); await foto("d-2perro"); await nada(); await pasa(1.0); var D: Iso5Despedida = j.historia.despedida; ve("los cuatro y los dos autos", j.historia.amigos.slice(0, 4).all(func(c): return c.visible) and D._autos.all(func(a): return a.n.visible))
 	for i in 40: if D.paso == 0: await ir(D._uno("voluntaria").pos + Vector2(-0.6, -1.4), 0, 0.8, 0.5)
 	ve("se despiden", D.paso == 1 and j.hud.hablando()); await pasa(1.2); await foto("d-3hablan"); await foto_linea("d-3b", 3); for i in 30: if D.paso == 1: await toque(KEY_E); await pasa(0.15)
 	await pasa(1.3); await foto("d-4suben"); ve("suben todos", await espera(func(): return D.paso == 3, 9.0) and j.historia.amigos.slice(0, 4).all(func(c): return not c.visible)); await pasa(3.4); await foto("d-5sevan"); ve("arrancan", D._autos[0].v > 3.0 and D._autos[1].v > 1.0 and D._autos[0].x > D._autos[1].x + 5.0)
 	for i in 40: if D.paso < 4 or not j.hud.hablando(): await pasa(0.1)
-	ve("habla Clara", D.paso == 4 and j.hud.hablando()); await foto("d-6clara"); await nada(); var x: float = j.tomero.pos.x; await pasa(3.4); await foto("d-7caminan"); ve("caminan los tres para el Centro", j.tomero.pos.x < x - 3.0 and j.historia.clara.pos.x < x - 1.0 and j.perro.pos.x < x + 1.0)
-	ve("termina, en la calle del hospital", await espera(func(): return j.acaba > 0.98, 8.0) and j.parte == "calle"); await foto("d-8fin"); ve("lleva a Clara y al perro", j.lleva().clara and j.lleva().perro)
+	ve("habla Clara", D.paso == 4 and j.hud.hablando()); await foto("d-6clara"); await nada(); var x: float = j.tomero.pos.x; await pasa(3.4); await foto("d-7caminan"); ve("caminan los dos para el Centro", j.tomero.pos.x < x - 3.0 and j.historia.clara.pos.x < x - 1.0)
+	ve("termina, en la calle del hospital", await espera(func(): return j.acaba > 0.98, 8.0) and j.parte == "calle"); await foto("d-8fin"); ve("lleva a Clara, y el perro no está", j.lleva().clara and not j.lleva().perro)
 func foto_linea(n: String, k: int) -> void:
 	for i in k: await toque(KEY_E); await pasa(0.9); await toque(KEY_E); await pasa(0.4)
 	await foto(n)
@@ -319,7 +322,7 @@ func por_garibaldi(x: float) -> bool:
 		await ir(j.mundo.saca(j.mundo.alem(minf(x + 1.0, j.tomero.pos.x + 6.0), 7.6), 0.35), 0, 1.2, 6.0)
 	print("    no pasó de ", j.tomero.pos); return false
 func salida() -> void:
-	await empieza_(7); await foto("s-0puerta"); ve("Clara va con él", j.historia.clara.sigue); await ir(j.mundo.lugar2("porton") + Vector2(-1.0, 3.0), 0, 1.4, 30.0); await pasa(1.5); ve("el perro lo esperaba", j._hechos.has("c5Volvio")); await foto("s-1perro"); await nada()
+	await empieza_(7); await foto("s-0puerta"); ve("Clara va con él", j.historia.clara.sigue); await ir(j.mundo.lugar2("porton") + Vector2(-1.0, 3.0), 0, 1.4, 30.0); await pasa(1.5); await foto("s-1perro"); await nada()
 	for k in 60:
 		if j.parte == "garibaldi" or j._muerto > 0.0: break
 		await pelea_cerca(9.0, 12); await nada_si(); if j.historia.clara.pos.distance_to(j.tomero.pos) > 8.0: await pasa(1.0); continue

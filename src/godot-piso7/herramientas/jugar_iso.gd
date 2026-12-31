@@ -4,7 +4,7 @@ extends "res://herramientas/jugar.gd"
 ## El nivel en sí lo juega iso/herramientas/probar.gd.
 
 func _capitulo() -> int:
-	return 8
+	return Tunuyan.CAPITULO
 
 func _de_costado() -> bool:
 	return false
@@ -55,7 +55,7 @@ func _entra() -> void:
 		await espera(1)
 	await espera(10)
 	var d := j._guardada()
-	bien(i.historia.va == 0 and int(d.get("capitulo", 0)) == 8 and d.partida.visto.has("tuIso"), "baja y queda guardado: " + str(d.get("nombre", "")))
+	bien(i.historia.va == 0 and int(d.get("capitulo", 0)) == Tunuyan.CAPITULO and d.partida.visto.has("tuIso"), "baja y queda guardado: " + str(d.get("nombre", "")))
 	print("— pausa, música y botiquín —")
 	for k in 400:
 		if i.hud.hablando():
@@ -128,7 +128,9 @@ func _viejas() -> void:
 		j.partida.de_cero()
 		j.partida.de_dic({"vida": 3.0, "vidas": 3, "escopeta": true, "cartuchos": 11, "botiquines": 0, "c8": q[1]})
 		j._cierra_portada()
-		j._guarda(8, q[0], q[0])
+		var d: Dictionary = j._como_va(Tunuyan.CAPITULO, q[0], q[0])
+		d.capitulo = 8 # así quedaba cuando los capítulos eran siete
+		j._escribe(j.ARCHIVO, d)
 		j._retoma(j._guardada())
 		await _abierta()
 		await espera(20)
@@ -144,7 +146,7 @@ func _menu() -> void:
 	j._anota({"tunuyan_visto": true, "cartuchos": 7})
 	j.abrir_portada()
 	await espera(20)
-	j._eligio("capitulo", 8)
+	j._eligio("capitulo", Tunuyan.CAPITULO)
 	for k in 1500:
 		if j.iso and j.iso.is_inside_tree():
 			break

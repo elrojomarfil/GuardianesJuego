@@ -35,7 +35,7 @@ func _parte(piso: int, momento: int, mas := {}) -> void:
 func _el_caballo() -> void:
 	var p := j.partida
 	j._anota({"cartuchos": 9, "botiquines": 2, "campera": true})
-	j.empezar_capitulo(8)
+	j.empezar_capitulo(Tunuyan.CAPITULO)
 	await _hasta(func() -> bool: return h.capitulo_t >= 0.0, 400)
 	bien(h.capitulo_t >= 0.0, "sale el título")
 	await espera(100)
@@ -516,7 +516,7 @@ func _guarda() -> void:
 	(j.planta as Casa).junto().tapas[0] = 2
 	j.guardar_cap5(Tunuyan.CASA)
 	var g := j._guardada()
-	bien(g.nombre == "TUNUYÁN · LA CASA" and int(g.capitulo) == 8, "se guarda como %s" % g.nombre)
+	bien(g.nombre == "TUNUYÁN · LA CASA" and int(g.capitulo) == Tunuyan.CAPITULO, "se guarda como %s" % g.nombre)
 	j.abrir_portada()
 	await espera(60)
 	j._retoma(j._guardada())
@@ -549,7 +549,7 @@ func _menu() -> void:
 	await espera(20)
 	j.menu._lista = "caps"
 	l = j.menu.items()
-	bien(l[2][0] == Menu.TUNUYAN and l[2][3] == 8, "descubierto, tiene nombre")
+	bien(l[2][0] == Menu.TUNUYAN and l[2][3] == Tunuyan.CAPITULO, "descubierto, tiene nombre")
 	var r := j.menu.cajas()
 	bien(r[0].position.y > j.menu.size.y * 0.11, "la lista entra en la pantalla (empieza en %.0f de %.0f)" % [r[0].position.y, j.menu.size.y])
 	j.menu._elige(2)

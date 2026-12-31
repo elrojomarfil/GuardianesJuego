@@ -46,6 +46,7 @@ var _lento := 0.0
 var _cuadros := 0
 var _mide := 0.0
 var _rect: ColorRect
+var con_perro := false ## el perro aparece en el Cap. 7 (iso_cap7, iso_cap8): acá está dormido
 var parte := "" ## dónde está: calle u hospital
 var ciudad: Iso5Mundo ## la calle en la que está, o la última
 var calles := {} ## cada calle: su mundo y su dibujo final
@@ -63,7 +64,7 @@ var _fina := 2.0
 var miedo := 0.0
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA COSTANERA", 40], ["EL CHOQUE", 6], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["EL PERRO", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA DESPEDIDA", 5], ["GUARDADO: LA VUELTA", 7], ["GUARDADO: GARIBALDI", 20], ["GUARDADO: LA HORDA", 21]]
+const DESDE := [["EL CAMPAMENTO", 30], ["LOS DEL AUTO", 31], ["LA COSTANERA", 40], ["EL CHOQUE", 6], ["LA PLAZOLETA", 0], ["LA CUADRA DE LA GALERÍA", 1], ["LA PLAZOLETA DE LA ESCUELA", 2], ["LA ESQUINA DEL HOSPITAL", 3], ["LA ENTRADA DEL HOSPITAL", 4], ["ADENTRO DEL HOSPITAL", 10], ["EL SUBSUELO", 11], ["LA MORGUE", 12], ["CLARA", 13], ["LA DESPEDIDA", 5], ["GUARDADO: LA VUELTA", 7], ["GUARDADO: GARIBALDI", 20], ["GUARDADO: LA HORDA", 21]]
 const PARTES := ["calle", "hospital", "garibaldi", "gambarte", "costanera"] ## las decenas de cada punto de partida
 var elegido := 0
 var historia: Iso5Historia
@@ -90,10 +91,11 @@ func _de_la_cama() -> void:
 func _sigue_de(g: Variant) -> void:
 	if not g is Dictionary or not g.get("parte") in PARTES or not g.has_all(["pos", "va", "hechos", "muertos", "cartuchos", "balas"]): empieza_en(30); return
 	if adentro and (g.parte == "garibaldi" or g.parte == "calle" and g.va == 30 and g.hechos.has("c5ClaraAnda")): _al_final(g); return
+	if not con_perro: for q in ["perro", "nombre", "confianza"]: g.hechos.erase(q) # de cuando aparecía acá
 	_pasa_a(g.parte); _guarda = g; _empieza()
 ## Una partida guardada en la vuelta con Clara, cuando el capítulo seguía hasta su casa: vuelve a la puerta del hospital, con lo que tenía.
 func _al_final(g: Dictionary) -> void:
-	_pasa_a("calle"); _guarda = historia.desde(5); _guarda.parte = parte; for q in g.hechos: if not q in ["c5Volvio", "c5ClaraAnda"]: _guarda.hechos[q] = g.hechos[q]
+	_pasa_a("calle"); _guarda = historia.desde(5); _guarda.parte = parte; for q in g.hechos: if not q in ["c5Volvio", "c5ClaraAnda", "perro", "nombre", "confianza"]: _guarda.hechos[q] = g.hechos[q]
 	for q in ["cartuchos", "balas"]: _guarda[q] = g[q]
 	_empieza()
 ## Sigue en otro lugar, con lo que tiene encima.
@@ -111,7 +113,7 @@ func _pasa_a(cual: String) -> void:
 	Iso5Cuerpo._mat.shader = load(Iso5Adentro.SH % "cuerpo" if dentro else "res://iso_cap5/shaders/cuerpo.gdshader"); chispas.mundo = mundo; chispas.material_override = hospi.get_meta("chispa") if dentro else null
 	final = final_dentro if dentro else calles[cual].final; _rect.material = final; cam.environment.background_color = Color.BLACK if dentro else Color("2a2620"); cam.cull_mask = 1 if dentro else 0xFFFFF; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _ralo = -1
 	if vl: for v in [vl, va]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if dentro else SubViewport.UPDATE_DISABLED
-	perro.activo = not dentro and not cual in ["gambarte", "costanera"]; perro.visible = perro.activo; if cam.projection != Camera3D.PROJECTION_ORTHOGONAL: _camara_de_siempre()
+	perro.activo = con_perro and not dentro and not cual in ["gambarte", "costanera"]; perro.visible = perro.activo; if cam.projection != Camera3D.PROJECTION_ORTHOGONAL: _camara_de_siempre()
 	historia = historias[cual]; historia.entra()
 ## Una calle: el mapa, el modelo y los dibujos con ese nombre, y su historia.
 func _arma_calle(cual: String) -> void:

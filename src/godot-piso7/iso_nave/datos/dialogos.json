@@ -1,0 +1,13 @@
+{
+"sale": [{"who": "CHOFER", "text": "Esta subió más veces que nosotros juntos. Si alguna llega, es esta."}, {"who": "VOLUNTARIA", "text": "¿Y si no llega?"}, {"who": "TOMERO", "text": "Caminamos."}],
+"radio": [{"who": "HERNÁN, POR LA RADIO", "text": "Cuando caiga el sol la van a ver. No hace falta que la busquen."}, {"who": "HERNÁN, POR LA RADIO", "text": "Ella también los va a ver a ustedes."}],
+"noche": [{"who": "PIBE", "text": "No se ve nada."}, {"who": "CHOFER", "text": "Se ve hasta donde llegan los faros. Con eso alcanza."}],
+"alud": [{"who": "SOLDADO", "text": "¡Frená! ¡Frená!"}],
+"encajada": [{"who": "CHOFER", "text": "No va para atrás ni para adelante."}, {"who": "CHOFER", "text": "Hasta acá llegamos."}],
+"apaga": [{"who": "TOMERO", "text": "Apagá las luces. Que no nos vean."}, {"who": "VOLUNTARIA", "text": "¿Y la camioneta?"}, {"who": "CHOFER", "text": "Va a estar acá cuando bajemos."}],
+"helados": [{"who": "PIBE", "text": "Ese no estaba parado recién."}],
+"nota": [{"who": "UNA HOJA EN LA PUERTA", "text": "La leña es para el que venga. Nosotros subimos a ver la luz."}, {"who": "UNA HOJA EN LA PUERTA", "text": "Si es de noche, llévense el farol."}],
+"dron": [{"who": "SOLDADO", "text": "Quietos. Tapá ese farol."}, {"who": "SOLDADO", "text": "De piedra en piedra. Y ni le tiren, que no baja."}],
+"viento": [{"who": "HERNÁN, POR LA RADIO", "text": "Eso no es una tormenta. La tormenta es..."}, {"who": "VOLUNTARIA", "text": "Se cortó."}, {"who": "TOMERO", "text": "Prendé el farol. Y péguense a mí."}],
+"filo": [{"who": "PIBE", "text": "Es más grande que el centro."}, {"who": "VOLUNTARIA", "text": "Hay luz en las ventanas. Hay gente ahí adentro."}, {"who": "TOMERO", "text": "Entonces vamos."}]
+}
