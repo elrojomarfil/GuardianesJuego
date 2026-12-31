@@ -1,0 +1,21 @@
+{
+	"linterna": {"nombre": "LINTERNA", "w": 3, "h": 1, "texto": "La de cuando íbamos a acampar a Potrerillos.", "fija": true, "frente": -25},
+	"pistola": {"nombre": "PISTOLA 9 MM", "w": 3, "h": 2, "texto": "La de Ramírez. Pesa más de lo que parece.", "fija": true, "frente": 0},
+	"revolver": {"nombre": "REVÓLVER .38", "w": 3, "h": 2, "texto": "El de don Rubén. Seis tiros, y cada uno pega más que la pistola.", "fija": true, "frente": 0},
+	"barreta": {"nombre": "BARRETA", "w": 5, "h": 1, "texto": "Estaba al lado de la puerta de Hernán. Pega mucho más fuerte que las manos.", "fija": true, "frente": 0},
+	"llaves": {"nombre": "LLAVES DEL 7 B", "w": 1, "h": 1, "texto": "Las de casa, del gancho de siempre.", "fija": true, "frente": 0},
+	"manojo": {"nombre": "LLAVES DE SERVICIO", "w": 2, "h": 1, "texto": "Las de don Rubén. Abren todas las puertas del edificio.", "fija": true, "frente": 0},
+	"cinta": {"nombre": "CINTA", "w": 1, "h": 1, "texto": "Un rollo de cinta gris. Nunca se sabe.", "frente": -25},
+	"foto": {"nombre": "FOTO", "w": 1, "h": 1, "texto": "Mi hermano y yo en el Cerro de la Gloria. Atrás hay algo escrito.", "fija": true, "frente": -15},
+	"pilas": {"nombre": "PILAS", "w": 1, "h": 1, "pila": 4, "texto": "Para la linterna. Arrastralas arriba de ella y se cambian.", "usar": "CAMBIAR PILAS", "va_con": ["linterna"], "frente": 0},
+	"balas9": {"nombre": "BALAS 9 MM", "w": 1, "h": 2, "pila": 30, "texto": "Para la pistola. Arrastralas arriba de ella y se carga.", "usar": "CARGAR", "va_con": ["pistola"], "frente": 0},
+	"balas38": {"nombre": "BALAS .38", "w": 1, "h": 1, "pila": 18, "texto": "Para el revólver. Arrastralas arriba de él y se carga.", "usar": "CARGAR", "va_con": ["revolver"], "frente": -20},
+	"botiquin": {"nombre": "BOTIQUÍN", "w": 2, "h": 2, "texto": "Gasas, alcohol y vendas. Devuelve tres corazones.", "usar": "CURARSE", "frente": -20},
+	"escopeta": {"nombre": "ESCOPETA DEL ABUELO", "w": 6, "h": 2, "texto": "Dos caños, dos tiros. Estaba colgada sobre el baúl.", "fija": true, "frente": 0},
+	"cartuchos": {"nombre": "CARTUCHOS", "w": 1, "h": 1, "pila": 24, "texto": "Para la escopeta del abuelo. Hay que cuidarlos.", "usar": "CARGAR", "va_con": ["escopeta"], "frente": -15},
+	"mapa": {"nombre": "MAPA DEL VALLE", "w": 2, "h": 1, "texto": "Tupungato, Tunuyán y San Carlos. Alguien marcó una ruta en rojo.", "fija": true, "frente": -10},
+	"carta": {"nombre": "CARTA DE VUELO", "w": 2, "h": 1, "texto": "El Valle de Uco desde el aire, con las pistas marcadas.", "fija": true, "frente": -10},
+	"caballito": {"nombre": "CABALLITO DE MADERA", "w": 2, "h": 2, "texto": "El del nene de los vecinos. Hay algo pintado abajo.", "fija": true, "frente": -20},
+	"mochila": {"nombre": "MOCHILA", "w": 0, "h": 0, "texto": "La de siempre, con la bolsa de dormir atada arriba. Ahora entra mucho más.", "puesto": true, "frente": -25},
+	"campera": {"nombre": "CAMPERA DE CUERO", "w": 0, "h": 0, "texto": "La del piloto. El cuero cuida un poco de los arañazos y las mordidas.", "puesto": true, "frente": -15}
+}
