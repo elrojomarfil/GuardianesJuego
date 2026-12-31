@@ -797,7 +797,7 @@ func _lo_viejo(n: int, piso: int, de: int) -> Dictionary:
 		elif piso == Cap5.HOSPITAL:
 			d.desde = 10 if p.c5 <= 20 else 11 if p.c5 == 21 else 13
 		else:
-			d.desde = 21 if p.c5 >= 31 else {10: 6, 11: 0, 12: 2, 13: 3, 30: 5}.get(p.c5, 0)
+			d.desde = {10: 6, 11: 0, 12: 2, 13: 3, 30: 5, 31: 5, 32: 5, 33: 5}.get(p.c5, 0)
 		return d
 	if n == 6:
 		if piso == Cap6.BASILICA:

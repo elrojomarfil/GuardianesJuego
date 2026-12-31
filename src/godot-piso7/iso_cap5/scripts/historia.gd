@@ -3,7 +3,7 @@ extends Node
 ## Lo que pasa, de la camioneta chocada a la puerta del hospital. Los diálogos son los del capítulo (datos/dialogos.json).
 
 var j: Node
-var va := 0 ## 0 a 2: las cuadras; 3: el perro ya va con él; 4: pasó la esquina de Salta; 5: el portón; 6: adentro; 30: sale con Clara
+var va := 0 ## 0 a 2: las cuadras; 3: el perro ya va con él; 4: pasó la esquina de Salta; 5: el portón; 6: adentro; 30: sale con Clara y se despide de los voluntarios (el final); 35: la vuelta a pie hasta Salta, guardada
 var amigos: Array[Iso5Companero] = []
 var portero: Iso5Companero
 var mira_a: Variant = null
@@ -12,6 +12,7 @@ var _quieta := false
 var _lo_ve := 0.0 ## la cámara está mirando al perro: Tomero espera, pero ellos se siguen moviendo
 var _t := 0.0
 var clara: Iso5Companero ## a la vuelta
+var despedida: Iso5Despedida ## el final del capítulo
 var remate := "HOSPITAL CENTRAL" ## lo que dice al final
 var _llamo := 0.0
 
@@ -71,16 +72,17 @@ func miedo() -> float: return 0.0
 func sombras() -> Array: return []
 func desde(cual: int) -> Dictionary:
 	if cual == 6: return {"pos": Vector2(-177.0, 40.4), "va": 0, "hechos": {}, "muertos": {}, "cartuchos": Iso5Ajustes.CARTUCHOS, "balas": Iso5Ajustes.BALAS_FAL}
-	var g := {"pos": [Vector2(-177.0, 40.4), Vector2(-109, 13.0), j.mundo.alem(65, 9.0), j.mundo.alem(131, 9.5), j.mundo.alem(280, 8.0), j.mundo.lugar2("puerta_hospital") + Vector2(0, 1.2)][cual], "va": 30 if cual == 5 else cual, "hechos": {"choque": true}, "muertos": {}, "cartuchos": Iso5Ajustes.CARTUCHOS, "balas": Iso5Ajustes.BALAS_FAL}; var x: float = g.pos.x - 6.0
+	var g := {"pos": [Vector2(-177.0, 40.4), Vector2(-109, 13.0), j.mundo.alem(65, 9.0), j.mundo.alem(131, 9.5), j.mundo.alem(280, 8.0), j.mundo.lugar2("puerta_hospital") + Vector2(0, 1.2)][mini(cual, 5)], "va": {5: 30, 7: 35}.get(cual, cual), "hechos": {"choque": true}, "muertos": {}, "cartuchos": Iso5Ajustes.CARTUCHOS, "balas": Iso5Ajustes.BALAS_FAL}; var x: float = g.pos.x - 6.0
 	if cual > 0: g.hechos = {"choque": true, "c5Choque": true, "primera": true}; for i in HAY.size(): if HAY[i][1] < x + 14.0: g.muertos[i] = true
 	if cual > 0: for s in SALEN: if s[1] < x + 6.0: g.hechos[s[0]] = true
 	if cual >= 3: g.hechos.perro = true; for q in ["c5Perro", "rodeado", "vioc5Escarba"]: g.hechos[q] = true
-	if cual == 5: g.cartuchos = 20; g.balas = 24; for i in HAY.size(): g.muertos[i] = true
+	if cual >= 5: g.cartuchos = 20; g.balas = 24; for i in HAY.size(): g.muertos[i] = true
 	return g
 func acomoda(donde: int) -> void:
 	va = donde; mira_a = null; pasea = []; guia = null; _quieta = false; _lo_ve = 0.0; _t = 0.0
 	clara.sigue = false; clara.visible = false; for i in 4: amigos[i].visible = donde < 30
-	if donde == 30: _sale_con_clara(); return
+	if despedida: despedida.guarda()
+	if donde >= 30: _sale_con_clara(); return
 	for i in HAY.size(): if not j._muertos.has(i): var h: Array = HAY[i]; j.nuevo(h[0], j.mundo.alem(h[1], h[2]), h[3], i)
 	var r: Vector2 = j.mundo.lugar2("rincon")
 	if j._hechos.has("perro"): j.perro.planta(j.mundo.saca(j.tomero.pos + Vector2(-1.2, 1.0), 0.3), Vector2.RIGHT, "sigue")
@@ -193,20 +195,23 @@ func _portero() -> void:
 		j.al_callar(func():
 				for z in j.poseidos: z.queue_free()
 				j.poseidos.clear(); va = 6; _quieta = false; j.guarda(4); j.hud.ayuda("Subí por la rampa hasta la puerta.", 7.0)))
-## A la vuelta: sale con Clara, el perro lo está esperando donde lo dejó, y van por Alem hasta Salta.
+## Sale con Clara y el perro lo está esperando donde lo dejó. Ahí se despide de los voluntarios (despedida.gd). La vuelta de antes (35) va por Alem hasta Salta.
 func _sale_con_clara() -> void:
 	var p: Vector2 = j.mundo.lugar2("porton"); for i in 4: amigos[i].sigue = false
 	portero.planta(j.mundo.saca(p + Vector2(0.7, 1.9), 0.3), Vector2(-0.4, 1)); j.perro.planta(j.mundo.saca(p + Vector2(-2.6, 1.6), 0.3), Vector2(0, -1), "sentado"); j.perro.a("sentado", j.perro.pos); _con_clara()
-	for i in HAY_VUELTA.size(): var k := "v%d" % i; var h: Array = HAY_VUELTA[i]; if not j._muertos.has(k): j.nuevo(h[0], j.mundo.alem(h[1], h[2]), "vuelta", k)
+	if va == 35: for i in HAY_VUELTA.size(): var k := "v%d" % i; var h: Array = HAY_VUELTA[i]; if not j._muertos.has(k): j.nuevo(h[0], j.mundo.alem(h[1], h[2]), "vuelta", k)
 	if j._hechos.has("c5Volvio"): j.perro.planta(j.mundo.saca(j.tomero.pos + Vector2(-1.2, 1.0), 0.3), Vector2.LEFT, "sigue")
-	j.despues(0.8, func(): if va == 30: j.hud.cartel("LLEVÁ A CLARA HASTA SU CASA"))
+	if va == 35: j.despues(0.8, func(): if va == 35: j.hud.cartel("LLEVÁ A CLARA HASTA SU CASA")); return
+	if not despedida: despedida = Iso5Despedida.new(self)
+	despedida.arranca(); j.despues(0.8, func(): if va == 30: j.hud.cartel("SALÍ CON CLARA POR EL PORTÓN"))
 func _la_vuelta(dt: float, T: Iso5Tomero, H: Dictionary) -> void:
+	if va == 30: despedida.avanza(dt)
 	if _quieta: return
 	if not H.has("c5Volvio") and T.pos.distance_to(j.perro.pos) < 5.0:
-		H.c5Volvio = true; j.son.toca("perro-ladra", 0.9, j.perro.pos); portero.mira = (T.pos - portero.pos).normalized(); j.dice("c5Volvio", false); j.perro.a("viene", Vector2.ZERO); j.despues(2.2, func(): if va == 30: j.perro.modo = "sigue"; j.perro.confia(0.1); j.guarda(30))
-	if H.has("c5Volvio") and not H.has("c5ClaraAnda") and T.pos.x < 268.0 and _despiertos(9.0) == 0 and not j.hud.hablando(): j.dice("c5ClaraAnda"); j.guarda(30)
+		H.c5Volvio = true; j.son.toca("perro-ladra", 0.9, j.perro.pos); portero.mira = (T.pos - portero.pos).normalized(); j.dice("c5Volvio", false); j.perro.a("viene", Vector2.ZERO); j.despues(2.2, func(): if va >= 30: j.perro.modo = "sigue"; j.perro.confia(0.1); j.guarda(va))
+	if va == 35 and H.has("c5Volvio") and not H.has("c5ClaraAnda") and T.pos.x < 268.0 and _despiertos(9.0) == 0 and not j.hud.hablando(): j.dice("c5ClaraAnda"); j.guarda(35)
 	if H.has("c5Volvio") and j.perro.modo == "sentado": j.perro.modo = "sigue"
-	var junto := _esperala(dt); if T.pos.x < 150.0 and junto and T.estado != "agarrado": _quieta = true; T.suelto(); j.funde(func(): j.a_otra_parte(20))
+	var junto := _esperala(dt); if va == 35 and T.pos.x < 150.0 and junto and T.estado != "agarrado": _quieta = true; T.suelto(); j.funde(func(): j.a_otra_parte(20))
 ## Llegó arriba: pasa la puerta, y sigue adentro.
 func _entra() -> void:
 	va = 7; _para(); guia = j.mundo.lugar2("puerta_hospital") + Vector2(0, -0.6)
