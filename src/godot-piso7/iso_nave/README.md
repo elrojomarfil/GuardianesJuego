@@ -14,11 +14,13 @@ Se abre con `godot --path src/godot-piso7 iso_nave/juego.tscn`. Usa los scripts,
 
 - Números para ajustar: `scripts/ajustes.gd`. Diálogos: `datos/dialogos.json`.
 - Píxeles: tecla O, el botón de cuadraditos o el menú. Arranca con píxeles: lo eligió Cris el 31/12/2026, "le da continuidad al estilo".
+- La nevada (`scripts/nevada.gd`): crece con el camino según `NEVADA` en `historia.gd`; los copos están en 3D (`shaders/copo.gdshader`), la nieve que corre por
+  el piso en `nieve.gdshader` y las cortinas de la tormenta en `final.gdshader`. El viento se acumula en `llevado`: no multiplicarlo por el reloj, que pega saltos.
 - Modelos y datos (Blender, módulo bpy): `herramientas/hilux.py`, `gente.py`, `nave.py`, `cordillera.py`; sonidos: `sonidos.py`.
   Después de rehacerlos: `godot --headless --path . --import`.
 - Terreno inventado (160 x 900 m); no es una quebrada real.
 - Prueba que se juega sola: `godot --path . --fixed-fps 30 -s iso_nave/herramientas/probar.gd -- PARTE CARPETA [lisa] [dedos]`,
-  con PARTE = menu, sube, noche, alud, pie, dron, quieto, viento, muere, filo o foto0 a foto6.
+  con PARTE = menu, sube, noche, alud, pie, dron, quieto, viento, muere, filo o foto0 a foto6, o foto7 (la tormenta, cuadro por cuadro).
 - Web: `sh iso_nave/herramientas/exportar_sola.sh carpeta` deja la muestra sola en `carpeta/web`.
 
 Propuesta nuestra, sin confirmar: Tomero protagonista, los diálogos, el alud, el farol, el dron y los congelados.

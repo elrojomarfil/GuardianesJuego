@@ -90,6 +90,10 @@ func pisa_nieve(p: Vector2, r: float, hondo: float) -> void:
 	for y in range(floori(c.y - n), ceili(c.y + n) + 1): for x in range(floori(c.x - n), ceili(c.x + n) + 1):
 		if Vector2(x + 0.5, y + 0.5).distance_to(c) <= maxf(n, 0.7): var a := posmod(x, HS); var b := posmod(y, HS); if _marcas.get_pixel(a, b).r < hondo: _marcas.set_pixel(a, b, k); _marcas_ya = true
 func borra_huellas() -> void: _marcas.fill(Color.BLACK); _marcas_ya = true; _borra = Vector2i(99999, 0)
+## La tormenta va tapando las huellas: un cuarto de la ventana por vez, así no se nota el trabajo.
+var _cuarto := 0
+func tapa_huellas(k: float) -> void:
+	_cuarto = (_cuarto + 1) % 4; var m := HS / 2; var r := Rect2i(_cuarto % 2 * m, _cuarto / 2 * m, m, m); var q := _marcas.get_region(r); q.adjust_bcs(k, 1.0, 1.0); _marcas.blit_rect(q, Rect2i(0, 0, m, m), r.position); _marcas_ya = true
 func _corre_ventana(p: Vector2) -> void:
 	var c := Vector2i((p / HL * HS).floor()); var m := HS / 2
 	if absi(c.x - _borra.x) > m or absi(c.y - _borra.y) > m: _marcas.fill(Color.BLACK); _borra = c; _marcas_ya = true; return

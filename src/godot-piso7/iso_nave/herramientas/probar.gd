@@ -23,7 +23,7 @@ func _initialize() -> void:
 		j._pone_pixeles(not a.has("lisa"))
 		if a.has("dedos"): j.controles.dedos = true
 		j._mide_pantalla()
-		if parte != "menu": j.titulo = 0.0; j.empieza_en({"sube": 0, "noche": 1, "alud": 2, "pie": 3, "dron": 4, "quieto": 4, "viento": 5, "muere": 5, "filo": 6}.get(parte, int(parte.right(1)) if parte.begins_with("foto") else 0))
+		if parte != "menu": j.titulo = 0.0; j.empieza_en({"sube": 0, "noche": 1, "alud": 2, "pie": 3, "dron": 4, "quieto": 4, "viento": 5, "muere": 5, "filo": 6}.get(parte, mini(int(parte.right(1)), 5) if parte == "foto7" else int(parte.right(1)) if parte.begins_with("foto") else 0))
 	).call_deferred()
 func tecla(k: int, si: bool) -> void:
 	if apretadas.get(k, false) == si: return
@@ -51,6 +51,12 @@ func _process(dt: float) -> bool:
 	else: _anda(dt)
 	return false
 func _mira() -> void:
+	if parte == "foto7": # la tormenta en movimiento, cuadro por cuadro
+		if f == 4: j.tomero.pos = j.mundo.en(84.0); j._blanco = 1.0; j.nevada.ya(1.0)
+		if f == 60: RenderingServer.render_loop_enabled = true
+		if f > 64: root.get_texture().get_image().save_png("%s/%s-%03d.png" % [sale, parte, f])
+		if f >= 184: termina()
+		return
 	if f in [70, 130]: foto(str(f))
 	if f == 130: termina()
 func _maneja(dt: float) -> void:
@@ -95,8 +101,9 @@ func _anda(dt: float) -> void:
 		var q: Vector2 = W.en(T.pos.y - 5.0); if h.lugares() and T.pos.y < 212.0 and T.pos.y > 200.0 and not h._nota: q = Vector2(h.lugares()[0][0].x, h.lugares()[0][0].z); if q.distance_to(T.pos) < 1.6: toca(KEY_E)
 		hacia(W.camino(T.pos, W.saca(q, 0.4), T) - T.pos); tecla(KEY_SHIFT, true)
 	if f % 240 == 0:
-		foto("%02d" % n); n += 1; print(parte, " z %.0f vida %d cart %d balas %d vivos %d" % [T.pos.y, T.vida, T.cartuchos, T.balas, j.poseidos.filter(func(p): return p.vivo()).size()]); if _antes.distance_to(T.pos) < 0.3 and not z: mal("trabado en %s" % T.pos)
-		_antes = T.pos
+		foto("%02d" % n); n += 1; print(parte, " z %.0f vida %d cart %d balas %d vivos %d" % [T.pos.y, T.vida, T.cartuchos, T.balas, j.poseidos.filter(func(p): return p.vivo()).size()])
+	_trabado = _trabado + dt if not z and T.pos.distance_to(_antes) < 0.02 and not j.hud.hablando() and not h.quieta() else 0.0; _antes = T.pos # quieto sin nadie cerca: eso es trabarse
+	if _trabado > 4.0: _trabado = -99.0; mal("trabado en %s" % T.pos)
 	if j._muerto > 0.0 and not _murio: _murio = true; print("se murió en z %.0f" % T.pos.y); foto("murio")
 	var meta: float = {"pie": 199.0, "dron": 116.0, "viento": 36.0}[parte]; if T.pos.y < meta: termina()
 	elif f > 9000: mal("no llegó: z %.0f" % T.pos.y); termina()

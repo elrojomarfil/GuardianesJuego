@@ -56,6 +56,7 @@ var _medida := Vector2.ZERO
 var _desde := 0
 var _fundido := Callable()
 var _fundiendo := false
+var nevada: IsoNNevada
 var _blanco := 0.0
 var _ancha := 0.0
 var _afloja := 1.0 ## sin píxeles, si el aparato no llega se dibuja un poco más chico
@@ -79,7 +80,7 @@ func _ready() -> void:
 	chispas = Iso5Chispas.new(); chispas.mundo = mundo; vp.add_child(chispas); chispas.custom_aabb = AABB(Vector3(-50, -50, -50), Vector3(300, 250, 1000)); _fogon = OmniLight3D.new(); _fogon.light_color = Color("ffc878"); _fogon.omni_range = 8.0; _fogon.light_energy = 0.0; vp.add_child(_fogon); son = IsoNSonidos.new(); add_child(son)
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
 	tomero = Iso5Tomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Iso5Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
-	hilux = IsoNHilux.new(); vp.add_child(hilux); hilux.arma(self); historia = IsoNHistoria.new(); add_child(historia); historia.arma(self)
+	hilux = IsoNHilux.new(); vp.add_child(hilux); hilux.arma(self); historia = IsoNHistoria.new(); add_child(historia); historia.arma(self); nevada = IsoNNevada.new(); vp.add_child(nevada); nevada.arma(self)
 	controles = IsoNControles.new(); controles.j = self; c.add_child(controles); hud = IsoNHud.new(); hud.j = self; c.add_child(hud)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false
 	_pone_pixeles(pixeles); empieza_en(0); hud._cap_t = 99.0; _tiempos.clear()
@@ -88,7 +89,7 @@ func empieza_en(cual: int) -> void:
 	_desde = cual; for z in poseidos: z.queue_free()
 	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud._cartel_t = 0.0; hud._ayuda_t = 0.0; hud._cap_t = 99.0; _fundiendo = false; apuntando = false; final_t = 0.0; _termina = false; _muerto = 0.0; _negro = 1.0; _blanco = 0.0
 	_hechos = {}; for q in [["radio", 1], ["noche", 2], ["helados", 4], ["dron_ya", 5], ["dron", 5], ["viento", 6]]: if cual >= q[1]: _hechos[q[0]] = true
-	tomero.vida = Iso5Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = 24; tomero.balas = 30; tomero.con_fal = false; tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero._agarra = null; tomero._rafaga = 0; tomero.ahora = ""; mundo.borra_huellas(); historia.desde(cual); _mide_pantalla(); foco = _adonde(); _ancha = 1.0 if historia.ancha() else 0.0; _mide_pantalla()
+	tomero.vida = Iso5Ajustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = 24; tomero.balas = 30; tomero.con_fal = false; tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero._agarra = null; tomero._rafaga = 0; tomero.ahora = ""; mundo.borra_huellas(); historia.desde(cual); nevada.ya(historia.nieva()); _mide_pantalla(); foco = _adonde(); _ancha = 1.0 if historia.ancha() else 0.0; _mide_pantalla()
 	son.musica("res://musica/tunuyan.mp3" if cual == 0 else "res://musica/noche.mp3", 0.34)
 func termina() -> void: _termina = true
 
@@ -216,7 +217,7 @@ func _process(dt: float) -> void:
 	for z in poseidos: z.avanza(dt)
 	if titulo <= 0.0: historia.avanza(dt); historia.dron.avanza(dt)
 	else: hilux.alumbra(dt, 0.0); hilux.apuntan(dt)
-	mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
+	mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); _zoom(dt); _camara(dt, al); nevada.avanza(dt, historia.nieva(), _blanco); hud.avanza(dt); son.oye = tomero.pos
 func _otra_vez() -> void: var z := tomero.pos.y; empieza_en(_desde if historia.maneja() and z > 505.0 else 1 if historia.maneja() else 5 if z < 116.0 else 4 if z < 199.0 else 3)
 func _camina(q: Vector2, al: Vector2, dt: float) -> void:
 	var honda := mundo.honda(tomero.pos); if tomero.v.length() > 0.8: rumbo = rumbo.slerp(tomero.v.normalized(), minf(1.0, dt * 1.6)) if rumbo.dot(tomero.v.normalized()) > -0.95 else tomero.v.normalized()
@@ -251,7 +252,7 @@ func _luces_aire(nada: bool) -> void:
 		var D: IsoNDron = historia.dron; if D.activo: var z := D.haz(); var k := D.color(); p[2] = Vector4(z[0].x, z[0].y, z[0].z, 1.0); d[2] = Vector4(z[1].x, z[1].y, z[1].z, 0.957); c[2] = Vector3(k.r, k.g, k.b) * 0.9; _halo(f, fc, 4, z[0], 40.0, 0.9, Vector3(k.r, k.g, k.b))
 		var r: Array = mundo.mapa.refugio; var v := Vector2(r[0], r[1]) + Vector2(-1.3, 2.1).rotated(-0.62); _halo(f, fc, 5, Vector3(v.x, mundo.alto(v.x, v.y) + 1.0, v.y), 60.0, 0.75, Vector3(1.0, 0.55, 0.2))
 		_halo(f, fc, 6, _fogon.position, 70.0, 0.9 if _fogon_t > 0.0 else 0.0, Vector3(1.0, 0.75, 0.4))
-	if not nada and historia.farol > 0.01: _halo(f, fc, 7, historia._farol.position, 90.0, historia.farol * 0.62, Vector3(1.0, 0.66, 0.30))
+	if not nada and historia.farol > 0.01: _halo(f, fc, 7, historia._farol.position, 90.0 + 70.0 * _blanco, historia.farol * (0.62 + 0.25 * _blanco), Vector3(1.0, 0.66, 0.30))
 	for q in [["cono", p], ["conod", d], ["conoc", c], ["faros", f], ["faroc", fc]]: final.set_shader_parameter(q[0], q[1])
 func _halo(f: PackedVector4Array, c: PackedVector3Array, i: int, p: Vector3, r: float, cuanto: float, k: Vector3) -> void: var s := en_pantalla(p); if Rect2(Vector2.ZERO, _medida).grow(300).has_point(s): f[i] = Vector4(s.x, s.y, r, cuanto); c[i] = k
 
@@ -260,4 +261,4 @@ func _calidad(dt: float) -> void:
 	_mide += dt; _cuadros += 1; if _mide < 3.0: return
 	var fps := _cuadros / _mide; _mide = 0.0; _cuadros = 0; if fps > 40.0: return
 	if not pixeles and _afloja < 2.0: _afloja = minf(2.0, _afloja + 0.35); _mide_pantalla()
-	elif fps < 32.0: final.set_shader_parameter("pasos", 4); RenderingServer.directional_shadow_atlas_set_size(1024, true); vp.positional_shadow_atlas_size = 1024
+	elif fps < 32.0: nevada.menos = 0.5; final.set_shader_parameter("pasos", 4); RenderingServer.directional_shadow_atlas_set_size(1024, true); vp.positional_shadow_atlas_size = 1024

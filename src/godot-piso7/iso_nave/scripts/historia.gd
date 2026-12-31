@@ -17,6 +17,7 @@ var _t := 0.0
 var _camino := 890.0 ## hasta dónde ya llegó
 var _hora := 0.0
 var _luces := 0.0
+const NEVADA: Array[Vector2] = [Vector2(890, 0.015), Vector2(720, 0.05), Vector2(560, 0.13), Vector2(420, 0.24), Vector2(300, 0.34), Vector2(200, 0.42), Vector2(135, 0.52), Vector2(96, 1.0)] ## dónde del camino y qué parte de los copos
 var _blanco := 0.0
 var _ruidos := 0.0
 var vista: Node3D
@@ -117,7 +118,7 @@ func _en_la_quebrada() -> void:
 		dron.empieza(l); j.son.toca("dron-ve", 0.6); j.dice("dron"); j.hud.ayuda("QUE NO TE TOQUE LA LUZ. DETRÁS DE LAS PIEDRAS NO TE VE.", 7.0)
 	if dron.activo and (z < 118.0 or z > 204.0): dron.termina()
 	if z < 112.0: j.dice("viento")
-	_blanco = smoothstep(120.0, 100.0, z) * smoothstep(38.0, 60.0, z) * 0.9
+	_blanco = smoothstep(128.0, 96.0, z) * smoothstep(38.0, 60.0, z)
 	if z < 33.0: _al_filo()
 
 ## El alud: los bloques bajan de la izquierda y quedan cruzados en la ruta.
@@ -129,7 +130,7 @@ func _alud(t: float) -> void:
 		else: m.remove_meta("quieto")
 ## El farol: cálido y tembloroso. Con el dron cerca, lo tapan.
 func _del_farol(dt: float) -> void:
-	var hay: bool = va == PIE and (_nota or j.tomero.pos.y < 196.0) and not dron.activo; farol = move_toward(farol, 1.0 if hay else 0.0, dt * 2.0); _farol.visible = farol > 0.01; _farol.light_energy = farol * (1.9 + 0.22 * sin(_t * 9.0) + 0.2 * sin(_t * 23.0)); var a := amigos[2]; _farol.position = a.position + Vector3(a.mira.x * 0.45 - a.mira.y * 0.35, 1.0, a.mira.y * 0.45 + a.mira.x * 0.35)
+	var hay: bool = va == PIE and (_nota or j.tomero.pos.y < 196.0) and not dron.activo; farol = move_toward(farol, 1.0 if hay else 0.0, dt * 2.0); _farol.visible = farol > 0.01; _farol.light_energy = farol * (1.45 + 0.18 * sin(_t * 9.0) + 0.2 * sin(_t * 23.0)); var a := amigos[2]; _farol.position = a.position + Vector3(a.mira.x * 0.45 - a.mira.y * 0.35, 1.0, a.mira.y * 0.45 + a.mira.x * 0.35)
 
 # ---------- el filo ----------
 func _vista() -> void: # el Tupungato, la nave y el cielo; solo se ve al final
@@ -149,7 +150,13 @@ func _al_filo() -> void:
 func _camara_filo() -> Transform3D:
 	var o := vista.position; var k := smoothstep(0.0, 1.0, clampf(_t / 11.0, 0.0, 1.0)); var p := o + Vector3(0.6, 2.0, 9.0).lerp(Vector3(-0.4, 3.0, 13.5), k); return Transform3D(Basis.looking_at((o + Vector3(1.0, 6.0, 0).lerp(Vector3(0.5, 9.5, 0), k) + Vector3(0, 0, -40)) - p), p)
 
+## Cuánto nieva: unos copos sueltos al salir, y cada vez más hasta la tormenta. Al llegar al filo, paró.
+func nieva() -> float:
+	if va == FILO: return 0.0
+	var z: float = _camino if va < PIE else minf(j.tomero.pos.y, 300.0); var k := 1.0
+	for i in range(1, NEVADA.size()):
+		if z >= NEVADA[i].x: k = NEVADA[i - 1].y + (NEVADA[i].y - NEVADA[i - 1].y) * clampf((NEVADA[i - 1].x - z) / (NEVADA[i - 1].x - NEVADA[i].x), 0.0, 1.0); break
+	return k * (smoothstep(34.0, 58.0, z) * 0.85 + 0.15)
 func _aire(dt: float) -> void:
-	var f: ShaderMaterial = j.final; j._blanco = move_toward(j._blanco, _blanco, dt * 0.25); f.set_shader_parameter("blanco", j._blanco); f.set_shader_parameter("nieva", 0.0 if va == FILO else lerpf(0.30, 0.85, smoothstep(860.0, 420.0, _camino)))
-	f.set_shader_parameter("viento", Vector2(1.0, 0.45) * lerpf(0.5, 1.6, j._blanco)); j.son.viento(0.0 if j.titulo > 0.0 else lerpf(0.10, 0.62, maxf(j._blanco, 0.35 if va == FILO else 0.2 * float(va == PIE))), lerpf(0.9, 1.15, j._blanco)); j.son.baja_musica(0.16 if j._blanco > 0.3 else 0.34)
+	var f: ShaderMaterial = j.final; j._blanco = move_toward(j._blanco, _blanco, dt * 0.14); f.set_shader_parameter("blanco", j._blanco); j.son.viento(0.0 if j.titulo > 0.0 else lerpf(0.05, 0.66, maxf(j._blanco * lerpf(0.62, 1.0, j.nevada.racha), 0.35 if va == FILO else j.nevada.cuanto * lerpf(0.15, 0.45, j.nevada.racha))), lerpf(0.88, 1.0, j._blanco) + 0.18 * j._blanco * j.nevada.racha); j.son.baja_musica(0.16 if j._blanco > 0.3 else 0.34)
 	_ruidos -= dt; if _ruidos < 0.0 and va == PIE: _ruidos = randf_range(9.0, 18.0); j.son.toca("grito-lejos", 0.25)

@@ -17,6 +17,7 @@ const TIRA_CADA := 0.42
 const TIRA_LEJOS := 17.0
 
 # A pie
+const COPOS := 11000 ## los que hay en la tormenta; al principio se ve una mínima parte
 const FAROL := 6.5 ## hasta dónde alumbra el farol
 const VIENEN := Vector2(4.5, 8.0) ## en el viento blanco, cada cuántos segundos sale otro
 const VIENEN_HASTA := 5 ## cuántos a la vez

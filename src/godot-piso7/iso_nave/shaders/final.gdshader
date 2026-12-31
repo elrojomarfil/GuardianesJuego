@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
-// Agranda el dibujo y le suma el aire, que nunca se pixela: la bruma, los conos de los faros, el resplandor, los copos y el viento blanco.
+// Agranda el dibujo y le suma el aire, que nunca se pixela: la bruma, los conos de los faros, el resplandor, y las cortinas del viento blanco. Los copos van aparte (copo.gdshader).
 uniform sampler2D chico : filter_nearest, repeat_disable;
 uniform sampler2D chicos : filter_linear, repeat_disable;
 uniform sampler2D nube : filter_linear_mipmap, repeat_enable;
@@ -18,9 +18,10 @@ uniform float ppm = 26.0; // píxeles del dibujo por metro
 uniform vec3 color_bruma : source_color = vec3(0.55, 0.52, 0.66);
 uniform float bruma = 0.10;
 uniform float tarde = 1.0;
-uniform float nieva = 0.5;
 uniform float blanco = 0.0; // el viento blanco
-uniform vec2 viento = vec2(1.0, 0.4);
+uniform float racha = 0.0;
+uniform vec2 rumbo = vec2(1.0, 0.0); // para dónde sopla
+uniform vec2 llevado = vec2(0.0); // cuánto corrió ya
 uniform float suelta = 0.0; // la cámara libre, del final
 uniform vec4 cono[3]; // de dónde sale cada haz de luz; w, cuánto
 uniform vec4 conod[3]; // para dónde; w, el coseno de cuánto abre
@@ -56,7 +57,7 @@ void fragment() {
 	// los haces, a través del aire frío
 	vec3 aire = vec3(0.0); float humo = 0.0;
 	if (suelta < 0.5) {
-		humo = texture(nube, piso.xz * 0.030 + viento * TIME * 0.020).r * 0.6 + texture(nube, piso.xz * 0.083 + viento * TIME * 0.055).r * 0.55;
+		humo = texture(nube, piso.xz * 0.030 + llevado * 0.030).r * 0.6 + texture(nube, piso.xz * 0.083 + llevado * 0.083).r * 0.55;
 		for (int i = 0; i < 3; i++) {
 			if (cono[i].w <= 0.001) continue;
 			float l = 0.0; float alto = i == 2 ? 8.0 : 3.0;
@@ -66,30 +67,23 @@ void fragment() {
 		c += aire * (0.35 + 0.75 * humo) * 0.62;
 	}
 	c = mix(c, color_bruma, bruma * (0.35 + 0.9 * lejos) * (0.55 + 0.8 * humo) * (1.0 - suelta));
+	// el viento blanco: cortinas a tres alturas que pasan con las ráfagas; de a ratos deja ver, de a ratos no
+	if (blanco > 0.001) {
+		float d = length((UV - vec2(0.5, 0.52)) * vec2(pantalla.x / pantalla.y, 1.0)), den = 0.0; vec2 cru = vec2(-rumbo.y, rumbo.x);
+		for (int i = 0; i < 3; i++) {
+			float h = float(i); vec3 p = piso - mira * ((0.6 + 2.2 * h) / -mira.y); float a = dot(p.xz - llevado * (0.8 + 0.22 * h), rumbo), b = dot(p.xz, cru) + (texture(nube, p.xz * 0.0045 - llevado * 0.0015).r - 0.5) * 6.0;
+			float n = texture(nube, vec2(a * 0.0085, b * 0.024 + h * 0.37)).r * 0.6 + texture(nube, vec2(a * 0.026, b * 0.085 + h * 0.61)).r * 0.4;
+			den += smoothstep(0.40, 0.74, n) * (0.42 - 0.06 * h);
+		}
+		float frente = smoothstep(0.42, 0.68, texture(nube, vec2(dot(piso.xz - llevado * 0.7, rumbo) * 0.0050, dot(piso.xz, cru) * 0.0022)).r);
+		float ve = smoothstep(0.08, mix(0.80, 0.50, racha), d);
+		float tapa = blanco * (0.14 + ve * mix(0.52, 0.86, racha) + den * (0.30 + 0.45 * frente) * mix(0.40, 1.0, ve));
+		c = mix(c, mix(vec3(0.235, 0.280, 0.400), vec3(0.560, 0.610, 0.730), clamp(den * 0.75 + frente * 0.35, 0.0, 1.0)), clamp(tapa, 0.0, 0.95));
+	}
 	for (int i = 0; i < 8; i++) {
 		if (faros[i].w <= 0.001) continue;
 		float r = length((px - faros[i].xy) / unidad) / faros[i].z;
 		c += faroc[i] * faros[i].w * (0.26 * exp(-r * r * 3.0) * (0.5 + 0.8 * humo) + 0.5 * exp(-r * r * 60.0));
-	}
-	// el viento blanco: tapa lo que está lejos
-	if (blanco > 0.001) {
-		float w = texture(nube, piso.xz * vec2(0.035, 0.012) + viento * TIME * 0.16).r + 0.5 * texture(nube, piso.xz * vec2(0.09, 0.03) + viento * TIME * 0.37).r;
-		float d = length((UV - 0.5) * vec2(pantalla.x / pantalla.y, 1.0));
-		c = mix(c, color_bruma * 1.2 + vec3(0.17, 0.20, 0.26), clamp(blanco * (smoothstep(0.06, 0.60, d) * 0.95 + (w - 0.50) * 1.0), 0.0, 0.94));
-	}
-	// los copos: tres capas, cada una a su distancia
-	vec2 mueve = vec2(dot(centro, der), -dot(centro, arr)) * 26.0 * (1.0 - suelta);
-	vec2 b = (px - pantalla * 0.5) / unidad;
-	float fuerza = nieva + blanco;
-	for (int i = 0; i < 3; i++) {
-		float z = 1.0 + float(i) * 0.45, celda = 30.0 / z * 1.5;
-		vec2 v = (b + mueve * (0.85 + 0.2 * float(i)) - (vec2(14.0, 34.0) + viento * vec2(1.0, 0.6) * (10.0 + 170.0 * blanco)) * z * TIME) / celda;
-		vec2 id = floor(v); float a = azar(id + float(i) * 17.0);
-		if (a > clamp(fuerza * 0.62, 0.0, 0.95)) continue;
-		vec2 o = fract(v) - (0.25 + 0.5 * vec2(azar(id + 3.1), azar(id + 7.7))); o.x += sin(TIME * 1.3 + a * 40.0) * 0.06; o *= celda;
-		o = mix(o, vec2(dot(o, normalize(viento + vec2(0.0, 0.3))) * 0.3, dot(o, normalize(vec2(-viento.y - 0.3, viento.x)))), clamp(blanco * 1.2, 0.0, 1.0));
-		float r = 0.42 + 0.30 * float(i) * 0.7; float m = 1.0 - smoothstep(r * 0.55, r + 0.25, length(o));
-		c += m * (color_bruma * 0.5 + vec3(0.16, 0.18, 0.22) * (0.5 + tarde) + aire * 2.6) * 0.75;
 	}
 	c = clamp(c, 0.0, 1.0);
 	c = mix(c, c * c * (3.0 - 2.0 * c), 0.40);
