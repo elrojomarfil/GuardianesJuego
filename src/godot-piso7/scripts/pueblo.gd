@@ -234,11 +234,6 @@ func pone_al_llegar() -> void:
 func empezar() -> void:
 	j.titulo_de_capitulo(CAPITULO, "PARA QUE NOS\nENCUENTREN", _di("tuBaja"), false)
 
-## De fondo en la portada: el camino vacío y el caballo solo.
-func de_adorno() -> void:
-	j.partida.c8 = 0
-	acomodar()
-
 # ---------- el caballo suelto ----------
 
 ## Si le corren, se va un poco más allá. Hay que llegarle caminando.

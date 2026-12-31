@@ -10,7 +10,7 @@ PARTES = {
     'sonidos': [], # los que no estén en otra: los usan todos (los bufidos también son la voz de los poseídos en la isométrica)
     'camino': ['musica/camino', 'musica/ente'],
     'ramirez': ['musica/ramirez'],
-    'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve de costado: el Cap. 7, los viajes de la portada y ?costado
+    'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve con ?costado
     'zombies': ['zombies3db'], # Nélida, los del 5 B y el encargado, que después aparecen en otros lados
     'josefa': ['agarrada', 'espe'],
     'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'armas', 'ente', 'tormenta-a', 'tormenta-b'],

@@ -466,10 +466,6 @@ extends Resource
 @export var sin_fuego := 1.6 ## a oscuras empujan más fuerte
 
 @export_group("Portada")
-@export var portada_vaiven := 62.0 ## cuánto se mueve sola la cámara
-@export var portada_mouse := 46.0 ## y cuánto sigue al mouse
-@export var portada_viaje := 1.7 ## segundos de un viaje entre escenas
-@export var portada_entrada := 2.9 ## y del de NUEVA PARTIDA
 @export var portada_lluvia := 460 ## gotas
 @export var portada_viento := 0.16
 @export var noche_vol := 0.62 ## el fondo de noche, debajo de la música

@@ -116,11 +116,6 @@ func _solto(d: Dron) -> void:
 func empezar() -> void:
 	j.titulo_de_capitulo(7, "EL\nENCUENTRO", func() -> void: pass, false)
 
-## De fondo en la portada: la esquina vacía.
-func de_adorno() -> void:
-	j.partida.c7 = ELIGE
-	acomodar()
-
 func foco() -> float:
 	return ESQUINA if va_por == ELIGE else INF
 
@@ -216,7 +211,7 @@ func paso(dt: float) -> void:
 		j.sonido.sigue("lluvia", j.josefa.centro(), 0.0)
 	(_agua.material_override as ShaderMaterial).set_shader_parameter("uPara", _parada)
 	(_gotas.material_override as ShaderMaterial).set_shader_parameter("uPara", 1.0 if _para >= 0.0 and _para < 1.0 else 0.0)
-	if j.en_portada() or va_por == ELIGE:
+	if va_por == ELIGE:
 		return
 	_mueve_poses(dt)
 	if va_por >= 1 or _sale >= 0.0:
@@ -262,7 +257,7 @@ func mira() -> float:
 	return _mira
 
 func _historia(dt: float) -> void:
-	if j.en_portada() or va_por == ELIGE:
+	if va_por == ELIGE:
 		return
 	if _final > 0.0:
 		_se_van(dt)

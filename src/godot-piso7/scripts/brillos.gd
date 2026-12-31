@@ -70,7 +70,7 @@ func _draw() -> void:
 			continue
 		halo(q[0] + o, q[1], q[2])
 		punto(q[0] + o, (q[2] as Color) * 2.0)
-	if juego.en_escalera() or juego.volando() or juego.en_portada() and not juego.planta.visible:
+	if juego.en_escalera() or juego.volando() or juego.en_portada():
 		return
 	for q: Enemigo in juego.planta.enemigos:
 		if not q.visible or q.zona != juego.zona:

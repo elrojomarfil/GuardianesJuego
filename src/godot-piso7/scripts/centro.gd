@@ -9,7 +9,6 @@ const SERVICIO := 156.0
 const IGLESIA := 3680.0
 const SACRISTIA := 5020.0 ## la puertita, del lado de Necochea (PUERTITA en modelar_cap6.py)
 const ESQUINA := 5704.0 ## la fachada, vista de costado
-const BAJA := 59.0 ## cuánto baja el ojo en la portada, para que la basílica entre entera
 ## El camino a la basílica no sigue derecho: desde antes de Necochea va doblando de a poco hacia el fondo, y termina de frente a la puerta, arriba de la
 ## escalinata (idea de Cris).
 const DOBLA_DESDE := 2940.0
@@ -61,11 +60,11 @@ func topes() -> Array:
 	return [-300, 6400]
 
 func _frente() -> float:
-	return 1.0 if j.en_portada() else smoothstep(560.0, 260.0, absf(j.josefa.centro() - IGLESIA)) if va_por < 20 else 0.0
+	return smoothstep(560.0, 260.0, absf(j.josefa.centro() - IGLESIA)) if va_por < 20 else 0.0
 
 ## Frente al ex Banco Hipotecario, que también es altísimo.
 func _placita() -> float:
-	return 0.0 if j.en_portada() or va_por >= 20 else smoothstep(420.0, 190.0, absf(j.josefa.centro() - BANCO))
+	return 0.0 if va_por >= 20 else smoothstep(420.0, 190.0, absf(j.josefa.centro() - BANCO))
 
 func tecnicas() -> Dictionary:
 	return {"luz": "centro", "desde": 0.2, "agua": 1.0}
@@ -74,13 +73,13 @@ func cruces() -> Array:
 	return CRUCES
 
 func baja_ojo() -> float:
-	return MIRA_AL_COSTADO if va_por >= 20 and not j.en_portada() else BAJA_BANCO * _placita() + _baja_de_a_poco()
+	return MIRA_AL_COSTADO if va_por >= 20 else BAJA_BANCO * _placita() + _baja_de_a_poco()
 
 # ---------- el camino hasta la puerta de la basílica ----------
 
 ## De 0, donde empieza a doblar, a 1, frente a la puerta.
 func _trayecto(x: float) -> float:
-	return clampf((x - DOBLA_DESDE) / (IGLESIA - 6.0 - DOBLA_DESDE), 0.0, 1.0) if va_por < 20 and not j.en_portada() else 0.0
+	return clampf((x - DOBLA_DESDE) / (IGLESIA - 6.0 - DOBLA_DESDE), 0.0, 1.0) if va_por < 20 else 0.0
 
 ## Cuánto se mete hacia el fondo el camino en cada x.
 func _camino(x: float) -> float:
@@ -141,16 +140,6 @@ func _puebla() -> void:
 func empezar() -> void:
 	j.titulo_de_capitulo(6, "MATEO\n27:52-53", _di("c6Sale"), false)
 
-## De fondo en la portada: la basílica al alba.
-func de_adorno() -> void:
-	j.partida.c6 = 2
-	acomodar()
-	for g in gente:
-		g.visible = g in _van
-	for z in enemigos:
-		z.visible = false
-	_alba = 0.3
-
 func punto() -> Array:
 	match va_por:
 		0: return ["piso", SERVICIO + 22.0, 1]
@@ -189,8 +178,6 @@ func _hora() -> float:
 	return 0.03 + 0.27 * smoothstep(900.0, 3580.0, j.josefa.centro()) if va_por >= 2 else 0.03
 
 func _historia(dt: float) -> void:
-	if j.en_portada():
-		return
 	if _final >= 0.0:
 		_se_van(dt)
 		return
