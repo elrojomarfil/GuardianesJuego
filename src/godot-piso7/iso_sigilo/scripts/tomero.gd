@@ -2,7 +2,7 @@ class_name IsoSTomero
 extends Iso5Tomero
 ## Lo que se le suma a Tomero para no pelear: agarrar por atrás al que no lo vio, y tirar una botella para que miren para otro lado.
 
-var botellas := IsoSAjustes.BOTELLAS
+var botellas := 0 ## solo las que encuentra: no es algo que siempre lleve (pedido de Cris)
 func _init() -> void: carpeta = "res://iso_sigilo/modelos/"
 
 ## Al que puede agarrar: cerca, de espaldas y sin saber que está.
@@ -11,7 +11,7 @@ func de_espaldas() -> IsoSPoseido:
 	var m: IsoSPoseido = null; var r := IsoSAjustes.POR_ATRAS
 	for z: IsoSPoseido in j.poseidos:
 		var d := pos - z.pos; var l := d.length(); if l > r or not z.vivo() or not z.estado in ["quieto", "atento", "duda"]: continue
-		if absf(angle_difference(z.mira.angle(), d.angle())) > 1.75 and absf(angle_difference(mira.angle(), (-d).angle())) < 2.3: r = l; m = z
+		if absf(angle_difference(z.mira.angle(), d.angle())) > 1.5 and absf(angle_difference(mira.angle(), (-d).angle())) < 2.3: r = l; m = z
 	return m
 func ahorca() -> void:
 	var z := de_espaldas(); if z == null: return

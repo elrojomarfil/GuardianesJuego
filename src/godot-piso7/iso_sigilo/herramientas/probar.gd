@@ -7,7 +7,7 @@ var fallas := 0
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
 	RenderingServer.render_loop_enabled = false; seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") else 7); j = load("res://iso_sigilo/juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
-	await pasa(0.5); for c in ["ahorca", "botella", "alarma", "visto", "dedos", "caidas", "pasar"] if a[0] == "todo" else [a[0]]: print(c); await call(c)
+	await pasa(0.5); for c in ["ahorca", "botella", "alarma", "visto", "tiro", "conos", "dedos", "caidas", "pasar"] if a[0] == "todo" else [a[0]]: print(c); await call(c)
 	print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
 func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
 func pasa(s: float) -> void: for i in int(s * 60.0): await process_frame
@@ -36,9 +36,9 @@ func _pie(z: IsoSPoseido, h: String) -> Vector3: return z.global_transform * z.e
 
 func ahorca() -> void:
 	await empieza(0); var z: IsoSPoseido = j.poseidos[6]; solo(z); z.tarea = "nada"; z.pos = Vector2(-90, 18); z.casa = z.pos; z.mira = Vector2.RIGHT; z.estado = "quieto"; z.alerta = 0.0; pone(Vector2(-91.2, 18), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.1)
-	ve("aparece AGARRAR", j.accion_texto() == "AGARRAR"); j.boton("accion"); await pasa(0.9); ve("lo tiene", z.estado == "atrapado"); await foto("ahorca1"); await pasa(1.6); ve("muerto", not z.vivo()); await foto("ahorca2"); await pasa(1.5); ve("Tomero libre", j.tomero.estado == "libre"); ve("quedó en el piso", z.trapo.p[IsoSTrapo.CABEZA].y < 0.7); await foto("ahorca3")
+	ve("aparece MATAR", j.accion_texto() == "MATAR"); j.boton("accion"); await pasa(0.9); ve("lo tiene", z.estado == "atrapado"); await foto("ahorca1"); await pasa(1.6); ve("muerto", not z.vivo()); await foto("ahorca2"); await pasa(1.5); ve("Tomero libre", j.tomero.estado == "libre"); ve("quedó en el piso", z.trapo.p[IsoSTrapo.CABEZA].y < 0.7); await foto("ahorca3")
 func botella() -> void:
-	await empieza(0); pone(Vector2(-112, 21), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.2); var n: int = j.tomero.botellas; j.boton("botella"); j.controles.raton = j.en_pantalla(Vector3(-101.5, 0.15, 21.5)); await pasa(0.3); j.larga_botella(false); await pasa(1.7)
+	await empieza(0); j.tomero.botellas = 1; pone(Vector2(-112, 21), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.2); var n: int = j.tomero.botellas; j.boton("botella"); j.controles.raton = j.en_pantalla(Vector3(-101.5, 0.15, 21.5)); await pasa(0.3); j.larga_botella(false); await pasa(1.7)
 	ve("gastó una", j.tomero.botellas == n - 1); ve("quedaron vidrios", j._vidrios.size() == 1); var at: int = j.poseidos.filter(func(z): return z.vivo() and z.estado in ["atento", "duda"]).size(); ve("la oyeron %d" % at, at >= 2); await pasa(2.5); var van: int = j.poseidos.filter(func(z): return z.vivo() and z.estado == "duda").size(); ve("van %d" % van, van >= 1 and van <= 3); await pasa(30.0); var q: Array = j.poseidos.filter(func(z): return z.vivo() and z.estado != "quieto").map(func(z): return z.estado); ve("se calmaron %s" % [q], q.is_empty())
 func alarma() -> void:
 	await empieza(0); pone(Vector2(-75, 24), Vector2.LEFT); j.tomero.agachado = true; j._alarma(); await pasa(12.0); var n: int = j.poseidos.filter(func(z): return z.vivo() and z.ahora == "golpea" and z.has_meta("auto")).size(); ve("golpean el auto %d" % n, n >= 3); await foto("alarma"); await pasa(8.0); ve("dejó de sonar", j._auto.suena <= 0.0)
@@ -55,9 +55,9 @@ func caidas() -> void:
 ## Va agachado por un camino, tirando una botella y agarrando a uno: tiene que poder salir sin que lo vean.
 func pasar() -> void:
 	await empieza(0); j.poseidos[6].tree_exiting.connect(func(): if fallas < 90: print("  perdió: ", j.poseidos.map(func(z): return [z.tipo, z.estado, z.pos])))
-	j.tomero.agachado = true; await va([Vector2(-111.5, 12.0), Vector2(-109.8, 7.6)], 25.0); var r: IsoSPoseido = j.poseidos[6]; var t := 0.0
+	j.tomero.agachado = true; await va([Vector2(-111.5, 12.0), Vector2(-109.8, 7.6), Vector2(-109.7, 7.6)], 25.0); ve("hay una botella", j.accion_texto() == "BOTELLA"); await foto("mesa"); j.boton("accion"); ve("la tiene", j.tomero.botellas == 1); var r: IsoSPoseido = j.poseidos[6]; var t := 0.0
 	while is_instance_valid(r) and not (r.pos.x > -89.5 and r.pos.y > 10.5) and t < 60.0: await pasa(0.1); t += 0.1
-	print("  esperó %.0f s, vistos %d" % [t, j.historia.vistos]); await va([Vector2(-99.5, 9.5), Vector2(-94.0, 7.6), Vector2(-91.7, 6.3)], 25.0); ve("agarra a la de la vidriera, vistos %d" % j.historia.vistos, j.accion_texto() == "AGARRAR"); await foto("vidriera"); j.boton("accion"); await pasa(2.2)
+	print("  esperó %.0f s, vistos %d" % [t, j.historia.vistos]); await va([Vector2(-99.5, 9.5), Vector2(-94.0, 7.6), Vector2(-91.7, 6.3)], 25.0); ve("agarra a la de la vidriera, vistos %d" % j.historia.vistos, j.accion_texto() == "MATAR"); await foto("vidriera"); j.boton("accion"); await pasa(2.2)
 	await va([Vector2(-94.6, 6.6), Vector2(-95.2, 5.2), Vector2(-95.0, 2.8), Vector2(-92.9, 2.0)], 30.0); ve("en el mostrador, vistos %d" % j.historia.vistos, j.accion_texto() == "REVISAR"); await foto("adentro"); j.boton("accion"); await pasa(4.0); ve("tiene los cartuchos", j._hechos.has("c5RelojCartuchos"))
 	await va([Vector2(-95.0, 2.8), Vector2(-95.2, 6.4)], 20.0); t = 0.0; while is_instance_valid(r) and not (r.pos.x < -90.0 and r.pos.y > 12.0) and t < 60.0: await pasa(0.1); t += 0.1
 	print("  esperó %.0f s, vistos %d" % [t, j.historia.vistos]); await va([Vector2(-88.0, 7.6), Vector2(-81, 6.2)], 30.0); j.boton("botella"); j.controles.raton = j.en_pantalla(Vector3(-79.5, 0.15, 16.5)); await pasa(0.1); print("  tira a ", j.cae_en); j.larga_botella(false); await pasa(7.0)
@@ -67,7 +67,7 @@ func va(l: Array, tope: float) -> void:
 	j.historia.guia = null
 ## Los botones del teléfono: arrastrar desde BOTELLA y soltar la tira; volver al botón, no.
 func dedos() -> void:
-	await empieza(0); _toca(9, Vector2(3, 3), true); _toca(9, Vector2(3, 3), false); await pasa(0.2); var b: Array = _boton("botella"); ve("está el botón", not b.is_empty()); var n: int = j.tomero.botellas; var p: Vector2 = b[1]
+	await empieza(0); j.tomero.botellas = 3; _toca(9, Vector2(3, 3), true); _toca(9, Vector2(3, 3), false); await pasa(0.2); var b: Array = _boton("botella"); ve("está el botón", not b.is_empty()); var n: int = j.tomero.botellas; var p: Vector2 = b[1]
 	_toca(1, p, true); await pasa(0.1); _lleva(1, p + Vector2(-70, -40)); await pasa(0.2); ve("apunta", j.apunta_botella and j.controles.bot_fue); await foto("dedos"); _lleva(1, p); await pasa(0.1); _toca(1, p, false); await pasa(0.5); ve("se arrepintió", j.tomero.botellas == n and not j.apunta_botella)
 	_toca(1, p, true); await pasa(0.1); _lleva(1, p + Vector2(-70, -40)); await pasa(0.1); _toca(1, p + Vector2(-70, -40), false); await pasa(0.5); ve("la tiró", j.tomero.botellas == n - 1); await pasa(1.0)
 	_toca(1, p, true); await pasa(0.1); _toca(1, p, false); await pasa(0.5); ve("un toque la tira para adelante", j.tomero.botellas == n - 2)
@@ -78,14 +78,20 @@ func _lleva(i: int, p: Vector2) -> void: var e := InputEventScreenDrag.new(); e.
 func tarda() -> void:
 	await empieza(0); pone(Vector2(-95, 15), Vector2.RIGHT); for z in j.poseidos: z.fantasma = false
 	j.tomero.agachado = true; var a := Time.get_ticks_usec(); for k in 200: for z in j.poseidos: z.avanza(1.0 / 60.0)
-	var b := Time.get_ticks_usec(); for k in 200: j._dibuja_conos()
+	var b := Time.get_ticks_usec(); for k in 200: j._dibuja_conos(1.0 / 60.0)
 	print("  %d zombies: %.2f ms; conos: %.2f ms" % [j.poseidos.size(), (b - a) / 200000.0, (Time.get_ticks_usec() - b) / 200000.0])
 ## Para grabar: con --write-movie, a 30 por segundo.
 func video() -> void:
 	RenderingServer.render_loop_enabled = true; await empieza(1); j.hud._ayuda_t = 0.0; j.vista = 1; pone(Vector2(-95.0, 18.2), Vector2.RIGHT); await pasa(4.0)
-	await empieza(0); j.vista = 1; pone(Vector2(-98.0, 9.2), Vector2.RIGHT); j.poseidos[6].pos = Vector2(-90, 14); j.poseidos[6]._paso_r = 3; j.tomero.agachado = true; await pasa(0.7); j.boton("botella"); j.controles.raton = j.en_pantalla(Vector3(-93, 0.15, 17.5)); await pasa(0.6); j.larga_botella(false); await pasa(2.2)
+	await empieza(0); j.vista = 1; pone(Vector2(-98.0, 9.2), Vector2.RIGHT); j.poseidos[6].pos = Vector2(-90, 14); j.poseidos[6]._paso_r = 3; j.tomero.agachado = true; await pasa(3.0)
 	pone(Vector2(-91.6, 7.0), Vector2(0, -1)); j.poseidos[5].estado = "quieto"; j.poseidos[5].mira = Vector2(0, -1); j.poseidos[5].oyo = 0.0; await pasa(0.3); j.boton("accion"); await pasa(1.6)
 	await empieza(2); j.vista = 1; pone(Vector2(-93.2, 17), Vector2.RIGHT); j.tomero.cartuchos = 60
 	for k in 6: # tira solo al más cercano
 		for w in 40: await process_frame; var z: Iso5Poseido = j._cercano(5.0); if z != null and j.tomero.estado == "libre" and j.tomero._espera <= 0.0 and j.tomero.cargada > 0 and j.mundo.corta(j.tomero.pos, z.pos) > 0.98: j.boton("tira"); break
 		await pasa(0.45)
+## El tiro se oye.
+func tiro() -> void:
+	await empieza(0); pone(Vector2(-114.5, 12.5), Vector2.LEFT); await pasa(1.5); j.tomero.dispara(); await pasa(0.15); await foto("tiro"); await pasa(0.8); var q: int = j.poseidos.filter(func(z): return z.vivo() and (z.estado != "quieto" or z.oyo > 0.3)).size(); ve("lo oyeron %d" % q, q >= 2)
+## Lo que ven: aparece al entrar en la pantalla y se va solo.
+func conos() -> void:
+	await empieza(0); pone(Vector2(-100.0, 20.0), Vector2.RIGHT); j.tomero.agachado = true; await pasa(0.9); ve("se muestra", j._conos.any(func(c): return c.visible)); await foto("cono1"); await pasa(4.0); ve("ya no", not j._conos.any(func(c): return c.visible)); await foto("cono2")

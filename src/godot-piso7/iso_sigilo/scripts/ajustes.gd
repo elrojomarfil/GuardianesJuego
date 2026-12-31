@@ -35,8 +35,8 @@ const TROPIEZA := 0.6 ## la chance al pisar un cuerpo; en un cordón, la cuarta 
 const SE_CAE := 0.3 ## de los que tropiezan
 
 # Lo que hace Tomero
-const POR_ATRAS := 1.45 ## desde dónde lo puede agarrar
+const POR_ATRAS := 1.6 ## desde dónde lo puede agarrar
 const AHORCA := 2.0
-const BOTELLAS := 4
+const CONO_DURA := 2.8 ## cuánto se muestra lo que ve uno, al aparecer
 const LANZA_LEJOS := 11.0
 const ALARMA := 16.0

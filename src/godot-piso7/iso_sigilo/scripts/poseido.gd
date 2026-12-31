@@ -71,7 +71,7 @@ func hacia() -> float: return mira.angle() - _cab.x ## para dónde mira la cabez
 func cuanto_ve(o: Vector2) -> float:
 	if fantasma or estado == "atrapado": return 0.0
 	var d := o - pos; var l := d.length(); var T: Iso5Tomero = j.tomero; var bajo: bool = T.agachado
-	if l < (0.55 if bajo else 0.95): return 9.0 # lo toca
+	if l < (0.42 if bajo else 0.95): return 9.0 # lo toca
 	var fuera := absf(angle_difference(hacia(), d.angle())); if fuera > IsoSAjustes.DE_REOJO: return 0.0
 	var r: float = IsoSAjustes.VE * lerpf(IsoSAjustes.OSCURO, 1.0, j.luz_de_tomero) * (IsoSAjustes.AGACHADO if bajo else 1.0) * (0.85 if T.v.length() < 0.2 else 1.0) * (0.5 if tarea == "come" and estado == "quieto" and alerta < 0.3 else 1.0)
 	if bajo and j.mundo.pasto_alto(o) > 0.45: r *= IsoSAjustes.EN_EL_PASTO
