@@ -1,6 +1,7 @@
 """Los cuerpos de la pelea contra varios (rodeo.gd), modelados en 3D: Tomero (con camisa o campera, a los puños o con la barreta) y los tres poseídos de la calle.
 Se arman en Blender con su esqueleto y se dibujan en pixel art al tamaño de siempre, con los colores sacados de los dibujos de arte/. Cómo se mueven está en
 pelea3d_anda.py, que es el que se corre. Una unidad es un píxel del juego: x para adelante, z para arriba, -y hacia la cámara (el lado "c", de cerca, es el derecho)."""
+from mochila import mochila
 import math, os
 import numpy as np
 
@@ -22,7 +23,7 @@ TONOS = {
     'vlana': '1f1730|413058 524068 624f78 6e5a80 7b658a 8a7498', 'vpollera': '1a212d|4a5668 5f6d80 6e7d8f 7a8a9c 8896a6 9aa8b6', 'vcana': '313133|8a8880 b0aca2 d6d2c8 eeeae0', 'vpantufla': '38172a|7a2f4a a84868 c85a78 e07a96',
     'evestido': '251614|5e3a40 7e525a 9c6e74 a87a7c b98a8a c79694', 'epelo': '1c100c|3a2218 472b1f 533325 5a3a28 63412d', 'sangre': '3a0a0a|6a1414 8a1818 a01c1c b82424',
     'mpiel': '282121|4a3c38 63524e 79695d 857565 92806e b8a898', 'mcamisa': '131b2a|3f506b 4a6278 5d7c99 6f90af 7c9cb8 8ba8c3', 'mraya': '1e2838|72889e a8b8c8 cdd6de e2e8ee', 'mjean': '101a28|2a3c52 3a5068 4a6278 517090 5d7c99', 'mpelo': '100f13|141318 1c1a20 28231f 302a29',
-    'mameluco': '101623|1e2a3e 2c3c57 344664 3f506b 4a5a72 56647b', 'zbota': '090812|0c0b14 14131e 1b1f28 262b36', 'llave': '1b1f28|515560 5c6068 7d8290 a4a9b4 c4c8d0'}
+    'mameluco': '101623|1e2a3e 2c3c57 344664 3f506b 4a5a72 56647b', 'zbota': '090812|0c0b14 14131e 1b1f28 262b36', 'llave': '1b1f28|515560 5c6068 7d8290 a4a9b4 c4c8d0', 'lonac': '241610|6a4a2c 80603c 97744a ab875a c09c6c d0ae80'}
 hexa = lambda h: [int(h[i:i + 2], 16) for i in (0, 2, 4)]
 MAT = list(TONOS); RAMPA = [np.array([hexa(c) for c in v.split('|')[1].split()], float) for v in TONOS.values()]
 BORDE = [np.array(hexa(v.split('|')[0] or '000000'), float) for v in TONOS.values()]
@@ -141,7 +142,7 @@ def cuerpo(quien, barreta=False, cabeza=True, piernas=2):
         for s in (-1, 1): C((3., s * 1.65, .75), (.6, .75, .6), 'pupila', 6)
         C((-1.1, 0, .5), (2.75, 3.1, 3.), 'pelo'); m.huevo((.2, 0, c['cuello'] + .2), (2.9, 2.9, 1.5), 'pecho', 'paniuelo', 'torso'); m.huevo((2.2, 0, c['cuello'] - 1.4), (1.2, 1.4, 1.5), 'pecho', 'paniuelo', 'torso', 6)
         s = q + (.1, 0, 2.5); m.tubo(s, s + (0, 0, 1.15), 7.7, 7.5, 'cabeza', 'paja', 'cabeza', False, .86, m=28); m.tubo(s + (0, 0, 1.), s + (0, 0, 2.3), 4.5, 4.4, 'cabeza', 'cinta', 'cabeza', False, .9, m=22); m.tubo(s + (0, 0, 2.2), s + (0, 0, 5.2), 4.35, 3.9, 'cabeza', 'paja', 'cabeza', False, .9, m=22)
-        m.caja((-5.6, 0, H - 6.3), (2.6, 3.4, 6.1), 'pecho', 'mochila', 'espalda'); m.caja((-6.1, 0, H - 11.2), (3.1, 3.7, 1.5), 'pecho', 'mochila', 'espalda'); m.caja((-6., -1.2, H - 8.), (2.1, 2.9, 2.5), 'pecho', 'correa', 'espalda'); m.caja((-5.9, 0, H - .9), (2.5, 3.6, .9), 'pecho', 'mochila', 'espalda')
+        mochila(m, H)
         for s in (-1, 1): m.tubo((-2.6, s * 3.1, H - 1.), (-1.4, s * 3.5, H - 9.), .75, .75, 'pecho', 'correa', 'torso', False)
         if barreta: # a lo largo de z en el hueso "arma", desde la mano
             m.tubo((0, 0, -3.5), (0, 0, 13.5), .85, .85, 'arma', 'fierro', 'arma'); m.tubo((0, 0, 13.5), (1.5, 0, 15.5), .9, .85, 'arma', 'fierro', 'arma'); m.tubo((1.5, 0, 15.5), (3.4, 0, 15.2), .85, .6, 'arma', 'fierro', 'arma')
