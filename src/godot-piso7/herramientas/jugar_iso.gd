@@ -115,7 +115,7 @@ func _entra() -> void:
 	var hi := j.historia()
 	bien(hi.tunuyan and hi.destino == "S" and int(hi.cartuchos) == 15 and int(hi.botiquines) == 1 and int(hi.vida) == 4, "la historia se lleva: %s cartuchos, %s botiquines, %s corazones" % [hi.cartuchos, hi.botiquines, hi.vida])
 	await _abierta()
-	bien(j.iso_cap == 3 and j.iso.scene_file_path.contains("iso_edificio") and int(j._guardada().capitulo) == 3, "sigue el Cap. 3, en el edificio")
+	bien(j.iso_cap == 3 and "josefa" in j.iso and int(j._guardada().capitulo) == 3, "sigue el Cap. 3, en el edificio")
 	bien(j.iso.hud._cap == ["CAPÍTULO 3", ["MIEDO A LA", "OSCURIDAD"]], "sale el título del Cap. 3")
 	j.iso.free()
 	j.iso = null

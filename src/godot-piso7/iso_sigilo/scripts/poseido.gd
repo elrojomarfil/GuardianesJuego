@@ -179,13 +179,13 @@ func avanza(dt: float) -> void:
 	_fisica(dt); position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); ap.advance(dt)
 	if l < 26.0: _acomoda()
 
-## Tienen al perro contra la pared: se balancean mirándolo y de a uno se le tiran. Están en eso: les cuesta darse cuenta de que viene alguien, y al que está de espaldas se lo puede agarrar.
+## Tienen al perro contra la pared: se balancean mirándolo y de a uno se le tiran. Están en eso: les cuesta darse cuenta de que viene alguien, y al que está de espaldas se lo puede agarrar. Hasta que Tomero los descubre no lo dejan, para que la escena se vea entera.
 func _con_el_perro(o: Vector2, dt: float) -> void:
 	var p: Vector2 = j.perro.pos; _ojos = p; _gira(p - pos, 2.6, dt); var r := 2.0 + sin(t * 0.9 + _lado + cerco * 3.0) * 0.35
 	if _tirona > 0.0: _tirona = maxf(0.0, _tirona - dt); r = 1.05
 	elif _tirona < 0.0: _tirona = minf(0.0, _tirona + dt); r = 2.6
 	pos = pos.move_toward(p + Vector2.from_angle(cerco) * r, dt * (2.4 if _tirona != 0.0 else 0.45)); if _tirona == 0.0: anima("pisotea", _ritmo * 0.8, 0.25)
-	alerta = maxf(0.0, alerta + (cuanto_ve(o) * IsoSAjustes.CON_EL_PERRO - 0.12) * dt); oyo = maxf(0.0, oyo - dt * 0.14); if alerta > 1.0 or oyo > terco: _busca = o; _despierta()
+	alerta = maxf(0.0, alerta + (cuanto_ve(o) * IsoSAjustes.CON_EL_PERRO - 0.12) * dt); oyo = maxf(0.0, oyo - dt * 0.14); if (alerta > 1.0 or oyo > terco) and (j._hechos.has("rodeado") or pos.distance_to(o) < 3.4): _busca = o; _despierta()
 func recula() -> void: super.recula(); if estado == "acosa": _da(Vector2(-3.0, randf_range(-1.5, 1.5)))
 ## Se va caminando detrás de las campanas. El último tramo lo hace entre los micros cruzados.
 func _se_va(dt: float) -> void:

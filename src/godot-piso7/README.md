@@ -19,6 +19,8 @@ Lo abre `index.html`, en la raíz, desde `godot/` (el juego ya exportado). Los d
 | `iso_sueno/` | 10, En blanco |
 | `iso_nodriza/` | 11, La nave |
 
+El inventario de Josefa y el Tomero está en `iso_inventario/` (ver su README): en todos menos el 10, la escena que se abre es la de ahí, que hereda de la del capítulo.
+
 Los Caps. 8 a 11 no existen de costado (`ULTIMO_DE_COSTADO` en `scripts/juego.gd`). Tunuyán no lleva número en el menú; por dentro es el 12 (`Tunuyan.CAPITULO`), y una partida vieja que decía 8 se pasa sola. El Cap. 7 de antes, con el cruce y el mecatrónico, se abre con `?costado`.
 
 Los nombres y el orden de los capítulos no se cambian: son importantes para la historia (Cris, 2026-12-30). Los títulos de cada escena dicen lo mismo que `CAPITULOS` en `scripts/menu.gd`, y `jugar_todo.gd` lo revisa.
@@ -29,6 +31,7 @@ Los nombres y el orden de los capítulos no se cambian: son importantes para la 
 - Las partidas guardadas de costado siguen en el lugar equivalente (`_lo_viejo()`). Las camas del 5 y del 6 guardan aparte, como siempre (`CAMAS`).
 - Con `?costado` en la dirección se juega todo de costado. Una partida guardada en la isométrica empieza ahí el capítulo.
 - Las clases llevan prefijo (`Iso`, `IsoV`, `IsoE`, `Iso5`, `Iso6`) porque los nombres son de todo el proyecto. Los sonidos, la música y las letras son los de `sonidos/`, `musica/` y `fuentes/`.
+- En el Cap. 1 Tomero sale sin mochila y la agarra en su casa (corrección de Cris): en `iso_valle/modelos/tomero.glb` va como malla aparte.
 - La mochila roll top de Tomero es una sola para todos sus modelos en 3D (`herramientas/mochila.py`, pedido de Cris): si cambia, se rehace `tomero` con el `gente.py` de `iso` e `iso_valle`, el `gente5.py` de `iso_cap5` y el `tomero.py` de `iso_nave`. La que está en la silla de la casa sale de `iso_valle/herramientas/campo.py`.
 - Los diálogos están copiados en `datos/` de cada carpeta: si cambia un texto, se cambia en los dos lados.
 - Pruebas: `godot --headless --path . --fixed-fps 60 -s herramientas/jugar_todo.gd -- historia` (y `sur`, `seguir1`, `seguir3`, `seguir5` a `seguir11`, `viejas3`, `viejas5`, `viejas6`, `viejas7`, `camas`, `costado`). Cada capítulo por dentro, con el `herramientas/probar.gd` de su carpeta. Los demás `jugar_*.gd` prueban lo de costado.

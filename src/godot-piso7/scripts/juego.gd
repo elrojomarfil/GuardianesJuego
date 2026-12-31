@@ -10,6 +10,8 @@ const PLANTAS := {Valle.NUMERO: preload("res://scripts/valle.gd"), 7: preload("r
 
 ## Los capítulos que se juegan en vista isométrica, cada uno en la escena de su carpeta.
 const ISO := {1: "iso_valle", 2: "iso_valle", 3: "iso_edificio", 4: "iso_edificio", 5: "iso_cap5", 6: "iso_cap6", 7: "iso_cap7", 8: "iso_cap8", 9: "iso_nave", 10: "iso_sueno", 11: "iso_nodriza", Tunuyan.CAPITULO: "iso"}
+## Los que tienen inventario: el mismo capítulo, con la mochila (iso_inventario/README.md). El sueño (10) no tiene.
+const CON_INVENTARIO := {1: "tomero", 2: "tomero", 3: "josefa", 4: "josefa", 5: "cap5", 6: "cap6", 7: "cap7", 8: "cap8", 9: "cap9", 11: "cap11", Tunuyan.CAPITULO: "tunuyan"}
 const ULTIMO_DE_COSTADO := 7 ## con ?costado la historia termina ahí, con el cruce de antes
 
 signal termino(capitulo: int)
@@ -858,7 +860,7 @@ func _abre_iso(capitulo: int, sigue := {}) -> void:
 	negro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tapa.add_child(negro)
 	add_child(tapa)
-	iso = (load("res://%s/juego.tscn" % ISO[capitulo]) as PackedScene).instantiate()
+	iso = load("res://iso_inventario/scripts/%s.gd" % CON_INVENTARIO[capitulo]).new() if CON_INVENTARIO.has(capitulo) else (load("res://%s/juego.tscn" % ISO[capitulo]) as PackedScene).instantiate()
 	iso.process_mode = Node.PROCESS_MODE_ALWAYS
 	iso.adentro = true
 	iso.trae = {"capitulo": capitulo, "con_mapa": con_mapa(), "lleva": _armas_del_6(), "rubia": bool(partida.hecho.get("rubiaSalvada", true)), "llega": _al_llegar_al_5(), "cama": func() -> bool: return _a_la_cama(iso_cap, _como_va_iso(iso_cap, iso.estado())),
@@ -893,9 +895,15 @@ func _duerme(si: bool) -> void:
 
 ## Terminó un capítulo y el que sigue es en la misma escena (el 1 y el 2, el 3 y el 4): no hay corte.
 func _paso_iso(n: int) -> void:
+	_anota_mochilas(iso.lleva())
 	partida.de_dic(iso.lleva())
 	_anota_lo_de(n)
 	iso_cap = n + 1
+
+## Cómo quedó acomodado el inventario, para el capítulo que siga con el mismo personaje.
+func _anota_mochilas(lleva: Dictionary) -> void:
+	if lleva.has("mochilas"):
+		_anota({"mochilas": (historia().get("mochilas", {}) as Dictionary).merged(lleva.mochilas, true)})
 
 func _guarda_iso(estado: Dictionary) -> void:
 	partida.de_dic(iso.lleva())
@@ -911,6 +919,7 @@ func _guarda_iso(estado: Dictionary) -> void:
 
 ## Terminó: la historia sigue acá, con lo que se lleva.
 func _cierra_iso(lleva: Dictionary) -> void:
+	_anota_mochilas(lleva)
 	partida.de_dic(lleva)
 	partida.visto.erase("tuIso")
 	if iso_cap == 2:

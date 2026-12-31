@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://cn64w1w3eprqu"
+path="res://.godot/imported/letra.fnt-4fd79c397a6d86ca3eda664a6bd9a4c6.fontdata"
+
+[deps]
+
+source_file="res://iso_inventario/arte/letra.fnt"
+dest_files=["res://.godot/imported/letra.fnt-4fd79c397a6d86ca3eda664a6bd9a4c6.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

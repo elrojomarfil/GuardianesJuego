@@ -3,7 +3,7 @@ cuando hace falta (scripts/paquetes.gd). No cambia ni un byte de lo que hay aden
    python3 herramientas/reparte.py salida/web/datos.wasm      deja las partes (comun.wasm, cap1.wasm...) al lado"""
 import hashlib, json, os, re, struct, sys
 
-ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap8', 'iso_nave', 'iso_sueno', 'iso_nodriza', 'iso_sigilo', 'iso'] # Caps. 1 y 2, 3 y 4, 5 a 11 y Tunuyán
+ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap8', 'iso_nave', 'iso_sueno', 'iso_nodriza', 'iso_sigilo', 'iso_inventario', 'iso'] # Caps. 1 y 2, 3 y 4, 5 a 11, el sigilo, el inventario y Tunuyán
 
 # lo que no está acá queda en datos.wasm
 PARTES = {
