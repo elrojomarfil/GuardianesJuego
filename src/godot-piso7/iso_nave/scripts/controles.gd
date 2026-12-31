@@ -1,5 +1,5 @@
 class_name IsoNControles
-extends Iso5Controles
+extends IsoSControles
 ## Los de siempre y, en la escena sola, un botón más para prender y apagar los píxeles.
 func botones() -> Array:
 	var l := super.botones(); var m := medida()

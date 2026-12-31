@@ -23,6 +23,12 @@ const VIENEN := Vector2(4.5, 8.0) ## en el viento blanco, cada cuántos segundos
 const VIENEN_HASTA := 5 ## cuántos a la vez
 const HONDA_FRENA := 0.40 ## cuánto más lento se va en la nieve honda
 const DESPIERTA := 5.5 ## a cuántos metros se levantan los congelados
+const DESPIERTA_AGACHADO := 1.3 ## y si va agachado
+const OYE_TAPADO := 0.24 ## qué parte de un ruido fuerte (un tiro) llega abajo de la nieve
+const VEN_BLANCO := 4.5 ## hasta dónde ven en el viento blanco
+const VEN_CAMIONETA := 16.0
+const VUELAN := 0.55 ## qué parte de la velocidad de la camioneta se llevan los atropellados
+const NOCHE := 0.12 ## cuánta luz le da a Tomero la nieve sola
 const VIDA_HELADO := 0.8 ## más quebradizos
 const VEL_HELADO := 0.85
 

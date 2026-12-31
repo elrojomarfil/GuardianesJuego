@@ -111,5 +111,5 @@ func atropella() -> void:
 	for z: Iso5Poseido in j.poseidos:
 		if not z.vivo(): continue
 		var d := z.pos - pos; var x := d.dot(f); var y := d.dot(Vector2(-f.y, f.x)); if absf(x) > 2.65 or absf(y) > 1.15: continue
-		if va > IsoNAjustes.ATROPELLA: z.pega(30.0, (v.normalized() * 1.2 + Vector2(-f.y, f.x) * signf(y) * 0.8).normalized(), true, true); z._empuje = v * 0.75; v *= 0.86; aguante = maxf(0.0, aguante - 0.25); j.son.toca("golpe", 0.9); j.sacude(3.0)
+		if va > IsoNAjustes.ATROPELLA: z.pega(30.0, (v.normalized() * 1.2 + Vector2(-f.y, f.x) * signf(y) * 0.8).normalized(), true, true); z.atropella(v); v *= 0.86; aguante = maxf(0.0, aguante - 0.25); j.son.toca("golpe", 0.9); j.sacude(3.0)
 		else: z.pos += Vector2(-f.y, f.x) * signf(y) * (1.16 - absf(y)); if z.estado in ["busca", "ataca"] and _golpe <= 0.0: _golpe = 1.1; aguante = maxf(0.0, aguante - 0.45); j.son.toca("golpe", 0.7); j.sacude(1.5)
