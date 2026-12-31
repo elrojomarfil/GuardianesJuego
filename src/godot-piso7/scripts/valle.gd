@@ -260,26 +260,6 @@ func empezar(cual: int, guardada := false) -> void:
 		j.sonido.musica("camino")
 		j.titulo_de_capitulo(2, "EL VIAJE", _di("cap2"), false)
 
-## El valle de fondo en la portada: la finca como al empezar el Cap. 1, o la pista con la avioneta.
-func de_adorno(con_la_pista: bool) -> void:
-	capitulo = 1
-	_de_cero()
-	pista.reiniciar()
-	j.josefa.visible = false
-	j.tomero.reiniciar(CASA)
-	j.tomero.mirando = 1
-	if con_la_pista:
-		_ya_paso_la_ola()
-		ente.visible = false
-		j.tomero.visible = false
-		j.tomero.silueta.visible = false
-		for e in enemigos:
-			e.visible = false
-
-func paso_de_adorno(dt: float) -> void:
-	_mueve_agua(dt)
-	pista.avioneta.paso(dt)
-
 ## Todo el valle como la primera noche: el agua atrás de la primera compuerta, los poseídos en su lugar.
 func _de_cero() -> void:
 	agua = COMPUERTAS[0]

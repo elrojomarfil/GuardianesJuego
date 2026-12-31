@@ -39,7 +39,7 @@ Los nombres y el orden de los capítulos no se cambian: son importantes para la 
 ## Dónde está cada cosa
 
 - `scripts/juego.gd`: lleva todo (qué se está viendo, la pelea, la luz, el paso de un capítulo a otro y lo que queda guardado en `user://partida.json`).
-- `scripts/portada.gd` y `menu.gd`: la torre, la Ciudad y los viajes de cámara; las letras.
+- `scripts/portada.gd` y `menu.gd`: la torre y la Ciudad, con la cámara fija (pedido de Cris: los viajes de cámara y el vaivén se trababan en el celu); las letras. Las nubes se cruzan de un píxel al otro (`uEntre`) para que no avancen a los saltos.
 - `scripts/planta*.gd`: los pisos. `escalera.gd` y `bajada.gd`: la escalera. `pieza.gd`: las piezas en primera persona. `monstruo.gd`: lo del ascensor. `espe.gd`: Espe.
 - `scripts/valle.gd`: los Caps. 1 y 2 a pie. `ente.gd`: el Ente. `aerodromo.gd`, `avioneta.gd`, `cabina.gd` y `vuelo.gd`: la pista, el avión, la cabina y los viajes.
 - `scripts/partida.gd`: lo que se lleva y lo que ya pasó.
@@ -183,7 +183,7 @@ El que no se maneja lo lleva `companero.gd`: es el otro protagonista de verdad, 
 
 ## Tunuyán, la misión escondida
 
-**El que se juega es el de vista isométrica, en `iso/` (ver `iso/README.md`).** Lo que sigue describe el de costado, con la misma historia: se abre con `?costado` en la dirección, y el viaje de la portada pasa por su pueblo.
+**El que se juega es el de vista isométrica, en `iso/` (ver `iso/README.md`).** Lo que sigue describe el de costado, con la misma historia: se abre con `?costado` en la dirección.
 
 Es un desvío del Cap. 2, sin número: la avioneta pregunta ¿ADÓNDE VAS? solo si en el Cap. 1 se llevó el mapa de los vecinos. Si elige Tunuyán, sigue acá en vez del Cap. 3, y al volver sigue el 3 donde estaba. Adentro del código es el capítulo 8. En CAPÍTULOS aparece como `???` hasta que se llega una vez (`historia.tunuyan_visto`). Los diálogos están en `datos/dialogos-tunuyan.json` y pasan a `datos/cap8.json` con `herramientas/preparar_tunuyan.py`, que también arma las hojas y hace los sonidos (provisorios). Los lugares salen de `herramientas/modelar_tunuyan.py pueblo|casa` (Blender) y los dibujos, de `tools/arte/tunuyan.sh`.
 
@@ -215,7 +215,7 @@ Fotos: `godot --path . -s herramientas/probar_portada.gd -- carpeta` (y `probar_
 
 `GODOT=godot sh herramientas/exportar_web.sh` y copiar `salida/web/` a `godot/`, en la raíz.
 
-Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot: `datos.wasm` (el programa y la portada), una parte por carpeta isométrica (`iso_valle.wasm`...), `sonidos.wasm` (los que usan todos), los sonidos y músicas de algunos capítulos (`camino`, `volar`, `miedo`, `ramirez`, `sonidos5`, `sonidos6`, `tunuyan`) y lo que se ve de costado (`comun`, `zombies`, `josefa`, `horda` y `cap1` a `cap8`; el 8 es Tunuyán), que usan los viajes de la portada y `?costado`. `sonidos7` y `mecatronico` son del Cap. 7. En `DE_CADA`, lo de costado lleva 20 más el número (`DE_COSTADO`). `DE_CADA`, en `scripts/paquetes.gd`, dice qué usa cada capítulo y las pide en la web: primero lo que hace falta y, mientras se juega uno, lo del que sigue. Si el lugar de un viaje de la portada no llegó, se entra derecho al capítulo.
+Se baja por partes. `herramientas/reparte.py` separa lo que exporta Godot: `datos.wasm` (el programa y la portada), una parte por carpeta isométrica (`iso_valle.wasm`...), `sonidos.wasm` (los que usan todos), los sonidos y músicas de algunos capítulos (`camino`, `volar`, `miedo`, `ramirez`, `sonidos5`, `sonidos6`, `tunuyan`) y lo que se ve de costado (`comun`, `zombies`, `josefa`, `horda` y `cap1` a `cap8`; el 8 es Tunuyán), que solo se baja con `?costado`. `sonidos7` y `mecatronico` son del Cap. 7. En `DE_CADA`, lo de costado lleva 20 más el número (`DE_COSTADO`). `DE_CADA`, en `scripts/paquetes.gd`, dice qué usa cada capítulo y las pide en la web: primero lo que hace falta y, mientras se juega uno, lo del que sigue. En el menú bajan la partida guardada y el Cap. 1.
 
 - Lo que está en una de esas partes se trae con `load()` recién al armar el lugar, nunca con `preload()`: el programa se abre antes de que llegue. Un dibujo o una música nueva se anota en `PARTES`, en `reparte.py`; si no, queda en `datos.wasm`.
 - Para jugar en la compu solo con lo que se baja: `PAQUETES=salida/web godot --headless --path OTRA --main-pack salida/web/datos.wasm -s res://herramientas/jugar_cap1.gd -- todo`, donde OTRA es una carpeta que solo tiene una copia de `herramientas/`. Si falta algo en una parte, da error.

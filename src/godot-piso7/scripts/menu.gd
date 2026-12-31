@@ -1,13 +1,10 @@
 class_name Menu
 extends Control
 ## Las letras de la portada: primero TOCÁ PARA EMPEZAR sobre negro (ese toque prende el sonido), después TEOREMA con CONTINUAR, NUEVA PARTIDA y
-## CAPÍTULOS, que despliega la lista. Con el teclado o el mouse la cámara se adelanta al lugar del capítulo elegido (ver portada.gd).
+## CAPÍTULOS, que despliega la lista. Atrás está siempre la torre (portada.gd).
 
 signal empezo ## el primer toque
 signal eligio(que: String, capitulo: int) ## "nueva", "continuar", "cama" o "capitulo"
-signal mira(capitulo: int) ## el que está elegido en la lista, o 0
-signal abre_lista ## se abrió CAPÍTULOS
-signal salteo ## un toque mientras la cámara viaja
 
 const CAPITULOS := ["UN GRITO EN LA NOCHE", "EL VIAJE", "MIEDO A LA OSCURIDAD", "UNA PEQUEÑA ESPERANZA", "CAMPAMENTO GAMBARTE", "MATEO 27:52-53", "EL ENCUENTRO", "OCHO DÍAS", "LA NIEVE", "EN BLANCO", "LA NAVE"]
 const TUNUYAN := "PARA QUE NOS ENCUENTREN" ## la misión escondida: hasta que se la descubre, en la lista dice ???
@@ -112,7 +109,6 @@ func _elige(i: int) -> void:
 			_lista = "caps"
 			_sel = 0
 			_abre = _t
-			abre_lista.emit()
 		"volver":
 			_vuelve()
 		_:
@@ -123,14 +119,12 @@ func _vuelve() -> void:
 	_lista = "main"
 	_sel = items().size() - 1
 	_abre = _t
-	mira.emit(0)
 
 func _marca(i: int) -> void:
 	if i == _sel:
 		return
 	_sel = i
 	hud.pieza.sonido.toca("elige")
-	mira.emit(int(items()[i][3]) if _lista == "caps" else 0)
 
 func _en(p: Vector2) -> int:
 	var r := cajas()
@@ -151,8 +145,6 @@ func _input(e: InputEvent) -> void:
 			empezo.emit()
 		return
 	if _sale >= 0.0:
-		if (toque or tecla != KEY_NONE) and _sale > 0.25:
-			salteo.emit()
 		return
 	if toque:
 		var i := _en(e.position)
