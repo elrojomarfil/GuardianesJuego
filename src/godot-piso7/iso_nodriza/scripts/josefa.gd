@@ -1,5 +1,5 @@
 class_name IsoMJosefa
-extends Iso5Tomero
+extends IsoSTomero
 ## Josefa en la nave: se mueve y se defiende como Tomero, con sus animaciones y el arma de plasma, que no lleva balas pero se calienta.
 
 const SUYAS := {"quieto": "quieto0", "camina": "camina0", "corre": "corre0", "golpeado": "golpeada", "agarrado": "agarrada", "culatazo": "golpe", "recarga": "toma0"}

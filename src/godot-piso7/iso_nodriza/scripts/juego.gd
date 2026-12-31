@@ -1,6 +1,6 @@
 extends Node
 ## El Cap. 11, "La nave": la batalla adentro de la nave nodriza. Lo abre scripts/juego.gd (con `adentro`); sola (iso_nodriza/juego.tscn) tiene un menú para empezar en cada parte. Tomero y Josefa la sabotean cada uno por su lado, sin verse.
-## Arma el lugar, mueve la cámara, reparte los pedidos del jugador y dibuja. La historia está en historia.gd; las armas, los controles y los poseídos son los del Cap. 5 (iso_cap5/).
+## Arma el lugar, mueve la cámara, reparte los pedidos del jugador y dibuja. La historia está en historia.gd; las armas y los controles son los del Cap. 5 (iso_cap5/); el sigilo y los zombies, los de iso_sigilo/. Este juego no hereda de su sigilo.gd, así que contesta él lo que le preguntan.
 
 signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
 signal termino(lleva: Dictionary) ## terminó: con qué se va
@@ -70,6 +70,12 @@ var _fina := 2.0
 var _lento := 0.0
 var _cuadros := 0
 var _mide := 0.0
+var luz_de_tomero := 1.0 ## cuánto se lo ve, de 0 a 1
+var apunta_botella := false ## acá no hay botellas
+var _suelo: IsoMPiso
+var _lin := 0.0
+var _negro: float: ## con el nombre que usan las clases de iso_sigilo/
+	get: return negro
 var _gira := 0.0 ## cuánto se inclina la cámara
 
 func menu() -> Array: return IsoMAjustes.ORDEN.map(func(k): return [IsoMAjustes.NOMBRES[k]])
@@ -88,10 +94,10 @@ func _ready() -> void:
 	for m in [final, mat_aire]: m.set_shader_parameter("chico", vp.get_texture()); m.set_shader_parameter("clara", vl.get_texture())
 	final.set_shader_parameter("aire", va.get_texture()); mat_aire.set_shader_parameter("pasos", 12)
 	var c := CanvasLayer.new(); add_child(c); var t := ColorRect.new(); t.set_anchors_preset(Control.PRESET_FULL_RECT); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.material = final; c.add_child(t)
-	tom = Iso5Tomero.new(); tom.j = self; vp.add_child(tom); tom.carga("../../iso_nave/modelos/tomero", Iso5Tomero.REPITEN); tom.arma = tom.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tom.fal = tom.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
+	tom = IsoSTomero.new(); tom.j = self; vp.add_child(tom); tom.carga("../../iso_nave/modelos/tomero", Iso5Tomero.REPITEN); tom.arma = tom.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tom.fal = tom.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
 	jos = IsoMJosefa.new(); des = IsoMJosefa.new(); for q in [[jos, "josefa"], [des, "josefa-tubo"]]: q[0].j = self; vp.add_child(q[0]); q[0].viste(q[1])
 	for q in [tom, jos, des]: q.visible = false; for m in q.mallas: m.set_instance_shader_parameter("propio", 1.0)
-	tomero = tom; historia = IsoMHistoria.new(); add_child(historia); historia.arma(self); mundo.reparte()
+	tomero = tom; historia = IsoMHistoria.new(); add_child(historia); historia.arma(self); _suelo = IsoMPiso.new(); vp.add_child(_suelo); _suelo.arma(self); mundo.reparte()
 	controles = IsoMControles.new(); controles.j = self; c.add_child(controles); hud = IsoMHud.new(); hud.j = self; c.add_child(hud)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false; _mide_pantalla()
 	if adentro: titulo = 0.0; son.con_musica(trae.get("musica", true)); _entra()
@@ -118,7 +124,7 @@ func encarna(quien: Iso5Tomero, p: Vector2, m := Vector2.RIGHT) -> void:
 func empieza_en(cual: int, otra_vez := false) -> void:
 	_parte = cual; if not otra_vez: guarda = {}
 	for z in poseidos: z.queue_free()
-	poseidos.clear(); _tiempos.clear(); _callar.clear(); _destellos.clear(); balas.borra(); hud.limpia(); _fundiendo = 0.0; apuntando = false; final_t = 0.0; _termina = false; _muerto = 0.0; negro = 1.0; _gira = 0.0; _tiembla = 0.0; mundo.olvida()
+	poseidos.clear(); _tiempos.clear(); _callar.clear(); _destellos.clear(); balas.borra(); hud.limpia(); _suelo.limpia(); _fundiendo = 0.0; apuntando = false; final_t = 0.0; _termina = false; _muerto = 0.0; negro = 1.0; _gira = 0.0; _tiembla = 0.0; mundo.olvida()
 	if not otra_vez: _hechos = {}
 	for q in [tom, jos, des]: q.vida = Iso5Ajustes.VIDAS; q.agachado = false; q.torcido = 0.0; q._rafaga = 0; q.con_fal = false; q._luego = Callable()
 	tom.cargada = 2; tom.cartuchos = maxi(tom.cartuchos if otra_vez else 0, 36); tom.balas = maxi(tom.balas if otra_vez else 0, 36); jos.calor = 0.0; historia.empieza(IsoMAjustes.ORDEN[cual])
@@ -154,15 +160,30 @@ func traza(a: Vector3, b: Vector3) -> void: var n := int(a.distance_to(b) / 1.1)
 func amigos() -> Array: return historia.amigos.filter(func(q): return q.sigue)
 func presa(z: Iso5Poseido) -> Node3D:
 	var m: Node3D = tomero; var d := z.pos.distance_to(tomero.pos) - 2.0
-	for q in amigos(): var l: float = z.pos.distance_to(q.pos); if l < d and q.visible: d = l; m = q
+	if not z.estado in ["quieto", "duda"]: for q in amigos(): var l: float = z.pos.distance_to(q.pos); if l < d and q.visible: d = l; m = q
 	return m
 func destello(p: Vector3, c: Color, r: float, cuanto: float) -> void: _destellos.append([p, c, r, cuanto, cuanto])
 func fogonazo(p: Vector3) -> void: destello(p, Color(3.2, 2.3, 1.1), 7.0, 0.12)
 func ruido(p: Vector2, r: float, dt: float) -> void: for z in poseidos: z.oye(p, r, dt)
 func perdio() -> void: historia.perdio(); _muerto = 0.01
-func murio(z: Iso5Poseido) -> void: historia.murio(z)
+func murio(z: Iso5Poseido) -> void:
+	historia.murio(z); if z is IsoSPoseido: despues(1.2, func() -> void: if is_instance_valid(z): _suelo.charco(z.pos))
 func dice(k: String) -> void: if not _hechos.has(k): _hechos[k] = true; hud.decir(dialogos[k])
+# ---------- el sigilo (lo que preguntan las clases de iso_sigilo/) ----------
+func hay_sigilo() -> bool: return historia.hay_sigilo()
+func puede_ahorcar() -> bool: return hay_sigilo() and tomero.de_espaldas() != null
+func va_a_mirar(z: IsoSPoseido) -> bool: return poseidos.filter(func(q): return q != z and q.vivo() and q.estado == "duda" and q._busca.distance_to(z._busca) < 4.0).size() < IsoSAjustes.VAN
+func suena(_p: Vector2) -> bool: return false
+func golpearon(_p: Vector2) -> void: pass
+func larga_botella(_no: bool) -> void: pass
+## La penumbra, las luces de la nave que tiene cerca, los fogonazos y su linterna.
+func _mide_luz() -> void:
+	var l := IsoMAjustes.PENUMBRA + 0.2 * _lin; var a := Vector2(tomero.pos.x, tomero.pos.y)
+	for q in _destellos: if Vector2(q[0].x, q[0].z).distance_to(a) < q[2] * 0.7: l += 0.8
+	for q in mundo.alumbran(a).slice(0, 4): if (q[3] as Rect2).has_point(a): l += (q[2] as Color).get_luminance() * IsoMAjustes.ALUMBRA * maxf(0.0, 1.0 - Vector2(q[0].x, q[0].z).distance_to(a) / q[1])
+	luz_de_tomero = move_toward(luz_de_tomero, clampf(l, 0.0, 1.0), 0.06)
 func _accion() -> Array:
+	if puede_ahorcar(): return [tomero.de_espaldas().position + Vector3(0, 1.5, 0), 9.0, "MATAR", tomero.ahorca]
 	var m := []; var d := 1e9; for l in historia.lugares(): var e := Vector2(l[0].x, l[0].z).distance_to(tomero.pos); if e < l[1] and e < d: d = e; m = l
 	return m
 func accion_texto() -> String: var a := _accion(); return a[2] if a and tomero.estado == "libre" and not hud.hablando() and not historia.quieta() else ""
@@ -196,6 +217,7 @@ func boton(b: String) -> void:
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo > 0.0: return
 	if historia.toca(b) or historia.quieta(): return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
+	if b in ["golpe", "ataca"] and puede_ahorcar(): tomero.ahorca(); return
 	match b:
 		"tira":
 			if tomero == des: return
@@ -214,14 +236,14 @@ func primera_mira() -> Vector2:
 	return Vector2(Vector3(d.x, 0, d.y).dot(cam.basis.x), -Vector3(d.x, 0, d.y).dot(cam.basis.y)).normalized()
 func _cercano(r: float, abre: float) -> Iso5Poseido:
 	var m: Iso5Poseido = null
-	for z in poseidos: if z.vivo() and not z.estado in ["piso", "cerrado"]: var l := z.pos.distance_to(tomero.pos); if l < r and absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < abre and mundo.corta(tomero.pos, z.pos, 1.7) > (l - z.ancho - 0.35) / maxf(l, 0.1): r = l; m = z
+	for z in poseidos: if z.vivo() and not z.caido() and z.estado != "cerrado": var l := z.pos.distance_to(tomero.pos); if l < r and absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < abre and mundo.corta(tomero.pos, z.pos, 1.7) > (l - z.ancho - 0.35) / maxf(l, 0.1): r = l; m = z
 	return m
 func _apunta() -> Vector2:
 	var a := al_suelo(controles.apunta).normalized(); mira_lejos = 6.0
 	if not controles.dedos and not controles.palanca and not apuntando:
 		var m := (controles.raton - get_tree().root.size / 2.0) / (Iso5Ajustes.PPM * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; p += -cam.basis.z * ((p.y - 1.1) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; mira_lejos = clampf(d.length(), 1.2, tomero.alcance()); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a
-	for z in poseidos: if z.vivo() and not z.estado in ["piso", "cerrado"]: var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < tomero.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
+	for z in poseidos: if z.vivo() and not z.caido() and z.estado != "cerrado": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < tomero.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	return s
 
 func _process(dt: float) -> void:
@@ -239,7 +261,7 @@ func _process(dt: float) -> void:
 	if _termina: final_t += dt * 0.6
 	if adentro: _va_guardando()
 	if not hud.hablando() and not _callar.is_empty(): var c := _callar; _callar = []; for q in c: q.call()
-	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and _fundiendo <= 0.0; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := Vector2.ZERO
+	_mide_luz(); controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and _fundiendo <= 0.0; var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := Vector2.ZERO
 	if historia.quieta(): q = Vector2.ZERO
 	if historia.guia != null: q = (historia.guia as Vector2 - tomero.pos).limit_length(1.0); if q.length() < 0.2: q = Vector2.ZERO
 	if libre and not historia.quieta() and tomero != des and controles.apunta != Vector2.ZERO: al = _apunta()
@@ -250,7 +272,7 @@ func _process(dt: float) -> void:
 	for o in historia.amigos: if o.visible: o.avanza(dt)
 	if titulo <= 0.0:
 		for z in poseidos.duplicate(): if is_instance_valid(z): z.avanza(dt)
-	historia.avanza(dt); balas.avanza(dt); mundo.avanza(dt, tomero.pos if historia.ojo == null else historia.ojo); chispas.avanza(dt); _zoom(dt); _camara(dt, al); _luz(dt); hud.avanza(dt); son.oye = tomero.pos
+	historia.avanza(dt); balas.avanza(dt); mundo.avanza(dt, tomero.pos if historia.ojo == null else historia.ojo); chispas.avanza(dt); _suelo.avanza(dt); _zoom(dt); _camara(dt, al); _luz(dt); hud.avanza(dt); son.oye = tomero.pos
 
 # ---------- la cámara y la luz ----------
 func _adonde() -> Vector3: return historia.mira_a if historia and historia.mira_a != null else Vector3(tomero.pos.x, 0.8, tomero.pos.y)
@@ -264,6 +286,7 @@ func _camara(dt: float, al: Vector2) -> void:
 	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / Iso5Ajustes.PPM; var x := ve.dot(cam.basis.x) * Iso5Ajustes.PPM; var y := ve.dot(cam.basis.y) * Iso5Ajustes.PPM; var fx := floorf(x); var fy := floorf(y); var c := ve - cam.basis.x * ((x - fx) / Iso5Ajustes.PPM) - cam.basis.y * ((y - fy) / Iso5Ajustes.PPM)
 	cam.position = c + cam.basis.z * 40.0; cam_luz.position = cam.position; mat_aire.set_shader_parameter("centro", c); final.set_shader_parameter("corre", Vector2(x - fx, -(y - fy)))
 func _luz(dt: float) -> void:
+	_lin = move_toward(_lin, historia.linterna(), dt * 3.0)
 	var W := mundo; var l := []; var todo := Rect2(Vector2.ZERO, IsoMMundo.TAM)
 	for q in _destellos.duplicate():
 		q[3] -= dt; if q[3] <= 0.0: _destellos.erase(q); continue
@@ -271,7 +294,7 @@ func _luz(dt: float) -> void:
 	l = l.slice(0, 3); l.append_array(balas.luces()); l.append_array(historia.luces()); l.append_array(W.alumbran(tomero.pos)); var p := PackedVector4Array(); var c := PackedVector4Array(); var r := PackedVector4Array(); p.resize(8); c.resize(8); r.resize(8)
 	for i in mini(8, l.size()): var q: Array = l[i]; p[i] = Vector4(q[0].x, q[0].y, q[0].z, q[1]); c[i] = Vector4(q[2].r, q[2].g, q[2].b, 0); r[i] = Vector4(q[3].position.x, q[3].position.y, q[3].end.x, q[3].end.y)
 	var m := tomero.mira; var o := Vector3(tomero.pos.x + m.x * 0.55, 1.28, tomero.pos.y + m.y * 0.55)
-	for q in [["luz_p", p], ["luz_c", c], ["luz_r", r], ["noche", historia.noche()], ["corte", W.corte], ["cielo", 0.95 if historia.P == "salida" and historia.va >= 4 else 0.0], ["lin_p", o], ["lin_d", Vector3(m.x, -0.17, m.y).normalized()], ["lin_f", historia.linterna()]]: W.pon(q[0], q[1])
+	for q in [["luz_p", p], ["luz_c", c], ["luz_r", r], ["noche", historia.noche()], ["corte", W.corte], ["cielo", 0.95 if historia.P == "salida" and historia.va >= 4 else 0.0], ["lin_p", o], ["lin_d", Vector3(m.x, -0.17, m.y).normalized()], ["lin_f", _lin]]: W.pon(q[0], q[1])
 	W.mat_memoria.set_shader_parameter("todo", 1.0); var s: Array = historia.sombras(); W.pon("cuerpos", PackedVector4Array([Vector4(tomero.pos.x, tomero.pos.y, 0.21, 1.6)] + s.slice(0, 2) + [Vector4.ZERO, Vector4.ZERO].slice(mini(2, s.size()))))
 ## Si el aparato no llega: la luz se dibuja más chica y el aire con menos pasos.
 func _calidad(dt: float) -> void:

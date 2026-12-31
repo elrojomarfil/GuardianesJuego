@@ -17,7 +17,7 @@ const DE_CADA := { ## qué partes usa cada capítulo
 	8: ["sonidos", "miedo", "sonidos5", "sonidos7", "tunuyan", "iso_cap5", "iso_sigilo", "iso_cap6", "iso_cap8", "iso_inventario"],
 	9: ["sonidos", "camino", "sonidos5", "sonidos7", "tunuyan", "iso_cap5", "iso_sigilo", "iso_nave", "iso_inventario"],
 	10: ["sonidos", "sonidos5", "sonidos6", "iso_valle", "iso_edificio", "iso_cap6", "iso_sueno"],
-	11: ["sonidos", "miedo", "camino", "ramirez", "sonidos5", "sonidos7", "mecatronico", "iso_cap5", "iso_cap6", "iso_nave", "iso_nodriza", "iso_inventario"],
+	11: ["sonidos", "miedo", "camino", "ramirez", "sonidos5", "sonidos7", "mecatronico", "iso_cap5", "iso_cap6", "iso_nave", "iso_sigilo", "iso_nodriza", "iso_inventario"],
 	Tunuyan.CAPITULO: ["sonidos", "miedo", "volar", "tunuyan", "iso", "iso_inventario"],
 	TUNUYAN_DE_COSTADO: ["sonidos", "comun", "zombies", "miedo", "camino", "cap1", "tunuyan", "cap8"],
 	DE_COSTADO + 1: ["sonidos", "comun", "camino", "cap1"], DE_COSTADO + 2: ["sonidos", "comun", "camino", "cap1", "volar", "cap2"],

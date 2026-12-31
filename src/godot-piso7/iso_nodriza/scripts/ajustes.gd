@@ -10,6 +10,15 @@ const RONDA_VEL := 1.25
 const RONDA_VE := 6.0 ## hasta dónde llega la luz del que ronda entre los tubos
 const RONDA_ABRE := 0.42
 const RONDA_TARDA := 0.85
+const RONDA_AVISA := 9.0 ## hasta dónde le avisa a otro
+
+# El sigilo. Lo demás está en iso_sigilo/scripts/ajustes.gd
+const PENUMBRA := 0.12 ## cuánto se lo ve sin ninguna luz cerca
+const ALUMBRA := 0.3 ## cuánto suman las luces de la nave
+const CHAPOTEA := 6.5 ## a cuántos metros se oye caminar en el agua; corriendo, el doble
+const CHAPOTEA_AGACHADO := 1.6
+const TAPA_LINTERNA := 0.35 ## agachado, cuánto queda de la linterna
+const LOS_BUSCAN := 14.0 ## rotas las bombas, cuánto tardan los que quedan en ir a buscar a Josefa
 
 # Lo que se rompe
 const VIDA := {"ancla": 26.0, "corazon": 14.0, "nido": 15.0, "conducto": 13.0, "ojo": 24.0}

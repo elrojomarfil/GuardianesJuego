@@ -1,7 +1,11 @@
 class_name IsoMHud
-extends Iso5Hud
+extends IsoSHud
 ## Las letras y los botones de siempre; cambian las armas de Josefa, los avisos sobre lo que se rompe, el menú y el final.
 
+## Josefa lleva un arma sola, y recién despierta, ninguna.
+func caja_arma() -> Rect2:
+	var c := super.caja_arma(); if j.tomero and j.tomero != j.tom: c.size.y = (13.0 if j.tomero == j.jos else -2.0) * e
+	return c
 func limpia() -> void: _dice = []; _cartel_t = 0.0; _ayuda_t = 0.0; _cap_t = 99.0; foto_que = Callable()
 func _las_armas(T: Iso5Tomero, m: float) -> void:
 	if j.historia.boton_solo() != "": return

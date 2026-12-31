@@ -25,7 +25,7 @@ func avanza(dt: float) -> void:
 		if q.t <= 0.0: continue
 		q.t -= dt; var a := Vector2(q.n.position.x, q.n.position.z); var b: Vector2 = a + q.v * dt; var fin: bool = q.t <= 0.0; var y: float = q.n.position.y; if not q.mia: q.n.position.y = move_toward(y, 1.0, dt * 1.6)
 		if q.mia:
-			for z: Iso5Poseido in j.poseidos: if z.vivo() and z.estado != "piso": var c := Geometry2D.get_closest_point_to_segment(z.pos, a, b); if c.distance_to(z.pos) < z.ancho + 0.14: z.pega(q.d, q.v.normalized(), false, true); b = c; fin = true; break
+			for z: Iso5Poseido in j.poseidos: if z.vivo() and not z.caido(): var c := Geometry2D.get_closest_point_to_segment(z.pos, a, b); if c.distance_to(z.pos) < z.ancho + 0.14: z.pega(q.d, q.v.normalized(), false, true); b = c; fin = true; break
 		else:
 			for o in [j.tomero] + j.amigos():
 				if not o.alcanzable() or Geometry2D.get_closest_point_to_segment(o.pos, a, b).distance_to(o.pos) > 0.24 + q.tam * 0.4: continue
