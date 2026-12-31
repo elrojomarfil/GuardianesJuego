@@ -132,9 +132,10 @@ func va_al_auto(p: Vector2) -> void:
 # ---------- lo que hace ----------
 func avanza(dt: float) -> void:
 	t += dt; _signo -= dt; _mezcla = maxf(0.0, _mezcla - dt / _mezcla_en); _tropezo -= dt
-	_piensa -= dt; if estado in ["quieto", "atento", "duda", "agarra", "atrapado", "acosa"] or not is_instance_valid(blanco): blanco = j.tomero
+	_piensa -= dt; if estado in ["quieto", "atento", "duda", "atrapado", "acosa"] or not is_instance_valid(blanco): blanco = j.tomero
 	elif estado in ["busca", "alerta"] and _piensa <= 0.0: _piensa = 0.5 + randf() * 0.4; blanco = j.presa(self)
 	var o: Vector2 = blanco.pos; var d := o - pos; var l := d.length()
+	if estado == "agarra" and j.tomero._agarra == self: blanco = j.tomero; o = blanco.pos; d = o - pos; l = d.length()
 	if estado in ["muerto", "trapo"]: _cae_solo(dt); return
 	visible = pos.distance_to(j.tomero.pos) < 34.0; if l > 34.0 and estado == "quieto": return
 	_anda_de = ""; pos += _empuje * dt; _empuje = _empuje.move_toward(Vector2.ZERO, 7.0 * dt); _ojos = null
@@ -174,6 +175,7 @@ func avanza(dt: float) -> void:
 		"dolor": if t > dura(ahora): _sigue()
 		"piso": _calma()
 		"para": if t > 1.27: _sigue()
+		"agarra" when j.tomero._agarra != self and blanco is IsoSVoluntario and not blanco.lo_tiene(self): _sigue()
 		"agarra": pos = pos.lerp(o + (pos - o).normalized() * 0.52, minf(1.0, dt * 12.0)); mira = d.normalized(); anima("sigue", 1.5, 0.1); _ojos = o
 	if not (estado == "se_va" and sale.size() == 1): pos = j.mundo.saca(pos, 0.3)
 	_fisica(dt); position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); ap.advance(dt)

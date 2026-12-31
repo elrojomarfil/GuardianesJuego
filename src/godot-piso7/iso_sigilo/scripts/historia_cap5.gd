@@ -13,6 +13,7 @@ const MESA := Vector2(-109.632, 8.616)
 var _bot: Node3D
 var _brillo := 0.0
 
+func _voluntario() -> Iso5Companero: return IsoSVoluntario.new()
 func arma(juego: Node) -> void: super.arma(juego); for i in 4: amigos[i].imita = true
 func acomoda(donde: int) -> void:
 	super.acomoda(donde); if j.con_perro or donde >= 5: j.tomero.botellas = 0; _pone_botella(); return

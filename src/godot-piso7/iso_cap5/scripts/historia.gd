@@ -37,9 +37,11 @@ const ESCONDIDOS := [["c5Escarba", 105.5, 13.0, "cartuchos"], ["c5Chapita", 122.
 
 func arma(juego: Node) -> void:
 	j = juego
-	for q in QUIENES: var c := Iso5Companero.new(); j.vp.add_child(c); c.pone(j, q[0], Vector2(-179, 40), Vector2.RIGHT, q[1]); amigos.append(c)
+	for q in QUIENES: var c := _voluntario(); j.vp.add_child(c); c.pone(j, q[0], Vector2(-179, 40), Vector2.RIGHT, q[1]); amigos.append(c)
 	portero = Iso5Companero.new(); j.vp.add_child(portero); var p: Vector2 = j.mundo.lugar2("porton"); portero.pone(j, "portero", j.mundo.saca(p + Vector2(1.3, -1.6), 0.3), Vector2(-0.4, 1)); amigos.append(portero)
 	clara = _clara()
+## Uno de los que van con él: iso_sigilo/ pone los suyos.
+func _voluntario() -> Iso5Companero: return Iso5Companero.new()
 func _clara() -> Iso5Companero: var c := Iso5Companero.new(); j.vp.add_child(c); c.pone(j, "clara", j.tomero.pos, Vector2.RIGHT, Vector2(-1.3, 0.5)); c.tope = Iso5Ajustes.CLARA_CORRE; c.vida = Iso5Ajustes.CLARA_VIDAS; c.visible = false; amigos.append(c); return c
 ## A quién hay que cuidar: el dibujo muestra su vida.
 func a_cuidar() -> Iso5Companero: return clara if clara and clara.sigue and clara.visible else null
