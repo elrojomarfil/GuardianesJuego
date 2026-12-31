@@ -1,5 +1,5 @@
 extends "res://iso_cap5/scripts/juego.gd"
-## El sigilo, encima del juego del Cap. 5: la luz que le da a Tomero, el ruido, la botella, el auto con alarma y lo que queda en el piso. Lo usan la muestra (juego.gd), la calle del Cap. 5 (juego_cap5.gd) y la parte de Tomero del Cap. 7 (iso_cap7/scripts/juego_tomero.gd).
+## El sigilo, encima del juego del Cap. 5: la luz que le da a Tomero, el ruido, la botella, el auto con alarma y lo que queda en el piso. Lo usan la muestra (juego.gd), la calle del Cap. 5 (juego_cap5.gd) la parte de Tomero del Cap. 7 (iso_cap7/scripts/juego_tomero.gd) y el Cap. 8 (iso_cap8/scripts/juego.gd).
 
 var luz_de_tomero := 1.0
 var apunta_botella := false
@@ -24,7 +24,10 @@ func como_se_hace() -> String:
 	return "%s: agacharte. Agachado hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda y matalo con %s." % (["B", "A"] if controles.palanca else ["C", "E"])
 func como_se_tira() -> String: return "Es una sola. Sostené BOTELLA, arrastrá hasta donde tiene que caer y soltá: van a ir a mirar ahí." if controles.dedos else "Es una sola. Sostené LB, elegí con la palanca derecha dónde cae y soltá: van a ir a mirar ahí." if controles.palanca else "Es una sola. Sostené G, elegí con el mouse dónde cae y soltá: van a ir a mirar ahí."
 func _ready() -> void:
-	super._ready(); var s: Shader = load("res://iso_sigilo/shaders/piso.gdshader"); var q := PlaneMesh.new(); q.size = Vector2(2, 2)
+	super._ready(); _arma_sigilo()
+## Lo que se dibuja en el piso y el auto con alarma. El Cap. 8 arma lo suyo y después llama acá.
+func _arma_sigilo() -> void:
+	var s: Shader = load("res://iso_sigilo/shaders/piso.gdshader"); var q := PlaneMesh.new(); q.size = Vector2(2, 2)
 	for k in 14: _charcos.append(_en_el_piso(q, s, 1))
 	_marca = _en_el_piso(q, s, 2)
 	for k in 8: _conos.append(_en_el_piso(ImmediateMesh.new(), s, 3))
@@ -52,8 +55,8 @@ func va_a_mirar(z: IsoSPoseido) -> bool:
 	return n + cerca < IsoSAjustes.VAN
 
 # ---------- lo que hace cada uno ----------
-## Los que están en la calle, cada uno en lo suyo. hay: [quién, x por la calle, cuánto corrido]. tareas, por su número: vaga (vueltas de tantos metros), come (a un muerto, en x y cuánto corrido), golpea (el frente que tenga al norte). El que no está se queda quieto.
-func pone_a_hacer(tareas: Dictionary, hay: Array) -> void:
+## Los que están en la calle, cada uno en lo suyo. hay: [quién, x por la calle, cuánto corrido]. tareas, por su número: vaga (vueltas de tantos metros), come (a un muerto, en x y cuánto corrido), golpea (el frente que tenga al norte). El que no está se queda quieto. hay puede ser un Dictionary, si cada uno tiene nombre en vez de número.
+func pone_a_hacer(tareas: Dictionary, hay: Variant) -> void:
 	var muertos := {}
 	for z: Iso5Poseido in poseidos.duplicate():
 		if not z is IsoSPoseido or not z.has_meta("cual") or not tareas.has(z.get_meta("cual")): continue

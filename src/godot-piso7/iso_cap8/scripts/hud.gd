@@ -1,5 +1,5 @@
 class_name Iso8Hud
-extends Iso5Hud
+extends IsoSHud
 ## Lo mismo que en el Cap. 5, más lo que lleva en la mochila, lo que hay en la casa y, con drones cerca, si lo tapan o no.
 
 const DIBUJOS := {

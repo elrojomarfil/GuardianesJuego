@@ -13,9 +13,13 @@ Usa el juego del Cap. 5 entero (`iso_cap5/`: Tomero, el perro, los poseídos, la
 - `herramientas/barrio.py` arma la calle y la casa; `gente.py`, `abrazo.py` y `cosas.py`, las personas y los objetos (Blender como módulo de Python). Después de cada uno: `godot --headless --path . --import`.
 - `herramientas/exportar_sola.sh carpeta` deja la muestra para web.
 
+## Sigilo
+
+`juego.gd` hereda de `iso_sigilo/scripts/sigilo.gd`. Vale en las tres salidas y por Garibaldi (`hay_sigilo()`); en la casa y en el campamento, no. Qué hace cada zombie está en `TAREAS8` de `refugio.gd` y `TAREAS_C` de `camino.gd`. De día lo ven de más lejos que de noche, y menos a la sombra de un árbol (`SE_VE` y `A_LA_SOMBRA` en `ajustes.gd`); la luz de un dron lo deja a la vista de todos. Hay una sola botella, el día 5, entre los bidones que dejó la fila. La noche 7, el que come de un tirado se queda mirando cuando el dron se lo lleva. Clara se agacha con Tomero. Todo esto es propuesta nuestra sobre el sigilo que pidió Cris.
+
 ## Probar
 
-`godot --path . --fixed-fps 60 -s iso_cap8/herramientas/probar.gd -- CASO CARPETA`, con el caso `dia1`, `dia2`, `dia5`, `noche7`, `cena`, `camino`, `campamento`, `secretos` o `luz`. Juega con teclas y mouse y saca fotos. `ver.gd` solo saca fotos.
+`godot --path . --fixed-fps 60 -s iso_cap8/herramientas/probar.gd -- CASO CARPETA`, con el caso `dia1`, `dia2`, `dia5`, `noche7`, `cena`, `camino`, `campamento`, `secretos`, `luz`, `sigilo`, `sigilo_noche`, `sigilo_camino` o `sigilo_ida`. Juega con teclas y mouse y saca fotos. `ver.gd` solo saca fotos.
 
 ## Qué es dato y qué es inventado
 

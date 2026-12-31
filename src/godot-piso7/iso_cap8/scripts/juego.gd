@@ -1,12 +1,23 @@
-extends "res://iso_cap5/scripts/juego.gd"
+extends "res://iso_sigilo/scripts/sigilo.gd"
 ## Cap. 8, "Ocho días", en vista isométrica: la casa de Lorenzo Barcala, las tres salidas, la caminata y el campamento. Lo abre scripts/juego.gd (con `adentro`); sola (iso_cap8/juego.tscn) tiene un menú para probar cada parte.
-## Usa el juego del Cap. 5 entero (Tomero, el perro, los poseídos, la cámara) con otras calles y otra historia.
+## Usa el juego del Cap. 5 entero (Tomero, el perro, los poseídos, la cámara) con otras calles y otra historia. En la calle se juega con el sigilo y los zombies con peso de iso_sigilo/.
 
 ## El menú: nombre, lugar y punto de partida de esa historia.
 const PUNTOS := [["DÍA 1: LA CASA", "barrio", 10], ["DÍA 2: LA FILA", "barrio", 21], ["DÍA 5: NADIE", "barrio", 51], ["NOCHE 7: LOS DRONES", "barrio", 71], ["NOCHE 7: LA CENA", "barrio", 72], ["DÍA 8: LA LISTA", "barrio", 80], ["DE SOMBRA EN SOMBRA", "garibaldi", 0], ["EL CAMPAMENTO", "gambarte", 0]]
 const HISTORIA := {"barrio": "refugio", "garibaldi": "camino", "gambarte": "reencuentro"}
 const GUARDADO := "user://iso-cap8.cfg"
 
+func _init() -> void: con_perro = true
+func _crea(que: String) -> Node: return Iso8Hud.new() if que == "hud" else super._crea(que)
+## En las tres salidas y por Garibaldi. En la casa y en el campamento no hay zombies.
+func hay_sigilo() -> bool: return historia is Iso8Refugio and historia.afuera() or historia is Iso8Camino
+## De día se ve de lejos, salvo a la sombra; la luz de un dron lo deja a la vista de todos.
+func _mide_luz() -> void:
+	super._mide_luz(); var k: float = Iso8Ajustes.SE_VE.get(historia.hora, 0.0); if Iso8Ajustes.a_cubierto(mundo, tomero.pos, false): k *= Iso8Ajustes.A_LA_SOMBRA
+	if historia.drones().any(func(d): return d.activo and d.foco.distance_to(tomero.pos) < Iso8Ajustes.DRON_RADIO): k = 1.0
+	luz_de_tomero = clampf(maxf(luz_de_tomero, k), 0.0, 1.0)
+## Con el joystick, LB es el perro; si lleva la botella, es la botella.
+func boton(b: String) -> void: super.boton("botella" if b == "perro" and controles.palanca and tomero.botellas > 0 and hay_sigilo() else b)
 func menu() -> Array: return ([["SEGUIR", -1]] if _cama_hay else []) + range(PUNTOS.size()).map(func(i): return [PUNTOS[i][0], i])
 func empieza_en(cual: int) -> void: _pasa_a(PUNTOS[cual][1]); _guarda = historia.desde(PUNTOS[cual][2]); _guarda.parte = parte; _empieza()
 func _de_la_cama() -> void:
@@ -25,7 +36,7 @@ func _pasa_a(cual: String) -> void:
 	parte = cual; if not calles.has(cual): _arma_calle(cual)
 	ciudad = calles[cual].mundo; for q in calles: calles[q].mundo.visible = q == cual
 	mundo = ciudad; chispas.mundo = mundo; final = calles[cual].final; _rect.material = final; _ralo = -1; if cam.projection != Camera3D.PROJECTION_ORTHOGONAL: _camara_de_siempre()
-	perro.activo = true; perro.visible = true; historia = historias[cual]; historia.entra()
+	perro.activo = true; perro.visible = true; historia = historias[cual]; historia.entra(); limpia()
 func _arma_calle(cual: String) -> void:
 	var f := ShaderMaterial.new(); f.shader = load("res://iso_cap5/shaders/final.gdshader"); var m: Iso5Mundo = Iso8Mundo.new() if cual == "barrio" else Iso5Mundo.new(); m.suf = "-" + cual; m.ambiente = cam.environment; m.final = f; vp.add_child(m); m.arma(cam.basis); calles[cual] = {"mundo": m, "final": f}
 	var t := vp.get_texture(); var q := {"chico": t, "chicos": t, "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Iso5Ajustes.ASOL.normalized(), "ppm": Iso5Ajustes.PPM}; q.sol = load("res://%s/arte/sol%s.png" % ["iso_cap8" if cual == "barrio" else "iso_cap5", m.suf]); for k in q: f.set_shader_parameter(k, q[k])
@@ -37,9 +48,9 @@ func _ready() -> void:
 	var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color("2a2620"); a.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; a.tonemap_mode = Environment.TONE_MAPPER_LINEAR; cam.environment = a
 	lluvia = Iso5Lluvia.new(); vp.add_child(lluvia); chispas = Iso5Chispas.new(); vp.add_child(chispas); _fogon = OmniLight3D.new(); _fogon.light_color = Color("ffc878"); _fogon.omni_range = 6.5; _fogon.light_energy = 0.0; vp.add_child(_fogon)
 	son = Iso5Sonidos.new(); add_child(son); var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(_rect)
-	tomero = Iso5Tomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Iso5Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
-	controles = Iso5Controles.new(); controles.j = self; c.add_child(controles); hud = Iso8Hud.new(); hud.j = self; c.add_child(hud); perro = Iso5Perro.new(); vp.add_child(perro)
-	_arma_calle("barrio"); ciudad = calles.barrio.mundo; mundo = ciudad; chispas.mundo = mundo; perro.pone(self); for m in tomero.mallas: m.set_instance_shader_parameter("propio", 1.0)
+	tomero = _crea("tomero"); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", Iso5Tomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.fal = tomero.mallas.filter(func(m): return String(m.name).begins_with("fal"))[0]
+	controles = _crea("controles"); controles.j = self; c.add_child(controles); hud = _crea("hud"); hud.j = self; c.add_child(hud); perro = _crea("perro"); vp.add_child(perro)
+	_arma_calle("barrio"); ciudad = calles.barrio.mundo; mundo = ciudad; chispas.mundo = mundo; perro.pone(self); _arma_sigilo(); for m in tomero.mallas: m.set_instance_shader_parameter("propio", 1.0)
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false
 	if adentro: titulo = 0.0; _entra()
