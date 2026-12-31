@@ -7,6 +7,7 @@ var calor := 0.0
 var trabada := 0.0 ## se pasó de calor: hay que esperar
 func viste(cual: String) -> void:
 	carga("../../iso_nodriza/modelos/" + cual, ["quieto0", "camina0", "corre0", "apunta", "apunta_adelante", "apunta_atras", "apunta_costado", "agarrada", "agachado", "agachado_camina", "flota", "pelea"]); fal = MeshInstance3D.new(); add_child(fal); var l := mallas.filter(func(m): return String(m.name).begins_with("plasma")); arma = l[0] if l else MeshInstance3D.new(); if not l: add_child(arma)
+	for m in mallas: m.set_instance_shader_parameter("luz_ojos", Color(0.49, 0.96, 1.0)) # las líneas de luz del traje
 func anima(a: String, vel := 1.0, funde := 0.12, desde := false) -> void: super.anima(SUYAS.get(a, a), vel, funde, desde)
 func dura(a: String) -> float: return super.dura(SUYAS.get(a, a))
 func cambia(_avisa := true) -> void: pass

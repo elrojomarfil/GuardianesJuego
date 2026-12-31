@@ -39,7 +39,7 @@ func arma(juego: Node) -> void:
 	r.visible = false
 	_faro = SpotLight3D.new(); _faro.light_color = Color("ffcf90"); _faro.spot_range = 34.0; _faro.spot_angle = 31.0; _faro.spot_angle_attenuation = 0.45; _faro.spot_attenuation = 0.85; _faro.position = Vector3(2.45, 1.15, 0); _faro.rotation_degrees = Vector3(-7.5, -90, 0); _faro.shadow_enabled = true; _faro.shadow_bias = 0.05; _faro.shadow_blur = 1.2; add_child(_faro)
 	_cola = OmniLight3D.new(); _cola.light_color = Color("ff2a18"); _cola.omni_range = 5.5; _cola.position = Vector3(-2.75, 0.9, 0); add_child(_cola)
-	_sube("tomero", Vector3(-1.32, 0.66, 0.34), "apunta_adelante", 0.0, true); _sube("soldado", Vector3(-1.40, 0.66, -0.36), "apunta_adelante", 0.0, false); _sube("voluntaria", Vector3(-2.05, 0.60, 0.42), "sentado", PI / 2, false); _sube("pibe", Vector3(-1.95, 0.60, -0.45), "sentado", -PI / 2, false)
+	_sube("tomero", Vector3(-1.32, 0.66, 0.34), "apunta_adelante", 0.0, false); _sube("soldado", Vector3(-1.40, 0.66, -0.36), "apunta_adelante", 0.0, false); _sube("voluntaria", Vector3(-2.05, 0.60, 0.42), "sentado", PI / 2, false); _sube("pibe", Vector3(-1.95, 0.60, -0.45), "sentado", -PI / 2, false)
 func _sube(cual: String, p: Vector3, a: String, g: float, propio: bool) -> void:
 	var c := Iso5Cuerpo.new(); add_child(c); c.position = p; c.carga(cual if propio else "../../iso_nave/modelos/" + cual, [a]); c.anima(a); c.rotation.y = g; _abordo[cual] = {"c": c, "a": a, "g": g, "t": 9.0, "mira": 0.0}
 	for m in c.mallas: m.visible = String(m.name).begins_with("cuerpo") or (a != "sentado" and String(m.name).begins_with("fal"))
