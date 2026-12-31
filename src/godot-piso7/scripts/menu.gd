@@ -239,7 +239,7 @@ func _draw() -> void:
 		if on:
 			draw_rect(Rect2(x, r[i].position.y, maxf(1.5, alto * 0.12), r[i].size.y), Color(VIVO, a))
 		if l[i][1] != "":
-			hud.texto(self, l[i][1], x + alto * 0.6 + 1.0, r[i].position.y - 1.0 if _lista == "main" else r[i].get_center().y - 7.0, Color(0.94, 0.85, 0.78, a))
+			hud.texto(self, l[i][1], x + alto * 0.6 + 1.0 - (4.0 if l[i][1].length() > 1 and _lista != "main" else 0.0), r[i].position.y - 1.0 if _lista == "main" else r[i].get_center().y - 7.0, Color(0.94, 0.85, 0.78, a))
 		_bloque(l[i][0], x + alto * 0.6 + _sangria(l[i]), r[i].end.y - alto * 0.16, alto, Color(VIVO if on else ROJO, a), 1.0 if on else 0.0, alto * 0.03)
 	hud.texto(self, "tocá para elegir" if hud.tactil else "▲ ▼ elegir · Enter aceptar · Esc volver · 1 a %d" % mini(hasta, 9), size.x * 0.046, size.y * 0.935, Color(0.96, 0.89, 0.8, 0.9 * ve * entra))
 	if _lista == "main": # lo pide la licencia del mapa (herramientas/ciudad.py)
