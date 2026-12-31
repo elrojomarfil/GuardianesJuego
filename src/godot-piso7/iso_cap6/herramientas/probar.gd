@@ -35,7 +35,8 @@ func ir(p: Vector2, ritmo := 0, cerca := 1.0, limite := 40.0) -> bool:
 		d = j.mundo.camino(j.josefa.pos, p, self) - j.josefa.pos
 		var s := Vector2(Vector3(d.x, 0, d.y).dot(j.cam.basis.x), -Vector3(d.x, 0, d.y).dot(j.cam.basis.y) * 1.0).normalized(); tecla(KEY_D, s.x > 0.38); tecla(KEY_A, s.x < -0.38); tecla(KEY_S, s.y > 0.38); tecla(KEY_W, s.y < -0.38); tecla(KEY_SHIFT, ritmo == KEY_SHIFT); tecla(KEY_CTRL, ritmo == KEY_CTRL)
 		if j.hud.hablando() and i % 60 == 0: toque(KEY_E)
-		if "-v" in OS.get_cmdline_user_args() and i % 300 == 299: print("      va por ", j.josefa.pos, " a ", p, " ", j.josefa.estado, " ", j.josefa.apunta, " camino ", d, " quieta ", j.historia.quieta())
+		if j.parte == "espana" and j.josefa.estado == "agarrado" and i % 8 == 0: toque(KEY_SPACE)
+		if "-v" in OS.get_cmdline_user_args() and i % 300 == 299: print("      va por ", j.josefa.pos, " a ", p, " ", j.josefa.estado, " ", j.josefa.apunta, " camino ", d, " quieta ", j.historia.quieta(), " despiertos ", j.historia._despiertos(12.0))
 		await process_frame
 	suelta(); print("    no llegó a ", p, ", quedó en ", j.josefa.pos); return false
 func _process(_d: float) -> bool:
@@ -82,16 +83,27 @@ func empieza(n: int) -> void: j.empieza_en(n); await pasa(1.2)
 
 # ---------- los casos ----------
 func salida() -> void:
-	await foto("s1"); await espera(func(): return j._hechos.has("c6Sale") and not j.hud.hablando()); var H = j.historia; await ir(H.VECINOS + Vector2(-1.6, 0), 0, 0.5); ve("los vecinos dan el botiquín", await espera(func(): return H.va == 1, 15.0) and j.josefa.botiquin == 1); await foto("s2")
-	ve("el botón de hablar de nuevo", await usa("HABLAR", H.VECINOS + Vector2(-1.3, 0))); await espera(func(): return not H.quieta())
-	var b: int = j.josefa.balas; await ir(H.RUBIA + Vector2(-1.4, 0.2), 0, 0.5); ve("la rubia da 14 balas", await espera(func(): return j._hechos.has("c6Rubia") and not H.quieta()) and j.josefa.balas == b + 14)
-	await ir(Vector2(101, 26.5), KEY_SHIFT, 0.8, 30.0); ve("pasa a España", await espera(func(): return j.parte == "espana" and not j._fundiendo, 8.0)); ve("con lo que llevaba", j.josefa.botiquin == 1 and j.josefa.balas == b + 14)
+	await foto("s1"); await espera(func(): return j._hechos.has("c6Sale") and not j.hud.hablando()); var H = j.historia; var b: int = j.josefa.balas; await ir(H.VECINOS + Vector2(0.4, 1.9), 0, 0.5); ve("los vecinos dan el botiquín", await espera(func(): return H.va == 10 and not H.quieta(), 15.0) and j.josefa.botiquin == 1); await foto("s2")
+	ve("a la plaza", await espera(func(): return j._hechos.has("c6APlaza") and not j.hud.hablando(), 12.0)); ve("el botón de hablar de nuevo", await usa("HABLAR", H.VECINOS + Vector2(-0.6, 1.2))); await espera(func(): return not H.quieta())
+	await ir(H.RUBIA + Vector2(0.4, 1.7), 0, 0.5); ve("la rubia da 14 balas", await espera(func(): return j._hechos.has("c6Rubia") and not H.quieta()) and j.josefa.balas == b + 14); await foto("s3")
 func espana() -> void:
-	if j.parte != "espana": await empieza(10)
-	var H = j.historia; await foto("e1"); await ir(Vector2(-6.5, 60), KEY_SHIFT, 1.0, 40.0); ve("el grupo del toldo", await espera(func(): return H.va == 11, 25.0)); await foto("e2"); ve("Espe no se pierde", H.espe.pos.distance_to(j.josefa.pos) < 8.0)
-	await ir(Vector2(-6.0, 18), KEY_SHIFT, 1.0, 40.0); ve("no pises el agua", await espera(func(): return j._hechos.has("c6Acequia") and not H.quieta(), 15.0)); await foto("e3")
-	for z in [-8, -30, -52, -76, -95, -118, -140]: await ir(Vector2(-3.5, z), 0, 1.5, 25.0); await pelea_cerca(12.0); if j._muerto > 0.0: ve("llega con vida", false); return
-	ve("llega con vida (%d), Espe (%d), %d tiros, quedan %d+%d" % [j.josefa.vida, H.espe.vida, tiros, j.josefa.cargada + j.josefa.balas, j.josefa.tambor + j.josefa.balas38], j.josefa.vida > 0); await ir(Vector2(-10.5, -150.5), 0, 1.0, 25.0); await foto("e4"); ve("sube la escalinata y entra", await usa("ENTRAR", Vector2(-23.0, -150.5))); ve("adentro", await espera(func(): return j.parte == "basilica" and not j._fundiendo, 8.0))
+	if j.historia.va != 10: await empieza(10)
+	var H = j.historia; await foto("e1"); await ir(Vector2(-6.0, 18), KEY_SHIFT, 1.0, 40.0); ve("no pises el agua", await espera(func(): return j._hechos.has("c6Acequia") and not H.quieta(), 15.0)); await foto("e2")
+	for q in [Vector2(1, 12), Vector2(8, -7), Vector2(14, -14)]: await ir(q, 0, 1.2, 25.0); await pelea_cerca(12.0); if j._muerto > 0.0: ve("llega con vida a la plaza", false); return
+	await plaza()
+func plaza() -> void:
+	if not j.historia.va in [10] or j.josefa.pos.x < 5.0: await empieza(12); await ir(Vector2(14, -14), 0, 1.2, 25.0); await pelea_cerca(12.0)
+	var H = j.historia; await ir(Vector2(18, -20), 0, 1.5, 25.0); await pelea_cerca(12.0); ir(Vector2(28, -34), 0, 1.5, 25.0); ve("se ve el monumento", await espera(func(): return j._hechos.has("plaza"), 20.0)); await pasa(4.2); await foto("e3"); await espera(func(): return not H.quieta(), 8.0)
+	await ir(Vector2(44.6, -43.6), 0, 0.8, 40.0); ve("los del fuego", await espera(func(): return j._hechos.has("c6Plaza"), 10.0)); await pasa(0.5); await foto("e4"); ve("en la basílica hay un refugio", await espera(func(): return H.va == 11, 25.0)); ve("Espe no se pierde", H.espe.pos.distance_to(j.josefa.pos) < 8.0); await pasa(6.0); await foto("e5")
+	ve("el monumento", await usa("MONUMENTO", j.mundo.lugar2("placas") + Vector2(0.4, 0.6))); await pasa(1.4); await foto("e6"); await espera(func(): return not H.quieta()); ve("el viejo se queda", await usa("HABLAR", H._espera_viejo() + Vector2(-0.4, 1.4))); await espera(func(): return not H.quieta())
+	for q in [Vector2(40, -74), Vector2(27, -84), Vector2(16, -97), Vector2(8, -110), Vector2(-3, -122), Vector2(-4, -138)]: await ir(q, 0, 1.5, 30.0); await pelea_cerca(12.0); if j._muerto > 0.0: ve("llega con vida", false); return
+	ve("los demás se fueron", H.grupo.filter(func(c): return c.visible and c != H.viejo).size() < 5); ve("llega con vida (%d), Espe (%d), %d tiros, quedan %d+%d" % [j.josefa.vida, H.espe.vida, tiros, j.josefa.cargada + j.josefa.balas, j.josefa.tambor + j.josefa.balas38], j.josefa.vida > 0); await ir(Vector2(-10.5, -150.5), 0, 1.0, 25.0); await foto("e7"); ve("sube la escalinata y entra", await usa("ENTRAR", Vector2(-23.0, -150.5))); ve("adentro", await espera(func(): return j.parte == "basilica" and not j._fundiendo, 8.0))
+## El que no va a la plaza y sigue derecho a la iglesia: todavía no puede entrar.
+func derecho() -> void:
+	await empieza(10); j.josefa.minimo = 1; var H = j.historia; j._hechos.c6Acequia = true; j.josefa.pos = Vector2(-3, -84); H.espe.pos = Vector2(-3, -82)
+	for q in [Vector2(-3, -118)]: await ir(q, 0, 1.5, 60.0); await espera(func(): return not H.quieta(), 12.0); await pelea_cerca(12.0)
+	ve("primero, la plaza", await espera(func(): return j._hechos.has("primero"), 4.0)); await ir(Vector2(-22.0, -150.5), 0, 0.8, 40.0); ve("sin ENTRAR", j.accion_texto() == ""); await ir(Vector2(10, -107), 0, 1.2, 40.0); await ir(Vector2(30, -80), 0, 1.2, 40.0); await pelea_cerca(12.0); await espera(func(): return j._hechos.has("plaza") and not H.quieta(), 14.0)
+	await ir(Vector2(44, -48), 0, 1.0, 40.0); ve("por el otro lado, igual", await espera(func(): return H.va == 11, 25.0))
 func tarde() -> void:
 	if j.parte != "basilica": await empieza(20)
 	var H = j.historia; await pasa(1.0); await ir(Vector2(59.0, 15.5), 0, 0.5); ve("fray Agustín las recibe", await espera(func(): return j._hechos.has("c6Adentro"), 6.0)); await pasa(0.6); await foto("t1"); await espera(func(): return not j.hud.menu.is_empty() and not j.hud.hablando()); await pasa(0.2); await foto("t2"); await toque(KEY_D); await toque(KEY_E); ve("todavía no", not H.quieta() and H.va == 20)
@@ -146,5 +158,6 @@ func muerte() -> void:
 	ve("vuelve a la puerta (va %d, vida %d, balas %d)" % [j.historia.va, j.josefa.vida, j.josefa.cargada + j.josefa.balas], j.historia.va == 22 and j.josefa.vida == 6 and j.josefa.pistola and j.josefa.cargada + j.josefa.balas >= 10 and j.mundo.puertas.puerta1.abierta)
 	await empieza(24); await espera(func(): return j._hechos.has("c6Quedate") and not j.historia.quieta()); j.josefa.vida = 1; j.josefa._hiere(1); await pasa(7.0); ve("vuelve a la sacristía", j.historia.va == 25 and not j.josefa.pistola and j.josefa.vida == 6)
 	await empieza(11); j.historia.espe.vida = 1; var z = j.nuevo("mujer", j.historia.espe.pos + Vector2(1, 0), "x"); j.historia.espe.manotazo(z); await pasa(7.0); ve("si cae Espe, también", j.historia.va == 11 and j.historia.espe.vida == 4 and j._muerto <= 0.0)
+	await empieza(0); await espera(func(): return j._hechos.has("c6Sale") and not j.hud.hablando()); await ir(Vector2(-6, 68), KEY_SHIFT, 0.8); ve("sin hablar con los vecinos, igual se lo dan", j.historia.va == 10 and j.josefa.botiquin == 1)
 	for q in j.DESDE: var a: int = j.son.arranques; await empieza(q[1]); await pasa(3.0); print("    ", q[0], " va ", j.historia.va, " en ", j.josefa.pos, " músicas ", j.son.arranques - a, " muertos ", j._muerto); await foto("d%d" % q[1])
 	await empieza(23); j.historia._t = 50.0; await pasa(2.0); j.controles.dedos = true; j.josefa.vida = 3; j._mide_pantalla(); await pasa(0.3); await foto("m2"); j.titulo = 1.0; j._arranco = false; await pasa(1.0); await foto("m3")

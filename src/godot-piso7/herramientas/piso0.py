@@ -1,4 +1,4 @@
-"""Los muebles de la planta baja: el hall del edificio Gómez, con lo que sale del ascensor (ver piso7.py)."""
+"""Los muebles de la planta baja: el hall del edificio de Josefa y Espe, España 1224, con lo que sale del ascensor (ver piso7.py)."""
 from muebles import *
 SACA = [ # x0, x1, y0, y1, z0, z1 (y un 1 si son hojas: lo chato de alrededor queda)
     (388, 426, 113, 171, 36, 80, 1), (503, 537, 131, 171, 42, 82, 1), (819, 853, 129, 171, 42, 82, 1), (193, 227, 149, 171, -138, -100, 1), (673, 707, 149, 171, -138, -100, 1), # hojas de las plantas

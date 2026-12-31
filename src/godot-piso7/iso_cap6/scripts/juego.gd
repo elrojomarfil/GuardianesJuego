@@ -1,5 +1,5 @@
 extends Node
-## El Cap. 6, "Mateo 27:52-53", en vista isométrica, del edificio Gómez a la salida de la basílica (el Cap. 7 sigue de costado). Lo abre scripts/juego.gd (con `adentro`), que le da con qué llega Josefa y recibe con qué se va; sola (iso_cap6/juego.tscn) tiene un menú para probar cada parte. Arma el lugar, mueve la cámara de a píxeles enteros, reparte los pedidos del jugador y lleva la historia.
+## El Cap. 6, "Mateo 27:52-53", en vista isométrica, de España 1224 a la salida de la basílica (el Cap. 7 sigue de costado). Lo abre scripts/juego.gd (con `adentro`), que le da con qué llega Josefa y recibe con qué se va; sola (iso_cap6/juego.tscn) tiene un menú para probar cada parte. Arma el lugar, mueve la cámara de a píxeles enteros, reparte los pedidos del jugador y lleva la historia.
 
 signal guardo(estado: Dictionary) ## llegó a algo: es el momento de guardar la partida
 signal paso(capitulo: int) ## terminó ese capítulo y el que sigue empieza acá mismo, sin corte
@@ -63,8 +63,8 @@ var _fina := 2.0
 var miedo := 0.0
 
 ## El menú: desde dónde se puede probar
-const DESDE := [["DESDE EL PRINCIPIO", 0], ["AVENIDA ESPAÑA", 10], ["GUTIÉRREZ Y ESPAÑA", 11], ["LA BASÍLICA", 20], ["LAS TRES PREGUNTAS", 21], ["LA PUERTA", 22], ["LA HORDA", 23], ["LA CAMPANA", 24], ["LA SALIDA", 13]]
-const PARTES := ["garibaldi", "espana", "basilica"] ## las decenas de cada punto de partida
+const DESDE := [["DESDE EL PRINCIPIO", 0], ["LA PLAZA SAN MARTÍN", 12], ["DE LA PLAZA A LA IGLESIA", 11], ["LA BASÍLICA", 20], ["LAS TRES PREGUNTAS", 21], ["LA PUERTA", 22], ["LA HORDA", 23], ["LA CAMPANA", 24], ["LA SALIDA", 13]]
+const PARTES := ["espana", "espana", "basilica"] ## las decenas de cada punto de partida
 var elegido := 0
 var historia: Iso6Historia
 var _callar: Array = []
@@ -77,10 +77,10 @@ func funde(que: Callable) -> void: _fundido = que; _fundiendo = true
 func al_callar(que: Callable) -> void: _callar.append(que)
 func fin() -> void: acaba = 0.01
 func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float = hud.e; var n := 5; return range(DESDE.size()).map(func(i): return Rect2(s.x / 2 + (-152 if i < n else 4) * e, s.y * 0.5 + (i % n) * 19 * e, 148 * e, 17 * e))
-func empieza_en(cual: int) -> void: _pasa_a(PARTES[cual / 10]); _guarda = historia.desde(cual % 10); _guarda.parte = parte; _empieza()
+func empieza_en(cual: int) -> void: _pasa_a(PARTES[cual / 10]); _guarda = historia.desde(cual % 20); _guarda.parte = parte; _empieza()
 ## Sigue en otro lugar, con lo que tiene encima.
 func a_otra_parte(cual: int) -> void:
-	var l := _lleva(); var h := _hechos.duplicate(true); _pasa_a(PARTES[cual / 10]); _guarda = historia.desde(cual % 10); _guarda.parte = parte; h.merge(_guarda.hechos); _guarda.hechos = h; _guarda.lleva = l; _empieza(); _por_guardar = true
+	var l := _lleva(); var h := _hechos.duplicate(true); _pasa_a(PARTES[cual / 10]); _guarda = historia.desde(cual % 20); _guarda.parte = parte; h.merge(_guarda.hechos); _guarda.hechos = h; _guarda.lleva = l; _empieza(); _por_guardar = true
 const COSAS := ["vida", "pistola", "con_revolver", "cargada", "balas", "tambor", "balas38", "botiquin"]
 func _lleva() -> Dictionary:
 	var l := {}; for k in COSAS: l[k] = josefa.get(k)
@@ -103,7 +103,7 @@ func _arma_calle(cual: String) -> void:
 	var f := ShaderMaterial.new(); f.shader = load("res://iso_cap6/shaders/final.gdshader"); var m := Iso6Mundo.new(); m.suf = "-" + cual; m.ambiente = cam.environment; m.final = f; vp.add_child(m); m.arma(cam.basis); calles[cual] = {"mundo": m, "final": f}
 	var t := vp.get_texture(); var q := {"chico": t, "chicos": t, "sol": load("res://iso_cap6/arte/sol%s.png" % m.suf), "der": cam.basis.x, "arr": cam.basis.y, "mira": -cam.basis.z, "asol": Iso6Ajustes.ASOL.normalized(), "ppm": Iso6Ajustes.PPM}; for k in q: f.set_shader_parameter(k, q[k])
 	if historias.has(cual): return
-	mundo = m; historias[cual] = {"garibaldi": Iso6HistoriaSalida, "espana": Iso6HistoriaEspana}[cual].new(); add_child(historias[cual]); historias[cual].arma(self)
+	mundo = m; historias[cual] = Iso6HistoriaEspana.new(); add_child(historias[cual]); historias[cual].arma(self)
 func _arma_iglesia() -> void:
 	igl = Iso6Adentro.new(); igl.ambiente = cam.environment; vp.add_child(igl); igl.arma(cam.basis); igl.todos.append(Iso6Cuerpo._mat); igl.set_meta("chispa", igl.material("chispa")); mat_aire = igl.material("aire")
 	vl = SubViewport.new(); va = SubViewport.new(); va.disable_3d = true; for v in [vl, va]: v.msaa_3d = Viewport.MSAA_DISABLED; v.positional_shadow_atlas_size = 0; add_child(v)
@@ -134,7 +134,7 @@ func _ready() -> void:
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
 	josefa = Iso6Josefa.new(); josefa.j = self; vp.add_child(josefa); josefa.arma_()
 	controles = Iso6Controles.new(); controles.j = self; c.add_child(controles); hud = Iso6Hud.new(); hud.j = self; c.add_child(hud)
-	_arma_calle("garibaldi"); ciudad = calles.garibaldi.mundo; mundo = ciudad; final = calles.garibaldi.final; _rect.material = final; chispas.mundo = mundo
+	_arma_calle("espana"); ciudad = calles.espana.mundo; mundo = ciudad; final = calles.espana.final; _rect.material = final; chispas.mundo = mundo
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false # el resto del juego va estirado; esta dibuja a la medida de la pantalla (scripts/juego.gd lo deja como estaba)
 	if adentro: titulo = 0.0; _entra()
@@ -146,7 +146,7 @@ func _entra() -> void:
 	son.con_musica(trae.get("musica", true)); con_rubia = trae.get("rubia", true); var s: Dictionary = trae.get("sigue", {}); var g: Variant = str_to_var(s.guarda) if s.has("guarda") else null
 	if g is Dictionary and g.get("parte") in PARTES and g.has_all(["pos", "va", "hechos", "muertos", "lleva"]): _pasa_a(g.parte); _guarda = g; _empieza()
 	else:
-		var k := int(s.get("desde", 0)); _pasa_a(PARTES[k / 10]); _guarda = historia.desde(k % 10); _guarda.parte = parte; _guarda.lleva.merge(trae.get("lleva", {}), true)
+		var k := int(s.get("desde", 0)); _pasa_a(PARTES[k / 10]); _guarda = historia.desde(k % 20); _guarda.parte = parte; _guarda.lleva.merge(trae.get("lleva", {}), true)
 		if k == 13 or k == 24: _guarda.lleva.pistola = false; _guarda.lleva.con_revolver = true # se la dejó al fraile
 		_empieza(); if k == 0: hud.capitulo("CAPÍTULO 6", ["MATEO", "27:52-53"])
 	guardo.emit(estado())

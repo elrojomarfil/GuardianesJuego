@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4mu1jm1fi7hw"
-path="res://.godot/imported/carteles-garibaldi.png-7171ae198ce904f08a5c82b42a2c8a41.ctex"
+uid="uid://cvc7karh18bm5"
+path="res://.godot/imported/sanmartin.png-5440254e49538749247e6756c16a42a1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://iso_cap6/arte/carteles-garibaldi.png"
-dest_files=["res://.godot/imported/carteles-garibaldi.png-7171ae198ce904f08a5c82b42a2c8a41.ctex"]
+source_file="res://iso_cap6/arte/sanmartin.png"
+dest_files=["res://.godot/imported/sanmartin.png-5440254e49538749247e6756c16a42a1.ctex"]
 
 [params]
 

@@ -6,26 +6,29 @@ Termina en la vereda de Necochea, al salir de la iglesia. Pedido de Cris: "La es
 
 ## Qué tiene
 
-Tres lugares (`PARTES` en `scripts/juego.gd`), cada uno con su historia:
+Dos lugares (`PARTES` en `scripts/juego.gd`), cada uno con su historia:
 
 | Lugar | Historia | Mundo |
 |---|---|---|
-| Puerta del edificio Gómez, Garibaldi | `historia_salida.gd` | `herramientas/garibaldi.py` |
-| Av. España hasta la basílica, y la salida al amanecer | `historia_espana.gd` | `herramientas/avenida.py`, frentes de `frentes.py` |
+| España 1224 (el edificio de Josefa y Espe), la plaza San Martín, Av. España hasta la basílica, y la salida al amanecer | `historia_espana.gd` | `herramientas/avenida.py`; la cuadra del 1200 en `cuadra.py`, la plaza en `plaza.py`, el monumento en `monumento.py`, los frentes de siempre en `frentes.py` |
 | La basílica por dentro: nave, sacristía, galería, patio de la campana | `historia_basilica.gd` | `herramientas/iglesia.py`, `scripts/adentro.gd` |
 
-Los diálogos son los del capítulo, copiados a `datos/dialogos.json` sin cambios.
+Los diálogos son los del capítulo, copiados a `datos/dialogos.json`. Los de la plaza (`c6APlaza`, `c6Plaza`, `c6PlazaOtra`, `c6Monumento`) son nuevos y solo se usan acá; de costado siguen `c6Grupo` y `c6GrupoOtra`.
+
+**El edificio de Josefa y Espe no es el Gómez** (corrección de Cris, 31/12/2026): es España 1224, al lado del hotel de la esquina de Espejo. De Espejo al norte: el hotel, el 1224, un edificio con negocios, el gremio, el súper con el edificio de vidrio arriba, un paredón con portón y el ex Banco Hipotecario con su entrada. El menú sigue con el Gómez, y de costado (`?costado`) todavía salen de ahí.
+
+**La plaza San Martín** (pedido de Cris): primero van a la plaza; ahí dicen que en la basílica están armando un refugio. Contorno, canteros, senderos y lugar del monumento, del mapa; monumento, piso y palmeras, de fotos. El frente del ex Hipotecario gira unos 25 grados hacia España: en diagonal, como es, esta cámara lo ve justo de canto.
 
 **De verdad:** el trazado y las distancias de las calles; la avenida se camina a su largo real, unos 270 m. Los frentes de Av. España y de la basílica son los modelos ya trabajados en el juego.
 **Inventado o aproximado:** nombres de los carteles, árboles, y el plano del interior, adaptado de la vista de costado.
-**Propuesta, sin confirmar:** corte con fundido entre el Gómez y España; Espe camina atrás y tiene cuatro corazones; la barreta voltea; el tiro firme saca el doble y el .38 una vez y media; se empieza con 15+9 balas y 6+6 del .38; la rubia se da por salvada (+14 balas); nueve zombies atrás en vez de los 22 dibujados; los del patio llegan por la galería.
+**Propuesta, sin confirmar:** las palabras nuevas de la plaza; el viejo que se queda a esperar al hermano; dónde está cada árbol y cada banco de la plaza; los frentes de Necochea; Espe camina atrás y tiene cuatro corazones; la barreta voltea; el tiro firme saca el doble y el .38 una vez y media; se empieza con 15+9 balas y 6+6 del .38; la rubia se da por salvada (+14 balas); nueve zombies atrás en vez de los 22 dibujados; los del patio llegan por la galería.
 
 ## Cómo se corre
 
 - Desde `src/godot-piso7/`: `godot --path . iso_cap6/juego.tscn` lo abre solo.
 - Teclado: WASD, SHIFT corre, clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, R recarga, TAB cambia de arma, C se cura, V o la rueda acercan la cámara. Teléfono: sostener TIRAR y llevar la mira con la palanca izquierda; al soltar dispara.
-- El menú empieza en nueve puntos (`DESDE` en `scripts/juego.gd`).
-- Prueba: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s iso_cap6/herramientas/probar.gd -- todo /tmp/f`. Casos: `todo` (el capítulo entero), `salida`, `espana`, `tarde`, `puerta`, `horda`, `campana`, `salir`, `muerte`.
+- El menú empieza en varios puntos (`DESDE` en `scripts/juego.gd`).
+- Prueba: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s iso_cap6/herramientas/probar.gd -- todo /tmp/f`. Casos: `todo` (el capítulo entero), `salida`, `espana`, `plaza`, `derecho`, `tarde`, `puerta`, `horda`, `campana`, `salir`, `muerte`.
 - Fotos: `herramientas/ver.gd` y `mirar.gd`.
 
 ## Cómo se rehace

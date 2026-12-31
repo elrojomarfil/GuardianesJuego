@@ -1,4 +1,4 @@
-// La gente del Cap. 6 (Mateo 27:52): los vecinos del edificio Gómez ya en la vereda, el fraile de San Francisco y los refugiados en la basílica.
+// La gente del Cap. 6 (Mateo 27:52): los vecinos de España 1224 ya en la vereda, el fraile de San Francisco y los refugiados en la basílica.
 // Se pega atrás de vecinos.px.js y cap5.px.js (el mismo esqueleto y tamaño): ver tools/arte/cap6.sh. Miran a la derecha; el juego los espeja.
 const N6 = [], g6 = (n, o, fn) => { N6.push(n); reg(n, { ...V, ...o }, fn) }, SEN = (c) => Math.sin(c.phase * Math.PI * 2)
 const MOJADO = (k) => ({ ...k, pelo: [k.pelo[0], k.pelo[1], k.pelo[0]] }) // con la lluvia el pelo no brilla

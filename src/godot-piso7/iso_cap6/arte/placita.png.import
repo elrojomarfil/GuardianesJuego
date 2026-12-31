@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dquhquc3x26j1"
-path="res://.godot/imported/sol-garibaldi.png-cadcb1e8dcf566ff9520a51a4db5141b.ctex"
+uid="uid://blnljlb0yy8a0"
+path="res://.godot/imported/placita.png-90247d65420ca0958c900af414ef40ef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://iso_cap6/arte/sol-garibaldi.png"
-dest_files=["res://.godot/imported/sol-garibaldi.png-cadcb1e8dcf566ff9520a51a4db5141b.ctex"]
+source_file="res://iso_cap6/arte/placita.png"
+dest_files=["res://.godot/imported/placita.png-90247d65420ca0958c900af414ef40ef.ctex"]
 
 [params]
 
