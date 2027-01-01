@@ -68,10 +68,13 @@ func avanza(dt: float) -> void:
 		"frenado": falta = move_toward(falta, 0.0, dt * 2.0); mira = Vector2.from_angle(rotate_toward(mira.angle(), (T.pos - pos).angle(), dt * 1.6))
 		"fin": falta = move_toward(falta, 1.0, dt * 0.8); visible = falta < 0.98
 	_pone()
-	if visible: ap.advance(dt)
+	if capas and estado != "copia": capas.suelta()
+	if visible:
+		ap.advance(dt)
+		if capas: capas.aplica(dt)
 func _pone() -> void: position = Vector3(pos.x, 0, pos.y); encara(mira); for m in mallas: m.set_instance_shader_parameter("deshace", clampf(0.10 + falta + (0.22 * absf(sin(t * 23.0)) if estado == "avisa" else 0.0), 0.0, 1.0)); m.set_instance_shader_parameter("mojado", 0.7 if despierto() else 0.0)
 func _pega_a(h: float) -> void:
-	var q: Array = ecos.donde(h); pos = q[1]; mira = q[2]; _arma.visible = not q[5]; _fal.visible = q[5]; if ap.has_animation(q[3]): anima(q[3], q[4], 0.1)
+	var q: Array = ecos.donde(h); pos = q[1]; mira = q[2]; _arma.visible = not q[5]; _fal.visible = q[5]; if ap.has_animation(q[3]): anima(q[3], q[4], 0.1); piernas().repite(q[6])
 ## Lo que tiró el jugador, a la misma hora y para el mismo lado. Avisa con la raya un rato antes.
 func _los_tiros(h: float) -> void:
 	for q in ecos.tiros:

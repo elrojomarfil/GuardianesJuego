@@ -11,6 +11,7 @@ var mallas: Array[MeshInstance3D] = []
 var ahora := ""
 var torcido := 0.0 ## radianes
 var _arriba := PackedInt32Array()
+var capas: DosCapas ## las piernas aparte: solo los que tiran o cargan el arma andando
 
 func carga(cual: String, repiten: Array) -> void:
 	var n: Node3D = load("res://iso_edificio/modelos/%s.glb" % cual).instantiate(); add_child(n); ap = n.find_children("*", "AnimationPlayer")[0]; esq = n.find_children("*", "Skeleton3D")[0]; ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -24,11 +25,16 @@ func anima(a: String, vel := 1.0, funde := 0.12, desde := false) -> void:
 		ap.play(a, funde); ahora = a
 	ap.speed_scale = vel
 
+## Las piernas del que se mueve con el arma en las manos (scripts/dos_capas.gd).
+func piernas() -> DosCapas:
+	if capas == null: capas = DosCapas.new(ap, esq, _arriba)
+	return capas
 func dura(a: String) -> float: return ap.get_animation(a).length
 func va() -> float: return ap.current_animation_position if ap.is_playing() else (ap.get_animation(ahora).length if ahora else 0.0)
 
 func avanza(dt: float) -> void:
 	ap.advance(dt)
+	if capas: capas.aplica(dt)
 	if absf(torcido) > 0.01:
 		var r := Transform3D(Basis(Vector3.UP, torcido), Vector3.ZERO)
 		for i in _arriba: esq.set_bone_pose(i, r * esq.get_bone_pose(i))

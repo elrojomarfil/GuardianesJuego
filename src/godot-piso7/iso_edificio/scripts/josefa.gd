@@ -3,6 +3,7 @@ extends IsoECuerpo
 ## Josefa: camina, corre, alumbra con la linterna y, cuando la encuentra, apunta con la pistola. Si la agarran, hay que zafarse.
 
 const REPITEN := ["quieto0", "camina0", "corre0", "quieto", "camina", "corre", "alumbra", "alumbra_anda", "apunta", "apunta_adelante", "apunta_atras", "apunta_costado", "agarrada", "colgada", "muneca"]
+const PASOS := {"camina": "camina0", "corre": "corre0"} ## sin la linterna en la mano
 var j: Node
 var pos := Vector2.ZERO
 var mira := Vector2.DOWN
@@ -114,14 +115,18 @@ func forcejea(cuanto := 1.0) -> void:
 	zafa += cuanto / como.toques; j.sacude(0.8 if cuanto > 0.3 else 0.3)
 	if zafa >= 1.0: var R := _agarra; _agarra = null; mira = (R.pos - pos).normalized() if R.pos.distance_to(pos) > 0.05 else mira; R.empujado(mira, true); _pone("empuja", "empuja"); _hecho = true; _intocable = 1.4; j.son.toca("golpe", 0.8)
 
+## Se da vuelta hacia donde apunta o, si no, hacia donde camina.
+func _gira(q: Vector2, al: Vector2, dt: float) -> void:
+	if al != Vector2.ZERO: mira = mira.slerp(al, minf(1.0, dt * 13.0)) if mira.dot(al) > -0.95 else al.rotated(0.4)
+	elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 9.0))
+
 ## quiere: hacia dónde camina, en el suelo. al: hacia dónde apunta o alumbra, o cero.
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	t += dt; _espera -= dt; _intocable -= dt; var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre" and linterna
 	match estado:
 		"libre":
-			vel = IsoEAjustes.APUNTANDO if apunta else IsoEAjustes.CORRE if corre else IsoEAjustes.CAMINA
-			if apunta: mira = mira.slerp(al, minf(1.0, dt * 13.0)) if mira.dot(al) > -0.95 else al.rotated(0.4)
-			elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 9.0))
+			vel = (IsoEAjustes.TROTA if corre and pistola else IsoEAjustes.APUNTANDO) if apunta else IsoEAjustes.CORRE if corre else IsoEAjustes.CAMINA
+			_gira(q, al if apunta else Vector2.ZERO, dt)
 		"hace": if t > _cuanto: estado = "libre"; var l := _luego; _luego = Callable(); if l.is_valid(): l.call()
 		"golpe":
 			vel = 0.3; if t > (0.3 if barreta else 0.22) and not _hecho: _hecho = true; var z := _cual(IsoEAjustes.BARRETA_LEJOS if barreta else 1.6, true, true); if z: z.pega(IsoEAjustes.BARRETAZO if barreta else IsoEAjustes.CULATAZO, mira, false, barreta); if barreta: j.sacude(1.5)
@@ -129,25 +134,27 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"empuja":
 			vel = 0.3; if t > 0.18 and not _hecho: _hecho = true; var z := _cual(IsoEAjustes.EMPUJON_LEJOS, true); if z: z.empujado(mira); j.son.toca("golpe", 0.6)
 			if t > 0.52: estado = "libre"
-		"recarga": vel = 0.9; _iba = minf(t, IsoEAjustes.RECARGA * 0.7); if t > IsoEAjustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
+		"recarga": vel = IsoEAjustes.CAMINA; _gira(q, al, dt); _iba = minf(t, IsoEAjustes.RECARGA * 0.7); if t > IsoEAjustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
 		"dolor": if t > 0.4: estado = "libre"
 		"agarrada":
 			zafa = maxf(0.0, zafa - dt * como.cede); _muerde -= dt; if como.pide != "lados" and _agarra.pos.distance_to(pos) > 0.05: mira = (_agarra.pos - pos).normalized()
 			var x: float = j.controles.mueve.x; if absf(x) > 0.4 and signf(x) != _lado: _lado = signf(x); forcejea(1.0 if como.pide == "lados" else 0.0 if como.pide == "tiron" else 0.6)
 			if como.pide == "tiron" and estado == "agarrada" and j.al_suelo(j.controles.mueve).dot(mira) < -0.45: forcejea(dt * 3.6)
 			if estado == "agarrada" and _muerde <= 0.0: _muerde = como.muerde; j.son.toca("muerde", 0.8); _hiere(1)
-	abre = move_toward(abre, IsoEAjustes.ABRE * (2.2 if quiere.length() > 0.1 else 1.0), dt * IsoEAjustes.ABRE_MAL / IsoEAjustes.AFINA) if apunta else IsoEAjustes.ABRE_MAL
+	abre = move_toward(abre, IsoEAjustes.ABRE * (3.2 if v.length() > DosCapas.CORRE else 2.2 if quiere.length() > 0.1 else 1.0), dt * IsoEAjustes.ABRE_MAL / IsoEAjustes.AFINA) if apunta else IsoEAjustes.ABRE_MAL
 	v = v.move_toward(q.limit_length(1.0) * vel, dt * 14.0); var antes := pos; if estado != "muerta": pos = j.mundo.saca(pos + v * dt, 0.24)
 	var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
 	for z in j.enemigos: if z.en_el_piso() and z.vivo() and z != _agarra: var e: Vector2 = pos - z.pos; var l := e.length(); if l < 0.62 and l > 0.01: pos = j.mundo.saca(pos + e / l * (0.62 - l) * 0.5, 0.24)
 	if estado == "libre" and (t > 0.28 or ahora != "tira"):
 		var c := "" if linterna else "0"
 		if va_ < 0.12: anima(("apunta" if pistola else "alumbra") if apunta else "quieto" + c, 1.0, 0.14)
-		elif apunta and pistola: var f := mira.dot(v.normalized()); anima("apunta_adelante" if f > 0.5 else "apunta_atras" if f < -0.5 else "apunta_costado", va_ / 0.8, 0.14)
+		elif apunta and pistola: anima("apunta", 1.0, 0.14)
 		elif apunta: anima("alumbra_anda", va_ / 0.8, 0.14)
 		elif va_ > 2.3: anima("corre" + c, va_ / 3.5, 0.12)
 		else: anima("camina" + c, va_ / 1.4, 0.12)
-	_paso += va_ * dt; if _paso > (1.05 if va_ > 2.3 else 0.64): _paso = 0.0; j.pisa(pos, va_ > 2.3); j.ruido(pos, (IsoEAjustes.AGUA_RUIDO if j.mundo.moja(pos) else 8.0) if va_ > 2.3 else 3.0)
+	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, false, {} if linterna else PASOS)
+	elif capas: capas.suelta(estado == "libre" and va_ >= 0.15)
+	_paso += va_ * dt; if _paso > (1.05 if va_ > DosCapas.CORRE else 0.64): _paso = 0.0; j.pisa(pos, va_ > 2.3); j.ruido(pos, (IsoEAjustes.AGUA_RUIDO if j.mundo.moja(pos) else 8.0) if va_ > 2.3 else 3.0)
 	if linterna and j.historia.oscuro and j.titulo <= 0.0 and not j.historia.quieta(): bateria = maxf(0.0, bateria - dt / IsoEAjustes.BATERIA)
 	position = Vector3(pos.x, piso, pos.y); encara(mira); _m_barreta.visible = barreta and ahora == "barretazo"; _m_pistola.visible = pistola and not _m_barreta.visible and not con_revolver; _m_revolver.visible = con_revolver and not _m_barreta.visible; _m_linterna.visible = linterna
 ## Cuánto alumbra: con poca pila baja y titila.

@@ -5,6 +5,7 @@ class_name IsoMAjustes
 const ORDEN := ["escudos", "tubo", "nidos", "energia", "otro", "nucleo", "salida"]
 const NOMBRES := {"escudos": "TOMERO: LOS ESCUDOS", "tubo": "JOSEFA: EL TUBO", "nidos": "TOMERO: LOS NIDOS", "energia": "JOSEFA: LA ENERGÍA", "otro": "TOMERO CONTRA TOMERO", "nucleo": "EL NÚCLEO", "salida": "LA SALIDA"}
 # Los drones
+const TROTA := 2.2 ## Josefa, si corre mientras apunta o tira
 const DRON := {"vida": 9.0, "vel": 3.0, "alto": 1.55, "lejos": 5.2, "avisa": 0.75, "cada": Vector2(2.0, 3.4), "bala": 8.5, "agarra": 0.24}
 const RONDA_VEL := 1.25
 const RONDA_VE := 6.0 ## hasta dónde llega la luz del que ronda entre los tubos

@@ -45,6 +45,9 @@ func cambia(avisa := true) -> void:
 	con_fal = not con_fal; _espera = maxf(_espera, 0.3); abre = _mal(); if estado == "recarga": estado = "libre"
 	if avisa: j.son.toca("amartilla", 0.6)
 func _mal() -> float: return Iso5Ajustes.FAL_ABRE_MAL if con_fal else Iso5Ajustes.ABRE_MAL
+## A qué velocidad va si corre mientras apunta; y cómo se llaman sus pasos en el modelo.
+func _trota() -> float: return Iso5Ajustes.APUNTANDO
+func _pasos() -> Dictionary: return {}
 func _bien() -> float: return Iso5Ajustes.FAL_ABRE if con_fal else Iso5Ajustes.ABRE
 ## Una bala del FAL: le da al primero que cruza.
 func _bala() -> void:
@@ -115,15 +118,19 @@ func suelto() -> void:
 	_rafaga = 0; if estado != "muerto": _pone("libre")
 func lo_soltaron(z: Iso5Poseido) -> void: if z == _agarra: _agarra = null; _pone("libre"); _intocable = 0.6
 
+## Se da vuelta hacia donde apunta o, si no, hacia donde camina.
+func _gira(q: Vector2, al: Vector2, dt: float) -> void:
+	if al != Vector2.ZERO: mira = mira.slerp(al, minf(1.0, dt * 16.0)) if mira.dot(al) > -0.95 else al
+	elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
+
 ## quiere: hacia dónde camina (0 a 1 de largo, en el suelo). al: hacia dónde apunta, o cero.
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	t += dt; _espera -= dt; _intocable -= dt
 	var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre"
 	match estado:
 		"libre":
-			vel = Iso5Ajustes.CARGA if carga_ else Iso5Ajustes.APUNTANDO if apunta else Iso5Ajustes.AGACHADO if agachado else Iso5Ajustes.CORRE if corre else Iso5Ajustes.CAMINA
-			if apunta: mira = mira.slerp(al, minf(1.0, dt * 16.0)) if mira.dot(al) > -0.95 else al
-			elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
+			vel = Iso5Ajustes.CARGA if carga_ else (_trota() if corre else Iso5Ajustes.APUNTANDO) if apunta else Iso5Ajustes.AGACHADO if agachado else Iso5Ajustes.CORRE if corre else Iso5Ajustes.CAMINA
+			_gira(q, al if apunta else Vector2.ZERO, dt)
 		"hace": if t > _cuanto: estado = "libre"; var l := _luego; _luego = Callable(); if l.is_valid(): l.call()
 		"golpe":
 			vel = 0.35; if t > 0.25 and not _hecho: _hecho = true; _alcanza(Iso5Ajustes.CULATAZO_LEJOS, func(z: Iso5Poseido, d: Vector2) -> void: z.pega(Iso5Ajustes.CULATAZO, d, randf() < 0.3)); j.ruido(pos, 5.0, 0.3)
@@ -131,7 +138,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"empuja":
 			vel = 0.3; if t > 0.2 and not _hecho: _hecho = true; _alcanza(Iso5Ajustes.EMPUJON_LEJOS, func(z: Iso5Poseido, d: Vector2) -> void: if z.parado(): z.suelta(d); j.son.toca("golpe", 0.5))
 			if t > 0.56: estado = "libre"
-		"recarga": vel = 0.8; if t > Iso5Ajustes.RECARGA: _carga(); j.son.toca("amartilla", 0.7); estado = "libre"
+		"recarga": vel = Iso5Ajustes.AGACHADO if agachado else Iso5Ajustes.CAMINA; _gira(q, al, dt); if t > Iso5Ajustes.RECARGA: _carga(); j.son.toca("amartilla", 0.7); estado = "libre"
 		"dolor": if t > 0.42: estado = "libre"
 		"agarrado":
 			zafa = maxf(0.0, zafa - dt * 0.22); _muerde -= dt; mira = (_agarra.pos - pos).normalized()
@@ -143,10 +150,12 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		if t > 0.4 or not ahora in ["tira"]:
 			if carga_: anima("lleva" if va_ < 0.15 else "lleva_camina", 1.0 if va_ < 0.15 else va_ / 1.25, 0.14)
 			elif va_ < 0.15: anima("apunta" if apunta else "agachado" if agachado else "quieto", 1.0, 0.14)
-			elif apunta: var f := mira.dot(v.normalized()); anima("apunta_adelante" if f > 0.5 else "apunta_atras" if f < -0.5 else "apunta_costado", va_ / 0.88, 0.14)
+			elif apunta: anima("apunta", 1.0, 0.14)
 			elif agachado: anima("agachado_camina", va_ / 0.83, 0.14)
 			elif va_ > 2.5: anima("corre", va_ / 3.6, 0.12)
 			else: anima("camina", va_ / 1.38, 0.12)
+	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, agachado and estado == "recarga", _pasos())
+	elif capas: capas.suelta(estado == "libre" and va_ >= 0.15)
 	_paso += va_ * dt
 	if _paso > (1.15 if va_ > 2.5 else 0.68):
 		_paso = 0.0
