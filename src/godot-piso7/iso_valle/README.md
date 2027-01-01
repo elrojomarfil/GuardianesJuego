@@ -4,12 +4,12 @@ Es lo que se juega: Cris dio el OK para publicarlo el 2026-12-30. El de costado 
 
 ## Probarlo
 - Desde `src/godot-piso7/`: `godot --path . iso_valle/juego.tscn` lo abre solo, con un menú para empezar en cada parte.
-- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: uno, ente, agarres, vidas, dedos, agua; Cap. 2: dos, lleno, norte, sur, cruza, dedosvuelo).
+- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: uno, ente, agarres, vidas, dedos, agua, sigilo; Cap. 2: dos, sigilo_dos, lleno, norte, sur, cruza, dedosvuelo).
 - Fotos: `herramientas/foto.gd`.
 
 ## Cómo se arma
 1. `herramientas/arte.py` (texturas) y `campo.py` (el valle, en Blender: `modelos/campo.glb`, `datos/mapa.json`), después `sol.py` y `sol.py uno` (lo que alumbra la luna; usa el mapa).
-2. `ente_iso.py`: el Ente publicado (`src/godot-piso7/herramientas/ente.py`) dado vuelta y con menos caras, en `datos/ente.bin` (gzip). `gente.py`: Tomero y los poseídos.
+2. `ente_iso.py`: el Ente publicado (`src/godot-piso7/herramientas/ente.py`) dado vuelta y con menos caras, en `datos/ente.bin` (gzip). `gente.py`: Tomero (los poseídos son los de `iso_sigilo/`).
 3. `arte/vistas/`: cuadros sacados del juego publicado con `vistas.gd` (cordillera, portal, nave y cabina).
 4. Textos: copia de `src/godot-piso7/datos/textos.json`, sin cambios.
 
@@ -22,6 +22,14 @@ En los dos capítulos mira al noroeste y el dibujo se muestra espejado: el agua 
 - El espejo lo hace `final.gdshader` al agrandar el dibujo; `der` (`juego.gd`) es la derecha de la pantalla y la usan los controles y la mira. Lo que lleve letras se modela al revés (`cartel_uva()` y el del galpón); la avioneta se da vuelta entera mientras está en el suelo (`espejado`), y en la pista dobla con `_dobla()`, para el lado que se eligió en la cabina.
 - El agua (`agua.gdshader`) corre hacia -x, como la crecida. `UV.y` crece al revés en el juego que en Blender: por eso el ruido se suma.
 - El Ente: la pupila nunca se esconde del todo (`_a_la_vista()`). Con el mouse, apuntar sobre el ojo es apuntarle a él.
+
+## El sigilo
+Los zombies son los de `iso_sigilo/` (`IsoVPoseido` hereda de `IsoSPoseido`): por eso los Caps. 1 y 2 bajan también ese paquete. Este juego no hereda de `sigilo.gd`: `juego.gd` y `tomero.gd` contestan lo que esas clases preguntan. En qué anda cada uno está en `HACEN` (`scripts/juego.gd`); los números del campo, en `scripts/ajustes.gd`.
+- Hay sigilo a pie, hasta que se despierta el Ente o arranca la avioneta (`hay_sigilo()` en `historia.gd`).
+- La luz sale de la luna, los faroles y el fuego (`alumbra()` en `mundo.gd`). Agachado en el pasto alto o en la acequia casi no se lo ve; desde el borde sí.
+- El agua que llega por la acequia hace ruido y los distrae (`RUIDO_ACEQUIA`). Caminar por el agua también suena.
+- Los tres que llegan después del segundo bidón vienen a ver qué fue ese ruido en el galpón, sin saber dónde está Tomero. Con el bidón a la espalda no se puede agachar ni atacar.
+- Todo esto es propuesta nuestra, sin confirmar. No hay botellas para tirar: Cris las quiere en pocos lugares.
 
 ## Los vuelos
 Cada uno pasa por tres lugares reales, a escala, separados por una nube (`herramientas/vuelo_mapa.py` baja los datos de Overture Maps y escribe `datos/vuelo/`; `vuelo_arte.py`, los árboles y el estadio). Al norte: las viñas de Tupungato, la Ruta 40 sobre el río Mendoza, y Godoy Cruz hasta la cancha de Gambarte, entrando desde el oeste. Al sur: las fincas, la Ruta 40 en el arroyo Guiñazú, y la entrada a Tunuyán.

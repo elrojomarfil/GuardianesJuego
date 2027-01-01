@@ -1,6 +1,6 @@
 extends SceneTree
 # Juega sola, con teclas, mouse y dedos de verdad: godot --path . --fixed-fps 60 -s herramientas/probar.gd -- caso [carpeta]
-# Casos: uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos
+# Casos: uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos, sigilo, sigilo_pega, sigilo_dos (Cap. 2). SEMILLA=número cambia el azar
 var j: Node
 var dir := "/tmp/f"
 var abajo := {}
@@ -8,7 +8,7 @@ var fallas := 0
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
-	RenderingServer.render_loop_enabled = false; seed(7); j = load("res://iso_valle/juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
+	RenderingServer.render_loop_enabled = false; seed(int(OS.get_environment("SEMILLA")) if OS.get_environment("SEMILLA") else 7); j = load("res://iso_valle/juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
 	await pasa(1.5); await call(a[0]); print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
 func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
 func pasa(s: float) -> void:
@@ -129,7 +129,7 @@ func agarres() -> void:
 		if q in ["pie", "cintura"]:
 			ve("lo agarra", j.tomero.estado == "colgado" or j.tomero.vida < 6); for i in 14: if j.tomero.estado == "colgado": await toque(KEY_SPACE)
 		else: ve("lastima", j.tomero.vida < 6)
-		await pasa(0.3); ve("queda libre: " + j.tomero.estado, j.tomero.estado != "colgado"); await pasa(1.5)
+		await pasa(0.3); ve("queda libre: " + j.tomero.estado, j.tomero.estado != "colgado"); E._cd = 99.0; await pasa(1.5) # entre una y otra, que no ataque por su cuenta
 func vidas() -> void:
 	await desde(1); await nada(); var E = j.historia.ente; j.tomero.pos = Vector2(-36, 29); await pasa(1.0); E._al_cuerpo(5.0, E.ojo(), 5); var v: float = E.vida
 	for i in 3:
@@ -206,3 +206,35 @@ func _vuelo(k: int, s: String) -> void:
 	await foto("v%s-toca" % s); await pasa(3.5); await foto("v%s-para" % s); await pasa(5.0); await foto("v%s-fin" % s); ve("termina el capítulo", j.acaba > 0.9); await toque(KEY_ENTER); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and not q.activo and j.ppm == 26.0); await pasa(1.0); await foto("v%s-menu" % s)
 func dedosvuelo() -> void: ## volar con el teléfono
 	j.controles.dedos = true; j.titulo = 0.0; j.empieza_en(22); await pasa(1.5); var q: IsoVVuelo = j.historia.vuelo; var y0: float = q.y; var c: Vector2 = j.controles.lugar_palanca(); dedo(1, c, true); corre_dedo(1, c + Vector2(60, -90)); await pasa(0.8); ve("sube y acelera", q.y < y0 and q.v > 80.0); var b: Array = j.controles.botones()[0]; dedo(5, b[1], true); await pasa(0.4); ve("abre las aletas", q.aletas); await foto("d-vuela"); dedo(5, b[1], false); dedo(1, c, false); await pasa(0.2); ve("las cierra", not q.aletas)
+# ---------- el sigilo ----------
+## Deja a uno solo, parado ahí y mirando para ese lado, y a Tomero donde diga.
+func _uno_solo(p: Vector2, mira: Vector2, yo: Vector2, bajo: bool) -> IsoVPoseido:
+	for z in j.poseidos: z.queue_free()
+	j.poseidos.clear(); var z: IsoVPoseido = j.suma("poseido", p); z.mira = mira; z.ocupa("mira", p + mira * 6.0); j.tomero.pos = yo; j.tomero.agachado = bajo; j.tomero.mira = (p - yo).normalized(); j.tomero.vida = 6; await pasa(0.4); return z
+func _cuanto(p: Vector2, mira: Vector2, yo: Vector2, bajo: bool) -> float: var z := await _uno_solo(p, mira, yo, bajo); z._cab = Vector2.ZERO; return z.cuanto_ve(yo)
+func sigilo() -> void:
+	await desde(0); await pasa(6.6); await nada(); await pasa(6.0); await nada(); var M: IsoVMundo = j.mundo
+	j.tomero.pos = Vector2(114.5, 28.6); await pasa(1.2); await foto("s-aparece"); await pasa(1.0); ve("explica cómo se hace: " + j.hud._ayuda, j._hechos.has("sigilo") and "ATACAR" not in j.hud._ayuda); await foto("s-ayuda"); await pasa(3.0); await foto("s-despues")
+	var z = j.poseidos[1]; ve("la del fuego lo mira: %s" % z.tarea, z.tarea == "mira" and z.estado == "quieto"); await toque(KEY_C); ve("se agacha", j.tomero.agachado); ve("llega por atrás", await ir(z.pos - z.mira * 1.1, 0, 0.35, 20.0)); await pasa(0.2)
+	ve("dice MATAR (%s, ella %s)" % [j.accion_texto(), z.estado], j.accion_texto() == "MATAR"); await foto("s-matar"); await toque(KEY_E); await pasa(0.8); await foto("s-ahorca"); await pasa(2.2); ve("murió sin que nadie se entere", not z.vivo() and not j.poseidos.any(func(q): return q.sabe)); await foto("s-muerta"); ve("queda anotada", j._muertos.has(1)); ve("libre: " + j.tomero.estado, j.tomero.estado == "libre")
+	# dónde se esconde uno: a cinco metros, de frente
+	var x := 60.0; var zanja := Vector2(x, M.acequia(x)); var de := Vector2(x + 4.0, zanja.y - 3.0); var al := (zanja - de).normalized(); var yo := Vector2(48.0, 28.5) # lejos de los faroles
+	ve("parado en el camino lo ve", await _cuanto(yo + Vector2(5, 0), Vector2.LEFT, yo, false) > 0.0); ve("agachado, a cinco metros, no", await _cuanto(yo + Vector2(5, 0), Vector2.LEFT, yo, true) == 0.0)
+	ve("parado en la acequia lo ve", await _cuanto(de, al, zanja, false) > 0.0); de = zanja + (de - zanja).normalized() * 2.8; ve("agachado en la acequia, a menos de tres metros, no", await _cuanto(de, al, zanja, true) == 0.0); await foto("s-acequia"); ve("si se asoma, sí", await _cuanto(zanja + (de - zanja).normalized() * 1.5, al, zanja, true) > 0.0)
+	z = await _uno_solo(yo + Vector2(5.5, 0), Vector2.LEFT, yo, false); await pasa(2.0); ve("de frente y parado, lo descubre: " + z.estado, z.sabe); await foto("s-lo-vio")
+	# el agua que llega los distrae
+	z = await _uno_solo(Vector2(100.0, 29.5), Vector2.LEFT, Vector2(119.0, 28.0), true); j.historia._abrio(0); var fue := false; for i in 80: await pasa(0.1); fue = fue or z.estado in ["atento", "duda"]
+	ve("el agua de la acequia lo distrae", fue); await pasa(3.5); print("    quedó ", z.estado, " en ", z.pos); await foto("s-agua"); ve("y no sabe de Tomero", not z.sabe)
+	var agua := Vector2(110.0, M.acequia(110.0)); z = await _uno_solo(agua + Vector2(-4.5, -3.0), Vector2.LEFT, agua, false); tecla(KEY_D, true); await pasa(1.6); suelta(); ve("caminar por el agua hace ruido: " + z.estado, z.estado != "quieto")
+	# con el teléfono
+	z = await _uno_solo(Vector2(80, 28.5), Vector2.LEFT, Vector2(81.1, 28.5), true); dedo(0, Vector2(300, 60), true); dedo(0, Vector2(300, 60), false); await pasa(0.2); var b: Array = j.controles.botones().map(func(q): return q[3]); ve("sin escopeta, el botón dice ATACAR: %s" % [b], b[0] == "ATACAR"); await foto("s-celu"); await boton("golpe"); await pasa(3.0); ve("y lo mata", not z.vivo())
+	j.tiene.escopeta = true; j.tomero.cargada = 2; z = await _uno_solo(Vector2(80, 28.5), Vector2.LEFT, Vector2(81.1, 28.5), true); b = j.controles.botones().map(func(q): return q[3]); ve("con escopeta, TIRAR pasa a ATACAR: %s" % [b], b[0] == "ATACAR" and not "TIRAR" in b); await foto("s-celu2"); await boton("tira"); await pasa(3.0); ve("lo mata sin gastar cartuchos", not z.vivo() and j.tomero.cargada == 2)
+	z = await _uno_solo(Vector2(92, 28.5), Vector2.LEFT, Vector2(81.1, 28.5), true); await boton("tira"); await pasa(0.5); ve("lejos, tira: %d" % j.tomero.cargada, j.tomero.cargada == 1); await pasa(2.0); ve("y el tiro lo trae: " + z.estado, z.estado != "quieto")
+func sigilo_dos() -> void:
+	await desde(2); await pasa(4.5); await nada(); for i in j.poseidos.size(): var q = j.poseidos[i]; print("    ", q.tipo, " ", q.tarea, " ", q.pos)
+	var z = j.poseidos[4]; j.tomero.pos = Vector2(-155.0, -46.0); await pasa(2.0); await foto("s2-galpon"); ve("golpea la chapa: " + z.ahora, z.ahora == "golpea"); await toque(KEY_C); await ir(z.pos - z.mira * 1.1, 0, 0.35, 15.0); await pasa(0.2); ve("dice MATAR: " + j.accion_texto(), j.accion_texto() == "MATAR"); await toque(KEY_E); await pasa(3.0); ve("la mata", not z.vivo()); await foto("s2-muerta")
+	j.historia.bidones = 2; j.tomero.pos = Vector2(-144.5, -48.5); j.tomero.agachado = true; await pasa(0.3); ve("vienen más, sin saber dónde está", j.historia.refuerzos and j.poseidos.slice(5).all(func(q): return q.estado == "duda" and not q.sabe)); await nada(); await pasa(6.0); await foto("s2-refuerzos"); print("    ", j.poseidos.slice(5).map(func(q): return [q.estado, q.pos, q.sabe]))
+func sigilo_pega() -> void: ## si Tomero no hace nada, lo lastiman
+	await desde(0); await pasa(6.6); await nada(); await pasa(6.0); await nada(); var z := await _uno_solo(Vector2(90, 28.5), Vector2.LEFT, Vector2(86, 28.5), false); var l := {}
+	for i in 40: if j._muerto <= 0.0 and j.tomero.vida > 3.0: l[z.estado] = 1; await pasa(0.5)
+	print("    pasó por ", l.keys()); ve("lo lastimó: %.1f" % j.tomero.vida, j.tomero.vida < 6.0 or j._muerto > 0.0 or j.intentos < 3)

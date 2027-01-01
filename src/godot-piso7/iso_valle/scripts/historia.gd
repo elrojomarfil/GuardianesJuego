@@ -25,6 +25,8 @@ var refuerzos := false
 var _tirado: Node3D ## el bidón que se le cayó
 
 func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoVPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoVEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2]))
+## Con sigilo se juega a pie. Con el Ente despierto o la avioneta en marcha ya no hay a quién esconderse.
+func hay_sigilo() -> bool: return not cabina.abierta and not vuelo.activo and (pista.fase == "parada" if va == 2 else not ente.despierto() and ente.vivo())
 func quieta() -> bool: return j.hud.mirando() or mira_a != null or cabina.abierta
 func lugar(n: String) -> Vector3: var p: Array = j.mundo.mapa.lugares[n]; return Vector3(p[0], p[1], p[2])
 func _visto(o: String, si: bool) -> void: if j.mundo.objetos.has(o): j.mundo.objetos[o].visible = si
@@ -100,7 +102,7 @@ func _dos(dt: float) -> void:
 	if T.pos.x < -66.0 and T.pos.y > 0.0 and not j._hechos.has("nodriza"): j._hechos.nodriza = true; j.hud.mira("cielo-b", "", 7.0, ["cielo-c", "cielo-d", "cielo-d-luz", "cielo-d"]); j.son.toca("ente-grita-lejos", 0.5); j.despues(4.0, j.otra.bind("nodriza"))
 	if donde == "galpon" and not j._hechos.has("galpon"): j.dice("galpon"); j.son.toca("puerta-abre", 0.6)
 	if bidones >= 2 and donde != "galpon" and not refuerzos and T.pos.distance_to(Vector2(-150, -52)) > 1.5:
-		refuerzos = true; j.otra("refuerzos"); for q in [["mujer", Vector2(-131.0, -49.0)], ["poseido", Vector2(-126.0, -42.5)], ["gordo", Vector2(-136.0, -40.5)]]: j.suma(q[0], q[1])._despierta()
+		refuerzos = true; j.otra("refuerzos"); for q in [["mujer", Vector2(-131.0, -49.0)], ["poseido", Vector2(-126.0, -42.5)], ["gordo", Vector2(-136.0, -40.5)]]: var z: IsoVPoseido = j.suma(q[0], q[1]); z._duda(); z._busca = Vector2(-150.0, -50.5) # oyeron ruido en el galpón: vienen a ver, sin saber dónde está
 
 ## Tomero cayó. La primera y la segunda vez sigue desde la última casa; a la tercera, el valle entero vuelve a empezar.
 func otra_vez() -> void:
@@ -179,10 +181,10 @@ func avanza(dt: float) -> void:
 	var M: IsoVMundo = j.mundo; var T: IsoVTomero = j.tomero; for k in 4: M.compuerta(k, dt)
 	if M.llega > _meta:
 		M.llega = maxf(_meta, M.llega - (IsoVAjustes.OLA if _baja_ola else IsoVAjustes.AGUA) * dt); M.corre_el_agua(); var p := Vector3(M.llega, 0.1, M.acequia(M.llega)); _chapotea -= dt
-		j.chispas.salta(p + Vector3(randf(), 0.1, randf_range(-0.8, 0.8)), 5 if _baja_ola else 1, Color("c4dce0"), 3.2 if _baja_ola else 1.4, Vector3(-0.7, 0.8, 0), 0.5, 1.6, 8.0); if _chapotea <= 0.0: _chapotea = 0.35; j.son.toca("chapoteo", 0.9, Vector2(p.x, p.z))
+		j.chispas.salta(p + Vector3(randf(), 0.1, randf_range(-0.8, 0.8)), 5 if _baja_ola else 1, Color("c4dce0"), 3.2 if _baja_ola else 1.4, Vector3(-0.7, 0.8, 0), 0.5, 1.6, 8.0); if _chapotea <= 0.0: j.ruido(Vector2(p.x, p.z), IsoVAjustes.RUIDO_ACEQUIA, 0.35); _chapotea = 0.35; j.son.toca("chapoteo", 0.9, Vector2(p.x, p.z))
 		if _baja_ola and M.llega < ente.pos.x + 2.4 and ente.vivo(): ente.ola()
 	elif _baja_ola: M.ola = move_toward(M.ola, 0.0, dt * 0.5); M.corre_el_agua(); if M.ola <= 0.0: _baja_ola = false
-	ente.avanza(dt); if va == 2: _dos(dt); return
+	ente.avanza(dt); _explica(); if va == 2: _dos(dt); return
 	pista.avanza(dt); var donde := M.adentro(T.pos.x, T.pos.y) # los lugares seguros: cada casa que se pasa, y antes del Ente
 	for q in [[1, 150.0, Vector2(145.6, 28.6)], [2, 62.0, Vector2(59.6, 28.6)], [3, -7.0, Vector2(-8.4, 28.6)], [4, -20.0, Vector2(-20.0, 29.0)]]: if _segura < q[0] and T.pos.x < q[1]: _segura = q[0]; j._guarda.pos = q[2]
 	if donde == "tomero" and not j._hechos.has("casaTomero"): j.dice("casaTomero"); j.son.toca("puerta-abre", 0.6)
@@ -190,4 +192,8 @@ func avanza(dt: float) -> void:
 	_llama_t -= dt; if _llama_t <= 0.0: # el fuego del callejón
 		_llama_t = 0.045; var f := lugar("fuego"); if T.pos.distance_to(Vector2(f.x, f.z)) < 26.0: j.chispas.salta(f + Vector3(randf_range(-0.25, 0.25), 0.05, randf_range(-0.2, 0.2)), 2, [Color("ffb040"), Color("ff7a28"), Color("ffe090")].pick_random(), 1.5, Vector3.UP * 1.3, 0.55, 2.4, -1.0); j.son.sigue("fuego", clampf(0.5 - T.pos.distance_to(Vector2(f.x, f.z)) / 26.0, 0.0, 0.5))
 	if _fin_t >= 0.0: _fin_t += dt; if _fin_t > 6.0 and va == 1 and j.acaba <= 0.0: termino_el_uno()
+## La primera vez que tiene uno cerca y todavía no lo vio: cómo se hace para que no lo vean.
+func _explica() -> void:
+	if j._hechos.has("sigilo") or not hay_sigilo() or j.hud.hablando() or quieta() or j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y): return
+	if j.poseidos.any(func(z): return z.vivo() and not z.sabe and z.pos.distance_to(j.tomero.pos) < 13.0): j._hechos.sigilo = true; j.hud.ayuda(j.como_se_hace(), 11.0)
 func termino_el_uno() -> void: _fin_t = -1.0; j.funde(func(): j.botiquines = maxi(1, j.botiquines); j.tomero.cartuchos = maxi(j.tomero.cartuchos, 8); j.paso.emit(1); pasa_al_dos(); j._empieza(); _titulo_dos())

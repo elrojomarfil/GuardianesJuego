@@ -72,15 +72,17 @@ func hacia() -> float: return mira.angle() - _cab.x ## para dónde mira la cabez
 ## A qué velocidad se da cuenta de que hay alguien ahí, de 0 para arriba.
 func cuanto_ve(o: Vector2) -> float:
 	if fantasma or estado == "atrapado": return 0.0
-	var d := o - pos; var l := d.length(); var T: Iso5Tomero = j.tomero; var bajo: bool = T.agachado
+	var d := o - pos; var l := d.length(); var T: Node3D = j.tomero; var bajo: bool = T.agachado
 	if l < (0.42 if bajo else 0.95): return 9.0 # lo toca
 	var fuera := absf(angle_difference(hacia(), d.angle())); if fuera > IsoSAjustes.DE_REOJO: return 0.0
 	var r: float = IsoSAjustes.VE * lerpf(IsoSAjustes.OSCURO, 1.0, j.luz_de_tomero) * (IsoSAjustes.AGACHADO if bajo else 1.0) * (0.85 if T.v.length() < 0.2 else 1.0) * (0.5 if tarea == "come" and estado == "quieto" and alerta < 0.3 else 1.0)
-	if bajo and j.mundo.pasto_alto(o) > 0.45: r *= IsoSAjustes.EN_EL_PASTO
+	if bajo: r *= escondite(o)
 	if estado in ["busca", "alerta"]: r = maxf(r * 1.5, 5.0)
 	if fuera > IsoSAjustes.ABRE: r *= 0.45
 	if l > r or j.mundo.corta(pos, o, IsoSAjustes.ALTO_AGACHADO if bajo else 1.4) < 0.98: return 0.0
 	return 0.55 + 2.6 * pow(1.0 - l / r, 1.2)
+## Agachado ahí, qué parte de la distancia de siempre queda.
+func escondite(o: Vector2) -> float: return IsoSAjustes.EN_EL_PASTO if j.mundo.pasto_alto(o) > 0.45 else 1.0
 func _ve(o: Vector2) -> bool:
 	if grupo == "horda": return pos.distance_to(o) < IsoSAjustes.VE_HORDA and j.mundo.corta(pos, o, 1.4) >= 0.98
 	if blanco == j.tomero: return cuanto_ve(o) > 0.0
@@ -316,7 +318,7 @@ func lo_agarran() -> void:
 	estado = "atrapado"; t = 0.0; _signo = 0.0; alerta = 0.0; if has_meta("auto"): remove_meta("auto")
 	anima("atrapado", 1.0, 0.12, true); j.son.toca("agarra", 0.35, pos)
 func _lo_ahorcan(dt: float) -> void:
-	var T: Iso5Tomero = j.tomero; if T.ahora != "ahorca" or T.estado != "hace": _despierta(); return
+	var T: Node3D = j.tomero; if T.ahora != "ahorca" or T.estado != "hace": _despierta(); return
 	mira = T.mira; pos = pos.lerp(T.pos + T.mira * 0.36, minf(1.0, dt * 14.0))
 	if t > 1.72: vida = 0.0; var h := _ahora_en_el_mundo(); estado = "muerto"; t = 0.0; j.murio(self); _a_trapo(h, Vector3(-mira.x, 0, -mira.y) * 0.2, 0.0)
 

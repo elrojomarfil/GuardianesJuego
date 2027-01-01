@@ -59,8 +59,10 @@ var _cuadros := 0
 var _mide := 0.0
 var _rect: ColorRect
 
-## Dónde están: tipo, x, z. Los mismos nueve del capítulo, en el mismo orden.
-const HAY := {1: [["poseido", 126.5, 28.4], ["mujer", 108.5, 27.6], ["poseido", 91.0, 29.8], ["gordo", 75.5, 28.2], ["mujer", 50.5, 27.8], ["poseido", 35.5, 29.6], ["gordo", 16.0, 28.6], ["mujer", 5.0, 27.6], ["poseido", -13.0, 30.2]], 2: [["poseido", -115.5, -43.0], ["mujer", -123.0, -46.5], ["gordo", -128.5, -42.5], ["poseido", -134.5, -47.5], ["mujer", -162.0, -48.5]]}
+## Dónde están: tipo, x, z. Los mismos nueve del capítulo, en el mismo orden; tres se corrieron para que haya parejas: con uno solo, los zombies de iso_sigilo/ eran muy fáciles.
+const HAY := {1: [["poseido", 126.5, 28.4], ["mujer", 108.5, 27.6], ["poseido", 102.0, 30.2], ["gordo", 75.5, 28.2], ["mujer", 50.5, 27.8], ["poseido", 45.0, 29.8], ["gordo", 16.0, 28.6], ["mujer", 5.0, 27.6], ["poseido", -1.5, 30.2]], 2: [["poseido", -115.5, -43.0], ["mujer", -123.0, -46.5], ["gordo", -128.5, -42.5], ["poseido", -134.5, -47.5], ["mujer", -162.0, -48.5]]}
+## En qué anda cada uno, por su número: vaga (hasta cuántos metros para cada lado), mira (qué cosa: el fuego, un farol) o golpea (dónde se para, y contra qué). El que no está se queda parado.
+const HACEN := {1: {0: ["vaga", 5.0], 1: ["mira", Vector2(105.0, 25.2)], 2: ["vaga", 3.0], 3: ["mira", Vector2(66.2, 27.3)], 4: ["vaga", 5.0], 5: ["vaga", 3.0], 6: ["vaga", 4.0], 7: ["mira", Vector2(-1.8, 27.3)], 8: ["vaga", 3.0]}, 2: {0: ["vaga", 5.0], 2: ["vaga", 4.0], 3: ["mira", Vector2(-150.0, -51.1)], 4: ["golpea", Vector2(-155.0, -51.35), Vector2(-155.0, -52.0)]}}
 ## El menú: desde dónde se puede probar
 const DESDE := [["CAP. 1 · DESDE EL PRINCIPIO", 1], ["CAP. 1 · DIRECTO AL ENTE", 11], ["CAP. 2 · EL VIAJE", 2], ["CAP. 2 · CON EL TANQUE LLENO", 21], ["CAP. 2 · VOLAR A LA CIUDAD", 22], ["CAP. 2 · VOLAR A TUNUYÁN", 23]]
 var elegido := 0
@@ -94,7 +96,7 @@ func _ready() -> void:
 	gira()
 	tomero = IsoVTomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", IsoVTomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]; tomero.mochila = tomero.mallas.filter(func(m): return String(m.name).begins_with("mochila"))[0]
 	controles = IsoVControles.new(); controles.j = self; c.add_child(controles); hud = IsoVHud.new(); hud.j = self; c.add_child(hud)
-	historia = IsoVHistoria.new(); add_child(historia); historia.arma(self)
+	historia = IsoVHistoria.new(); add_child(historia); historia.arma(self); _suelo = IsoSPiso.new(); vp.add_child(_suelo); _suelo.arma(self)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false # el resto del juego va estirado; esta dibuja a la medida de la pantalla (scripts/juego.gd lo deja como estaba)
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	if adentro: titulo = 0.0; _entra()
@@ -137,10 +139,19 @@ func cura() -> void:
 func _empieza() -> void:
 	for z in poseidos: z.queue_free()
 	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; _fundiendo = false; apuntando = false; acaba = 0.0; var va: int = _guarda.va
-	for i in HAY[va].size(): if not _muertos.has(i): var h: Array = HAY[va][i]; suma(h[0], Vector2(h[1], h[2])).set_meta("cual", i)
+	for i in HAY[va].size(): if not _muertos.has(i): var h: Array = HAY[va][i]; var z := suma(h[0], Vector2(h[1], h[2])); z.set_meta("cual", i); _ocupa(z, HACEN[va].get(i, []))
 	tomero.carga_cosa(""); tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = IsoVAjustes.VIDAS; tomero.quema = 0.0; tomero._agarra = null; tomero._ente = null; tomero.en_el_aire = 0.0
 	if tiene.escopeta: tomero.cargada = 2; tomero.cartuchos = maxi(tomero.cartuchos, IsoVAjustes.CARTUCHOS)
-	tomero.visible = true; tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero.ahora = ""; tomero.mira = Vector2(-1, 0); _muerto = 0.0; _negro = 1.0; historia.acomoda(va); foco = tomero.position; mundo._siembra(tomero.pos, 60)
+	tomero.visible = true; tomero.estado = "libre"; tomero.agachado = false; tomero.torcido = 0.0; tomero.ahora = ""; tomero.mira = Vector2(-1, 0); _muerto = 0.0; _negro = 1.0; historia.acomoda(va); foco = tomero.position; if _suelo: _suelo.limpia()
+	mundo._siembra(tomero.pos, 60)
+func _ocupa(z: IsoVPoseido, q: Array) -> void:
+	if q.is_empty(): return
+	match q[0]:
+		"vaga":
+			var r: Array[Vector2] = []; for k: Vector2 in [Vector2(1.0, 0.8), Vector2(-0.3, -1.0), Vector2(-1.0, 0.5)]: r.append(mundo.saca(z.pos + Vector2(k.x * q[1], k.y), 0.4))
+			z.ocupa("vaga", z.pos, r)
+		"golpea": z.pos = mundo.saca(q[1], 0.35); z.ocupa("golpea", q[2])
+		_: z.ocupa(q[0], q[1])
 func suma(tipo: String, p: Vector2) -> IsoVPoseido: var z := IsoVPoseido.new(); vp.add_child(z); z.pone(self, tipo, p, ""); poseidos.append(z); return z
 
 func _mide_pantalla() -> void:
@@ -182,7 +193,27 @@ func fogonazo(p: Vector3) -> void: _fogon.position = p; _fogon_t = 0.09
 func ruido(p: Vector2, r: float, dt: float) -> void:
 	for z in poseidos: z.oye(p, r, dt)
 func perdio() -> void: _muerto = 0.01; _hechos.perdio = true
-func murio(z: IsoVPoseido) -> void: if z.has_meta("cual"): _muertos[z.get_meta("cual")] = true
+func murio(z: IsoVPoseido) -> void:
+	if z.has_meta("cual"): _muertos[z.get_meta("cual")] = true
+	despues(1.2, func() -> void: if is_instance_valid(z): _suelo.charco(z.pos))
+
+# ---------- el sigilo (lo que preguntan las clases de iso_sigilo/) ----------
+var luz_de_tomero := 1.0 ## cuánta luz le da, de 0 a 1
+var _suelo: IsoSPiso ## la sangre, y lo que ve cada zombie cuando aparece
+var _luz_t := 0.0
+var _destella := 0.0
+func hay_sigilo() -> bool: return historia.hay_sigilo()
+func puede_ahorcar() -> bool: return hay_sigilo() and tomero.de_espaldas() != null
+func presa(_z: Iso5Poseido) -> Node3D: return tomero
+func va_a_mirar(z: IsoSPoseido) -> bool: return poseidos.filter(func(q): return q != z and q.vivo() and q.estado == "duda" and q._busca.distance_to(z._busca) < 4.0).size() < IsoSAjustes.VAN
+func suena(_p: Vector2) -> bool: return false
+func golpearon(_p: Vector2) -> void: pass
+func como_se_hace() -> String:
+	if controles.dedos: return "Agachado hacés menos ruido y les cuesta más verte, sobre todo en el pasto alto o en la acequia. Si no te vio, acercate por la espalda: %s pasa a ser ATACAR." % ("TIRAR" if tomero.armado() else "GOLPEAR")
+	return "%s: agacharte. Así hacés menos ruido y les cuesta más verte, sobre todo en el pasto alto o en la acequia. Si no te vio, acercate por la espalda y matalo con %s." % (["B", "A"] if controles.palanca else ["C", "E"])
+func _mide_luz(dt: float) -> void:
+	_destella = 1.0 if _fogon_t > 0.0 else move_toward(_destella, 0.0, dt * 2.0); _luz_t -= dt; if _luz_t > 0.0: return
+	_luz_t = IsoSAjustes.LUZ_CADA; var o := tomero.pos; luz_de_tomero = clampf(maxf((IsoVAjustes.ADENTRO if mundo.adentro(o.x, o.y) else IsoVAjustes.LUNA) + mundo.alumbra(o), _destella), 0.0, 1.0)
 func dice(k: String, una := true) -> void: if not (una and _hechos.has(k)): _hechos[k] = true; hud.decir(dialogos[k])
 ## Lo mismo, pero cada vez que se lo pide.
 func otra(k: String) -> void: hud.decir(dialogos[k])
@@ -203,6 +234,7 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 	return historia.cabina.abierta
 
 func _accion() -> Array:
+	if puede_ahorcar(): return [tomero.de_espaldas().position + Vector3(0, 1.5, 0), 9.0, "MATAR", tomero.ahorca]
 	var m := []; var d := 1e9
 	for l in historia.lugares(): var e := Vector2(l[0].x, l[0].z).distance_to(tomero.pos); if e < l[1] and e < d: d = e; m = l
 	return m
@@ -214,6 +246,7 @@ func boton(b: String) -> void:
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo or historia.quieta(): return
 	if tomero.estado in ["agarrado", "colgado"]: tomero.forcejea(); return
 	if tomero.lleva and b in ["golpe", "salta", "tira"]: historia.se_le_cae(); return
+	if b in ["golpe", "ataca"] and puede_ahorcar(): tomero.ahorca(); return
 	match b:
 		"tira":
 			if tomero.apunta: tomero.dispara()
@@ -228,7 +261,7 @@ func boton(b: String) -> void:
 func _tira_rapido() -> void:
 	var m: IsoVPoseido = null; var d := IsoVAjustes.ALCANCE * 0.8
 	for z in poseidos:
-		if not z.vivo() or z.estado == "piso": continue
+		if not z.vivo() or z.caido(): continue
 		var l := z.pos.distance_to(tomero.pos); if l < d and absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < 0.9 and mundo.corta(tomero.pos, z.pos) > 0.98: d = l; m = z
 	if m: tomero.mira = (m.pos - tomero.pos).normalized()
 	elif historia.al_ente() != Vector2.INF: tomero.mira = (historia.al_ente() - tomero.pos).normalized()
@@ -264,6 +297,7 @@ func _process(dt: float) -> void:
 	tomero.mueve(q, controles.corre and not tomero.agachado, al, dt); tomero.avanza(dt)
 	for z in poseidos: z.avanza(dt)
 	if titulo <= 0.0: historia.avanza(dt)
+	_mide_luz(dt); _suelo.avanza(dt)
 	mundo.hora(0.0); mundo.tiembla(dt)
 	_pisan(); _viento(dt); mundo.avanza(dt, Vector2(foco.x, foco.z)); chispas.avanza(dt); mundo.rueda.get_child(0).rotation.z += dt * (0.7 + 0.5 * sin(Time.get_ticks_msec() * 0.0004)); _historia(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = tomero.pos
 
@@ -291,7 +325,7 @@ func _apunta() -> Vector2:
 		if ente != Vector2.INF and controles.raton.distance_to(en_pantalla(historia.ente.ojo())) < 1.3 * ppm * escala: d = ente - tomero.pos # el ojo está alto: apuntarle a lo que se ve es apuntarle a él, no al suelo de atrás
 		mira_lejos = clampf(d.length(), 1.2, IsoVAjustes.ALCANCE); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
-	for z in poseidos: if z.vivo() and z.estado != "piso": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < IsoVAjustes.ALCANCE and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
+	for z in poseidos: if z.vivo() and not z.caido(): var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < IsoVAjustes.ALCANCE and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	var o: Vector2 = historia.al_ente(); if o != Vector2.INF: var d := o - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < IsoVAjustes.ALCANCE and f < mejor * 0.7: s = d.normalized(); mira_lejos = d.length()
 	return s
 
