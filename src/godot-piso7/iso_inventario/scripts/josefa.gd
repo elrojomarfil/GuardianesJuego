@@ -14,7 +14,7 @@ func guarda(p: String) -> void: super(p); if inv: _guarda["inventario"] = inv.a_
 func _process(dt: float) -> void:
 	if inv and not pausado and inv.avanza(dt): return
 	super(dt); var t := inv.a_mano() if inv and tranquila() else {}
-	if t and (not _acc or t.p.distance_to(josefa.pos) < Vector2(_acc.p.x, _acc.p.z).distance_to(josefa.pos)): _acc = {"p": Vector3(t.p.x, 0.5 + josefa.position.y, t.p.y), "t": "AGARRAR", "f": inv.levanta.bind(t)}
+	if t and not puede_ahorcar() and (not _acc or t.p.distance_to(josefa.pos) < Vector2(_acc.p.x, _acc.p.z).distance_to(josefa.pos)): _acc = {"p": Vector3(t.p.x, 0.5 + josefa.position.y, t.p.y), "t": "AGARRAR", "f": inv.levanta.bind(t)}
 
 # ---------- lo que le contesta al inventario ----------
 func persona() -> IsoEJosefa: return josefa

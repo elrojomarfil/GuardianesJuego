@@ -2,7 +2,8 @@ class_name IsoECinco
 extends RefCounted
 ## El piso 5, donde empieza el Cap. 4, con los lugares y los diálogos del juego publicado: el pasillo inundado, el 5 B de la pareja joven, el 5 A donde está escondida Espe, y el otro como Ramírez, que se escapa por el ducto.
 
-const GENTE := [["gordo", Vector2(10.7, 7.7), Vector2(-0.4, 1), false], ["poseido", Vector2(10.0, 5.3), Vector2(-0.5, 1), false], ["esposa", Vector2(3.55, 7.42), Vector2(0.75, -0.65), true], ["marido", Vector2(3.95, 7.0), Vector2(-1, 0.05), true]]
+const GENTE := [["gordo", Vector2(9.75, 8.2), Vector2(-1, 0), false], ["poseido", Vector2(10.0, 5.3), Vector2(-0.5, 1), false], ["esposa", Vector2(3.55, 7.42), Vector2(0.75, -0.65), true], ["marido", Vector2(3.95, 7.0), Vector2(-1, 0.05), true]]
+const HACEN := {0: ["golpea", Vector2(9.0, 8.25)], 1: ["mira", Vector2(9.4, 6.8)]} ## el gordo golpea la puerta del 5 B, el otro mira el caño
 const PLACARD := Vector2(14.98, 0.98)
 const REJILLA := Vector2(9.1, 4.95)
 const CANO := Vector3(9.24, 1.72, 6.78)
@@ -54,9 +55,11 @@ func puebla(f: Array) -> void:
 	for z in gente: z.queue_free()
 	gente = []; _asoma = 0.0; _saluda = false; ramirez.fuera()
 	for i in GENTE.size():
-		var g: Array = GENTE[i]; var q: Dictionary = f[i] if f.size() > i else {}; var z := IsoEPoseido.new(); j.vp.add_child(z); z.pone(j, g[0], q.get("pos", g[1]), q.get("mira", g[2]), g[3]); if q: z.de_foto(q)
+		var g: Array = GENTE[i]; var q: Dictionary = f[i] if f.size() > i else {}; var z := IsoEPoseido.new(); j.vp.add_child(z); z.nace(j, g[0], q.get("pos", g[1]), q.get("mira", g[2]), g[3]); if q: z.de_foto(q)
+		IsoESeis.ocupa(z, HACEN.get(i, []))
 		gente.append(z); z.murio.connect(func() -> void: if not (gente[0].vivo() or gente[1].vivo()) and gente[2].vivo() == gente[3].vivo(): j.despues(1.2, func() -> void: if not ramirez.vivo(): h._guardar()))
 	for par: Array in [[2, 3], [3, 2]]: gente[par[0]].desperto.connect(func() -> void: j.despues(IsoEAjustes.PAREJA_OTRO, gente[par[1]].se_levanta))
+	gente[2].murio.connect(func() -> void: j.despues(IsoEAjustes.PAREJA_OTRO, gente[3].se_levanta)) # si la agarran por atrás mientras come, él igual se levanta
 func quienes() -> Array: return gente + [ramirez]
 func llega() -> void:
 	j.mundo.pone("piso5"); acomoda(); j.quienes(); j.mundo.abre("escalera", true, true); j.despues(.5, func() -> void: j.mundo.abre("escalera", false); j.son.toca("puerta-cierra", .6)); h.paso = "cinco"; h._quieta = false; h._guardar()

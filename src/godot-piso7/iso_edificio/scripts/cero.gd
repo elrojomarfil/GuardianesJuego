@@ -7,7 +7,7 @@ const CLAUDIO := Vector2(3.1, 6.2)
 var j: Node
 var h: IsoEHistoria
 var masa: IsoEMasa
-var ruben: IsoEPoseido
+var ruben: IsoEEncargado
 var _claudio: IsoECuerpo
 var _radio := 0.0
 
@@ -36,7 +36,7 @@ func muestra() -> void:
 func foto() -> Array: return [ruben.foto()] if ruben else []
 func puebla(f: Array) -> void:
 	if ruben: ruben.queue_free()
-	ruben = IsoEPoseido.new(); j.vp.add_child(ruben); var q: Dictionary = f[0] if f else {}; ruben.pone(j, "encargado", q.get("pos", Vector2(7.2, 8.1)), q.get("mira", Vector2(1, .1)), true); if q: ruben.de_foto(q)
+	ruben = IsoEEncargado.new(); j.vp.add_child(ruben); var q: Dictionary = f[0] if f else {}; ruben.pone(j, "encargado", q.get("pos", Vector2(7.2, 8.1)), q.get("mira", Vector2(1, .1)), true); if q: ruben.de_foto(q)
 	ruben.murio.connect(func() -> void: j.son.musica("res://musica/miedo.mp3", .5); j.despues(1.4, func() -> void: j.dice("c4RubenMuertoEspe"); h._guardar())); masa.fuera(); j.mundo.estorbos = []
 
 # ---------- la planta baja ----------

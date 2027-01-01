@@ -98,6 +98,11 @@ POSEIDO = ('quieto', 'camina', 'ataca', 'cara', 'panza', 'nuca', 'empujado', 'ca
 SIGUEN = {'quieto', 'camina'}
 QUIENES = ('poseido', 'mujer', 'gordo', 'viejita', 'esposa', 'marido', 'encargado')
 
+def del_sigilo():
+    """Las animaciones de andar, mirar, darse cuenta y caerse de iso_sigilo/herramientas/gente.py: los esqueletos son los mismos."""
+    import importlib.util as iu, types
+    e = iu.spec_from_file_location('gente_sigilo', os.path.join(AQUI, '../../iso_sigilo/herramientas/gente.py')); m = iu.module_from_spec(e); antes = sys.modules.get('gente'), pasa.RAIZ, list(sys.path)
+    sys.modules['gente'] = types.SimpleNamespace(P=P, A=A); e.loader.exec_module(m); pasa.RAIZ = antes[1]; sys.path[:] = antes[2]; sys.modules.pop('gente') if antes[0] is None else sys.modules.update(gente=antes[0]); return m
 def hace(quien):
     pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien)
     pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, [color(q) for q in m.M])
@@ -109,6 +114,10 @@ def hace(quien):
     else:
         for n in (*POSEIDO, *(q for q in A.VARIOS.get(quien, ()) if q in ('muerde', 'cuelga', 'tironea', 'abraza', 'sujeta', 'come', 'tirado', 'levanta', 'tira'))): # y cómo agarra cada uno
             fps, d, cl = {**A.Z, **A.VARIOS.get(quien, A.W)}[n]; k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, A.curva(cl, i / fps))[0] for i in range(k + 1)], fps)
+        if quien != 'encargado': # don Rubén sigue como estaba
+            G = del_sigilo()
+            for n, (d, fps, f, rep) in G.Z.items():
+                if not n.startswith('come'): q, v = G.cuadros(d, fps, f, rep); pasa.anima(ar, n, [P.huesos(c, p)[0] for p in q], v)
     pasa.guarda(quien)
 
 if __name__ == '__main__':

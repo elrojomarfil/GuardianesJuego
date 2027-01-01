@@ -32,8 +32,8 @@ func ir(p: Vector2, cerca := 0.4, corre := false, limite := 14.0) -> bool:
 	suelta(); print("    no llegó a ", p, ", quedó en ", j.josefa.pos); return false
 func calla() -> void: for i in 14: if j.hud.hablando(): await pasa(0.3); await toque(KEY_E)
 ## Se arrima a algo hasta que aparece su letrero, y lo usa.
-func usa(t: String, desde: Vector2) -> bool:
-	await calla(); await ir(desde); for q in j.historia._lugares: if q.t == t and q.c == j.mundo.cuarto(j.josefa.pos): hacia(Vector2(q.p.x, q.p.z) - j.josefa.pos); await pasa(0.12); suelta(); await pasa(0.25); break
+func usa(t: String, desde: Vector2, cerca := 0.4) -> bool:
+	await calla(); await ir(desde, cerca); for q in j.historia._lugares: if q.t == t and q.c == j.mundo.cuarto(j.josefa.pos): hacia(Vector2(q.p.x, q.p.z) - j.josefa.pos); await pasa(0.12); suelta(); await pasa(0.25); break
 	var bien: bool = j.accion_texto() == t; if not bien: print("    en ", j.josefa.pos, " mira ", j.josefa.mira, " estado ", j.josefa.estado, " quieta ", j.historia.quieta(), " habla ", boca(), " paso ", j.historia.paso)
 	ve("%s (%s)" % [t, j.accion_texto()], bien); await toque(KEY_E); await pasa(0.3); return bien
 func boca() -> String: return j.hud._dice[0].text.left(40) if j.hud.hablando() else ""
@@ -71,7 +71,7 @@ func lucha() -> void:
 		if R.arriba(): await baja(); hacia((Vector2(16.5, 5.4) - J.pos).rotated(1.2) if J.pos.distance_to(Vector2(16.5, 5.4)) < 2 else Vector2(16.5, 5.4) - J.pos); tecla(KEY_SHIFT, true); await pasa(0.1); continue
 		suelta(); var l := R.pos.distance_to(J.pos)
 		if R.estado == "rendido": await baja(); await ir(R.pos, 1.1, false, 2.0); hacia(R.pos - J.pos); await pasa(0.05); suelta(); await toque(KEY_E); await pasa(0.3); continue
-		if J.vida <= 2 and J.botiquin > 0: await toque(KEY_C); continue
+		if J.vida <= 2 and J.botiquin > 0: await toque(KEY_H); continue
 		if J.estado == "recarga" and l < 2.5: hacia(J.pos - R.pos); tecla(KEY_SHIFT, true); await pasa(0.1); suelta(); continue
 		if l < 1.6 and R.estado in ["ataca", "salta"] and (not torpe or i % 2 == 0): await toque(KEY_SPACE); await pasa(0.4); continue
 		if J.cargada + J.balas == 0: await baja(); await ir(R.pos, 1.2, false, 1.0); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.5); continue
@@ -125,7 +125,7 @@ func pega_a(l: Array, que := "tiros") -> void:
 			else: await toque(KEY_SPACE)
 			continue
 		suelta(); var d := z.pos.distance_to(J.pos)
-		if J.vida <= 2 and J.botiquin > 0: await toque(KEY_C); continue
+		if J.vida <= 2 and J.botiquin > 0: await toque(KEY_H); continue
 		if not j.se_ve(z.pos): await ir(z.pos, 1.0, false, 0.4); continue
 		if que == "barreta" or J.cargada + J.balas == 0:
 			await baja(); if d > 1.45: await ir(z.pos, 1.4, false, 0.3); continue
@@ -153,7 +153,7 @@ func nelida() -> void: await desde(6); await pasa(0.4); await seisa("barreta"); 
 func seis_b() -> void: await desde(5); de(0).pega(9, Vector2.RIGHT, true); de(1).pega(9, Vector2.RIGHT, true); await pasa(2.0); await seisb()
 func agarres() -> void:
 	for i in 3:
-		await desde(5); await calla(); var z := de(i); j.josefa.pos = Vector2(10.6, 5.0); j.josefa.mira = Vector2(1, 0.3).normalized(); z.pos = j.josefa.pos + Vector2(0.8, 0.2); z.estado = "busca"; await pasa(0.4); if j.josefa.estado != "agarrada": z._agarra(j.josefa)
+		await desde(5); await calla(); var z := de(i); j.josefa.pos = Vector2(10.6, 5.0); j.josefa.mira = Vector2(1, 0.3).normalized(); z.pos = j.josefa.pos + Vector2(0.8, 0.2); z.estado = "busca"; await pasa(0.4); if j.josefa.estado != "agarrada": z.agarra()
 		await pasa(0.35); await foto("a-%d" % i); await pasa(0.3); await foto("a-%db" % i)
 func torpes6() -> void:
 	torpe = true
@@ -164,8 +164,8 @@ func toca(p: Vector2) -> void: dedo(3, p, true); await pasa(0.05); dedo(3, p, fa
 func calla_d() -> void: for i in 8: if j.hud.hablando(): await pasa(0.3); await toca(Vector2(600, 480))
 func dedos6() -> void:
 	await desde(5); await toca(Vector2(800, 80)); await calla_d(); var J: IsoEJosefa = j.josefa; var C: IsoEControles = j.controles; var c := C.lugar_palanca(); J.pos = Vector2(11.25, 2.5); J.mira = Vector2(0, -1); await pasa(0.4); await foto("d6-escalera"); ve("botón SUBIR", await aprieta("accion2")); await pasa(1.8); ve("va por la escalera", j.mundo.ahora == "escalera"); await toca(Vector2(800, 300)); await pasa(1.5); ve("un toque la saltea", j.mundo.ahora == "piso7"); J.pos = Vector2(11.25, 2.5); J.mira = Vector2(0, -1); await pasa(0.6); await aprieta("accion"); await pasa(0.3); await calla_d(); await pasa(1.6); await toca(Vector2(800, 300)); await pasa(1.6); ve("de vuelta en el 6", j.mundo.ahora == "piso6"); await calla_d()
-	var z := de(2); z.pos = J.pos + J.mira * 0.8; z._agarra(J); await pasa(0.3); await foto("d6-muneca"); var h: Vector2 = -J.mira; var s := Vector2(Vector3(h.x, 0, h.y).dot(j.cam.basis.x), -Vector3(h.x, 0, h.y).dot(j.cam.basis.y)).normalized(); dedo(1, c, true); corre_dedo(1, c + s * C.radio()); await pasa(2.2); dedo(1, c, false); ve("se zafa tirando para atrás", J.estado != "agarrada"); await pasa(0.8); z.pega(20, Vector2.RIGHT, true)
-	z = de(1); z.pos = J.pos + Vector2(0.4, 0); z._agarra(J); await pasa(0.3); dedo(1, c, true); for i in 14: corre_dedo(1, c + Vector2(C.radio() * (1 if i % 2 else -1), 0)); await pasa(0.14)
+	var z := de(2); z.pos = J.pos + J.mira * 0.8; z.agarra(); await pasa(0.3); await foto("d6-muneca"); var h: Vector2 = -J.mira; var s := Vector2(Vector3(h.x, 0, h.y).dot(j.cam.basis.x), -Vector3(h.x, 0, h.y).dot(j.cam.basis.y)).normalized(); dedo(1, c, true); corre_dedo(1, c + s * C.radio()); await pasa(2.2); dedo(1, c, false); ve("se zafa tirando para atrás", J.estado != "agarrada"); await pasa(0.8); z.pega(20, Vector2.RIGHT, true)
+	z = de(1); z.pos = J.pos + Vector2(0.4, 0); z.agarra(); await pasa(0.3); dedo(1, c, true); for i in 14: corre_dedo(1, c + Vector2(C.radio() * (1 if i % 2 else -1), 0)); await pasa(0.14)
 	dedo(1, c, false); ve("se la saca de la espalda", J.estado != "agarrada"); for q in j.enemigos: q.pega(20, Vector2.RIGHT, true)
 	await pasa(1.0); await calla_d(); j.mundo.abre("pieza6", true, true); J.pos = Vector2(1.2, 1.9); J.mira = Vector2(-1, 0); await pasa(0.6); await calla_d(); ve("PIZARRA", j.accion_texto() == "PIZARRA"); await aprieta("accion"); await calla_d(); await foto("d6-pizarra"); await toca(Vector2(400, 200)); ve("un toque la cierra", not j.hud.pizarra)
 
@@ -176,7 +176,7 @@ func pasillo5() -> void:
 	await usa("ASCENSOR", Vector2(9.95, 2.5)); await pasa(0.5); await foto("c-ascensor"); await calla(); await usa("CARTELERA", Vector2(9.6, 3.2)); await usa("MATAFUEGOS", Vector2(9.7, 5.7)); await usa("CAÑO", Vector2(9.8, 6.9)); await foto("c-cano"); await calla(); await usa("BAJAR", Vector2(11.2, 2.4)); dijo("c4NoBajar"); await calla()
 func cincob() -> void:
 	await usa("5 B", Vector2(9.5, 8.25)); await pasa(0.7); await ir(Vector2(8.2, 8.3)); await foto("c-5b"); await ir(Vector2(6.6, 7.9)); await foto("c-pareja"); ve("siguen en lo suyo", ci(2).dormida() and ci(3).dormida()); visto = {}; await ir(Vector2(4.8, 7.8), 0.4, false, 4.0); await pasa(0.4); ve("se levantan", ci(2).despierto()); await foto("c-levanta"); await pasa(0.7); await foto("c-levanta2"); await pega_a([ci(2), ci(3)]); ve("la pareja (vida %d)" % j.josefa.vida, not ci(2).vivo() and not ci(3).vivo() and j.josefa.vida > 0); await pasa(1.5); await foto("c-pareja2")
-	j.josefa.vida = 2; await usa("MUEBLE", Vector2(8.2, 6.5)); ve("alfajor", j.josefa.vida == 4); await usa("FOTO", Vector2(3.3, 5.2)); var b: int = j.josefa.balas + j.josefa.cargada; await usa("PLACARD", Vector2(5.0, 3.3)); ve("balas", j.josefa.balas + j.josefa.cargada >= b + 20); await foto("c-placard5b"); await usa("PIEZA", Vector2(4.6, 3.6)); dijo("c5Pieza"); await usa("BAÑO", Vector2(5.4, 3.1)); await pasa(0.6); await usa("BOTIQUÍN", Vector2(5.7, 1.2)); await usa("VENTANA", Vector2(.7, 7.2)); await calla()
+	j.josefa.vida = 2; await usa("MUEBLE", Vector2(8.2, 6.5)); ve("alfajor", j.josefa.vida == 4); await usa("FOTO", Vector2(3.3, 5.2)); var b: int = j.josefa.balas + j.josefa.cargada; await usa("PLACARD", Vector2(4.9, 2.95), 0.15); ve("balas", j.josefa.balas + j.josefa.cargada >= b + 20); await foto("c-placard5b"); await usa("PIEZA", Vector2(4.6, 3.6)); dijo("c5Pieza"); await usa("BAÑO", Vector2(5.4, 3.1)); await pasa(0.6); await usa("BOTIQUÍN", Vector2(5.7, 1.2)); await usa("VENTANA", Vector2(.7, 7.2)); await calla()
 func cincoa() -> void:
 	await usa("5 A", Vector2(11.5, 5.45)); await pasa(0.8); await ir(Vector2(13.1, 5.5)); await pasa(0.3); dijo("c4Entra5A"); await foto("c-5a"); await calla(); await usa("PILOTÍN", Vector2(12.7, 4.5)); await usa("JUGUETES", Vector2(15.2, 5.0)); await foto("c-juguetes"); await usa("MESITA", Vector2(14.4, 7.5)); await usa("MESA", Vector2(17.0, 6.1)); await foto("c-mesa"); await usa("BAÑO", Vector2(19.5, 4.2)); dijo("c4Bano5A"); await usa("HELADERA", Vector2(13.4, 1.6)); await foto("c-cocina5a"); await usa("ALACENA", Vector2(13.6, 1.0)); await usa("VENTANA", Vector2(12.9, 1.0))
 	await usa("PIEZA", Vector2(17.6, 4.1)); await pasa(0.7); await ir(Vector2(17.5, 3.1)); await pasa(0.3); dijo("c4PiezaEspe"); await foto("c-pieza"); await calla(); await usa("CARPA", Vector2(16.0, 1.9)); await usa("CAMITA", Vector2(17.4, 1.2)); await usa("DIBUJOS", Vector2(15.9, .9)); await foto("c-dibujos"); await usa("ESTRELLITAS", Vector2(15.2, 2.75)); await foto("c-estrellas"); await calla(); await ir(Vector2(15.75, 1.1)); hacia(Vector2(-1, 0)); await pasa(0.1); suelta(); await pasa(0.2); ve("ESCUCHAR", j.otra_accion() == "ESCUCHAR"); await toque(KEY_Q); await pasa(0.2); dijo("c4Llanto"); await usa("PLACARD", Vector2(15.75, 1.1)); await pasa(0.7); await foto("c-placard"); await pasa(0.8); ve("se la ve de cerca", j.hud.cuadro == "espe"); await foto("c-espe"); await calla(); await pasa(0.5); ve("Espe la sigue", j.espe.esta() and j.espe.modo == "sigue"); await foto("c-sigue"); await usa("PLACARD", Vector2(15.75, 1.1)); dijo("c4PlacardVacio"); await calla()
@@ -193,7 +193,7 @@ func lucha5(R: IsoERamirez) -> void:
 		if R.estado in ["huye", "ducto"]: await baja(); suelta(); await pasa(0.05); continue
 		if R.arriba(): await baja(); hacia(Vector2(10.5, 6.0 + 2.5 * sin(i * 0.12)) - J.pos); tecla(KEY_SHIFT, true); await pasa(0.1); continue
 		suelta(); var l := R.pos.distance_to(J.pos)
-		if J.vida <= 2 and J.botiquin > 0: await toque(KEY_C); continue
+		if J.vida <= 2 and J.botiquin > 0: await toque(KEY_H); continue
 		if l < 1.6 and R.estado in ["ataca", "salta"] and (not torpe or i % 2 == 0): await toque(KEY_SPACE); await pasa(0.4); continue
 		if not j.se_ve(R.pos): await pasa(0.1); continue
 		apunta(R.position + Vector3(0, 0.8, 0) + (Vector3(randf_range(-.8, .8), 0, randf_range(-.8, .8)) if torpe else Vector3.ZERO)); await pasa(0.5 if torpe else 0.3); if R.tirable() and J.estado == "libre": clic(MOUSE_BUTTON_LEFT, true); await pasa(0.04); clic(MOUSE_BUTTON_LEFT, false); tiros += 1
@@ -327,3 +327,42 @@ func luna() -> void:
 	J.pos = Vector2(3.4, 3.2); J.mira = Vector2(1, .4); await pasa(1.2); await foto("l-pieza")
 func luna2() -> void: await desde(11); j.mundo.pone("piso0"); j.historia.cero.acomoda(); var J: IsoEJosefa = j.josefa; J.pos = Vector2(4.6, 6.0); J.mira = Vector2(1, .5); await pasa(1.4); await calla(); await foto("l-pb"); await desde(8); await foto("l-5a")
 func luna3() -> void: await desde(5); j.escalera.cruza(7, 6, func() -> void: pass); await pasa(1.6); await foto("l-escalera"); await desde(9); await pasa(2.0); await foto("l-bajada"); await pasa(3.0); await foto("l-bajada2")
+
+# ---------- el sigilo ----------
+func estados(l: Array) -> String: return " ".join(l.map(func(z): return "%s:%s(%.2f)" % [z.tipo, z.estado, z.alerta]))
+## Agachada, le busca la espalda a uno y lo ahorca. Espera quieta si se está dando cuenta. Dice si llegó a hacerlo.
+func acecha(z: IsoEPoseido, limite := 30.0) -> bool:
+	var J: IsoEJosefa = j.josefa
+	for i in int(limite * 60.0):
+		if not z.vivo(): suelta(); return true
+		if J.vida <= 0 or z.sabe and not z.dormida(): suelta(); print("    lo vio: ", estados([z]), " a ", z.pos.distance_to(J.pos)); return false
+		if j.hud.hablando(): if i % 40 == 0: toque(KEY_E)
+		if not J.agachado and i % 20 == 0: toque(KEY_C)
+		if j.accion_texto() == "MATAR" and j.josefa.de_espaldas() == z: suelta(); visto["matar"] = true; await foto("g-matar-" + z.tipo); await toque(KEY_E); await pasa(0.9); await foto("g-ahorca-" + z.tipo); await pasa(1.6); return not z.vivo()
+		var atras: Vector2 = j.mundo.saca(z.pos - z.mira * 0.75, 0.25); var lado := (J.pos - z.pos).normalized(); var meta := atras
+		if lado.dot(z.mira) > -0.1 and z.pos.distance_to(J.pos) < 2.6 and not z.dormida(): suelta()
+		elif z.alerta > 0.55 and z.pos.distance_to(J.pos) > 1.5: suelta()
+		else: hacia(j.mundo.camino(J.pos, meta, self) - J.pos)
+		await process_frame
+	suelta(); print("    no llegó: ", estados([z]), " a ", z.pos.distance_to(J.pos)); return false
+func sigilo6() -> void:
+	await desde(5); await calla(); var J: IsoEJosefa = j.josefa; await pasa(1.0); ve("dice cómo se hace", j._hechos.has("sigilo")); await foto("g-6"); var l: float = j.luz_de_tomero; await toque(KEY_C); await pasa(0.6); ve("se agacha y tapa la linterna (luz %.2f y %.2f)" % [l, j.luz_de_tomero], J.agachado and j.luz_de_tomero < l * 0.7); await foto("g-agachada")
+	ve("nadie la vio todavía: " + estados([de(0), de(1)]), not de(0).sabe and not de(1).sabe); var v: int = J.vida
+	ve("ahorca a la mujer", await acecha(de(1))); print("    el otro: ", estados([de(0)])); ve("y al hombre", await acecha(de(0))); ve("sin un rasguño (%d)" % J.vida, J.vida == v); await foto("g-6fin")
+	ve("sin zombies despiertos sigue el ojo por Nélida", j.hay_sigilo()); j.mundo.abre("6a", true, true); J.pos = Vector2(18.4, 5.6); J.agachado = true; await pasa(0.3); await calla(); await ir(Vector2(19.6, 4.9), 0.3, false, 4.0); await pasa(0.3); ve("Nélida se da vuelta igual", de(2).despierto())
+func sigilo5() -> void:
+	await desde(7); await pasa(5.0); await calla(); var J: IsoEJosefa = j.josefa; var v: int = J.vida
+	ve("nadie la vio: " + estados([ci(0), ci(1)]), not ci(0).sabe and not ci(1).sabe); ve("ahorca al hombre", await acecha(ci(1))); ve("y al gordo", await acecha(ci(0))); ve("sin un rasguño (%d)" % J.vida, J.vida == v)
+	j.mundo.abre("5b", true, true); J.pos = Vector2(8.2, 8.3); if not J.agachado: await toque(KEY_C)
+	await ir(Vector2(5.0, 8.3), 0.3, false, 8.0); await ir(Vector2(3.6, 8.5), 0.25, false, 6.0); await foto("g-pareja"); ve("agachada no los despierta", ci(2).dormida() and ci(3).dormida()); ve("ahorca a la que come", await acecha(ci(2), 12.0)); await pasa(1.0); ve("y el marido se levanta: " + estados([ci(3)]), not ci(3).dormida())
+## Con Espe: se agacha con ella y no la delata.
+func sigilo_espe() -> void:
+	await desde(8); await calla(); j.historia.tiene["huyo5"] = true; await ir(Vector2(13.2, 6.0)); j.historia.cinco.puebla([]); j.quienes(); await pasa(0.3); var J: IsoEJosefa = j.josefa; var z := ci(1); z.pos = J.pos + Vector2(5.0, 0.0); z.ocupa("mira", z.pos + Vector2(2, 0)); z.mira = Vector2(1, 0); await toque(KEY_C); await pasa(1.2); await foto("g-espe"); ve("Espe se agacha: " + j.espe.ahora + " " + j.espe.modo, j.espe.ahora.begins_with("agacha")); ve("no los vio: " + estados([z]), not z.sabe)
+## Si no hace nada, la lastiman. Y a los tiros se dan cuenta.
+func quieta() -> void:
+	await desde(5); await calla(); var J: IsoEJosefa = j.josefa; var v: int = J.vida; J.pos = Vector2(10.6, 4.6); J.mira = Vector2(0, 1); for i in 40: await pasa(0.5); if J.vida < v: break
+	ve("parada con la linterna, la lastiman (%d) %s" % [J.vida, estados([de(0), de(1)])], J.vida < v)
+	await desde(5); await calla(); j.ruido(J.pos, 30.0); await pasa(1.0); ve("el tiro los alerta: " + estados([de(0), de(1)]), de(0).estado in ["busca", "duda", "alerta", "ataca"] or de(1).estado in ["busca", "duda", "alerta", "ataca"])
+## Con los dedos: AGACHAR y ATACAR.
+func dedos_sigilo() -> void:
+	await desde(5); await toca(Vector2(800, 80)); await calla_d(); var J: IsoEJosefa = j.josefa; ve("AGACHAR", await aprieta("agacha")); await pasa(0.4); ve("agachada", J.agachado); J.vida = 3; await foto("gd-agachada"); var z := de(1); J.pos = j.mundo.saca(z.pos - z.mira * 0.8, 0.2); J.mira = z.mira; await pasa(0.2); await foto("gd-atacar"); var b: int = J.cargada; ve("el grande dice ATACAR", j.controles.botones()[0][3] == "ATACAR"); await aprieta(j.controles.botones()[0][0]); await pasa(0.3); ve("ahorca y no tira", J.ahorcando() and J.cargada == b); await pasa(2.0); ve("cae", not z.vivo())

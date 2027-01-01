@@ -36,7 +36,7 @@ func _los_conos(dt: float) -> void:
 	for i in _conos.size(): _conos[i].visible = i < l.size(); if i < l.size(): _un_cono(_conos[i], l[i])
 func _un_cono(o: MeshInstance3D, z: IsoSPoseido) -> void:
 	var T: Node3D = j.tomero; var t: float = z.get_meta("cono"); o.material_override.set_shader_parameter("fuerte", minf(smoothstep(0.0, 0.5, t), smoothstep(IsoSAjustes.CONO_DURA, IsoSAjustes.CONO_DURA - 1.2, t)))
-	var m := o.mesh as ImmediateMesh; m.clear_surfaces(); var r: float = IsoSAjustes.VE * lerpf(IsoSAjustes.OSCURO, 1.0, j.luz_de_tomero) * (IsoSAjustes.AGACHADO if T.agachado else 1.0); var c := Color("e8ecff"); var n := 10; var antes := Vector3.ZERO; var medio := Vector3(z.pos.x, alto(z.pos) + 0.08, z.pos.y)
+	var m := o.mesh as ImmediateMesh; m.clear_surfaces(); var r: float = z.alcance() * lerpf(IsoSAjustes.OSCURO, 1.0, j.luz_de_tomero) * (IsoSAjustes.AGACHADO if T.agachado else 1.0); var c := Color("e8ecff"); var n := 10; var antes := Vector3.ZERO; var medio := Vector3(z.pos.x, alto(z.pos) + 0.08, z.pos.y)
 	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n + 1:
 		var d := Vector2.from_angle(z.hacia() + lerpf(-IsoSAjustes.ABRE, IsoSAjustes.ABRE, float(i) / n)); var q: Vector2 = z.pos + d * r * j.mundo.corta(z.pos, z.pos + d * r, IsoSAjustes.ALTO_AGACHADO if T.agachado else 1.4); var e := Vector3(q.x, alto(q) + 0.08, q.y)

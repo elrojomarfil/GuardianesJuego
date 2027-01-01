@@ -20,10 +20,20 @@ La idea: solo se dibuja lo que Josefa alcanza a ver. Lo que tapa una pared o una
 - **La bajada** (`bajada.gd`): Josefa corre sola por `_camino`; las cosas pasan en `_eventos` y las frenadas en `_frenadas()`, las dos por metros recorridos. Los tramos que quedan arriba se bajan (`_corta`) para que no tapen. `Josefa.piso` es la altura donde está parada. La ventana se repite cada piso con `cada` en `luz.gdshaderinc`.
 - **La planta baja y el 1º** (`cero.gd`): `piso0.py` y `piso1.py`. Lo del ascensor es `masa.gd` (el cuerpo, que maneja todo) y tres `tentaculo.gd`; los dos heredan de `carne.gd`, sin esqueleto: la malla se arma en cada cuadro. La columna que cae corta el paso con `Mundo.estorbos`.
 - **El cuadrúpedo** (`cuadrupedo.gd`): hereda de `Ramirez`; se prende de dos paredes, avisa (`tensa`) y salta adonde estaba Josefa: si se corrió, cae mal.
-- **Los poseídos** (`poseido.gd`): el hombre, la mujer, doña Nélida, el gordo y la pareja del 5 B. Sus números y sus agarres están en `ajustes.gd` (`POSEIDO`, `AGARRES`): toques, palanca a los lados o tirar para atrás.
+- **Los poseídos** (`poseido.gd`): el hombre, la mujer, doña Nélida, el gordo y la pareja del 5 B. Heredan de `IsoSPoseido` (`iso_sigilo/`): de ahí salen cómo ven, oyen, caminan y caen. Don Rubén es `encargado.gd`, la clase de antes. Sus números y sus agarres están en `ajustes.gd` (`POSEIDO`, `AGARRES`): toques, palanca a los lados o tirar para atrás.
 - `planta*.png`: distancia a las paredes, alto de los muebles y distancia a todo.
 - Las paredes que tapan se bajan solas (`Mundo._baja`).
 - Diálogos: `datos/dialogos.json`, copiados del juego sin cambios. Sonidos y música, los del juego.
+
+## El sigilo
+Pedido de Cris del 31/12/2026. Hay en los pisos 6 y 5 (`hay_sigilo()` en `juego.gd`); con Ramírez, el otro como él, el cuadrúpedo, lo del ascensor y don Rubén, no.
+- C, B del joystick o AGACHAR: Josefa se agacha, tapa la linterna con la mano (`TAPA`) y hace menos ruido, también en el agua del 5. Por eso curarse es solo con H (o la cruceta para abajo). Corriendo, apuntando o con un golpe se para.
+- Por la espalda de uno que no la vio, MATAR (E); en el teléfono TIRAR pasa a ser ATACAR. Lo que le preguntan a `juego.gd` las clases de `iso_sigilo/` está junto, en "el sigilo".
+- La luz de la linterna la delata; la verde del ascensor, la luna y los tiros, también. El ojo de arriba a la izquierda es el de los otros capítulos.
+- A la que come en el 5 B se le llega por atrás, agachada; cuando cae, el marido se levanta. Doña Nélida se da vuelta siempre: es el susto.
+- Espe se agacha con ella y no la delata.
+- En qué anda cada uno: `HACEN` en `seis.gd` y `cinco.gd`. La sangre y los conos de la primera vez: `piso.gd` y `shaders/charco.gdshader`, que respetan lo que Josefa ve.
+- Pruebas: `sigilo6 sigilo5 sigilo_espe quieta dedos_sigilo`. Capítulos solos, para mandar: `herramientas/exportar_sola.sh`. `bajada2` falla desde antes: espera un final que ya no está ahí.
 
 ## Qué se encontró
 - La pelea parada contra Ramírez no se podía ganar: cada golpe cortaba la recarga y había que empezarla de nuevo. Ahora sigue desde donde quedó.

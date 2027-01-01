@@ -71,7 +71,7 @@ func _ready() -> void:
 	var c := CanvasLayer.new(); add_child(c); final = ShaderMaterial.new(); final.shader = load("res://iso_edificio/shaders/final.gdshader"); var f := ColorRect.new(); f.set_anchors_preset(Control.PRESET_FULL_RECT); f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.material = final; c.add_child(f)
 	final.set_shader_parameter("chico", vp.get_texture()); final.set_shader_parameter("clara", vl.get_texture()); final.set_shader_parameter("aire", va.get_texture()); mat_aire.set_shader_parameter("chico", vp.get_texture()); mat_aire.set_shader_parameter("clara", vl.get_texture()); mat_aire.set_shader_parameter("der", cam.basis.x); mat_aire.set_shader_parameter("arr", cam.basis.y); mat_aire.set_shader_parameter("mira", -cam.basis.z)
 	josefa = IsoEJosefa.new(); josefa.j = self; vp.add_child(josefa); josefa.arma_(); ramirez = IsoERamirez.new(); ramirez.j = self; vp.add_child(ramirez); ramirez.arma_(); espe = IsoEEspe.new(); espe.j = self; vp.add_child(espe); espe.arma_(); mundo.reparte()
-	controles = IsoEControles.new(); controles.j = self; c.add_child(controles); hud = IsoEHud.new(); hud.j = self; c.add_child(hud); historia = IsoEHistoria.new(); add_child(historia); escalera = IsoEEscalera.new(); escalera.j = self; add_child(escalera); bajada = IsoEBajada.new(); add_child(bajada); bajada.arma(self); historia.arma(self)
+	controles = IsoEControles.new(); controles.j = self; c.add_child(controles); hud = IsoEHud.new(); hud.j = self; c.add_child(hud); historia = IsoEHistoria.new(); add_child(historia); escalera = IsoEEscalera.new(); escalera.j = self; add_child(escalera); bajada = IsoEBajada.new(); add_child(bajada); bajada.arma(self); historia.arma(self); _suelo = IsoEPiso.new(); vp.add_child(_suelo); _suelo.arma(self); mundo.reparte()
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false # el resto del juego va estirado; esta dibuja a la medida de la pantalla (scripts/juego.gd lo deja como estaba)
 	if adentro: titulo = 0.0; _entra()
@@ -100,14 +100,14 @@ func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float =
 func empieza_en(cual: int) -> void: _guarda = historia.desde(cual); _empieza()
 func _empieza() -> void:
 	_tiempos.clear(); _callar.clear(); _destellos.clear(); hud._dice = []; hud._cartel_t = 0.0; hud._ayuda_t = 0.0; apuntando = false; acaba = 0.0; guia = null; mirada = null; nervios = 0.0; var g := _guarda; var J := josefa; _hechos = g.dichos.duplicate()
-	J.pos = g.pos; J.mira = (g.mira as Vector2).normalized(); J.v = Vector2.ZERO; J.vida = g.vida; J.linterna = g.linterna; J.bateria = g.bateria; J.pilas = g.pilas; J.pistola = g.pistola; J.cargada = g.cargada; J.balas = g.balas; J.botiquin = g.botiquin; J.barreta = g.tiene.has("barreta"); escalera.fase = 0; hud.pizarra = false; hud.cuadro = ""; hud._cap_t = 99.0; espe.quien = null; espe.vida = g.get("espe", IsoEAjustes.E_VIDA); J.estado = "libre"; J.ahora = ""; J._agarra = null; J.position = Vector3(J.pos.x, 0, J.pos.y)
+	J.pos = g.pos; J.mira = (g.mira as Vector2).normalized(); J.v = Vector2.ZERO; J.vida = g.vida; J.linterna = g.linterna; J.bateria = g.bateria; J.pilas = g.pilas; J.pistola = g.pistola; J.cargada = g.cargada; J.balas = g.balas; J.botiquin = g.botiquin; J.barreta = g.tiene.has("barreta"); escalera.fase = 0; hud.pizarra = false; hud.cuadro = ""; hud._cap_t = 99.0; espe.quien = null; espe.vida = g.get("espe", IsoEAjustes.E_VIDA); J.estado = "libre"; J.agachado = false; J.ahora = ""; J._agarra = null; J.position = Vector3(J.pos.x, 0, J.pos.y)
 	J.revolver = g.get("revolver", false); J.con_revolver = g.get("con_revolver", false); J.tambor = g.get("tambor", 0); J.balas38 = g.get("balas38", 0); mundo.estorbos = []; historia.acomoda(g.paso, g.tiene, g.get("seis", []), g.get("cinco", []), g.get("cero", []), g.get("donde", "")); espe.venir(); quienes(); mundo.olvida(); mundo.ahi = ""; mundo.baja_ya(J.pos); mundo.baja_ya(J.pos); if g.paso == "bajada": bajada.entra(g.get("bajada", {}))
 	_muerto = 0.0; _negro = 1.0; foco = J.position + Vector3(0, 0.8, 0); _mide_pantalla()
 ## Quiénes hay en este piso. Los de los otros no se mueven ni se dibujan.
 func quienes() -> void:
 	var en7 := mundo.ahora == "piso7"; enemigos = [ramirez] if en7 else historia.seis.gente if mundo.ahora == "piso6" else historia.cinco.quienes() if mundo.ahora == "piso5" else [bajada.bicho] if mundo.ahora == "bajada" else historia.cero.quienes() if mundo.ahora in ["piso0", "piso1"] else []; ramirez.visible = en7 and ramirez.estado != "fuera"; for z in historia.seis.gente: z.visible = mundo.ahora == "piso6"
 	for z in historia.cinco.gente: z.visible = mundo.ahora == "piso5"
-	historia.cero.muestra()
+	historia.cero.muestra(); if _suelo: _suelo.limpia()
 func guarda(paso: String) -> void:
 	var J := josefa; if ramirez.estado in ["muere", "cadaver"]: murio_en = ramirez.pos
 	_guarda = {"seis": historia.seis.foto(), "cinco": historia.cinco.foto(), "cero": historia.cero.foto(), "donde": mundo.ahora, "revolver": J.revolver, "con_revolver": J.con_revolver, "tambor": J.tambor, "balas38": J.balas38, "espe": maxi(espe.vida, 2) if espe.esta() else IsoEAjustes.E_VIDA, "paso": paso, "pos": J.pos, "mira": J.mira, "tiene": historia.tiene.duplicate(), "dichos": _hechos.duplicate(), "vida": maxi(J.vida, 4), "linterna": J.linterna, "bateria": maxf(J.bateria, 0.4), "pilas": J.pilas, "pistola": J.pistola, "cargada": J.cargada, "balas": J.balas, "botiquin": J.botiquin}; _por_guardar = true
@@ -142,12 +142,42 @@ func duele() -> void: _dolor = 0.55; sacude(2.0)
 func destello(p: Vector3, c: Color, r: float, cuanto: float) -> void: _destellos.append([p, c, r, cuanto, cuanto])
 func fogonazo(p: Vector3) -> void: destello(p, Color(2.6, 1.9, 1.0), 6.5, 0.09)
 func traza(a: Vector3, b: Vector3) -> void: var n := int(a.distance_to(b) / 0.9); for i in range(1, n): chispas.salta(a.lerp(b, float(i) / n), 1, Color("ffe9b0"), 0.05, Vector3.UP, 0.05, 1.1, 0.0)
-func ruido(p: Vector2, r: float) -> void: for z in enemigos: z.oye(p, r)
-## Al que le apuntaría: el más cercano que se vea, dentro de un ángulo.
-func presa(d: Vector2, abre: float) -> IsoECuerpo:
-	var m: IsoECuerpo = null; var l := 1e9
+func ruido(p: Vector2, r: float) -> void:
 	for z in enemigos:
-		if not z.tirable() or z.arriba() or z is IsoEPoseido and z.dormida() or z is IsoECarne and not z.conviene(): continue
+		if z is IsoEPoseido: z.oye(p, r, 1.0 if r > 20.0 else IsoEAjustes.PASO_OYE)
+		else: z.oye(p, r)
+
+# ---------- el sigilo (lo que preguntan las clases de iso_sigilo/) ----------
+var tomero: IsoEJosefa: ## allá el que se esconde siempre se llama así
+	get: return josefa
+var poseidos: Array: ## los de este piso, sin don Rubén ni los otros
+	get: return enemigos.filter(func(z): return z is IsoEPoseido)
+var luz_de_tomero := 1.0 ## cuánta luz le da a Josefa, de 0 a 1
+var _suelo: IsoEPiso
+var _luz_t := 0.0
+func hay_sigilo() -> bool: return mundo.ahora in ["piso5", "piso6"] and historia.cinco.ramirez.estado == "fuera" and poseidos.any(func(z): return z.vivo())
+func se_puede_agachar() -> bool: return escalera.fase == 0 and not bajada.activa()
+func puede_ahorcar() -> bool: return hay_sigilo() and not historia.quieta() and josefa.de_espaldas() != null
+func presa(z: IsoSPoseido) -> Node3D: return espe if z is IsoEPoseido and espe.expuesta(z) and z.pos.distance_to(espe.pos) < z.pos.distance_to(josefa.pos) - (0.0 if z.blanco == espe else 0.5) and mundo.corta(z.pos, espe.pos, 1.0) >= 0.99 else josefa
+func va_a_mirar(z: IsoSPoseido) -> bool: return poseidos.filter(func(q): return q != z and q.vivo() and q.estado == "duda" and q._busca.distance_to(z._busca) < 4.0).size() < IsoSAjustes.VAN
+func suena(_p: Vector2) -> bool: return false
+func golpearon(_p: Vector2) -> void: pass
+func murio(z: IsoEPoseido) -> void:
+	z.murio.emit(); despues(1.2, func() -> void: if is_instance_valid(z) and z.visible: _suelo.charco(z.pos))
+func como_se_hace() -> String:
+	if controles.dedos: return "AGACHADA TAPÁS LA LINTERNA Y HACÉS MENOS RUIDO. SI NO TE VIO, ACERCATE POR LA ESPALDA: TIRAR PASA A SER ATACAR"
+	return "%s: AGACHARTE. TAPÁS LA LINTERNA Y HACÉS MENOS RUIDO. SI NO TE VIO, ACERCATE POR LA ESPALDA Y MATALO CON %s" % (["B", "A"] if controles.palanca else ["C", "E"])
+func _mide_luz(dt: float) -> void:
+	_luz_t -= dt; if _luz_t > 0.0: return
+	_luz_t = IsoSAjustes.LUZ_CADA; var o := josefa.pos; var l := IsoEAjustes.LUZ_NADA + (IsoEAjustes.LUZ_TAPADA if josefa.agachado or josefa.ahorcando() else IsoEAjustes.LUZ_LINTERNA) * (1.0 if josefa.linterna else 0.0) + IsoEAjustes.LUZ_LUNA * mundo.luna(o)
+	for q in historia.luces(): if (q[3] as Rect2).has_point(o): l += (q[2] as Color).get_luminance() * IsoEAjustes.LUZ_CHICA * pow(maxf(0.0, 1.0 - Vector2(q[0].x, q[0].z).distance_to(o) / q[1]), 2.0)
+	for q in _destellos: if Vector2(q[0].x, q[0].z).distance_to(o) < q[2] * 0.7: l += 0.8
+	luz_de_tomero = clampf(l, 0.0, 1.0)
+## Al que le apuntaría: el más cercano que se vea, dentro de un ángulo.
+func a_tiro(d: Vector2, abre: float) -> Node3D:
+	var m: Node3D = null; var l := 1e9
+	for z in enemigos:
+		if not z.tirable() or z.arriba() or z.has_method("dormida") and z.dormida() or z is IsoECarne and not z.conviene(): continue
 		var a: Vector2 = z.pos - josefa.pos; var k := a.length() * (1.0 + absf(angle_difference(d.angle(), a.angle()))); if absf(angle_difference(d.angle(), a.angle())) < abre and k < l and se_ve(z.pos): l = k; m = z
 	return m
 func dice(k: String, una := true) -> void: if not (una and _hechos.has(k)): _hechos[k] = true; hud.decir(dialogos[k])
@@ -179,7 +209,9 @@ func boton(b: String) -> void:
 	if titulo > 0.0 or _muerto > 0.0 or acaba > 0.0 or historia.quieta(): return
 	if bajada.estado == "rubia": bajada.tira(); return
 	if josefa.estado == "agarrada": josefa.forcejea(1.0 if josefa.como.pide == "toques" else 0.3); return
+	if b in ["golpe", "ataca"] and puede_ahorcar(): josefa.ahorca(); return
 	match b:
+		"agacha": josefa.agacha()
 		"tira": if josefa.pistola: _tira()
 		"golpe": if josefa.pistola: josefa.golpea()
 		"salta": if josefa.pistola: josefa.empuja()
@@ -193,16 +225,16 @@ func boton(b: String) -> void:
 ## TIRAR sin haber apuntado: a Ramírez, si lo tiene adelante, con la mira abierta.
 func _tira() -> void:
 	if not josefa.apunta:
-		var z := presa(josefa.mira, 1.1); if z: josefa.mira = (z.pos - josefa.pos).normalized()
+		var z := a_tiro(josefa.mira, 1.1); if z: josefa.mira = (z.pos - josefa.pos).normalized()
 		josefa.abre = 6.0
 	josefa.dispara()
 func primera_mira() -> Vector2:
-	var d := josefa.mira; var z := presa(d, PI) if josefa.pistola else null; if z: d = (z.pos - josefa.pos).normalized()
+	var d := josefa.mira; var z := a_tiro(d, PI) if josefa.pistola else null; if z: d = (z.pos - josefa.pos).normalized()
 	return Vector2(Vector3(d.x, 0, d.y).dot(cam.basis.x), -Vector3(d.x, 0, d.y).dot(cam.basis.y)).normalized()
 var alza := 1.0 ## a qué altura va la mira
 func _apunta() -> Vector2:
 	alza = 1.0
-	var a := al_suelo(controles.apunta).normalized(); mira_lejos = 5.0; var R := presa(a, 0.32) if josefa.pistola else null
+	var a := al_suelo(controles.apunta).normalized(); mira_lejos = 5.0; var R := a_tiro(a, 0.32) if josefa.pistola else null
 	if not controles.dedos and not controles.palanca and not apuntando: # el mouse: al punto del suelo, a la altura del pecho
 		if bajada.suya() and bajada.bicho.tirable() and controles.raton.distance_to(en_pantalla(bajada.bicho.position + Vector3(0, 0.2, 0))) < 18.0 * escala: var c := bajada.bicho.pos - josefa.pos; mira_lejos = c.length(); return c.normalized() if mira_lejos > 0.2 else a # prendido de la pared: se le apunta a él, no al suelo
 		var ce: IsoECarne = null; var cl := 22.0 * escala
@@ -237,7 +269,8 @@ func _process(dt: float) -> void:
 	for z in enemigos: z.avanza(dt)
 	if escalera.fase != 2 and not bajada.suya(): espe.avanza(dt)
 	if escalera.fase != 2 and not bajada.suya() and titulo <= 0.0 and acaba <= 0.0 and _muerto <= 0.0: historia.avanza(dt)
-	_acc = historia.cerca() if libre else {}; mundo.avanza(dt, josefa.pos); chispas.avanza(dt); _zoom(dt); _camara(dt, al); _luz(dt); hud.avanza(dt); son.oye = josefa.pos
+	_acc = historia.cerca() if libre else {}; if libre and puede_ahorcar(): _acc = {"p": josefa.de_espaldas().position + Vector3(0, 1.5, 0), "t": "MATAR", "f": josefa.ahorca}
+	_mide_luz(dt); _suelo.avanza(dt); mundo.avanza(dt, josefa.pos); chispas.avanza(dt); _zoom(dt); _camara(dt, al); _luz(dt); hud.avanza(dt); son.oye = josefa.pos
 
 func _camara(dt: float, al: Vector2) -> void:
 	var mas := josefa.mira * 0.55; if al != Vector2.ZERO: mas = al * minf(2.6, mira_lejos * 0.45)
