@@ -88,3 +88,11 @@ Van en OGG y no en MP3: el MP3 le suma unos 40 ms de silencio al lazo, y en la p
 `galpon.ogg` (a pie, 112 s) y `alba.ogg` (desde que arranca el motor, 120 s) suenan en el Cap. 2 isométrico desde el 2027-01-01, con el OK de Cris: son una
 variación de la del Cap. 1, con la misma melodía de Tomero (en `alba`, armonizada en fa mayor). Las genera `tools/music/cap2.py`; se pasan a OGG igual que las
 del Cap. 1. `vuelo.mp3` queda para la avioneta de Tunuyán y `camino.mp3` para la versión de costado.
+
+## El Forense (Cap. 5, la morgue): propuesta, todavía no suena en el juego
+
+`tools/music/forense.py` hace tres, originales y con los mismos instrumentos que las de arriba: `forense_cine` (19,75 s, clavada a los planos de la
+cinemática, sin el grito), `cajones` (11,88 s, en lazo: sigue de la cinemática sin corte y aguanta lo que tarde la cámara en los cajones) y `forense`
+(la pelea, 7/8 en 3+2+2, 76 s, en lazo, que entra de golpe desde cualquier punto de `cajones`). Las tres van al mismo volumen, y los lazos en OGG.
+
+    python3 tools/music/forense.py
