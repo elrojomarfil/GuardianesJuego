@@ -88,6 +88,8 @@ func ayuda(s: String, cuanto := 6.0) -> void: _ayuda = s; _ayuda_t = cuanto
 func avanza(dt: float) -> void:
 	if vista: vista_t += dt; if vista_t > _vista_dura: vista = null
 	_cap_t += dt; _cartel_t -= dt; _ayuda_t -= dt; _dice_t += dt
+	var s := 0.0; if j.historia and j.hay_sigilo(): for z: IsoVPoseido in j.poseidos: if z.vivo() and z.pos.distance_to(j.tomero.pos) < 34.0: s = maxf(s, 1.0 if z.estado in ["alerta", "busca", "ataca", "agarra", "traspie"] else z.alerta)
+	_sospecha = move_toward(_sospecha, s, dt * 4.0)
 	if hablando() and _dice_t > 1.6 + _dice[0].text.length() * 0.058: _dice.pop_front(); _dice_t = 0.0
 	queue_redraw()
 
@@ -137,7 +139,7 @@ func _draw() -> void:
 		var h: Vector3 = T.position + Vector3(T.mira.x, 0, T.mira.y) * j.mira_lejos + Vector3(0, 1.1, 0); var c: Vector2 = j.en_pantalla(h).round(); var r: float = (2.0 + tan(deg_to_rad(T.abre)) * j.mira_lejos * IsoVAjustes.PPM * 0.55) * e; r = roundf(r / e) * e; var k := Color("f4ecd8") if T.cargada > 0 else Color("e06a50")
 		for q: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: var a := c + q * r; var t := Vector2(4 if q.x else 1, 4 if q.y else 1) * e; _px(a.x - t.x / 2 - e, a.y - t.y / 2 - e, t.x + 2 * e, t.y + 2 * e, Color(0.08, 0.05, 0.05, 0.55)); _px(a.x - t.x / 2, a.y - t.y / 2, t.x, t.y, k)
 		_px(c.x - e / 2, c.y - e / 2, e, e, k)
-	_el_ente(m)
+	_el_ente(m); if j.hay_sigilo() and not j.historia.quieta(): _el_ojo(m, m + (23.0 if j.tiene.escopeta or j.botiquines > 0 else 12.0) * e)
 	if j.accion_texto() != "" and not j.controles.dedos and not hablando():
 		var p: Vector2 = j.en_pantalla(j.accion_donde())
 		_texto(p, ("[A] " if j.controles.palanca else "[E] ") + j.accion_texto())
@@ -184,6 +186,13 @@ func _barra(p: Vector2, w: float, k: float, c: Color) -> void: _px(p.x - w / 2 -
 func _el_ente(m: float) -> void:
 	var E: IsoVEnte = j.historia.ente; if E == null or not E.despierto() or j.historia.va != 1: return
 	var a := Vector2(size.x / 2, m); _texto(a - Vector2(0, 2 * e), "EL ENTE", Color("c8ffd4")); _barra(a + Vector2(0, 11 * e), 130 * e, E.vida / IsoVAjustes.ENTE.vida, Color("58e07c") if E._golpe < 0.3 else Color("f0fff0"))
+## El ojo dice si lo están por ver; al lado, arriba cuánto lo vieron y abajo cuánta luz le da. El dibujo es el de iso_sigilo/scripts/hud.gd.
+var _sospecha := 0.0
+func _el_ojo(m: float, y: float) -> void:
+	var k := Color("ff6a4a") if _sospecha > 0.95 else Color("ffd24a") if _sospecha > 0.08 else Color("b8c4d8"); var o: Array = IsoSHud.OJO[2 if _sospecha > 0.95 else 1 if _sospecha > 0.08 else 0]; var x := m + 15 * e; _px(5 * e, y - 2 * e, 58 * e, 12 * e, Color(0.06, 0.05, 0.09, 0.55))
+	for b in o.size(): for a in o[b].length(): if o[b][a] == "#": _px(m + a * e, y + (1 + b) * e, e, e, k)
+	_px(x, y + 2 * e, 36 * e, 2 * e, Color(0.2, 0.2, 0.28, 0.9)); _px(x, y + 2 * e, 36 * e * clampf(_sospecha, 0, 1), 2 * e, k)
+	for i in 6: _px(x + i * 6 * e, y + 6 * e, 5 * e, 2 * e, Color("f0dcb0") if i < roundi(j.luz_de_tomero * 6.0) else Color(0.2, 0.2, 0.28, 0.9))
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
 func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está en la más cercana; los puntos dicen en cuál de las tres está
 	var k := Color("f2e6cc"); var w := maxf(1.5, r * 0.13); var o := c - Vector2(r, r) * 0.14; draw_arc(o, r * 0.42, 0, TAU, 24, k, w, true); draw_line(o + Vector2(0.3, 0.3) * r, c + Vector2(0.48, 0.48) * r, k, w * 1.5, true); draw_line(o - Vector2(r * 0.2, 0), o + Vector2(r * 0.2, 0), k, w)
@@ -214,6 +223,7 @@ func _tactil() -> void:
 	var k: IsoVControles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
 	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)
 	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f); if b[0] == "lupa": _lupa(b[1], b[2])
+	if j.puede_ahorcar() and not j.apuntando and not j.historia.quieta(): draw_arc(k.lugar_tiro(), k.medida() * 0.115, 0, TAU, 48, Color("ff6a4a"), maxf(2.0, e * 1.5), true)
 
 func _titulo() -> void:
 	var a := clampf(j.titulo, 0, 1); var f := _dibujo("cielo-a-luz" if fmod(_cap_t, 7.0) > 6.2 and fmod(_cap_t, 0.21) > 0.08 else "cielo-a"); var k := maxf(size.y / 216.0, size.x / 540.0); var s := Vector2(540, 216) * k; draw_texture_rect(f, Rect2(Vector2(minf(0.0, (size.x - s.x) * 0.8), (size.y - s.y) * 0.5), s), false, Color(0.72, 0.72, 0.78, a)); _px(0, 0, size.x, size.y, Color(0.03, 0.02, 0.04, 0.3 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.33), "UN GRITO EN LA NOCHE" if j.DESDE.size() < 3 else "EL VALLE", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.33 + 12 * g), "CAPÍTULO 1 EN VISTA ISOMÉTRICA · MUESTRA" if j.DESDE.size() < 3 else "CAPÍTULOS 1 Y 2 EN VISTA ISOMÉTRICA · MUESTRA", Color(0.95, 0.9, 0.8, a)); _texto(Vector2(size.x / 2, size.y - 12 * e), "MAPA: (C) OPENSTREETMAP CONTRIBUTORS", Color(0.8, 0.8, 0.85, a * 0.7))

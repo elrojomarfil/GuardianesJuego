@@ -67,9 +67,14 @@ func dispara() -> void:
 
 func _carga() -> void: var n := mini(2 - cargada, cartuchos); cargada += n; cartuchos -= n; j.son.toca("casquillo", 0.5)
 func golpea() -> void: if estado == "libre" and not lleva: _apunta_al_cercano(1.9); _pone("golpe", "culatazo" if armado() else "punio"); j.son.toca("aire", 0.5)
+## Por atrás, al que no lo vio: igual que en iso_sigilo/scripts/tomero.gd.
+func de_espaldas() -> IsoSPoseido: return IsoSTomero.a_mano(j.poseidos, pos, mira) if estado == "libre" and not lleva else null
+func ahorca() -> void:
+	var z := de_espaldas(); if z == null: return
+	mira = z.mira; pos = j.mundo.saca(z.pos - z.mira * 0.36, 0.25); hacer("ahorca", IsoSAjustes.AHORCA); z.lo_agarran(); j.ruido(pos, IsoSAjustes.RUIDO_AHORCA, 0.5)
 func empuja() -> void: if estado == "libre" and not lleva: _apunta_al_cercano(1.9); _pone("empuja", "empuja"); j.son.toca("aire", 0.4)
 func _apunta_al_cercano(r: float) -> void:
-	var m := r; for z: IsoVPoseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m and z.estado != "piso": m = z.pos.distance_to(pos); mira = (z.pos - pos).normalized()
+	var m := r; for z: IsoVPoseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m and not z.caido(): m = z.pos.distance_to(pos); mira = (z.pos - pos).normalized()
 func _alcanza(r: float, que: Callable) -> void:
 	for z: IsoVPoseido in j.poseidos.duplicate(): var d := z.pos - pos; if z.vivo() and d.length() < r and (d.length() < 0.5 or absf(angle_difference(mira.angle(), d.angle())) < 0.95): que.call(z, d.normalized())
 
@@ -132,9 +137,10 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 			if _muerde <= 0.0: _muerde = IsoVAjustes.AGARRE_MUERDE; j.son.toca("muerde", 0.8); _hiere(1)
 	abre = move_toward(abre, IsoVAjustes.ABRE * (1.45 if quiere.length() > 0.1 else 1.0), dt * (IsoVAjustes.ABRE_MAL - IsoVAjustes.ABRE) / IsoVAjustes.AFINA) if apunta else IsoVAjustes.ABRE_MAL
 	var agua: bool = j.mundo.en_el_agua(pos.x, pos.y); if agua: vel *= IsoVAjustes.EN_EL_AGUA
-	elif j.mundo.en_la_zanja(pos.x, pos.y): vel *= 0.7
+	elif j.mundo.en_la_zanja(pos.x, pos.y) and not agachado: vel *= 0.7
 	v = v.move_toward(q.limit_length(1.0) * vel, dt * 16.0); var antes := pos; pos = j.historia.limita(antes, j.mundo.saca(pos + v * dt, 0.3)); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
-	for z: IsoVPoseido in j.poseidos: if z.parado() and z != _agarra: var e := pos - z.pos; var l := e.length(); if l < 0.55 and l > 0.01: pos += e / l * (0.55 - l) * 0.5
+	if estado == "hace" and ahora == "ahorca": pos = antes
+	else: for z: IsoVPoseido in j.poseidos: if z.parado() and z != _agarra: var e := pos - z.pos; var l := e.length(); if l < 0.55 and l > 0.01: pos += e / l * (0.55 - l) * 0.5
 	if estado == "libre":
 		var m := "" if armado() else "_m"
 		if t > 0.4 or not ahora in ["tira"]:
@@ -151,7 +157,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		_paso = 0.0
 		if agua: j.son.toca("chapoteo", 0.5); j.chispas.salta(position + Vector3(0, 0.3, 0), 5, Color("8a9a98"), 1.7, Vector3.UP, 0.4, 1.3)
 		else: j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", 0.2 if agachado else 0.5 if va_ > 2.5 else 0.38)
-	if va_ > 0.2: j.ruido(pos, 1.2 if agachado else 9.0 if va_ > 2.5 else 3.6, dt)
+	if va_ > 0.2: j.ruido(pos, (IsoVAjustes.RUIDO_CHAPOTEO_AGACHADO if agachado else IsoVAjustes.RUIDO_CHAPOTEO) if agua and va_ < 2.5 else 1.2 if agachado else 9.0 if va_ > 2.5 else 3.6, dt)
 	var y: float = j.mundo.piso(pos.x, pos.y) - (0.12 if agua else 0.0); position = Vector3(pos.x, lerpf(position.y, y, minf(1.0, dt * 14.0)), pos.y); encara(mira)
 	arma.visible = armado() and estado != "hace"; mochila.visible = j.tiene.mochila
 
