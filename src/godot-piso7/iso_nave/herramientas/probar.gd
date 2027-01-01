@@ -123,10 +123,10 @@ func _hasta(que: Callable, tope: float) -> float: # cuántos segundos pasaron
 	return tope
 func _cine() -> void:
 	var C: IsoNCinematica = j.historia.cine; if not C.hay(): mal("falta el video"); termina(); return
-	await _hasta(C.tapa, 60.0); ve("arranca al llegar al filo", C.tapa()); hacia(Vector2.ZERO); await pasa(3.0); await saca("video"); ve("suena la del filo", j.son._suena == IsoNCinematica.MUSICA); ve("no hablan todavía", not j.hud.hablando())
+	await _hasta(C.tapa, 60.0); ve("arranca al llegar al filo", C.tapa()); hacia(Vector2.ZERO); await pasa(3.0); await saca("video"); ve("suena la de la llegada", j.son._suena == IsoNCinematica.MUSICA); ve("al volumen que va, %.2f" % j.son._vol, is_equal_approx(j.son._vol, IsoNCinematica.VOLUMEN)); ve("no hablan todavía", not j.hud.hablando())
 	j.pausar(); var t: float = C.t; await pasa(1.0); ve("en pausa no avanza", is_equal_approx(t, C.t)); toca(KEY_E); await pasa(0.3); ve("sigue al volver", not j.pausado and C.tapa())
 	toca(KEY_E); await pasa(0.5); ve("un toque no la saltea, avisa", C.tapa() and C._letra.visible); await saca("aviso"); await pasa(3.2); ve("el aviso se va", not C._letra.visible)
-	var s: float = C.t + await _hasta(func(): return not C.tapa(), 40.0); ve("dura %.1f s" % s, absf(s - IsoNCinematica.IMAGEN) < 0.5); var l: float = await _hasta(j.hud.hablando, 6.0); ve("hablan %.1f s después" % l, l < 4.0); await saca("hablan")
+	var s: float = C.t + await _hasta(func(): return not C.tapa(), 40.0); ve("dura %.1f s" % s, absf(s - IsoNCinematica.IMAGEN) < 0.5); var l: float = await _hasta(j.hud.hablando, 6.0); ve("hablan %.1f s después" % l, l < 4.0); ve("sigue la de lo que hablan", j.son._suena == IsoNCinematica.DESPUES and is_equal_approx(j.son._vol, IsoNCinematica.VOLUMEN)); await saca("hablan")
 	j.empieza_en(6); await _hasta(C.tapa, 60.0); await pasa(1.0); toca(KEY_E); await pasa(0.5); toca(KEY_E); await pasa(0.3); ve("dos toques la saltean", not C.tapa()); await _hasta(j.hud.hablando, 6.0); ve("y hablan", j.hud.hablando()); ve("se ve el juego", not C.visible or C.fase == "no"); j.empieza_en(3); ve("volver a empezar la corta", C.fase == "no" and not C.visible); termina()
 # ---------- el sigilo ----------
 func ve(q: String, si: bool) -> void: print("  ", "ok   " if si else "MAL  ", q); if not si: fallas += 1

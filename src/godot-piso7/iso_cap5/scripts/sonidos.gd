@@ -67,5 +67,5 @@ func con_musica(si: bool) -> void: _con_musica = si; _musica.volume_linear = _vo
 func musica(ruta: String, vol: float) -> void:
 	if ruta == _suena: return
 	_suena = ruta; arranques += 1; if ruta == "": _musica.stop(); return
-	var s: AudioStreamMP3 = load(ruta); s.loop = true; _musica.stream = s; _vol = vol; con_musica(_con_musica); _musica.play()
+	var s: AudioStream = load(ruta); s.set("loop", true); _musica.stream = s; _vol = vol; con_musica(_con_musica); _musica.play()
 func baja_musica(vol: float) -> void: _vol = db_to_linear(move_toward(linear_to_db(maxf(_vol, 0.0001)), linear_to_db(vol), 0.3)); con_musica(_con_musica)

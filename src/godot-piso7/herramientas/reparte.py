@@ -11,6 +11,7 @@ PARTES = {
     'camino': ['musica/camino', 'musica/ente'],
     'musica1': ['musica/valle', 'musica/titiritero', 'musica/cinematica'], # el Cap. 1
     'musica2': ['musica/galpon', 'musica/alba'], # el Cap. 2, que sigue al 1 sin volver al menú
+    'musica9': ['musica/llegada', 'musica/filo'], # la cinemática de la nave y lo que hablan después
     'ramirez': ['musica/ramirez'],
     'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve con ?costado
     'zombies': ['zombies3db'], # Nélida, los del 5 B y el encargado, que después aparecen en otros lados

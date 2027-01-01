@@ -1,9 +1,11 @@
 class_name IsoNCinematica
 extends CanvasLayer
-## La cinemática de la llegada a la nave: cuando llegan al filo, antes de que hablen. Tapa todo mientras dura y el juego queda quieto. El video no tiene sonido: la música es la del filo, que arranca con él y sigue sonando al volver.
+## La cinemática de la llegada a la nave: cuando llegan al filo, antes de que hablen. Tapa todo mientras dura y el juego queda quieto. El video no tiene sonido: la música arranca con él, y al volver sigue la de lo que hablan, que empieza justo donde termina esta.
 
 const VIDEO := "res://iso_nave/video/llegada.ogv"
-const MUSICA := "res://musica/ente.mp3"
+const MUSICA := "res://musica/llegada.ogg" ## dura lo mismo que el video
+const DESPUES := "res://musica/filo.ogg" ## al mismo volumen: ya está hecha más baja
+const VOLUMEN := 0.5
 const IMAGEN := 29.0 ## segundos
 const SALE := 0.8 ## lo que tarda en volver el juego
 const SALTEA := 3.0 ## cuánto espera el segundo toque
@@ -30,7 +32,7 @@ func tapa() -> bool: return fase == "anda"
 ## Empieza con la pantalla ya en negro. luego se llama al volver al juego.
 func empieza(luego: Callable) -> void:
 	fase = "anda"; t = 0.0; _pide = 0.0; _luego = luego; visible = true; _negro.color.a = 1.0; _letra.visible = false; _letra.add_theme_font_override("font", j.hud.letra)
-	j.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _video.stream = load(VIDEO); _video.visible = true; _video.play(); j.son.viento(0.0, 1.0); j.son.musica(MUSICA, 0.5)
+	j.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _video.stream = load(VIDEO); _video.visible = true; _video.play(); j.son.viento(0.0, 1.0); j.son.musica(MUSICA, VOLUMEN); j.son._musica.stream.set("loop", false)
 ## Un toque avisa cómo saltearla; el segundo la saltea.
 func toca() -> void:
 	if _pide > 0.0: _vuelve()
@@ -54,4 +56,4 @@ func _acomoda() -> void:
 	var s := Vector2(get_tree().root.size); var w := minf(s.x, s.y * ANCHO); _video.size = Vector2(w, w / ANCHO); _video.position = (s - _video.size) / 2.0
 	_letra.text = "%s OTRA VEZ PARA SALTEAR" % ("TOCÁ" if j.controles.dedos else "APRETÁ"); _letra.add_theme_font_size_override("font_size", int(8 * j.hud.e)); var l := _letra.get_minimum_size(); _letra.size = l; _letra.position = Vector2((s.x - l.x) / 2.0, s.y - l.y - 8.0 * j.hud.e)
 func _apaga() -> void: _video.stop(); _video.visible = false; _letra.visible = false; j.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-func _vuelve() -> void: _apaga(); _negro.color.a = 1.0; fase = "sale"; t = 0.0; _luego.call()
+func _vuelve() -> void: _apaga(); _negro.color.a = 1.0; fase = "sale"; t = 0.0; j.son.musica(DESPUES, VOLUMEN); _luego.call()

@@ -6,7 +6,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter as GF, map_coordinates, zoom
 from PIL import Image
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-PISO, NAVE, FINO, SALE = -270., (60., 2050.), 7.5, 4 # de cada SALE puntos queda uno
+PISO, NAVE, GIRO, E, FINO, SALE = -270., (-190., 2400.), .24, 21.5, 7.5, 4 # de cada SALE puntos queda uno
 def ruido(nx, ny, esc, sem, oct=4):
     r = np.random.default_rng(sem); o = np.zeros((nx, ny))
     for i in range(oct): e = max(1.5, esc / 2 ** i); o += zoom(r.standard_normal((int(nx / e) + 5, int(ny / e) + 5)), e, order=3)[:nx, :ny] / 2 ** i
@@ -25,11 +25,11 @@ def pico(X, Y, i, j, x0, y0, alto, esc=1 / 3.4, r=80, k=5):
     return (map_coordinates(h, [iy - (Y - y0) / u, ix + (X - x0) / u], order=1, mode='nearest') - h[iy, ix]) * esc + alto
 xs = np.arange(-2600, 2601, FINO); ys = np.arange(180, 5300, FINO); X, Y = np.meshgrid(xs, ys, indexing='ij'); n, m = X.shape
 a, b, c = pico(X, Y, 1536, 631, -1180, 2950, 690.), pico(X, Y, 1664, 710, 1320, 2850, 560.), pico(X, Y, 1379, 457, 350, 5000, 560.)
-xc = NAVE[0] + 150 * np.sin((Y - NAVE[1]) / 900.); l = sua(0, 1, (np.abs(X - xc) - 560 - .1 * np.abs(Y - NAVE[1])) / 620); w = np.clip((X - xc) / 500 + .5, 0, 1); M = np.maximum(a * (1 - w) + b * w, PISO - 40)
+xc = NAVE[0] + 150 * np.sin((Y - NAVE[1]) / 900.); l = sua(0, 1, (np.abs(X - xc) - 690 - .1 * np.abs(Y - NAVE[1])) / 620); w = np.clip((X - xc) / 500 + .5, 0, 1); M = np.maximum(a * (1 - w) + b * w, PISO - 40)
 Z = PISO + (M - PISO) * l * sua(700, 1700, Y); Z = np.logaddexp(Z / 18, (PISO + (c - PISO) * sua(3300, 4600, Y)) / 18) * 18
 pend = lambda: np.hypot(*np.gradient(Z, FINO)); su = sua(.12, .6, pend()); e = 5.5 / FINO; r1, r2, r3 = ruido(n, m, 40 * e, 5, 5), ruido(n, m, 70 * e, 9, 6), ruido(n, m, 150 * e, 12, 4)
 Z = Z + su * (crestas(X + 30 * r1, Y + 30 * r2) - .55) * 215 + (1 - su) * 5 * ruido(n, m, 30 * e, 3, 4)
-q = np.hypot((X - NAVE[0]) / 690, (Y - NAVE[1]) / 220); Z = Z + 26 * np.exp(-((q - 1) / .22) ** 2) * (1 + .5 * r1) * (q < 2)
+q = np.hypot(((X - NAVE[0]) * math.cos(GIRO) + (Y - NAVE[1]) * math.sin(GIRO)) / (113 * E), ((Y - NAVE[1]) * math.cos(GIRO) - (X - NAVE[0]) * math.sin(GIRO)) / (36 * E)); Z = Z + 26 * np.exp(-((q - 1) / .22) ** 2) * (1 + .5 * r1) * (q < 2)
 hu = np.clip((GF(Z, 4 * e) - Z) / 25, -1, 1); nieve = np.clip(1.5 - pend() * .6 + hu * .55 + r2 * .12 + r3 * .08, 0, 1)
 gx, gy = np.gradient(GF(Z, 1.2), FINO); no = np.stack([-gx, np.ones_like(gx), gy], -1); no /= np.linalg.norm(no, axis=-1, keepdims=True)
 s = (slice(None, None, SALE),) * 2; P = np.stack([X, Z, -Y], -1)[s]; n, m = P.shape[:2]; i = np.arange(n * m).reshape(n, m); a, b, c, d = i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]; I = np.stack([a, b, c, a, c, d], -1).reshape(-1, 3)

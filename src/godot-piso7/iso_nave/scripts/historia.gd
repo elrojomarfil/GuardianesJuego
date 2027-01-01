@@ -146,20 +146,20 @@ func _del_farol(dt: float) -> void:
 func _vista() -> void: # el valle, la nave estacionada y el cielo; solo se ve al final
 	vista = Node3D.new(); j.vp.add_child(vista); vista.visible = false; var m: Node3D = load("res://iso_nave/modelos/valle.glb").instantiate(); vista.add_child(m); var k := ShaderMaterial.new(); k.shader = load("res://iso_nave/shaders/monte.gdshader"); k.set_shader_parameter("nube", j.mundo.nube)
 	for q: MeshInstance3D in m.find_children("*", "MeshInstance3D"): q.material_override = k; q.layers = 4; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.extra_cull_margin = 500.0
-	nave = Node3D.new(); vista.add_child(nave); var n: Node3D = load("res://iso_nave/modelos/nave.glb").instantiate(); nave.add_child(n); var c := ShaderMaterial.new(); c.shader = load("res://iso_nave/shaders/nave.gdshader")
+	nave = Node3D.new(); vista.add_child(nave); var n: Node3D = load("res://iso_nave/modelos/nave.glb").instantiate(); nave.add_child(n); var c := ShaderMaterial.new(); c.shader = load("res://iso_nave/shaders/nave.gdshader"); c.set_shader_parameter("detalle", 1.0)
 	for q: MeshInstance3D in n.find_children("*", "MeshInstance3D"): q.material_override = c; q.layers = 4; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cielo := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 1500.0; s.height = 3000.0; s.flip_faces = true; cielo.mesh = s; var ck := ShaderMaterial.new(); ck.shader = load("res://iso_nave/shaders/cielo.gdshader"); ck.set_shader_parameter("nube", j.mundo.nube); cielo.material_override = ck; cielo.layers = 4; cielo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vista.add_child(cielo)
-	var o: Vector2 = j.mundo.en(24.0); var y: float = j.mundo.alto(o.x, o.y); vista.position = Vector3(o.x, y, o.y); m.scale = Vector3.ONE * VALLE; nave.position = NAVE * VALLE; nave.scale = Vector3.ONE * NAVE_E * VALLE; nave.rotation = Vector3(0.0, 0.20, 0.0)
+	var o: Vector2 = j.mundo.en(24.0); var y: float = j.mundo.alto(o.x, o.y); vista.position = Vector3(o.x, y, o.y); m.scale = Vector3.ONE * VALLE; nave.position = NAVE * VALLE; nave.scale = Vector3.ONE * NAVE_E * VALLE; nave.rotation = Vector3(0.0, 0.24, 0.0)
 const VALLE := 0.24 ## el mismo valle que en la cinemática, más chico para que entre en lo que ve la cámara (herramientas/valle.py)
-const NAVE_E := 6.1
-const NAVE := Vector3(60.0, -270.0 + 36.0 * NAVE_E, -2050.0)
+const NAVE_E := 21.5 ## tan grande que no entra en cuadro (pedido de Cris)
+const NAVE := Vector3(-190.0, -270.0 + 27.0 * NAVE_E, -2400.0)
 func _al_filo() -> void:
 	va = FILO; _t = 0.0; _quieta = true; _chocando = true; dron.termina(); for z in j.poseidos: z.queue_free()
 	j.poseidos.clear(); j.tomero.suelto(); j.funde(func() -> void:
 		_t = 0.001; vista.visible = true; _blanco = 0.0; var W: IsoNMundo = j.mundo; j.tomero.pos = W.en(24.5, 0.2); j.tomero.position = Vector3(j.tomero.pos.x, W.piso(j.tomero.pos.x, j.tomero.pos.y), j.tomero.pos.y); j.tomero.mira = Vector2(0, -1); j.tomero.v = Vector2.ZERO
 		var l := [[25.6, -1.7], [25.0, 1.5], [25.0, 2.9], [24.8, -3.3]]; for i in 4: amigos[i].sigue = false; amigos[i].planta(W.en(l[i][0], l[i][1]), Vector2(0.1 * (i - 1.5), -1.0))
 		_vista_cine = cine.hay(); if _vista_cine: cine.empieza(func() -> void: _t = 0.001; j._negro = 0.0)
-		else: j.son.musica(IsoNCinematica.MUSICA, 0.5))
+		else: j.son.musica(IsoNCinematica.DESPUES, IsoNCinematica.VOLUMEN))
 func _camara_filo() -> Transform3D:
 	var o := vista.position; var k := smoothstep(0.0, 1.0, clampf(_t / 11.0, 0.0, 1.0)); var p := o + Vector3(0.6, 2.6, 9.0).lerp(Vector3(-0.4, 4.6, 13.5), k); return Transform3D(Basis.looking_at((o + Vector3(1.0, 3.2, 0).lerp(Vector3(0.5, 3.0, 0), k) + Vector3(0, 0, -40)) - p), p)
 
@@ -171,5 +171,5 @@ func nieva() -> float:
 		if z >= NEVADA[i].x: k = NEVADA[i - 1].y + (NEVADA[i].y - NEVADA[i - 1].y) * clampf((NEVADA[i - 1].x - z) / (NEVADA[i - 1].x - NEVADA[i].x), 0.0, 1.0); break
 	return k * (smoothstep(34.0, 58.0, z) * 0.85 + 0.15)
 func _aire(dt: float) -> void:
-	var f: ShaderMaterial = j.final; j._blanco = move_toward(j._blanco, _blanco, dt * 0.14); f.set_shader_parameter("blanco", j._blanco); j.son.viento(0.0 if j.titulo > 0.0 else lerpf(0.05, 0.66, maxf(j._blanco * lerpf(0.62, 1.0, j.nevada.racha), 0.35 if va == FILO else j.nevada.cuanto * lerpf(0.15, 0.45, j.nevada.racha))), lerpf(0.88, 1.0, j._blanco) + 0.18 * j._blanco * j.nevada.racha); j.son.baja_musica(0.16 if j._blanco > 0.3 else 0.34)
+	var f: ShaderMaterial = j.final; j._blanco = move_toward(j._blanco, _blanco, dt * 0.14); f.set_shader_parameter("blanco", j._blanco); j.son.viento(0.0 if j.titulo > 0.0 else lerpf(0.05, 0.66, maxf(j._blanco * lerpf(0.62, 1.0, j.nevada.racha), 0.35 if va == FILO else j.nevada.cuanto * lerpf(0.15, 0.45, j.nevada.racha))), lerpf(0.88, 1.0, j._blanco) + 0.18 * j._blanco * j.nevada.racha); if va != FILO: j.son.baja_musica(0.16 if j._blanco > 0.3 else 0.34)
 	_ruidos -= dt; if _ruidos < 0.0 and va == PIE: _ruidos = randf_range(9.0, 18.0); j.son.toca("grito-lejos", 0.25)
