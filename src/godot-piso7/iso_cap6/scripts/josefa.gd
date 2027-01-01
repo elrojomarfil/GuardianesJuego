@@ -4,6 +4,7 @@ extends Iso6Cuerpo
 
 const REPITEN := ["quieto0", "camina0", "corre0", "apunta", "apunta_adelante", "apunta_atras", "apunta_costado", "agarrada", "banco", "sostiene"]
 
+const PASOS := {"camina": "camina0", "corre": "corre0"} ## sin la linterna en la mano
 var j: Node
 var pos := Vector2.ZERO
 var mira := Vector2.RIGHT
@@ -102,15 +103,19 @@ func suelto() -> void:
 	_luego = Callable(); if estado != "muerto": _pone("libre")
 func lo_soltaron(z: Iso6Poseido) -> void: if z == _agarra: _agarra = null; _pone("libre"); _intocable = 0.6
 
+## Se da vuelta hacia donde apunta o, si no, hacia donde camina.
+func _gira(q: Vector2, al: Vector2, dt: float) -> void:
+	if al != Vector2.ZERO: mira = mira.slerp(al, minf(1.0, dt * 14.0)) if mira.dot(al) > -0.95 else al
+	elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
+
 ## quiere: hacia dónde camina (0 a 1 de largo, en el suelo). al: hacia dónde apunta, o cero.
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	t += dt; _espera -= dt; _intocable -= dt
 	var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre"
 	match estado:
 		"libre":
-			vel = Iso6Ajustes.APUNTANDO if apunta else Iso6Ajustes.CORRE if corre else Iso6Ajustes.CAMINA
-			if apunta: mira = mira.slerp(al, minf(1.0, dt * 14.0)) if mira.dot(al) > -0.95 else al
-			elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
+			vel = (Iso6Ajustes.TROTA if corre else Iso6Ajustes.APUNTANDO) if apunta else Iso6Ajustes.CORRE if corre else Iso6Ajustes.CAMINA
+			_gira(q, al if apunta else Vector2.ZERO, dt)
 		"hace": if t > _cuanto: estado = "libre"; var l := _luego; _luego = Callable(); if l.is_valid(): l.call()
 		"golpe":
 			vel = 0.35; if t > 0.3 and not _hecho: _hecho = true; _alcanza(Iso6Ajustes.BARRETA_LEJOS, func(z: Iso6Poseido, d: Vector2) -> void: z.pega(Iso6Ajustes.BARRETAZO, d, true)); j.ruido(pos, 5.0, 0.3)
@@ -118,21 +123,23 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"empuja":
 			vel = 0.3; if t > 0.18 and not _hecho: _hecho = true; _alcanza(Iso6Ajustes.EMPUJON_LEJOS, func(z: Iso6Poseido, d: Vector2) -> void: if z.parado() and not z.manso(): z.suelta(d); j.son.toca("golpe", 0.5))
 			if t > 0.54: estado = "libre"
-		"recarga": vel = 0.9; _iba = minf(t, Iso6Ajustes.RECARGA * 0.7); if t > Iso6Ajustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
+		"recarga": vel = Iso6Ajustes.CAMINA; _gira(q, al, dt); _iba = minf(t, Iso6Ajustes.RECARGA * 0.7); if t > Iso6Ajustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
 		"dolor": if t > 0.42: estado = "libre"
 		"agarrado":
 			zafa = maxf(0.0, zafa - dt * 0.22); _muerde -= dt; mira = (_agarra.pos - pos).normalized()
 			if _muerde <= 0.0: _muerde = Iso6Ajustes.AGARRE_MUERDE; j.son.toca("muerde", 0.8); _hiere(1)
-	abre = move_toward(abre, Iso6Ajustes.ABRE * (2.2 if quiere.length() > 0.1 else 1.0), dt * Iso6Ajustes.ABRE_MAL / Iso6Ajustes.AFINA) if apunta else Iso6Ajustes.ABRE_MAL
+	abre = move_toward(abre, Iso6Ajustes.ABRE * (3.2 if v.length() > DosCapas.CORRE else 2.2 if quiere.length() > 0.1 else 1.0), dt * Iso6Ajustes.ABRE_MAL / Iso6Ajustes.AFINA) if apunta else Iso6Ajustes.ABRE_MAL
 	v = v.move_toward(q.limit_length(1.0) * vel, dt * 16.0); var antes := pos; if not estado in ["muerto", "hace"]: pos = j.mundo.saca(pos + (v + _empuje) * dt, 0.3)
 	_empuje = _empuje.move_toward(Vector2.ZERO, dt * 16.0); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
 	if estado != "hace": for z: Iso6Poseido in j.poseidos: if z.parado() and z != _agarra: var e := pos - z.pos; var l := e.length(); var m := 0.23 + z.ancho; if l < m and l > 0.01: pos += e / l * (m - l) * 0.5
 	if estado == "libre" and (t > 0.3 or ahora != "tira"):
 		if va_ < 0.15: anima("apunta" if apunta else "quieto0", 1.0, 0.14)
-		elif apunta: var f := mira.dot(v.normalized()); anima("apunta_adelante" if f > 0.5 else "apunta_atras" if f < -0.5 else "apunta_costado", va_ / 0.8, 0.14)
+		elif apunta: anima("apunta", 1.0, 0.14)
 		elif va_ > 2.5: anima("corre0", va_ / 3.5, 0.12)
 		else: anima("camina0", va_ / 1.4, 0.12)
-	_paso += va_ * dt; if _paso > (1.05 if va_ > 2.5 else 0.64): _paso = 0.0; j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", 0.5 if va_ > 2.5 else 0.38)
+	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, false, PASOS)
+	elif capas: capas.suelta(estado == "libre" and va_ >= 0.15)
+	_paso += va_ * dt; if _paso > (1.05 if va_ > DosCapas.CORRE else 0.64): _paso = 0.0; j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", 0.5 if va_ > 2.5 else 0.38)
 	if va_ > 0.2: j.ruido(pos, 9.0 if va_ > 2.5 else 3.6, dt)
 	var y: float = j.mundo.piso(pos.x, pos.y); position = Vector3(pos.x, lerpf(position.y, y, minf(1.0, dt * 14.0)), pos.y); encara(mira)
 	var libres := estado == "hace"; _m.barreta.visible = ahora == "barretazo"; _m.pistola.visible = not libres and pistola and not con_revolver and ahora != "barretazo"; _m.revolver.visible = not libres and con_revolver and ahora != "barretazo"

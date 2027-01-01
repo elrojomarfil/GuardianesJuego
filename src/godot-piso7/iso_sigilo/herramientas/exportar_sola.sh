@@ -6,6 +6,7 @@ CUAL="${2:-muestra}"
 A="$(cd "$(dirname "$0")/../.." && pwd)"; mkdir -p "$1" && cd "$1" || exit 1
 rm -rf proyecto web; mkdir -p proyecto/musica proyecto/scripts proyecto/.godot web; cd proyecto
 cp -r "$A/iso_sigilo" "$A/iso_cap5" "$A/sonidos" "$A/fuentes" .; for m in $([ $CUAL = cap5 ] && echo miedo horda gambarte hospital || echo miedo horda); do cp "$A/musica/$m.mp3" "$A/musica/$m.mp3.import" musica/; done
+mkdir -p scripts; cp "$A"/scripts/dos_capas.gd* scripts/ # las piernas aparte de los brazos, las usan todos
 cp -r "$A/.godot/imported" .godot/; cp iso_sigilo/herramientas/sola-project.cfg project.godot; cp iso_sigilo/herramientas/sola-presets.cfg export_presets.cfg
 mkdir -p datos; cp "$A/datos/dialogos-tunuyan.json" datos/; rm -rf iso_cap5/herramientas
 if [ $CUAL = cap5 ]; then sed -i 's#iso_sigilo/juego.tscn#iso_cap5/juego.tscn#' project.godot; else # y afuera los modelos y dibujos que esta calle no usa
