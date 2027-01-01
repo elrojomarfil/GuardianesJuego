@@ -66,4 +66,4 @@ var _vol := 0.0
 func musica(ruta: String, vol: float) -> void:
 	if ruta == _suena: return
 	_suena = ruta; if ruta == "": _musica.stop(); return
-	var s: AudioStreamMP3 = load(ruta); s.loop = true; _musica.stream = s; _vol = vol; con_musica(_con_musica); _musica.play()
+	var s: AudioStream = load(ruta); s.set("loop", true); _musica.stream = s; _vol = vol; con_musica(_con_musica); _musica.play()
