@@ -5,10 +5,11 @@ extends Iso5Tomero
 var botellas := 0 ## solo las que encuentra: no es algo que siempre lleve (pedido de Cris)
 
 ## Al que puede agarrar: cerca, de espaldas y sin saber que está.
-func de_espaldas() -> IsoSPoseido:
-	if estado != "libre": return null
+func de_espaldas() -> IsoSPoseido: return a_mano(j.poseidos, pos, mira) if estado == "libre" else null
+## Lo mismo para el Tomero de los Caps. 1 y 2, que es otra clase (iso_valle/scripts/tomero.gd).
+static func a_mano(poseidos: Array, pos: Vector2, mira: Vector2) -> IsoSPoseido:
 	var m: IsoSPoseido = null; var r := IsoSAjustes.POR_ATRAS
-	for z: Iso5Poseido in j.poseidos:
+	for z: Iso5Poseido in poseidos:
 		if not z is IsoSPoseido: continue
 		var d := pos - z.pos; var l := d.length(); if l > r or not z.vivo() or not z.estado in ["quieto", "atento", "duda", "acosa"]: continue
 		if absf(angle_difference(z.mira.angle(), d.angle())) > 1.5 and absf(angle_difference(mira.angle(), (-d).angle())) < 2.3: r = l; m = z
