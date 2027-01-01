@@ -143,14 +143,16 @@ func _del_farol(dt: float) -> void:
 	var hay: bool = va == PIE and (_nota or j.tomero.pos.y < 196.0) and not dron.activo and not j.tomero.agachado; farol = move_toward(farol, 1.0 if hay else 0.0, dt * 2.0); _farol.visible = farol > 0.01; _farol.light_energy = farol * (1.45 + 0.18 * sin(_t * 9.0) + 0.2 * sin(_t * 23.0)); var a := amigos[2]; _farol.position = a.position + Vector3(a.mira.x * 0.45 - a.mira.y * 0.35, 1.0, a.mira.y * 0.45 + a.mira.x * 0.35)
 
 # ---------- el filo ----------
-func _vista() -> void: # el Tupungato, la nave y el cielo; solo se ve al final
-	vista = Node3D.new(); j.vp.add_child(vista); vista.visible = false; var m: Node3D = load("res://iso_nave/modelos/tupungato.glb").instantiate(); vista.add_child(m); var k := ShaderMaterial.new(); k.shader = load("res://iso_nave/shaders/monte.gdshader"); k.set_shader_parameter("nube", j.mundo.nube)
+func _vista() -> void: # el valle, la nave estacionada y el cielo; solo se ve al final
+	vista = Node3D.new(); j.vp.add_child(vista); vista.visible = false; var m: Node3D = load("res://iso_nave/modelos/valle.glb").instantiate(); vista.add_child(m); var k := ShaderMaterial.new(); k.shader = load("res://iso_nave/shaders/monte.gdshader"); k.set_shader_parameter("nube", j.mundo.nube)
 	for q: MeshInstance3D in m.find_children("*", "MeshInstance3D"): q.material_override = k; q.layers = 4; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.extra_cull_margin = 500.0
 	nave = Node3D.new(); vista.add_child(nave); var n: Node3D = load("res://iso_nave/modelos/nave.glb").instantiate(); nave.add_child(n); var c := ShaderMaterial.new(); c.shader = load("res://iso_nave/shaders/nave.gdshader")
 	for q: MeshInstance3D in n.find_children("*", "MeshInstance3D"): q.material_override = c; q.layers = 4; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cielo := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 1500.0; s.height = 3000.0; s.flip_faces = true; cielo.mesh = s; var ck := ShaderMaterial.new(); ck.shader = load("res://iso_nave/shaders/cielo.gdshader"); ck.set_shader_parameter("nube", j.mundo.nube); cielo.material_override = ck; cielo.layers = 4; cielo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vista.add_child(cielo)
-	var o: Vector2 = j.mundo.en(24.0); var y: float = j.mundo.alto(o.x, o.y); vista.position = Vector3(o.x, y, o.y); m.scale = Vector3.ONE * 4.6; m.position = Vector3(20, -45.0 * 4.6, -430); nave.position = NAVE; nave.scale = Vector3.ONE * 0.62; nave.rotation = Vector3(0.0, 0.16, -0.09)
-const NAVE := Vector3(4, 47, -205)
+	var o: Vector2 = j.mundo.en(24.0); var y: float = j.mundo.alto(o.x, o.y); vista.position = Vector3(o.x, y, o.y); m.scale = Vector3.ONE * VALLE; nave.position = NAVE * VALLE; nave.scale = Vector3.ONE * NAVE_E * VALLE; nave.rotation = Vector3(0.0, 0.20, 0.0)
+const VALLE := 0.24 ## el mismo valle que en la cinemática, más chico para que entre en lo que ve la cámara (herramientas/valle.py)
+const NAVE_E := 6.1
+const NAVE := Vector3(60.0, -270.0 + 36.0 * NAVE_E, -2050.0)
 func _al_filo() -> void:
 	va = FILO; _t = 0.0; _quieta = true; _chocando = true; dron.termina(); for z in j.poseidos: z.queue_free()
 	j.poseidos.clear(); j.tomero.suelto(); j.funde(func() -> void:
@@ -159,7 +161,7 @@ func _al_filo() -> void:
 		_vista_cine = cine.hay(); if _vista_cine: cine.empieza(func() -> void: _t = 0.001; j._negro = 0.0)
 		else: j.son.musica(IsoNCinematica.MUSICA, 0.5))
 func _camara_filo() -> Transform3D:
-	var o := vista.position; var k := smoothstep(0.0, 1.0, clampf(_t / 11.0, 0.0, 1.0)); var p := o + Vector3(0.6, 2.0, 9.0).lerp(Vector3(-0.4, 3.0, 13.5), k); return Transform3D(Basis.looking_at((o + Vector3(1.0, 6.0, 0).lerp(Vector3(0.5, 9.5, 0), k) + Vector3(0, 0, -40)) - p), p)
+	var o := vista.position; var k := smoothstep(0.0, 1.0, clampf(_t / 11.0, 0.0, 1.0)); var p := o + Vector3(0.6, 2.6, 9.0).lerp(Vector3(-0.4, 4.6, 13.5), k); return Transform3D(Basis.looking_at((o + Vector3(1.0, 3.2, 0).lerp(Vector3(0.5, 3.0, 0), k) + Vector3(0, 0, -40)) - p), p)
 
 ## Cuánto nieva: unos copos sueltos al salir, y cada vez más hasta la tormenta. Al llegar al filo, paró.
 func nieva() -> float:
