@@ -22,12 +22,14 @@ var _escena := false
 var _vuelta := 0
 var _cuantos_cajones := 0 ## cuántos se abrieron
 var del_cajon: Array[IsoSDelCajon] = []
+var cine: Iso5Cinematica
+var _suenan_los_cajones := false ## de la cinemática a la pelea
 
 func arma(juego: Node) -> void:
 	j = juego; var uno := func(q: String, p: Vector2, m: Vector2, que := "quieto") -> Iso5Companero: var c := Iso5Companero.new(); j.vp.add_child(c); c.pone(j, q, p, m); c.planta(p, m, que); amigos.append(c); return c
 	medico = uno.call("medico", Vector2(10.6, 9.4), Vector2(-1, 0.3)); uno.call("guardia", Vector2(3.0, 11.9), Vector2(1, -0.4)); enfermera = uno.call("enfermera", Vector2(10.6, 11.65), Vector2(0, 1), "atiende"); ronda = uno.call("enfermera", Vector2(12.8, 7.0), Vector2(1, 0), "lleva"); farma = uno.call("farmaceutica", Vector2(31.0, 3.7), Vector2(0, 1))
 	uno.call("senior", Vector2(4.46, 9.62), Vector2(0, -1), "sentado"); uno.call("seniora", Vector2(0.6, 10.76), Vector2(1, 0), "sentado"); clara = uno.call("clara", Vector2(12.4, 10.6), Vector2(-1, 0)); figura = uno.call("enfermera", Vector2(45.3, 9.6), Vector2(-1, 0))
-	var enfermo: Iso5Companero = uno.call("senior", Vector2(11.25, 12.3), Vector2(1, 0)); enfermo.tumbado = 0.86
+	var enfermo: Iso5Companero = uno.call("senior", Vector2(11.25, 12.3), Vector2(1, 0)); enfermo.tumbado = 0.86; cine = Iso5Cinematica.new(); add_child(cine); cine.arma(j)
 func _tiene(k: String) -> bool: return j._hechos.has(k)
 func _cuantos() -> int: return INSUMOS.filter(func(k): return _tiene(k)).size()
 
@@ -38,7 +40,7 @@ func desde(cual: int) -> Dictionary:
 	if cual > 2: for q in ["c5Pelea2", "c5Jefe", "c5JefeMuerto", "c5JefeCae", "c5Planilla", "c5Cargador", "c5Estante", "c5Heladera"]: g.hechos[q] = true
 	return g
 func acomoda(donde: int) -> void:
-	va = donde; mira_a = null; de_cerca = false; guia = null; _quieta = false; _escena = false; _t = 0.0; _oscuro = -1.0; _falta = 9.0; _vuelta = 0; var W: Iso5Adentro = j.mundo
+	va = donde; mira_a = null; de_cerca = false; guia = null; _quieta = false; _escena = false; _suenan_los_cajones = false; _t = 0.0; _oscuro = -1.0; _falta = 9.0; _vuelta = 0; var W: Iso5Adentro = j.mundo
 	for p in W.puertas: W.abre(p, false, true)
 	del_cajon.clear(); _cuantos_cajones = 0; for i in W.cajones.size(): W.abre_cajon(i, _tiene("c5JefeMuerto"), true)
 	if _tiene("c5Farma"): W.abre("farmacia", true, true)
@@ -49,6 +51,7 @@ func acomoda(donde: int) -> void:
 	jefe = Iso5Forense.new(); j.vp.add_child(jefe); jefe.pone(j, "jefe", JEFE, "jefe"); j.poseidos.append(jefe); jefe.cayo.connect(_cayo_el_jefe); if _tiene("c5JefeMuerto"): jefe.yace()
 	if _tiene("c5Pelea2") and not _tiene("c5JefeMuerto"): j.tomero.balas = maxi(j.tomero.balas, Iso5Ajustes.FORENSE_BALAS); j.tomero.con_fal = true
 	if donde == 20: j.despues(0.8, func(): if j.parte == "hospital": j.hud.cartel("HOSPITAL CENTRAL"))
+func en_cine() -> Iso5Cinematica: return cine
 func quieta() -> bool: return _quieta or _escena or j.hud.foto_que.is_valid()
 
 # ---------- lo que se puede tocar ----------
@@ -109,7 +112,8 @@ func _afuera() -> void: j.funde(func(): j.a_otra_parte(5))
 func avanza(dt: float) -> void:
 	_t += dt; if j._muerto > 0.0 or j.acaba > 0.0: return
 	var T: Iso5Tomero = j.tomero; var W: Iso5Adentro = j.mundo; var x := T.pos.x; var c := W.cuarto(T.pos)
-	j.son.musica("res://musica/horda.mp3" if jefe.activo else "" if c in ["sub", "esc2", "morgue"] else "res://musica/hospital.mp3", 0.34)
+	if jefe.activo or _suenan_los_cajones: j.son.musica("res://musica/%s.ogg" % ("forense" if jefe.activo else "cajones"), Iso5Ajustes.FORENSE_MUSICA)
+	else: j.son.musica("" if c in ["sub", "esc2", "morgue"] else "res://musica/hospital.mp3", 0.34)
 	if jefe.activo and _cuantos_cajones == 3 and jefe.queda() <= IsoSAjustes.CAJON_OTROS: _cuantos_cajones += 10; _los_otros()
 	_rondas(dt); _lo_raro(dt, x, c); j.hud.jefe = jefe.queda() if jefe.activo else -1.0
 	if _escena or j.hud.hablando() or j._fundiendo: return
@@ -121,13 +125,15 @@ func avanza(dt: float) -> void:
 	if va == 22 and T.pos.distance_to(clara.pos) < 5.4: _aparece_clara()
 func _despierta_el_jefe() -> void:
 	_escena = true; j.tomero.suelto(); mira_a = Vector3(JEFE.x - 1.0, 1.0, JEFE.y); for p in ["morgue1", "morgue2"]: j.mundo.abre(p, false)
-	j.son.toca("portazo", 0.9, null, -0.2); j.despues(0.5, func(): j.dice("c5Jefe", false); j.al_callar(_empieza_la_pelea if _tiene("c5Manos") else _asoman_las_manos))
+	j.son.toca("portazo", 0.9, null, -0.2); var habla := func(): j.dice("c5Jefe", false); j.al_callar(_empieza_la_pelea if _tiene("c5Manos") else _asoman_las_manos)
+	if _tiene("c5Manos") or not cine.hay(): j.despues(0.5, habla) # si ya la vio, va directo
+	else: j.despues(0.5, cine.empieza.bind(func(): _suenan_los_cajones = true; j.son.musica("res://musica/cajones.ogg", Iso5Ajustes.FORENSE_MUSICA); habla.call()))
 ## La primera vez, antes de pelear: la cámara va a la pared de los cajones. Golpean de adentro, se abren tres y salen los brazos.
 func _asoman_las_manos() -> void:
 	mira_a = Vector3(35.4, 0.8, 18.3); de_cerca = true; for i in 3: j.despues(0.6 + i * 0.45, _golpea_un_cajon.bind([1, 0, 2][i])); j.despues(2.3 + i * 0.5, _abre_cajon.bind([1, 0, 2][i], IsoSAjustes.CAJON_BRAZOS[i]))
 	j.despues(5.6, func(): j.dice("c5Manos"); j.al_callar(_empieza_la_pelea))
 func _empieza_la_pelea() -> void:
-	mira_a = null; de_cerca = false; _escena = false; j._hechos.c5Pelea2 = true; var p: Vector2 = j.tomero.pos; j.tomero.pos = Vector2(28.4, 22.7); j.guarda(21); j.tomero.pos = p; jefe.empieza()
+	mira_a = null; de_cerca = false; _escena = false; j._hechos.c5Pelea2 = true; var p: Vector2 = j.tomero.pos; j.tomero.pos = Vector2(28.4, 22.7); j.guarda(21); j.tomero.pos = p; jefe.empieza(); _suenan_los_cajones = false
 	if _cuantos_cajones == 0: for i in 3: j.despues(0.8 + i * 0.5, _abre_cajon.bind([1, 0, 2][i], IsoSAjustes.CAJON_BRAZOS[i])) # ya los conoce
 func _golpea_un_cajon(i: int) -> void:
 	var q: Dictionary = j.mundo.cajones[i]; if q.abierto: return

@@ -115,6 +115,7 @@ const FORENSE_RABIA := 0.55 ## con qué parte de la vida ruge y se pone más rá
 const FORENSE_APURO := 1.35
 const FORENSE_SIN_PAUSA := 0.65
 const FORENSE_CARGADOR := 8 ## las balas que hay al lado de la planilla
+const FORENSE_MUSICA := 0.6 ## el volumen de la cinemática, los cajones y la pelea, que son una sola música
 const FORENSE_BALAS := 24 ## con cuántas del FAL se vuelve a empezar la pelea, como mínimo
 
 # La camioneta por la Costanera: los números del viaje publicado, llevados a metros

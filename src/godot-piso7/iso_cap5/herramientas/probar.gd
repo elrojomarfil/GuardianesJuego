@@ -286,6 +286,17 @@ func clara() -> void:
 	if j.historia.va < 21: j.empieza_en(13); await pasa(1.0)
 	await ir(Vector2(16.4, 9.2), 0, 1.0, 50.0); await foto("12-clara"); await espera(func(): return j.hud.foto_que.is_valid()); await pasa(1.6); await foto("13-foto"); await toque(KEY_E); await espera(func(): return j.historia.va == 23); ve("Clara va con él", j.historia.va == 23 and j.historia.clara.sigue)
 	await ir(Vector2(4.95, 12.2)); await foto("14-salen"); ve("Clara lo sigue", j.historia.clara.pos.distance_to(j.tomero.pos) < 5.0); await usa("SALIR"); await pasa(4.0); await foto("15-fin")
+## La cinemática de El Forense: entra al llegar a la morgue, el juego queda quieto, la música sigue sin corte hasta la pelea, no se repite y se puede saltear.
+func cine() -> void:
+	var suena := func(n: String): ve("suena " + n, j.son._suena == "res://musica/%s" % n and j.son._musica.playing)
+	j.empieza_en(12); await pasa(1.0); var H = j.historia; var C = H.cine; ve("todavía no", C.fase == "no"); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return C.fase == "anda", 3.0); ve("arranca al entrar", C.tapa()); var p: Vector2 = j.tomero.pos
+	await pasa(5.0); ve("el juego queda quieto", p == j.tomero.pos and not H.jefe.activo); suena.call("cinematica-forense.ogg"); await foto("k-anda")
+	await toque(KEY_E); await foto("k-saltea"); ve("un toque no la saltea", C.fase == "anda"); await pasa(4.0); j._pausa(true); var t0: float = C.t; await pasa(2.0); ve("con la pausa se frena", C.t == t0 and not C.visible); j._pausa(false)
+	while C.t < 14.0: await process_frame
+	ve("grita", C.grito); while C.fase == "anda": await process_frame
+	suena.call("cajones.ogg"); await pasa(1.5); await foto("k-vuelve"); ve("se ve el juego", C.fase == "no" and not C.visible and H.quieta()); await espera(func(): return H.jefe.activo, 30.0); await pasa(0.1); suena.call("forense.ogg")
+	j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero._hiere(3); await pasa(6.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await pasa(1.5); ve("al reintentar no se repite", not C.tapa()); await espera(func(): return j.historia.jefe.activo, 10.0); ve("y pelea", j.historia.jefe.activo)
+	j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); C = j.historia.cine; await espera(func(): return C.fase == "anda", 3.0); await toque(KEY_E); await toque(KEY_E); ve("dos toques la saltean", not C.tapa()); suena.call("cajones.ogg"); await pasa(1.0); await foto("k-salteada")
 ## Los cajones de la morgue: primero los brazos, después salen, y cuando cae el jefe se apagan. Tomero no pelea: se lo deja sin que lo toquen.
 func cajones() -> void:
 	j.empieza_en(12); await pasa(1.0); var H = j.historia; ve("cerrados al entrar", j.mundo.cajones.size() == 6 and j.mundo.cajones.all(func(q): return not q.abierto)); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return H._cuantos_cajones == 1, 12.0); ve("la pelea espera", not H.jefe.activo)

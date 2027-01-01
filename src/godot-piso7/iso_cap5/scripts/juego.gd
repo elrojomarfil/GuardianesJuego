@@ -248,6 +248,7 @@ func dice(k: String, una := true) -> void: if not (una and _hechos.has(k)): _hec
 ## Un toque o una tecla cualquiera: pasa el título, el diálogo o el final. Devuelve si se usó.
 func toco(donde := Vector2(-1, -1)) -> bool:
 	if pausado: _pausa(false); return true
+	if historia.en_cine() and historia.en_cine().tapa(): historia.en_cine().toca(); return true
 	if titulo > 0.0:
 		if _arranco or _negro > 0.6: return true
 		var o := opciones(); if donde.x >= 0.0: elegido = -1; for i in o.size(): if o[i].grow(3).has_point(donde): elegido = i
@@ -307,6 +308,7 @@ func _cercano(r: float) -> Iso5Poseido:
 
 func _process(dt: float) -> void:
 	if pausado: hud.queue_redraw(); return
+	if historia.en_cine() and historia.en_cine().tapa(): return
 	if adentro and _por_guardar and _muerto <= 0.0: _por_guardar = false; guardo.emit(estado())
 	if adentro and acaba >= 1.0 and not _aviso: _aviso = true; termino.emit(lleva())
 	dt = minf(dt, 0.05); _calidad(dt); if Vector2(get_tree().root.size) != _medida: _mide_pantalla()

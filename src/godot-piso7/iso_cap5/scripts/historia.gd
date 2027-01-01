@@ -53,6 +53,8 @@ func sin_fal() -> bool: return false
 ## Una cámara propia, para una escena: dónde está y para dónde mira. Nada, si es la de siempre.
 func vuelo() -> Variant: return null
 func saltea() -> bool: return false
+## La cinemática, si esta parte tiene una.
+func en_cine() -> Iso5Cinematica: return null
 ## Si maneja la camioneta: la palanca y TIRAR son de ella, la cámara se abre y no están ni los corazones ni los demás botones.
 func maneja() -> bool: return false
 func tira() -> void: pass

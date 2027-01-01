@@ -34,7 +34,7 @@ func yace() -> void:
 	anima("muere"); ap.advance(20.0)
 func _brasa(x: float) -> void: if _pecho: _pecho.set_instance_shader_parameter("brasa", x)
 func empieza() -> void:
-	activo = true; _espera = 1.2; _a("grita"); j.son.toca("ente-ruge", 1.0, pos, -0.28); j.son.toca("grito-mujer", 0.5, pos, -0.2); j.son.toca("grito-hombre", 0.6, pos, -0.25); j.sacude(4.0)
+	activo = true; _espera = 1.2; _a("grita"); grita(j.son, pos); j.sacude(4.0)
 func _a(m: String, vel := 1.0) -> void: estado = m; t = 0.0; _pego = false; anima(m, vel, 0.12, true)
 func _termino() -> bool: return t >= dura(estado)
 func _agachado() -> bool: return j.tomero.agachado and not j.tomero.apunta
@@ -102,3 +102,5 @@ func _se_muere() -> void:
 	if estado == "tiene": j.tomero.lo_soltaron(self)
 	estado = "muerto"; activo = false; t = 0.0; _brasa(0.0); anima("muere", 1.0, 0.1, true); j.son.toca("ente-muere", 1.0, pos, -0.2); j.despues(1.15, func(): j.son.toca("golpe", 1.0, pos, -0.5); j.sacude(7.0))
 	cayo.emit()
+## Su grito: el de la cinemática y el de cuando empieza la pelea.
+static func grita(son: Iso5Sonidos, donde: Variant = null) -> void: son.toca("ente-ruge", 1.0, donde, -0.28); son.toca("grito-mujer", 0.5, donde, -0.2); son.toca("grito-hombre", 0.6, donde, -0.25)
