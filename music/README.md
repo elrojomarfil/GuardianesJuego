@@ -82,3 +82,9 @@ instalarlos está arriba de todo en el programa.
     ffmpeg -i music/valle.wav -c:a libvorbis -q:a 5 music/valle.ogg
 
 Van en OGG y no en MP3: el MP3 le suma unos 40 ms de silencio al lazo, y en la pelea se nota el tropezón.
+
+## Música del Cap. 2
+
+`galpon.ogg` (a pie, 112 s) y `alba.ogg` (desde que arranca el motor, 120 s) suenan en el Cap. 2 isométrico desde el 2027-01-01, con el OK de Cris: son una
+variación de la del Cap. 1, con la misma melodía de Tomero (en `alba`, armonizada en fa mayor). Las genera `tools/music/cap2.py`; se pasan a OGG igual que las
+del Cap. 1. `vuelo.mp3` queda para la avioneta de Tunuyán y `camino.mp3` para la versión de costado.

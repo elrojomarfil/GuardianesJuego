@@ -25,10 +25,10 @@ var refuerzos := false
 var _tirado: Node3D ## el bidón que se le cayó
 
 func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoVPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoVEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2]))
-## La música de andar: el Cap. 1 tiene la suya; el 2 sigue con la de siempre.
+## La música de andar: el Cap. 1 tiene la suya; el 2, una variación.
 func tema() -> void:
 	if va == 1: j.son.musica("res://musica/valle.ogg", IsoVAjustes.MUSICA_VALLE)
-	else: j.son.musica("res://musica/camino.mp3", 0.5)
+	else: j.son.musica("res://musica/galpon.ogg", IsoVAjustes.MUSICA_GALPON)
 ## Con sigilo se juega a pie. Con el Ente despierto o la avioneta en marcha ya no hay a quién esconderse.
 func hay_sigilo() -> bool: return not cabina.abierta and not vuelo.activo and (pista.fase == "parada" if va == 2 else not ente.despierto() and ente.vivo())
 func quieta() -> bool: return j.hud.mirando() or mira_a != null or cabina.abierta
@@ -52,7 +52,7 @@ func arranca(cual: int) -> void:
 	if cual == 1: j.hud.mira("cielo-a", "cielo-a-luz", 6.4); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
 	elif cual == 11: j.despues(1.0, j.ayuda_escopeta)
 	if cual in [2, 21]: _titulo_dos(cual == 21)
-	if cual in [22, 23]: j._tiempos.clear(); j.hud._cap_t = 99.0; j.son.musica("res://musica/vuelo.mp3", 0.5); vuelo.empieza(1 if cual == 22 else -1); mira_a = vuelo._mira()
+	if cual in [22, 23]: j._tiempos.clear(); j.hud._cap_t = 99.0; j.son.musica("res://musica/alba.ogg", IsoVAjustes.MUSICA_VUELO); vuelo.empieza(1 if cual == 22 else -1); mira_a = vuelo._mira()
 ## Sigue desde lo guardado (estado() de juego.gd).
 func sigue_desde(s: Dictionary) -> void:
 	if int(s.va) == 2: pasa_al_dos(); cargados = int(s.cargados); bidones = cargados; refuerzos = s.refuerzos; for i in bidones: _visto("bidon%d" % i, false)
@@ -94,10 +94,10 @@ func _la_avioneta() -> void:
 			T.mira = Vector2(-0.4, -1).normalized(); j.son.toca("nafta", 0.9); T.hacer("vuelca", 2.0, func(): cargados += 1; T.carga_cosa(""); j.son.toca("agarra", 0.8); j.otra("cargaHecha" if cargados >= 2 else "cargaMitad")); return
 		j.son.toca("puerta-cerrada", 0.7); j.otra("cargaMitad" if cargados else "avionetaOtra" if j._hechos.has("avioneta") else "avionetaSeca"); j._hechos.avioneta = true
 	elif not j.tiene.mapa: j.otra("sinMapa")
-	else: j.otra("despegue"); j.al_callar(func(): j.funde(func(): T.visible = false; pista.pasa("cabina"); pista.avioneta.piloto(true); mira_a = pista.avioneta.position; cabina.entra("arranque", func(): j.son.musica("res://musica/vuelo.mp3", 0.5); pista.pasa("calienta"))))
+	else: j.otra("despegue"); j.al_callar(func(): j.funde(func(): T.visible = false; pista.pasa("cabina"); pista.avioneta.piloto(true); mira_a = pista.avioneta.position; cabina.entra("arranque", func(): j.son.musica("res://musica/alba.ogg", IsoVAjustes.MUSICA_VUELO); pista.pasa("calienta"))))
 ## Ya dio la vuelta: otra vez a la cabina, de frente a la cordillera.
 func en_la_pista() -> void: j.despues(0.5, func(): j.funde(func(): cabina.entra("pista", func(): pista.sale(cabina.rumbo))))
-func _vuela(lado: int) -> void: j.funde(func(): j.son.musica("res://musica/vuelo.mp3", 0.5); vuelo.empieza(lado); mira_a = vuelo._mira())
+func _vuela(lado: int) -> void: j.funde(func(): j.son.musica("res://musica/alba.ogg", IsoVAjustes.MUSICA_VUELO); vuelo.empieza(lado); mira_a = vuelo._mira())
 ## En tierra. Al sur sigue Tunuyán, que ya está en esta vista en el juego; al norte, el Cap. 3.
 func aterrizo(destino: String) -> void: j.destino = destino; j.despues(0.2, func(): j.son.musica("", 0.0); j.final_de = "FIN DEL CAPÍTULO 2"; j.final_sigue = "SIGUE EN TUNUYÁN" if destino == "S" else "SIGUE EN EL CAPÍTULO 3"; j.fin())
 func _dos(dt: float) -> void:
