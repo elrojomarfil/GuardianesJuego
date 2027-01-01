@@ -1,7 +1,7 @@
 extends SceneTree
 ## Juega la muestra sola, con teclas de verdad, y saca fotos.
 ##   xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nave/herramientas/probar.gd -- parte carpeta [pixeles]
-## parte: foto0 a foto6 (solo mira el comienzo de cada una), sube (maneja la ruta entera), noche, alud, pie, dron, viento, filo, quieto (se queda en la luz del dron), muere, sigilo (agachado entre los que están bajo la nieve, por la espalda y el tiro que los levanta), sigilo_blanco (en el viento blanco).
+## parte: foto0 a foto6 (solo mira el comienzo de cada una), sube (maneja la ruta entera), noche, alud, pie, dron, viento, filo, cine (la cinemática: se ve entera, se saltea con dos toques y se pausa), quieto (se queda en la luz del dron), muere, sigilo (agachado entre los que están bajo la nieve, por la espalda y el tiro que los levanta), sigilo_blanco (en el viento blanco).
 var j: Node
 var f := 0
 var parte := ""
@@ -23,7 +23,7 @@ func _initialize() -> void:
 		j._pone_pixeles(not a.has("lisa"))
 		if a.has("dedos"): j.controles.dedos = true
 		j._mide_pantalla()
-		if parte != "menu": j.titulo = 0.0; j.empieza_en({"sube": 0, "noche": 1, "alud": 2, "pie": 3, "dron": 4, "quieto": 4, "viento": 5, "muere": 5, "filo": 6, "sigilo": 3, "sigilo_blanco": 5}.get(parte, mini(int(parte.right(1)), 5) if parte == "foto7" else int(parte.right(1)) if parte.begins_with("foto") else 0))
+		if parte != "menu": j.titulo = 0.0; j.empieza_en({"sube": 0, "noche": 1, "alud": 2, "pie": 3, "dron": 4, "quieto": 4, "viento": 5, "muere": 5, "filo": 6, "cine": 6, "sigilo": 3, "sigilo_blanco": 5}.get(parte, mini(int(parte.right(1)), 5) if parte == "foto7" else int(parte.right(1)) if parte.begins_with("foto") else 0))
 	).call_deferred()
 func tecla(k: int, si: bool) -> void:
 	if apretadas.get(k, false) == si: return
@@ -48,7 +48,7 @@ func _process(dt: float) -> bool:
 	if parte == "menu" or parte.begins_with("foto"): _mira()
 	elif parte in ["sube", "noche", "alud"]: _maneja(dt)
 	elif parte == "filo": _filo()
-	elif parte.begins_with("sigilo"):
+	elif parte.begins_with("sigilo") or parte == "cine":
 		if f == 4: call("_" + parte)
 	else: _anda(dt)
 	return false
@@ -116,6 +116,18 @@ func _filo() -> void:
 		if j.titulo <= 0.0: mal("no volvió al menú")
 		foto("menu"); termina()
 	elif f > 4000: mal("no terminó"); termina()
+# ---------- la cinemática ----------
+func _hasta(que: Callable, tope: float) -> float: # cuántos segundos pasaron
+	for i in int(tope * 30.0): if que.call(): return i / 30.0
+	else: hacia(j.mundo.en(j.tomero.pos.y - 5.0) - j.tomero.pos); await process_frame
+	return tope
+func _cine() -> void:
+	var C: IsoNCinematica = j.historia.cine; if not C.hay(): mal("falta el video"); termina(); return
+	await _hasta(C.tapa, 60.0); ve("arranca al llegar al filo", C.tapa()); hacia(Vector2.ZERO); await pasa(3.0); await saca("video"); ve("suena la del filo", j.son._suena == IsoNCinematica.MUSICA); ve("no hablan todavía", not j.hud.hablando())
+	j.pausar(); var t: float = C.t; await pasa(1.0); ve("en pausa no avanza", is_equal_approx(t, C.t)); toca(KEY_E); await pasa(0.3); ve("sigue al volver", not j.pausado and C.tapa())
+	toca(KEY_E); await pasa(0.5); ve("un toque no la saltea, avisa", C.tapa() and C._letra.visible); await saca("aviso"); await pasa(3.2); ve("el aviso se va", not C._letra.visible)
+	var s: float = C.t + await _hasta(func(): return not C.tapa(), 40.0); ve("dura %.1f s" % s, absf(s - IsoNCinematica.IMAGEN) < 0.5); var l: float = await _hasta(j.hud.hablando, 6.0); ve("hablan %.1f s después" % l, l < 4.0); await saca("hablan")
+	j.empieza_en(6); await _hasta(C.tapa, 60.0); await pasa(1.0); toca(KEY_E); await pasa(0.5); toca(KEY_E); await pasa(0.3); ve("dos toques la saltean", not C.tapa()); await _hasta(j.hud.hablando, 6.0); ve("y hablan", j.hud.hablando()); ve("se ve el juego", not C.visible or C.fase == "no"); j.empieza_en(3); ve("volver a empezar la corta", C.fase == "no" and not C.visible); termina()
 # ---------- el sigilo ----------
 func ve(q: String, si: bool) -> void: print("  ", "ok   " if si else "MAL  ", q); if not si: fallas += 1
 func pasa(s: float) -> void: for i in int(s * 30.0): await process_frame

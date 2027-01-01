@@ -23,6 +23,8 @@ var _blanco := 0.0
 var _ruidos := 0.0
 var vista: Node3D
 var nave: Node3D
+var cine: IsoNCinematica
+var _vista_cine := false ## ya la vieron llegar: hablan enseguida
 var _nota := false
 var _farol: OmniLight3D ## lo lleva el pibe, desde el refugio
 var farol := 0.0
@@ -39,7 +41,7 @@ const QUEBRADA := [["poseido", 257, 3.0, true], ["mujer", 252, -4.2, true], ["po
 
 func arma(juego: Node) -> void:
 	j = juego; for q in QUIENES: var c := IsoNVoluntario.new(); j.vp.add_child(c); c.pone(j, q[0], j.mundo.en(300.0), Vector2.RIGHT, q[1]); c.visible = false; c.imita = true; amigos.append(c)
-	dron = IsoNDron.new(); j.vp.add_child(dron); dron.arma(j); _vista()
+	dron = IsoNDron.new(); j.vp.add_child(dron); dron.arma(j); _vista(); cine = IsoNCinematica.new(); j.add_child(cine); cine.arma(j)
 	_farol = OmniLight3D.new(); _farol.light_color = Color("ffb25a"); _farol.omni_range = IsoNAjustes.FAROL; _farol.omni_attenuation = 0.9; j.vp.add_child(_farol)
 	var n: Node3D = load("res://iso_nave/modelos/cosas.glb").instantiate(); var b: Array = [n.find_child("bloque0", true, false).mesh, n.find_child("bloque1", true, false).mesh]; n.free()
 	for i in 14: var m := MeshInstance3D.new(); m.mesh = b[i % 2]; m.material_override = j.mundo.mat_cosa; m.set_instance_shader_parameter("nieve", 0.6); m.visible = false; j.vp.add_child(m); _bloques.append({"m": m, "e": randf_range(0.35, 1.0), "z": 289.0 + randf_range(-5, 4), "d": randf_range(-7, 6), "t": randf_range(0.0, 1.3), "g": Vector3(randf(), randf(), randf()).normalized()})
@@ -62,6 +64,7 @@ func lugares() -> Array:
 
 ## Desde dónde se puede empezar: 0, la ruta; 1, de noche; 2, el alud; 3, a pie; 4, el dron; 5, el viento blanco; 6, el filo.
 func desde(cual: int) -> void:
+	cine.corta()
 	for a in amigos: a.visible = false; a.sigue = false
 	dron.termina(); farol = 0.0; _vienen = 4.0; for b in _bloques: b.m.visible = cual > 2
 	mira_a = null; guia = null; _quieta = false; _chocando = false; _t = 0.0; _nota = cual > 3; _blanco = 0.0; vista.visible = false; j.hilux.visible = true; j.hilux.aguante = IsoNAjustes.AGUANTE; j.hilux.suben(); j.final_t = 0.0; j.cam.far = 90.0
@@ -85,6 +88,7 @@ func _que_hora() -> float: return 2.0 if va != MANEJA else smoothstep(850.0, 640
 func _que_luces() -> float: return smoothstep(0.62, 0.85, _hora) if va <= ENCAJA else 0.0
 
 func avanza(dt: float) -> void:
+	if cine.tapa(): return
 	_t += dt; var H: IsoNHilux = j.hilux; var W: IsoNMundo = j.mundo
 	_hora = move_toward(_hora, _que_hora(), dt * 0.25); W.hora(_hora); if va <= ENCAJA: _luces = _que_luces()
 	H.alumbra(dt, _luces); H.apuntan(dt); _aire(dt); _del_farol(dt); if va >= ENCAJA: _alud(_t if va == ENCAJA else 99.0)
@@ -95,7 +99,7 @@ func avanza(dt: float) -> void:
 			if _t > 5.0 and not j._hechos.has("encajada"): j.dice("encajada"); j.al_callar(_bajan)
 		BAJAN: if _t > 2.6 and not j._hechos.has("apaga"): j.dice("apaga"); j.despues(2.4, func() -> void: _luces = 0.0; j.son.toca("clic", 0.8)); j.al_callar(func() -> void: _luces = 0.0; mira_a = null; j._mide_pantalla(); _a_pie(); j.hud.ayuda("SUBÍ POR LA QUEBRADA. EN LO HONDO SE CAMINA MÁS LENTO.", 7.0))
 		PIE: _en_la_quebrada()
-		FILO: if _t > 5.5 and not j._hechos.has("filo"): j.dice("filo"); j.al_callar(func() -> void: j.termina())
+		FILO: if _t > (2.2 if _vista_cine else 5.5) and not j._hechos.has("filo"): j.dice("filo"); j.al_callar(func() -> void: j.termina())
 func _en_la_ruta(H: IsoNHilux) -> void:
 	_camino = minf(_camino, H.pos.y); j.tomero.pos = H.pos; H.atropella()
 	if _camino < 700.0: j.dice("radio")
@@ -152,7 +156,8 @@ func _al_filo() -> void:
 	j.poseidos.clear(); j.tomero.suelto(); j.funde(func() -> void:
 		_t = 0.001; vista.visible = true; _blanco = 0.0; var W: IsoNMundo = j.mundo; j.tomero.pos = W.en(24.5, 0.2); j.tomero.position = Vector3(j.tomero.pos.x, W.piso(j.tomero.pos.x, j.tomero.pos.y), j.tomero.pos.y); j.tomero.mira = Vector2(0, -1); j.tomero.v = Vector2.ZERO
 		var l := [[25.6, -1.7], [25.0, 1.5], [25.0, 2.9], [24.8, -3.3]]; for i in 4: amigos[i].sigue = false; amigos[i].planta(W.en(l[i][0], l[i][1]), Vector2(0.1 * (i - 1.5), -1.0))
-		j.son.musica("res://musica/ente.mp3", 0.5))
+		_vista_cine = cine.hay(); if _vista_cine: cine.empieza(func() -> void: _t = 0.001; j._negro = 0.0)
+		else: j.son.musica(IsoNCinematica.MUSICA, 0.5))
 func _camara_filo() -> Transform3D:
 	var o := vista.position; var k := smoothstep(0.0, 1.0, clampf(_t / 11.0, 0.0, 1.0)); var p := o + Vector3(0.6, 2.0, 9.0).lerp(Vector3(-0.4, 3.0, 13.5), k); return Transform3D(Basis.looking_at((o + Vector3(1.0, 6.0, 0).lerp(Vector3(0.5, 9.5, 0), k) + Vector3(0, 0, -40)) - p), p)
 
