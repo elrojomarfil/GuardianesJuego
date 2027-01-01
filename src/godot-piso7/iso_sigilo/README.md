@@ -18,3 +18,18 @@ Para llevarlo a otro capítulo: que su juego herede de `sigilo.gd`, o que cree e
 - `herramientas/ver_anim.gd`: hoja de cuadros de una animación.
 - `herramientas/probar.gd`: juega sola (`-- todo`, o un caso).
 - `herramientas/exportar_sola.sh carpeta`: la muestra para la web; con `cap5`, el Cap. 5 solo.
+
+## Los voluntarios
+
+Pedidos de Cris del 31/12/2026: "que los voluntarios también anden con armas de fuego" y "que los NPC voluntarios tengan más inteligencia y autonomía". **Primero en un solo capítulo, la calle del Cap. 5**, para que lo pruebe; los demás siguen con los de antes.
+
+- `scripts/voluntario.gd` (`IsoSVoluntario`, hereda de `Iso5Companero`; lo pone `historia_cap5.gd` en `_voluntario()`). Deciden cada medio segundo, en este orden: sacarle el zombie de encima al que tienen agarrado (Tomero u otro voluntario); quedarse atrás si recibieron tres golpes; pelear; y si no hay nada, seguir a Tomero, vigilar cada uno para un lado, cargar y revisar a los caídos. Al pelear se reparten los blancos y buscan lugar: lejos de los zombies, con algo bajo en el medio y fuera de la línea de tiro de los demás.
+- No tiran si Tomero u otro está en la línea. Con Tomero agachado y zombies que no se enteraron, no tiran nunca: van a mano. Sus tiros hacen ruido.
+- Tienen balas contadas. Sin balas, vuelven a la maza, la pala o el caño.
+- Los números están en `scripts/ajustes.gd` (`ARMAS` y los `V_*`); lo que dicen, en `datos/voces.json`.
+- `herramientas/voluntarios.py`: Blender; hace `modelos/{voluntaria,chofer,pibe,soldado}.glb` a partir de `iso_cap5/herramientas/gente5.py`.
+- `herramientas/probar_voluntarios.gd`: `-- todo` o un caso; `SEMILLA=n` cambia el azar.
+
+**Propuesta, sin confirmar:** qué arma lleva cada uno (voluntaria, revólver; chofer, escopeta; el pibe, carabina .22; el soldado, el FAL que ya tenía), las frases, todos los números, que a ellos también los agarren, que no se mueran, y que le pasen a Tomero los cartuchos que encuentran.
+
+Medido con el jugador simulado de `iso_cap5/herramientas/probar.gd`, semillas 11 a 15: el atento reinicia 1,2 veces por partida, antes y ahora; el torpe, 5,2 antes y 5,0 ahora. Los cuatro juntos cuestan 0,2 ms por cuadro en la máquina de pruebas, con doce zombies despiertos.

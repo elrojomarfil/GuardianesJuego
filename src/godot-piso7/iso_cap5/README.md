@@ -96,3 +96,4 @@ Tres vistas, como en Tunuyán (`VISTAS` en `scripts/ajustes.gd`). En la más cer
 
 - Se juega entera, con mouse y teclado simulados. La versión web abre y empieza en Chromium, en tamaño de computadora y de teléfono.
 - Falta medir la fluidez en un teléfono real.
+- Los voluntarios de la calle van armados y deciden solos: ver "Los voluntarios" en `iso_sigilo/README.md`.
