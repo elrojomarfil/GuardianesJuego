@@ -1,6 +1,6 @@
 extends SceneTree
 # Juega sola, con teclas, mouse y dedos de verdad: godot --path . --fixed-fps 60 -s herramientas/probar.gd -- caso [carpeta]
-# Casos: uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos, sigilo, sigilo_pega, sigilo_dos (Cap. 2). SEMILLA=número cambia el azar
+# Casos: uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos, musica, sigilo, sigilo_pega, sigilo_dos (Cap. 2). SEMILLA=número cambia el azar
 var j: Node
 var dir := "/tmp/f"
 var abajo := {}
@@ -135,6 +135,12 @@ func vidas() -> void:
 	for i in 3:
 		j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero.hiere(3); await pasa(1.4); await foto("v-cae"); await pasa(3.0); ve("intentos %d, en %s, Ente %.0f" % [j.intentos, j.tomero.pos, E.vida], j._muerto <= 0.0 and (E.vida == v if i < 2 else E.modo == "dormido" and j.intentos == 3 and not j.tiene.escopeta))
 	await pasa(1.0); await foto("v-otra")
+## Qué música suena en cada momento.
+func suena(n: String) -> void: ve("suena %s" % n, j.son._suena == "res://musica/%s" % n and j.son._musica.playing and j.son._musica.stream.get_length() > 20.0)
+func musica() -> void:
+	j.empieza_en(1); j.titulo = 0.0; j.historia.arranca(1); await pasa(5.0); suena("valle.ogg"); var E = j.historia.ente; E._pone("quieto"); j.historia.desperto(); await pasa(2.0); suena("titiritero.ogg")
+	j.intentos = 1; j.historia.otra_vez(); await pasa(0.3); suena("valle.ogg"); var g: Dictionary = JSON.parse_string(JSON.stringify(j.estado())); ve("lo guardado es del 1", int(g.va) == 1)
+	j.historia.pasa_al_dos(); j.historia.tema(); await pasa(0.3); suena("camino.mp3"); print("    largos ", load("res://musica/valle.ogg").get_length(), " ", load("res://musica/titiritero.ogg").get_length())
 func agua() -> void: ## la crecida, sin pelear
 	await desde(1); await nada(); for z in j.poseidos: z.pos = Vector2(150, 60)
 	await compuerta(3); for i in 5: await pasa(0.7); await foto("w-%d" % i); print("    ", j.mundo.llega)

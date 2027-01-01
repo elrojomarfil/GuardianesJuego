@@ -9,6 +9,7 @@ ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap
 PARTES = {
     'sonidos': [], # los que no estén en otra: los usan todos
     'camino': ['musica/camino', 'musica/ente'],
+    'musica1': ['musica/valle', 'musica/titiritero'], # el Cap. 1
     'ramirez': ['musica/ramirez'],
     'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve con ?costado
     'zombies': ['zombies3db'], # Nélida, los del 5 B y el encargado, que después aparecen en otros lados
@@ -90,7 +91,7 @@ def parte_de(nombre, iso={}):
     f = re.sub(r'-[0-9a-f]{32}\.\w+$', '', f)  # lo importado: cielo.png-<md5>.ctex
     n = os.path.basename(f).split('.')[0]
     if f.endswith('.ogg'):
-        return None if n in SONIDOS_DEL_MENU else DE_QUIEN.get('sonidos/' + n, 'sonidos')
+        return None if n in SONIDOS_DEL_MENU else DE_QUIEN.get('sonidos/' + n) or DE_QUIEN.get('musica/' + n, 'sonidos')
     if f.endswith('.mp3'):
         return DE_QUIEN.get('musica/' + n)
     if f.endswith('.malla'):

@@ -5,6 +5,8 @@ class_name IsoVAjustes
 const PPM := 26.0 ## píxeles por metro, los mismos de los personajes del juego
 const ALTO := 360.0 ## alto del dibujo chico, más o menos: se redondea para que cada píxel sea un cuadrado entero
 const ALTO_CELU := 310.0 ## en el teléfono, un poco más de cerca
+const MUSICA_VALLE := 0.65 ## el volumen de la música del camino y de la pelea (de 0 a 1)
+const MUSICA_PELEA := 0.72
 const ANGULO := -48.0 ## cuánto mira para abajo la cámara
 const GIRO := 45.0 ## para dónde mira: al noroeste
 const ESPEJO := -1.0 ## -1: el dibujo se muestra dado vuelta, de izquierda a derecha: así el agua y Tomero van hacia la derecha, subiendo por la pantalla, en los dos capítulos (pedido de Cris). Los vuelos no: ya van para la derecha

@@ -70,9 +70,15 @@ El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.
     python3 tools/music/capitulos.py                 # todos, o los nombres que se quieran
     ffmpeg -i music/basilica.wav -b:a 160k music/basilica.mp3
 
-## Música nueva del Cap. 1 (muestra, todavía no está en el juego)
+## Música del Cap. 1 (survival horror)
 
-`tools/music/titiritero.py` hace tres piezas en la línea del survival horror de los noventa (pedido de Cris, 2027-01-01), originales:
-`valle` (el camino, 128 s, en lazo; iría en lugar de `camino`), `cinematica` (23 s, clavada a los planos de la cinemática de El Titiritero)
-y `titiritero` (la pelea, 5/4, 77 s, en lazo; iría en lugar de `ente`). La cinemática termina con los dos últimos compases de la pelea: si `titiritero`
-arranca a los 23 s, al mismo volumen, sigue sin corte. Usa los instrumentos de FluidR3 (licencia MIT): cómo instalarlos está arriba de todo en el programa.
+`valle.ogg` (el camino, 128 s) y `titiritero.ogg` (la pelea con el Ente, 5/4, 77 s) suenan en el Cap. 1 isométrico desde el 2027-01-01, con el OK de Cris.
+Las genera `tools/music/titiritero.py`, originales, en la línea del survival horror de los noventa. El mismo programa hace `cinematica` (23 s, clavada a
+los planos de la cinemática de El Titiritero), que entra con ella: termina con los dos últimos compases de la pelea, así que `titiritero` tiene que
+arrancar a los 23 s, al mismo volumen. `camino` y `ente` siguen en los otros lugares donde ya sonaban. Usa los instrumentos de FluidR3 (licencia MIT): cómo
+instalarlos está arriba de todo en el programa.
+
+    python3 tools/music/titiritero.py
+    ffmpeg -i music/valle.wav -c:a libvorbis -q:a 5 music/valle.ogg
+
+Van en OGG y no en MP3: el MP3 le suma unos 40 ms de silencio al lazo, y en la pelea se nota el tropezón.

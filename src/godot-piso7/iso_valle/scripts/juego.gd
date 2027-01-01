@@ -118,7 +118,7 @@ func _entra() -> void:
 		for k in s.muertos: _muertos[int(k)] = true
 		for k in tiene: tiene[k] = bool(s.tiene.get(k, false))
 		historia.sigue_desde(s); intentos = int(s.intentos); botiquines = int(s.botiquines); tomero.cartuchos = maxi(0, int(s.cartuchos) - 2); _guarda.pos = Vector2(s.pos[0], s.pos[1])
-		_empieza(); son.musica("res://musica/camino.mp3", 0.5)
+		_empieza(); historia.tema()
 	_firma = _como_va(); guardo.emit(estado())
 func lleva() -> Dictionary: return {"cartuchos": tomero.cartuchos + tomero.cargada, "botiquines": botiquines, "vida": tomero.vida, "campera": tiene.campera, "mapa": tiene.mapa, "mochila": tiene.mochila, "escopeta": tiene.escopeta, "tomado": historia.tomado.duplicate(), "hecho": {"juguete": _hechos.has("juguete")}, "cargados": historia.cargados}
 ## Lo que hace falta para seguir desde el último lugar seguro, en algo que se pueda escribir en JSON.

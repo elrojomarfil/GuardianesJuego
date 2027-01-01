@@ -25,6 +25,10 @@ var refuerzos := false
 var _tirado: Node3D ## el bidón que se le cayó
 
 func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoVPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoVEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2]))
+## La música de andar: el Cap. 1 tiene la suya; el 2 sigue con la de siempre.
+func tema() -> void:
+	if va == 1: j.son.musica("res://musica/valle.ogg", IsoVAjustes.MUSICA_VALLE)
+	else: j.son.musica("res://musica/camino.mp3", 0.5)
 ## Con sigilo se juega a pie. Con el Ente despierto o la avioneta en marcha ya no hay a quién esconderse.
 func hay_sigilo() -> bool: return not cabina.abierta and not vuelo.activo and (pista.fase == "parada" if va == 2 else not ente.despierto() and ente.vivo())
 func quieta() -> bool: return j.hud.mirando() or mira_a != null or cabina.abierta
@@ -44,7 +48,7 @@ func saltea() -> void:
 func arranca(cual: int) -> void:
 	if j.titulo > 0.0: return
 	if cual == 1: j.hud.capitulo("CAPÍTULO 1", ["UN GRITO", "EN LA NOCHE"])
-	j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): j.son.musica("res://musica/camino.mp3", 0.5))
+	j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): tema())
 	if cual == 1: j.hud.mira("cielo-a", "cielo-a-luz", 6.4); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
 	elif cual == 11: j.despues(1.0, j.ayuda_escopeta)
 	if cual in [2, 21]: _titulo_dos(cual == 21)
@@ -69,7 +73,7 @@ func pasa_al_dos(lleno := false) -> void:
 	if lleno: for i in 5: j._muertos[i] = true
 	if lleno: j._guarda.pos = Vector2(-98.0, -45.0)
 func _titulo_dos(lleno := false) -> void:
-	j.hud.capitulo("CAPÍTULO 2", ["EL VIAJE"]); j.son.musica("res://musica/camino.mp3", 0.5); if lleno: j._hechos.nodriza = true
+	j.hud.capitulo("CAPÍTULO 2", ["EL VIAJE"]); tema(); if lleno: j._hechos.nodriza = true
 	else: j.despues(3.2, j.otra.bind("cap2"))
 func _los_del_dos(l: Array, donde: String) -> void:
 	var T: IsoVTomero = j.tomero; var a := lugar("avion"); var con := T.lleva == "nafta"
@@ -110,7 +114,7 @@ func otra_vez() -> void:
 		pasa_al_dos(); j._empieza(); j.tomero.cartuchos = maxi(j.tomero.cartuchos, 8); j.hud.decir(j.dialogos.cap2Reinicio); return
 	j.intentos -= 1
 	if j.intentos <= 0:
-		j.empieza_en(1); j.hud.vista = null; j.hud._cap_t = 99.0; j._tiempos.clear(); j.son.musica("res://musica/camino.mp3", 0.5)
+		j.empieza_en(1); j.hud.vista = null; j.hud._cap_t = 99.0; j._tiempos.clear(); tema()
 		j.hud.decir(["El valle vuelve a empezar...", "Otra vez a casa: la escopeta, la mochila, el mapa."]); return
 	if not ente.mojado and abiertas == 4: abiertas = 3; j.mundo.compuertas[3].abre = 0.0; _baja_ola = false; j.mundo.ola = 0.0; _meta = -23.7; j.mundo.llega = maxf(j.mundo.llega, -23.7)
 	j._empieza(); ente.espera()
@@ -128,7 +132,7 @@ func al_ente() -> Vector2: ## adónde se arrima la mira
 func encuadra() -> Vector2:
 	if va != 1 or ente.modo == "dormido" or not ente.vivo(): return Vector2.ZERO
 	var d: Vector2 = ente.pos + Vector2(-1.2, -1.2) - j.tomero.pos; return d * (0.68 if j.controles.dedos else 0.62) * clampf((27.0 - d.length()) / 8.0, 0.0, 1.0)
-func desperto() -> void: j.despues(1.6, func(): if ente.vivo(): j.son.musica("res://musica/ente.mp3", 0.55))
+func desperto() -> void: j.despues(1.6, func(): if ente.vivo(): j.son.musica("res://musica/titiritero.ogg", IsoVAjustes.MUSICA_PELEA))
 func avisa(que: String) -> void:
 	if _avisos.has(que): return
 	_avisos[que] = true; j.hud.ayuda({"rayo": "Rastro rojo: el rayo pasa a la altura del pecho, agachate. Rastro verde: barre el piso, corréte al costado.", "agarre": "Te quiere agarrar: salí del rastro. Si te agarra, tocá rápido para zafarte."}[que], 7.0)
