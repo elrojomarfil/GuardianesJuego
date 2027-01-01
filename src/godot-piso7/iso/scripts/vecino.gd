@@ -48,7 +48,7 @@ func avanza(dt: float) -> void:
 
 func _busca_pelea() -> bool:
 	for z: IsoPoseido in j.poseidos:
-		if z.vivo() and z.estado in ["busca", "ataca", "agarra", "quieto"] and z.pos.distance_to(pos) < 1.7 and j.mundo.adentro(z.pos.x, z.pos.y) == 1 and j.mundo.corta(pos, z.pos) > 0.95: mirar(z.pos); _pega = 0.0; _va = null; anima("pega", 1.0, 0.08, true); return true
+		if z.vivo() and z.estado in ["busca", "ataca", "agarra", "quieto", "atento", "duda", "alerta", "traspie"] and z.pos.distance_to(pos) < 1.7 and j.mundo.adentro(z.pos.x, z.pos.y) == 1 and j.mundo.corta(pos, z.pos) > 0.95: mirar(z.pos); _pega = 0.0; _va = null; anima("pega", 1.0, 0.08, true); return true
 	return false
 func _descarga() -> void:
 	j.son.toca("aire", 0.5, pos)
