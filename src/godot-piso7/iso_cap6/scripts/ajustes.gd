@@ -19,6 +19,7 @@ const CAMINA := 1.75
 const CORRE := 3.7
 const APUNTANDO := 1.05
 const TROTA := 2.2 ## Josefa, si corre mientras apunta o tira
+const AGACHADA := 0.9 ## a cuánto camina agachada
 const VIDAS := 6
 const BOTIQUIN := 3 ## cuánto cura uno
 
@@ -42,6 +43,15 @@ const DANIO := 2.6
 const TIRO_FIRME := 2.0 ## con la mira cerrada del todo, el tiro saca el doble
 const REVOLVER_DANIO := 1.5
 const RUIDO_TIRO := 34.0
+
+# El sigilo, en la calle (lo demás, en iso_sigilo/scripts/ajustes.gd)
+const LUZ_NADA := 0.12 ## cuánto se la ve de 0 a 1 donde no hay ningún farol, de noche
+const LUZ_ALBA := 0.5 ## y cuánto más, cuando ya es de día
+const LUZ_FAROL := 0.62 ## lo que suman los faroles
+const RUIDO_CORRE := 9.0
+const RUIDO_CAMINA := 3.6
+const RUIDO_AGACHADA := 1.0
+const LLUVIA_TAPA := 0.4 ## con la lluvia fuerte, qué parte de los pasos no se oye
 
 # De cerca
 const BARRETAZO := 3.6 ## y tira al piso
@@ -88,10 +98,7 @@ const ZOMBIE := {
 	"esposa": {"vida": 6.0, "vel": 1.2, "corre": 2.7},
 }
 const VE := 11.0 ## hasta dónde ven, de frente
-const OLVIDA := 9.0
-const DUDA := 2.8 ## segundos que se queda mirando donde oyó el ruido
-const DUDA_CAMINA := 1.15 ## cuánto más rápido que de costumbre va hasta ahí
-const SIGNO := 1.3 ## segundos que se ve el "!"
+const VIENEN_CORREN := 0.6 ## de los que ya saben dónde está (la horda), cuántos corren
 const AGARRE := 0.4 ## de cada diez manotazos, cuántos terminan en agarre
 const AGARRE_SUELTA := 9.0 ## toques para zafarse
 const AGARRE_MUERDE := 1.7

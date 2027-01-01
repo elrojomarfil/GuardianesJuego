@@ -38,14 +38,23 @@ func _de_la_mano() -> Array:
 	if j.josefa.estado == "agarrado": return [["golpe", c, m * 0.15, "ZAFARSE"]]
 	if j.historia.quieta(): return []
 	if j.apuntando: l[0][3] = "NO TIRA" if no_tira else "SOLTÁ"; return l
-	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m, r * 1.2, a])
+	var va: bool = j.puede_ahorcar(); if va: l[0][3] = "ATACAR" # el botón grande pasa a ser este (pedido de Cris)
+	var a: String = j.accion_texto(); if a and not va: l.append(["accion", c + Vector2(-0.46, 0.08) * m, r * 1.2, a])
 	l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "EMPUJAR"]); l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"])
-	if j.josefa.botiquin > 0 and j.josefa.vida < Iso6Ajustes.VIDAS: l.append(["cura", c + Vector2(-0.19, -0.32) * m, r * 0.86, "CURARSE"])
+	var hay: bool = j.se_puede_agachar(); if hay: l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "PARARSE" if j.josefa.agachado else "AGACHAR"])
+	if j.josefa.botiquin > 0 and j.josefa.vida < Iso6Ajustes.VIDAS: l.append(["cura", c + Vector2(-0.38 if hay else -0.19, -0.33) * m, r * 0.86, "CURARSE"])
 	return l
 
+## Si el botón grande es ATACAR. El sueño (iso_sueno) no tiene a quién.
+func _por_atras() -> bool: return j.puede_ahorcar()
+func _ahorcando() -> bool: return j.josefa.ahorcando()
+var _pudo := 9.0 ## cuánto hace que el botón dejó de decir ATACAR: un toque que llega tarde no tiene que ser un tiro
 const CORTO := 0.17 ## menos que esto es un toque: tiro apurado
 func sostiene() -> void:
 	if j.josefa.estado == "agarrado" or j.historia.quieta(): j.boton("tira"); return
+	if dedos:
+		if _por_atras(): j.boton("ataca"); return
+		if _pudo < 0.4 and not j.poseidos.any(func(z): return z.sabe and z.vivo()): return
 	_tiro = 0.0; no_tira = false
 func suelta() -> void:
 	if _tiro < 0.0: return
@@ -97,7 +106,8 @@ func _input(e: InputEvent) -> void:
 			KEY_SPACE: j.boton("salta")
 			KEY_R: j.boton("cambia")
 			KEY_TAB: j.boton("arma")
-			KEY_C, KEY_H: j.boton("cura")
+			KEY_C: j.boton("agacha")
+			KEY_H: j.boton("cura")
 			KEY_M: j.boton("mudo")
 			KEY_P, KEY_ESCAPE: j.pausar()
 			KEY_V: j.boton("lupa")
@@ -109,7 +119,8 @@ func _input(e: InputEvent) -> void:
 		match e.button_index:
 			JOY_BUTTON_A: j.boton("accion" if j.accion_texto() else "salta")
 			JOY_BUTTON_X: j.boton("golpe")
-			JOY_BUTTON_B: j.boton("cura")
+			JOY_BUTTON_B: j.boton("agacha")
+			JOY_BUTTON_DPAD_DOWN: j.boton("cura")
 			JOY_BUTTON_Y: j.boton("cambia")
 			JOY_BUTTON_LEFT_SHOULDER: j.boton("arma")
 			JOY_BUTTON_START: j.pausar()
@@ -121,6 +132,7 @@ func _tecla(l: Array) -> float:
 	return 0.0
 
 func lee(dt: float) -> void:
+	_pudo = 0.0 if _por_atras() or _ahorcando() else _pudo + dt
 	mueve = Vector2(_tecla([KEY_D, KEY_RIGHT]) - _tecla([KEY_A, KEY_LEFT]), _tecla([KEY_S, KEY_DOWN]) - _tecla([KEY_W, KEY_UP])).limit_length(1.0); corre = Input.is_physical_key_pressed(KEY_SHIFT); paso = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_ALT); var a := Vector2.ZERO; var gatillo := false
 	if _izq >= 0:
 		var d := (_izq1 - _izq0) / radio(); mueve = d.limit_length(1.0) if d.length() > 0.14 else Vector2.ZERO; corre = d.length() > 0.9; paso = d.length() < 0.5

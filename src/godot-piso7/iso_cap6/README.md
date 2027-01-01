@@ -23,12 +23,22 @@ Los diálogos son los del capítulo, copiados a `datos/dialogos.json`. Los de la
 **Inventado o aproximado:** nombres de los carteles, árboles, y el plano del interior, adaptado de la vista de costado.
 **Propuesta, sin confirmar:** las palabras nuevas de la plaza; el viejo que se queda a esperar al hermano; dónde está cada árbol y cuántos bancos hay en la plaza; los frentes de Necochea; Espe camina atrás y tiene cuatro corazones; la barreta voltea; el tiro firme saca el doble y el .38 una vez y media; se empieza con 15+9 balas y 6+6 del .38; la rubia se da por salvada (+14 balas); nueve zombies atrás en vez de los 22 dibujados; los del patio llegan por la galería.
 
+## El sigilo
+
+Pedido de Cris (31/12/2026), capítulo por capítulo; cómo funciona y qué decidió, en `iso_sigilo/README.md`. Los zombies son los de ahí: `Iso6Poseido` hereda de `IsoSPoseido` y usa sus modelos, salvo el marido y la esposa, que están en `modelos/`.
+
+- **En la calle y la plaza** (`con_sigilo()` en `historia_espana.gd`): no saben dónde está Josefa hasta que la ven o la oyen. Con C se agacha; por atrás de uno que no la vio, E lo ahorca, y con el dedo TIRAR pasa a ser ATACAR.
+- **En la basílica, no**: vienen todos por ella. Cambian los movimientos y las caídas, no la pelea. Lo mismo en la parte de Josefa del Cap. 7, que usa estas clases.
+
+**Propuesta, sin confirmar:** la lluvia tapa los pasos; Espe se agacha con ella y no la delata; qué hace cada uno de los seis de la calle; que en la basílica no haya sigilo; sin botellas; curarse pasa a la H.
+
 ## Cómo se corre
 
 - Desde `src/godot-piso7/`: `godot --path . iso_cap6/juego.tscn` lo abre solo.
-- Teclado: WASD, SHIFT corre, clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, R recarga, TAB cambia de arma, C se cura, V o la rueda acercan la cámara. Teléfono: sostener TIRAR y llevar la mira con la palanca izquierda; al soltar dispara.
+- Teclado: WASD, SHIFT corre, clic derecho apunta, clic tira o golpea, ESPACIO empuja, E acción, R recarga, TAB cambia de arma, C se agacha, H se cura, V o la rueda acercan la cámara. Teléfono: sostener TIRAR y llevar la mira con la palanca izquierda; al soltar dispara.
 - El menú empieza en varios puntos (`DESDE` en `scripts/juego.gd`).
-- Prueba: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s iso_cap6/herramientas/probar.gd -- todo /tmp/f`. Casos: `todo` (el capítulo entero), `salida`, `espana`, `plaza`, `derecho`, `tarde`, `puerta`, `horda`, `campana`, `salir`, `muerte`.
+- Prueba: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 -s iso_cap6/herramientas/probar.gd -- todo /tmp/f`. Casos: `todo` (el capítulo entero), `salida`, `espana`, `plaza`, `derecho`, `tarde`, `puerta`, `horda`, `campana`, `salir`, `muerte`; del sigilo, `sigilo`, `quieta`, `sigilo_espe` y `dedos_sigilo`. `SEMILLA=3` adelante repite siempre la misma partida.
+- Solo, para probarlo aparte: `sh iso_cap6/herramientas/exportar_sola.sh carpeta`.
 - Fotos: `herramientas/ver.gd` y `mirar.gd`.
 
 ## Cómo se rehace

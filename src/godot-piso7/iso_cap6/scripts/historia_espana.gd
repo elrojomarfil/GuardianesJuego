@@ -5,6 +5,8 @@ extends Iso6Historia
 ## va: 0 sale del edificio, 10 va a la plaza, 11 sabe adónde ir, 13 escapó de la iglesia.
 
 const HAY := [["mujer", Vector2(1.5, 14)], ["poseido", Vector2(19, -20)], ["marido", Vector2(-2, -44)], ["gordo", Vector2(25, -86)], ["poseido", Vector2(12, -103)], ["mujer", Vector2(-3, -126)]] ## uno antes de Gutiérrez, uno en el sendero, y los demás de la plaza a la iglesia
+## En qué anda cada uno hasta que se da cuenta: da vueltas, mira algo, golpea un auto, come.
+const HACEN := {0: ["vaga", [Vector2(1.5, 14), Vector2(-1.0, 8.5), Vector2(3.2, 10.0)]], 1: ["mira", Vector2(26.7, -21.1)], 2: ["golpea", Vector2(-2.5, -46.4), Vector2(-3.8, -46.5)], 3: ["vaga", [Vector2(25, -86), Vector2(28.5, -90), Vector2(21.5, -91)]], 4: ["come", Vector2(12.9, -103.7)], 5: ["mira", Vector2(-14, -140)]}
 const VECINOS := Vector2(-8.4, 80.2)
 const RUBIA := Vector2(-8.6, 74.0)
 const FOGON := [Vector2(1.5, 0.5), Vector2(-1.4, 0.6), Vector2(0.9, -1.4), Vector2(-0.7, -1.6), Vector2(0.4, 1.8), Vector2(2.4, -0.6)] ## alrededor del fuego de la plaza
@@ -38,8 +40,22 @@ func acomoda(donde: int) -> void:
 	if _hecho("van"): viejo.planta(M.saca(_espera_viejo(), 0.3), Vector2(-0.4, 1))
 	for o: Iso6Companero in [vecino, vecina, rubia]: o.visible = antes and (o != rubia or j.con_rubia)
 	vecino.planta(M.saca(VECINOS, 0.3), Vector2(0.2, 1)); vecina.planta(M.saca(VECINOS + Vector2(1.1, -0.5), 0.3), Vector2(-0.2, 1)); rubia.planta(M.saca(RUBIA, 0.3), Vector2(0.3, 1))
-	if antes: for i in HAY.size(): var h: Array = HAY[i]; if not j._muertos.has(i): j.nuevo(h[0], h[1], "calle", i)
+	if antes: for i in HAY.size(): var h: Array = HAY[i]; if not j._muertos.has(i): _ocupa(j.nuevo(h[0], h[1], "calle", i), HACEN[i])
 	_con_espe(); if donde != 0: _con_carteles(donde)
+func _ocupa(z: Iso6Poseido, q: Array) -> void:
+	match q[0]:
+		"vaga":
+			var r: Array[Vector2] = []; for p in q[1]: r.append(j.mundo.saca(p, 0.4))
+			z.ocupa("vaga", z.pos, r)
+		"golpea": z.pos = j.mundo.saca(q[1], 0.35); z.ocupa("golpea", q[2])
+		"come": j.un_muerto(q[1]); z.pos = j.mundo.saca(q[1] + Vector2(-0.75, 0.35), 0.3); z.ocupa("come", q[1])
+		_: z.ocupa(q[0], q[1])
+func con_sigilo() -> bool: return va < 13
+func de_dia() -> float: return maxf(0.0, _alba)
+## La primera vez que aparece uno que no la vio, cómo se hace.
+func _explica(T: Iso6Josefa) -> void:
+	if _hecho("sigilo") or va < 10 or not j.poseidos.any(func(z): return z.vivo() and not z.sabe and z.pos.distance_to(T.pos) < 13.0): return
+	j._hechos.sigilo = true; j.hud.ayuda(j.como_se_hace(), 10.0)
 func _espera_viejo() -> Vector2: return j.mundo.lugar2("placas") + Vector2(-4.2, 1.6)
 func _con_carteles(donde: int) -> void: var t: String = {10: "AVENIDA ESPAÑA", 11: "PLAZA SAN MARTÍN", 13: "CALLE NECOCHEA"}.get(donde, ""); if t: j.despues(0.7, func(): if j.parte == "espana": j.hud.cartel(t))
 func sale() -> void: super(); j.son.para("lluvia")
@@ -63,7 +79,8 @@ func _luz_del_dia(dt: float) -> void:
 
 func avanza(dt: float) -> void:
 	super(dt); if j._muerto > 0.0 or j.acaba > 0.0: return
-	var T: Iso6Josefa = j.josefa; _luz_del_dia(dt); j.son.musica("" if va >= 13 else "res://musica/miedo.mp3", 0.3); if llueve() > 0.05: j.son.sigue("lluvia", 0.45 * j.lluvia.cuanta)
+	var T: Iso6Josefa = j.josefa; _luz_del_dia(dt); if not quieta() and not j.hud.hablando(): _explica(T)
+	j.son.musica("" if va >= 13 else "res://musica/miedo.mp3", 0.3); if llueve() > 0.05: j.son.sigue("lluvia", 0.45 * j.lluvia.cuanta)
 	if quieta(): return
 	match va:
 		0: _en_la_puerta(T, dt)
@@ -80,7 +97,7 @@ func avanza(dt: float) -> void:
 func _en_la_puerta(T: Iso6Josefa, dt: float) -> void:
 	for o: Iso6Companero in [vecino, vecina, rubia]: o.mira = o.mira.slerp((T.pos - o.pos).normalized(), dt * 2.0)
 	if not _hecho("c6Sale"):
-		if _t > 0.9: j.dice("c6Sale"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para recargar o cambiarla. La lupa acerca la cámara." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: recargar. TAB: cambiar de arma. C: curarse. V o la rueda: acercar la cámara.", 11.0))
+		if _t > 0.9: j.dice("c6Sale"); j.al_callar(func(): j.hud.ayuda("Palanca izquierda: caminar. Sostené TIRAR: la palanca lleva la mira, y al soltar dispara. Tocá el arma, arriba a la izquierda, para recargar o cambiarla. La lupa acerca la cámara." if j.controles.dedos else "WASD: caminar. SHIFT: correr. Clic derecho: apuntar. Clic: tirar, o golpear si no apunta. ESPACIO: empujar. R: recargar. TAB: cambiar de arma. H: curarse. V o la rueda: acercar la cámara.", 11.0))
 		return
 	if j.hud.hablando(): return
 	if T.pos.distance_to(vecino.pos) < 2.6: _habla(vecino, "c6Vecinos", _les_dieron, true); vecino.hace = "da"

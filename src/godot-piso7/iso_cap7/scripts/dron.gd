@@ -17,9 +17,9 @@ var _f := 0.0
 var _humo := 0.0
 
 func pone(juego: Node, _cual: String, p: Vector2, g: String) -> void:
-	j = juego; tipo = "dron"; ficha = {"vida": Iso7Ajustes.DRON_VIDA, "vel": 3.0, "corre": 3.0}; vida = ficha.vida; pos = p; foco = p; grupo = g; ancho = 0.55; estado = "llega"; _f = randf() * 9.0; _giro = randf() * TAU; _para = [-1.0, 1.0].pick_random()
+	set_meta("fierro", true); j = juego; tipo = "dron"; ficha = {"vida": Iso7Ajustes.DRON_VIDA, "vel": 3.0, "corre": 3.0}; vida = ficha.vida; pos = p; foco = p; grupo = g; ancho = 0.55; estado = "llega"; _f = randf() * 9.0; _giro = randf() * TAU; _para = [-1.0, 1.0].pick_random()
 	_cuerpo = load("res://iso_cap7/modelos/dron.glb").instantiate(); add_child(_cuerpo); _cuerpo.scale = Vector3.ONE * 0.82; _malla = _cuerpo.find_children("*", "MeshInstance3D")[0]; var m := ShaderMaterial.new(); m.shader = load("res://iso_cap7/shaders/dron.gdshader"); _malla.material_override = m; _malla.extra_cull_margin = 2.0; _malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mallas.append(_malla)
-	_luz = SpotLight3D.new(); _luz.spot_range = 9.0; _luz.spot_angle = 16.0; _luz.spot_attenuation = 0.5; _luz.spot_angle_attenuation = 0.6; add_child(_luz); blanco = j.josefa; _espera_t = randf_range(1.2, 2.6); _acomoda(0.0)
+	_luz = SpotLight3D.new(); _luz.spot_range = 9.0; _luz.spot_angle = 16.0; _luz.spot_attenuation = 0.5; _luz.spot_angle_attenuation = 0.6; add_child(_luz); blanco = j.josefa; _espera_t = randf_range(1.2, 2.6); _ubica(0.0)
 var _espera_t := 2.0
 func vivo() -> bool: return estado != "muerto"
 func parado() -> bool: return false
@@ -58,8 +58,8 @@ func avanza(dt: float) -> void:
 			if alto > 0.55: _cae += 13.0 * dt; alto -= _cae * dt; _cuerpo.rotation.x += dt * 2.4 * _para; if alto <= 0.55: alto = 0.55; j.son.toca("choque", 0.55, pos); j.sacude(3.0); j.chispas.salta(position, 22, Color("ffb060"), 4.0, Vector3.UP, 0.6, 1.5)
 			_humo -= dt; if _humo <= 0.0 and t < 14.0: _humo = 0.16; j.chispas.salta(position + Vector3(0, 0.4, 0), 1, Color(0.38, 0.40, 0.46), 0.7, Vector3.UP, 1.2, 1.8, -0.6); if randf() < 0.1: j.chispas.salta(position, 4, Color("9fd8ff"), 2.2, Vector3.UP, 0.25, 1.2)
 	_rojo = move_toward(_rojo, rojo, dt * 5.0); if estado != "muerto" and estado != "quieto": pos = j.mundo.saca(pos, 0.4) if alto < 2.0 else pos
-	_acomoda(dt); if vivo(): j.son.sigue("dron", 0.4 * clampf(1.3 - j.josefa.pos.distance_to(pos) / 24.0, 0.0, 1.0))
-func _acomoda(dt: float) -> void:
+	_ubica(dt); if vivo(): j.son.sigue("dron", 0.4 * clampf(1.3 - j.josefa.pos.distance_to(pos) / 24.0, 0.0, 1.0))
+func _ubica(dt: float) -> void:
 	position = Vector3(pos.x, j.mundo.alto(pos.x, pos.y) + alto + (sin(_f * 2.1) * 0.12 if vivo() else 0.0), pos.y); var d := foco - pos
 	if vivo() and d.length() > 0.2: mira = mira.slerp(d.normalized(), minf(1.0, dt * 6.0)); encara(mira); _cuerpo.rotation.z = lerpf(_cuerpo.rotation.z, -0.75 if estado == "baja" else -0.2, minf(1.0, dt * 6.0))
 	var f := Vector3(foco.x, j.mundo.alto(foco.x, foco.y), foco.y); if vivo() and f.distance_to(position) > 0.3: _luz.look_at(f, Vector3(0.3, 0, 1).normalized())

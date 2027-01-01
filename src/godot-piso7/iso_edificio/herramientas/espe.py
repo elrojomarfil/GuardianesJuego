@@ -23,6 +23,7 @@ SENT = {**N, 'z': -8.6, 'inc': 12, 'lomo': 18, 'cab': 6, 'pcx': 4.4, 'plx': 4.4,
 AGA = {**D, 'z': -4.6, 'inc': 20, 'lomo': 16, 'cab': -16, 'mcx': 2.6, 'mcz': -5.4, 'mlx': 2.6, 'mlz': -5.4}
 ANIM = {'quieto': (2.4, 8, 1, V.respira(D, .2)), 'camina': (.74, 20, 1, V.paso(D, 10., 1.8, .6, .5, 2.4)), 'corre': (.5, 24, 1, V.paso({**D, 'inc': 13, 'mcz': -5., 'mlz': -5., 'mcx': 1.2, 'mlx': 1.2, 'cc': 60, 'cl': 60}, 13.5, 3.8, .4, 1., 3.6)),
     'asustada': (.6, 16, 1, lambda t: {**MIEDO, 'x': .18 * S(t, 2), 'cabg': 10 * S(t)}), 'esconde': (.7, 14, 1, lambda t: {**ESC, 'x': .16 * S(t, 2), 'tor': 2 * S(t)}), 'agacha': (2.4, 8, 1, V.respira(AGA, .2)), 'sentada': (2.6, 8, 1, V.respira(SENT, .15)),
+    'agacha_camina': (.84, 20, 1, V.paso(AGA, 9.5, 1.6, .6, .4, .6)), # la usa el Cap. 6
     'forcejea': (.56, 22, 1, lambda t: {**D, 'z': -1.6 + .4 * S(t, 2), 'inc': -12 + 6 * S(t), 'lomo': 6, 'tor': 16 * S(t, 1, .2), 'lad': 7 * S(t, 1, .4), 'cab': -10, 'cabg': 20 * S(t, 1, .1), 'mcx': 5.6 + S(t, 2), 'mcz': -.8, 'mcy': 1., 'mlx': 3. - 2 * S(t), 'mlz': .4 + 1.6 * S(t, 2), 'mly': 2.4, 'cc': 30, 'cl': 40, 'pcx': -3.6, 'pca': 14, 'plx': 3.4}),
     'dolor': (.42, 24, 0, G.claves([(0, D), (.07, {'x': -1.6, 'inc': -12, 'cab': -18, 'tor': -18}), (.2, {'x': -2.2, 'inc': 8, 'lomo': 16, 'z': -2.}), (.42, {**D, 'x': 0})])),
     'cae': (.9, 22, 0, G.claves([(0, D), (.25, {'z': -4., 'inc': 14, 'lomo': 18}), (.5, {'z': -7.6, 'inc': 26, 'lomo': 26, 'cab': 20, 'pcx': -3., 'pca': 60, 'plx': -3., 'pla': 60}), (.9, ESC)]))}

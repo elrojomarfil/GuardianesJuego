@@ -134,6 +134,7 @@ func _ready() -> void:
 	var c := CanvasLayer.new(); add_child(c); _rect = ColorRect.new(); _rect.set_anchors_preset(Control.PRESET_FULL_RECT); _rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _rect.material = final; c.add_child(_rect)
 	josefa = Iso6Josefa.new(); josefa.j = self; vp.add_child(josefa); josefa.arma_()
 	controles = Iso6Controles.new(); controles.j = self; c.add_child(controles); hud = Iso6Hud.new(); hud.j = self; c.add_child(hud)
+	_suelo = IsoSPiso.new(); vp.add_child(_suelo); _suelo.arma(self)
 	_arma_calle("espana"); ciudad = calles.espana.mundo; mundo = ciudad; final = calles.espana.final; _rect.material = final; chispas.mundo = mundo
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false # el resto del juego va estirado; esta dibuja a la medida de la pantalla (scripts/juego.gd lo deja como estaba)
@@ -162,7 +163,7 @@ func _pausa(si: bool) -> void: pausado = si; controles.nada(); AudioServer.set_b
 func _empieza() -> void:
 	_pasa_a(_guarda.parte); _destellos.clear()
 	for z in poseidos: z.queue_free()
-	poseidos.clear(); _tiempos.clear(); _callar.clear(); hud._dice = []; hud.foto_que = Callable(); hud.puerta = -1.0; hud.menu = []; _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
+	poseidos.clear(); _suelo.limpia(); _luz_t = 0.0; josefa.agachado = false; _tiempos.clear(); _callar.clear(); hud._dice = []; hud.foto_que = Callable(); hud.puerta = -1.0; hud.menu = []; _fundiendo = false; apuntando = false; acaba = 0.0; lejos = false; _hechos = _guarda.hechos.duplicate(true); _muertos = _guarda.muertos.duplicate()
 	josefa.pos = _guarda.pos; josefa.position = Vector3(josefa.pos.x, mundo.piso(josefa.pos.x, josefa.pos.y), josefa.pos.y); josefa.vida = Iso6Ajustes.VIDAS; for k in _guarda.lleva: josefa.set(k, _guarda.lleva[k])
 	josefa.estado = "libre"; josefa.torcido = 0.0; josefa._agarra = null; josefa._luego = Callable(); josefa._intocable = 0.0; josefa.ahora = ""; rumbo = _guarda.get("mira", Vector2.RIGHT); josefa.mira = rumbo; josefa.v = Vector2.ZERO
 	_muerto = 0.0; _negro = 1.0; historia.acomoda(_guarda.va); foco = josefa.position + Vector3(0, 0.8, 0); _mide_pantalla()
@@ -220,13 +221,47 @@ func amigos() -> Array: return historia.amigos.filter(func(q): return q.sigue)
 ## A quién va cada uno: al que tenga más cerca, con ventaja para Josefa.
 func presa(z: Iso6Poseido) -> Node3D:
 	var m: Node3D = josefa; var d := z.pos.distance_to(josefa.pos) - (9.0 if z.a_ella else 2.5); if parte == "basilica" and mundo.cuarto(z.pos) != mundo.cuarto(josefa.pos) and mundo.cuarto(z.pos) != "atrio": d = 1e6 # a la que ya pasó la puerta no la siguen
-	if not z.estado in ["quieto", "duda"]: for q in amigos(): var l: float = z.pos.distance_to(q.pos); if l < d: d = l; m = q
+	if not z.manso(): for q in amigos(): var l: float = z.pos.distance_to(q.pos); if l < d: d = l; m = q
 	return m
 func fogonazo(p: Vector3) -> void: _fogon.position = p; _fogon_t = 0.09; destello(p, Color(2.6, 1.9, 1.0), 7.5, 0.09)
 func ruido(p: Vector2, r: float, dt: float) -> void:
 	for z in poseidos: z.oye(p, r, dt)
 func perdio() -> void: _muerto = 0.01; _hechos.perdio = true
-func murio(z: Iso6Poseido) -> void: if z.has_meta("cual"): _muertos[z.get_meta("cual")] = true
+func murio(z: Iso6Poseido) -> void:
+	if z.has_meta("cual"): _muertos[z.get_meta("cual")] = true
+	if parte != "basilica": despues(1.2, func() -> void: if is_instance_valid(z) and not z.has_meta("fierro"): _suelo.charco(z.pos))
+
+# ---------- el sigilo (lo que preguntan las clases de iso_sigilo/) ----------
+var tomero: Iso6Josefa: ## allá el que se esconde siempre se llama así
+	get: return josefa
+var luz_de_tomero := 1.0 ## cuánta luz le da a Josefa, de 0 a 1
+var _suelo: IsoSPiso ## la sangre, y lo que ve cada uno cuando aparece
+var _luz_t := 0.0
+var _destella := 0.0
+## En la calle, mientras haya alguno cerca. En la basílica vienen todos por ella: ahí no hay a quién esconderse.
+func hay_sigilo() -> bool: return se_puede_agachar() and poseidos.any(func(z): return z.vivo() and z.pos.distance_to(josefa.pos) < 34.0)
+func se_puede_agachar() -> bool: return historia != null and historia.con_sigilo()
+func puede_ahorcar() -> bool: return hay_sigilo() and not historia.quieta() and josefa.de_espaldas() != null
+func va_a_mirar(z: IsoSPoseido) -> bool: return poseidos.filter(func(q): return q != z and q.vivo() and q.estado == "duda" and q._busca.distance_to(z._busca) < 4.0).size() < IsoSAjustes.VAN
+func suena(_p: Vector2) -> bool: return false
+func golpearon(_p: Vector2) -> void: pass
+func como_se_hace() -> String:
+	if controles.dedos: return "Agachada hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda: TIRAR pasa a ser ATACAR."
+	return "%s: agacharte. Agachada hacés menos ruido y les cuesta más verte. Si no te vio, acercate por la espalda y matalo con %s." % (["B", "A"] if controles.palanca else ["C", "E"])
+## Los faroles, los fuegos y las vidrieras; y el cielo, que se va aclarando.
+func _mide_luz(dt: float) -> void:
+	_destella = 1.0 if _fogon_t > 0.0 else move_toward(_destella, 0.0, dt * 2.0); _luz_t -= dt; if _luz_t > 0.0: return
+	_luz_t = IsoSAjustes.LUZ_CADA; if not se_puede_agachar(): luz_de_tomero = 1.0; return
+	var o := josefa.pos; var s: float = Iso6Ajustes.LUZ_NADA + Iso6Ajustes.LUZ_ALBA * historia.de_dia()
+	for q in mundo.luces:
+		var p := Vector2(q.pos.x, q.pos.z); var d := Vector2(p.distance_to(o), q.pos.y - 0.9).length(); if d > q.n.omni_range: continue
+		var k: float = pow(1.0 - d / q.n.omni_range, 1.2) * q.base * mundo.faroles * Iso6Ajustes.LUZ_FAROL; if k > 0.04 and mundo.corta(o, o.lerp(p, 0.9), 1.0 if q.pos.y < 2.0 else 2.5) < 0.97: k *= 0.15
+		s += k
+	luz_de_tomero = clampf(maxf(s, _destella), 0.0, 1.0)
+## Uno que ya estaba muerto cuando llegó.
+func un_muerto(p: Vector2, tipo := "mujer") -> void:
+	var z := nuevo(tipo, p, "caido"); z.estado = "muerto"; z.vida = 0.0; z.ap.advance(0.0); z.encara(z.mira); z._a_trapo(z._ahora_en_el_mundo(), Vector3(1.4, 0, 0.6), 0.0); for i in 150: z.trapo.avanza(1.0 / 60.0)
+	z._mezcla = 0.0; z.trapo.golpes = 0; z.trapo.quieto = false; _suelo.charco(z.pos)
 func dice(k: String, una := true) -> void: if not (una and _hechos.has(k)): _hechos[k] = true; hud.decir(dialogos[k])
 
 ## Un toque o una tecla cualquiera: pasa el título, el diálogo o el final. Devuelve si se usó.
@@ -246,6 +281,7 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 	return false
 
 func _accion() -> Array:
+	if puede_ahorcar(): return [josefa.de_espaldas().position + Vector3(0, 1.5, 0), 9.0, "MATAR", josefa.ahorca]
 	var m := []; var d := 1e9
 	for l in historia.lugares(): var e := Vector2(l[0].x, l[0].z).distance_to(josefa.pos); if e < l[1] and e < d: d = e; m = l
 	return m
@@ -256,7 +292,9 @@ func boton(b: String) -> void:
 	if b == "lupa": acerca((vista + 1) % 3); return
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo or historia.quieta(): return
 	if josefa.estado == "agarrado": josefa.forcejea(); return
+	if b in ["golpe", "ataca", "accion"] and puede_ahorcar(): josefa.ahorca(); return
 	match b:
+		"agacha": josefa.agacha()
 		"tira":
 			if josefa.apunta: josefa.dispara()
 			else: _tira_rapido()
@@ -271,7 +309,7 @@ func boton(b: String) -> void:
 func _tira_rapido() -> void:
 	var m: Iso6Poseido = null; var d := josefa.alcance() * 0.8
 	for z in poseidos:
-		if not z.vivo() or z.estado == "piso": continue
+		if not z.vivo() or z.caido(): continue
 		var l := z.pos.distance_to(josefa.pos); if l < d and absf(angle_difference(josefa.mira.angle(), (z.pos - josefa.pos).angle())) < 0.9 and mundo.corta(josefa.pos, z.pos) > 0.98: d = l; m = z
 	if m: josefa.mira = (m.pos - josefa.pos).normalized()
 	josefa.abre = josefa._bien() * 1.7; josefa.dispara()
@@ -307,6 +345,7 @@ func _process(dt: float) -> void:
 	if lejos and not historia.pasea: _ralo = (_ralo + 1) % 3; vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _ralo == 0 else SubViewport.UPDATE_DISABLED # la cámara está quieta: de lejos se dibuja uno de cada tres, que es lo que pesa
 	elif _ralo >= 0: _ralo = -1; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if titulo <= 0.0: historia.avanza(dt)
+	_mide_luz(dt); _suelo.avanza(dt); _suelo.visible = parte != "basilica"
 	if parte != "basilica": _pisan(); _viento(dt)
 	mundo.avanza(dt, Vector2(foco.x, foco.z) if parte != "basilica" else josefa.pos); lluvia.avanza(dt, foco, historia.llueve()); chispas.avanza(dt); _historia(dt); _zoom(dt); _camara(dt, al); hud.avanza(dt); son.oye = josefa.pos
 
@@ -333,7 +372,7 @@ func _apunta() -> Vector2:
 	if not controles.dedos and not controles.palanca and not apuntando: # el mouse: al punto del suelo, a la altura del pecho
 		var m := (controles.raton - get_tree().root.size / 2.0) / (Iso6Ajustes.PPM * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; var h := josefa.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - josefa.pos; mira_lejos = clampf(d.length(), 1.2, josefa.alcance()); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
-	for z in poseidos: if z.vivo() and z.estado != "piso": var d := z.pos - josefa.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < josefa.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
+	for z in poseidos: if z.vivo() and not z.caido(): var d := z.pos - josefa.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < josefa.alcance() and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	return s
 
 func _historia(dt: float) -> void:
