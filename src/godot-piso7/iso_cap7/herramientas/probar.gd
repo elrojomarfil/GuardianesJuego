@@ -1,5 +1,5 @@
 extends SceneTree
-# Juega sola, con teclas y mouse de verdad: godot --path . --fixed-fps 60 -s iso_cap7/herramientas/probar.gd -- caso [carpeta] [-v]     casos: josefa, drones, muere, tomero, quinto, iglesia, casa, sigilo, sigilo_iglesia, menu
+# Juega sola, con teclas y mouse de verdad: godot --path . --fixed-fps 60 -s iso_cap7/herramientas/probar.gd -- caso [carpeta] [-v]     casos: josefa, drones, voluntarios, muere, tomero, quinto, iglesia, casa, sigilo, sigilo_iglesia, menu
 var j: Node
 var dir := "/tmp/f"
 var abajo := {}
@@ -104,6 +104,21 @@ func josefa() -> void:
 	ve("se encuentran", await espera(func(): return hecho("c7Voluntaria"), 16.0, false)); await pasa(1.2); await foto("j04-hablan"); ve("suben y arrancan", await espera(func(): return j.historia.va == 2, 30.0)); ve("nadie quedó afuera", not P.visible and not j.historia.espe.visible); await pasa(2.6); await foto("j05-andan")
 	ve("el vidrio", await espera(func(): return j.vidrio.t > 0.0, 8.0)); await pasa(7.5); await foto("j06-vidrio"); await pasa(2.6); await foto("j07-sol"); await espera(func(): return j.historia.va == 3, 8.0); await pasa(2.4); await foto("j08-drones"); await pasa(1.4); await foto("j09-ataque")
 	ve("Espe le reclama", await espera(func(): return hecho("c7Baja"), 14.0, false)); await pasa(0.8); await foto("j10-ya-vengo"); ve("Josefa baja", await espera(func(): return j.historia.va == 4, 14.0)); await _drones()
+## Josefa se queda quieta y mira: lo que hacen los cuatro solos contra los drones.
+func voluntarios() -> void:
+	await parte("josefa", 4); var A: Array = j.historia.ellos.values(); ve("los cuatro con su arma", A.size() == 4 and A.all(func(a): return a.balas() > 10 and a._m.keys().any(func(n): return a._es_fuego(n) and a._m[n].visible)))
+	var antes := {}; var quietas := 0; var andan := 0; var cargaron := 0; var s := 0.0; var muertos := 0; P.balas38 = 0; P.tambor = 2; var fotos := 0; await pasa(1.0); j.historia.ellos.pibe.dice("vienen", true); await pasa(0.1); ve("habla", j.historia.ellos.pibe.dicho_t > 0.0); await foto("v0")
+	while j.historia.va == 4 and s < 80.0:
+		await process_frame; s += 1.0 / 60.0; P.vida = Iso6Ajustes.VIDAS
+		for a in A:
+			var pie: Vector3 = a.esq.get_bone_global_pose(a.esq.get_bone_count() - 1).origin; if antes.has(a) and a.estado == "libre":
+				var v: float = a.pos.distance_to(antes[a][0]) * 60.0; if v > 0.8: andan += 1; if pie.distance_to(antes[a][1]) < 0.15 * v / 60.0 and a.ap.current_animation in ["quieto", "quietof", "apunta"]: quietas += 1
+			if a.estado == "recarga" and a.t < 0.02: cargaron += 1
+			antes[a] = [a.pos, pie]
+			if fotos < 6 and (a.estado == "tira" and a.t > 0.02 and a.t < 0.04 and int(s * 60.0) % 5 == 0 or a.dicho_t > 1.0 and fotos % 2 == 1): fotos += 1; await foto("v%d" % fotos)
+	for a in A: print("    ", a.quien, " tiros ", a.tiros, " bajas ", a.bajas, " se corrió ", a.corridas, " le quedan ", a.balas())
+	ve("voltean a todos ellos solos (%.0f s)" % s, j.historia.va == 5); ve("tiraron los cuatro", A.all(func(a): return a.tiros > 0)); ve("cargan", cargaron > 0)
+	ve("la voluntaria le lleva balas a Josefa (%d)" % P.balas38, P.balas38 > 0); ve("nadie se desliza con los pies quietos (%d de %d)" % [quietas, andan], quietas < andan * 0.05 + 5)
 func drones() -> void: await parte("josefa", 4); await _drones()
 func _drones() -> void:
 	var balas: int = P.tambor + P.balas38; var de := reloj; var n := 0; await pasa(2.2); await foto("j11-pelea")

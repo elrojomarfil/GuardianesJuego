@@ -1,7 +1,7 @@
 extends SceneTree
 ## Juega la muestra sola, con teclas de verdad, y saca fotos.
 ##   xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nodriza/herramientas/probar.gd -- parte carpeta [dedos] [azul]
-## parte: menu, foto0 a foto6 (solo mira), lugar:cuarto (el cuarto con luz pareja), o el nombre de una parte (la juega entera), todo (las siete seguidas), muere, o el sigilo: sigilo_drones, sigilo_tubos, sigilo_agua.
+## parte: menu, foto0 a foto6 (solo mira), lugar:cuarto (el cuarto con luz pareja), o el nombre de una parte (la juega entera), todo (las siete seguidas), muere, o el sigilo: sigilo_drones, sigilo_tubos, sigilo_agua. voluntarios: lo que hace el escuadrón contra los drones.
 var j: Node
 var f := 0
 var parte := ""
@@ -43,7 +43,7 @@ func _initialize() -> void:
 		if a.has("dedos"): j.controles.dedos = true
 		_tirador = a.has("tira"); _parado = a.has("parado"); _cae = a.has("cae")
 		j._mide_pantalla(); if parte == "menu": return
-		j.titulo = 0.0; var O: Array = IsoMAjustes.ORDEN; j.empieza_en(int(parte.right(1)) if parte.begins_with("foto") else {"sigilo_drones": 0, "sigilo_tubos": 1, "sigilo_agua": 2}.get(parte, maxi(0, O.find(parte))))
+		j.titulo = 0.0; var O: Array = IsoMAjustes.ORDEN; j.empieza_en(int(parte.right(1)) if parte.begins_with("foto") else {"sigilo_drones": 0, "voluntarios": 0, "sigilo_tubos": 1, "sigilo_agua": 2}.get(parte, maxi(0, O.find(parte))))
 		if parte.begins_with("lugar"): j.final.set_shader_parameter("prueba", 1.0)
 	).call_deferred()
 func tecla(k: int, si: bool) -> void:
@@ -66,7 +66,7 @@ func _process(dt: float) -> bool:
 	f += 1; if f == 1: RenderingServer.render_loop_enabled = false
 	_saca(); if f < 4 or _cierra: return false
 	if parte.begins_with("lugar"): _lugar()
-	elif parte.begins_with("sigilo"):
+	elif parte.begins_with("sigilo") or parte == "voluntarios":
 		if f == 4: call("_" + parte)
 	elif parte == "menu" or parte.begins_with("foto"):
 		if f in [70, 170]: foto(str(f)); if f == 170: termina()
@@ -147,6 +147,29 @@ func _sigilo_drones() -> void:
 	await pasa(1.4); await calla(); var T: IsoSTomero = j.tomero; var l: Array = j.poseidos.filter(func(z): return z is IsoMDron); ve("dos rondan", l.size() == 2 and l.all(func(d): return d.estado == "ronda")); toca(KEY_C); await pasa(0.6); await va_hasta(Vector2(12.4, 8.0)); toca(KEY_E); await pasa(1.2); await saca("1"); ve("van agachados con él", j.historia.amigos.all(func(a): return a._bajo)); await calla()
 	var visto := false; for i in 300: if l[0].pos.x > 19.0 and l[0].mira.x > 0.3 and l[0].estado == "ronda": break
 	await pasa(0.1); visto = l.any(func(d): return d.estado != "ronda"); ve("todavía no lo vieron", not visto); l[0].pega(4.0, Vector2.RIGHT); await pasa(0.2); ve("al primero lo despierta el tiro", l[0].estado != "ronda"); await pasa(1.4); ve("el otro se entera", l[1].estado != "ronda"); await saca("2"); termina()
+## Un dron que ya pelea, a esta distancia de Tomero.
+func _pelea_uno(d: Vector2) -> IsoMDron: var z: IsoMDron = j.historia._dron(j.mundo.saca(j.tomero.pos + d, 0.4), -d.normalized(), 1.5); z.estado = "busca"; return z
+func _sin_drones() -> void:
+	for z in j.poseidos.duplicate(): if z is IsoMDron: j.poseidos.erase(z); z.queue_free()
+func _voluntarios() -> void:
+	await pasa(1.4); await calla(); var T: IsoSTomero = j.tomero; var A: Array = j.amigos(); var W: IsoMMundo = j.mundo; ve("son tres, con balas", A.size() == 3 and A.all(func(a): return a.balas() > 10))
+	W.abre("costillas1", true, true); toca(KEY_C); await pasa(0.4); await va_hasta(Vector2(13.6, 8.0)); await pasa(3.0); ve("agachados y sin que los vean, no tiran", A.all(func(a): return a.tiros == 0 and a._bajo)); await saca("1-callados")
+	toca(KEY_C); _sin_drones(); await va_hasta(Vector2(18.0, 8.0)); await pasa(1.0); var dos := [_pelea_uno(Vector2(6.0, -0.8)), _pelea_uno(Vector2(5.0, 1.0))]; var cuanto := 0;
+	for i in 900:
+		await process_frame; if i == 60: foto("2-tiran"); if i == 130: foto("3-tiran")
+		if dos.all(func(z): return not is_instance_valid(z) or not z.vivo()): cuanto = i; break
+	var tiros := A.reduce(func(s, a): return s + a.tiros, 0) as int; ve("sin que Tomero tire, voltean a los dos (%.1f s, %d tiros, %d bajas)" % [cuanto / 30.0, tiros, A.reduce(func(s, a): return s + a.bajas, 0)], cuanto > 0); print("  vida de Tomero ", T.vida)
+	_sin_drones(); await pasa(2.5); for a in A: a.cargadas = 1
+	await pasa(6.0); ve("cargan cuando no pasa nada", A.all(func(a): return a.cargadas == a.ficha.entran))
+	var duro := _pelea_uno(Vector2(-5.0, 0)); duro.vida = 400.0; duro.ficha = {"vida": 400.0}; var rayas := 0; var se_corren := 0; var golpes := 0; var antes := ""
+	for i in 1200:
+		await process_frame; T.vida = Iso5Ajustes.VIDAS; if duro.estado == "avisa" and antes != "avisa" and duro.blanco != T: rayas += 1
+		antes = duro.estado; if duro.estado == "avisa" and duro.blanco != T and duro.blanco._se_corre and duro.t > 0.45: se_corren += 1
+		if A.any(func(a): return a.estado == "sufre" and a.t < 0.03): golpes += 1
+	ve("les tira a ellos, y a veces se corren (%d tiros, %d cuadros corriéndose, %d les dieron)" % [rayas, se_corren, golpes], rayas > 0 and se_corren > 0 and golpes < rayas); _sin_drones(); await pasa(1.0)
+	var z := _pelea_uno(Vector2(1.2, 0)); z.vida = 30.0; z.ficha = {"vida": 30.0}; T.lo_agarra(z); await pasa(0.1); ve("el dron lo agarra", T.estado == "agarrado"); await saca("4-lo-agarra"); var s := 0.0
+	while T.estado == "agarrado" and s < 6.0: await process_frame; s += 1.0 / 30.0
+	ve("se lo sacan (%.1f s)" % s, s < 4.5); await saca("5-se-lo-sacan"); termina()
 func _sigilo_tubos() -> void:
 	j.guarda["arma"] = true; j.empieza_en(1, true); await pasa(1.5); await calla(); for z in j.poseidos.duplicate(): if z is IsoMDron: j.poseidos.erase(z); z.queue_free()
 	j.historia._tarda = 6.0; var T: IsoSTomero = j.tomero; T.pos = Vector2(18.4, 24.6); await pasa(0.5); toca(KEY_C); await pasa(0.5); ve("agachada", T.agachado); print("  luz ", snappedf(j.luz_de_tomero, 0.01)); var b: IsoMBlanco = j.historia.blancos[0]; b.pega(99.0, Vector2.LEFT); await pasa(3.4); var l: Array = j.poseidos.filter(func(z): return z is IsoMSalido); ve("se levantó uno", l.size() == 1); if l.is_empty(): termina(); return

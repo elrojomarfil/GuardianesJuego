@@ -12,6 +12,7 @@ const RONDA_VE := 6.0 ## hasta dónde llega la luz del que ronda entre los tubos
 const RONDA_ABRE := 0.42
 const RONDA_TARDA := 0.85
 const RONDA_AVISA := 9.0 ## hasta dónde le avisa a otro
+const V_ESQUIVA := 0.6 ## de las descargas que les tiran, cuántas intentan esquivar los voluntarios
 
 # El sigilo. Lo demás está en iso_sigilo/scripts/ajustes.gd
 const PENUMBRA := 0.12 ## cuánto se lo ve sin ninguna luz cerca

@@ -8,6 +8,9 @@ La batalla dentro de la nave nodriza: Tomero y Josefa la sabotean cada uno por s
 ## Tomero contra sí mismo
 `scripts/ecos.gd` guarda el rastro del jugador, los discos y las etapas; `scripts/eco.gd` es cada copia. Repiten lo que él hizo 4,4 segundos antes (la segunda, 8,8; la tercera, 13,2). Hay que tener dos, tres y cuatro discos pisados a la vez. Cada tiro vuelve: la copia lo repite para el mismo lado. Desde la segunda etapa alguna se suelta y lo persigue; se deshace si choca con otra que está repitiendo, o si la alcanza un tiro repetido. Los números, en `ECO` de `ajustes.gd`.
 
+## El escuadrón
+Los tres que entran con Tomero van armados y deciden solos, como en el Cap. 5 ("Los voluntarios", en `iso_sigilo/README.md`). Acá los pone `scripts/companero.gd`: se reparten los drones, a veces se corren de la raya roja (`V_ESQUIVA`), le sacan a Tomero el que lo agarra y, mientras los drones rondan y él va agachado, no tiran. A las anclas no les tiran. Prueba: `voluntarios`. Propuesta, sin confirmar.
+
 ## Dónde se cambia
 - `scripts/ajustes.gd`: los números. `ORDEN` es el orden de las partes.
 - `scripts/historia.gd`: cada parte tiene `_a_<parte>()` (cómo empieza) y `_va_<parte>(dt)` (qué pasa).
@@ -26,5 +29,5 @@ Tomero, sus armas y los controles son los de `iso_cap5` con lo que les suma `iso
 ## Rehacer
 - **Ropa** (pedido de Cris): Tomero lleva la de la misión (`iso_nave/modelos/tomero.glb`); Josefa, al vestirse, un traje de viajera espacial (`con_traje` en `gente.py`; las líneas de luz van con el alfa del color y `luz_ojos`).
 - Modelos (Blender como módulo `bpy`): `python3 iso_nodriza/herramientas/{nave,gente,dron}.py`. Sonidos: `sonidos.py`. Después, `godot --headless --path . --import`.
-- Probar: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nodriza/herramientas/probar.gd -- todo /tmp/fotos` (o una sola parte: `escudos tubo nidos energia otro nucleo salida`, o el sigilo: `sigilo_drones sigilo_tubos sigilo_agua`). Juega solo y saca fotos.
+- Probar: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 30 --resolution 1280x720 -s iso_nodriza/herramientas/probar.gd -- todo /tmp/fotos` (o una sola parte: `escudos tubo nidos energia otro nucleo salida`, o el sigilo: `sigilo_drones sigilo_tubos sigilo_agua`, o `voluntarios`). Juega solo y saca fotos.
 - Exportar la muestra: `sh iso_nodriza/herramientas/exportar_sola.sh carpeta`, queda en `carpeta/web`.

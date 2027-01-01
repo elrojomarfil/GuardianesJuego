@@ -21,8 +21,14 @@ const DRON_BAJA := 7.5 ## la velocidad con que se tira encima
 const DRON_ALCANCE_MANO := 2.4 ## más arriba que esto, la barreta no llega
 const DRON_A_ELLA := 0.45 ## de cada diez veces, cuántas va por Josefa
 const CAJA38 := 12 ## las balas que le alcanza la voluntaria
-const FAL_DANIO := 1.7
-const FAL_CADA := 1.5
+
+# Los voluntarios con Josefa. Las armas son las de IsoSAjustes.ARMAS
+const V_VOLANDO := 0.8 ## a un dron que vuela le aciertan menos: esto multiplica la puntería
+const V_ESQUIVA := 0.6 ## de las veces que la luz roja les cae encima, cuántas se corren
+const V_LEJOS := 4.0 ## cuánto se alejan del punto entre el auto y Josefa
+const V_POCAS38 := 3 ## con estas o menos, la voluntaria le lleva balas a Josefa
+const V_LE_DA := 6
+const V_VECES := 3 ## y cuántas veces puede
 
 # La luz que se la lleva
 const LUZ_BAJA := 2.0 ## lo que tarda en llegar

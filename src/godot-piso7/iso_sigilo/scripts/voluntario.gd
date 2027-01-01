@@ -31,25 +31,29 @@ var _hubo := false
 var _caido: Iso5Poseido ## al que va a revisar
 var _vigila := 0.0
 var _trota := false
+var _paso_t := 0.0 ## hasta cuándo sigue con el mismo paso
 var _reloj := 0.0
 
 func _modelos() -> String: return "res://iso_sigilo/modelos/"
 func _espalda() -> float: return 0.2 ## cuánto sobresale lo que lleva a la espalda
+## Uno que está ahí y todavía no los vio.
+func _no_se_entero(z: Iso5Poseido) -> bool: return z.estado == "quieto"
+func _a_que_alto(_z: Iso5Poseido) -> float: return 1.25 ## adónde apunta
 ## Hasta qué parte de lo normal ve: en la tormenta, menos.
 func _ve_hasta() -> float: return 1.0
 func pone(juego: Node, cual: String, p: Vector2, m: Vector2, l := Vector2.ZERO) -> void:
-	carpeta = _modelos(); ficha = IsoSAjustes.ARMAS[cual]; if _frases.is_empty(): _frases = JSON.parse_string(FileAccess.get_file_as_string("res://iso_sigilo/datos/voces.json"))
+	carpeta = _modelos(); _hablo = -99.0; _dijo = {}; ficha = IsoSAjustes.ARMAS[cual]; if _frases.is_empty(): _frases = JSON.parse_string(FileAccess.get_file_as_string("res://iso_sigilo/datos/voces.json"))
 	super.pone(juego, cual, p, m, l); for a in ["quietof", "caminaf", "corref", "agachadof", "agachado_caminaf", "apunta_costado", "agarrado"]: if ap.has_animation(a): ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	imita = true; for o: MeshInstance3D in mallas.duplicate():
 		var n := String(o.name); if n.begins_with("cuerpo"): continue
-		_en_mano["fuego" if n.begins_with("fuego") or n.begins_with("fal") else "mano"] = [o, null if n.contains("revolver") or cual == "soldado" else _a_la_espalda(o)] # el revólver va en la cintura
+		_en_mano["fuego" if n.begins_with("fuego") or n.begins_with("fal") else "mano"] = [o, null if n.contains("revolver") or cual == "soldado" else a_la_espalda(o, esq, _mat, _espalda())] # el revólver va en la cintura
 	_empuna(false)
 ## La misma malla, colgada de la espalda: sigue al pecho en vez de a la mano.
-func _a_la_espalda(o: MeshInstance3D) -> MeshInstance3D:
-	var c: MeshInstance3D = o.duplicate(); var s: Skin = o.skin.duplicate(); var pecho := esq.find_bone("pecho"); var de_costado := 1.0 if String(o.name).begins_with("fuego") else -1.0
-	var x := Transform3D(Basis(Vector3.RIGHT, 0.42 * de_costado), Vector3(-_espalda(), 1.02, -0.06 * de_costado)); var inv := esq.get_bone_global_rest(pecho).affine_inverse()
+static func a_la_espalda(o: MeshInstance3D, esq_: Skeleton3D, mat: Material, sale: float) -> MeshInstance3D:
+	var c: MeshInstance3D = o.duplicate(); var s: Skin = o.skin.duplicate(); var pecho := esq_.find_bone("pecho"); var de_costado := 1.0 if String(o.name).begins_with("fuego") else -1.0
+	var x := Transform3D(Basis(Vector3.RIGHT, 0.42 * de_costado), Vector3(-sale, 1.02, -0.06 * de_costado)); var inv := esq_.get_bone_global_rest(pecho).affine_inverse()
 	for i in s.get_bind_count(): s.set_bind_bone(i, pecho); s.set_bind_name(i, &""); s.set_bind_pose(i, inv * x)
-	c.skin = s; o.get_parent().add_child(c); c.skeleton = c.get_path_to(esq); c.material_override = _mat; c.set_instance_shader_parameter("tinte", Color.WHITE); c.set_instance_shader_parameter("golpe", 0.0); return c
+	c.skin = s; o.get_parent().add_child(c); c.skeleton = c.get_path_to(esq_); c.material_override = mat; c.set_instance_shader_parameter("tinte", Color.WHITE); c.set_instance_shader_parameter("golpe", 0.0); return c
 func _empuna(fuego: bool) -> void:
 	if quien == "soldado": fuego = true
 	_fuego = fuego; for k in _en_mano: var si: bool = (k == "fuego") == fuego; _en_mano[k][0].visible = si; if _en_mano[k][1]: _en_mano[k][1].visible = not si
@@ -142,7 +146,7 @@ func _callados() -> bool:
 	for z: Iso5Poseido in j.poseidos:
 		if not z.vivo() or z.pos.distance_to(pos) > IsoSAjustes.V_CALLADOS: continue
 		if _despierto(z): lio += 1
-		elif z.estado in ["quieto", "helado"]: hay = true
+		elif _no_se_entero(z) or z.estado == "helado": hay = true
 	return hay and lio <= 2
 
 # ---------- pelear ----------
@@ -177,7 +181,7 @@ func _dispara(d: Vector2, l: float, andando: bool) -> void:
 	cargadas -= 1; tiros += 1; _sin_tiro = 0.0; estado = "tira"; t = 0.0; _espera = ficha.cada * randf_range(0.85, 1.3); anima("tira", 1.0, 0.04, true); var k := clampf(l / ficha.llega, 0.0, 1.0); var alto := 1.25
 	var boca := Vector3(pos.x, position.y + alto, pos.y) + Vector3(d.x, 0, d.y) * (0.62 if ficha.arma == "revolver" else 1.0); j.fogonazo(boca); j.son.toca(ficha.suena, 0.45, pos); j.ruido(pos, ficha.ruido, 0.5)
 	j.chispas.salta(boca, 6, Color("ffe0a0"), 6.0, Vector3(d.x, 0.05, d.y), 0.07, 1.4, 0.0); var bien: bool = randf() < lerpf(ficha.da.x, ficha.da.y, k) * (0.75 if andando else 1.0); var va_ := d if bien else d.rotated(randf_range(0.05, 0.14) * [-1.0, 1.0].pick_random()); var hasta_ := l if bien else l + 2.0; hasta_ *= 1.0 if bien else j.mundo.corta(pos, pos + va_ * hasta_, 1.25)
-	j.traza(boca, boca + Vector3(va_.x, 0, va_.y) * hasta_); if bien: _le_pega(_presa, lerpf(ficha.danio.x, ficha.danio.y, k), d, ficha.arma == "escopeta" and l < 4.0, true)
+	var fin := boca + Vector3(va_.x, 0, va_.y) * hasta_; fin.y += _a_que_alto(_presa) - alto; j.traza(boca, fin); if bien: _le_pega(_presa, lerpf(ficha.danio.x, ficha.danio.y, k), d, ficha.arma == "escopeta" and l < 4.0, true)
 	if balas() == 0: dice("sin", true)
 func _le_pega(z: Iso5Poseido, danio: float, d: Vector2, fuerte: bool, bala: bool) -> void: z.pega(danio, d, fuerte, bala); if not z.vivo(): bajas += 1
 
@@ -237,12 +241,13 @@ func _formado(dt: float, T: Iso5Tomero, atras: float) -> void:
 	_anda = falta > (0.4 if _anda else 1.5)
 	if _anda and _bajo: _camina(q, 2.4 if falta > 5.0 else Iso5Ajustes.AGACHADO, dt)
 	elif _anda: # para empezar a correr hace falta más que para seguir corriendo: en el límite justo cambiaban de paso en cada cuadro y las piernas no se movían
-		_trota = falta > (1.6 if _trota else 3.2) or T.v.length() > (2.1 if _trota else 2.6); _camina(q, 3.75 if _trota else 1.8, dt)
+		var va_ := falta > (1.6 if _trota else 3.2) or T.v.length() > (2.1 if _trota else 2.6); if va_ != _trota and _reloj > _paso_t: _trota = va_; _paso_t = _reloj + 0.45
+		_camina(q, 3.75 if _trota else 1.8, dt)
 	else: mira = mira.slerp((afuera.rotated(sin(_reloj * 0.55 + lugar.x * 3.0) * 0.8) if _vigila > 2.5 else T.mira if hasta == null else -f), minf(1.0, dt * 2.5)); anima(_con("agachado" if _bajo else "quieto"), 1.0, 0.25)
 ## Avisa bajito del que todavía no los vio, una vez por cada uno.
 func _marca_dormido(T: Iso5Tomero) -> void:
 	if _reloj_de() - _hablo < IsoSAjustes.V_HABLA or _reloj_de() - _dijo.get("dormido", -99.0) < IsoSAjustes.V_REPITE: return
-	for z: Iso5Poseido in j.poseidos: if z.vivo() and z.estado == "quieto" and not z.has_meta("avisado") and z.pos.distance_to(T.pos) < 13.0 and j.mundo.corta(pos, z.pos, 1.3) > 0.98: z.set_meta("avisado", true); mira = (z.pos - pos).normalized(); dice("dormido"); return
+	for z: Iso5Poseido in j.poseidos: if z.vivo() and _no_se_entero(z) and not z.has_meta("avisado") and z.pos.distance_to(T.pos) < 13.0 and j.mundo.corta(pos, z.pos, 1.3) > 0.98: z.set_meta("avisado", true); mira = (z.pos - pos).normalized(); dice("dormido"); return
 ## Si le faltan balas, o a Tomero cartuchos, revisa a uno de los caídos. A cada uno, una sola vez.
 func _busca_caido(T: Iso5Tomero) -> void:
 	if reserva > ficha.lleva / 2 and T.cartuchos >= IsoSAjustes.V_REPARTE: return
