@@ -159,7 +159,7 @@ func _la_luz() -> void:
 func _con_luz(dt: float) -> void:
 	if _luz_t < 0.0: return
 	_luz_t += dt; var T: Iso6Josefa = j.josefa; var A := Iso7Ajustes; var lleva := (_luz_t - A.LUZ_BAJA - 1.6) / A.LUZ_TARDA; var sube := maxf(0.0, _luz_t - A.LUZ_BAJA - 2.4 - A.LUZ_TARDA); var y0 := T.position.y; var p := T.pos
-	_nave.pos = p; _nave.foco = p; _nave.alto = lerpf(22.0, 7.4, smoothstep(0.0, 1.0, _luz_t / A.LUZ_BAJA)) + sube * sube * 9.0; _nave._f += dt; _nave._acomoda(dt); _nave._cuerpo.rotation = Vector3(0, _luz_t * 0.25, 0)
+	_nave.pos = p; _nave.foco = p; _nave.alto = lerpf(22.0, 7.4, smoothstep(0.0, 1.0, _luz_t / A.LUZ_BAJA)) + sube * sube * 9.0; _nave._f += dt; _nave._ubica(dt); _nave._cuerpo.rotation = Vector3(0, _luz_t * 0.25, 0)
 	var f := smoothstep(A.LUZ_BAJA - 0.6, A.LUZ_BAJA, _luz_t) * smoothstep(0.7, 0.0, sube); f *= 0.94 + 0.06 * sin(_luz_t * 31.0); _apaga = move_toward(_apaga, 1.0 if sube <= 0.0 else 0.25, dt * 0.7); var h := _nave.alto - 0.6
 	_haz.visible = f > 0.01; _haz_luz.visible = f > 0.01; _haz.position = Vector3(p.x, y0 + h / 2, p.y); _haz.scale.y = h; _haz_mat.set_shader_parameter("fuerza", f * 0.62); _haz_luz.position = Vector3(p.x, y0 + 7.0, p.y); _haz_luz.light_energy = f * 15.0; if f > 0.05: j.son.sigue("estatica", 0.16 * f)
 	if lleva > -0.4 and T.mallas[0].material_override != _borra: for m in T.mallas: m.material_override = _borra

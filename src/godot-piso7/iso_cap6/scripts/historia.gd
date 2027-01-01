@@ -24,6 +24,9 @@ func _con_espe() -> void: espe.visible = true; espe.vida = Iso6Ajustes.ESPE_VIDA
 ## A quién hay que cuidar: el dibujo muestra su vida.
 func a_cuidar() -> Iso6Companero: return espe if espe and espe.sigue and espe.visible else null
 func llueve() -> float: return 0.0
+## Si acá se puede ir escondida, y cuánto aclaró, de 0 a 1.
+func con_sigilo() -> bool: return false
+func de_dia() -> float: return 0.0
 func entra() -> void: for o in amigos: o.visible = true
 func sale() -> void: for o in amigos: o.visible = false
 ## Lo que adentro cambia la luz: luces propias, la hora, cuánto se ve sin ninguna, cuánto se cierran los bordes y quiénes hacen sombra.

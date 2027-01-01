@@ -82,8 +82,12 @@ func _bloque(s: String, y: float, alto: float, c: Color, aire: float) -> void:
 func cartel(s: String) -> void: _cartel = s; _cartel_t = 3.6
 func ayuda(s: String, cuanto := 6.0) -> void: _ayuda = s; _ayuda_t = cuanto
 
+## Cuánto sospecha el que más la vio, de 0 a 1. El sueño (iso_sueno) no tiene a nadie.
+func _cuanto_sospechan() -> float:
+	var s := 0.0; if j.hay_sigilo(): for z: Iso6Poseido in j.poseidos: if z.vivo(): s = maxf(s, 1.0 if z.estado in ["alerta", "busca", "ataca", "agarra", "traspie"] else z.alerta)
+	return s
 func avanza(dt: float) -> void:
-	_cartel_t -= dt; _cap_t += dt; _ayuda_t -= dt; _dice_t += dt; _foto_t += dt
+	_sospecha = move_toward(_sospecha, _cuanto_sospechan(), dt * 4.0); _cartel_t -= dt; _cap_t += dt; _ayuda_t -= dt; _dice_t += dt; _foto_t += dt
 	if hablando() and _dice_t > 1.6 + _dice[0].text.length() * 0.055: _dice.pop_front(); _dice_t = 0.0
 	queue_redraw()
 
@@ -104,7 +108,7 @@ func _draw() -> void:
 	if not j.josefa or j.titulo > 0.0: _titulo(); return
 	var T: Iso6Josefa = j.josefa; var m := 8.0 * e
 	for i in Iso6Ajustes.VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(m + (i * 9 + x) * e, m + y * e, e, e, (Color("d84a3c") if y < 3 else Color("a82e2a")) if i < T.vida else Color(0.12, 0.08, 0.1, 0.7))
-	_las_armas(T, m)
+	_las_armas(T, m); if j.hay_sigilo() and not j.historia.quieta(): _el_ojo(m, caja_arma().end.y + 4 * e)
 	var c_: Iso6Companero = j.historia.a_cuidar(); if c_ != null: var x0 := m + (Iso6Ajustes.VIDAS * 9 + 8) * e; _texto(Vector2(x0, m - 3 * e), "ESPE", Color("9fd0d8"), false); x0 += _ancho("ESPE ") * e; for i in Iso6Ajustes.ESPE_VIDAS: for y in 6: for x in 7: if CORAZON[y][x] == "1": _px(x0 + (i * 9 + x) * e, m + y * e, e, e, (Color("5ab0c0") if y < 3 else Color("3a8494")) if i < c_.vida else Color(0.12, 0.08, 0.1, 0.7))
 	if T.estado == "agarrado":
 		var p: Vector2 = j.en_pantalla(T.position + Vector3(0, 2.2, 0)); var w := 34 * e; _px(p.x - w / 2, p.y, w, 4 * e, Color(0.08, 0.05, 0.08, 0.8)); _px(p.x - w / 2 + e, p.y + e, (w - 2 * e) * T.zafa, 2 * e, Color("e8c060")); _texto(p - Vector2(0, 14 * e), "¡ZAFATE!" , Color("ffe0a0"))
@@ -147,6 +151,14 @@ func _las_armas(T: Iso6Josefa, m: float) -> void:
 	_icono(REVOLVER, Vector2(m + e, n + 3 * e), si if T.con_revolver else no); _texto(Vector2(m + 18 * e, n - e), "%d·%d" % [T.tambor, T.balas38], si if T.con_revolver else no, false)
 	if T.botiquin > 0: _icono(CRUZ, Vector2(c.end.x + 5 * e, c.position.y + 4 * e), Color("7ac88a")); _texto(Vector2(c.end.x + 14 * e, c.position.y + e), str(T.botiquin), Color("7ac88a"), false)
 
+## El ojo dice si la están por ver; al lado, arriba cuánto la vieron y abajo cuánta luz le da. El dibujo es el de iso_sigilo/scripts/hud.gd.
+var _sospecha := 0.0
+func _el_ojo(m: float, y: float) -> void:
+	var k := Color("ff6a4a") if _sospecha > 0.95 else Color("ffd24a") if _sospecha > 0.08 else Color("b8c4d8"); var o: Array = IsoSHud.OJO[2 if _sospecha > 0.95 else 1 if _sospecha > 0.08 else 0]; var x := m + 15 * e; _px(5 * e, y - 2 * e, 58 * e, 12 * e, Color(0.06, 0.05, 0.09, 0.55))
+	for b in o.size(): for a in o[b].length(): if o[b][a] == "#": _px(m + a * e, y + (1 + b) * e, e, e, k)
+	_px(x, y + 2 * e, 36 * e, 2 * e, Color(0.2, 0.2, 0.28, 0.9)); _px(x, y + 2 * e, 36 * e * clampf(_sospecha, 0, 1), 2 * e, k)
+	for i in 6: _px(x + i * 6 * e, y + 6 * e, 5 * e, 2 * e, Color("f0dcb0") if i < roundi(j.luz_de_tomero * 6.0) else Color(0.2, 0.2, 0.28, 0.9))
+
 func _aro(c: Vector2, r: float, lleno := 0.10) -> void: draw_circle(c, r, Color(0.10, 0.07, 0.08, 0.30)); draw_circle(c, r, Color(1, 0.96, 0.86, lleno)); draw_arc(c, r, 0, TAU, 48, Color(1, 0.96, 0.86, 0.5), maxf(1.5, e * 0.7), true)
 func _lupa(c: Vector2, r: float) -> void: ## con un más si se puede acercar, con un menos si ya está en la más cercana; los puntos dicen en cuál de las tres está
 	var k := Color("f2e6cc"); var w := maxf(1.5, r * 0.13); var o := c - Vector2(r, r) * 0.14; draw_arc(o, r * 0.42, 0, TAU, 24, k, w, true); draw_line(o + Vector2(0.3, 0.3) * r, c + Vector2(0.48, 0.48) * r, k, w * 1.5, true); draw_line(o - Vector2(r * 0.2, 0), o + Vector2(r * 0.2, 0), k, w)
@@ -178,6 +190,7 @@ func _tactil() -> void:
 	var k: Iso6Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
 	var f := maxf(1.0, e - 1.0 if e > 3.0 else e)
 	for b in k.botones(): _aro(b[1], b[2], 0.24 if k._botones.has(b[0]) else 0.10); _texto(b[1] - Vector2(0, 5 * f), b[3], Color("f2e6cc"), true, f); if b[0] == "lupa": _lupa(b[1], b[2])
+	if j.puede_ahorcar() and not j.apuntando: draw_arc(k.lugar_tiro(), k.medida() * 0.115, 0, TAU, 48, Color("ff6a4a"), maxf(2.0, e * 1.5), true)
 
 func _titulo() -> void:
 	var a := clampf(j.titulo, 0, 1); _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, 0.42 * a)); var g := e * (3 if size.x > 420 * e else 2); _texto(Vector2(size.x / 2, size.y * 0.24), "MATEO 27:52-53", Color(1, 0.9, 0.7, a), true, g); _texto(Vector2(size.x / 2, size.y * 0.24 + 13 * g), "CAP. 6, MUESTRA EN VISTA ISOMÉTRICA", Color(0.95, 0.9, 0.8, a))
