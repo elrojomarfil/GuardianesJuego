@@ -59,6 +59,10 @@ const HAY := [["poseido", 14.1, 14.8, "manada"], ["mujer", 17.4, 13.2, "manada"]
 	["poseido", -75.4, 27.6, "puesto"], ["mujer", -71.6, 27.4, "puesto"], ["poseido", -69.6, 22.4, "puesto"],
 	["poseido", 77.5, 15.2, "plaza"], ["mujer", 79.6, 16.4, "plaza"], ["mujer", 82.0, 15.4, "plaza"], ["gordo", 77.4, 19.4, "plaza"], ["viejita", 83.0, 19.0, "plaza"], ["poseido", 82.6, 22.4, "plaza"], ["mujer", 79.8, 24.0, "plaza"], ["poseido", 77.6, 23.0, "plaza"], ["poseido", 85.0, 21.0, "plaza"],
 	["gordo", 14.0, -23.0, "patio"], ["mujer", 27.5, -25.2, "patio"], ["poseido", 37.2, -27.4, "patio"]]
+## En qué anda cada uno, por su número: vaga (hasta cuántos metros para cada lado), mira o golpea (qué cosa) o come (qué animal). El que no está se queda parado.
+const HACEN := {0: ["come", Vector2(9.5, 12.4)], 1: ["vaga", 3.0], 3: ["vaga", 2.5], 4: ["vaga", 4.0], 5: ["come", Vector2(9.5, 12.4)], 7: ["vaga", 5.0], 8: ["vaga", 3.0], 9: ["vaga", 5.0], 10: ["mira", Vector2(20, -20)], 11: ["vaga", 5.0], 12: ["vaga", 4.0], 13: ["vaga", 5.0], 14: ["vaga", 5.0],
+	15: ["golpea", Vector2(-74.0, 24.0)], 16: ["mira", Vector2(-73.4, 23.6)], 17: ["golpea", Vector2(-72.0, 22.4)], 18: ["vaga", 3.0], 19: ["mira", Vector2(80, 20.5)], 20: ["vaga", 2.5], 21: ["mira", Vector2(80, 20.5)], 23: ["vaga", 3.0], 24: ["mira", Vector2(80, 20.5)], 26: ["vaga", 3.0],
+	27: ["mira", Vector2(12.6, -30.0)], 28: ["vaga", 3.0], 29: ["vaga", 3.0]}
 ## El menú: desde dónde se puede probar
 const DESDE := [["DESDE EL PRINCIPIO", -1], ["LA CASA, DE TARDE", 10], ["LA NOCHE", 12], ["LA MAÑANA Y LA VUELTA", 13]]
 var elegido := 0
@@ -95,7 +99,7 @@ func _ready() -> void:
 	caballo = IsoCaballo.new(); caballo.j = self; vp.add_child(caballo); caballo.carga("manso", IsoCaballo.REPITEN)
 	tomero = IsoTomero.new(); tomero.j = self; vp.add_child(tomero); tomero.carga("tomero", IsoTomero.REPITEN); tomero.arma = tomero.mallas.filter(func(m): return String(m.name).begins_with("escopeta"))[0]
 	controles = IsoControles.new(); controles.j = self; c.add_child(controles); hud = IsoHud.new(); hud.j = self; c.add_child(hud)
-	pajaros = IsoPajaros.new(); vp.add_child(pajaros); pajaros.arma(self); historia = IsoHistoria.new(); add_child(historia); historia.arma(self)
+	pajaros = IsoPajaros.new(); vp.add_child(pajaros); pajaros.arma(self); historia = IsoHistoria.new(); add_child(historia); historia.arma(self); _suelo = IsoSPiso.new(); _suelo.cuesta = true; vp.add_child(_suelo); _suelo.arma(self)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; Input.emulate_touch_from_mouse = false; Input.emulate_mouse_from_touch = false # el resto del juego va estirado; esta dibuja a la medida de la pantalla (scripts/juego.gd lo deja como estaba)
 	var g := ConfigFile.new(); if g.load(GUSTOS) == OK: vista = clampi(int(g.get_value("camara", "vista", 0)), 0, 2)
 	if adentro: titulo = 0.0; _entra()
@@ -135,12 +139,28 @@ func _empieza() -> void:
 	poseidos.clear()
 	_tiempos.clear(); _callar.clear(); hud._dice = []; _fundiendo = false; apuntando = false; acaba = 0.0; var va: int = _guarda.get("va", 0)
 	if va < 10:
-		for i in HAY.size(): if not _muertos.has(i): var h: Array = HAY[i]; var z := IsoPoseido.new(); vp.add_child(z); z.pone(self, h[0], Vector2(h[1], h[2]), h[3]); z.set_meta("cual", i); poseidos.append(z)
-	tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = IsoAjustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = maxi(tomero.cartuchos, IsoAjustes.CARTUCHOS); tomero.estado = "libre"; tomero.montado = false; tomero.torcido = 0.0; tomero.ahora = ""; tomero.mira = Vector2(-0.6, -0.8)
+		for i in HAY.size(): if not _muertos.has(i): var h: Array = HAY[i]; var z := IsoPoseido.new(); vp.add_child(z); z.pone(self, h[0], Vector2(h[1], h[2]), h[3]); z.set_meta("cual", i); poseidos.append(z); _ocupa(z, HACEN.get(i, []))
+	tomero.pos = _guarda.pos; tomero.position = Vector3(tomero.pos.x, mundo.piso(tomero.pos.x, tomero.pos.y), tomero.pos.y); tomero.vida = IsoAjustes.VIDAS; tomero.cargada = 2; tomero.cartuchos = maxi(tomero.cartuchos, IsoAjustes.CARTUCHOS); tomero.estado = "libre"; tomero.montado = false; tomero.agachado = false; tomero.torcido = 0.0; tomero.ahora = ""; tomero.mira = Vector2(-0.6, -0.8)
 	caballo.pos = _guarda.caballo; caballo.rumbo = 2.2; caballo.v = 0.0; caballo.y = mundo.piso(caballo.pos.x, caballo.pos.y); caballo.viene = false; _muerto = 0.0; _negro = 1.0; tomero.lleva = ""
 	if _guarda.has("h"): historia.h = _guarda.h.duplicate(true); historia.tarde = _guarda.tarde
 	if va == 12 and _hechos.has("perdio"): var l: Array = historia.h.tapas; l[l.find(l.min())] = mini(3, l.min() + 1); historia.h.lena = maxi(1, historia.h.lena) # la segunda vez la aguantan mejor
+	if _suelo: _suelo.limpia()
 	historia.acomoda(va); foco = historia.avioneta.position if va == -1 else tomero.position
+
+func _ocupa(z: IsoPoseido, q: Array) -> void:
+	if q.is_empty(): return
+	match q[0]:
+		"vaga":
+			var r: Array[Vector2] = []; for k: Vector2 in [Vector2(1.0, 0.5), Vector2(-0.3, -1.0), Vector2(-0.8, 0.6)]: r.append(mundo.saca(z.pos + k * q[1], 0.4))
+			z.ocupa("vaga", z.pos, r)
+		"golpea": # contra la pared
+			var d: Vector2 = (q[1] - z.pos).normalized()
+			for i in 40:
+				var p := z.pos + d * 0.15; if mundo.saca(p, 0.35).distance_to(p) > 0.01: break
+				z.pos = p
+			z.ocupa("golpea", q[1])
+		"come": z.pos = mundo.saca(q[1] + (z.pos - q[1]).normalized() * 1.05, 0.3); z.ocupa("come", q[1])
+		_: z.ocupa(q[0], q[1])
 
 func _mide_pantalla() -> void:
 	var s := Vector2(get_tree().root.size); _pantalla = s; var dedos := controles.dedos; _lejos = maxf(1.0, roundf(s.y / (IsoAjustes.ALTO_CELU if dedos else IsoAjustes.ALTO))); var n := mini(int(_paso_zoom), 1); escala = lerpf(_escala_de(n), _escala_de(n + 1), smoothstep(0.0, 1.0, _paso_zoom - n))
@@ -175,7 +195,27 @@ func ruido(p: Vector2, r: float, dt: float) -> void:
 	if r > 30.0: pajaros.espanta(p, 26.0)
 	for z in poseidos: z.oye(p, r, dt)
 func perdio() -> void: _muerto = 0.01; _hechos.perdio = true
-func murio(z: IsoPoseido) -> void: if z.has_meta("cual"): _muertos[z.get_meta("cual")] = true
+func murio(z: IsoPoseido) -> void:
+	if z.has_meta("cual"): _muertos[z.get_meta("cual")] = true
+	despues(1.2, func() -> void: if is_instance_valid(z): _suelo.cuesta = mundo.adentro(z.pos.x, z.pos.y) != 1; _suelo.charco(z.pos))
+
+# ---------- el sigilo (lo que preguntan las clases de iso_sigilo/) ----------
+var luz_de_tomero := 1.0 ## cuánta luz le da, de 0 a 1
+var _suelo: IsoSPiso ## la sangre, y lo que ve cada zombie cuando aparece
+var _luz_t := 0.0
+func hay_sigilo() -> bool: return historia.hay_sigilo()
+func puede_ahorcar() -> bool: return hay_sigilo() and tomero.de_espaldas() != null
+func presa(_z: Iso5Poseido) -> Node3D: return tomero
+func va_a_mirar(z: IsoSPoseido) -> bool: return poseidos.filter(func(q): return q != z and q.vivo() and q.estado == "duda" and q._busca.distance_to(z._busca) < 4.0).size() < IsoSAjustes.VAN
+func suena(_p: Vector2) -> bool: return false
+func golpearon(_p: Vector2) -> void: pass
+func como_se_hace() -> String:
+	if controles.dedos: return "Agachado hacés menos ruido y les cuesta más verte, sobre todo en el pasto alto. Si no te vio, acercate por la espalda: TIRAR pasa a ser ATACAR."
+	return "%s: agacharte. Así hacés menos ruido y les cuesta más verte, sobre todo en el pasto alto. Si no te vio, acercate por la espalda y matalo con %s." % (["B", "A"] if controles.palanca else ["C", "E"])
+func _mide_luz(dt: float) -> void:
+	_luz_t -= dt; if _luz_t > 0.0: return
+	_luz_t = IsoSAjustes.LUZ_CADA; var h := clampf(historia._hora, 0.0, 3.0); var a := int(h); var l := lerpf(IsoAjustes.LUZ[a], IsoAjustes.LUZ[mini(a + 1, 3)], h - a); var o := tomero.pos
+	luz_de_tomero = 1.0 if _fogon_t > 0.0 else IsoAjustes.ADENTRO if mundo.adentro(o.x, o.y) else l * (IsoAjustes.A_LA_SOMBRA if mundo.a_la_sombra(o) else 1.0)
 func dice(k: String, una := true) -> void: if not (una and _hechos.has(k)): _hechos[k] = true; hud.decir(dialogos[k])
 
 ## Un toque o una tecla cualquiera: pasa el título, el diálogo o el final. Devuelve si se usó.
@@ -192,6 +232,7 @@ func toco(donde := Vector2(-1, -1)) -> bool:
 	return false
 
 func _accion() -> Array:
+	if puede_ahorcar(): return [tomero.de_espaldas().position + Vector3(0, 1.5, 0), 9.0, "MATAR", tomero.ahorca]
 	var m := []; var d := 1e9
 	for l in historia.lugares(): var e := Vector2(l[0].x, l[0].z).distance_to(tomero.pos); if e < l[1] and e < d: d = e; m = l
 	return m
@@ -202,6 +243,7 @@ func boton(b: String) -> void:
 	if b == "lupa": acerca((vista + 1) % 3); return
 	if titulo > 0.0 or _muerto > 0.0 or _fundiendo or historia.quieta(): return
 	if tomero.estado == "agarrado": tomero.forcejea(); return
+	if b in ["golpe", "ataca"] and puede_ahorcar(): tomero.ahorca(); return
 	if tomero.lleva and b in ["golpe", "salta", "tira"]: historia.se_le_cae(); return
 	if historia.sin_arma() and b in ["golpe", "salta", "tira"]: return
 	match b:
@@ -226,7 +268,7 @@ func boton(b: String) -> void:
 func _tira_rapido() -> void:
 	var m: IsoPoseido = null; var d := IsoAjustes.ALCANCE * 0.8
 	for z in poseidos:
-		if not z.vivo() or z.estado == "piso": continue
+		if not z.vivo() or z.caido(): continue
 		var l := z.pos.distance_to(tomero.pos); if l < d and (tomero.montado or absf(angle_difference(tomero.mira.angle(), (z.pos - tomero.pos).angle())) < 0.7) and mundo.corta(tomero.pos, z.pos) > 0.98: d = l; m = z
 	if m: tomero.mira = (m.pos - tomero.pos).normalized()
 	if tomero.montado: tomero._mapunta = 0.5
@@ -259,6 +301,7 @@ func _process(dt: float) -> void:
 	else: caballo.solo(dt)
 	caballo.avanza(dt); tomero.mueve(q, controles.corre and not tomero.agachado, al, dt); tomero.avanza(dt)
 	for z in poseidos: z.avanza(dt)
+	_mide_luz(dt); _suelo.avanza(dt)
 	if historia.en_la_casa(): tomero.pos = tomero.pos.clamp(Vector2(3.5, -44.4), Vector2(40.5, -18.0))
 	if titulo <= 0.0: historia.avanza(dt)
 	else: mundo.hora(0.0); mundo.casa_prendida(0.3)
@@ -287,13 +330,13 @@ func _apunta() -> Vector2:
 	if not controles.dedos and not controles.palanca and not apuntando: # el mouse: al punto del suelo, a la altura del pecho
 		var m := (controles.raton - get_tree().root.size / 2.0) / (IsoAjustes.PPM * escala); var p := foco + cam.basis.x * m.x - cam.basis.y * m.y; var h := tomero.position.y + 1.1; p += -cam.basis.z * ((p.y - h) / cam.basis.z.y); var d := Vector2(p.x, p.z) - tomero.pos; mira_lejos = clampf(d.length(), 1.2, IsoAjustes.ALCANCE); return d.normalized() if d.length() > 0.2 else a
 	var mejor := 0.3; var s := a # con el dedo o la palanca, se arrima al que tiene más cerca de la mira
-	for z in poseidos: if z.vivo() and z.estado != "piso": var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < IsoAjustes.ALCANCE and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
+	for z in poseidos: if z.vivo() and not z.caido(): var d := z.pos - tomero.pos; var f := absf(angle_difference(a.angle(), d.angle())); if d.length() < IsoAjustes.ALCANCE and f < mejor: mejor = f; s = d.normalized(); mira_lejos = d.length()
 	return s
 
 func _atropella() -> void:
 	if caballo.v < 1.5: return
 	for z in poseidos:
-		if not z.vivo() or z.estado in ["cae", "piso"]: continue
+		if not z.vivo() or z.caido(): continue
 		var d := z.pos - caballo.pos - caballo.dir() * 0.7; if d.length() > 1.05 or caballo.y - mundo.piso(z.pos.x, z.pos.y) > 0.8: continue
 		if caballo.v > IsoAjustes.PISA: z.pega(6.0, (caballo.dir() + d.normalized() * 0.5).normalized(), true); caballo.v *= 0.86; sacude(2.0); son.toca("golpe", 1.0)
 		else: z.suelta((caballo.dir() + d.normalized()).normalized()); caballo.v *= 0.7

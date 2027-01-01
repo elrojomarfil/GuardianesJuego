@@ -89,7 +89,8 @@ func adentro(x: float, z: float) -> int: ## 1 la casa, 2 el galpón
 	return 0
 
 ## Para ir de p a q sin quedarse contra una pared o el cerco: el próximo punto (la puerta de adentro, la de la casa o la tranquera).
-func camino(p: Vector2, q: Vector2) -> Vector2:
+func camino(p: Vector2, q: Vector2, quien: Object = null) -> Vector2:
+	if quien is IsoPoseido and quien.entrada >= 0: return q # de noche van derecho a lo que golpean
 	var cuarto := func(a: Vector2) -> int: return 0 if a.x < 9.0 or a.x > 22.0 or a.y < -38.0 or a.y > -30.6 else 1 if a.x < 15.6 else 2
 	var a: int = cuarto.call(p); var b: int = cuarto.call(q)
 	if a != b:
@@ -148,6 +149,14 @@ func corta(a: Vector2, b: Vector2, y := 1.2) -> float:
 			var d: Vector2 = p - c.c
 			if (c.r > 0.0 and d.length() < c.r) or (c.r == 0.0 and absf(d.dot(c.x)) < c.m.x and absf(d.dot(c.y)) < c.m.y): return float(i - 1) / n
 	return 1.0
+
+## Si se puede ir derecho, con un cuerpo de ese radio.
+func despejado(a: Vector2, b: Vector2, r: float) -> bool:
+	var n := maxi(1, int(a.distance_to(b) / 0.4))
+	for i in range(1, n): var p := a.lerp(b, float(i) / n); if saca(p, r).distance_to(p) > 0.02: return false
+	return true
+## Abajo de un algarrobo, entre los álamos o metido en la parra.
+func a_la_sombra(p: Vector2) -> bool: return mapa.algarrobos.any(func(a): return Vector2(a[0], a[2]).distance_to(p) < a[3] * 0.9) or mapa.alamos.any(func(a): return Vector2(a[0], a[2]).distance_to(p) < 1.3) or mapa.parra.any(func(a): return Vector2(a[0], a[2]).distance_to(p) < 0.9)
 
 # ---------- lo que se ve ----------
 var sol: DirectionalLight3D

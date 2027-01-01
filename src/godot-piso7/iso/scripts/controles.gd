@@ -46,17 +46,22 @@ func _de_la_mano() -> Array:
 	var a: String = j.accion_texto(); if a and a != "BAJAR": l.append(["accion", c + Vector2(-0.46, 0.08) * m, r * 1.2, a])
 	l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "SALTAR" if j.tomero.montado else "EMPUJAR"])
 	if j.tomero.montado: l.append(["monta", c + Vector2(-0.01, -0.23) * m, r, "BAJAR"])
-	else: l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"]); l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "AGACHAR"]); if j.historia.va in [0, 15]: l.append(["silba", Vector2(size.x - m * 0.09, m * 0.2), r * 0.8, "SILBAR"])
+	else: l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"]); l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "PARARSE" if j.tomero.agachado else "AGACHAR"]); if j.historia.va in [0, 15]: l.append(["silba", Vector2(size.x - m * 0.09, m * 0.2), r * 0.8, "SILBAR"])
+	if j.puede_ahorcar(): l = l.filter(func(b): return b[0] != "accion"); l[0][3] = "ATACAR" # el botón grande pasa a ser este (pedido de Cris)
 	if j.botiquines > 0 and j.tomero.vida < IsoAjustes.VIDAS: l.append(["cura", Vector2(size.x - m * 0.09, m * 0.36), r * 0.8, "CURAR"])
 	return l
 
 ## Suelta todo: al pausar o cambiar de pantalla no tiene que quedar nada apretado.
 func nada() -> void: _botones.clear(); _izq = -1; _tiro = -1.0; no_tira = false; j.apuntando = false
 
+var _pudo := 9.0 ## cuánto hace que el botón dejó de decir ATACAR: un toque que llega tarde no tiene que ser un tiro
 const CORTO := 0.17 ## menos que esto es un toque: tiro apurado
 func sostiene() -> void:
 	if j.historia.sin_arma() and not j.tomero.montado: return
 	if j.tomero.estado == "agarrado" or j.tomero.lleva or j.historia.quieta(): j.boton("tira"); return
+	if dedos:
+		if j.puede_ahorcar(): j.boton("ataca"); return
+		if _pudo < 0.4 and not j.poseidos.any(func(z): return z.sabe and z.vivo()): return
 	_tiro = 0.0; no_tira = false; _anda = mueve; _anda_como = [corre, paso]
 func suelta() -> void:
 	if _tiro < 0.0: return
@@ -131,6 +136,7 @@ func _tecla(l: Array) -> float:
 	return 0.0
 
 func lee(dt: float) -> void:
+	_pudo = 0.0 if j.puede_ahorcar() or j.tomero.ahora == "ahorca" and j.tomero.estado == "hace" else _pudo + dt
 	mueve = Vector2(_tecla([KEY_D, KEY_RIGHT]) - _tecla([KEY_A, KEY_LEFT]), _tecla([KEY_S, KEY_DOWN]) - _tecla([KEY_W, KEY_UP])).limit_length(1.0); corre = Input.is_physical_key_pressed(KEY_SHIFT); paso = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_ALT); var a := Vector2.ZERO; var gatillo := false
 	if _izq >= 0:
 		var d := (_izq1 - _izq0) / radio(); mueve = d.limit_length(1.0) if d.length() > 0.14 else Vector2.ZERO; corre = d.length() > 0.9; paso = d.length() < 0.5

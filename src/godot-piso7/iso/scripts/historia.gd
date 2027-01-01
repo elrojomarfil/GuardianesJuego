@@ -63,6 +63,12 @@ func arma(juego: Node) -> void:
 	for p: Vector2 in COMIDAS: var o: MeshInstance3D = j.mundo.cosa("cajon"); j.vp.add_child(o); o.position = Vector3(p.x, j.mundo.alto(p.x, p.y), p.y); _cajones.append(o)
 	_tirado = MeshInstance3D.new(); _tirado.visible = false; j.vp.add_child(_tirado)
 
+## Con sigilo se juega a pie o a caballo, en el campo y a la tarde en el patio. La noche de la casa no: ya saben que están adentro.
+func hay_sigilo() -> bool: return va in [0, 10, 15]
+## La primera vez que tiene uno cerca y todavía no lo vio: cómo se hace para que no lo vean.
+func _explica() -> void:
+	if hecho("sigilo") or not hay_sigilo() or j.tomero.montado or j.hud.hablando() or j.hud._ayuda_t > 0.0 or j.mundo.adentro(j.tomero.pos.x, j.tomero.pos.y): return
+	if j.poseidos.any(func(z): return z.vivo() and not z.sabe and z.pos.distance_to(j.tomero.pos) < 13.0): j._hechos.sigilo = true; j.hud.ayuda(j.como_se_hace(), 11.0)
 func hecho(k: String) -> bool: return j._hechos.has(k)
 func sin_arma() -> bool: return va in [13, 14]
 func quieta() -> bool: return va in [-1, 11, 20, 21] ## el jugador mira
@@ -104,7 +110,7 @@ func guarda() -> void: j._guarda.va = va; j._guarda.h = h.duplicate(true); j._gu
 func avanza(dt: float) -> void:
 	tiempo += dt; _golpe_t = maxf(0.0, _golpe_t - dt); _suena -= dt; _humo -= dt
 	for g: IsoVecino in [vecino, vecina, nene, puestero]: if g.visible and g.pos.distance_to(j.tomero.pos) < 34.0: g.avanza(dt)
-	_la_tropilla(dt); _la_avioneta(dt); var meta := _hora
+	_explica(); _la_tropilla(dt); _la_avioneta(dt); var meta := _hora
 	match va:
 		0: _el_campo(dt)
 		10: _la_tarde(dt); meta = pow(clampf(tarde / IsoAjustes.TARDE, 0.0, 1.0), 1.6) * 1.25
@@ -126,11 +132,11 @@ func _el_campo(_dt: float) -> void:
 	if not hecho("tuArriba") and p.distance_to(Vector2(-73, 25)) < 16.0: j._hechos.tuArriba = true; di("tuArriba").call()
 	puestero.hace = "agita" if _hay_en_el_puesto() else "habla" if j.hud.quien() == "PUESTERO" else "quieto" if p.distance_to(puestero.pos) < 9.0 else "mirando"; if p.distance_to(puestero.pos) < 18.0: puestero.mirar(p)
 	if not hecho("tuManada"):
-		var z: IsoPoseido = j._cercano(17.0); if z and z.grupo in ["manada", "plaza"] and z.estado in ["quieto", "duda"]: j.dice("tuManada"); j.despues(2.5, j.hud.ayuda.bind("Al paso no te oyen. El trote los despierta de a poco, y el galope enseguida.", 7.0))
+		var z: IsoPoseido = j._cercano(17.0); if z and z.grupo in ["manada", "plaza"] and z.manso(): j.dice("tuManada"); j.despues(2.5, j.hud.ayuda.bind("Al paso no te oyen. El trote los despierta de a poco, y el galope enseguida.", 7.0))
 	var b: Array = j.mundo.mapa.lugares.bebedero
 	if j.tomero.montado and not hecho("tuHuele") and j.caballo.v < 0.1 and p.distance_to(Vector2(b[0], b[2])) < 3.0: j._hechos.tuHuele = true; j.caballo.haga("agacha"); j.despues(1.6, func(): j.caballo.haga("cabecea"); j.son.toca("bufido", 0.7); di("tuHuele").call())
 func _hay_en_el_puesto() -> bool: return j.poseidos.any(func(z): return z.vivo() and z.pos.distance_to(puestero.pos) < 9.0)
-func _los_siguen() -> bool: return j.poseidos.any(func(z): return z.vivo() and not z.estado in ["quieto", "duda"] and z.pos.distance_to(j.tomero.pos) < 11.0)
+func _los_siguen() -> bool: return j.poseidos.any(func(z): return z.vivo() and not z.manso() and z.pos.distance_to(j.tomero.pos) < 11.0)
 
 func _la_tropilla(dt: float) -> void: ## pastan; si algo pasa corriendo cerca, corren un rato
 	for c in tropilla:
@@ -196,7 +202,7 @@ func _la_tarde(dt: float) -> void:
 		if j.tomero.estado == "agarrado": return
 		va = 11; _t = 0.0; j.tomero.carga_cosa(""); j.hud.decir(j.dialogos["tuListo" if tarde < a else "tuAdentro"]); j.funde(_entra_la_noche)
 func _larga(cuales: Array) -> void:
-	for i in cuales.size(): var z := IsoPoseido.new(); j.vp.add_child(z); z.pone(j, cuales[i], Vector2(29.0 + i * 1.3, -8.0 - i * 1.6), "tarde"); j.poseidos.append(z); z.sabe = true; z.estado = "busca"; z._busca = Vector2(24, -26); z._olvida = 30.0
+	for i in cuales.size(): var z := IsoPoseido.new(); j.vp.add_child(z); z.pone(j, cuales[i], Vector2(29.0 + i * 1.3, -8.0 - i * 1.6), "tarde"); j.poseidos.append(z); z._duda(); z._busca = Vector2(24, -26) + Vector2.from_angle(randf() * TAU) * 2.5 # oyeron los martillazos: vienen a ver, sin saber dónde está
 	j.son.toca("grune", 0.7, Vector2(29, -14))
 ## La puerta se abre cuando él se arrima y se cierra atrás suyo.
 func _la_puerta() -> void:
@@ -260,7 +266,7 @@ func _la_noche(dt: float) -> void:
 func _afuera() -> void:
 	var l: Array = j.poseidos.filter(func(z): return z.vivo() and z.entrada >= 0); var ya := _golpeadas()
 	for z in l: if not z.entrada in ya and aguanta[z.entrada] > 0.0 and z.estado in ["golpea", "va"]: var e: int = ya[randi() % ya.size()]; z.manda(ENTRADAS[e].afuera + Vector2(randf_range(-0.7, 0.7), randf_range(0.0, 0.7)), e)
-	if l.size() < 7: var e: int = ya[randi() % ya.size()]; var z := IsoPoseido.new(); j.vp.add_child(z); var de := Vector2(randf_range(5.0, 25.0), randf_range(-23.5, -19.5)); z.pone(j, ["poseido", "mujer", "poseido", "gordo", "mujer", "viejita"].pick_random(), j.mundo.saca(de, 0.4), "noche"); z.manda(ENTRADAS[e].afuera + Vector2(randf_range(-0.7, 0.7), randf_range(0.0, 0.7)), e); j.poseidos.append(z)
+	if l.size() < 7: var e: int = ya[randi() % ya.size()]; var z := IsoPoseido.new(); j.vp.add_child(z); var de := Vector2(randf_range(5.0, 25.0), randf_range(-23.5, -19.5)); z.pone(j, ["poseido", "mujer", "poseido", "gordo", "mujer", "viejita"].pick_random(), j.mundo.saca(de, 0.4), "horda"); z.manda(ENTRADAS[e].afuera + Vector2(randf_range(-0.7, 0.7), randf_range(0.0, 0.7)), e); j.poseidos.append(z)
 	for z in j.poseidos.duplicate(): if not z.vivo() and z.t > 14.0: j.poseidos.erase(z); z.queue_free()
 func _cede(i: int) -> void:
 	aguanta[i] = 0.0; le_dan[i] = false; _entra_t[i] = 0.6; j.sacude(4.0); j.son.toca("madera" if i == 2 else "vidrio", 1.0, ENTRADAS[i].adentro); j.hud.ayuda(["¡ENTRAN POR LA PIEZA!", "¡ENTRAN POR LA COCINA!", "¡CEDIÓ LA PUERTA!"][i], 4.0); if i == 2: j.mundo.tranca("puerta", false)
