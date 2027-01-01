@@ -1,0 +1,16 @@
+{
+ "atras": ["¡Atrás tuyo!", "¡Cuidado atrás!", "¡A tu espalda!"],
+ "vienen": ["¡Ahí vienen!", "¡Nos vieron!", "¡Se vienen!"],
+ "dormido": ["Ahí hay uno.", "Despacito. No nos vio.", "Quieto. Hay uno ahí."],
+ "recarga": ["¡Recargo!", "¡Cubrime que cargo!"],
+ "pocas": ["Me quedan pocas."],
+ "sin": ["¡Me quedé sin balas!"],
+ "correte": ["¡Correte que tiro!", "¡No tengo tiro!"],
+ "ayuda": ["¡Sacámelo!", "¡Ayuda, me agarró!"],
+ "voy": ["¡Aguantá, voy!", "¡Ahí voy!"],
+ "gracias": ["Gracias. Te debo una."],
+ "herido": ["Estoy bien. Dame un segundo.", "Me rasguñó nomás."],
+ "limpio": ["Listo. Sigamos.", "No queda ninguno."],
+ "encontro": ["Acá hay balas."],
+ "reparte": ["Tomá, cartuchos."]
+}
