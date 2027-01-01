@@ -78,7 +78,7 @@ def hace(quien):
     pasa.guarda(quien)
 
 def datos():
-    M = {q: {k: round(v / pasa.PX, 4) for k, v in c.items() if k != 'esc'} for q, c in P.CUERPOS.items() if q in G.QUIENES}
+    M = {q: {k: round(v / pasa.PX, 4) for k, v in c.items() if k != 'esc'} for q, c in P.CUERPOS.items() if q in G.QUIENES or q in ('esposa', 'marido')} # los del 5 B, en el edificio de Josefa
     V = {n: {'dura': d, 'largo': round(f.largo / pasa.PX, 4), 'avance': [round((f.avance(i / 32) if i < 32 else f.largo) / pasa.PX, 4) for i in range(33)]} for n, (d, _, f, _r) in Z.items() if hasattr(f, 'avance')}
     json.dump({'medidas': M, 'anda': V, 'repiten': [n for n, q in Z.items() if q[3]]}, open(f'{RAIZ}/datos/cuerpos.json', 'w'), separators=(',', ':'))
 

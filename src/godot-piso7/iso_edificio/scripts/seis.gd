@@ -3,6 +3,8 @@ extends RefCounted
 ## El piso 6, con los lugares y los diálogos del juego publicado: el 6 B de Hernán, los dos del pasillo y el 6 A de doña Nélida.
 
 const GENTE := [["poseido", Vector2(10.3, 7.9), Vector2(-0.3, 1), false], ["mujer", Vector2(9.75, 5.75), Vector2(-1, 0.25), false], ["viejita", Vector2(20.5, 4.12), Vector2(0.9, -1), true]]
+## En qué andan los del pasillo: él da vueltas al fondo y ella mira la mancha de la pared.
+const HACEN := {0: ["vaga", [Vector2(10.3, 8.9), Vector2(11.2, 7.2), Vector2(10.0, 7.6)]], 1: ["mira", Vector2(9.1, 6.6)]}
 var j: Node
 var h: IsoEHistoria
 var gente: Array = []
@@ -38,9 +40,18 @@ func puebla(f: Array) -> void:
 	for z in gente: z.queue_free()
 	gente = []
 	for i in GENTE.size():
-		var g: Array = GENTE[i]; var q: Dictionary = f[i] if f.size() > i else {}; var z := IsoEPoseido.new(); j.vp.add_child(z); z.pone(j, g[0], q.get("pos", g[1]), q.get("mira", g[2]), g[3]); if q: z.de_foto(q)
+		var g: Array = GENTE[i]; var q: Dictionary = f[i] if f.size() > i else {}; var z := IsoEPoseido.new(); j.vp.add_child(z); z.nace(j, g[0], q.get("pos", g[1]), q.get("mira", g[2]), g[3]); if q: z.de_foto(q)
+		ocupa(z, HACEN.get(i, []))
 		gente.append(z); if g[0] == "viejita": z.desperto.connect(func() -> void: j.sacude(4.0); j.son.toca("golpe-musica", .8); j.hud.cartel("¡DOÑA NÉLIDA!")); z.murio.connect(func() -> void: j.despues(1.2, func() -> void: j.dice("c3ViejaMuerta"); j.al_callar(h._guardar)))
 		else: z.murio.connect(func() -> void: if gente.slice(0, 2).all(func(w): return not w.vivo()): j.despues(1.0, h._guardar))
+static func ocupa(z: IsoEPoseido, q: Array) -> void:
+	if q.is_empty() or z.estado != "quieto": return
+	if q[0] == "vaga": var r: Array[Vector2] = []; r.assign(q[1]); z.ocupa("vaga", z.pos, r)
+	else: z.ocupa(q[0], q[1])
+## La primera vez que ve a uno que no la vio, cómo se hace.
+func explica() -> void:
+	if j._hechos.has("sigilo") or j.hud.hablando() or not j.hay_sigilo() or not gente.any(func(z): return z.vivo() and not z.sabe and not z.dormida() and z.pos.distance_to(j.josefa.pos) < 8.0 and j.se_ve(z.pos)): return
+	j._hechos["sigilo"] = true; j.hud.ayuda(j.como_se_hace(), 10.0)
 ## Recién llega por la escalera.
 func llega() -> void:
 	j.mundo.pone("piso6"); acomoda(); j.quienes(); j.mundo.abre("escalera", true, true); j.despues(.5, func() -> void: j.mundo.abre("escalera", false); j.son.toca("puerta-cierra", .6)); h.paso = "seis"; h._quieta = false; h._guardar()
@@ -49,7 +60,7 @@ func acomoda() -> void:
 	h.piezas()
 func avanza(dt: float, c: String) -> void:
 	h._ruido -= dt; if h._ruido < 0.0: h._ruido = randf_range(10.0, 18.0); j.son.toca("ascensor" if randf() < .3 else "hueco", .2)
-	if j.escalera.fase == 0 and j.titulo <= 0.0: j.dice("c3Piso6")
+	if j.escalera.fase == 0 and j.titulo <= 0.0: j.dice("c3Piso6"); explica()
 	if c in ["living6", "hall6"] and j.josefa.pos.x < 8.5 and not peligro(): j.dice("c3Hernan")
 	if c == "living6a" and j.josefa.pos.x > 12.5 and not j._hechos.has("c3Entra6A"): j.dice("c3Entra6A"); h._guardar(); if gente[2].vivo(): j.al_callar(func() -> void: j.son.toca("nelida-lejos", 1.2, gente[2].pos))
 ## Con alguno encima no se pone a mirar cuadros.

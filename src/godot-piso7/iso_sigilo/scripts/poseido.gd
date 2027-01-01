@@ -49,12 +49,16 @@ var _golpes := 0
 
 func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
 	if _datos.is_empty(): _datos = JSON.parse_string(FileAccess.get_file_as_string("res://iso_sigilo/datos/cuerpos.json"))
-	j = juego; tipo = cual; ficha = Iso5Ajustes.ZOMBIE[cual]; vida = ficha.vida; pos = p; casa = p; grupo = g; mira = Vector2.from_angle(randf() * TAU); _lado = [-1.0, 1.0].pick_random(); _antes_pos = p
-	carpeta = "res://iso_sigilo/modelos/"; _medidas = _datos.medidas[cual]; _ritmo = randf_range(0.86, 1.14); _fase = randf() * 9.0; _corre = cual != "gordo" and cual != "viejita" and randf() < IsoSAjustes.CORREN; _rengo = not _corre and randf() < IsoSAjustes.RENGOS; _flanco = randf_range(-0.8, 0.8); _ojea = randf() * 3.0
+	j = juego; tipo = cual; ficha = ficha_de(cual); vida = ficha.vida; pos = p; casa = p; grupo = g; mira = Vector2.from_angle(randf() * TAU); _lado = [-1.0, 1.0].pick_random(); _antes_pos = p
+	carpeta = de_donde(); _medidas = _datos.medidas[cual]; _ritmo = randf_range(0.86, 1.14); _fase = randf() * 9.0; _corre = cual != "gordo" and cual != "viejita" and randf() < IsoSAjustes.CORREN; _rengo = not _corre and randf() < IsoSAjustes.RENGOS; _flanco = randf_range(-0.8, 0.8); _ojea = randf() * 3.0
 	carga(cual, ["quieto", "vaga", "renguea", "sigue", "apura", "pisotea", "mira", "come", "golpea"], Color.from_hsv(randf(), randf_range(0.0, 0.12), randf_range(0.9, 1.0)) * 1.08)
 	for i in esq.get_bone_count(): _rinv.append(esq.get_bone_global_rest(i).affine_inverse()); _hueso[esq.get_bone_name(i)] = i
 	position = Vector3(pos.x, j.mundo.piso(pos.x, pos.y), pos.y); _piso_antes = position.y; anima("quieto"); ap.seek(randf() * 2.0, true)
 
+## Sus números, de dónde sale el modelo y hasta dónde ve: cada lugar puede poner los suyos.
+func ficha_de(cual: String) -> Dictionary: return Iso5Ajustes.ZOMBIE[cual]
+func de_donde() -> String: return "res://iso_sigilo/modelos/"
+func alcance() -> float: return IsoSAjustes.VE
 func ocupa(que: String, donde: Vector2, r: Array[Vector2] = []) -> void:
 	tarea = que; cosa = donde; ronda = r; casa = pos
 	if que in ["come", "mira", "golpea"]: mira = (donde - pos).normalized()
@@ -75,7 +79,7 @@ func cuanto_ve(o: Vector2) -> float:
 	var d := o - pos; var l := d.length(); var T: Node3D = j.tomero; var bajo: bool = T.agachado
 	if l < (0.42 if bajo else 0.95): return 9.0 # lo toca
 	var fuera := absf(angle_difference(hacia(), d.angle())); if fuera > IsoSAjustes.DE_REOJO: return 0.0
-	var r: float = IsoSAjustes.VE * lerpf(IsoSAjustes.OSCURO, 1.0, j.luz_de_tomero) * (IsoSAjustes.AGACHADO if bajo else 1.0) * (0.85 if T.v.length() < 0.2 else 1.0) * (0.5 if tarea == "come" and estado == "quieto" and alerta < 0.3 else 1.0)
+	var r: float = alcance() * lerpf(IsoSAjustes.OSCURO, 1.0, j.luz_de_tomero) * (IsoSAjustes.AGACHADO if bajo else 1.0) * (0.85 if T.v.length() < 0.2 else 1.0) * (0.5 if tarea == "come" and estado == "quieto" and alerta < 0.3 else 1.0)
 	if bajo: r *= escondite(o)
 	if estado in ["busca", "alerta"]: r = maxf(r * 1.5, 5.0)
 	if fuera > IsoSAjustes.ABRE: r *= 0.45
@@ -86,7 +90,7 @@ func escondite(o: Vector2) -> float: return IsoSAjustes.EN_EL_PASTO if j.mundo.p
 func _ve(o: Vector2) -> bool:
 	if grupo == "horda": return pos.distance_to(o) < IsoSAjustes.VE_HORDA and j.mundo.corta(pos, o, 1.4) >= 0.98
 	if blanco == j.tomero: return cuanto_ve(o) > 0.0
-	return pos.distance_to(o) < IsoSAjustes.VE and j.mundo.corta(pos, o, 1.4) >= 0.98 # a los que van con él los ven recién cuando ya hay lío
+	return pos.distance_to(o) < alcance() and j.mundo.corta(pos, o, 1.4) >= 0.98 # a los que van con él los ven recién cuando ya hay lío
 
 func oye(donde: Vector2, radio: float, dt: float) -> void:
 	if fantasma or not vivo(): return

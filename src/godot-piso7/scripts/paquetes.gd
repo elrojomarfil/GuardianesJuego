@@ -11,7 +11,7 @@ const DE_COSTADO := 20 ## 21 a 27: los Caps. 1 a 7 vistos de costado, que se jue
 const TUNUYAN_DE_COSTADO := DE_COSTADO + Tunuyan.CAPITULO ## y el Tunuyán de costado
 const DE_CADA := { ## qué partes usa cada capítulo
 	1: ["sonidos", "camino", "volar", "iso_valle", "iso_sigilo", "iso_inventario"], 2: ["sonidos", "camino", "volar", "iso_valle", "iso_sigilo", "iso_inventario"],
-	3: ["sonidos", "miedo", "ramirez", "iso_edificio", "iso_inventario"], 4: ["sonidos", "miedo", "ramirez", "iso_edificio", "iso_inventario"],
+	3: ["sonidos", "miedo", "ramirez", "iso_edificio", "iso_sigilo", "iso_inventario"], 4: ["sonidos", "miedo", "ramirez", "iso_edificio", "iso_sigilo", "iso_inventario"],
 	5: ["sonidos", "miedo", "sonidos5", "iso_cap5", "iso_sigilo", "iso_inventario"], 6: ["sonidos", "miedo", "sonidos6", "iso_cap6", "iso_inventario"],
 	7: ["sonidos", "miedo", "sonidos5", "sonidos6", "sonidos7", "iso_cap5", "iso_sigilo", "iso_cap6", "iso_cap7", "iso_inventario"],
 	8: ["sonidos", "miedo", "sonidos5", "sonidos7", "tunuyan", "iso_cap5", "iso_sigilo", "iso_cap6", "iso_cap8", "iso_inventario"],

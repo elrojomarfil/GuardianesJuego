@@ -62,6 +62,23 @@ const POSEIDO := {
 	"encargado": {"vida": 9.0, "vel": 0.95, "corre": 1.9, "agarre": "cuello", "agarra": 0.0, "ve": 9.0, "duro": true, "lejos": 1.35, "siente": 0.0},
 	"viejita": {"vida": 6.0, "vel": 1.0, "corre": 2.3, "agarre": "muneca", "agarra": 0.65, "ve": 9.0},
 }
+# El sigilo (lo demás, en iso_sigilo/scripts/ajustes.gd)
+const P_VE_MAS := 1.0 ## lo que se le suma a "ve" de cada uno: con la linterna de frente la ven desde donde la veían antes
+const AGACHADA := 0.9 ## a cuánto camina
+const TAPA := 0.4 ## lo que alumbra la linterna tapada con la mano
+const LUZ_NADA := 0.08 ## cuánto se la ve en lo oscuro, de 0 a 1
+const LUZ_LINTERNA := 0.8
+const LUZ_TAPADA := 0.15
+const LUZ_LUNA := 0.35
+const LUZ_CHICA := 0.9 ## lo que suman las luces del lugar
+const RUIDO_CORRE := 8.0
+const RUIDO_CAMINA := 3.0
+const RUIDO_AGACHADA := 0.9
+const AGUA_CAMINA := 5.0
+const AGUA_AGACHADA := 1.8
+const PASO_OYE := 0.19 ## cuánto suma cada paso a lo que oyen
+const SIENTE_AGACHADA := 0.45 ## por adelante, a cuánto de lo suyo la siente la que come
+const SIENTE_ATRAS := 0.5 ## por atrás y agachada, tiene que tocarla
 const P_OLVIDA := 6.0
 const P_DUDA := 3.5
 const P_DUDA_CAMINA := 0.7
