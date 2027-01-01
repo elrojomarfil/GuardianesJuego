@@ -39,7 +39,7 @@ def tubo(p, r, c0, c1=None, n=6, luz=0.):
 def rejilla(a, n): i, j = np.meshgrid(np.arange(a - 1), np.arange(n), indexing='ij'); q = (i * n + j).ravel(); w = (i * n + (j + 1) % n).ravel(); return np.r_[np.c_[q, w, w + n], np.c_[q, w + n, q + n]]
 def bola(c, r, color, na=7, nb=10, luz=0.):
     A, B = np.meshgrid(np.linspace(0, np.pi, na), np.arange(nb) / nb * 2 * np.pi, indexing='ij'); s = np.stack([np.sin(A) * np.cos(B), np.sin(A) * np.sin(B), np.cos(A)], -1).reshape(-1, 3); co = color(s) if callable(color) else np.broadcast_to(color, (len(s), 3)); return c + s * r, rejilla(na, nb)[:, ::-1], np.c_[co, np.full(len(s), luz)]
-def cuerno(b, d, L, r, curva=.25, lado=V(0, 0, 1)): d = np.array(d, 'f8'); d /= np.linalg.norm(d); t = np.linspace(0, 1, 6)[:, None]; return tubo(b + d * L * t + np.array(lado) * L * curva * t ** 2, r * (1 - t[:, 0]) ** .7 + .004, HUESO * .55, HUESO, 6)
+def cuerno(b, d, L, r, curva=.25, lado=V(0, 0, 1)): d = np.array(d, 'f8'); d /= np.linalg.norm(d); t = np.linspace(0, 1, 6)[:, None]; return tubo(b + d * L * t + np.array(lado) * L * curva * t ** 2, r * (1 - t[:, 0]) ** .7 + .004, HUESO * .55, HUESO, 6, .04) # el alfa en .04 le avisa al shader que no es piel
 def une(l):
     v, f, c, n = [], [], [], 0
     for a, b, d in l: v.append(a); f.append(b + n); c.append(d); n += len(a)

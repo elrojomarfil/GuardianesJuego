@@ -48,6 +48,7 @@ var _ojo: MeshInstance3D
 var _parpado: MeshInstance3D
 var _puntas: Array[MeshInstance3D] = []
 var _segs: MultiMesh
+var _mat_tramos: ShaderMaterial ## el mismo, pero sabe que los tentáculos van de a pedazos
 var _rayo: MeshInstance3D
 var _marca: MeshInstance3D
 var _marca2: MeshInstance3D
@@ -67,7 +68,7 @@ func arma(juego: Node, p: Vector2) -> void:
 		var vs := b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; var ns := b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; var cs := b.slice(o, o + nv * 16).to_color_array(); o += nv * 16
 		a[Mesh.ARRAY_VERTEX] = vs; a[Mesh.ARRAY_NORMAL] = ns; a[Mesh.ARRAY_COLOR] = cs; a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(q[2]) * 12).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); _malla[n] = m
 	_cuerpo = _pone_malla(_malla.quieto_0); _huesped = _pone_malla(_malla.huesped_0); _ojo = _pone_malla(_malla.ojo); _parpado = _pone_malla(_malla.parpado_0); for i in 9: _puntas.append(_pone_malla(_malla.punta if i < 6 else _malla.pinza_0))
-	_segs = MultiMesh.new(); _segs.transform_format = MultiMesh.TRANSFORM_3D; _segs.mesh = _malla.seg; _segs.instance_count = TRAMOS * 9; var mm := MultiMeshInstance3D.new(); mm.multimesh = _segs; mm.material_override = _mat; mm.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 14, 40)); add_child(mm)
+	_segs = MultiMesh.new(); _segs.transform_format = MultiMesh.TRANSFORM_3D; _segs.mesh = _malla.seg; _segs.instance_count = TRAMOS * 9; var mm := MultiMeshInstance3D.new(); mm.multimesh = _segs; _mat_tramos = _mat.duplicate(); _mat_tramos.set_shader_parameter("tramos", float(TRAMOS)); _mat_tramos.set_shader_parameter("paso", 0.42); mm.material_override = _mat_tramos; mm.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 14, 40)); add_child(mm)
 	_verde = StandardMaterial3D.new(); _verde.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _verde.albedo_color = Color("7dffa4"); _rayo = _pone_malla(_caja(1.0)); _rayo.material_override = _verde; _rayo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mm2 := ShaderMaterial.new(); mm2.shader = load("res://iso_valle/shaders/marca.gdshader"); for k in 2: var c := PlaneMesh.new(); c.size = Vector2.ONE; var o := _pone_malla(c); o.material_override = mm2; o.top_level = true; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visible = false; _marca = _marca2; _marca2 = o
 	_luz = OmniLight3D.new(); _luz.light_color = Color("5dff9a"); _luz.omni_range = 9.0; add_child(_luz); revive()
@@ -297,7 +298,7 @@ func _suelto_se_mueve(dt: float) -> void:
 func _a_la_vista(v: Vector3) -> Vector3: var c: Vector3 = j.cam.basis.z; var k := v.dot(c); return v if k > VE_EL_OJO else c * VE_EL_OJO + (v - c * k).normalized() * sqrt(1.0 - VE_EL_OJO * VE_EL_OJO)
 func _suelto(i: int) -> Vector3: var T: Vector2 = j.tomero.pos - pos; var a := clampf(T.angle(), -0.9, 1.3) if T.length() < 40.0 else 0.4; var s := t * 1.3 + i * 2.1; return Vector3(pos.x, 0, pos.y) + Vector3(cos(a + (i - 1) * 0.75) * (2.5 + 0.35 * sin(s)), 2.9 + 0.7 * sin(s * 0.83) + i * 0.35, sin(a + (i - 1) * 0.75) * (2.5 + 0.35 * cos(s)))
 func _dibuja(dt: float) -> void:
-	position = Vector3(pos.x, 0, pos.y); _mat.set_shader_parameter("golpe", _golpe); var T: IsoVTomero = j.tomero; var pose := "quieto_%d" % [0, 1, 0, 2][int(t * 2.4) % 4]
+	position = Vector3(pos.x, 0, pos.y); _mat.set_shader_parameter("golpe", _golpe); _mat_tramos.set_shader_parameter("golpe", _golpe); var T: IsoVTomero = j.tomero; var pose := "quieto_%d" % [0, 1, 0, 2][int(t * 2.4) % 4]
 	match modo:
 		"escupe": pose = "escupe_%d" % clampi(int(t / 0.17), 0, 3)
 		"rayo": pose = "carga_%d" % (0 if t < 0.3 else 1 + int(t * 7.0) % 2)
