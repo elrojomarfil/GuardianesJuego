@@ -55,6 +55,13 @@ func _trae(cual: String) -> void:
 	_ven = datos.ventanas.filter(func(q): return not q.cuarto in ["cocina", "cocina6", "cocina5"]) # entran cuatro
 ## Un material que sabe de la luz: queda anotado para que todos reciban lo mismo.
 func material(sh: String) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://iso_edificio/shaders/%s.gdshader" % sh); materiales.append(m); return m
+func piso(_x: float, _z: float) -> float: return 0.0
+## Si ahí da la luna que entra por alguna ventana, de 0 a 1.
+func luna(p: Vector2) -> float:
+	for q in _ven:
+		var r: Rect2 = cuartos[q.cuarto]; if not r.has_point(p): continue
+		var h: bool = q.eje == "h"; var u := p.x if h else p.y; var l := p.y - r.position.y if h else p.x - r.position.x; if u > q.a - 0.2 and u < q.b + 0.2 and l < 4.5: return _luna
+	return 0.0
 ## El agua del caño roto.
 var agua := Rect2()
 func moja(p: Vector2) -> bool: return agua.has_point(p)

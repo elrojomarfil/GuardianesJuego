@@ -21,18 +21,28 @@ Todo desde `src/godot-piso7/`.
 - Sola, con un menú para empezar en cada parte: `godot --path . iso/juego.tscn`.
 - Para mandar la prueba sola, sin el resto del juego: `GODOT=godot sh iso/herramientas/exportar_sola.sh carpeta`.
 - Teclado: WASD, SHIFT corre o galopa, CTRL al paso, sostener X apunta (WASD lleva la mira) y al soltar tira, Z se arrepiente; con el mouse, clic derecho apunta, clic tira o golpea, ESPACIO empuja o salta, E acción, C agacharse, F silbar, Q montar o bajar, H usar un botiquín, V o la rueda acerca y aleja la cámara, P pausa, M silencio. En el teléfono: sostener TIRAR, la palanca izquierda lleva la mira, al soltar dispara; correr el dedo afuera del botón no tira; un toque corto tira apurado. Joystick: lo mismo con el gatillo derecho.
-- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 -s iso/herramientas/probar.gd -- viaje` (también `aterriza`, `campo`, `casa`, `tarde`, `noche`, `vuelta`, `pelea`, `galope`, `dedos`, `pasto`, `lupa`, `signos`). Juegan con teclas y mouse, y dicen BIEN o cuántas fallas. Que esté bien unida al resto lo prueba `herramientas/jugar_iso.gd` (`entra`, `viejas`, `menu`), y `herramientas/foto_iso.gd` saca fotos de la entrada y la salida.
+- Pruebas: `xvfb-run -a godot --path . --audio-driver Dummy --fixed-fps 60 -s iso/herramientas/probar.gd -- viaje` (también `aterriza`, `campo`, `casa`, `tarde`, `noche`, `vuelta`, `pelea`, `galope`, `dedos`, `pasto`, `lupa`, `signos`; del sigilo, `sigilo`, `sigilo_dedos`, `a_pie` y `patio`). `SEMILLA=3` adelante cambia la partida, que siempre se repite igual. Juegan con teclas y mouse, y dicen BIEN o cuántas fallas. Que esté bien unida al resto lo prueba `herramientas/jugar_iso.gd` (`entra`, `viejas`, `menu`), y `herramientas/foto_iso.gd` saca fotos de la entrada y la salida.
 - Fotos: `iso/herramientas/foto.gd`. El viento, filmado: `iso/herramientas/viento.gd`.
 
 ## Cómo se rehace
 
-Python con bpy, numpy, scipy y Pillow, desde `iso/herramientas/`: `arte.py` (texturas), `gente.py`, `vecinos.py` (la familia y el puestero) y `caballo.py` (personajes; usan los moldes de `src/godot-piso7/herramientas/`), `campo.py` (terreno, casa y choques; con `MUESTRAS=48` hornea mejor la sombra de los rincones; `campo.py chata` para la camioneta) y `sol.py` (dónde da el sol, para el aire).
+Python con bpy, numpy, scipy y Pillow, desde `iso/herramientas/`: `arte.py` (texturas), `gente.py` (Tomero), `vecinos.py` (la familia y el puestero) y `caballo.py` (personajes; usan los moldes de `src/godot-piso7/herramientas/`), `campo.py` (terreno, casa y choques; con `MUESTRAS=48` hornea mejor la sombra de los rincones; `campo.py chata` para la camioneta) y `sol.py` (dónde da el sol, para el aire).
+
+## El sigilo
+
+Pedido de Cris (31/12/2026), capítulo por capítulo; cómo funciona y qué decidió, en `iso_sigilo/README.md`. Con C Tomero se agacha; por atrás de uno que no lo vio, E lo ahorca, y con el dedo TIRAR pasa a ser ATACAR. El ruido no se muestra, y el cono de lo que ven sale apenas aparece cada uno.
+
+- **En el campo, el puesto, la plaza y el patio de tarde** (`hay_sigilo()` en `scripts/juego.gd`): no saben dónde está hasta que lo ven o lo oyen. `HACEN` dice qué hace cada uno: dos comen la vaca muerta, otros golpean el puesto o miran la fuente. Los que llegan de tarde oyeron los martillazos y vienen a ver.
+- **A caballo**: al paso (`AL_PASO`) casi ni lo miran; al galope, el que está cerca ya sabe lo que es (`OYE_GALOPE`).
+- **En la noche de la casa, no**: vienen todos (grupo `horda`). Cambian los movimientos y las caídas, no la pelea.
+
+**Propuesta, sin confirmar:** el pasto alto lo tapa si va agachado, la sombra de los árboles lo disimula y caminar por la acequia hace ruido; qué hace cada uno; que de noche no haya sigilo; sin botellas.
 
 ## Cómo funciona
 
 - Cámara ortográfica a 45° y 48° hacia abajo, 26 píxeles por metro. Se dibuja chico y se agranda por un número entero; la cámara avanza de a píxeles y el resto se corrige al final.
 - La lupa (`_zoom()` en `scripts/juego.gd`) da la vuelta por tres vistas: la de siempre, una 1,5 veces más cerca y otra al doble. Las tres usan un número entero de píxeles de pantalla por píxel del dibujo, así que no se deforma nada; solo en los 0,4 segundos de cada pase la escala no es entera. De cerca, la cámara se corre más al apuntar, los poseídos que oyeron a Tomero y quedan afuera se marcan en el borde, al galope se abre del todo sola y, en la más cercana, para apuntar se abre un paso. Lo elegido queda en `user://iso.cfg`.
-- Los poseídos oyen y ven por separado (`scripts/poseido.gd`). Con el ruido se dan vuelta ("?") y pasan a `duda`: van adonde sonó, miran para los lados y se calman si no hay nadie. Recién cuando lo ven aparece "!" y lo buscan; si lo pierden, vuelven a dudar. El tiro, el trote y el galope hacen ruido; agachado y al paso, casi nada. Los signos los dibuja `_signos()` en `scripts/hud.gd`; en la noche de la casa no salen.
+- Los poseídos son los de `iso_sigilo/` (`IsoPoseido` hereda de `IsoSPoseido` y usa sus modelos). Con el ruido se dan vuelta ("?") y pasan a `duda`: van adonde sonó, miran para los lados y se calman si no hay nadie. Recién cuando lo ven aparece "!" y lo buscan; si lo pierden, vuelven a dudar. El tiro, el trote y el galope hacen ruido; agachado y al paso, casi nada. Los signos los dibuja `_signos()` en `scripts/hud.gd`; en la noche de la casa no salen.
 - La luz (rayos, bruma, resplandor, bordes fuera de foco) va aparte, a la resolución de la pantalla: nunca se pixela. `shaders/final.gdshader`.
 - El pasto son carteles de cara a la cámara que se abren cuando pasa alguien y quedan aplastados un rato. El viento es una sola cuenta (`shaders/viento.gdshaderinc`, copiada en `IsoMundo.racha()`) que leen el pasto, el suelo, los árboles y las briznas que vuelan. La historia, por fases, está en `scripts/historia.gd`. No se usó Terrain3D: el terreno sale de Blender.
 - Los números están en `scripts/ajustes.gd`.

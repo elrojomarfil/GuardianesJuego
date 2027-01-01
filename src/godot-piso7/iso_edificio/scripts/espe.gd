@@ -10,7 +10,7 @@ var mira := Vector2.RIGHT
 var vida := IsoEAjustes.E_VIDA
 var modo := "nada" ## nada, placard, sigue, dura, huye, esconde, agarrada, caida, escalera
 var t := 0.0
-var quien: IsoEPoseido ## el que la tiene
+var quien: Node3D ## el que la tiene
 var escondida := false ## atrás de algo, y no solo agachada
 var _libre := 0.0
 var _susto := 0.0
@@ -32,8 +32,10 @@ func venir() -> void:
 func en_el_placard(p: Vector2) -> void: pos = p; mira = Vector2.RIGHT; _a("placard"); anima("sentada"); visible = true; position = Vector3(p.x, 0.08, p.y); encara(mira)
 func en_escalera(p: Vector3, d: Vector2, dt: float, como := "camina") -> void: _a("escalera"); visible = true; pos = Vector2(p.x, p.z); mira = Vector2.from_angle(rotate_toward(mira.angle(), d.angle(), dt * 7.0)) if d.length() > 0.01 else mira; position = p; encara(mira); anima(como, {"camina": IsoEAjustes.E_CAMINA / 1.05, "corre": 1.15}.get(como, 1.0), 0.12); ap.advance(dt)
 ## Si la pueden ver y agarrar: escondida atrás de algo solo la encuentra el que pasa al lado.
-func expuesta(q: IsoEPoseido) -> bool: return esta() and modo in ["sigue", "dura", "huye", "esconde"] and _libre <= 0.0 and not (escondida and modo == "esconde" and q.pos.distance_to(pos) > 0.9)
-func agarrada(q: IsoEPoseido) -> void: quien = q; _mordida = IsoEAjustes.E_MORDIDA * 0.6; _susto = 1.5; _a("agarrada"); anima("forcejea", 1.0, 0.08); j.sacude(2.5); j.son.toca("grito-mujer", 0.5, pos, 0.45); j.hud.cartel("¡AGARRARON A ESPE!")
+func expuesta(q: Node3D) -> bool: return esta() and modo in ["sigue", "dura", "huye", "esconde"] and _libre <= 0.0 and not (escondida and modo == "esconde" and q.pos.distance_to(pos) > 0.9)
+func agarrada(q: Node3D) -> void: quien = q; _mordida = IsoEAjustes.E_MORDIDA * 0.6; _susto = 1.5; _a("agarrada"); anima("forcejea", 1.0, 0.08); j.sacude(2.5); j.son.toca("grito-mujer", 0.5, pos, 0.45); j.hud.cartel("¡AGARRARON A ESPE!")
+func alcanzable() -> bool: return esta() and modo in ["sigue", "dura", "huye", "esconde"] and _libre <= 0.0
+func manotazo(z: IsoEPoseido) -> void: if expuesta(z): z.agarra_a_espe()
 func _suelta() -> void: var q := quien; quien = null; _libre = IsoEAjustes.E_RESPIRO; _calma = IsoEAjustes.E_CALMA; if q and q.estado == "tiene": q.empujado((q.pos - pos).normalized())
 func _hiere() -> void:
 	vida -= 1; j.son.toca("muerde", 0.8, pos); j.son.toca("herida", 0.9, pos, 0.35); j.sacude(2.0); j.chispas.salta(position + Vector3(0, 0.8, 0), 7, Color("8a1818", 0.02), 1.6, Vector3.UP * 0.6, 6.0, 1.3)
@@ -46,8 +48,8 @@ func alto() -> float: return 1.75
 func signo() -> String: return "!" if visible and _susto > 0.0 and modo != "escalera" else ""
 func desde_el_signo() -> float: return 9.0
 ## Lo que le da miedo, si está despierto y cerca de ella o de Josefa.
-func _peligro() -> IsoECuerpo:
-	var m: IsoECuerpo = null; var l := IsoEAjustes.E_PELIGRO * (1.6 if modo == "esconde" else 1.0)
+func _peligro() -> Node3D:
+	var m: Node3D = null; var l := IsoEAjustes.E_PELIGRO * (1.6 if modo == "esconde" else 1.0)
 	for z in j.enemigos:
 		if z is IsoECarne:
 			if z.vivo() and z is IsoEMasa and z.estado != "espera": return z
@@ -100,7 +102,7 @@ func _sigue(J: IsoEJosefa, dt: float) -> void:
 	else:
 		var d := J.pos - pos; if l > 0.05: mira = Vector2.from_angle(rotate_toward(mira.angle(), d.angle(), dt * 4.0))
 		if l < 0.5 and l > 0.01: pos = j.mundo.saca(pos - d / l * (0.5 - l) * minf(1.0, dt * 10.0), 0.2)
-		anima("quieto", 1.0, 0.18)
+		anima("agacha" if J.agachado else "quieto", 1.0, 0.18)
 ## Camina hacia p. Devuelve si llegó.
 func _va(p: Vector2, corre: bool, dt: float) -> bool:
 	if pos.distance_to(p) < 0.14: return true

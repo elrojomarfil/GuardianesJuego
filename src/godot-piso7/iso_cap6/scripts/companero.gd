@@ -2,7 +2,7 @@ class_name Iso6Companero
 extends Iso6Cuerpo
 ## Uno de los otros: Espe, que va atrás de Josefa y tiene su propia vida; fray Agustín, el muchacho y el vecino, que pelean en la nave y no se mueren; y los refugiados.
 
-const REPITEN := ["quieto", "camina", "corre", "habla", "guardia", "apunta", "sentado", "sentada", "asustada", "reza", "duerme", "aguanta", "tapa"]
+const REPITEN := ["quieto", "camina", "corre", "habla", "guardia", "apunta", "sentado", "sentada", "asustada", "reza", "duerme", "aguanta", "tapa", "agacha", "agacha_camina"]
 const PELEAN := ["fraile", "muchacho", "padre", "vecino"]
 var j: Node
 var quien := ""
@@ -27,6 +27,7 @@ var _anda := false
 var _va: Variant = null
 var _luego := Callable()
 var _sana := 0.0
+var _bajo := false ## Espe: se agacha con Josefa, y mientras nadie las vio no la delata
 var _m := {}
 
 func pone(juego: Node, cual: String, p: Vector2, m := Vector2.RIGHT, l := Vector2.ZERO) -> void:
@@ -71,15 +72,15 @@ func _libre(dt: float, T: Iso6Josefa) -> void:
 		var d := _presa.pos - pos; var l := d.length()
 		if l < 1.3:
 			mira = mira.slerp(d.normalized(), minf(1.0, dt * 12.0))
-			if _espera <= 0.0 and not _presa.estado in ["cae", "piso"]: estado = "pega"; t = 0.0; _hecho = false; _espera = Iso6Ajustes.SIGUEN_CADA + randf() * 0.5; anima("pega", 1.0, 0.08, true)
+			if _espera <= 0.0 and not _presa.caido(): estado = "pega"; t = 0.0; _hecho = false; _espera = Iso6Ajustes.SIGUEN_CADA + randf() * 0.5; anima("pega", 1.0, 0.08, true)
 			else: anima("guardia", 1.0, 0.15)
 		else: _camina(_presa.pos, 2.9, dt)
 		return
 	var cerca := quien == "espe" and _peligro() < 6.0; var f: Vector2 = j.rumbo; var q: Vector2 = centro + (f * lugar.x + Vector2(-f.y, f.x) * lugar.y) * (0.8 if hasta != null or cerca else 1.0); q = j.mundo.saca(q, 0.35); var falta := pos.distance_to(q)
 	if hasta == null and falta > 26.0: pos = j.mundo.saca(T.pos - f * 15.0 + Vector2(-f.y, f.x) * lugar.y, 0.3); return
-	_anda = falta > (0.4 if _anda else 1.2)
-	if _anda: _camina(q, 3.75 if falta > 3.0 or T.v.length() > 2.6 else 1.9, dt)
-	else: mira = mira.slerp(T.mira if hasta == null else f * -1.0, minf(1.0, dt * 3.0)); anima("asustada" if cerca else "guardia" if hasta != null and pelea else "quieto", 1.0, 0.25)
+	_bajo = quien == "espe" and T.agachado and not cerca; _anda = falta > (0.4 if _anda else 1.2)
+	if _anda: _camina(q, (1.9 if falta > 4.0 else 1.05) if _bajo else 3.75 if falta > 3.0 or T.v.length() > 2.6 else 1.9, dt)
+	else: mira = mira.slerp(T.mira if hasta == null else f * -1.0, minf(1.0, dt * 3.0)); anima("asustada" if cerca else "agacha" if _bajo else "guardia" if hasta != null and pelea else "quieto", 1.0, 0.25)
 func _peligro() -> float:
 	var m := 99.0; for z: Iso6Poseido in j.poseidos: if z.vivo() and not z.manso(): m = minf(m, z.pos.distance_to(pos))
 	return m
@@ -90,7 +91,7 @@ func _elige(T: Iso6Josefa) -> void:
 	for z: Iso6Poseido in j.poseidos: if z.vivo() and not z.manso() and z.pos.distance_to(centro) < 7.5: var l := z.pos.distance_to(pos); if l < m: m = l; _presa = z
 ## Fray Agustín, con la pistola: le tira al más cercano.
 func tira() -> void:
-	var m := 16.0; var z: Iso6Poseido = null; for q: Iso6Poseido in j.poseidos: if q.vivo() and not q.manso() and q.estado != "piso" and q.pos.distance_to(pos) < m and j.mundo.corta(pos, q.pos) > 0.97: m = q.pos.distance_to(pos); z = q
+	var m := 16.0; var z: Iso6Poseido = null; for q: Iso6Poseido in j.poseidos: if q.vivo() and not q.manso() and not q.caido() and q.pos.distance_to(pos) < m and j.mundo.corta(pos, q.pos) > 0.97: m = q.pos.distance_to(pos); z = q
 	var d := (z.pos - pos).normalized() if z else mira; mira = d; estado = "tira"; t = 0.0; anima("tira", 1.0, 0.04, true); var boca := Vector3(pos.x, position.y + 1.3, pos.y) + Vector3(d.x, 0, d.y) * 0.75; j.fogonazo(boca); j.chispas.salta(boca, 6, Color("ffe0a0"), 6.0, Vector3(d.x, 0.05, d.y), 0.07, 1.4, 0.0)
 	j.traza(boca, boca + Vector3(d.x, 0, d.y) * m); if z: z.pega(Iso6Ajustes.FRAILE_DANIO, d, true, true)
 func _camina(q: Vector2, vel: float, dt: float) -> void:
@@ -98,5 +99,6 @@ func _camina(q: Vector2, vel: float, dt: float) -> void:
 	var d: Vector2 = j.mundo.camino(pos, q, self) - pos; var h := d.normalized(); if d.length() < 0.02: return
 	for o in j.amigos() + [j.josefa]: if o != self: var e: Vector2 = pos - o.pos; var l := e.length(); if l < 0.65 and l > 0.01: h += e / l * (0.65 - l) * 1.8
 	mira = mira.slerp(h.normalized(), minf(1.0, dt * 9.0)); pos = j.mundo.saca(pos + h.limit_length(1.0) * minf(vel * dt, maxf(d.length(), 0.01)), 0.26)
-	if vel > 2.1 and ap.has_animation("corre"): anima("corre", vel / 3.4, 0.15)
+	if _bajo and estado == "libre" and sigue: anima("agacha_camina", vel / 0.7, 0.15)
+	elif vel > 2.1 and ap.has_animation("corre"): anima("corre", vel / 3.4, 0.15)
 	else: anima("camina", vel / 1.25, 0.15)

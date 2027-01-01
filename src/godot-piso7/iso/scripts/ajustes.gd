@@ -66,12 +66,16 @@ const ZOMBIE := {
 	"gordo": {"vida": 12.0, "vel": 0.9, "corre": 1.7},
 	"viejita": {"vida": 5.0, "vel": 0.8, "corre": 1.5},
 }
-const VE := 11.0 ## hasta dónde ven, de frente
-const VE_AGACHADO := 4.0
-const OLVIDA := 9.0
-const DUDA := 2.8 ## segundos que se queda mirando donde oyó el ruido
-const DUDA_CAMINA := 1.15 ## cuánto más rápido que de costumbre va hasta ahí
-const SIGNO := 1.3 ## segundos que se ve el "!"
+# Lo que ven y lo que oyen está en iso_sigilo/scripts/ajustes.gd. Acá, lo de este campo:
+const AL_PASO := 2.4 ## a caballo, más despacio que esto no les llama la atención
+const VE_AL_PASO := 2.8 ## salvo así de cerca
+const AL_GALOPE := 5.8 ## y más rápido que esto, al que está cerca no le quedan dudas
+const OYE_GALOPE := 10.0
+const LUZ := [1.0, 0.8, 0.4, 0.75] ## cuánta luz le da a Tomero a cada hora, como HORAS
+const A_LA_SOMBRA := 0.55 ## y qué parte queda abajo de un árbol
+const ADENTRO := 0.3
+const RUIDO_CHAPOTEO := 7.0 ## caminar por la acequia
+const RUIDO_CHAPOTEO_AGACHADO := 3.0
 const AGARRE := 0.4 ## de cada diez manotazos, cuántos terminan en agarre
 const AGARRE_SUELTA := 9.0 ## toques para zafarse
 const AGARRE_MUERDE := 1.7

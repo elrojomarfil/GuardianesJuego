@@ -69,8 +69,13 @@ func dispara() -> void:
 func _carga() -> void: var n := mini(2 - cargada, cartuchos); cargada += n; cartuchos -= n; j.son.toca("casquillo", 0.5)
 func golpea() -> void: if estado == "libre" and not montado and not lleva: _apunta_al_cercano(1.9); _pone("golpe", "culatazo"); j.son.toca("aire", 0.5)
 func empuja() -> void: if estado == "libre" and not montado and not lleva: _apunta_al_cercano(1.9); _pone("empuja", "empuja"); j.son.toca("aire", 0.4)
+## Por atrás, al que no lo vio: igual que en iso_sigilo/scripts/tomero.gd.
+func de_espaldas() -> IsoSPoseido: return IsoSTomero.a_mano(j.poseidos, pos, mira) if estado == "libre" and not lleva and not montado else null
+func ahorca() -> void:
+	var z := de_espaldas(); if z == null: return
+	mira = z.mira; pos = j.mundo.saca(z.pos - z.mira * 0.36, 0.25); hacer("ahorca", IsoSAjustes.AHORCA); z.lo_agarran(); j.ruido(pos, IsoSAjustes.RUIDO_AHORCA, 0.5)
 func _apunta_al_cercano(r: float) -> void:
-	var m := r; for z: IsoPoseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m and z.estado != "piso": m = z.pos.distance_to(pos); mira = (z.pos - pos).normalized()
+	var m := r; for z: IsoPoseido in j.poseidos: if z.vivo() and z.pos.distance_to(pos) < m and not z.caido(): m = z.pos.distance_to(pos); mira = (z.pos - pos).normalized()
 func _alcanza(r: float, que: Callable) -> void:
 	for z: IsoPoseido in j.poseidos.duplicate(): var d := z.pos - pos; if z.vivo() and d.length() < r and (d.length() < 0.5 or absf(angle_difference(mira.angle(), d.angle())) < 0.95): que.call(z, d.normalized())
 
@@ -90,7 +95,7 @@ func forcejea() -> void:
 	zafa += 1.0 / IsoAjustes.AGARRE_SUELTA; j.sacude(0.8)
 	if zafa >= 1.0:
 		var z := _agarra; _agarra = null; z.suelta((z.pos - pos).normalized()); _pone("empuja", "empuja"); _hecho = true; _intocable = 1.5; j.son.toca("golpe", 0.8)
-		for o: IsoPoseido in j.poseidos: if o != z and o.parado() and o.estado != "quieto" and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
+		for o: IsoPoseido in j.poseidos: if o != z and o.parado() and not o.manso() and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
 func lo_soltaron(z: IsoPoseido) -> void: if z == _agarra: _agarra = null; _pone("libre"); _intocable = 0.6
 
 ## Se da vuelta hacia donde apunta o, si no, hacia donde camina.
@@ -122,7 +127,8 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	abre = move_toward(abre, IsoAjustes.ABRE * (1.45 if quiere.length() > 0.1 else 1.0), dt * (IsoAjustes.ABRE_MAL - IsoAjustes.ABRE) / IsoAjustes.AFINA) if apunta else IsoAjustes.ABRE_MAL
 	var agua: bool = j.mundo.en_el_agua(pos.x, pos.y); if agua: vel *= IsoAjustes.EN_EL_AGUA
 	v = v.move_toward(q.limit_length(1.0) * vel, dt * 16.0); var antes := pos; pos = j.mundo.saca(pos + v * dt, 0.3); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
-	for z: IsoPoseido in j.poseidos: if z.parado() and z != _agarra: var e := pos - z.pos; var l := e.length(); if l < 0.55 and l > 0.01: pos += e / l * (0.55 - l) * 0.5
+	if estado == "hace" and ahora == "ahorca": pos = antes
+	else: for z: IsoPoseido in j.poseidos: if z.parado() and z != _agarra: var e := pos - z.pos; var l := e.length(); if l < 0.55 and l > 0.01: pos += e / l * (0.55 - l) * 0.5
 	if not j.caballo.viene or j.caballo.v < 0.5: # no se atraviesa al caballo
 		var c: Vector2 = j.caballo.pos; var h: Vector2 = j.caballo.dir(); var k := clampf((pos - c).dot(h), -0.7, 0.9); var e := pos - c - h * k; var l := e.length(); if l < 0.62 and l > 0.01: pos += e / l * (0.62 - l)
 	if estado == "libre":
@@ -140,7 +146,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		_paso = 0.0
 		if agua: j.son.toca("chapoteo", 0.5); j.chispas.salta(position + Vector3(0, 0.3, 0), 5, Color("8a9a98"), 1.7, Vector3.UP, 0.4, 1.3)
 		else: j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", 0.2 if agachado else 0.5 if va_ > 2.5 else 0.38)
-	if va_ > 0.2: j.ruido(pos, 1.2 if agachado else 9.0 if va_ > 2.5 else 3.6, dt)
+	if va_ > 0.2: j.ruido(pos, (IsoAjustes.RUIDO_CHAPOTEO_AGACHADO if agachado else IsoAjustes.RUIDO_CHAPOTEO) if agua and va_ < 2.5 else 1.2 if agachado else 9.0 if va_ > 2.5 else 3.6, dt)
 	var y: float = j.mundo.piso(pos.x, pos.y) - (0.12 if agua else 0.0); position = Vector3(pos.x, lerpf(position.y, y, minf(1.0, dt * 14.0)), pos.y); encara(mira)
 	arma.visible = lleva == "" and not (estado == "hace") and not j.historia.sin_arma()
 

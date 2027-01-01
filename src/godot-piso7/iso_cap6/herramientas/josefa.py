@@ -77,7 +77,14 @@ ANIM = { # segundos, cuadros por segundo, se repite, a qué velocidad va, la pos
     'muneca': (.8, 24, 1, 0, lambda t: {**L, 'x': -1. * S(t), 'z': -3.6 + .5 * S(t, 2), 'inc': -17 - 5 * S(t), 'lomo': 6, 'tor': -20, 'cab': 4, 'cabg': 14, 'mcx': 11.6, 'mcz': -1.6 + .8 * S(t, 2), 'mcy': -.4, 'cc': 8, 'mlx': 3.2, 'mlz': -6.6, 'mly': 2.8, 'b': -30, 'lb': 0 + 14 * S(t, 2), 'pcx': 5.5, 'pca': -10, 'plx': -6., 'pla': 14}),
     'muere': (1.2, 24, 0, 0, cl([(0, L), (.18, {'z': -5., 'inc': 8, 'lomo': 20, 'cab': 14}), (.42, {'z': -10.6, 'inc': 2, 'lomo': 20, 'cab': 26, 'pcx': -8., 'pca': 76, 'plx': -9., 'pla': 80, 'mcz': -9.}), (.72, {'z': -12., 'x': 4., 'inc': 50, 'lomo': 20, 'mcx': 6.}), (.86, {**A.BOCA, 'b': 0, 'bl': -60, 'mcx': 5., 'mcz': 2., 'lb': 0.}), (1.2, A.BOCA)])),
 }
+# el sigilo: agachada, las dos manos adelante, y el agarre por la espalda, que es el de Tomero. Las mismas que en iso_edificio/herramientas/josefa.py
+AGA = {**L, 'z': -4.8, 'inc': 26, 'lomo': 16, 'cab': -26, 'mcx': 5.6, 'mcz': -6.4, 'mcy': .6, 'mlx': 5.4, 'mlz': -6.6, 'mly': -.4, 'cc': 26, 'cl': 24, 'pcx': -3.4, 'plx': 3.8, 'b': -20, 'lb': -46.}
+ANIM |= {'agachado': (2.2, 10, 1, 0, q(AGA, .25)), 'agachado_camina': (1.0, 22, 1, 22, paso(AGA, 11., 2., .62, .4, .8, 2., 26.))}
+def ahorca():
+    import importlib.util as iu, os
+    e = iu.spec_from_file_location('gente5_iso', os.path.join(G.AQUI, '../../iso_cap5/herramientas/gente5.py')); m = iu.module_from_spec(e); e.loader.exec_module(m); return m.SIGILO['ahorca']
 if __name__ == '__main__':
+    d_, fps_, _, f_ = ahorca(); ANIM['ahorca'] = (d_, fps_, 0, 0, lambda t: {'lb': -60., **f_(t)})
     V.COL.clear(); pasa.limpia(); O = huesos(D); ar = pasa.esqueleto('josefa', [*O, 'cola1', 'cola2'])
     for n, m in (('cuerpo', cuerpo()), ('pistola', pistola()), ('revolver', revolver()), ('barreta', barreta()), ('linterna', linterna())): pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M])
     for n, (d, fps, rep, vel, f) in ANIM.items(): k = round(d * fps); pasa.anima(ar, n, con_cola([huesos(f(i / k * (1 if rep else d))) for i in range(k + 1)], k / d, rep, vel), k / d)

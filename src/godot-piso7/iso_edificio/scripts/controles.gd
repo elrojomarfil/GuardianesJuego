@@ -40,14 +40,20 @@ func _de_la_mano() -> Array:
 	if j.bajada.estado == "rubia": return [["accion", c, m * 0.15, "TIRÁ"]] if j.bajada.pide() else []
 	var l := []; if J.linterna: l.append(["tira", c, m * 0.115, ("NO TIRA" if no_tira else "SOLTÁ") if j.apuntando and J.pistola else "TIRAR" if J.pistola else "ALUMBRAR"])
 	if j.apuntando: return l
-	var a: String = j.accion_texto(); if a: l.append(["accion", c + Vector2(-0.46, 0.08) * m if J.linterna else c, r * 1.25, a]); if j.otra_accion(): l.append(["accion2", l[-1][1] + Vector2(0.02, -0.215) * m, r * 1.1, j.otra_accion()])
+	var va: bool = j.puede_ahorcar(); if va: l[0][3] = "ATACAR" # el botón grande pasa a ser este (pedido de Cris)
+	var a: String = j.accion_texto(); if a and not va: l.append(["accion", c + Vector2(-0.46, 0.08) * m if J.linterna else c, r * 1.25, a]); if j.otra_accion(): l.append(["accion2", l[-1][1] + Vector2(0.02, -0.215) * m, r * 1.1, j.otra_accion()])
 	if J.pistola: l.append(["salta", c + Vector2(-0.215, -0.145) * m, r, "EMPUJAR"]); l.append(["golpe", c + Vector2(-0.01, -0.23) * m, r, "GOLPEAR"])
-	if J.botiquin > 0 and J.vida <= 4: l.append(["cura", c + Vector2(-0.215, -0.33) * m, r, "CURARSE"])
+	if J.linterna and j.se_puede_agachar(): l.append(["agacha", c + Vector2(-0.19, -0.32) * m, r * 0.86, "PARARSE" if J.agachado else "AGACHAR"])
+	if J.botiquin > 0 and J.vida <= 4: l.append(["cura", c + Vector2(-0.38, -0.33) * m, r, "CURARSE"])
 	return l
 
+var _pudo := 9.0 ## cuánto hace que el botón dejó de decir ATACAR: un toque que llega tarde no tiene que ser un tiro
 const CORTO := 0.17 ## menos que esto es un toque: tiro apurado
 func sostiene() -> void:
 	if j.josefa.estado == "agarrada" or j.historia.quieta(): j.boton("tira"); return
+	if dedos:
+		if j.puede_ahorcar(): j.boton("ataca"); return
+		if _pudo < 0.4 and not j.poseidos.any(func(z): return z.sabe and z.vivo()): return
 	_tiro = 0.0; no_tira = false
 func suelta() -> void:
 	if _tiro < 0.0: return
@@ -101,7 +107,8 @@ func _input(e: InputEvent) -> void:
 			KEY_R: j.boton("cambia")
 			KEY_F: j.boton("pilas")
 			KEY_TAB: j.boton("arma")
-			KEY_C, KEY_H: j.boton("cura")
+			KEY_C: j.boton("agacha")
+			KEY_H: j.boton("cura")
 			KEY_M: j.boton("mudo")
 			KEY_P, KEY_ESCAPE: j.pausar()
 			KEY_V: j.boton("lupa")
@@ -115,7 +122,8 @@ func _input(e: InputEvent) -> void:
 			JOY_BUTTON_DPAD_UP: j.boton("accion2")
 			JOY_BUTTON_DPAD_RIGHT: j.boton("arma")
 			JOY_BUTTON_X: j.boton("golpe")
-			JOY_BUTTON_B: j.boton("cura")
+			JOY_BUTTON_B: j.boton("agacha")
+			JOY_BUTTON_DPAD_DOWN: j.boton("cura")
 			JOY_BUTTON_Y: j.boton("cambia")
 			JOY_BUTTON_LEFT_SHOULDER: j.boton("pilas")
 			JOY_BUTTON_START: j.pausar()
@@ -139,6 +147,7 @@ func lee(dt: float) -> void:
 		elif not g and _antes.get(p, false): suelta()
 		_antes[p] = g
 		if Input.get_joy_axis(p, JOY_AXIS_TRIGGER_LEFT) > 0.4: no_tira = _tiro >= 0.0; gatillo = _tiro < 0.0
+	_pudo = 0.0 if j.puede_ahorcar() or j.josefa.ahorcando() else _pudo + dt
 	if _tiro >= 0.0: _tiro += dt; if j.josefa.estado in ["agarrada", "muerta"] or j.historia.quieta(): _tiro = -1.0; no_tira = false
 	j.apuntando = _tiro > CORTO
 	if (j.apuntando or gatillo) and a == Vector2.ZERO: # la palanca de caminar pasa a llevar la mira
