@@ -30,6 +30,7 @@ var _calma := 0.0 ## cuánto hace que no hay ninguno despierto
 var _hubo := false
 var _caido: Iso5Poseido ## al que va a revisar
 var _vigila := 0.0
+var _trota := false
 var _reloj := 0.0
 
 func _modelos() -> String: return "res://iso_sigilo/modelos/"
@@ -235,7 +236,8 @@ func _formado(dt: float, T: Iso5Tomero, atras: float) -> void:
 	q = j.mundo.saca(q, 0.35); var falta := pos.distance_to(q); if hasta == null and falta > 26.0: pos = j.mundo.saca(T.pos - f * 15.0 + Vector2(-f.y, f.x) * lugar.y, 0.3); return
 	_anda = falta > (0.4 if _anda else 1.5)
 	if _anda and _bajo: _camina(q, 2.4 if falta > 5.0 else Iso5Ajustes.AGACHADO, dt)
-	elif _anda: _camina(q, 3.75 if falta > 3.2 or T.v.length() > 2.6 else 1.8, dt)
+	elif _anda: # para empezar a correr hace falta más que para seguir corriendo: en el límite justo cambiaban de paso en cada cuadro y las piernas no se movían
+		_trota = falta > (1.6 if _trota else 3.2) or T.v.length() > (2.1 if _trota else 2.6); _camina(q, 3.75 if _trota else 1.8, dt)
 	else: mira = mira.slerp((afuera.rotated(sin(_reloj * 0.55 + lugar.x * 3.0) * 0.8) if _vigila > 2.5 else T.mira if hasta == null else -f), minf(1.0, dt * 2.5)); anima(_con("agachado" if _bajo else "quieto"), 1.0, 0.25)
 ## Avisa bajito del que todavía no los vio, una vez por cada uno.
 func _marca_dormido(T: Iso5Tomero) -> void:
@@ -261,5 +263,5 @@ func _camina(q: Vector2, vel: float, dt: float) -> void:
 	for o in j.amigos() + [j.tomero]: if o != self: var e: Vector2 = pos - o.pos; var l := e.length(); if l < 0.75 and l > 0.01: h += e / l * (0.75 - l) * 1.8
 	mira = mira.slerp(h.normalized(), minf(1.0, dt * 9.0)); pos = j.mundo.saca(pos + h.limit_length(1.0) * minf(vel * dt, maxf(d.length(), 0.01)), 0.28)
 	if _bajo and estado == "libre": anima(_con("agachado_camina"), vel / 0.83, 0.15)
-	elif vel > 2.1: anima(_con("corre"), vel / 3.4, 0.15)
+	elif vel > (1.8 if ahora.begins_with("corre") else 2.1): anima(_con("corre"), vel / 3.4, 0.15)
 	else: anima("lleva" if hace == "lleva" else _con("camina"), vel / 1.25, 0.15)

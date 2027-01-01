@@ -28,6 +28,7 @@ Pedidos de Cris del 31/12/2026: "que los voluntarios también anden con armas de
 - Tienen balas contadas. Sin balas, vuelven a la maza, la pala o el caño.
 - Los números están en `scripts/ajustes.gd` (`ARMAS` y los `V_*`); lo que dicen, en `datos/voces.json`.
 - `herramientas/voluntarios.py`: Blender; hace `modelos/{voluntaria,chofer,pibe,soldado}.glb` a partir de `iso_cap5/herramientas/gente5.py`.
+- `herramientas/probar_piernas.gd -- cap5` o `cap9`: corre con Tomero y mira que no avancen con las piernas quietas (le pasaba a los del Cap. 9, lo vio Cris).
 - `herramientas/probar_voluntarios.gd`: `-- todo` o un caso; `SEMILLA=n` cambia el azar.
 
 **Propuesta, sin confirmar:** qué arma lleva cada uno (voluntaria, revólver; chofer, escopeta; el pibe, carabina .22; el soldado, el FAL que ya tenía), las frases, todos los números, que a ellos también los agarren, que no se mueran, y que le pasen a Tomero los cartuchos que encuentran.
