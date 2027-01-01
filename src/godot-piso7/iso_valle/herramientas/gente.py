@@ -105,7 +105,7 @@ TOMERO = {
 }
 POSEIDO = ('quieto', 'camina', 'ataca', 'cara', 'panza', 'nuca', 'empujado', 'cae', 'boca', 'vuela', 'rodillas', 'para', 'parab')
 SIGUEN = {'quieto', 'camina'}
-QUIENES = ('tomero', 'poseido', 'mujer', 'gordo', 'viejita')
+QUIENES = ('tomero',) # los poseídos son los de iso_sigilo/herramientas/gente.py
 
 def hace(quien):
     pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien, con_mochila=False)
@@ -116,6 +116,8 @@ def hace(quien):
         for n, (d, fps, rep, arma, f) in TOMERO.items():
             k = round(d * fps); poses = [f(i / k * (1 if rep else d)) for i in range(k + 1)] # las que se repiten van de 0 a 1; las otras, en segundos
             pasa.anima(ar, n, [con_escopeta(c, p) if arma else P.huesos(c, p)[0] for p in poses], k / d)
+        import importlib.util; s = importlib.util.spec_from_file_location('gente_cap5', os.path.join(AQUI, '../../iso_cap5/herramientas/gente5.py')); G5 = importlib.util.module_from_spec(s); sys.path.append(os.path.dirname(s.origin)); s.loader.exec_module(G5) # agarrar por atrás: la misma del resto del juego
+        d, fps, _, f = G5.SIGILO['ahorca']; k = round(d * fps); pasa.anima(ar, 'ahorca', [P.huesos(c, f(i / k * d))[0] for i in range(k + 1)], k / d)
     else:
         for n in POSEIDO:
             fps, d, cl = A.Z[n]; k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, A.curva(cl, i / fps))[0] for i in range(k + 1)], fps)

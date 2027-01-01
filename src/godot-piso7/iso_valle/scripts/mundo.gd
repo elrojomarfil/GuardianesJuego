@@ -99,7 +99,7 @@ func adentro(x: float, z: float) -> String:
 	return ""
 const PUERTAS := {"tomero": Vector2(145.6, 24.8), "vecino": Vector2(59.6, 24.8), "galpon": Vector2(-150.0, -52.0)}
 ## Para ir de p a q sin quedarse contra una pared: el próximo punto (la puerta, si hay que cruzarla).
-func camino(p: Vector2, q: Vector2) -> Vector2:
+func camino(p: Vector2, q: Vector2, _quien: Object = null) -> Vector2:
 	var a := adentro(p.x, p.y); var b := adentro(q.x, q.y); if a == b: return q
 	return _puerta(p, PUERTAS[a], Vector2(0, 0.9)) if a else _puerta(p, PUERTAS[b], Vector2(0, -0.9))
 ## Primero se pone enfrente, después la cruza.
@@ -142,6 +142,12 @@ func corta(a: Vector2, b: Vector2, y := 1.2) -> float:
 			if (c.r > 0.0 and d.length() < c.r) or (c.r == 0.0 and absf(d.dot(c.x)) < c.m.x and absf(d.dot(c.y)) < c.m.y): return float(i - 1) / n
 	return 1.0
 
+## Si se puede ir derecho, con un cuerpo de ese radio.
+func despejado(a: Vector2, b: Vector2, r: float) -> bool:
+	var n := maxi(1, int(a.distance_to(b) / 0.4))
+	for i in range(1, n): var p := a.lerp(b, float(i) / n); if saca(p, r).distance_to(p) > 0.02: return false
+	return true
+
 # ---------- lo que se ve ----------
 var sol: DirectionalLight3D
 var ambiente: Environment
@@ -158,6 +164,13 @@ func _luz() -> void:
 	g.call("tomero", v.call("luz_tomero", 0.4), "ffb060", 8.5, 2.6); g.call("vela", v.call("vela_tomero", 0.25), "ff9c4c", 4.0, 1.3); g.call("vecino", v.call("luz_vecino", 0.4), "ffb870", 7.5, 1.9); g.call("galpon", v.call("luz_galpon"), "ffe2b0", 11.0, 2.0); g.call("fuego", v.call("fuego", 1.0), "ff8a3c", 10.0, 3.2)
 	for n in ["tomero", "vecino", "cerrada"]: var c := v.call("casa_" + n, 1.6) as Vector3; g.call("galeria_" + n, c + Vector3(0.3, 0, 0.9), "ffa850", 6.5, 1.7) # la que sale por las ventanas
 	for i in mapa.faroles.size(): var p: Array = mapa.faroles[i]; g.call("farol%d" % i, Vector3(p[0], p[1], p[2]), "ffb35c", 9.5, 2.3)
+## Cuánto alumbran las lámparas y el fuego en ese lugar del suelo. Con algo en el medio, casi nada.
+func alumbra(o: Vector2) -> float:
+	var s := 0.0
+	for l: OmniLight3D in luces.values():
+		var p := Vector2(l.position.x, l.position.z); var d := Vector2(p.distance_to(o), l.position.y - 0.9).length(); if d >= l.omni_range: continue
+		s += pow(1.0 - d / l.omni_range, 1.2) * float(l.get_meta("f")) * 0.4 * (1.0 if corta(o, o.lerp(p, 0.9), 1.0 if l.position.y < 2.0 else 2.5) > 0.97 else 0.15)
+	return s
 ## De qué hora es: 0 la noche, 1 el alba.
 func hora(h: float) -> void:
 	if is_equal_approx(h, _hora): return

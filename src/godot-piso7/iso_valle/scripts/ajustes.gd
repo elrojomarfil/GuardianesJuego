@@ -50,12 +50,14 @@ const ZOMBIE := {
 	"gordo": {"vida": 12.0, "vel": 0.9, "corre": 1.7},
 	"viejita": {"vida": 5.0, "vel": 0.8, "corre": 1.5},
 }
-const VE := 11.0 ## hasta dónde ven, de frente
-const VE_AGACHADO := 4.0
-const OLVIDA := 9.0
-const DUDA := 2.8 ## segundos que se queda mirando donde oyó el ruido
-const DUDA_CAMINA := 1.15 ## cuánto más rápido que de costumbre va hasta ahí
-const SIGNO := 1.3 ## segundos que se ve el "!"
+# Lo que ven y lo que oyen está en iso_sigilo/scripts/ajustes.gd. Acá, lo del campo:
+const LUNA := 0.45 ## cuánta luz le da la luna a Tomero, de 0 a 1, lejos de cualquier lámpara
+const ADENTRO := 0.1 ## y adentro de una casa
+const EN_LA_ZANJA := 0.35 ## agachado en la acequia, qué parte de la distancia de siempre lo ven
+const ZANJA_DE_CERCA := 2.0 ## más cerca que esto, desde el borde se ve el fondo
+const RUIDO_CHAPOTEO := 7.0 ## caminar por el agua
+const RUIDO_CHAPOTEO_AGACHADO := 3.0
+const RUIDO_ACEQUIA := 9.0 ## el agua que llega por la acequia seca: van a mirar
 const AGARRE := 0.4 ## de cada diez manotazos, cuántos terminan en agarre
 const AGARRE_SUELTA := 9.0 ## toques para zafarse
 const AGARRE_MUERDE := 1.7
