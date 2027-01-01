@@ -10,6 +10,8 @@ func viste(cual: String) -> void:
 	for m in mallas: m.set_instance_shader_parameter("luz_ojos", Color(0.49, 0.96, 1.0)) # las líneas de luz del traje
 func anima(a: String, vel := 1.0, funde := 0.12, desde := false) -> void: super.anima(SUYAS.get(a, a), vel, funde, desde)
 func dura(a: String) -> float: return super.dura(SUYAS.get(a, a))
+func _trota() -> float: return IsoMAjustes.TROTA
+func _pasos() -> Dictionary: return SUYAS
 func cambia(_avisa := true) -> void: pass
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	super.mueve(quiere, corre, al, dt); trabada -= dt; if trabada <= 0.0: calor = maxf(0.0, calor - IsoMAjustes.PLASMA.enfria * dt * (1.0 if _espera <= 0.0 else 0.25))

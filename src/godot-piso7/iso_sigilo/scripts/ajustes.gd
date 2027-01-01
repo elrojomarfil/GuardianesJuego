@@ -42,3 +42,25 @@ const AHORCA := 2.0
 const CONO_DURA := 2.8 ## cuánto se muestra lo que ve uno, al aparecer
 const LANZA_LEJOS := 11.0
 const ALARMA := 16.0
+
+# Los voluntarios (scripts/voluntario.gd). Las armas: cuántas entran, cuántas llevan de más, a qué distancia les gusta tirar y hasta dónde llegan, cada cuánto tiran,
+# qué parte de los tiros da en el blanco (de cerca y de lejos), cuánto hace cada uno (de cerca y de lejos), cuánto tardan en cargar y hasta dónde se oye.
+const ARMAS := {
+	"voluntaria": {"arma": "revolver", "entran": 6, "lleva": 12, "comodo": 5.0, "llega": 10.0, "cada": 1.35, "da": Vector2(0.85, 0.5), "danio": Vector2(2.0, 1.6), "carga": 1.9, "ruido": 10.0, "suena": "revolver"},
+	"chofer": {"arma": "escopeta", "entran": 4, "lleva": 8, "comodo": 4.0, "llega": 8.0, "cada": 2.3, "da": Vector2(0.92, 0.6), "danio": Vector2(5.0, 1.6), "carga": 2.4, "ruido": 12.0, "suena": "escopeta"},
+	"pibe": {"arma": "carabina", "entran": 8, "lleva": 16, "comodo": 7.5, "llega": 14.0, "cada": 1.5, "da": Vector2(0.8, 0.6), "danio": Vector2(1.4, 1.2), "carga": 2.2, "ruido": 8.0, "suena": "pistola"},
+	"soldado": {"arma": "fal", "entran": 8, "lleva": 16, "comodo": 8.0, "llega": 15.0, "cada": 2.3, "da": Vector2(0.85, 0.7), "danio": Vector2(2.2, 2.2), "carga": 1.9, "ruido": 12.0, "suena": "fal"},
+}
+const V_PIENSA := Vector2(0.28, 0.45) ## cada cuánto vuelven a decidir
+const V_ATENTOS := 15.0 ## hasta dónde le prestan atención a un zombie despierto
+const V_LEJOS := 7.0 ## cuánto se alejan de Tomero para buscar un buen lugar
+const V_CERCA := 1.5 ## a esta distancia pegan en vez de tirar
+const V_AGARRAN := 0.35 ## de los manotazos que reciben, cuántos terminan en agarre
+const V_ZAFA := 4.5 ## si nadie los ayuda, cuánto tardan en soltarse solos
+const V_AYUDA := 14.0 ## desde dónde van a ayudar a uno que tienen agarrado
+const V_REACCIONA := 0.7 ## y cuánto tardan en darse cuenta
+const V_HERIDO := 6.0 ## después de tres golpes se quedan atrás este rato
+const V_CALLADOS := 20.0 ## con Tomero agachado y alguno sin enterarse a esta distancia, no tiran: van a mano
+const V_HABLA := 2.4 ## lo mínimo entre una frase y otra, entre todos
+const V_REPITE := 14.0 ## y para decir lo mismo de nuevo
+const V_REPARTE := 12 ## si a Tomero le quedan menos cartuchos que estos, le alcanzan los que encuentran

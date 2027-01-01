@@ -18,6 +18,7 @@ const ACERCA := 0.4 ## segundos que tarda cada paso
 const CAMINA := 1.75
 const CORRE := 3.7
 const APUNTANDO := 1.05
+const TROTA := 2.2 ## Josefa, si corre mientras apunta o tira
 const VIDAS := 6
 const BOTIQUIN := 3 ## cuánto cura uno
 

@@ -6,6 +6,7 @@ rm -rf proyecto web; mkdir -p proyecto/musica proyecto/.godot proyecto/iso_cap5/
 cp -r "$A/iso_nave" "$A/iso_sigilo" "$A/sonidos" "$A/fuentes" .; cp -r "$A/iso_cap5/scripts" "$A/iso_cap5/shaders" iso_cap5/; cp "$A"/iso_cap5/arte/letra* "$A"/iso_cap5/arte/foto-espe* iso_cap5/arte/
 for m in poseido mujer gordo viejita auto-clasico auto-doce auto-furgon auto-fitito auto-corola; do cp "$A/iso_cap5/modelos/$m.glb" "$A/iso_cap5/modelos/$m.glb.import" iso_cap5/modelos/; done
 for m in tunuyan noche ente; do cp "$A/musica/$m.mp3" "$A/musica/$m.mp3.import" musica/; done
+mkdir -p scripts; cp "$A"/scripts/dos_capas.gd* scripts/ # las piernas aparte de los brazos, las usan todos
 cp -r "$A/.godot/imported" .godot/; cp iso_nave/herramientas/sola-project.cfg project.godot; cp iso_nave/herramientas/sola-presets.cfg export_presets.cfg
 "${GODOT:-godot}" --headless --path . --import > ../import.log 2>&1; "${GODOT:-godot}" --headless --path . --export-release Web ../web/index.html > ../export.log 2>&1 || { tail -20 ../export.log; exit 1; }
 cd ../web; mv index.pck datos.wasm

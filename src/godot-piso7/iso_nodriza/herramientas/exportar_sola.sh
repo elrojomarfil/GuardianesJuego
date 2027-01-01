@@ -9,6 +9,7 @@ lleva iso_cap5 poseido mujer gordo viejita vecina senior medica enfermera vecino
 lleva iso_cap6 viejo oficinista joven senora obrero muchacho
 lleva iso_nave tomero soldado voluntaria pibe
 for m in miedo ente noche ramirez horda; do cp "$A/musica/$m.mp3" "$A/musica/$m.mp3.import" musica/; done
+mkdir -p scripts; cp "$A"/scripts/dos_capas.gd* scripts/ # las piernas aparte de los brazos, las usan todos
 cp -r "$A/.godot/imported" .godot/; cp iso_nodriza/herramientas/sola-project.cfg project.godot; cp iso_nodriza/herramientas/sola-presets.cfg export_presets.cfg
 "${GODOT:-godot}" --headless --path . --import > ../import.log 2>&1; "${GODOT:-godot}" --headless --path . --export-release Web ../web/index.html > ../export.log 2>&1 || { tail -20 ../export.log; exit 1; }
 cd ../web; mv index.pck datos.wasm

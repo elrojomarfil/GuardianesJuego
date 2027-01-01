@@ -77,7 +77,7 @@ func hasta(x: float, fuera := 8.5) -> bool:
 		var a: Vector2 = j.mundo.alem(minf(x + 3.0, maxf(j.tomero.pos.x + 7.0, -108.0)), fuera); await ir(j.mundo.saca(a, 0.35), KEY_SHIFT if j.tomero.pos.x < -110 else 0, 1.2, 6.0)
 	print("    no pasó de ", j.tomero.pos); return false
 func nada_si() -> void: if j.hud.hablando(): await toque(KEY_E)
-func estado(q: String) -> void: print("    ", q, ": vida %d, cartuchos %d+%d, fal %d, tiros %d, poseidos vivos %d, va %d, %.1f, %.1f" % [j.tomero.vida, j.tomero.cargada, j.tomero.cartuchos, j.tomero.balas, tiros, j.poseidos.filter(func(z): return z.vivo()).size(), j.historia.va, j.tomero.pos.x, j.tomero.pos.y])
+func estado(q: String) -> void: print("    ", q, ": vida %d, cartuchos %d+%d, fal %d, tiros %d, poseidos vivos %d, va %d, %.1f, %.1f" % [j.tomero.vida, j.tomero.cargada, j.tomero.cartuchos, j.tomero.balas, tiros, j.poseidos.filter(func(z): return z.vivo()).size(), j.historia.va, j.tomero.pos.x, j.tomero.pos.y]); for a in j.historia.amigos: if "bajas" in a: print("        %s: tiros %d, bajas %d, balas %d" % [a.quien, a.tiros, a.bajas, a.balas()])
 
 func recorrido() -> void:
 	await elige(0)

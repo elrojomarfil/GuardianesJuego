@@ -93,6 +93,11 @@ func forcejea() -> void:
 		for o: IsoPoseido in j.poseidos: if o != z and o.parado() and o.estado != "quieto" and o.pos.distance_to(pos) < 1.5: o.suelta((o.pos - pos).normalized()) # al soltarse abre lugar
 func lo_soltaron(z: IsoPoseido) -> void: if z == _agarra: _agarra = null; _pone("libre"); _intocable = 0.6
 
+## Se da vuelta hacia donde apunta o, si no, hacia donde camina.
+func _gira(q: Vector2, al: Vector2, dt: float) -> void:
+	if al != Vector2.ZERO: mira = mira.slerp(al, minf(1.0, dt * 16.0)) if mira.dot(al) > -0.95 else al
+	elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
+
 ## quiere: hacia dónde camina (0 a 1 de largo, en el suelo). al: hacia dónde apunta, o cero.
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	t += dt; _espera -= dt; _intocable -= dt
@@ -101,8 +106,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	match estado:
 		"libre":
 			vel = IsoAjustes.EN_BRAZOS if lleva else IsoAjustes.APUNTANDO if apunta else IsoAjustes.AGACHADO if agachado else IsoAjustes.CORRE if corre else IsoAjustes.CAMINA
-			if apunta: mira = mira.slerp(al, minf(1.0, dt * 16.0)) if mira.dot(al) > -0.95 else al
-			elif q.length() > 0.1: mira = Vector2.from_angle(rotate_toward(mira.angle(), q.angle(), dt * 11.0))
+			_gira(q, al if apunta else Vector2.ZERO, dt)
 		"hace": if t > _cuanto: estado = "libre"; var l := _luego; _luego = Callable(); if l.is_valid(): l.call()
 		"golpe":
 			vel = 0.35; if t > 0.25 and not _hecho: _hecho = true; _alcanza(IsoAjustes.CULATAZO_LEJOS, func(z: IsoPoseido, d: Vector2) -> void: z.pega(IsoAjustes.CULATAZO, d, randf() < 0.3)); j.ruido(pos, 5.0, 0.3)
@@ -110,7 +114,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"empuja":
 			vel = 0.3; if t > 0.2 and not _hecho: _hecho = true; _alcanza(IsoAjustes.EMPUJON_LEJOS, func(z: IsoPoseido, d: Vector2) -> void: if z.parado(): z.suelta(d); j.son.toca("golpe", 0.5))
 			if t > 0.56: estado = "libre"
-		"recarga": vel = 0.8; if t > IsoAjustes.RECARGA: _carga(); j.son.toca("amartilla", 0.7); estado = "libre"
+		"recarga": vel = IsoAjustes.AGACHADO if agachado else IsoAjustes.CAMINA; _gira(q, al, dt); if t > IsoAjustes.RECARGA: _carga(); j.son.toca("amartilla", 0.7); estado = "libre"
 		"dolor": if t > 0.42: estado = "libre"
 		"agarrado":
 			zafa = maxf(0.0, zafa - dt * 0.22); _muerde -= dt; mira = (_agarra.pos - pos).normalized()
@@ -125,10 +129,12 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		if t > 0.4 or not ahora in ["tira"]:
 			if lleva: anima("lleva" if va_ < 0.15 else "lleva_camina", 1.0 if va_ < 0.15 else va_ / 1.25, 0.14)
 			elif va_ < 0.15: anima("apunta" if apunta else "agachado" if agachado else "quieto", 1.0, 0.14)
-			elif apunta: var f := mira.dot(v.normalized()); anima("apunta_adelante" if f > 0.5 else "apunta_atras" if f < -0.5 else "apunta_costado", va_ / 0.88, 0.14)
+			elif apunta: anima("apunta", 1.0, 0.14)
 			elif agachado: anima("agachado_camina", va_ / 0.83, 0.14)
 			elif va_ > 2.5: anima("corre", va_ / 3.6, 0.12)
 			else: anima("camina", va_ / 1.38, 0.12)
+	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, agachado and estado == "recarga")
+	elif capas: capas.suelta(estado == "libre" and va_ >= 0.15)
 	_paso += va_ * dt
 	if _paso > (1.15 if va_ > 2.5 else 0.68):
 		_paso = 0.0
