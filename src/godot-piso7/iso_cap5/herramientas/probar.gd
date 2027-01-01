@@ -430,7 +430,7 @@ func viaje_solo() -> void: await viaje(false, false)
 ## El sigilo en la calle: cada uno en lo suyo, la botella, ATACAR por la espalda, los voluntarios agachados y los que salen sin saber dónde está.
 func sigilo() -> void:
 	await elige(1); await pasa(1.0); ve("son los nuevos", j.poseidos.all(func(z): return z is IsoSPoseido)); print("    ", j.poseidos.filter(func(z): return z.vivo()).map(func(z): return z.tarea)); ve("nadie lo vio al empezar", not j.poseidos.any(func(z): return z.sabe)); await foto("sg-0")
-	await toque(KEY_C); await pasa(1.0); ve("agachado", j.tomero.agachado); ve("los voluntarios se agachan", j.historia.amigos.slice(0, 4).all(func(o): return o.ahora in ["agachado", "agachado_camina"]))
+	await toque(KEY_C); await pasa(1.0); ve("agachado", j.tomero.agachado); ve("los voluntarios se agachan", j.historia.amigos.slice(0, 4).all(func(o): return o.ahora.begins_with("agachado")))
 	await ir(Vector2(-110.2, 9.8), 0, 0.4, 12.0); ve("la botella: " + j.accion_texto(), j.accion_texto() == "BOTELLA"); await toque(KEY_E); ve("la tiene", j.tomero.botellas == 1); await foto("sg-1")
 	var m = j.poseidos.filter(func(z): return z.tarea == "come" and z.vivo())[0]; j.tomero.pos = j.mundo.saca(m.pos + (m.pos - m.cosa).normalized() * 4.0, 0.3); await pasa(0.5); await ir(m.pos + (m.pos - m.cosa).normalized() * 1.1, 0, 0.35, 40.0); await foto("sg-2"); ve("llega sin que lo vean: " + m.estado + " " + j.accion_texto(), j.accion_texto() == "MATAR")
 	await toque(KEY_E); await pasa(1.0); await foto("sg-3"); await pasa(2.0); ve("lo mató en silencio", not m.vivo() and not j.poseidos.any(func(z): return z.sabe and z.vivo())); ve("queda muerto en la partida", j._muertos.has(m.get_meta("cual")))
