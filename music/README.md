@@ -69,3 +69,10 @@ El edificio (Caps. 3 y 4) sigue con `miedo` y `ramirez`.
 
     python3 tools/music/capitulos.py                 # todos, o los nombres que se quieran
     ffmpeg -i music/basilica.wav -b:a 160k music/basilica.mp3
+
+## Música nueva del Cap. 1 (muestra, todavía no está en el juego)
+
+`tools/music/titiritero.py` hace tres piezas en la línea del survival horror de los noventa (pedido de Cris, 2027-01-01), originales:
+`valle` (el camino, 128 s, en lazo; iría en lugar de `camino`), `cinematica` (23 s, clavada a los planos de la cinemática de El Titiritero)
+y `titiritero` (la pelea, 5/4, 77 s, en lazo; iría en lugar de `ente`). La cinemática termina con los dos últimos compases de la pelea: si `titiritero`
+arranca a los 23 s, al mismo volumen, sigue sin corte. Usa los instrumentos de FluidR3 (licencia MIT): cómo instalarlos está arriba de todo en el programa.
