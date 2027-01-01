@@ -64,3 +64,8 @@ const V_CALLADOS := 20.0 ## con Tomero agachado y alguno sin enterarse a esta di
 const V_HABLA := 2.4 ## lo mínimo entre una frase y otra, entre todos
 const V_REPITE := 14.0 ## y para decir lo mismo de nuevo
 const V_REPARTE := 12 ## si a Tomero le quedan menos cartuchos que estos, le alcanzan los que encuentran
+
+# Los de los cajones de la morgue (Cap. 5)
+const CAJON_VIDA := 4.5 ## menos que los de la calle: salen a los tirones y de a uno
+const CAJON_BRAZOS := [3.4, 6.6, 10.0] ## cuánto están los brazos solos, tanteando, antes de que salga cada uno
+const CAJON_OTROS := 0.34 ## con qué parte de la vida del jefe se abren los otros tres

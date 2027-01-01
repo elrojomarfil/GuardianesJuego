@@ -6,10 +6,12 @@ instance uniform float golpe = 0.0;
 instance uniform vec4 tinte = vec4(1.0);
 instance uniform float propio = 0.0; // Tomero: siempre se la distingue
 instance uniform float ojos = 1.0; // lo verde del Conglomerado, que brilla en lo oscuro
+instance uniform float desde_z = -99.0; // lo que está más atrás no se ve: el que sale de un cajón todavía tiene medio cuerpo adentro de la pared
 varying vec3 pos;
 varying vec3 nor;
 void vertex() { nor = normalize(mat3(MODEL_MATRIX) * NORMAL); pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	if (pos.z < desde_z) discard;
 	vec2 centro = MODEL_MATRIX[3].xz; float v = max(ve(pos.xz), ve(centro));
 	if (propio < 0.5 && v < 0.35) discard;
 	vec3 col = pow(COLOR.rgb * tinte.rgb, vec3(1.0 / 2.2)); // el color llega oscurecido una vez de más
