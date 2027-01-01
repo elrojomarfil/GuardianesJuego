@@ -96,3 +96,10 @@ cinemática, sin el grito), `cajones` (11,88 s, en lazo: sigue de la cinemática
 (la pelea, 7/8 en 3+2+2, 76 s, en lazo, que entra de golpe desde cualquier punto de `cajones`). Las tres van al mismo volumen, y los lazos en OGG.
 
     python3 tools/music/forense.py
+
+## La llegada a la nave (final del Cap. 9): propuesta, todavía no suena en el juego
+
+`tools/music/llegada.py` hace dos, originales y con los mismos instrumentos: `llegada` (29 s, clavada a los planos de la cinemática) y `filo` (24 s, en
+lazo: sigue de la cinemática sin corte, bajito, para los diálogos). Las dos van al mismo volumen, en OGG.
+
+    python3 tools/music/llegada.py
