@@ -1,6 +1,6 @@
 extends SceneTree
 # Juega sola, con teclas, mouse y dedos de verdad: godot --path . --fixed-fps 60 -s herramientas/probar.gd -- caso [carpeta]
-# Casos: uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos, musica, sigilo, sigilo_pega, sigilo_dos (Cap. 2). SEMILLA=número cambia el azar
+# Casos: cine (la cinemática del Ente), uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos, musica, sigilo, sigilo_pega, sigilo_dos (Cap. 2). SEMILLA=número cambia el azar
 var j: Node
 var dir := "/tmp/f"
 var abajo := {}
@@ -122,7 +122,7 @@ func ente() -> void:
 		if T.cargada + T.cartuchos > 0 and E._cerrado <= 0.0 and T.estado == "libre" and not T.agachado: mueve_raton(j.en_pantalla(E.ojo())); clic(MOUSE_BUTTON_RIGHT, true); if T.abre < 9.0 and T.cargada > 0: clic(MOUSE_BUTTON_LEFT, true); await process_frame; clic(MOUSE_BUTTON_LEFT, false)
 	ve("cayó en %.0f s, vida %.1f, intentos %d, cartuchos %d" % [t, j.tomero.vida, j.intentos, j.tomero.cartuchos + j.tomero.cargada], not E.vivo()); suelta(); clic(MOUSE_BUTTON_RIGHT, false); await pasa(1.0); await foto("e-muere1"); await pasa(1.2); await foto("e-muere2"); await pasa(3.0); await foto("e-muerto"); await pasa(6.5); await foto("e-sigue"); ve("sigue el Cap. 2", j.historia.va == 2 and j.tomero.pos.x < -47.0 and j.acaba <= 0.0)
 func agarres() -> void:
-	await desde(1); await nada(); var E = j.historia.ente; j.tomero.pos = Vector2(-36, 29); await pasa(1.0)
+	await desde(1); await nada(); j.historia._presentado = true; var E = j.historia.ente; j.tomero.pos = Vector2(-36, 29); await pasa(1.0)
 	for q in ["pie", "cintura", "golpe", "escupe", "bajo", "alto"]:
 		E._pone("quieto"); E._cd = 99.0; for b in E.brazos: b.modo = "suelto"
 		j.tomero.vida = 6; j.tomero.pos = Vector2(-37.4, 30.5) if q == "golpe" else Vector2(-35.4, 29.5); await pasa(1.8); E.ataca_con(q); await pasa(0.6); await foto("g-%s-1" % q); await pasa(0.55 if q not in ["bajo", "alto"] else 1.45); await foto("g-%s-2" % q); await pasa(0.7); await foto("g-%s-3" % q); print("    ", q, ": ", j.tomero.estado, " vida ", j.tomero.vida)
@@ -131,10 +131,20 @@ func agarres() -> void:
 		else: ve("lastima", j.tomero.vida < 6)
 		await pasa(0.3); ve("queda libre: " + j.tomero.estado, j.tomero.estado != "colgado"); E._cd = 99.0; await pasa(1.5) # entre una y otra, que no ataque por su cuenta
 func vidas() -> void:
-	await desde(1); await nada(); var E = j.historia.ente; j.tomero.pos = Vector2(-36, 29); await pasa(1.0); E._al_cuerpo(5.0, E.ojo(), 5); var v: float = E.vida
+	await desde(1); await nada(); j.historia._presentado = true; var E = j.historia.ente; j.tomero.pos = Vector2(-36, 29); await pasa(1.0); E._al_cuerpo(5.0, E.ojo(), 5); var v: float = E.vida
 	for i in 3:
 		j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero.hiere(3); await pasa(1.4); await foto("v-cae"); await pasa(3.0); ve("intentos %d, en %s, Ente %.0f" % [j.intentos, j.tomero.pos, E.vida], j._muerto <= 0.0 and (E.vida == v if i < 2 else E.modo == "dormido" and j.intentos == 3 and not j.tiene.escopeta))
 	await pasa(1.0); await foto("v-otra")
+## La cinemática del Ente: entra al verlo, el juego queda quieto, la música de la pelea arranca cuando termina, no se repite y se puede saltear.
+func cine() -> void:
+	await desde(1); await nada(); var C = j.historia.cine; var E = j.historia.ente; await pasa(5.0); ve("lejos no arranca", C.fase == "no" and E.modo == "dormido"); await ir(Vector2(-25.0, 29), 0, 0.5, 9.0)
+	ve("arranca al verlo, a %.1f m" % j.tomero.pos.distance_to(E.pos), C.tapa()); var p: Vector2 = j.tomero.pos; await pasa(5.0); suelta(); ve("el juego queda quieto", p == j.tomero.pos and E.t < 0.1); suena("cinematica.ogg"); await foto("k-anda")
+	await toque(KEY_E); await foto("k-saltea"); ve("un toque no la saltea", C.fase == "anda"); await pasa(4.0); ve("y se le pasa", C._pide <= 0.0); j._pausa(true); var t0: float = C.t; await pasa(2.0); ve("con la pausa se frena", C.t == t0 and not C.visible); j._pausa(false)
+	while C.tapa() and C.t < 16.0: await process_frame
+	ve("grita", C._grito != null); while C.fase == "anda": await process_frame
+	ve("vuelve al juego", not j.historia.quieta() and E.modo == "quieto"); await pasa(1.2); await foto("k-vuelve"); ve("sigue la música de la cinemática", j.son._suena.ends_with("cinematica.ogg")); await pasa(3.0); ve("no atacó todavía", E.modo == "quieto"); await pasa(0.8); suena("titiritero.ogg"); ve("ya no tapa nada", C.fase == "no" and not C.visible)
+	j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero.hiere(3); await pasa(6.0); ve("al reintentar no se repite", not C.tapa() and E.despierto())
+	j.titulo = 1.0; j.elegido = 1; j._arranco = true; await pasa(3.0); await nada(); j.tomero.pos = Vector2(-25, 29); await pasa(1.0); ve("desde el menú, otra vez", C.fase == "anda"); await toque(KEY_E); await toque(KEY_E); ve("dos toques la saltean", not C.tapa()); suena("titiritero.ogg"); await pasa(1.0); ve("y queda el juego", C.fase == "no" and E.despierto()); await foto("k-pelea")
 ## Qué música suena en cada momento.
 func suena(n: String) -> void: ve("suena %s" % n, j.son._suena == "res://musica/%s" % n and j.son._musica.playing and j.son._musica.stream.get_length() > 20.0)
 func musica() -> void:
@@ -154,7 +164,7 @@ func dedos() -> void: ## con el teléfono: sin la escopeta pega; con ella, TIRAR
 	for i in 20: if j.hud.hablando(): p = j.hud.size * Vector2(0.5, 0.75); dedo(0, p, true); await pasa(0.05); dedo(0, p, false); await pasa(0.15)
 	ve("pasa el diálogo", not j.hud.hablando()); await pasa(0.5); print("    ", j.controles.botones().map(func(b): return b[3])); await foto("d-manos"); await boton("golpe"); ve("pega", j.tomero.estado == "golpe"); await pasa(1.0)
 	var c: Vector2 = j.controles.lugar_palanca(); var a: Vector2 = j.tomero.pos; dedo(1, c, true); corre_dedo(1, c + Vector2(-90, -60)); await pasa(1.0); ve("camina", a.distance_to(j.tomero.pos) > 1.0); dedo(1, c, false)
-	j.empieza_en(11); await pasa(1.5); j.tomero.pos = Vector2(-34.5, 29); await pasa(1.2); print("    ", j.controles.botones().map(func(b): return b[3])); await foto("d-ente"); var E = j.historia.ente; E._cd = 99.0; E._pone("quieto"); var k: int = j.tomero.cargada; var v: float = E.vida
+	j.empieza_en(11); j.historia._presentado = true; await pasa(1.5); j.tomero.pos = Vector2(-34.5, 29); await pasa(1.2); print("    ", j.controles.botones().map(func(b): return b[3])); await foto("d-ente"); var E = j.historia.ente; E._cd = 99.0; E._pone("quieto"); var k: int = j.tomero.cargada; var v: float = E.vida
 	dedo(5, j.controles.lugar_tiro(), true); await pasa(1.2); ve("apunta", j.tomero.apunta); await foto("d-apunta"); dedo(5, j.controles.lugar_tiro(), false); await pasa(0.3); ve("tira al soltar y le da: %.1f de %.1f" % [E.vida, v], j.tomero.cargada == k - 1 and E.vida < v)
 ## El Cap. 2 en tierra: la nave, la avioneta seca, el galpón, los dos bidones y los refuerzos.
 func dos() -> void:

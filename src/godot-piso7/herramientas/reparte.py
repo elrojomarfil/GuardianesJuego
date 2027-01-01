@@ -9,7 +9,7 @@ ISO = ['iso_valle', 'iso_edificio', 'iso_cap5', 'iso_cap6', 'iso_cap7', 'iso_cap
 PARTES = {
     'sonidos': [], # los que no estén en otra: los usan todos
     'camino': ['musica/camino', 'musica/ente'],
-    'musica1': ['musica/valle', 'musica/titiritero'], # el Cap. 1
+    'musica1': ['musica/valle', 'musica/titiritero', 'musica/cinematica'], # el Cap. 1
     'musica2': ['musica/galpon', 'musica/alba'], # el Cap. 2, que sigue al 1 sin volver al menú
     'ramirez': ['musica/ramirez'],
     'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve con ?costado
@@ -77,7 +77,7 @@ def de_iso(archivos):
     """nombre -> parte, para lo que es de cada carpeta isométrica: sus modelos, dibujos, sonidos y datos, y lo importado de cada uno (lo dice el .import que va en el paquete). Los scripts, los shaders y la escena quedan en datos.wasm."""
     van = {}
     for nombre, b, _ in archivos:
-        m = re.match(r'(\w+)/(arte|modelos|datos|sonidos)/', nombre)
+        m = re.match(r'(\w+)/(arte|modelos|datos|sonidos|video)/', nombre)
         if m and m[1] in ISO:
             van[nombre] = m[1]
             if nombre.endswith('.import'):

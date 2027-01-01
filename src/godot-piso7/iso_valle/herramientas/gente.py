@@ -19,6 +19,46 @@ P.Malla.tubo = lambda s, a, b, ra, rb, hueso, mat, grupo, tapas=True, aplasta=1.
 def color(m):
     r = P.RAMPA[m % 64]; return np.minimum(1, r[min(len(r) - 1, round((len(r) - 1) * .72))] / 255)
 
+def tono(m, k):
+    """El color del material, pero k escalones más claro o más oscuro de su propia paleta."""
+    r = P.RAMPA[m % 64]; i = (len(r) - 1) * .72 + k; a = r[int(np.clip(math.floor(i), 0, len(r) - 1))]; b = r[int(np.clip(math.floor(i) + 1, 0, len(r) - 1))]; return np.minimum(1, (a + (b - a) * (i - math.floor(i))) / 255)
+BARRO = np.array((.44, .34, .24))
+def gastado(m, c):
+    """Un color por cara en vez de uno por prenda: pliegues, rodillas gastadas, barro en los bajos, paja trenzada, lona con la base más oscura."""
+    V = np.concatenate(m.V); r = np.random.default_rng(4); o = []
+    for f, q in zip(m.F, m.M):
+        x, y, z = V[list(f)].mean(0); n = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]); n = n / (np.linalg.norm(n) + 1e-9); mat = P.MAT[q % 64]; k = .55 * n[2] + r.normal(0, .22); mezcla = 0.
+        if mat == 'camisa': k += .95 * math.sin(z * 1.5 + y * .9 + x * .5) * (.6 + .4 * math.sin(y * 1.7)) + (.5 if z > c['hombro'] - 1 else 0) - (.7 if z < c['cadera'] + 3.4 else 0) + .45
+        elif mat == 'jean': k += .7 * math.sin(z * 1.9 + y) + 1.5 * math.exp(-((z - c['rodilla']) / 1.7) ** 2) * (n[0] > .2) + .7 * math.exp(-((z - c['cadera'] + 4) / 2.5) ** 2) * (n[0] > .2); k += .35; mezcla = float(np.clip((8.2 - z) / 4.5 + r.normal(0, .12), 0, .8))
+        elif mat == 'bota': mezcla = float(np.clip((3. - z) / 3. + r.normal(0, .15), 0, .7)); k += 2. + .8 * (x > 2)
+        elif mat == 'paja': ra = math.hypot(x - .6, y); k = -1.6 if n[2] < -.3 else (-.55 if int(ra / .62) % 2 else .25) + r.normal(0, .38) - .9 * (ra > 7.) if z < c['cab'] + 7. else -.2 + .5 * (n[2] > .5) + r.normal(0, .45) # el ala, en vueltas de trenza
+        elif mat in ('mochila', 'lonac'): k += .8 + .6 * math.sin(z * 1.6 + y * 1.3) - .7 * (z < c['hombro'] - 9)
+        elif mat == 'correa': k += 1.6
+        elif mat in ('pelo', 'barba', 'piel'): k += r.normal(0, .25)
+        co = tono(q, k)
+        if mat == 'jean': co = co * .62 + np.array((.40, .43, .46)) * .38 # desteñido
+        o.append(co * (1 - mezcla) + BARRO * (1.1 + .25 * r.normal()) * mezcla)
+    return o
+caida = lambda a, r: (-.35 - 1.15 * np.cos(2 * a) + .25 * np.sin(3 * a)) * np.clip((r - 4.) / 3.4, 0, 1) ** 1.3
+def detalles(m, c):
+    """Lo que antes no llevaba: cinto con hebilla y cartuchos, puños arremangados, tapeta con botones, bolsillos, suela, ala caída del sombrero."""
+    P0, H, Y = c['cadera'], c['hombro'], c['ancho_h']
+    q = np.array((.6, 0, c['cab'] + 6.72)); n = 28; w = np.arange(n) / n * math.tau; ra = (4., 4.62, 5.24, 5.86, 6.48, 7.1, 7.66) # el ala trenzada: vueltas de paja, una clara y una oscura
+    V = np.concatenate([np.stack([a * np.cos(w), a * .86 * np.sin(w), caida(w, a)], 1) + q for a in ra]); m.mete(V, [(i * n + k, (i + 1) * n + k, (i + 1) * n + (k + 1) % n, i * n + (k + 1) % n) for i in range(len(ra) - 1) for k in range(n)], 'cabeza', 'paja', 'cabeza')
+    m.tubo((0, 0, P0 + .9), (0, 0, P0 + 2.1), 3.62, 3.62, 'lomo', 'correa', 'torso', False, 1.12, m=28); m.caja((3.7, 0, P0 + 1.5), (.35, .8, .65), 'lomo', 'lonac', 'torso')
+    for a in (-62, -44, 44, 62, 118, -118, 136, -136): w = math.radians(a); q = np.array((3.85 * math.cos(w), 4.25 * math.sin(w), P0 + 1.1)); m.tubo(q, q + (0, 0, 1.5), .42, .42, 'lomo', 'paniuelo', 'torso', False, m=5); m.tubo(q - (0, 0, .45), q + (0, 0, .15), .46, .46, 'lomo', 'lonac', 'torso', False, m=5)
+    for z in (H - 2.4, H - 5., H - 7.6): m.huevo((3.35 if z > H - 7 else 3.05, 0, z), (.35, .35, .35), 'pecho', 'lonac', 'torso', 4)
+    for s in (-1, 1): m.caja((3.05, s * 1.75, H - 4.3), (.45, .95, .85), 'pecho', 'camisa', 'torso'); m.caja((3.25, s * 1.75, H - 3.5), (.4, 1., .25), 'pecho', 'correa', 'torso')
+    for l, s in (('c', -1), ('l', 1)):
+        y = s * Y; d = np.array((0, y, H - c['brazo'] - c['ante'])); m.tubo(d + (0, 0, 2.5), d + (0, 0, 1.2), 1.75, 1.7, 'ante' + l, 'camisa', 'brazo' + l, False); m.tubo(d + (0, 0, 1.3), d + (0, 0, .3), 1.22, 1.2, 'ante' + l, 'piel', 'brazo' + l, False)
+        y = s * c['ancho_c']; m.tubo((0, y, 4.9), (0, y, 3.5), 2.25, 2.4, 'pierna' + l, 'jean', 'pierna' + l, False); m.caja((1.2, y, .45), (3.4, 1.55, .45), 'pie' + l, 'fierro', 'pierna' + l)
+def caer(m):
+    """El ala del sombrero, caída adelante y atrás y levantada a los costados."""
+    n = 0
+    for k, V in enumerate(m.V):
+        h = m.H[n]; n += len(V)
+        if h == {'cabeza': 1.} and np.ptp(V[:, 0]) > 14.: a = np.arctan2(V[:, 1], V[:, 0] - .6); m.V[k] = V + np.stack([0 * a, 0 * a, caida(a, np.where(np.hypot(V[:, 0] - .6, V[:, 1]) > 6., 7.4, 0.)) - .15], 1)
+
 def escopeta():
     m = P.Malla()
     for y in (-.62, .62): m.tubo((-.2, y, 3.), (-.2, y, 21.), .72, .66, 'arma', 'fierro', 'arma', False)
@@ -108,10 +148,10 @@ SIGUEN = {'quieto', 'camina'}
 QUIENES = ('tomero',) # los poseídos son los de iso_sigilo/herramientas/gente.py
 
 def hace(quien):
-    pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien, con_mochila=False)
-    pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, [color(q) for q in m.M])
+    pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, N)[0])); m = P.cuerpo(quien, con_mochila=False); caer(m); detalles(m, c)
+    pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, gastado(m, c))
     if quien == 'tomero':
-        b = P.Malla(); P.la_mochila(b, c['hombro']); pasa.cuerpo('mochila', ar, np.concatenate(b.V), b.F, b.H, [color(q) for q in b.M]) # aparte: sale de la casa sin ella hasta que la agarra
+        b = P.Malla(); P.la_mochila(b, c['hombro']); pasa.cuerpo('mochila', ar, np.concatenate(b.V), b.F, b.H, gastado(b, c)) # aparte: sale de la casa sin ella hasta que la agarra
         e = escopeta(); pasa.cuerpo('escopeta', ar, np.concatenate(e.V), e.F, e.H, [color(q) for q in e.M])
         for n, (d, fps, rep, arma, f) in TOMERO.items():
             k = round(d * fps); poses = [f(i / k * (1 if rep else d)) for i in range(k + 1)] # las que se repiten van de 0 a 1; las otras, en segundos
