@@ -77,7 +77,7 @@ def de_iso(archivos):
     """nombre -> parte, para lo que es de cada carpeta isométrica: sus modelos, dibujos, sonidos y datos, y lo importado de cada uno (lo dice el .import que va en el paquete). Los scripts, los shaders y la escena quedan en datos.wasm."""
     van = {}
     for nombre, b, _ in archivos:
-        m = re.match(r'(\w+)/(arte|modelos|datos|sonidos)/', nombre)
+        m = re.match(r'(\w+)/(arte|modelos|datos|sonidos|video)/', nombre)
         if m and m[1] in ISO:
             van[nombre] = m[1]
             if nombre.endswith('.import'):
