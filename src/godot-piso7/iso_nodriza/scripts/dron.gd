@@ -16,7 +16,7 @@ var _cayo := 0.0
 var _suena := 0.0
 
 func nace(juego: Node, p: Vector2, m := Vector2.LEFT, desde := 0.2) -> void:
-	j = juego; tipo = "dron"; vida = IsoMAjustes.DRON.vida; ancho = 0.42; pos = p; mira = m; alto = desde; estado = "nace"; blanco = j.tomero; _cada = randf_range(0.9, 2.0); _lado = [-1.0, 1.0].pick_random()
+	j = juego; tipo = "dron"; ficha = IsoMAjustes.DRON; vida = ficha.vida; ancho = 0.42; pos = p; mira = m; alto = desde; estado = "nace"; blanco = j.tomero; _cada = randf_range(0.9, 2.0); _lado = [-1.0, 1.0].pick_random()
 	_n = load("res://iso_nodriza/modelos/dron.glb").instantiate(); _n.scale = Vector3.ONE * 0.54; add_child(_n)
 	for q: MeshInstance3D in _n.find_children("*", "MeshInstance3D"): q.material_override = Iso5Cuerpo._mat; q.layers = 3; q.extra_cull_margin = 2.0; mallas.append(q)
 	position = Vector3(p.x, alto, p.y); encara(m); _ojo(ojo, 0.9); j.son.toca("dron-ve", 0.4, pos)

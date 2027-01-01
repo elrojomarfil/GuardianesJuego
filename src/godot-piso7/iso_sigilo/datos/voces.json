@@ -10,7 +10,9 @@
  "voy": ["¡Aguantá, voy!", "¡Ahí voy!"],
  "gracias": ["Gracias. Te debo una."],
  "herido": ["Estoy bien. Dame un segundo.", "Me rasguñó nomás."],
+ "rozo": ["Estoy bien. Dame un segundo.", "Me rozó nomás."],
  "limpio": ["Listo. Sigamos.", "No queda ninguno."],
  "encontro": ["Acá hay balas."],
+ "balas": ["Tomá, balas.", "Agarrá estas."],
  "reparte": ["Tomá, cartuchos."]
 }

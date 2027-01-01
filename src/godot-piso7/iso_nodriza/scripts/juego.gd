@@ -13,6 +13,7 @@ class SinPerro extends RefCounted: # acá no va, pero los controles preguntan po
 
 const GUSTOS := "user://iso-nodriza.cfg"
 var mundo: IsoMMundo
+var reloj_ := 0.0 ## para lo que dicen los voluntarios
 var tomero: Iso5Tomero ## el que se maneja ahora: Tomero o Josefa. Se llama así porque así lo buscan los poseídos y los controles
 var tom: Iso5Tomero
 var jos: IsoMJosefa ## vestida, con el arma de plasma
@@ -248,7 +249,7 @@ func _apunta() -> Vector2:
 
 func _process(dt: float) -> void:
 	if pausado: hud.queue_redraw(); return
-	dt = minf(dt, 0.05); _calidad(dt); if Vector2(get_tree().root.size) != _medida: _mide_pantalla()
+	dt = minf(dt, 0.05); reloj_ += dt; _calidad(dt); if Vector2(get_tree().root.size) != _medida: _mide_pantalla()
 	for q in _tiempos.duplicate(): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); if q[1].is_valid(): q[1].call()
 	if titulo > 0.0:
 		negro = move_toward(negro, 0.0, dt * 0.8); if _arranco: titulo -= dt * 1.4; negro = maxf(negro, 1.0 - titulo)

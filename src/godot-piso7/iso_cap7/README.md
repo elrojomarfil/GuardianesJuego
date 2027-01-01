@@ -2,7 +2,7 @@
 
 La historia nueva de Cris (31/12/2026): Josefa y Tomero no se cruzan. Raíz: `juego.tscn` (menú y las dos partes, una detrás de la otra). Cómo está unido al juego: "Los capítulos en vista isométrica", en el README de `src/godot-piso7/`.
 
-- **Josefa** (`juego_josefa.gd`, motor de `iso_cap6`): sale por el costado de San Francisco con Espe, se cruzan con los voluntarios, los drones atacan el auto de adelante, la luz se lleva a Josefa y Espe se va con ellos.
+- **Josefa** (`juego_josefa.gd`, motor de `iso_cap6`): sale por el costado de San Francisco con Espe, se cruzan con los voluntarios, los drones atacan el auto de adelante, la luz se lleva a Josefa y Espe se va con ellos. Los cuatro voluntarios van armados y deciden solos (`scripts/gente.gd`; los números, `V_*` en `ajustes.gd`): se reparten los drones, primero el que le apunta a Josefa; buscan lugar entre ella y el auto; cargan; a veces se corren de la luz roja; y la voluntaria le lleva balas si se queda sin. Prueba: `voluntarios`. Propuesta, sin confirmar.
 - **Tomero** (`juego_tomero.gd`, motor de `iso_cap5`): un rato antes, de noche. `historia_garibaldi.gd` (a pie con Clara, el rescate del perro y su nombre), `historia_espana.gd` (el quinto, la horda, las campanas, la luz de lejos, la puerta de los vecinos y la casa) e `historia_iglesia.gd` (la basílica rota, el fraile, la pistola vacía, el sol de Espe).
 
 Todo hereda: no se cambió nada de `iso_cap5` ni `iso_cap6`. Los números están en `scripts/ajustes.gd` y los textos en `datos/dialogos.json`. El fraile usa el esqueleto del poseído (`scripts/fraile.gd`). La casa de los vecinos es inventada: `herramientas/fachada.py` (el frente, sobre Necochea) y `herramientas/casa.py` (el cuarto y la hoja).

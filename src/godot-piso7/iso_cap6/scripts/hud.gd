@@ -131,12 +131,21 @@ func _draw() -> void:
 	if j.controles.dedos and not titula(): _tactil()
 	if size.y > size.x * 1.1: _texto(Vector2(size.x / 2, size.y * 0.1), "GIRÁ EL TELÉFONO", Color("ffe0a0"))
 	if puerta >= 0.0 and j.acaba <= 0.0: _barra_puerta()
+	_lo_que_dicen()
 	if foto_que.is_valid(): _dibuja_foto()
 	if menu and not hablando(): _dibuja_menu()
 	if _cap_t < 5.4: _capitulo()
 	if j.pausado: _px(0, 0, size.x, size.y, Color(0, 0, 0, 0.6)); _texto(size / 2 - Vector2(0, 14 * e), "PAUSA"); _texto(size / 2 + Vector2(0, 4 * e), "tocá para seguir" if j.controles.dedos else "tocá una tecla para seguir", Color("c8d4e4"))
 	if j.acaba > 0.0 and j.adentro: _px(0, 0, size.x, size.y, Color(0, 0, 0, j.acaba))
 	elif j.acaba > 0.0: _px(0, 0, size.x, size.y, Color(0.02, 0.02, 0.05, minf(0.45, j.acaba * 0.6))); _texto(Vector2(size.x / 2, size.y * 0.1), j.historia.remate, Color(1.0, 0.88, 0.63, j.acaba), true, e * 2); _texto(Vector2(size.x / 2, size.y * 0.21), "HASTA ACÁ LLEGA LA MUESTRA. TOCÁ PARA VOLVER AL MENÚ", Color(0.95, 0.9, 0.8, j.acaba))
+
+## Las frases cortas de los que pelean solos (los voluntarios del Cap. 7), arriba de cada uno.
+func _lo_que_dicen() -> void:
+	if hablando() or j.pausado: return
+	for o in j.historia.amigos:
+		if not "dicho" in o or o.dicho_t <= 0.0 or not o.visible: continue
+		var p: Vector2 = j.en_pantalla(o.position + Vector3(0, 2.15, 0)); var w := _ancho(o.dicho) * e; p.x = clampf(p.x, w / 2 + 6 * e, size.x - w / 2 - 6 * e); p.y = clampf(p.y - 12 * e, 48 * e, size.y - 24 * e); var a := clampf(o.dicho_t * 3.0, 0.0, 1.0)
+		_px(p.x - w / 2 - 4 * e, p.y - e, w + 8 * e, 14 * e, Color(0.05, 0.04, 0.07, 0.72 * a)); _texto(p, o.dicho, Color(0.95, 0.9, 0.8, a))
 
 const PISTOLA := ["############.", "#############", "############.", ".###.#.......", ".###.........", ".###........."]
 const REVOLVER := ["..##########", ".###########", ".####.......", "####........", "###.........", "##.........."]
