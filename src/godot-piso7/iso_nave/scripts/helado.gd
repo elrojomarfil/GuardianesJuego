@@ -5,7 +5,7 @@ extends IsoSPoseido
 var tapado := false ## está acostado, bajo la nieve
 var _huella := Vector2(999, 999)
 func pone(juego: Node, cual: String, p: Vector2, g: String) -> void:
-	super.pone(juego, cual, p, g); ficha = ficha.duplicate(); ficha.vel *= IsoNAjustes.VEL_HELADO; ficha.corre *= IsoNAjustes.VEL_HELADO; vida *= IsoNAjustes.VIDA_HELADO; for m in mallas: m.set_instance_shader_parameter("helado", randf_range(0.7, 1.0)); m.set_instance_shader_parameter("tinte", Color.WHITE)
+	super.pone(juego, cual, p, g); ficha = ficha.duplicate(); ficha.vel *= IsoNAjustes.VEL_HELADO; ficha.corre *= IsoNAjustes.VEL_HELADO; vida *= IsoNAjustes.VIDA_HELADO; ficha.vida = vida; for m in mallas: m.set_instance_shader_parameter("helado", randf_range(0.7, 1.0)); m.set_instance_shader_parameter("tinte", Color.WHITE)
 func entierra() -> void: tapado = true; estado = "helado"; anima("para", 0.0, 0.0, true); ap.advance(0.0)
 func manso() -> bool: return estado == "helado" or super.manso()
 func parado() -> bool: return estado != "helado" and super.parado()

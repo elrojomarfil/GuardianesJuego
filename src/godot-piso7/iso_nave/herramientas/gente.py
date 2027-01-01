@@ -1,10 +1,11 @@
-"""Los voluntarios, vestidos para la nieve: campera inflada, guantes, gorro de lana, cuello y mochila. Los cuerpos, las armas y las animaciones son los del Cap. 5 (iso_cap5/herramientas/gente5.py).
+"""Los voluntarios, vestidos para la nieve: campera inflada, guantes, gorro de lana, cuello y mochila. Los cuerpos, las armas y las animaciones son los del Cap. 5 (iso_cap5/herramientas/gente5.py); las armas de fuego, las de iso_sigilo/herramientas/voluntarios.py.
     python herramientas/gente.py [quién ...]     deja modelos/<quién>.glb"""
 import os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQUI, '../../iso_cap5/herramientas'))
 import numpy as np
 import gente5 as G5
 import gente as G, vecinos as V, pasa
+sys.path.append(os.path.join(AQUI, '../../iso_sigilo/herramientas')); import voluntarios as F # el arma de fuego de cada uno y sus poses
 P, N = G.P, G.N; pasa.RAIZ = os.path.join(AQUI, '..')
 ROPA = { # campera, pantalón, botas, gorro, cuello, guantes, mochila
     'chofer': dict(top='7a4a2a', bot='2f3138', pie='241c18', gorro='8a2f2a', cuello='c8bca0', guante='2a2422', mochila=None),
@@ -29,5 +30,6 @@ _cuerpo = G5.cuerpo; QUIEN = ['']
 def cuerpo(f): m = _cuerpo(f); abrigo(m, f, ROPA[QUIEN[0]]); return m
 G5.cuerpo = cuerpo
 if __name__ == '__main__':
+    pasa.guarda = F.con_fuego
     for q in sys.argv[1:] or ROPA:
         QUIEN[0] = q; f = G5.FICHAS[q]; r = ROPA[q]; f.update(top=r['top'], bot=r['bot'], pie=r['pie']); [f.pop(k, None) for k in ('chaleco', 'gorra', 'corto_pelo', 'correaje')]; G5.hace(q)

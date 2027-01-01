@@ -30,10 +30,15 @@ var _calma := 0.0 ## cuánto hace que no hay ninguno despierto
 var _hubo := false
 var _caido: Iso5Poseido ## al que va a revisar
 var _vigila := 0.0
+var _trota := false
 var _reloj := 0.0
 
+func _modelos() -> String: return "res://iso_sigilo/modelos/"
+func _espalda() -> float: return 0.2 ## cuánto sobresale lo que lleva a la espalda
+## Hasta qué parte de lo normal ve: en la tormenta, menos.
+func _ve_hasta() -> float: return 1.0
 func pone(juego: Node, cual: String, p: Vector2, m: Vector2, l := Vector2.ZERO) -> void:
-	carpeta = "res://iso_sigilo/modelos/"; ficha = IsoSAjustes.ARMAS[cual]; if _frases.is_empty(): _frases = JSON.parse_string(FileAccess.get_file_as_string("res://iso_sigilo/datos/voces.json"))
+	carpeta = _modelos(); ficha = IsoSAjustes.ARMAS[cual]; if _frases.is_empty(): _frases = JSON.parse_string(FileAccess.get_file_as_string("res://iso_sigilo/datos/voces.json"))
 	super.pone(juego, cual, p, m, l); for a in ["quietof", "caminaf", "corref", "agachadof", "agachado_caminaf", "apunta_costado", "agarrado"]: if ap.has_animation(a): ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	imita = true; for o: MeshInstance3D in mallas.duplicate():
 		var n := String(o.name); if n.begins_with("cuerpo"): continue
@@ -42,7 +47,7 @@ func pone(juego: Node, cual: String, p: Vector2, m: Vector2, l := Vector2.ZERO) 
 ## La misma malla, colgada de la espalda: sigue al pecho en vez de a la mano.
 func _a_la_espalda(o: MeshInstance3D) -> MeshInstance3D:
 	var c: MeshInstance3D = o.duplicate(); var s: Skin = o.skin.duplicate(); var pecho := esq.find_bone("pecho"); var de_costado := 1.0 if String(o.name).begins_with("fuego") else -1.0
-	var x := Transform3D(Basis(Vector3.RIGHT, 0.42 * de_costado), Vector3(-0.2, 1.02, -0.06 * de_costado)); var inv := esq.get_bone_global_rest(pecho).affine_inverse()
+	var x := Transform3D(Basis(Vector3.RIGHT, 0.42 * de_costado), Vector3(-_espalda(), 1.02, -0.06 * de_costado)); var inv := esq.get_bone_global_rest(pecho).affine_inverse()
 	for i in s.get_bind_count(): s.set_bind_bone(i, pecho); s.set_bind_name(i, &""); s.set_bind_pose(i, inv * x)
 	c.skin = s; o.get_parent().add_child(c); c.skeleton = c.get_path_to(esq); c.material_override = _mat; c.set_instance_shader_parameter("tinte", Color.WHITE); c.set_instance_shader_parameter("golpe", 0.0); return c
 func _empuna(fuego: bool) -> void:
@@ -116,7 +121,7 @@ func _elige(T: Iso5Tomero) -> void:
 	var antes := _presa; _presa = null; var m := 1e9; var centro: Vector2 = hasta if hasta != null else T.pos; var uno_atras: Iso5Poseido = null
 	for z: Iso5Poseido in j.poseidos:
 		if not _despierto(z): continue
-		var l := z.pos.distance_to(pos); var c := z.pos.distance_to(centro); if minf(l, c) > IsoSAjustes.V_ATENTOS: continue
+		var l := z.pos.distance_to(pos); var c := z.pos.distance_to(centro); if minf(l, c) > IsoSAjustes.V_ATENTOS * _ve_hasta(): continue
 		if c < 8.0 and absf(angle_difference(T.mira.angle(), (z.pos - T.pos).angle())) > 1.9: uno_atras = z
 		if z.caido() and l > 3.0: continue
 		var p := l + (4.0 if z.caido() else 0.0); var de_el: bool = z.blanco == T
@@ -137,7 +142,7 @@ func _callados() -> bool:
 	for z: Iso5Poseido in j.poseidos:
 		if not z.vivo() or z.pos.distance_to(pos) > IsoSAjustes.V_CALLADOS: continue
 		if _despierto(z): lio += 1
-		elif z.estado == "quieto": hay = true
+		elif z.estado in ["quieto", "helado"]: hay = true
 	return hay and lio <= 2
 
 # ---------- pelear ----------
@@ -155,7 +160,7 @@ func _pelea_(dt: float, T: Iso5Tomero) -> void:
 	if cargadas <= 0: # carga mientras los otros tiran; si lo tienen encima, primero se aleja
 		if l > 2.6 or _espera < -1.5: estado = "recarga"; t = 0.0; anima("recarga", dura("recarga") / float(ficha.carga), 0.12, true); j.son.toca("amartilla", 0.35, pos); dice("recarga"); return
 	if _elige_lugar <= 0.0: _elige_lugar = randf_range(0.6, 0.9); _voy = _mejor_lugar(T)
-	var q: Vector2 = _voy if _voy != null else pos; var falta := pos.distance_to(q); var libre: bool = l < ficha.llega and j.mundo.corta(pos, _presa.pos) > 0.98
+	var q: Vector2 = _voy if _voy != null else pos; var falta := pos.distance_to(q); var libre: bool = l < ficha.llega * _ve_hasta() and j.mundo.corta(pos, _presa.pos) > 0.98
 	if falta > 3.0 or falta > 0.4 and not libre: _camina(q, 3.5, dt); return
 	mira = mira.slerp(n, minf(1.0, dt * 9.0))
 	if falta > 0.3: # se acomoda sin dejar de apuntar
@@ -231,7 +236,8 @@ func _formado(dt: float, T: Iso5Tomero, atras: float) -> void:
 	q = j.mundo.saca(q, 0.35); var falta := pos.distance_to(q); if hasta == null and falta > 26.0: pos = j.mundo.saca(T.pos - f * 15.0 + Vector2(-f.y, f.x) * lugar.y, 0.3); return
 	_anda = falta > (0.4 if _anda else 1.5)
 	if _anda and _bajo: _camina(q, 2.4 if falta > 5.0 else Iso5Ajustes.AGACHADO, dt)
-	elif _anda: _camina(q, 3.75 if falta > 3.2 or T.v.length() > 2.6 else 1.8, dt)
+	elif _anda: # para empezar a correr hace falta más que para seguir corriendo: en el límite justo cambiaban de paso en cada cuadro y las piernas no se movían
+		_trota = falta > (1.6 if _trota else 3.2) or T.v.length() > (2.1 if _trota else 2.6); _camina(q, 3.75 if _trota else 1.8, dt)
 	else: mira = mira.slerp((afuera.rotated(sin(_reloj * 0.55 + lugar.x * 3.0) * 0.8) if _vigila > 2.5 else T.mira if hasta == null else -f), minf(1.0, dt * 2.5)); anima(_con("agachado" if _bajo else "quieto"), 1.0, 0.25)
 ## Avisa bajito del que todavía no los vio, una vez por cada uno.
 func _marca_dormido(T: Iso5Tomero) -> void:
@@ -257,5 +263,5 @@ func _camina(q: Vector2, vel: float, dt: float) -> void:
 	for o in j.amigos() + [j.tomero]: if o != self: var e: Vector2 = pos - o.pos; var l := e.length(); if l < 0.75 and l > 0.01: h += e / l * (0.75 - l) * 1.8
 	mira = mira.slerp(h.normalized(), minf(1.0, dt * 9.0)); pos = j.mundo.saca(pos + h.limit_length(1.0) * minf(vel * dt, maxf(d.length(), 0.01)), 0.28)
 	if _bajo and estado == "libre": anima(_con("agachado_camina"), vel / 0.83, 0.15)
-	elif vel > 2.1: anima(_con("corre"), vel / 3.4, 0.15)
+	elif vel > (1.8 if ahora.begins_with("corre") else 2.1): anima(_con("corre"), vel / 3.4, 0.15)
 	else: anima("lleva" if hace == "lleva" else _con("camina"), vel / 1.25, 0.15)

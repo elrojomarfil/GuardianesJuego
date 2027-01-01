@@ -38,7 +38,7 @@ const QUEBRADA := [["poseido", 257, 3.0, true], ["mujer", 252, -4.2, true], ["po
 	["poseido", 106, 2.0, true], ["mujer", 103, -5.0, true], ["poseido", 95, 5.0, true], ["poseido", 90, -2.0, true], ["gordo", 82, 1.0, false], ["poseido", 76, -6.0, true], ["mujer", 70, 5.0, true], ["poseido", 62, 0.0, true]]
 
 func arma(juego: Node) -> void:
-	j = juego; for q in QUIENES: var c := IsoNCompanero.new(); j.vp.add_child(c); c.pone(j, q[0], j.mundo.en(300.0), Vector2.RIGHT, q[1]); c.visible = false; c.imita = true; amigos.append(c)
+	j = juego; for q in QUIENES: var c := IsoNVoluntario.new(); j.vp.add_child(c); c.pone(j, q[0], j.mundo.en(300.0), Vector2.RIGHT, q[1]); c.visible = false; c.imita = true; amigos.append(c)
 	dron = IsoNDron.new(); j.vp.add_child(dron); dron.arma(j); _vista()
 	_farol = OmniLight3D.new(); _farol.light_color = Color("ffb25a"); _farol.omni_range = IsoNAjustes.FAROL; _farol.omni_attenuation = 0.9; j.vp.add_child(_farol)
 	var n: Node3D = load("res://iso_nave/modelos/cosas.glb").instantiate(); var b: Array = [n.find_child("bloque0", true, false).mesh, n.find_child("bloque1", true, false).mesh]; n.free()
