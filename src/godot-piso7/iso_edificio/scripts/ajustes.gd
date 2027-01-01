@@ -15,6 +15,7 @@ const BAJA := 0.32 ## a qué alto quedan las paredes que tapan
 const CAMINA := 1.6
 const CORRE := 3.4
 const APUNTANDO := 0.95
+const TROTA := 2.2 ## Josefa, si corre mientras apunta o tira
 const VIDAS := 6
 const BATERIA := 300.0 ## segundos
 const TITILA := 0.2 ## por debajo de esto, la linterna titila

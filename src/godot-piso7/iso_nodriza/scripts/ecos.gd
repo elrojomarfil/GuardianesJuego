@@ -12,7 +12,7 @@ var copias: Array[IsoMEco] = []
 var discos: Array = [] ## {p, n, luz, queda}
 var tiros: Array = [] ## [hora, dónde, para dónde, con el FAL, quiénes ya avisaron]
 var prendidos := 0
-var _rastro: Array = [] ## [hora, dónde, para dónde, animación, velocidad, con el FAL]
+var _rastro: Array = [] ## [hora, dónde, para dónde, animación, velocidad, con el FAL, las piernas]
 var _marcas: Array[MeshInstance3D] = []
 var _nucleo: MeshInstance3D
 var _losa: MeshInstance3D
@@ -34,7 +34,7 @@ func desde() -> float: return _rastro[0][0] if _rastro else 1e9
 ## Al principio se las puede cruzar: recién las está conociendo.
 func muerde() -> bool: return etapa > 0 or _t > IsoMAjustes.ECO.gracia
 func _pisan() -> Array: return IsoMAjustes.ECO.etapas[mini(etapa, IsoMAjustes.ECO.etapas.size() - 1)]
-func _anota() -> void: var T: Iso5Tomero = j.tom; _rastro.append([hora, T.pos, T.mira, T.ahora, T.ap.speed_scale, T.con_fal])
+func _anota() -> void: var T: Iso5Tomero = j.tom; _rastro.append([hora, T.pos, T.mira, T.ahora, T.ap.speed_scale, T.con_fal, T.capas.como() if T.capas else []])
 ## Cómo estaba a esa hora.
 func donde(h: float) -> Array:
 	var a := 0; var b := _rastro.size() - 1

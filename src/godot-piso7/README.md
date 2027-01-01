@@ -36,6 +36,14 @@ Los nombres y el orden de los capítulos no se cambian: son importantes para la 
 - Los diálogos están copiados en `datos/` de cada carpeta: si cambia un texto, se cambia en los dos lados.
 - Pruebas: `godot --headless --path . --fixed-fps 60 -s herramientas/jugar_todo.gd -- historia` (y `sur`, `seguir1`, `seguir3`, `seguir5` a `seguir11`, `viejas3`, `viejas5`, `viejas6`, `viejas7`, `camas`, `costado`). Cada capítulo por dentro, con el `herramientas/probar.gd` de su carpeta. Los demás `jugar_*.gd` prueban lo de costado.
 
+## Cargar y tirar andando
+
+Pedido de Cris (31/12/2026): que Tomero cargue la escopeta mientras se mueve, y que Josefa corra de verdad cuando tira en movimiento. En la isométrica, `scripts/dos_capas.gd` separa las piernas de los brazos: el AnimationPlayer lleva lo de arriba (`tira`, `apunta`, `recarga`) y las piernas siguen con `camina`, `corre` o los pasos cortos de apuntar, torcidas hacia donde va (para atrás, el paso al revés). Lo usan Tomero y Josefa en todos los motores: `piernas().anda(...)` al final de su `mueve()`. Las copias de Tomero (Cap. 11) lo repiten.
+
+- Cargar se hace a la velocidad de caminar (`CAMINA`), o de agachado. Antes frenaba a 0,8.
+- Josefa, si corre mientras apunta, va a `TROTA` (2,2) y la mira se abre más; sin correr, sigue en `APUNTANDO`. Tomero no trota apuntando (`_trota()`).
+- Pruebas: `godot --headless --path . --fixed-fps 60 -s herramientas/probar_andando.gd -- CASO` (los casos están arriba de todo) y `herramientas/ver_capas.gd -- salida.png`, que lo dibuja en tiras.
+
 ## Dónde está cada cosa
 
 - `scripts/juego.gd`: lleva todo (qué se está viendo, la pelea, la luz, el paso de un capítulo a otro y lo que queda guardado en `user://partida.json`).
