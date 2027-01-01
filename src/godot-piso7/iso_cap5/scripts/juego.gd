@@ -122,6 +122,7 @@ func _arma_calle(cual: String) -> void:
 	if historias.has(cual): return
 	mundo = m; historias[cual] = {"garibaldi": Iso5HistoriaVuelta, "gambarte": Iso5HistoriaCampamento, "costanera": Iso5HistoriaViaje}[cual].new(); add_child(historias[cual]); historias[cual].arma(self)
 func _arma_hospital() -> void:
+	cam.rotation_degrees = Vector3(Iso5Ajustes.ANGULO, Iso5Ajustes.GIRO, 0) # si viene de la vuelta por el estadio, la cámara está torcida, y la luz de adentro se arma con el ángulo de siempre
 	hospi = Iso5Adentro.new(); hospi.ambiente = cam.environment; vp.add_child(hospi); hospi.arma(cam.basis); hospi.todos.append(Iso5Cuerpo._mat); hospi.set_meta("chispa", hospi.material("chispa")); mat_aire = hospi.material("aire")
 	vl = SubViewport.new(); va = SubViewport.new(); va.disable_3d = true; for v in [vl, va]: v.msaa_3d = Viewport.MSAA_DISABLED; v.positional_shadow_atlas_size = 0; add_child(v)
 	vl.world_3d = vp.find_world_3d(); cam_luz = Camera3D.new(); cam_luz.projection = Camera3D.PROJECTION_ORTHOGONAL; cam_luz.near = 1.0; cam_luz.far = 80.0; cam_luz.rotation_degrees = cam.rotation_degrees; cam_luz.cull_mask = 2; var a := Environment.new(); a.background_mode = Environment.BG_COLOR; a.background_color = Color.BLACK; cam_luz.environment = a; vl.add_child(cam_luz)
@@ -214,7 +215,7 @@ func acerca(n: int) -> void:
 	vista = n; son.toca("elige", 0.25); var c := ConfigFile.new(); c.set_value("camara", "vista", vista); c.save(GUSTOS)
 func _zoom(dt: float) -> void:
 	_apunto -= dt; if tomero.apunta: _apunto = 0.9 # de lo más cerca, para apuntar se abre un paso
-	var meta := 0 if historia.mira_a != null or titulo > 0.0 or acaba > 0.0 else mini(vista, 1) if _apunto > 0.0 else vista
+	var meta := 2 if historia.de_cerca and historia.mira_a != null else 0 if historia.mira_a != null or titulo > 0.0 or acaba > 0.0 else mini(vista, 1) if _apunto > 0.0 else vista
 	var va := move_toward(_paso_zoom, meta, dt / Iso5Ajustes.ACERCA); if va != _paso_zoom: _paso_zoom = va; _mide_pantalla()
 
 # ---------- de la pantalla al suelo ----------

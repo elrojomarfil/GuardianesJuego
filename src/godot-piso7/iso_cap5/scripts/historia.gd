@@ -7,6 +7,7 @@ var va := 0 ## 0 a 3: las cuadras; 4: pasó la esquina de Salta; 5: el portón; 
 var amigos: Array[Iso5Companero] = []
 var portero: Iso5Companero
 var mira_a: Variant = null
+var de_cerca := false ## mientras mira eso, con la lupa al máximo
 var guia: Variant = null ## camina solo hasta ahí
 var _quieta := false
 var _lo_ve := 0.0 ## la cámara está mirando al perro: Tomero espera, pero ellos se siguen moviendo
