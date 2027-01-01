@@ -63,6 +63,7 @@ var _medida := Vector2.ZERO
 var _desde := 0
 var _fundido := Callable()
 var _fundiendo := false
+var reloj_ := 0.0 ## para lo que dicen los voluntarios
 var luz_de_tomero := 1.0 ## cuánto se lo ve, de 0 a 1
 var apunta_botella := false ## acá no hay botellas
 var _suelo: IsoSPiso
@@ -229,7 +230,7 @@ func _apunta() -> Vector2:
 
 func _process(dt: float) -> void:
 	if pausado: hud.queue_redraw(); return
-	dt = minf(dt, 0.05); _calidad(dt); if Vector2(get_tree().root.size) != _medida: _mide_pantalla()
+	dt = minf(dt, 0.05); reloj_ += dt; _calidad(dt); if Vector2(get_tree().root.size) != _medida: _mide_pantalla()
 	for q in _tiempos.duplicate(): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); if q[1].is_valid(): q[1].call()
 	if titulo > 0.0:
 		_negro = move_toward(_negro, 0.0, dt * 0.8); if _arranco: titulo -= dt * 1.4

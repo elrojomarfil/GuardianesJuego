@@ -21,7 +21,7 @@ Para llevarlo a otro capítulo: que su juego herede de `sigilo.gd`, o que cree e
 
 ## Los voluntarios
 
-Pedidos de Cris del 31/12/2026: "que los voluntarios también anden con armas de fuego" y "que los NPC voluntarios tengan más inteligencia y autonomía". **Primero en un solo capítulo, la calle del Cap. 5**, para que lo pruebe; los demás siguen con los de antes.
+Pedidos de Cris del 31/12/2026: "que los voluntarios también anden con armas de fuego" y "que los NPC voluntarios tengan más inteligencia y autonomía". Primero, la calle del Cap. 5; después, el Cap. 9 a pie (`iso_nave/scripts/voluntario.gd`, que hereda de este y cambia la ropa y cuánto ven en la tormenta). En los Caps. 7 y 11 siguen los de antes.
 
 - `scripts/voluntario.gd` (`IsoSVoluntario`, hereda de `Iso5Companero`; lo pone `historia_cap5.gd` en `_voluntario()`). Deciden cada medio segundo, en este orden: sacarle el zombie de encima al que tienen agarrado (Tomero u otro voluntario); quedarse atrás si recibieron tres golpes; pelear; y si no hay nada, seguir a Tomero, vigilar cada uno para un lado, cargar y revisar a los caídos. Al pelear se reparten los blancos y buscan lugar: lejos de los zombies, con algo bajo en el medio y fuera de la línea de tiro de los demás.
 - No tiran si Tomero u otro está en la línea. Con Tomero agachado y zombies que no se enteraron, no tiran nunca: van a mano. Sus tiros hacen ruido.
