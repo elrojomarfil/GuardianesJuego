@@ -76,4 +76,4 @@ const CAMPERA := 0.92 ## con la campera de cuero duele un 8 % menos
 
 # El Ente (los números del juego; las distancias, a 26 píxeles por metro)
 const ENTE := {"vida": 40.0, "ojo": 3.6, "ojo_lejos": 0.75, "ojo_carga": 9.0, "ojo_cierra": 2.3, "cuerpo": 1.0, "corte": 2.0, "brazo": 4, "brazo_crece": 11.0, "pata": 2, "cortes": [30.0, 20.0, 10.0], "ola": 17.0,
-	"cd": 1.7, "despierta": 13.0, "alcance": 16.0, "agarra": 8.5, "golpe": 4.4, "vel": 0.6, "amaga": 0.85, "alza": 2.6, "arrastra": 2.4, "rayo_carga": 1.7, "rayo_dura": 0.7, "rayo_dano": 2, "acido_g": 9.0, "charco": 3.5, "quema": 0.7, "zafa": 9.0}
+	"cd": 1.7, "despierta": 13.0, "se_ve": 20.0, "alcance": 16.0, "agarra": 8.5, "golpe": 4.4, "vel": 0.6, "amaga": 0.85, "alza": 2.6, "arrastra": 2.4, "rayo_carga": 1.7, "rayo_dura": 0.7, "rayo_dano": 2, "acido_g": 9.0, "charco": 3.5, "quema": 0.7, "zafa": 9.0}

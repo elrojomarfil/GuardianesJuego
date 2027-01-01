@@ -1,15 +1,17 @@
 ## 
 class_name IsoVEnte
 extends Node3D
-## El Ente, atravesado en el callejón: el cuerpo son poses (datos/ente.bin, de herramientas/ente_iso.py) que se cambian como cuadros; el ojo gira de verdad y los tentáculos se arman acá.
+## El Ente, "El Titiritero", atravesado en el callejón: un parásito que camina sobre tentáculos y lleva colgado al que fue su huésped. La masa y el huésped son poses (datos/titiritero.bin, de herramientas/titiritero.py) que se cambian como cuadros; el ojo gira de verdad, el huésped se hamaca y los tentáculos se arman acá.
 ## Hace lo mismo que en el juego publicado: ácido, rayo alto (agacharse), rayo que barre el piso (correrse), golpe con un tentáculo, y agarrar del pie o de la cintura.
 
-const RAICES := [Vector3(1.38, 1.15, 0.46), Vector3(0.3, 1.0, 0.62), Vector3(-0.77, 1.05, 0.54), Vector3(0.85, 1.15, -0.38), Vector3(-0.3, 1.15, -0.46), Vector3(-1.38, 1.3, -0.31)]
+const RAICES := [Vector3(0.78, 3.0, 0.62), Vector3(0.2, 2.95, 0.95), Vector3(-0.55, 3.0, 0.82), Vector3(0.9, 3.0, -0.32), Vector3(0.0, 3.05, -0.9), Vector3(-0.95, 3.05, -0.15)]
 const PIES := [Vector2(3.2, 2.4), Vector2(0.9, 3.5), Vector2(-2.0, 2.9), Vector2(3.1, -1.7), Vector2(-0.2, -2.6), Vector2(-3.4, -1.2)]
-const HOMBROS := [Vector3(0.92, 2.15, 0.5), Vector3(0.7, 2.3, -0.3), Vector3(-1.2, 2.9, -0.35)]
+const HOMBROS := [Vector3(0.75, 3.7, 0.05), Vector3(-0.1, 3.75, -0.5), Vector3(-0.6, 3.75, 0.35)]
 const TRAMOS := 15
-const OJO := Vector3(1.346, 3.615, 1.154)
-const BOCA := Vector3(1.6, 2.0, 1.3)
+const OJO := Vector3(0.346, 3.35, 0.629)
+const BOCA := Vector3(0.955, 3.03, -0.035)
+const CUELGA := Vector3(0.672, 2.75, 0.742) ## de dónde cuelga el huésped
+const ECHADO := 1.15 ## cuánto más abajo está la masa mientras duerme
 const VE_EL_OJO := 0.64 ## cuánto queda siempre la pupila hacia la cámara, de 0 a 1
 
 var j: Node
@@ -37,6 +39,11 @@ var _paso_t := 0.0
 var _revento := false
 var _malla := {}
 var _cuerpo: MeshInstance3D
+var _huesped: MeshInstance3D
+var _hamaca := Vector2.ZERO ## cuánto está corrido el huésped de la vertical, y a qué velocidad
+var _hamaca_v := Vector2.ZERO
+var _antes := Vector2.ZERO
+var _baja := 0.0 ## cuánto está echado: de 0 a 1
 var _ojo: MeshInstance3D
 var _parpado: MeshInstance3D
 var _puntas: Array[MeshInstance3D] = []
@@ -53,13 +60,13 @@ var _pedazos: Array = []
 var _segmento: ArrayMesh
 
 func arma(juego: Node, p: Vector2) -> void:
-	j = juego; _casa = p; pos = p; var ind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://iso_valle/datos/ente.json")); var b := FileAccess.get_file_as_bytes("res://iso_valle/datos/ente.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	j = juego; _casa = p; pos = p; var ind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://iso_valle/datos/titiritero.json")); var b := FileAccess.get_file_as_bytes("res://iso_valle/datos/titiritero.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	_mat = ShaderMaterial.new(); _mat.shader = load("res://iso_valle/shaders/ente.gdshader")
 	for n: String in ind:
 		var q: Array = ind[n]; var nv := int(q[1]); var o := int(q[0]); var a := []; a.resize(Mesh.ARRAY_MAX)
 		var vs := b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; var ns := b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; var cs := b.slice(o, o + nv * 16).to_color_array(); o += nv * 16
 		a[Mesh.ARRAY_VERTEX] = vs; a[Mesh.ARRAY_NORMAL] = ns; a[Mesh.ARRAY_COLOR] = cs; a[Mesh.ARRAY_INDEX] = b.slice(o, o + int(q[2]) * 12).to_int32_array(); var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); _malla[n] = m
-	_cuerpo = _pone_malla(_malla.quieto_0); _ojo = _pone_malla(_malla.ojo); _parpado = _pone_malla(_malla.parpado_0); for i in 9: _puntas.append(_pone_malla(_malla.punta_0))
+	_cuerpo = _pone_malla(_malla.quieto_0); _huesped = _pone_malla(_malla.huesped_0); _ojo = _pone_malla(_malla.ojo); _parpado = _pone_malla(_malla.parpado_0); for i in 9: _puntas.append(_pone_malla(_malla.punta if i < 6 else _malla.pinza_0))
 	_segs = MultiMesh.new(); _segs.transform_format = MultiMesh.TRANSFORM_3D; _segs.mesh = _malla.seg; _segs.instance_count = TRAMOS * 9; var mm := MultiMeshInstance3D.new(); mm.multimesh = _segs; mm.material_override = _mat; mm.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 14, 40)); add_child(mm)
 	_verde = StandardMaterial3D.new(); _verde.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _verde.albedo_color = Color("7dffa4"); _rayo = _pone_malla(_caja(1.0)); _rayo.material_override = _verde; _rayo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mm2 := ShaderMaterial.new(); mm2.shader = load("res://iso_valle/shaders/marca.gdshader"); for k in 2: var c := PlaneMesh.new(); c.size = Vector2.ONE; var o := _pone_malla(c); o.material_override = mm2; o.top_level = true; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visible = false; _marca = _marca2; _marca2 = o
@@ -69,7 +76,7 @@ func _pone_malla(m: Mesh) -> MeshInstance3D: var o := MeshInstance3D.new(); o.me
 
 ## De cero: dormido y entero.
 func revive() -> void:
-	vida = IsoVAjustes.ENTE.vida; mojado = false; modo = "dormido"; t = 0.0; patas.clear(); brazos.clear(); pos = _casa; _limpia(); _revento = false; visible = true; _anterior = ""
+	vida = IsoVAjustes.ENTE.vida; mojado = false; modo = "dormido"; t = 0.0; patas.clear(); brazos.clear(); pos = _casa; _limpia(); _revento = false; visible = true; _anterior = ""; _baja = 1.0; _antes = pos; _hamaca = Vector2.ZERO; _hamaca_v = Vector2.ZERO
 	for i in 6: patas.append({"vida": IsoVAjustes.ENTE.pata, "viva": true, "pie": _casa + PIES[i], "de": _casa + PIES[i], "a": _casa + PIES[i], "k": 1.0, "corto": 0.0, "golpe": 0.0})
 	for i in 3: brazos.append({"vida": IsoVAjustes.ENTE.brazo, "p": Vector3.ZERO, "modo": "suelto", "t": 0.0, "a": Vector2.ZERO, "largo": 1.0, "golpe": 0.0}); brazos[i].p = _suelto(i)
 ## Tomero vuelve a empezar al lado: el Ente queda como estaba, lastimado y despierto.
@@ -84,12 +91,14 @@ func despierto() -> bool: return vivo() and modo != "dormido"
 func _pone(m: String) -> void: modo = m; t = 0.0; _hizo = false
 func _furia() -> float: return 0.55 + 0.45 * vida / IsoVAjustes.ENTE.vida
 func _al_mundo(p: Vector3) -> Vector3: return _cuerpo.global_transform * p
-func ojo() -> Vector3: return _al_mundo(OJO + _corre_ojo())
-func _corre_ojo() -> Vector3: return Vector3.ZERO if modo not in ["rayo", "herido"] else Vector3(0.2, 0.12, 0) if modo == "rayo" else Vector3(-0.25, -0.2, 0)
+func ojo() -> Vector3: return _al_mundo(OJO)
 func en_suelo(p: Vector3) -> Vector2: return Vector2(p.x, p.z)
 func despierta() -> void:
 	if modo != "dormido": return
-	_pone("quieto"); _cd = 2.2; j.son.toca("ente-grita", 1.0); j.sacude(7.0); j.historia.desperto()
+	_pone("quieto"); _cd = 2.2; if j.historia.presenta(): return
+	j.son.toca("ente-grita", 1.0); j.sacude(7.0); j.historia.desperto()
+## Vuelve de la cinemática: el primer ataque espera a que arranque la música de la pelea.
+func presentado(falta: float) -> void: _cd = maxf(2.2, falta + 0.6); j.sacude(5.0)
 
 # ---------- lo que le hacen ----------
 func _salpica(p: Vector3, n: int) -> void: j.chispas.salta(p, n, Color("58ff86"), 3.4, Vector3.UP * 0.8, 0.9, 1.9, 8.0)
@@ -108,7 +117,7 @@ func tiro(a: Vector2, d: Vector2, abre: float, hasta: float) -> bool:
 			var p: Dictionary = patas[i]; if not p.viva: continue
 			var w := _dist(a, d, p.pie); if w.x > 0.0 and w.x < hasta and w.y < 0.4 and (not al_ojo or w.y < q.y): despierta(); _le_pega_a(p, Vector3(p.pie.x, 0.5, p.pie.y)); return true
 	if al_ojo and _cerrado <= 0.0: _al_ojo(q.x); return true
-	var c := _dist(a, d, pos); if c.x > 0.0 and c.y < ancho.call(c.x, 1.9): _al_cuerpo(IsoVAjustes.ENTE.cuerpo, Vector3(pos.x, 2.0, pos.y) + Vector3(-d.x, 0, -d.y) * 1.6, 10); return true
+	var c := _dist(a, d, pos); if c.x > 0.0 and c.y < ancho.call(c.x, 1.9): _al_cuerpo(IsoVAjustes.ENTE.cuerpo, Vector3(pos.x, 2.9, pos.y) + Vector3(-d.x, 0, -d.y) * 1.3, 10); return true
 	return false
 ## De cerca: a los golpes. Al brazo que tenga más a mano, o al cuerpo.
 func de_cerca(a: Vector2, r: float) -> bool:
@@ -173,7 +182,7 @@ func avanza(dt: float) -> void:
 	if not visible: return
 	_suelto_se_mueve(dt); _rayo.visible = false; _marca.visible = false; _marca2.visible = false; _luz.light_energy = 0.5 + 0.2 * sin(t * 2.0) if vivo() else 0.0; _luz.position = _cuerpo.transform * (OJO + Vector3(0.6, 0, 0.8))
 	match modo:
-		"dormido": if l < IsoVAjustes.ENTE.despierta and T.estado != "muerto": despierta()
+		"dormido": if T.estado != "muerto" and (l < IsoVAjustes.ENTE.despierta or l < IsoVAjustes.ENTE.se_ve and j.historia.lo_ve()): despierta()
 		"herido": if t > 0.35: _pone("quieto")
 		"quieto": _camina(dt); if _cd <= 0.0 and l < IsoVAjustes.ENTE.alcance and T.estado not in ["muerto", "colgado"]: _ataca(l)
 		"escupe":
@@ -295,21 +304,32 @@ func _dibuja(dt: float) -> void:
 		"herido": pose = "herido_%d" % (0 if t < 0.22 else 1)
 		"tiene": pose = "escupe_%d" % (1 + int(t * 4.0) % 2)
 		"muere", "muerto": pose = "muere_%d" % clampi(int((t - 0.6) / 0.55), 0, 5)
-	_cuerpo.mesh = _malla[pose]; var hacia := clampf(angle_difference(deg_to_rad(52), (T.pos - pos).angle()), -1.0, 0.5) if vivo() and modo != "dormido" else -0.25; _gira = lerp_angle(_gira, -hacia * 0.75, minf(1.0, dt * 2.0)); _cuerpo.rotation.y = _gira; _cuerpo.position.y = 0.05 * sin(t * 2.0) if vivo() else 0.0
+	_cuerpo.mesh = _malla[pose]; var hacia := clampf(angle_difference(deg_to_rad(52), (T.pos - pos).angle()), -1.0, 0.5) if vivo() and modo != "dormido" else -0.25; _gira = lerp_angle(_gira, -hacia * 0.75, minf(1.0, dt * 2.0)); _cuerpo.rotation.y = _gira; _mece(dt)
 	var roto := not vivo(); _ojo.visible = not roto; _parpado.visible = not roto
 	if not roto:
-		var o := OJO + _corre_ojo(); _ojo.transform = _cuerpo.transform * Transform3D(Basis(), o); var m := T.position + Vector3(0, 1.2, 0) if modo != "dormido" else ojo() + Vector3(2, -3, 4)
+		var o := OJO; _ojo.transform = _cuerpo.transform * Transform3D(Basis(), o); var m := T.position + Vector3(0, 1.2, 0) if modo != "dormido" else ojo() + Vector3(2, -3, 4)
 		if modo == "rayo": var d := Vector2.from_angle(_rumbo) * 6.0; m = Vector3(pos.x + d.x, 0.8, pos.y + d.y)
 		var v := (m - _ojo.global_position).normalized(); if modo != "dormido": v = _a_la_vista(v)
 		_ojo.global_basis = Basis.looking_at(-v, Vector3.UP); var c = _malla.parpado_2 as Mesh if _cerrado > 0.25 or modo == "dormido" and fmod(t, 6.0) < 5.0 or fmod(t, 4.7) < 0.12 else _malla.parpado_1 if _cerrado > 0.0 or modo == "dormido" else _malla.parpado_0; _parpado.mesh = c; _parpado.transform = _cuerpo.transform * Transform3D(Basis(), o)
 	for i in 6: _pata(i, dt)
 	for i in 3: _mueve_brazo(i, dt)
+## La masa se balancea sobre las patas; el huésped cuelga de los cordones y llega tarde a todo, como un peso muerto.
+func _mece(dt: float) -> void:
+	_baja = move_toward(_baja, 1.0 if modo == "dormido" else 0.0, dt * 1.1); var sacude_ := _golpe * 0.09; var atras := 0.28 * clampf(1.0 - t / 0.35, 0.0, 1.0) if modo == "herido" else -0.12 if modo == "escupe" and t > 0.42 and t < 0.7 else 0.0
+	_cuerpo.position = Vector3(-atras, -ECHADO * smoothstep(0.0, 1.0, _baja) + (0.06 * sin(t * 2.0) if modo != "dormido" else 0.03 * sin(t * 0.9)), -atras) if vivo() else Vector3.ZERO
+	_cuerpo.position += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * sacude_; var v := (pos - _antes) / maxf(dt, 0.001); _antes = pos
+	var tira := Vector2(0.16 * sin(t * 1.1), 0.12 * sin(t * 1.7)) - v * 0.25 + Vector2.ONE * (_golpe * 0.9); _hamaca_v += ((tira - _hamaca) * 14.0 - _hamaca_v * 1.5) * dt; _hamaca += _hamaca_v * dt; _hamaca = _hamaca.limit_length(0.9)
+	_huesped.visible = true; var pose := 3 if modo == "dormido" or _baja > 0.6 else 2 if modo in ["herido", "muere"] or modo == "rayo" and t < IsoVAjustes.ENTE.rayo_carga else 1 if modo in ["escupe", "agarra", "golpe", "tiene"] else 0; _huesped.mesh = _malla["huesped_%d" % pose]
+	if vivo() or t < 1.9: # colgado
+		var h := _hamaca * (0.0 if _baja > 0.6 else 1.0); _huesped.transform = _cuerpo.transform * Transform3D(Basis(Vector3(1, 0, 0), h.y * 0.5) * Basis(Vector3(0, 0, 1), -h.x * 0.5), CUELGA) * Transform3D(Basis(), -CUELGA)
+	else: # al morir el Ente se le cortan los cordones y cae de boca
+		_huesped.mesh = _malla.huesped_0; var k := minf(1.0, (t - 1.9) / 0.55); k *= k; _huesped.transform = Transform3D(Basis(Vector3(0.7071, 0, -0.7071), 1.5 * k), Vector3(1.15, 0.16 * k, 1.15)) * Transform3D(Basis(), Vector3(-0.75, 0, -0.75))
 func _pata(i: int, dt: float) -> void:
 	var p: Dictionary = patas[i]; p.golpe = maxf(0.0, p.golpe - dt * 4.0); if not p.viva: p.corto = minf(1.0, p.corto + dt * 3.0)
 	var casa: Vector2 = pos + PIES[i]; if p.k >= 1.0 and (p.pie as Vector2).distance_to(casa) > 0.7: p.de = p.pie; p.a = casa + (casa - p.pie) * 0.5; p.k = 0.0
 	if p.k < 1.0: p.k = minf(1.0, p.k + dt * 2.6); p.pie = (p.de as Vector2).lerp(p.a, smoothstep(0.0, 1.0, p.k))
 	var a := _al_mundo(RAICES[i]); var f := Vector3(p.pie.x, 0.12 + sin(p.k * PI) * 0.6, p.pie.y); var alto := 1.5 + 0.25 * sin(t * 1.7 + i * 1.3); if not vivo(): alto = 0.4
-	var largo := 1.0 - 0.62 * float(p.corto); var c1 := a.lerp(f, 0.25) + Vector3(0, alto * 0.8, 0); var c2 := a.lerp(f, 0.72) + Vector3(0, alto * 0.25, 0); _tentaculo(i, a, c1, c2, f, largo, 0.40, 0.17, p.viva, 0)
+	var largo := 1.0 - 0.62 * float(p.corto); var hacia := Vector3(f.x - a.x, 0, f.z - a.z).normalized(); var c1 := a + hacia * 1.5 + Vector3(0, alto * 0.75, 0); var c2 := f + Vector3(0, maxf(0.5, a.y * 0.62) * (1.0 if vivo() else 0.3), 0) + hacia * 0.25; _tentaculo(i, a, c1, c2, f, largo, 0.33, 0.12, p.viva, 0)
 func _mueve_brazo(i: int, dt: float) -> void:
 	var b: Dictionary = brazos[i]; b.t += dt; b.golpe = maxf(0.0, b.golpe - dt * 4.0); var T: IsoVTomero = j.tomero; var meta := _suelto(i); var vel := 5.0; var a := Vector3(b.a.x, 0.25, b.a.y)
 	match b.modo:
@@ -321,11 +341,12 @@ func _mueve_brazo(i: int, dt: float) -> void:
 		"cortado": b.largo = move_toward(b.largo, 0.35, dt * 3.0); if b.t > IsoVAjustes.ENTE.brazo_crece and vivo(): b.modo = "suelto"; b.vida = IsoVAjustes.ENTE.brazo
 	if b.modo != "cortado": b.largo = move_toward(b.largo, 1.0, dt * 1.2)
 	if not vivo(): meta = Vector3(pos.x + 2.5, 0.3, pos.y + i - 1.0)
-	b.p = (b.p as Vector3).move_toward(meta, vel * dt); var r := _al_mundo(HOMBROS[i]); var d: Vector3 = b.p - r; var sube := clampf(2.2 - d.length() * 0.18, 0.4, 2.0) if vivo() else 0.2; var onda := Vector3(0, 0, 0.35 * sin(t * 2.2 + i * 2.0)); _tentaculo(6 + i, r, r + d * 0.3 + Vector3(0, sube, 0) + onda, r + d * 0.72 + Vector3(0, sube * 0.7, 0) - onda, b.p, b.largo, 0.31, 0.12, b.modo != "cortado", 1 if b.modo in ["amaga", "va", "cae"] else 0)
+	b.p = (b.p as Vector3).move_toward(meta, vel * dt); var r := _al_mundo(HOMBROS[i]); var d: Vector3 = b.p - r; var sube := clampf(2.2 - d.length() * 0.18, 0.4, 2.0) if vivo() else 0.2; var onda := Vector3(0, 0, 0.35 * sin(t * 2.2 + i * 2.0)); _tentaculo(6 + i, r, r + d * 0.3 + Vector3(0, sube, 0) + onda, r + d * 0.72 + Vector3(0, sube * 0.7, 0) - onda, b.p, b.largo, 0.24, 0.12, b.modo != "cortado", 1 if b.modo in ["amaga", "va", "cae"] else 0)
 ## Un tentáculo: bolas aplastadas a lo largo de una curva, y la garra en la punta.
 func _tentaculo(n: int, a: Vector3, b: Vector3, c: Vector3, d: Vector3, largo: float, r0: float, r1: float, punta: bool, abre: int) -> void:
 	var antes := a; var paso := a.distance_to(d) * 1.12 * largo / TRAMOS; var o := global_position; var u := Vector3.RIGHT
 	for k in TRAMOS:
 		var s := (k + 1.0) / TRAMOS * largo; var p := a.bezier_interpolate(b, c, d, s); u = (p - antes).normalized() if p.distance_to(antes) > 0.001 else u; var r := lerpf(r0, r1, pow(s, 0.8)) * (1.0 + 0.06 * sin(k * 1.9 + t * 4.0)); var z := u.cross(Vector3.UP); z = z.normalized() if z.length() > 0.01 else Vector3.FORWARD; var y := z.cross(u)
 		_segs.set_instance_transform(n * TRAMOS + k, Transform3D(Basis(u * maxf(r * 1.05, paso * 0.95), y * r, z * r), (p + antes) * 0.5 - o)); antes = p
-	var q := _puntas[n]; q.visible = punta; if punta: q.mesh = _malla["punta_%d" % abre]; var z := (-u).cross(Vector3.UP); z = z.normalized() if z.length() > 0.01 else Vector3.FORWARD; var e := r1 / 0.13; q.transform = Transform3D(Basis(-u, z.cross(-u), z).scaled(Vector3.ONE * e), antes + u * 0.1 - o)
+	var q := _puntas[n]; q.visible = punta; if punta and n >= 6: q.mesh = _malla["pinza_%d" % abre]
+	if punta: var z := (-u).cross(Vector3.UP); z = z.normalized() if z.length() > 0.01 else Vector3.FORWARD; var e := r1 / 0.13; q.transform = Transform3D(Basis(-u, z.cross(-u), z).scaled(Vector3.ONE * e), antes + u * 0.1 - o)
