@@ -150,7 +150,7 @@ func suena(n: String) -> void: ve("suena %s" % n, j.son._suena == "res://musica/
 func musica() -> void:
 	j.empieza_en(1); j.titulo = 0.0; j.historia.arranca(1); await pasa(5.0); suena("valle.ogg"); var E = j.historia.ente; E._pone("quieto"); j.historia.desperto(); await pasa(2.0); suena("titiritero.ogg")
 	j.intentos = 1; j.historia.otra_vez(); await pasa(0.3); suena("valle.ogg"); var g: Dictionary = JSON.parse_string(JSON.stringify(j.estado())); ve("lo guardado es del 1", int(g.va) == 1)
-	j.historia.pasa_al_dos(); j.historia.tema(); await pasa(0.3); suena("camino.mp3"); print("    largos ", load("res://musica/valle.ogg").get_length(), " ", load("res://musica/titiritero.ogg").get_length())
+	j.historia.pasa_al_dos(); j.historia.tema(); await pasa(0.3); suena("galpon.ogg"); j.historia.arranca(22); await pasa(0.5); suena("alba.ogg"); print("    largos ", load("res://musica/valle.ogg").get_length(), " ", load("res://musica/titiritero.ogg").get_length())
 func agua() -> void: ## la crecida, sin pelear
 	await desde(1); await nada(); for z in j.poseidos: z.pos = Vector2(150, 60)
 	await compuerta(3); for i in 5: await pasa(0.7); await foto("w-%d" % i); print("    ", j.mundo.llega)

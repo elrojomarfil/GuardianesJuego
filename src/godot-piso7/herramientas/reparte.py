@@ -10,13 +10,14 @@ PARTES = {
     'sonidos': [], # los que no estén en otra: los usan todos
     'camino': ['musica/camino', 'musica/ente'],
     'musica1': ['musica/valle', 'musica/titiritero', 'musica/cinematica'], # el Cap. 1
+    'musica2': ['musica/galpon', 'musica/alba'], # el Cap. 2, que sigue al 1 sin volver al menú
     'ramirez': ['musica/ramirez'],
     'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve con ?costado
     'zombies': ['zombies3db'], # Nélida, los del 5 B y el encargado, que después aparecen en otros lados
     'josefa': ['agarrada', 'espe'],
     'cap1': ['valle', 'casas', 'avioneta', 'sombra-avioneta', 'tomero', 'tomero-agarrado', 'armas', 'ente', 'tormenta-a', 'tormenta-b'],
     'cap2': ['vuelo', 'gambarte', 'volantes'],
-    'volar': ['musica/vuelo'], # la usan el 2 y Tunuyán
+    'volar': ['musica/vuelo'], # Tunuyán, y el 2 de costado
     'miedo': ['musica/miedo'],
     'horda': ['ciudad-a', 'ciudad-b'], # la usan el 5 y el 6
     'cap3': ['piso7', 'piso6', 'piezas', 'esc1', 'mutado'],

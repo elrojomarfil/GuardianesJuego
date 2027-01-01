@@ -4,12 +4,12 @@ Es lo que se juega: Cris dio el OK para publicarlo el 2026-12-30. El de costado 
 
 ## Probarlo
 - Desde `src/godot-piso7/`: `godot --path . iso_valle/juego.tscn` lo abre solo, con un menú para empezar en cada parte.
-- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: uno, ente, agarres, vidas, dedos, agua, sigilo; Cap. 2: dos, sigilo_dos, lleno, norte, sur, cruza, dedosvuelo).
+- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: uno, ente, agarres, cine, vidas, dedos, agua, sigilo; Cap. 2: dos, sigilo_dos, lleno, norte, sur, cruza, dedosvuelo).
 - Fotos: `herramientas/foto.gd`.
 
 ## Cómo se arma
 1. `herramientas/arte.py` (texturas) y `campo.py` (el valle, en Blender: `modelos/campo.glb`, `datos/mapa.json`), después `sol.py` y `sol.py uno` (lo que alumbra la luna; usa el mapa).
-2. `ente_iso.py`: el Ente publicado (`src/godot-piso7/herramientas/ente.py`) dado vuelta y con menos caras, en `datos/ente.bin` (gzip). `gente.py`: Tomero (los poseídos son los de `iso_sigilo/`).
+2. `titiritero.py`: el Ente, El Titiritero, en `datos/titiritero.bin` (gzip). `gente.py`: Tomero (los poseídos son los de `iso_sigilo/`).
 3. `arte/vistas/`: cuadros sacados del juego publicado con `vistas.gd` (cordillera, portal, nave y cabina).
 4. Textos: copia de `src/godot-piso7/datos/textos.json`, sin cambios.
 
