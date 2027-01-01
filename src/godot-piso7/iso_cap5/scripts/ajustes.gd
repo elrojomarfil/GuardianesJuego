@@ -100,21 +100,22 @@ const AGARRE := 0.4 ## de cada diez manotazos, cuántos terminan en agarre
 const AGARRE_SUELTA := 9.0 ## toques para zafarse
 const AGARRE_MUERDE := 1.7
 
-# El Conglomerado, el jefe de la morgue
-const CONG_GRUPO := 14.0 ## lo que aguanta cada uno de los cinco grupos de forúnculos: dos ráfagas del FAL
-const CONG_ESPALDA := 0.35 ## por atrás no están los forúnculos: cuánto le hace un tiro
-const CONG_LLEGA := 3.0 ## hasta dónde alcanzan las manos
-const CONG_PASO := 1.0
-const CONG_APURA := 1.7 ## si está lejos, viene más rápido
-const CONG_GIRA := 1.5 ## radianes por segundo: se le puede dar la vuelta
-const CONG_PAUSA := Vector2(1.1, 1.9)
-const CONG_ACOMPANADO := 1.0 ## cuánto más espera mientras andan los que se le despegaron
-const CONG_MAZAZO := 2
-const CONG_REVOLEA := 8.5
-const CONG_SUELTA := 0.62 ## con qué parte de la vida se le despegan los tres
-const CONG_CARGADOR := 8 ## las balas que hay al lado de la planilla
-const CONG_BALAS := 24 ## con cuántas del FAL se vuelve a empezar la pelea, como mínimo
-const SUELTO := {"mujer": {"vida": 5.0, "vel": 0.95}, "medio": {"vida": 5.0, "vel": 0.85}, "parado": {"vida": 7.0, "vel": 1.2}}
+# El Forense, el jefe de la morgue
+const FORENSE_TANDA := 14.0 ## lo que aguanta cada una de las cinco tandas: dos ráfagas del FAL en la boca del pecho
+const FORENSE_ESPALDA := 0.35 ## por atrás no está la boca: cuánto le hace un tiro
+const FORENSE_LLEGA := 3.0 ## hasta dónde alcanzan las manos
+const FORENSE_PASO := 1.0
+const FORENSE_APURA := 1.7 ## si está lejos, viene más rápido
+const FORENSE_GIRA := 1.5 ## radianes por segundo: se le puede dar la vuelta
+const FORENSE_FRENTE := 0.75 ## cuánto se gira hacia la cámara, en radianes, para que se le vea el pecho
+const FORENSE_PAUSA := Vector2(1.1, 1.9)
+const FORENSE_MAZAZO := 2
+const FORENSE_REVOLEA := 8.5
+const FORENSE_RABIA := 0.55 ## con qué parte de la vida ruge y se pone más rápido
+const FORENSE_APURO := 1.35
+const FORENSE_SIN_PAUSA := 0.65
+const FORENSE_CARGADOR := 8 ## las balas que hay al lado de la planilla
+const FORENSE_BALAS := 24 ## con cuántas del FAL se vuelve a empezar la pelea, como mínimo
 
 # La camioneta por la Costanera: los números del viaje publicado, llevados a metros
 const VIAJE_AGUANTE := 10.0

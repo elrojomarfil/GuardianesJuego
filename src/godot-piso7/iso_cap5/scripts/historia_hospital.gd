@@ -13,7 +13,7 @@ var enfermera: Iso5Companero
 var ronda: Iso5Companero
 var farma: Iso5Companero
 var figura: Iso5Companero
-var jefe: Iso5Conglomerado
+var jefe: Iso5Forense
 var _silla := 0.0
 var _oscuro := -1.0 ## hace cuánto se cortó la luz
 var _falta := 9.0 ## hasta el próximo ruido lejano
@@ -46,8 +46,8 @@ func acomoda(donde: int) -> void:
 	if _tiene("c5JefeMuerto"): W.abre("farmacia2", true, true)
 	medico.planta(Vector2(10.6, 9.4), Vector2(-1, 0.3)); clara.sigue = donde == 23; clara.visible = donde >= 22; clara.planta(j.mundo.saca(j.tomero.pos + Vector2(1.0, 0.6), 0.3) if donde == 23 else Vector2(12.4, 10.6), Vector2(-1, 0)); figura.visible = not _tiene("c5Figura"); _silla = 1.0 if _tiene("c5Silla") else 0.0
 	for k in INSUMOS + ["c5Cargador"]: var n: String = {"c5FarmaSuero": "c_suero", "c5FarmaVendas": "c_vendas", "c5Cargador": "c_cargador"}.get(k, ""); if W.piezas.has(n): W.piezas[n].visible = not _tiene(k)
-	jefe = Iso5Conglomerado.new(); j.vp.add_child(jefe); jefe.pone(j, "jefe", JEFE, "jefe"); j.poseidos.append(jefe); jefe.cayo.connect(_cayo_el_jefe); if _tiene("c5JefeMuerto"): jefe.yace()
-	if _tiene("c5Pelea2") and not _tiene("c5JefeMuerto"): j.tomero.balas = maxi(j.tomero.balas, Iso5Ajustes.CONG_BALAS); j.tomero.con_fal = true
+	jefe = Iso5Forense.new(); j.vp.add_child(jefe); jefe.pone(j, "jefe", JEFE, "jefe"); j.poseidos.append(jefe); jefe.cayo.connect(_cayo_el_jefe); if _tiene("c5JefeMuerto"): jefe.yace()
+	if _tiene("c5Pelea2") and not _tiene("c5JefeMuerto"): j.tomero.balas = maxi(j.tomero.balas, Iso5Ajustes.FORENSE_BALAS); j.tomero.con_fal = true
 	if donde == 20: j.despues(0.8, func(): if j.parte == "hospital": j.hud.cartel("HOSPITAL CENTRAL"))
 func quieta() -> bool: return _quieta or _escena or j.hud.foto_que.is_valid()
 
@@ -98,7 +98,7 @@ func _habla_farma() -> void:
 	if not _tiene("c5Abajo"): j.dice("c5FarmaAbajo"); j._hechos.c5Abajo = true; j.guarda(va)
 	else: j.dice("c5FarmaOtra", false)
 func _planilla() -> void:
-	j.son.toca("papel", 0.7); j.dice("c5Planilla", false); if not _tiene("c5Cargador"): j.al_callar(func(): j.dice("c5Cargador"); j.tomero.balas += Iso5Ajustes.CONG_CARGADOR; j.son.toca("agarra", 0.7); j.mundo.piezas.c_cargador.visible = false; j.hud.cartel("%d BALAS" % Iso5Ajustes.CONG_CARGADOR); j.despues(1.6, _golpea_un_cajon.bind(3)))
+	j.son.toca("papel", 0.7); j.dice("c5Planilla", false); if not _tiene("c5Cargador"): j.al_callar(func(): j.dice("c5Cargador"); j.tomero.balas += Iso5Ajustes.FORENSE_CARGADOR; j.son.toca("agarra", 0.7); j.mundo.piezas.c_cargador.visible = false; j.hud.cartel("%d BALAS" % Iso5Ajustes.FORENSE_CARGADOR); j.despues(1.6, _golpea_un_cajon.bind(3)))
 func _sale() -> void:
 	if va < 23: j.dice("c5Falta", false); return
 	_escena = true; for p in ["salida1", "salida2"]: j.mundo.abre(p)
