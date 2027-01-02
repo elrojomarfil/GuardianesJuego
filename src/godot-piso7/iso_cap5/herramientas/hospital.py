@@ -26,7 +26,7 @@ PAREDES = [
     ('v', 26, 17.4, 21, '', 'morgue', []), ('v', 26, 21, 24.4, 'sub', 'morgue', [('p', 21.75, 22.7, 'morgue1', 3, 0, 1), ('p', 22.7, 23.65, 'morgue2', 3, 1, 1)]), ('v', 26, 24.4, 31, '', 'morgue', []),
     ('h', 17.4, 26, 43, '', 'morgue', []), ('h', 31, 26, 43, 'morgue', '', []), ('v', 43, 17.4, 20, 'morgue', '', []), ('v', 43, 20, 26, 'morgue', 'farmacia2', [('p', 22.4, 23.35, 'farmacia2', 1, 0, 1)]), ('v', 43, 26, 31, 'morgue', '', []),
     ('h', 20, 43, 49, '', 'farmacia2', []), ('v', 49, 20, 26, 'farmacia2', '', []), ('h', 26, 43, 49, 'farmacia2', '', [])]
-MUROS, PUERTAS, VENTANAS, TAPA, LADRILLO = [], [], [], '1e2226', '34363a'
+CAJONES = []; MUROS, PUERTAS, VENTANAS, TAPA, LADRILLO = [], [], [], '1e2226', '34363a'
 solido = []
 COLH = ('4c5854', '3e4c58', '4a463c', '4c5454', '46503e')
 def tramo(eje, l, a, b, y0, y1, ta, tb, tapa=TAPA):
@@ -182,9 +182,12 @@ def abajo():
     arrastre([(8.0, 23.0), (13.0, 22.7), (18.5, 23.0), (22.0, 22.4), (26.2, 22.7), (28.6, 22.9)], .4, 11); papeles(1, 21.6, 25, 24, 10, 14)
     # la morgue
     fila = lambda i, j: (i * 5 + j * 3) % 11 not in (2, 7); W_ = .98; H_ = .6
+    SALEN = ((5, 1), (7, 2), (10, 0), (3, 1), (9, 2), (12, 1)) # los que se abren en la pelea: los tres primeros, al empezar (historia_hospital.gd). Su puerta es una pieza aparte
+    for k, (i, j) in enumerate(SALEN):
+        m = f'm{muro_de("h", 17.4, 30)}_cajon{k}'; y = .06 + j * H_; en(m); _base[0] = y; caja(.45, .02, .02, .9, H_ - .04, .04, '8a9496', frente='@nicho'); CAJONES.append({'pieza': m, 'x': round(27.6 + i * W_ + .5, 3), 'y': round(y, 3), 'z': 17.97, 'fila': j})
     en(f'm{muro_de("h", 17.4, 30)}_cosas')
     for i in range(15):
-        for j in range(4): _base[0] = .06 + j * H_; x = 27.6 + i * W_ + .5; ab = fila(i, j) or j == 3 and i % 3; caja(x, .06 + j * H_, 17.72, W_, H_, .5, '70787c', frente='@nichoabierto' if ab else '@nicho', lados='tfdi')
+        for j in range(4): _base[0] = .06 + j * H_; x = 27.6 + i * W_ + .5; ab = fila(i, j) or j == 3 and i % 3 or (i, j) in SALEN; caja(x, .06 + j * H_, 17.72, W_, H_, .5, '70787c', frente='@nichoabierto' if ab else '@nicho', lados='tfdi')
     choca(35, 17.74, 14.9, .52, 2.4); en('fijo'); _base[0] = 0.
     for i, j in ((0, 0), (2, 1), (4, 0), (6, 1), (8, 0), (11, 1), (13, 0)): x = 27.6 + i * W_ + .5; y = .06 + j * H_ + .12; en(f'm{muro_de("h", 17.4, 30)}_cosas'); _base[0] = y; caja(x, y, 18.45, .8, .05, 1.0, 'a0a8aa'); caja(x, y - .1, 18.97, .92, .55, .05, '969ea0', frente='@nicho'); en('fijo'); _base[0] = 0.; choca(x, 18.45, .9, 1.1, 1.0)
     def mesa(x, z, giro=0, sucia=True):
@@ -207,4 +210,4 @@ def planta_png():
 
 bpy.ops.wm.read_factory_settings(use_empty=True); pisos(); paredes(); arriba(); abajo(); planta_png(); arte.guarda()
 for n, L in PIEZAS.items(): objeto(n, L)
-exporta('hospital'); json.dump({'cuartos': CUARTOS, 'muros': MUROS, 'puertas': PUERTAS, 'ventanas': VENTANAS}, open(f'{RAIZ}/datos/hospital.json', 'w'))
+exporta('hospital'); json.dump({'cuartos': CUARTOS, 'muros': MUROS, 'puertas': PUERTAS, 'ventanas': VENTANAS, 'cajones': CAJONES}, open(f'{RAIZ}/datos/hospital.json', 'w'))

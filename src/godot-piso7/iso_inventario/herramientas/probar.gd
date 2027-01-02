@@ -1,6 +1,6 @@
 extends SceneTree
 # Juega sola, con teclas, mouse y dedos de verdad:  xvfb-run godot --path . --fixed-fps 60 --resolution 1280x720 -s iso_inventario/herramientas/probar.gd -- caso [carpeta de fotos]
-# Casos: cuentas (la cuadrícula sola), josefa, llena, tomero, celu; y uno por capítulo: tunuyan, cap5, calle5, cap6, cap7j, cap7t, cap8, cap9, cap11; dedos (los demás capítulos en el celu) y pasa_de (de un capítulo al otro)
+# Casos: cuentas (la cuadrícula sola), josefa, llena, tomero, celu; y uno por capítulo: tunuyan, cap5, calle5, morgue, cap6, cap7j, cap7t, cap8, cap9, cap11; dedos (los demás capítulos en el celu) y pasa_de (de un capítulo al otro)
 var g: Node
 var j: Node
 var P: InvPantalla
@@ -133,6 +133,12 @@ func cap5() -> void:
 	await capitulo("cap5", guardado); await pasa(0.5); ve("sigue la partida: igual que como estaba", str(P.m.a_dic()) == antes and not P.abierta)
 	await capitulo("cap5", {}); await pasa(1.0); ve("en el campamento, todavía sin el FAL", P.m.total("fal") == 0 and P.m.total("escopeta") == 1); await foto("5-4campamento")
 
+## La morgue: la cinemática de El Forense y la pelea, con el inventario puesto.
+func morgue() -> void:
+	await capitulo("cap5", {"desde": 12}); await pasa(1.0); var C = j.historia.cine; j.tomero.pos = Vector2(29.6, 22.8); for i in 300: if C.fase != "anda": await process_frame
+	ve("arranca la cinemática", C.fase == "anda"); await pasa(6.0); await tecla(KEY_I); await pasa(0.3); ve("el inventario no se abre encima", not P.abierta); await foto("m-cine"); while C.tapa(): await process_frame
+	ve("gritó", C.grito); for i in 2400: if not j.historia.jefe.activo: await process_frame
+	await pasa(1.0); ve("y pelea, con su música", j.historia.jefe.activo and j.son._suena.ends_with("/forense.ogg")); await foto("m-pelea")
 ## La calle del 5, con el sigilo.
 func calle5() -> void:
 	await capitulo("cap5", {"desde": 0}); await basico("5c"); ve("es la calle, con el sigilo", j.parte == "calle" and j.hay_sigilo()); await quieto(); sin_nadie(); j.historia._la_botella(); ve("la botella entra y se muestra", await hasta_que_abra() and P.nuevo.id == "botella"); await pasa(0.8); await foto("5c-2botella"); await tecla(KEY_I); await pasa(0.3); await foto("5c-3")

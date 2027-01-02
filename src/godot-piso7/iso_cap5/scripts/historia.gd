@@ -7,6 +7,7 @@ var va := 0 ## 0 a 3: las cuadras; 4: pasó la esquina de Salta; 5: el portón; 
 var amigos: Array[Iso5Companero] = []
 var portero: Iso5Companero
 var mira_a: Variant = null
+var de_cerca := false ## mientras mira eso, con la lupa al máximo
 var guia: Variant = null ## camina solo hasta ahí
 var _quieta := false
 var _lo_ve := 0.0 ## la cámara está mirando al perro: Tomero espera, pero ellos se siguen moviendo
@@ -52,6 +53,8 @@ func sin_fal() -> bool: return false
 ## Una cámara propia, para una escena: dónde está y para dónde mira. Nada, si es la de siempre.
 func vuelo() -> Variant: return null
 func saltea() -> bool: return false
+## La cinemática, si esta parte tiene una.
+func en_cine() -> Iso5Cinematica: return null
 ## Si maneja la camioneta: la palanca y TIRAR son de ella, la cámara se abre y no están ni los corazones ni los demás botones.
 func maneja() -> bool: return false
 func tira() -> void: pass

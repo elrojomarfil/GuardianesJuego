@@ -64,8 +64,11 @@ var _con_musica := true
 var _vol := 0.0
 ## El botón de la música de la página: solo la calla, y sigue por donde iba.
 func con_musica(si: bool) -> void: _con_musica = si; _musica.volume_linear = _vol if si else 0.0
-func musica(ruta: String, vol: float) -> void:
+func musica(ruta: String, vol: float, otra_vez := true) -> void:
 	if ruta == _suena: return
 	_suena = ruta; arranques += 1; if ruta == "": _musica.stop(); return
-	var s: AudioStream = load(ruta); s.set("loop", true); _musica.stream = s; _vol = vol; con_musica(_con_musica); _musica.play()
+	var s: AudioStream = load(ruta); s.set("loop", otra_vez); _musica.stream = s; _vol = vol; con_musica(_con_musica); _musica.play()
+## Para la pausa de la cinemática: frena la música y lo que esté sonando.
+func frena(si: bool) -> void: _musica.stream_paused = si; for v in _voces: v.stream_paused = si
+func calla_todo() -> void: for v in _voces: v.stop()
 func baja_musica(vol: float) -> void: _vol = db_to_linear(move_toward(linear_to_db(maxf(_vol, 0.0001)), linear_to_db(vol), 0.3)); con_musica(_con_musica)
