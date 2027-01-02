@@ -81,7 +81,7 @@ def de_iso(archivos):
     for nombre, b, _ in archivos:
         m = re.match(r'(\w+)/(arte|modelos|datos|sonidos|video)/', nombre)
         if m and m[1] in ISO:
-            van[nombre] = {'iso_cap5': 'morgue', 'iso_nave': 'musica9'}.get(m[1], m[1]) if m[2] == 'video' else m[1]
+            van[nombre] = {'iso_cap5': 'morgue', 'iso_nave': 'musica9', 'iso_valle': 'musica1'}.get(m[1], m[1]) if m[2] == 'video' else m[1]
             if nombre.endswith('.import'):
                 van.update(dict.fromkeys(re.findall(r'"res://(\.godot/imported/[^"]+)"', b.decode()), m[1]))
     return van
