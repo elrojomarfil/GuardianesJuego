@@ -117,7 +117,10 @@ func manotazo(z: Node3D = null) -> void:
 func lo_soltaron(z: Node3D) -> void: if z == _agarra: _agarra = null; estado = "libre"; _intocable = 0.6
 
 # ---------- el sigilo ----------
-func agacha() -> void: if agachado or estado == "libre" and linterna and j.se_puede_agachar(): agachado = not agachado
+## Como Tomero: queda agachada hasta que se lo pidan de nuevo. Al apuntar, golpear o zafarse se para un momento y después vuelve sola.
+func agacha() -> void: if agachado or linterna and j.se_puede_agachar(): agachado = not agachado
+## Si tapa la linterna con la mano. Para apuntar la destapa.
+func tapa() -> bool: return agachado and not apunta or ahorcando()
 ## Por atrás, al que no la vio. La del 5 B también, mientras come.
 func de_espaldas() -> IsoSPoseido:
 	if estado != "libre": return null
@@ -145,7 +148,7 @@ func _gira(q: Vector2, al: Vector2, dt: float) -> void:
 
 ## quiere: hacia dónde camina, en el suelo. al: hacia dónde apunta o alumbra, o cero.
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
-	t += dt; _espera -= dt; _intocable -= dt; var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre" and linterna; if apunta or corre and quiere.length() > 0.1 or not estado in ["libre", "hace"] or not j.se_puede_agachar(): agachado = false
+	t += dt; _espera -= dt; _intocable -= dt; var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre" and linterna; if not j.se_puede_agachar(): agachado = false
 	match estado:
 		"libre":
 			vel = (IsoEAjustes.TROTA if corre and pistola else IsoEAjustes.APUNTANDO) if apunta else IsoEAjustes.AGACHADA if agachado else IsoEAjustes.CORRE if corre else IsoEAjustes.CAMINA
@@ -157,7 +160,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"empuja":
 			vel = 0.3; if t > 0.18 and not _hecho: _hecho = true; var z := _cual(IsoEAjustes.EMPUJON_LEJOS, true); if z: z.empujado(mira); j.son.toca("golpe", 0.6)
 			if t > 0.52: estado = "libre"
-		"recarga": vel = IsoEAjustes.CAMINA; _gira(q, al, dt); _iba = minf(t, IsoEAjustes.RECARGA * 0.7); if t > IsoEAjustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
+		"recarga": vel = IsoEAjustes.AGACHADA if agachado else IsoEAjustes.CAMINA; _gira(q, al, dt); _iba = minf(t, IsoEAjustes.RECARGA * 0.7); if t > IsoEAjustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
 		"dolor": if t > 0.4: estado = "libre"
 		"agarrada":
 			zafa = maxf(0.0, zafa - dt * como.cede); _muerde -= dt; if como.pide != "lados" and _agarra.pos.distance_to(pos) > 0.05: mira = (_agarra.pos - pos).normalized()
@@ -171,13 +174,13 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	if not ahorcando(): for z in j.enemigos: if z.en_el_piso() and z.vivo() and z != _agarra: var e: Vector2 = pos - z.pos; var l := e.length(); if l < 0.62 and l > 0.01: pos = j.mundo.saca(pos + e / l * (0.62 - l) * 0.5, 0.24)
 	if estado == "libre" and (t > 0.28 or ahora != "tira"):
 		var c := "" if linterna else "0"
-		if agachado: anima("agachado_camina" if va_ > 0.12 else "agachado", maxf(0.5, va_ / 0.85) if va_ > 0.12 else 1.0, 0.18)
+		if agachado and not apunta: anima("agachado_camina" if va_ > 0.12 else "agachado", maxf(0.5, va_ / 0.85) if va_ > 0.12 else 1.0, 0.18)
 		elif va_ < 0.12: anima(("apunta" if pistola else "alumbra") if apunta else "quieto" + c, 1.0, 0.14)
 		elif apunta and pistola: anima("apunta", 1.0, 0.14)
 		elif apunta: anima("alumbra_anda", va_ / 0.8, 0.14)
 		elif va_ > 2.3: anima("corre" + c, va_ / 3.5, 0.12)
 		else: anima("camina" + c, va_ / 1.4, 0.12)
-	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, false, {} if linterna else PASOS)
+	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, agachado and estado == "recarga", {} if linterna else PASOS)
 	elif capas: capas.suelta(estado == "libre" and va_ >= 0.15)
 	_paso += va_ * dt; if _paso > (1.05 if va_ > DosCapas.CORRE else 0.64): _paso = 0.0; j.pisa(pos, va_ > 2.3, 0.45 if agachado else 1.0); var agua: bool = j.mundo.moja(pos); j.ruido(pos, (IsoEAjustes.AGUA_RUIDO if agua else IsoEAjustes.RUIDO_CORRE) if va_ > 2.3 else (IsoEAjustes.AGUA_AGACHADA if agua else IsoEAjustes.RUIDO_AGACHADA) if agachado else IsoEAjustes.AGUA_CAMINA if agua else IsoEAjustes.RUIDO_CAMINA)
 	if linterna and j.historia.oscuro and j.titulo <= 0.0 and not j.historia.quieta(): bateria = maxf(0.0, bateria - dt / IsoEAjustes.BATERIA)
@@ -188,4 +191,4 @@ var _destapada := 1.0
 func fuerza(dt: float) -> float:
 	if not linterna: return 0.0
 	if bateria < IsoEAjustes.TITILA and randf() < dt * 3.0 or randf() < dt * j.nervios * 4.0: _parpadeo = randf_range(0.1, 0.5)
-	_parpadeo = move_toward(_parpadeo, 1.0, dt * 7.0); _destapada = move_toward(_destapada, IsoEAjustes.TAPA if agachado or ahorcando() else 1.0, dt * 3.0); return _destapada * lerpf(IsoEAjustes.LUZ_MIN, 1.0, smoothstep(0.0, 0.35, bateria)) * _parpadeo * (0.25 if estado == "muerta" else 1.0)
+	_parpadeo = move_toward(_parpadeo, 1.0, dt * 7.0); _destapada = move_toward(_destapada, IsoEAjustes.TAPA if tapa() else 1.0, dt * 3.0); return _destapada * lerpf(IsoEAjustes.LUZ_MIN, 1.0, smoothstep(0.0, 0.35, bateria)) * _parpadeo * (0.25 if estado == "muerta" else 1.0)

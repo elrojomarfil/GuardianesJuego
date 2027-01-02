@@ -8,6 +8,8 @@ De Cris: el ruido existe pero no se dibuja; lo que ve cada zombie se marca apena
 
 Para llevarlo a otro capítulo: que su juego herede de `sigilo.gd`, o que cree estos zombies con `_crea()`. `pone_a_hacer()` les da una tarea a cada uno. `IsoSPoseido` ya sabe rodear al perro (`acosa`, `mordido`) e irse con las campanas (`escucha`, `se_va`); los del grupo `horda` no pierden a Tomero. En el Cap. 11 (`iso_nodriza/`) son los que salen de los tubos, y Josefa también agarra por la espalda. En el Cap. 9 están los que esperan bajo la nieve (`iso_nave/scripts/helado.gd`) y su juego no hereda de `sigilo.gd` (el del 11 tampoco): usa las piezas sueltas (`tomero.gd`, `poseido.gd`, `piso.gd`), porque ahí el piso tiene pendiente y también se maneja.
 
+Agacharse es igual con Tomero y con Josefa (pedido de Cris, 2/1/2027): el botón agacha y levanta; correr no la levanta; al apuntar, pegar o recibir un golpe se para un momento y después vuelve a agacharse sola; agachada recarga a paso de agachada. Lo que cambia con Josefa: agachada tapa la linterna (la destapa para apuntar), y solo se agacha donde hay de quién esconderse. Se prueba con `probar.gd -- agacharse`, en `iso_edificio/` y en `iso_cap6/`.
+
 - `scripts/ajustes.gd`: todos los números.
 - `scripts/poseido.gd`: qué hace cada uno mientras no sabe nada, cómo ve (luz, agachado, pasto, para dónde mira la cabeza), cómo oye, y el cuerpo: avanza lo que avanza el pie, dobla de a poco, la cabeza gira primero, se inclina con envión, tropieza.
 - `scripts/trapo.gd`: la caída. Dieciséis puntos unidos por palitos; de ahí salen los huesos.
