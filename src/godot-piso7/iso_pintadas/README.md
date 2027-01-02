@@ -25,6 +25,6 @@ La 7722 es la ley provincial de 2007 que prohíbe usar cianuro, mercurio, ácido
 - `herramientas/paredes.py modelo.glb`: lista los pedazos de pared libres que miran a la cámara.
 - `herramientas/mira.gd`: fotos de una calle sin jugar.
 
-En Av. España, frente al banco, dos árboles quedaron más chicos y uno sin hojas para que se lea la frase (`avenida.py` y `datos/mapa-espana.json` de `iso_cap6`). Va en tres dibujos para que las copas caigan entre las palabras.
+La del banco de España es chica a pedido de Cris ("que sea mucho más chico", 2/1/2027; la primera ocupaba todo el frente) y va en el tramo del zócalo que los árboles no tapan.
 
 Lo de esta carpeta viaja en `datos.wasm`, no en el paquete de un capítulo, porque lo usan cuatro.

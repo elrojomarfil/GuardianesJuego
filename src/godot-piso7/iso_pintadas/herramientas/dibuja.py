@@ -65,7 +65,7 @@ def gota(nombre, color, alto=1.5):
 if __name__ == '__main__':
     os.makedirs(SALE, exist_ok=True); B, N, RO, AZ, CE = 'e9e6dc', '16151a', 'b3261f', '1f4fa0', '5fb4e0'
     # las de Cris
-    for n, t in (('1', 'EL AGUA DE'), ('2', 'MENDOZA'), ('3', 'NO SE NEGOCIA')): pintada('negocia-banco-' + n, [t], 1.12, B, chorrea=.28, gasta=.05) # en tres, para que los árboles de la vereda caigan entre las palabras
+    pintada('negocia-banco', ['EL AGUA DE MENDOZA', '  NO SE NEGOCIA'], .52, B, .14, chorrea=.1, gasta=.0, junto=.22) # chica, donde no la tapan los árboles: Cris, 2/1/2027
     pintada('negocia-mural', ['EL AGUA DE MENDOZA', 'NO SE NEGOCIA'], 1.05, AZ, .17, fondo='d9d6ca', chorrea=.06)
     pintada('negocia-canal', ['EL AGUA DE MENDOZA NO SE NEGOCIA'], 1.5, B, .15, chorrea=.1, gasta=.14)
     pintada('7722-ladrillo', ['LA 7722 NO SE TOCA'], 1.05, B, chorrea=.3)

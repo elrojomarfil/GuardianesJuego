@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjewxhe8sw7w8"
-path="res://.godot/imported/negocia-banco-2.png-bb9f9e71498dc8edc98cee2dba4f2b3d.ctex"
+uid="uid://jom4pwyxa5eo"
+path="res://.godot/imported/negocia-banco.png-82fe8bf75195d96f85386a48808692c1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://iso_pintadas/arte/negocia-banco-2.png"
-dest_files=["res://.godot/imported/negocia-banco-2.png-bb9f9e71498dc8edc98cee2dba4f2b3d.ctex"]
+source_file="res://iso_pintadas/arte/negocia-banco.png"
+dest_files=["res://.godot/imported/negocia-banco.png-82fe8bf75195d96f85386a48808692c1.ctex"]
 
 [params]
 

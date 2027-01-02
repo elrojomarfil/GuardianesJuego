@@ -25,9 +25,7 @@ const DONDE := {
 		["vende-negro", -113.0, 10.0, 0.5, 90.0, 0.0, 5.2],
 	],
 	"-espana": [ # Caps. 6 y 7
-		["negocia-banco-1", -10.35, -81.4, -0.1, 90.0, 0.0, 1.7], # el banco de antes de llegar a Necochea
-		["negocia-banco-2", -10.35, -92.5, -0.1, 90.0, 0.0, 1.7],
-		["negocia-banco-3", -10.35, -104.6, -0.1, 90.0, 0.0, 1.7],
+		["negocia-banco", -10.35, -81.12, 0.03, 90.0, 0.0, 1.7], # el banco de antes de llegar a Necochea
 		["oro", 92.4, -130.95, 0.0, 0.0, 0.0, 1.7], # el banco grande de Necochea
 		["7722-negro", -10.5, -23.1, 0.1, 90.0, 0.0, 1.7],
 		["avisaron", -19.25, -9.05, 0.3, 0.0, 0.0, 1.9],
