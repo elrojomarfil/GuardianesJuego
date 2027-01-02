@@ -63,7 +63,8 @@ Ya no se juega en el capítulo. Está entero y se abre desde el menú de la esce
 - La llegada: una vuelta con perspectiva (`vuelo()`), la única vez que la cámara mira derecho, para que se vean las tribunas y la cordillera (`shaders/atardecer.gdshader`, con el relieve real del juego publicado). Se saltea con un toque.
 - Anochece mientras se camina (`hora()` en `mundo.gd`).
 - La cama cura y guarda en el dispositivo (`user://iso-cama.cfg`); el menú suma SEGUIR DESDE LA CAMA.
-- Pruebas: `campamento`, `cama`, `dedos_campo`. Fotos: `herramientas/ver.gd` con `vuelo` para la llegada.
+- Lo que se lleva entre dos (la lona y la camilla) se deja solo al llegar. Una flecha marca adónde va (`destino()` en la historia, `_adonde()` en `hud.gd`), en el borde de la pantalla si no se ve. La lona se puede dejar de cualquier lado del armazón (`LLEGA`).
+- Pruebas: `campamento`, `cama`, `lona` (la deja desde cada lado), `dedos_campo`. Fotos: `herramientas/ver.gd` con `vuelo` para la llegada.
 
 ## La Costanera
 

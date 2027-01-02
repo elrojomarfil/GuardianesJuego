@@ -58,6 +58,8 @@ func en_cine() -> Iso5Cinematica: return null
 ## Si maneja la camioneta: la palanca y TIRAR son de ella, la cámara se abre y no están ni los corazones ni los demás botones.
 func maneja() -> bool: return false
 func tira() -> void: pass
+## Adónde hay que llevar lo que tiene en las manos, para marcarlo: [el lugar, qué se hace ahí]. Vacío, si no lleva nada.
+func destino() -> Array: return []
 ## Si la cámara va más abierta.
 func ancha() -> bool: return asalto != null and _chocando and asalto.ancha()
 var asalto: Iso5Asalto ## el choque con el que empieza

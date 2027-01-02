@@ -100,6 +100,15 @@ func lugares() -> Array:
 	if va == 9: l.append([M.lugar_en(_au()), 3.4, "SUBIR", _sube])
 	return l
 func tesoros() -> Array: return []
+const LLEGA := 1.5 ## a cuánto del armazón, de cualquiera de los cuatro lados, alcanza para dejar la lona
+const ARMAZON := Vector2(5.0, 3.2) ## la mitad de lo que mide (herramientas/gambarte.py, campamento())
+const FRENTE := 4.8 ## del medio del armazón al lugar "armazon", que está adelante
+## Cuánto falta hasta los caños, sin importar de qué lado se llegue.
+func _al_armazon(p: Vector2) -> float: var d: Vector2 = (p - j.mundo.lugar2("armazon") + Vector2(0, FRENTE)).abs() - ARMAZON; return d.max(Vector2.ZERO).length()
+## Adónde va lo que llevan, para que la pantalla lo marque: [el lugar, qué se hace ahí].
+func destino() -> Array:
+	if _carga == null or _quieta: return []
+	return [j.mundo.lugar("armazon") + Vector3(0, 1.0, -1.6), "DEJAR LA LONA"] if va == 1 else [j.mundo.lugar("carpa") + Vector3(0, 2.0, 0), "ENTRAR LA CAMILLA"]
 
 func avanza(dt: float) -> void:
 	_t += dt; var T: Iso5Tomero = j.tomero; var M: Iso5Mundo = j.mundo; j.son.musica(musica_(), 0.3); var n := move_toward(_tarde, _meta_tarde(), dt * 0.012); if n != _tarde: _tarde = n; M.hora(n)
@@ -111,8 +120,8 @@ func avanza(dt: float) -> void:
 	var H: Dictionary = j._hechos
 	match va:
 		0: if enfermera.visible and T.pos.distance_to(enfermera.pos) < 3.4: _recibe()
-		1: if _carga and T.pos.distance_to(M.lugar2("armazon")) < 2.6: _arman()
-		3: if _carga and T.pos.distance_to(M.lugar2("carpa")) < 2.2: _entran()
+		1: if _carga and (T.pos.distance_to(M.lugar2("armazon")) < 2.6 or minf(_al_armazon(T.pos), _al_armazon(voluntaria.pos)) < LLEGA): _arman()
+		3: if _carga and (T.pos.distance_to(M.lugar2("carpa")) < 3.0 or M.adentro(T.pos.x, T.pos.y) > 0): _entran()
 		4: if T.pos.distance_to(medica.pos) < 3.0: _la_medica()
 		8: if T.pos.distance_to(_au()) < 6.0: _la_lista()
 	if va == 0 and H.has("c5Recibido") and not H.has("c5Voluntaria") and M.adentro(T.pos.x, T.pos.y) == 0 and not j._fundiendo: _viene_la_voluntaria()
