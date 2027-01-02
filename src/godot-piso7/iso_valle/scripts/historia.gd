@@ -24,19 +24,19 @@ var bidones := 0 ## los que ya sacó del galpón
 var refuerzos := false
 var _tirado: Node3D ## el bidón que se le cayó
 
-func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoVPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoVEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2])); cine = IsoVCinematica.new(); j.add_child(cine); cine.arma(j); inicial = IsoVInicial.new(); j.add_child(inicial); inicial.arma(j)
+func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoVPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoVEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2])); cine = IsoVCinematica.new(); j.add_child(cine); cine.arma(j); llegada = IsoVLlegada.new(); j.add_child(llegada); llegada.arma(j); inicial = IsoVInicial.new(); j.add_child(inicial); inicial.arma(j)
 ## La música de andar: el Cap. 1 tiene la suya; el 2, una variación.
 func tema() -> void:
 	if va == 1: j.son.musica("res://musica/valle.ogg", IsoVAjustes.MUSICA_VALLE)
 	else: j.son.musica("res://musica/galpon.ogg", IsoVAjustes.MUSICA_GALPON)
 ## Con sigilo se juega a pie. Con el Ente despierto o la avioneta en marcha ya no hay a quién esconderse.
 func hay_sigilo() -> bool: return not cabina.abierta and not vuelo.activo and (pista.fase == "parada" if va == 2 else not ente.despierto() and ente.vivo())
-func quieta() -> bool: return en_cine() != null or j.hud.mirando() or mira_a != null or cabina.abierta
+func quieta() -> bool: return tapa() or j.hud.mirando() or mira_a != null or cabina.abierta
 func lugar(n: String) -> Vector3: var p: Array = j.mundo.mapa.lugares[n]; return Vector3(p[0], p[1], p[2])
 func _visto(o: String, si: bool) -> void: if j.mundo.objetos.has(o): j.mundo.objetos[o].visible = si
 
 func de_cero() -> void:
-	cine.corta(); inicial.corta(); vuelo.corta(); _del_viaje(); abiertas = 0; vueltas = 0; tomado = {}; _segura = 0; _avisos = {}; _fin_t = -1.0; _baja_ola = false; _meta = 122.3; j.mundo.llega = 122.3; j.mundo.ola = 0.0; j.mundo.corre_el_agua(); ente.revive()
+	cine.corta(); llegada.corta(); inicial.corta(); vuelo.corta(); _del_viaje(); abiertas = 0; vueltas = 0; tomado = {}; _segura = 0; _avisos = {}; _fin_t = -1.0; _baja_ola = false; _meta = 122.3; j.mundo.llega = 122.3; j.mundo.ola = 0.0; j.mundo.corre_el_agua(); ente.revive()
 	for c in j.mundo.compuertas: c.abre = 0.0
 	for o in ["escopeta", "mochila", "mapa", "botiquin", "caja", "campera", "carta", "cartuchos"]: _visto(o, true)
 	_visto("pala", true)
@@ -137,9 +137,11 @@ func encuadra() -> Vector2:
 	var d: Vector2 = ente.pos + Vector2(-1.2, -1.2) - j.tomero.pos; return d * (0.68 if j.controles.dedos else 0.62) * clampf((27.0 - d.length()) / 8.0, 0.0, 1.0)
 ## La cinemática: una vez por partida, la primera vez que lo ve. Devuelve si la pasa.
 var cine: IsoVCinematica
-var inicial: IsoVInicial ## la del comienzo
-## La que está pasando, o null.
-func en_cine() -> Node: return inicial if inicial.tapa() else cine if cine.tapa() else null
+var llegada: IsoVLlegada ## la del avión llegando al Gambarte (Cap. 2)
+var inicial: IsoVInicial ## la del comienzo del Cap. 1
+## Mientras una de las tres tapa, el juego está quieto; un toque le va a ella.
+func tapa() -> bool: return cine.tapa() or llegada.tapa() or inicial.tapa()
+func toca_cine() -> void: (llegada if llegada.tapa() else inicial if inicial.tapa() else cine).toca()
 var _presentado := false
 func lo_ve() -> bool: return va == 1 and not _presentado and cine.hay() and j.tomero.estado == "libre" and not j.hud.hablando() and not quieta()
 func presenta() -> bool:

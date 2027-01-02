@@ -214,12 +214,17 @@ def plaza_san_martin():
     for i, (k, v) in enumerate(COLORES.items()):
         if k in ('bronce', 'bronceo', 'broncec', 'granegro', 'granegroc'): y, x = i // 8 * 8, i % 8 * 8; assert y < 128; L[y:y + 8, x:x + 8] = hexa(v) * (1 + .05 * R.standard_normal((8, 8, 1)))
     guarda('lisos', L); R = antes
+def esquina():
+    """La esquina de España y Espejo: el hormigón con las marcas del encofrado y la corteza de los plátanos, clara y a manchones."""
+    global R; antes, R = R, np.random.default_rng(1190); n = 208; a = tonos(ruido(n, (30, .7), (6, .5), (1, .4)), rampa('7c766c 868076 90897e 9a9388')); a[::13] *= .86
+    for y in range(0, n, 13): a[y:y + 13, int(R.integers(n))] *= .85
+    manchas(a, n, 1.7, '5c5850', .4, 9); guarda('hormigon', a); n = 64; m = ruido(n, (7, 1.), (2, .5)); a = tonos(ruido(n, (3, .5), (1, .5)), rampa('9a9680 a8a48c b4b098')); a[m > .5] = hexa('76786a'); a[m < -.9] = hexa('ccc8b0'); guarda('corteza', a); R = antes
 def cuadra():
     """La cuadra de España 1200: la laja gris del hotel las baldosas de la entrada del ex Banco Hipotecario y las tejuelas de sus techos."""
-    global R; antes, R = R, np.random.default_rng(1224); n = 208; a = np.zeros((n, n, 3)); a[:] = hexa('463f3e'); k = hexa('645a58')
+    global R; antes, R = R, np.random.default_rng(1224); n = 208; a = np.zeros((n, n, 3)); a[:] = hexa('766f6d'); k = hexa('857d7a')
     for y in range(0, n, 4):
         x = -int(R.integers(24))
-        while x < n: w = int(R.integers(12, 30)); a[np.ix_(range(y, y + 3), np.arange(x, x + w - 1) % n)] = k * R.uniform(.84, 1.16); x += w
+        while x < n: w = int(R.integers(12, 30)); a[np.ix_(range(y, y + 3), np.arange(x, x + w - 1) % n)] = k * R.uniform(.93, 1.07); x += w
     guarda('laja', a * (1 + .05 * ruido(n, (24, 1.))[..., None])); guarda(*baldosas('placita', 'a09484 a89c8a b0a492', '7a7064', 13, .05, rotas=.01))
     n = 104; y, x = np.mgrid[:n, :n]; a = tonos(ruido(n, (8, .6), (.8, .4)), rampa('544c44 5e554c 685f55 72685d')); a[((x + y) % 8 == 0) | ((x - y) % 8 == 0)] *= .6; m = ruido(n, (5, 1.), (1, .3)) > 1.; a[m] = a[m] * .45 + hexa('567a68') * .55; guarda('tejuela', a); R = antes # las tejuelas en rombo, con verdín
 CIUDAD = (asfalto, veredas, revoques, persiana, techos, vidriera, marmol, hospital, cesped)
