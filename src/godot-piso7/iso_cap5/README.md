@@ -90,6 +90,9 @@ Iguales a los de Tunuyán: "?" si oyó algo (estado `duda`: va adonde sonó, mir
 
 - El rescate: seis poseídos (`RONDA` en `scripts/historia.gd`) lo rodean frente al kiosco, en estado `acosa`. Se le tiran de a uno. La mitad se da vuelta con el primer tiro; los tercos, cuando Tomero se acerca o sigue tirando. Los voluntarios no se meten hasta que se dan vuelta. Cuando no queda ninguno encima, el perro pelea (`defiende`); al terminar viene, Tomero lo acaricia y le pone el nombre.
 - Las órdenes siguen el Cap. 5 de costado: un solo botón que cambia (`orden()` en `scripts/perro.gd`): ATACÁ si hay a quién, VENÍ si está lejos u ocupado, MIMO si Tomero está quieto y sin peligro, BUSCÁ si no. `confianza` sube con los mimos y con lo que encuentra: obedece antes y muerde más seguido.
+- Es un criollo caramelo, mediano tirando a grande (pedido de Cris, 2/1/2027, con dos fotos; antes era chocolate, chico y de pelo largo). Sale de `herramientas/perro.py`: una sola piel sobre 32 huesos encadenados (columna, cuello, mandíbula, orejas, cola de cinco tramos y patas de cuatro o cinco). El tamaño es `ESC`; los colores, `MIEL` y los que siguen; cada movimiento es una función en `ANIM`.
+- Las patas se calculan desde donde pisan. Al rehacerlo, el script imprime a cuántos metros por segundo va cada paso sin patinar: si cambia, se copia en `PISA`, en `scripts/perro.gd`. Ahí también se dobla el lomo al girar (`_dobla()`) y, si gira parado, da pasos. `tironea` es cuando tiene agarrado a un zombie.
+- Los ladridos y gruñidos son los de siempre: las grabaciones de Cris, `sonidos/perro-*.ogg`.
 - Lo que muestra sale de `tesoros()` en `scripts/historia.gd`: lo que está a la vista y tres cosas escondidas que solo encuentra él (`ESCONDIDOS`).
 
 ## La lupa
