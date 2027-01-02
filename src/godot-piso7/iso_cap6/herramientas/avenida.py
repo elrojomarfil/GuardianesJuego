@@ -48,10 +48,20 @@ def atras(z0, z1, alto, f=13., m='rev_gris', x=-MURO, techo='membrana'):
     """El cuerpo del edificio, atrás del frente: el techo, con lo que tiene arriba."""
     w = z0 - z1
     with con(x, z0, 90): en('techos'); caja(w / 2, 0, -f / 2 - 2.2, w - .1, alto, f - 4.4, m, tapa=techo); caja(w / 2, alto - .05, -2.3, w - .1, .1, 4.4, techo, lados='t'); terraza(w, alto, f); [caja(s, alto, -f / 2, .24, .6, f - .2, m, tapa='cemento') for s in (.14, w - .14)]; caja(w / 2, alto, -.2, w, .6, .24, m, tapa='cemento'); choca(w / 2, -f / 2, w, f); _ = en('frente')
+GASTA = (18, 18, 6882) # cuántos dados tiraban los edificios que estaban antes en esos lugares
+def platano(x, z, r, h):
+    """El plátano de las veredas de España: tronco claro y manchado, que se abre arriba, y la copa alta. h: dónde empieza la copa."""
+    tubo((x, -.1, z), (x + .06, h * .62, z), .27, .21, 'corteza', 8); P = (x + .06, h * .62, z); redondo(x, z, .3)
+    for a, b, c in ((.34, .1, 1.), (-.26, .24, 1.06), (.02, -.34, .96)): m = (x + a * r, h * .62 + (h + r * .4 - h * .62) * .55, z + b * r); tubo((P[0], P[1] - .1, P[2]), m, .15, .11, 'corteza', 6); tubo(m, (x + a * r * 1.5, (h + r * .45) * c, z + b * r * 1.5), .11, .06, 'corteza', 5)
+    C.ARBOLES.append([round(x, 2), round(VEREDA + h - 3.2, 2), round(z, 2), round(r, 2), 0])
 def cuadras():
     en('frente'); x = -MURO; w = lambda m: round(m * 20)
-    frente(ES.edificio, x, 150, 90, w(12), 'casona', (190, 170, 140), 'MERCERIA', (92, 48, 58)); atras(150, 138, 10.8); frente(ES.edificio, x, 138, 90, w(12.4), 'ladrillo', (160, 92, 72), 'ELECTRO', (40, 62, 96)); atras(138, 125.6, 14.2, m='ladrillo')
-    for z, que in ((113, CU.hotel), (92, CU.casa), (80, CU.negocios), (50.1, CU.porton)): # el orden de la cuadra es el de verdad: cuadra.py
+    [F.grupo('_') or ES.edificio(0, w(a), *q) or F.GRUPOS.pop('_') for a, q in ((12, ('casona', (190, 170, 140), 'MERCERIA', (92, 48, 58))), (12.4, ('ladrillo', (160, 92, 72), 'ELECTRO', (40, 62, 96))))] # los dos frentes inventados que había acá no van más: se dibujan y se tiran para que los otros salgan idénticos
+    for q, (z, que) in enumerate(((150, CU.vecino), (143.4, CU.esquina))):
+        with CU.aparte(1190 + q, GASTA[q]), con(x, z, 90): que()
+    with CU.aparte(1210, GASTA[2], 2722530810), con(x, 113, 90): CU.hotel()
+    with CU.aparte(235), con(-43.8, 113, 0): CU.espejo_()
+    for z, que in ((92, CU.casa), (80, CU.negocios), (50.1, CU.porton)): # el orden de la cuadra es el de verdad: cuadra.py
         with con(x, z, 90): que()
     en('frente'); frente(ES.gremial, x, 72, 90, 184); atras(72, 62.8, 13.2); frente(ES.super_express, x, 62.8, 90, 254, abierto=False, marquesa=True, vidrio=True); atras(62.8, 50.1, 18.9)
     frente(ES.hipotecario, x, 44, 90, True) # el ala, la entrada en diagonal y la placita
@@ -77,7 +87,7 @@ def cuadras():
     with con(x, -55.5, 90): luz(1.9, 2.2, 1.4, 'dff0e8', 1.5, 7., 'titila', .6)
     with con(x, -37.5, 90): luz(1.8, 2.2, 1.6, 'ffd8a0', 1.1, 6., 'fija', .5)
     # las otras esquinas del oeste: patios y casas, atrás de lo que se ve
-    en('techos'); [(caja(a, 0, b, w, h, f, m, tapa=t), choca(a, b, w, f)) for a, b, w, f, h, m, t in ((-34, 137, 20, 25, 6., 'rev_crema', 'chapa'), (-60, 137, 28, 25, 5., 'rev_rosa', 'membranar'), (-88, 137, 24, 25, 7., 'rev_gris', 'membrana'), (-34, 92, 20, 36, 5.6, 'rev_celeste', 'chapa'), (-60, 92, 30, 36, 6.4, 'ladrillo', 'membrana'), (-88, 92, 24, 36, 5., 'rev_verde', 'chapa'), (-40, 58, 26, 28, 5., 'rev_blanco', 'membranar'), (-72, 58, 34, 28, 7., 'rev_crema', 'membrana'), (-70, 24, 38, 32, 6., 'rev_ocre', 'chapa'),
+    en('techos'); [(caja(a, 0, b, w, h, f, m, tapa=t), choca(a, b, w, f)) for a, b, w, f, h, m, t in ((-34, 137, 20, 25, 6., 'rev_crema', 'chapa'), (-60, 137, 28, 25, 5., 'rev_rosa', 'membranar'), (-88, 137, 24, 25, 7., 'rev_gris', 'membrana'), (-34, 86, 20, 24, 5.6, 'rev_celeste', 'chapa'), (-60, 92, 30, 36, 6.4, 'ladrillo', 'membrana'), (-88, 92, 24, 36, 5., 'rev_verde', 'chapa'), (-40, 58, 26, 28, 5., 'rev_blanco', 'membranar'), (-72, 58, 34, 28, 7., 'rev_crema', 'membrana'), (-70, 24, 38, 32, 6., 'rev_ocre', 'chapa'),
         (-36, -24, 24, 29, 7., 'rev_gris', 'membrana'), (-66, -24, 32, 29, 5., 'rev_rosa', 'chapa'), (-92, -24, 18, 29, 6., 'ladrillo', 'membrana'), (-42, -57, 36, 34, 5.6, 'rev_celeste', 'membranar'), (-80, -57, 38, 34, 6.6, 'rev_crema', 'chapa'), (-38, -94, 22, 40, 8.6, 'rev_crema', 'membrana'), (-64, -94, 28, 40, 5., 'rev_verde', 'chapa'), (-90, -94, 20, 40, 7., 'rev_gris', 'membranar'))]
     # al norte de la iglesia: la pared rosada, con el jardín atrás
     en('frente'); z = BZ - m_(102); caja(-15.4, 0, z - 9, .5, 3.2, 18., 'rev_rosa', tapa='marmol'); choca(-15.4, z - 9, .6, 18); caja(-18.4, 0, z - .4, 6., 3.2, .5, 'rev_rosa', tapa='marmol'); choca(-18.4, z - .4, 6, .6); caja(-15.4, 0, z - 9, .62, .7, 18., 'marmolt'); [palmera(a, z - b, c) for a, b, c in ((-20, 6, 7.4), (-24, 13, 6.))]; [arbol(a, z - b, 2.6) for a, b in ((-19, 11), (-26, 5), (-31, 12), (-39, 6))]
@@ -102,11 +112,11 @@ def cosas():
     for i, s in enumerate((-140, -104, -82, -61, -36, -22, 18, 36, 58, 80, 104, 136, 168)): farol(s, 6.6, i not in (4, 9), 'titila' if i in (2, 7) else 'fija')
     for i, s in enumerate((-126, -92, -70, -48, -26, 14, 44, 70, 94, 130, 152)): farol(s, -6.6, i not in (3, 6), 'fija')
     en('fijo')
-    for z in (146, 134, 105.6, 94.6, 83.6, 73.4, 50., 41.4, -13.4, -30.6, -40.6, -49.6, -64, -73, -85, -95, -105): arbol(-7.7, z, azar(1.8, 2.3))
-    for z in (136, 106, 90, 72, 54, 34, 16, -14, -32, -50, -72, -90, -108, -136, -152, -170): arbol(7.7, z, azar(1.7, 2.1))
+    for z in (146, 139, 105.6, 96.2, 83.6, 73.4, 50., 41.4, -13.4, -30.6, -40.6, -49.6, -62., -69.2, -85, -95, -105): platano(-7.7, z, azar(1.8, 2.3) + 1.1, 8.2)
+    for z in (136, 106, 90, 72, 54, 34, 16, -14, -32, -50, -72, -90, -108, -136, -152, -170): platano(7.7, z, azar(1.7, 2.1) + .6, 5.)
     for x in (-38, -49, -66, -78, -90): arbol(x, NECO - 6.6, 2.1); arbol(x + 4, NECO + 6.6, 2.)
-    for q in ((-3.9, 97, 'toro', 92), (-3.8, 78, 'corola', 88), (3.9, 86, 'fitito', 270), (3.8, 63, 'etio', 268), (-1.2, 41., 'furgon', 118), (3.7, 31, 'clasico', 90), (-3.9, -20., 'doce', 90), (1.2, -33, 'corola', 64), (-3.8, -47, 'clasico', 91), (3.9, -58, 'toro', 270), (-1.8, -79, 'fitito', 142), (3.7, -94, 'etio', 92), (3.8, -146, 'corola', 90), (-3.9, -168, 'furgon', 88)): auto(q[2], q[0], q[1], q[3])
-    for x, z, g, q in ((-30, ESPEJO - 1.5, 4, 'corola'), (-19, GUTI + 1.6, 172, 'furgon'), (-31, GUTI - 2., 6, 'etio'), (-52, NECO + 2.6, 0, 'toro'), (-68, NECO + 3.2, 180, 'clasico'), (-80, NECO + 2.8, 2, 'corola'), (19, GUTI - 1, 170, 'doce'), (18, NECO + 1, 12, 'clasico')): auto(q, x, z, g)
+    for q in ((-3.9, 97, 'taxi', 92), (-3.8, 78, 'corola', 88), (3.9, 86, 'fitito', 270), (3.8, 63, 'taxi', 268), (-1.2, 41., 'furgon', 118), (3.7, 31, 'clasico', 90), (-3.9, -20., 'doce', 90), (1.2, -33, 'taxi', 64), (-3.8, -47, 'clasico', 91), (3.9, -58, 'toro', 270), (-1.8, -79, 'fitito', 142), (3.7, -94, 'taxi', 92), (3.8, -146, 'corola', 90), (-3.9, -168, 'furgon', 88)): auto(q[2], q[0], q[1], q[3])
+    for x, z, g, q in ((-30, ESPEJO - 1.5, 4, 'taxi'), (-19, GUTI + 1.6, 172, 'furgon'), (-31, GUTI - 2., 6, 'etio'), (-52, NECO + 2.6, 0, 'toro'), (-68, NECO + 3.2, 180, 'clasico'), (-80, NECO + 2.8, 2, 'corola'), (19, GUTI - 1, 170, 'doce'), (18, NECO + 1, 12, 'clasico')): auto(q, x, z, g)
     # hasta dónde se puede ir: Espejo, Gutiérrez, el lado este de Necochea y España más al norte
     for c, w, g in (((0, 126.6), 22, 0), ((-15., ESPEJO), 16, 90), ((14., ESPEJO), 16, 90), ((-15.6, GUTI), 15, 90), ((0, -173.), 22, 0)):
         n = int(w / 2.3); a, b = math.cos(math.radians(g)), -math.sin(math.radians(g)); [valla(c[0] + (i - (n - 1) / 2) * 2.35 * a + azar(-.3, .3), c[1] + (i - (n - 1) / 2) * 2.35 * b + azar(-.3, .3), g + azar(-10, 10)) for i in range(n)]; choca(c[0], c[1], w + 8, .6, g, alto=1.2)
