@@ -25,6 +25,13 @@ La idea: solo se dibuja lo que Josefa alcanza a ver. Lo que tapa una pared o una
 - Las paredes que tapan se bajan solas (`Mundo._baja`).
 - Diálogos: `datos/dialogos.json`, copiados del juego sin cambios. Sonidos y música, los del juego.
 
+## La cinemática de Ramírez
+Pedido de Cris del 01/01/2027: Josefa sale de la pieza del 7 A, caen gotas verdes del techo, mira y está él. A Josefa se la ve siempre de espaldas (corrección suya), con la piel más clara, la cola alta, larga y lisa, y sin aros (pedido del 02/01/2027; solo acá, la del juego no cambia).
+- `scripts/cinematica.gd` y `video/ramirez.ogv` (sin sonido). Tapa todo y el juego queda quieto. El siseo y el grito son `mutado-sisea` y `mutado-grune`, los del juego; `mutado-grune` es el que grabó Cris. La música es la que ya sonaba.
+- La pasa `_presenta()` en `historia.gd`, una vez por partida; dos toques la saltean. Al volver, él se tira del techo (`se_tira` en `ramirez.gd`). Si se pierde y se reintenta, sale del baño como antes. "La puerta del baño... está abierta." se lee arriba del video.
+- Se hizo en Blender (Cycles) con los códigos de `/mnt/project-files/guardianes/cinematica-ramirez/codigo/` (`pelir.py` los planos, `armar.py` el acabado).
+- Prueba: `cine`. En las demás pruebas no se pasa.
+
 ## El sigilo
 Pedido de Cris del 31/12/2026. Hay en los pisos 6 y 5 (`hay_sigilo()` en `juego.gd`); con Ramírez, el otro como él, el cuadrúpedo, lo del ascensor y don Rubén, no.
 - C, B del joystick o AGACHAR: Josefa se agacha, tapa la linterna con la mano (`TAPA`) y hace menos ruido, también en el agua del 5. Por eso curarse es solo con H (o la cruceta para abajo). Corriendo, apuntando o con un golpe se para.

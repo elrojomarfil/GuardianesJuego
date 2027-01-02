@@ -44,7 +44,7 @@ func _dibuja_foto() -> void:
 	draw_texture_rect(f, Rect2(((size - t) / 2).round() + Vector2(0, (1.0 - a) * 20 * e), t), false, Color(1, 1, 1, a)); if _foto_t > 1.4: _texto(Vector2(size.x / 2, size.y * 0.91), "TOCÁ PARA SEGUIR" if j.controles.dedos else "[E] SEGUIR", Color("f2e6cc"))
 var jefe := -1.0 ## la vida del jefe, de 0 a 1; menos de cero, no hay
 func _barra_jefe() -> void:
-	var w := roundf(150 * e); var x := (size.x - w) / 2; var y := 19 * e; _texto(Vector2(size.x / 2, 6 * e), "EL CONGLOMERADO", Color("d8f0c0")); _px(x - e, y - e, w + 2 * e, 6 * e, Color(0.05, 0.04, 0.06, 0.8)); _px(x, y, w * jefe, 4 * e, Color("5ab86a")); for i in range(1, 5): _px(x + w * i / 5.0, y, e, 4 * e, Color(0.05, 0.04, 0.06, 0.8))
+	var w := roundf(150 * e); var x := (size.x - w) / 2; var y := 19 * e; _texto(Vector2(size.x / 2, 6 * e), "EL FORENSE", Color("f0dcc8")); _px(x - e, y - e, w + 2 * e, 6 * e, Color(0.05, 0.04, 0.06, 0.8)); _px(x, y, w * jefe, 4 * e, Color("a8261e")); for i in range(1, 5): _px(x + w * i / 5.0, y, e, 4 * e, Color(0.05, 0.04, 0.06, 0.8))
 ## El título del capítulo, con la misma letra y el mismo titileo que los demás (scripts/hud.gd, _dibuja_capitulo).
 var _cap_t := 99.0
 var _cap := ["", []]

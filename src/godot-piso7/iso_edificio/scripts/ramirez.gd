@@ -54,6 +54,8 @@ func oye(p: Vector2, r: float) -> void: if vivo() and pos.distance_to(p) < r: _b
 
 func sale() -> void: _pone("sale", "corre", 1.2); visible = true; pos = Vector2(19.65, 1.4); mira = Vector2.DOWN; _voz("ataca", 1.0)
 ## Aparece prendido del techo, cabeza abajo, y se queda ahí hasta que le digan.
+## Arranca arriba, sobre ese punto, y se tira: es como sigue la cinemática.
+func se_tira(p: Vector2) -> void: pos = p; mira = Vector2.UP; visible = false; sabe = true; _polvo = 0.0; _pone("acecha")
 func asoma(p: Vector2) -> void: vida = toda; pos = p; mira = Vector2(-0.4, 1).normalized(); visible = true; sabe = true; _pone("asoma", "acecha"); _voz("ataca", 1.0)
 func trepa() -> void: if estado == "asoma": _pone("techo"); visible = false; _polvo = 0.0; _voz("sisea", 0.9)
 func _escapa() -> void:

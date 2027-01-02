@@ -243,8 +243,8 @@ func ordenes() -> void:
 
 ## Fotos del jefe, golpe por golpe.
 func jefe_fotos() -> void:
-	j.empieza_en(12); await pasa(1.0); j._hechos.c5Pelea2 = true; var J = j.historia.jefe; j.tomero.pos = Vector2(34.4, 25.2); j.historia._escena = true; J.empieza(); await pasa(2.0); J.estado = "quieto"; J.activo = false; j.hud.jefe = 1.0; j.hud._cartel_t = 0.0; J.mira = (j.tomero.pos - J.pos).normalized()
-	for q in [["quieto", 0.5], ["mazazo", 0.3], ["mazazo", 0.6], ["mazazo", 0.75], ["mazazo", 0.9], ["agarra", 0.3], ["agarra", 0.5], ["agarra", 0.8], ["camina", 0.4]]:
+	j.empieza_en(12); await pasa(5.0); j._hechos.c5Pelea2 = true; var J = j.historia.jefe; j.tomero.pos = Vector2(34.4, 25.2); j.historia._escena = true; J.empieza(); await pasa(2.0); J.estado = "quieto"; J.activo = false; j.hud.jefe = 1.0; j.hud._cartel_t = 0.0; J.mira = (j.tomero.pos - J.pos).normalized()
+	for q in [["quieto", 0.5], ["mazazo", 0.3], ["mazazo", 0.6], ["mazazo", 0.75], ["mazazo", 0.9], ["agarra", 0.3], ["agarra", 0.5], ["agarra", 0.8], ["camina", 0.4], ["camina", 1.2], ["grita", 0.7], ["tiene", 0.4], ["duele", 0.3], ["muere", 0.8], ["muere", 2.0]]:
 		J.estado = "quieto"; J.anima(q[0], 1.0, 0.0, true); await pasa(q[1]); await foto("%s%d" % [q[0], q[1] * 100])
 ## Toca la acción de acá, si es la que espera.
 func usa(que: String) -> void:
@@ -264,7 +264,7 @@ func pelea_jefe(tope := 90.0) -> void:
 			await baja(); if not j.tomero.agachado: await toque(KEY_C)
 			await pasa(0.1); continue
 		if j.tomero.agachado: await toque(KEY_C)
-		var z = J; for s in J.sueltos: if is_instance_valid(s) and s.vivo() and s.pos.distance_to(j.tomero.pos) < 3.5: z = s
+		var z = J; for s in j.historia.del_cajon: if is_instance_valid(s) and s.vivo() and s.pos.distance_to(j.tomero.pos) < 3.5: z = s
 		if z.pos.distance_to(j.tomero.pos) < 2.6 and not torpe: await baja(); suelta(); var d: Vector2 = (j.tomero.pos - z.pos).normalized().rotated(0.7); await ir(j.mundo.saca(j.tomero.pos + d * 1.8, 0.3), KEY_SHIFT, 0.5, 1.0)
 		else: await apunta_y_tira(z)
 	await baja(); suelta()
@@ -277,7 +277,7 @@ func interior() -> void:
 	await ir(Vector2(30.7, 8.2)); await usa("FARMACIA"); await ir(Vector2(30.7, 5.6)); await pasa(0.5); await foto("04-farmacia"); await nada(); await ir(Vector2(30.7, 5.2), 0, 0.3); await usa("RECETAS"); await ir(Vector2(32.95, 3.3)); await ir(Vector2(28.95, 3.6), 0, 0.35); await usa("SUERO"); await ir(Vector2(30.2, 2.6), 0, 0.35); await usa("VENDAS"); await espera(func(): return j._hechos.has("c5Abajo") and not j.hud.hablando()); ve("le dicen del subsuelo", j._hechos.has("c5Abajo"))
 	await ir(Vector2(44.2, 8.0)); await usa("SUBSUELO"); await pasa(2.5); await foto("05-subsuelo"); ve("bajó", j.mundo.cuarto(j.tomero.pos) == "sub")
 	await ir(Vector2(20, 22.6)); await foto("06-golpe"); await ir(Vector2(25.2, 22.7)); await usa("MORGUE"); await ir(Vector2(27.4, 21.7), 0, 0.5); await usa("PLANILLA"); await pasa(0.5); await nada(); ve("agarró el cargador", j._hechos.has("c5Cargador")); await foto("07-morgue")
-	await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return j.historia.jefe.activo); ve("despertó", j.historia.jefe.activo); await pasa(2.2); await foto("08-jefe"); await toque(KEY_R); await pelea_jefe(40.0); await foto("09-pelea"); await pelea_jefe(); ve("cayó el Conglomerado, con %d de vida y %d balas" % [j.tomero.vida, j.tomero.balas], not j.historia.jefe.vivo() and j.tomero.vida > 0); await pasa(1.0); await foto("10-cae"); await pasa(3.5); await nada()
+	await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return j.historia.jefe.activo); ve("despertó", j.historia.jefe.activo); await pasa(2.2); await foto("08-jefe"); await toque(KEY_R); await pelea_jefe(40.0); await foto("09-pelea"); await pelea_jefe(); ve("cayó el Forense, con %d de vida y %d balas" % [j.tomero.vida, j.tomero.balas], not j.historia.jefe.vivo() and j.tomero.vida > 0); await pasa(1.0); await foto("10-cae"); await pasa(3.5); await nada()
 	await arriba_con_todo()
 func arriba_con_todo() -> void:
 	await ir(Vector2(42.3, 22.9), 0, 0.5); await usa("FARMACIA"); await ir(Vector2(45.7, 21.2)); await foto("11-farmacia2"); await usa("ESTANTE"); await ir(Vector2(48.3, 21.3), 0, 0.5); await usa("HELADERA"); ve("tiene los cinco", j.historia._cuantos() == 5)
@@ -286,10 +286,45 @@ func clara() -> void:
 	if j.historia.va < 21: j.empieza_en(13); await pasa(1.0)
 	await ir(Vector2(16.4, 9.2), 0, 1.0, 50.0); await foto("12-clara"); await espera(func(): return j.hud.foto_que.is_valid()); await pasa(1.6); await foto("13-foto"); await toque(KEY_E); await espera(func(): return j.historia.va == 23); ve("Clara va con él", j.historia.va == 23 and j.historia.clara.sigue)
 	await ir(Vector2(4.95, 12.2)); await foto("14-salen"); ve("Clara lo sigue", j.historia.clara.pos.distance_to(j.tomero.pos) < 5.0); await usa("SALIR"); await pasa(4.0); await foto("15-fin")
-func jefe_solo() -> void: j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return j.historia.jefe.activo); await pasa(2.0); await toque(KEY_R); await pelea_jefe(120.0); ve("cayó, con %d de vida y %d balas y %d cartuchos" % [j.tomero.vida, j.tomero.balas, j.tomero.cartuchos], not j.historia.jefe.vivo() and j.tomero.vida > 0)
+## Para las pruebas de la pelea: la saltea.
+func sin_cine() -> void:
+	var C = j.historia.cine; if C.tapa(): C._vuelve(); await pasa(0.05)
+## La cinemática de El Forense: entra al llegar a la morgue, el juego queda quieto, la música sigue sin corte hasta la pelea, no se repite y se puede saltear.
+func cine() -> void:
+	var suena := func(n: String): ve("suena " + n, j.son._suena == "res://musica/%s" % n and j.son._musica.playing)
+	j.empieza_en(12); await pasa(1.0); var H = j.historia; var C = H.cine; ve("todavía no", C.fase == "no"); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return C.fase == "anda", 3.0); ve("arranca al entrar", C.tapa()); var p: Vector2 = j.tomero.pos
+	await pasa(5.0); ve("el juego queda quieto", p == j.tomero.pos and not H.jefe.activo); suena.call("cinematica-forense.ogg"); await foto("k-anda")
+	await toque(KEY_E); await foto("k-saltea"); ve("un toque no la saltea", C.fase == "anda"); await pasa(4.0); j._pausa(true); var t0: float = C.t; await pasa(2.0); ve("con la pausa se frena", C.t == t0 and not C.visible); j._pausa(false)
+	while C.t < 14.0: await process_frame
+	ve("grita", C.grito); while C.fase == "anda": await process_frame
+	suena.call("cajones.ogg"); await pasa(1.5); await foto("k-vuelve"); ve("se ve el juego", C.fase == "no" and not C.visible and H.quieta()); await espera(func(): return H.jefe.activo, 30.0); await pasa(0.1); suena.call("forense.ogg")
+	j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero._hiere(3); await pasa(6.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await pasa(1.5); ve("al reintentar no se repite", not C.tapa()); await espera(func(): return j.historia.jefe.activo, 10.0); ve("y pelea", j.historia.jefe.activo)
+	j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); C = j.historia.cine; await espera(func(): return C.fase == "anda", 3.0); await toque(KEY_E); await toque(KEY_E); ve("dos toques la saltean", not C.tapa()); suena.call("cajones.ogg"); await pasa(1.0); await foto("k-salteada")
+## Los cajones de la morgue: primero los brazos, después salen, y cuando cae el jefe se apagan. Tomero no pelea: se lo deja sin que lo toquen.
+func cajones() -> void:
+	j.empieza_en(12); await pasa(1.0); var H = j.historia; ve("cerrados al entrar", j.mundo.cajones.size() == 6 and j.mundo.cajones.all(func(q): return not q.abierto)); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await sin_cine(); await espera(func(): return H._cuantos_cajones == 1, 12.0); ve("la pelea espera", not H.jefe.activo)
+	await pasa(0.35); await foto("k-1puerta"); await pasa(1.0); await foto("k-2manos"); await pasa(1.0); await foto("k-3brazos"); await pasa(0.7); await foto("k-4brazos"); ve("tres, y solo los brazos", H.del_cajon.size() == 3 and H.del_cajon.all(func(z): return z.estado == "asoma")); await espera(func(): return H.jefe.activo)
+	H.jefe.activo = false; H.jefe.estado = "quieto"; H.jefe.anima("quieto"); j.tomero._intocable = 999.0; j.tomero.pos = Vector2(33.4, 21.4); var z = H.del_cajon[0]; var n := 0.0
+	while z.estado == "asoma" and n < 12.0: n += 0.1; await pasa(0.1)
+	ve("los brazos solos un buen rato: %.1f s" % n, n > 2.5)
+	for i in 9: await foto("k-5sale%d" % i); await pasa(0.3)
+	await pasa(3.0); await foto("k-6parado"); ve("se levantó afuera y va a buscarlo: %s en %s" % [z.estado, z.pos], z.pos.y > 18.2 and z.trapo == null and z.vivo())
+	await pasa(7.0); await foto("k-7tres"); ve("salieron los tres", H.del_cajon.all(func(q): return not q.de_la_pared() and q.pos.y > 18.1)); H._los_otros(); await pasa(6.5); await foto("k-8otros"); var q = H.del_cajon[4]; q.pega(50.0, Vector2(0, -1), true, true); await pasa(1.5); await foto("k-9cuelga"); ve("el que muere en la pared queda colgando", not q.vivo() and q.trapo != null)
+	H.jefe.activo = true; H.jefe.vida = 0.0
+	H.jefe._se_muere(); await pasa(3.0); await foto("k-10fin"); ve("sin el jefe se apagan todos", H.del_cajon.size() == 6 and H.del_cajon.all(func(k): return not k.vivo())); await pasa(1.5); ve("y abren las puertas", j._hechos.has("c5JefeCae") and j.mundo.puertas.morgue1.abierta)
+## El mazazo contra la pared a 20 cuadros por segundo, como en un teléfono lento: no lo saca de la sala. Correr con --fixed-fps 20.
+func pared_lenta() -> void:
+	j.empieza_en(12); await pasa(0.5); var R: Rect2 = j.mundo.cuartos.morgue; var n := 0
+	var d := Vector2(0.2, -1.0).normalized(); var veces := 0
+	for k in 30: # desde cada lugar libre pegado a la pared
+		var p := Vector2(30.0 + k * 0.3, 19.3); if j.mundo.lejos(p) < 0.25: continue
+		while j.mundo.lejos(p + d * 0.1) >= 0.25: p += d * 0.1
+		veces += 1; j.tomero.pos = p; j.tomero.revolea(0, d * Iso5Ajustes.FORENSE_REVOLEA); await pasa(0.3); var bien: bool = R.has_point(j.tomero.pos); n += int(bien); if not bien: print("    de ", p, " a ", j.tomero.pos)
+	ve("queda adentro: %d de %d" % [n, veces], n == veces and veces > 5)
+func jefe_solo() -> void: j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await sin_cine(); await espera(func(): return j.historia.jefe.activo); await pasa(2.0); await toque(KEY_R); await pelea_jefe(120.0); ve("cayó, con %d de vida y %d balas y %d cartuchos" % [j.tomero.vida, j.tomero.balas, j.tomero.cartuchos], not j.historia.jefe.vivo() and j.tomero.vida > 0)
 func jefe_torpe() -> void:
 	torpe = true; var g := 0
-	for i in 4: seed(20 + i); j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await espera(func(): return j.historia.jefe.activo); await pasa(2.0); await toque(KEY_R); await pelea_jefe(150.0); g += int(j.tomero.vida > 0 and not j.historia.jefe.vivo()); print("    vida ", j.tomero.vida, " balas ", j.tomero.balas, " cartuchos ", j.tomero.cartuchos, " jefe ", j.historia.jefe.queda()); await baja(); await pasa(4.0)
+	for i in 4: seed(20 + i); j.empieza_en(12); await pasa(1.0); await ir(Vector2(29.8, 22.8), 0, 0.5, 4.0); await sin_cine(); await espera(func(): return j.historia.jefe.activo); await pasa(2.0); await toque(KEY_R); await pelea_jefe(150.0); g += int(j.tomero.vida > 0 and not j.historia.jefe.vivo()); print("    vida ", j.tomero.vida, " balas ", j.tomero.balas, " cartuchos ", j.tomero.cartuchos, " jefe ", j.historia.jefe.queda()); await baja(); await pasa(4.0)
 	print("    ganó ", g, " de 4")
 
 ## El final: sale con Clara, se despide de los voluntarios y se van los autos. Termina el capítulo.
