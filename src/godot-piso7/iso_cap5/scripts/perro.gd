@@ -6,6 +6,7 @@ extends Iso5Cuerpo
 const PISA := {"camina": 1.21, "trota": 2.69, "corre": 5.44}
 const TROTE := 1.9 ## desde qué velocidad trota, y desde cuál galopa
 const GALOPE := 3.9
+const CERCA := 0.8 ## lo más cerca que le pasa a Tomero cuando lo acompaña
 const DOBLA := [["pecho", 0.06], ["cuello", 0.08], ["cabeza", 0.05], ["cadera", -0.05], ["cola0", -0.05], ["cola2", -0.06]] ## cuánto tuerce cada hueso al girar
 
 var j: Node
@@ -178,6 +179,7 @@ func _acompania(dt: float, T: Iso5Tomero) -> void:
 	var q: Vector2 = j.mundo.saca(T.pos + _al_lado + T.v * 0.5, 0.3); var l := pos.distance_to(q); if l > 26.0: pos = j.mundo.saca(T.pos - j.rumbo * 14.0, 0.3); return
 	if l < (1.4 if v < 0.1 else 0.3): v = move_toward(v, 0.0, dt * 9.0); anima("quieto", 1.0, 0.2); mira = mira.slerp((T.pos - pos).normalized(), minf(1.0, dt * 2.0))
 	else: _corre(q, dt, clampf(l * 1.5, 1.2, 6.0))
+	var al := pos - T.pos; if al.length() < CERCA: pos = j.mundo.saca(pos + al.normalized().rotated(0.5) * minf(CERCA - al.length(), dt * 4.0), 0.24) # lo rodea: no le pasa por el medio
 ## Va hasta q; devuelve si ya está.
 func _corre(q: Vector2, dt: float, vel: float) -> bool:
 	if pos.distance_to(q) < 0.3: v = 0.0; return true
