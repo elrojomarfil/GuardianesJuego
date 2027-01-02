@@ -144,7 +144,9 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 			zafa = maxf(0.0, zafa - dt * 0.22); _muerde -= dt; mira = (_agarra.pos - pos).normalized()
 			if _muerde <= 0.0: _muerde = Iso5Ajustes.AGARRE_MUERDE; j.son.toca("muerde", 0.8); _hiere(1)
 	abre = move_toward(abre, _bien() * (1.45 if quiere.length() > 0.1 else 1.0), dt * (_mal() - _bien()) / Iso5Ajustes.AFINA) if apunta or _rafaga > 0 else _mal()
-	v = v.move_toward(q.limit_length(1.0) * vel, dt * 16.0); var antes := pos; pos = j.mundo.saca(pos + (v + _empuje) * dt, 0.3); _empuje = _empuje.move_toward(Vector2.ZERO, dt * 16.0); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
+	v = v.move_toward(q.limit_length(1.0) * vel, dt * 16.0); var antes := pos; var lleva_ := (v + _empuje) * dt; var pasos := maxi(1, ceili(lleva_.length() / 0.15))
+	for i in pasos: pos = j.mundo.saca(pos + lleva_ / pasos, 0.3) # de a poco: a pocos cuadros por segundo, el mazazo lo pasaba del otro lado de la pared
+	_empuje = _empuje.move_toward(Vector2.ZERO, dt * 16.0); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
 	for z: Iso5Poseido in j.poseidos: if (z.parado() or z.ancho > 0.5 and z.vivo()) and z != _agarra: var e := pos - z.pos; var l := e.length(); var m := 0.23 + z.ancho; if l < m and l > 0.01: pos += e / l * (m - l) * 0.5
 	if estado == "libre":
 		if t > 0.4 or not ahora in ["tira"]:
