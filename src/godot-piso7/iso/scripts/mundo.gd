@@ -253,7 +253,7 @@ func _siembra(p: Vector2, cuantos: int) -> void:
 				var k := c + Vector2i(i, j); if _sembrado.has(k) or k.x < 0 or k.y < 0 or k.x >= CANTEROS or k.y >= CANTEROS: continue
 				_sembrado[k] = true; _cantero(k); cuantos -= 1; if cuantos <= 0: return
 func _cantero(q: Vector2i) -> void:
-	var K := [Color("6c6a30"), Color("8a8440"), Color("a49a50"), Color("b8a45c")].map(func(c): return c.srgb_to_linear()); var im := _suelo; var M := im.get_width(); var az: RandomNumberGenerator = _matas[1]; var ru: FastNoiseLite = _matas[2]; az.seed = q.x * 31 + q.y * 977
+	var K := [Color("4a6229"), Color("628036"), Color("7f9444"), Color("a49c54")].map(func(c): return c.srgb_to_linear()); var im := _suelo; var M := im.get_width(); var az: RandomNumberGenerator = _matas[1]; var ru: FastNoiseLite = _matas[2]; az.seed = q.x * 31 + q.y * 977
 	var d := PackedFloat32Array(); var x0 := q.x * B - LADO / 2; var z0 := q.y * B - LADO / 2
 	for i in 330:
 		var x := x0 + az.randf() * B; var z := z0 + az.randf() * B; var s := im.get_pixel(clampi(int((x / LADO + 0.5) * M), 0, M - 1), clampi(int((z / LADO + 0.5) * M), 0, M - 1)); var g := s.g; var r := az.randf()
@@ -270,7 +270,7 @@ func _arboles() -> void:
 	var mete := func(p: Vector3, c: Color, n: Vector3, v: int) -> void:
 		var k := Vector2i(floori(p.x / 21.4), floori(p.z / 21.4)); if not por.has(k): por[k] = []
 		por[k].append([p, c, n, v])
-	var al := [Color("4e5e2c"), Color("66763a"), Color("7e8a44")]; var ag := [Color("46502a"), Color("5c6434"), Color("747640")]; var pa := [Color("5a6a30"), Color("74803a"), Color("94923e")]
+	var al := [Color("3f5c2c"), Color("527438"), Color("6c8a42")]; var ag := [Color("3e522a"), Color("506a34"), Color("68803e")]; var pa := [Color("466a2c"), Color("5e8436"), Color("80983e")]
 	for a in mapa.alamos:
 		var t: float = a[3]; var tono := az.randf()
 		for i in int(t * 5.5):

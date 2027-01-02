@@ -141,8 +141,8 @@ func cine() -> void:
 	ve("arranca al verlo, a %.1f m" % j.tomero.pos.distance_to(E.pos), C.tapa()); var p: Vector2 = j.tomero.pos; await pasa(5.0); suelta(); ve("el juego queda quieto", p == j.tomero.pos and E.t < 0.1); suena("cinematica.ogg"); await foto("k-anda")
 	await toque(KEY_E); await foto("k-saltea"); ve("un toque no la saltea", C.fase == "anda"); await pasa(4.0); ve("y se le pasa", C._pide <= 0.0); j._pausa(true); var t0: float = C.t; await pasa(2.0); ve("con la pausa se frena", C.t == t0 and not C.visible); j._pausa(false)
 	while C.tapa() and C.t < 16.0: await process_frame
-	ve("grita", C._grito != null); while C.fase == "anda": await process_frame
-	ve("vuelve al juego", not j.historia.quieta() and E.modo == "quieto"); await pasa(1.2); await foto("k-vuelve"); ve("sigue la música de la cinemática", j.son._suena.ends_with("cinematica.ogg")); await pasa(3.0); ve("no atacó todavía", E.modo == "quieto"); await pasa(0.8); suena("titiritero.ogg"); ve("ya no tapa nada", C.fase == "no" and not C.visible)
+	await pasa(0.5); ve("grita, con la música abajo", C._grito != null and j.son._vol < 0.2); while C.fase == "anda": await process_frame
+	ve("vuelve al juego", not j.historia.quieta() and E.modo == "quieto"); await pasa(1.2); await foto("k-vuelve"); ve("sigue la música de la cinemática", j.son._suena.ends_with("cinematica.ogg")); await pasa(3.0); ve("no atacó todavía", E.modo == "quieto"); ve("la música volvió", j.son._vol > 0.6); await pasa(0.8); suena("titiritero.ogg"); ve("ya no tapa nada", C.fase == "no" and not C.visible)
 	j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero.hiere(3); await pasa(6.0); ve("al reintentar no se repite", not C.tapa() and E.despierto())
 	j.titulo = 1.0; j.elegido = 1; j._arranco = true; await pasa(3.0); await nada(); j.tomero.pos = Vector2(-25, 29); await pasa(1.0); ve("desde el menú, otra vez", C.fase == "anda"); await toque(KEY_E); await toque(KEY_E); ve("dos toques la saltean", not C.tapa()); suena("titiritero.ogg"); await pasa(1.0); ve("y queda el juego", C.fase == "no" and E.despierto()); await foto("k-pelea")
 ## La del avión llegando al Gambarte: entra al ver la cancha, se frena con la pausa, vuelve ya en la última, no se repite en ese viaje y se puede saltear.
@@ -218,7 +218,7 @@ func cruza() -> void: # mal volado: a fondo y pegado al piso, tiene que prenders
 	ve("revienta", q.estalla > 0.0); await pasa(0.3); await foto("v-revienta"); await pasa(5.0); ve("vuelve a intentar", q.fuego == 0.0 and q.avioneta.visible and q.y < 120.0); await foto("v-vuelve")
 	q.temp = 95.0; while not q.humo and t < 60.0: tecla(KEY_W, q.y > 60.0); tecla(KEY_D, true); await pasa(0.05); t += 0.05
 	ve("arriba, recalentado, solo humea", q.humo and q.fuego == 0.0); await pasa(1.0); await foto("v-humo"); suelta()
-	q.dist = q.pista().x - 300.0; q._pone_lugar(2); q.y = 70.0; tecla(KEY_D, true); t = 0.0; while not q._dicho.has("otraVuelta") and t < 30.0: tecla(KEY_W, q.y > 90.0); await pasa(0.05); t += 0.05
+	q._visto = true; q.dist = q.pista().x - 300.0; q._pone_lugar(2); q.y = 70.0; tecla(KEY_D, true); t = 0.0; while not q._dicho.has("otraVuelta") and t < 30.0: tecla(KEY_W, q.y > 90.0); await pasa(0.05); t += 0.05
 	suelta(); ve("si se pasa, da otra vuelta", t < 30.0); await pasa(3.0); ve("y vuelve a tener la huella adelante", q.dist < q.pista().x)
 func _vuelo(k: int, s: String) -> void:
 	await desde(k); var q: IsoVVuelo = j.historia.vuelo; ve("vuela", q.activo); var t := 0.0; var f := 0; var tope := 0.0; var salen := {}
@@ -230,7 +230,7 @@ func _vuelo(k: int, s: String) -> void:
 		if int(t / 9.0) > f: f = int(t / 9.0); await foto("v%s-%02d" % [s, f]); print("    %d s  lugar %d  %d m  %d m de alto  %d°  %s" % [t, q.cual + 1, q._u(), q.alto(), q.temp, q.linea])
 		if q._sigue >= 0.0 and q._nube > 0.45 and q._nube < 0.52: await foto("v%s-nube%d" % [s, q.cual])
 	suelta(); ve("aterriza a los %d s, el motor llegó a %d°" % [t, tope], q.fin > 0.0); for l in salen: print("      ", l)
-	await foto("v%s-toca" % s); await pasa(3.5); await foto("v%s-para" % s); await pasa(5.0); await foto("v%s-fin" % s); ve("termina el capítulo", j.acaba > 0.9); await toque(KEY_ENTER); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and not q.activo and j.ppm == 26.0); await pasa(1.0); await foto("v%s-menu" % s)
+	await foto("v%s-toca" % s); await pasa(3.5); await foto("v%s-para" % s); await pasa(8.0); await foto("v%s-fin" % s); ve("termina el capítulo", j.acaba > 0.9); await toque(KEY_ENTER); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and not q.activo and j.ppm == 26.0); await pasa(1.0); await foto("v%s-menu" % s)
 func dedosvuelo() -> void: ## volar con el teléfono
 	j.controles.dedos = true; j.titulo = 0.0; j.empieza_en(22); await pasa(1.5); var q: IsoVVuelo = j.historia.vuelo; var y0: float = q.y; var c: Vector2 = j.controles.lugar_palanca(); dedo(1, c, true); corre_dedo(1, c + Vector2(60, -90)); await pasa(0.8); ve("sube y acelera", q.y < y0 and q.v > 80.0); var b: Array = j.controles.botones()[0]; dedo(5, b[1], true); await pasa(0.4); ve("abre las aletas", q.aletas); await foto("d-vuela"); dedo(5, b[1], false); dedo(1, c, false); await pasa(0.2); ve("las cierra", not q.aletas)
 # ---------- el sigilo ----------

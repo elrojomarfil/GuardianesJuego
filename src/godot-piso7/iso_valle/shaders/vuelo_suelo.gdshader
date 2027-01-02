@@ -25,6 +25,7 @@ void fragment() {
 	float largo = dot(p, vec2(cos(ang), -sin(ang)));
 	vec3 c = rampa(vec3(0.150, 0.118, 0.070), vec3(0.225, 0.180, 0.105), vec3(0.300, 0.250, 0.150), g * 0.7 + n * 0.45 - 0.08); // el monte
 	if (n > 0.80 && s > 0.5) c = vec3(0.150, 0.165, 0.070);
+	if (t == 0 && lote * 1.25 > g * 0.62 + n * 0.38) c = rampa(vec3(0.085, 0.140, 0.036), vec3(0.135, 0.215, 0.056), vec3(0.215, 0.300, 0.090), s * 0.45 + n * 0.35 + (1.0 - lote) * 0.3); // el pasto, donde la foto satelital lo muestra verde
 	if (t == 1) { c = rampa(vec3(0.150, 0.105, 0.065), vec3(0.215, 0.155, 0.095), vec3(0.270, 0.205, 0.130), g * 0.5 + n * 0.5); if (s > 0.62) c = mix(c, vec3(0.120, 0.150, 0.055), 0.6); }
 	else if (t == 2) {
 		float f = fract(hilera / 1.4); vec3 a = lote > 0.55 ? vec3(0.130, 0.190, 0.060) : lote > 0.3 ? vec3(0.330, 0.270, 0.120) : vec3(0.165, 0.105, 0.065);
@@ -35,6 +36,15 @@ void fragment() {
 	else if (t == 5) { c = rampa(vec3(0.190, 0.150, 0.110), vec3(0.260, 0.210, 0.155), vec3(0.330, 0.275, 0.205), g * 0.6 + n * 0.4); if (g > 0.58 && n > 0.35) c = vec3(0.130, 0.165, 0.065); }
 	else if (t == 6 || t == 12) { c = rampa(vec3(0.080, 0.078, 0.086), vec3(0.108, 0.105, 0.112), vec3(0.140, 0.136, 0.140), g * 0.6 + n * 0.4); if (t == 12) c = vec3(0.52, 0.49, 0.38); }
 	else if (t == 7) { c = rampa(vec3(0.270, 0.200, 0.130), vec3(0.360, 0.275, 0.180), vec3(0.460, 0.365, 0.245), g * 0.6 + n * 0.4); if (lote > 0.02 && lote < 0.04 && abs(abs(p.x) - 1.3) < 0.36) c *= 0.74; }
+	if (t == 7 && lote > 0.04 && lote < 0.055) { // la huella de Tunuyán: tierra suelta, dos surcos de camioneta, yuyo en el medio y piedras
+		float x = p.x + (r1(vec2(floor(p.y * 0.25), 7.0)) - 0.5) * 0.9, hondo = abs(abs(x) - 1.05);
+		c = rampa(vec3(0.120, 0.078, 0.046), vec3(0.185, 0.125, 0.076), vec3(0.265, 0.190, 0.120), g * 0.55 + s * 0.3 + n * 0.25);
+		if (hondo < 0.34) c *= hondo < 0.17 ? 0.58 : 0.78; else if (hondo < 0.52) c *= 1.28; // el surco y la tierra que corre a los costados
+		if (abs(x) < 0.5 && n * 0.6 + g * 0.5 > 0.50) c = mix(vec3(0.120, 0.165, 0.055), vec3(0.200, 0.215, 0.085), n);
+		if (abs(x) > 2.2 && g * 0.7 + s * 0.3 > 0.66) c = mix(c, vec3(0.135, 0.180, 0.060), 0.85); // el pasto que se mete
+		if (n > 0.93) c = vec3(0.330, 0.290, 0.235);
+		c *= r1(floor(p * 0.55) + 20.0) > 0.78 ? 0.74 : 1.0; // tierra húmeda
+	}
 	else if (t == 8) { float o = r1(floor(p * vec2(3.0, 3.0) + vec2(-TIME * 6.0, TIME * 2.0))); c = mix(vec3(0.060, 0.095, 0.120), vec3(0.120, 0.180, 0.210), step(0.5, o)); c = mix(c, vec3(0.26, 0.33, 0.37), step(0.82, o)); }
 	else if (t == 9) { c = rampa(vec3(0.240, 0.215, 0.185), vec3(0.330, 0.300, 0.260), vec3(0.430, 0.400, 0.350), g * 0.5 + n * 0.55); }
 	else if (t == 10) { c = rampa(vec3(0.270, 0.245, 0.215), vec3(0.330, 0.300, 0.265), vec3(0.390, 0.360, 0.320), n); if (fract(p.x * 0.5) < 0.09 || fract(p.y * 0.5) < 0.09) c *= 0.86; }

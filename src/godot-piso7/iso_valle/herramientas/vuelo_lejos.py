@@ -4,6 +4,7 @@ Escribe datos/vuelo/<ventana>-lejos.png (el color del suelo, a 3 m por píxel) y
 © colaboradores de OpenStreetMap, Microsoft y Google, por Overture Maps, ODbL. De verdad: calles, ríos, lotes y contornos. Estimado: casi todas las alturas, los colores y los árboles."""
 import gzip, math, os, pickle, random, sys
 import numpy as np, shapely, shapely.affinity
+import vuelo_verde
 from PIL import Image, ImageDraw
 AQUI = os.path.dirname(os.path.abspath(__file__)); TMP = '/tmp/v'; KY = 110900; M = 3; CELDA = 300
 # los mismos lugares que VENTANAS en vuelo_mapa.py (lon, lat, rumbo); después, hasta dónde: izquierda, derecha, atrás, adelante
@@ -31,6 +32,7 @@ def lugar(nom):
     def linea(g, w, k):
         for p in shapely.get_parts(g):
             if p.geom_type == 'LineString': D.line(T(p.coords), fill=k, width=max(1, round(w / M)))
+    uco = nom in ('n1', 's1', 's2', 's3')
     arboles = [] # x, u, tipo (0 morera, 1 álamo, 2 frutal, 3 jarilla), tamaño
     # si no dice qué es, igual son lotes: manchones apenas distintos
     for _ in range(W * H // 900): x, y, w = R.randrange(W), R.randrange(H), R.randrange(4, 22); D.ellipse((x, y, x + w, y + w * .6), fill=f(im.getpixel((x, y)), R.uniform(.94, 1.06)))
@@ -44,7 +46,13 @@ def lugar(nom):
         for e0, e1 in zip(q, q[1:]): # de álamos
             l = math.dist(e0, e1)
             if l > 70 and R.random() < cuanto: arboles.extend((e0[0] + (e1[0] - e0[0]) * t / l, e0[1] + (e1[1] - e0[1]) * t / l, 1, R.uniform(.85, 1.2)) for t in np.arange(4, l - 4, 3.4) if R.random() < .93)
-    if not ciudad: # el mapa no dice qué se cultiva en casi todo el valle: fincas inventadas, parecidas a las que sí están
+    if uco: # el valle de verdad: cuánto verde tiene cada pedazo en enero, pintado con nuestros colores
+        verde = vuelo_verde.lugar(lon, lat, rumbo); X, U = np.meshgrid((np.arange(W) + .5) * M - IZ, (H - np.arange(H) - .5) * M - AT); ve, foto = verde(X, U, True); luz = (np.round(np.clip(foto.mean(-1) / .11, .6, 1.5) * 5) / 5)[..., None]; ve = np.round(ve * 12) / 12
+        q = ve[..., None]; seco, medio, tupido = (np.array(k, float) for k in ((138, 114, 76), (104, 122, 52), (58, 96, 36))); c0 = np.where(q < .5, seco + (medio - seco) * q * 2, medio + (tupido - medio) * (q * 2 - 1)) * (.55 + .45 * luz); im.paste(Image.fromarray(np.clip(c0, 0, 255).astype('u1')))
+        for _ in range(70000): # donde está tupido hay árboles: los que bordean el río, las acequias y las casas
+            x, u = -IZ * R.random() ** 1.7, R.uniform(-AT, AD); v = ve[min(H - 1, max(0, int(H - 1 - (u + AT) / M))), min(W - 1, max(0, int((x + IZ) / M)))]
+            if v > .86: arboles.append((x, u, R.choice((0, 0, 1, 2)), R.uniform(.9, 1.5)))
+    elif not ciudad: # el mapa no dice qué se cultiva en casi todo el valle: fincas inventadas, parecidas a las que sí están
         an = math.radians(R.uniform(8, 24)); u = -AT - 800.
         while u < AD + 800:
             du = R.uniform(150, 330); x = DER + 500.
@@ -59,7 +67,9 @@ def lugar(nom):
         if k is None or 'Poly' not in p.geom_type: continue
         col = f(SUELO[k], R.uniform(.82, 1.2) if k in ('vineyard', 'farmland', 'orchard') else 1)
         if k == 'farmland': col = f(R.choice([(126, 104, 66), (150, 130, 74), (90, 102, 48), (112, 84, 58)]), R.uniform(.9, 1.1))
-        pinta(p, col)
+        if uco and k in ('vineyard', 'farmland', 'orchard', 'park', 'patio'):
+            q = p.representative_point(); col = im.getpixel((min(W - 1, max(0, int((q.x + IZ) / M))), min(H - 1, max(0, int(H - 1 - (q.y + AT) / M))))) # el color ya está
+        else: pinta(p, col)
         if k in ('vineyard', 'farmland', 'orchard'):
             for p in shapely.get_parts(p):
                 if p.geom_type != 'Polygon' or p.area < 1: continue
@@ -106,7 +116,7 @@ def lugar(nom):
         P = im.load(); mo = SUELO['monte']
         for _ in range(9000):
             x, u = -150 - 700 * R.random() ** 1.4, R.uniform(-AT, AD); q = P[min(W - 1, int((x + IZ) / M)), min(H - 1, int(H - 1 - (u + AT) / M))]
-            if abs(q[0] - mo[0]) < 12: arboles.append((x, u, 3 if R.random() < .85 else 0, R.uniform(.8, 1.5)))
+            if (ve[min(H - 1, max(0, int(H - 1 - (u + AT) / M))), min(W - 1, int((x + IZ) / M))] < .35 if uco else abs(q[0] - mo[0]) < 12): arboles.append((x, u, 3 if R.random() < .85 else 0, R.uniform(.8, 1.5)))
     P = im.load(); cal = {SUELO['calle'], SUELO['agua']}; ok = []
     for x, u, t, e in arboles:
         if not (-IZ < x < DER and -AT < u < AD) or (-DE[0] < x and -DE[1] < u < (1230 if ciudad else 1000)): continue
@@ -115,12 +125,13 @@ def lugar(nom):
         if t != 1 and R.random() > min(1, (460 / max(lej, 1)) ** 1.5) or t == 1 and R.random() > min(1, 1300 / max(lej, 1)): continue
         ok.append((x, u, t, e))
     # ---------- a los archivos ----------
+    if uco: im = im.quantize(96, dither=Image.Dither.NONE).convert('RGB')
     im.save(f'{AQUI}/../datos/vuelo/{nom}-lejos.png', optimize=True); lin = lambda k: [(v / 255) ** 2.2 for v in k]
     def celdas(xy, F):
         k = np.floor(xy / CELDA).astype(int); o = np.lexsort((k[:, 1], k[:, 0])); k = k[o]; F = F[o]; c = np.flatnonzero(np.any(np.diff(k, axis=0), axis=1)) + 1; c = np.concatenate([[0], c]); n = np.diff(np.append(c, len(k))); return np.concatenate([[[len(c)] + [0] * 3], np.stack([k[c, 0], k[c, 1], c, n], 1)]).astype('<i4').tobytes(), F
     C = np.zeros((len(cajas), 20), '<f4')
     for i, (x, u, w, l, h, e, m, t, z) in enumerate(cajas): C[i] = [e[0] * w, 0, e[1] * l, x, 0, h, 0, z if i >= T0 else 0, -e[1] * w, 0, e[0] * l, -u, *lin(m), min(z, 1), *lin(t), h] # la caja de 1 x 1 x 1, con su lugar; el color del techo va aparte
-    A = np.zeros((len(ok), 20), '<f4'); tono = [(86, 104, 46), (106, 116, 52), (94, 116, 50), (110, 108, 58)]
+    A = np.zeros((len(ok), 20), '<f4'); tono = [(70, 112, 40), (80, 122, 46), (82, 126, 44), (104, 116, 56)] if nom[0] == 's' else [(86, 104, 46), (106, 116, 52), (94, 116, 50), (110, 108, 58)]
     for i, (x, u, t, e) in enumerate(ok):
         k = np.array(tono[t]) * (1 - .3 * R.random()) + np.array((154, 120, 56)) * (.34 if R.random() < .2 and t != 1 else .1); A[i] = [1, 0, 0, x, 0, 1, 0, 0, 0, 0, 1, -u, *lin(k * R.uniform(.9, 1.1)), 1, R.randrange(4), t, e, 0]
     ic, C = celdas(np.array([q[:2] for q in cajas]), C); ia, A = celdas(np.array([q[:2] for q in ok]), A); q = lambda F: np.round(F, 2 if len(F) else 0).astype('<f4').tobytes()
