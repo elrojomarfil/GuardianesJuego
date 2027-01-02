@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://1gbfgc1chodn"
-path="res://.godot/imported/tupungato.glb-18a912a721e59a9a0f2e95c583948c97.scn"
+uid="uid://cwmagjj1w1ah7"
+path="res://.godot/imported/valle.glb-0ada88e565fe09d483f28a24926b4dbe.scn"
 
 [deps]
 
-source_file="res://iso_nave/modelos/tupungato.glb"
-dest_files=["res://.godot/imported/tupungato.glb-18a912a721e59a9a0f2e95c583948c97.scn"]
+source_file="res://iso_nave/modelos/valle.glb"
+dest_files=["res://.godot/imported/valle.glb-0ada88e565fe09d483f28a24926b4dbe.scn"]
 
 [params]
 
