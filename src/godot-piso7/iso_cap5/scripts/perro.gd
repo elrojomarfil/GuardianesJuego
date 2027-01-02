@@ -2,6 +2,12 @@ class_name Iso5Perro
 extends Iso5Cuerpo
 ## El perro: acorralado hasta que lo ayudan; después sigue a Tomero, avisa, muerde y encuentra lo que hay enterrado. También hace caso: orden() dice qué se le puede pedir ahora y manda() se lo pide, como en el capítulo de costado.
 
+## A cuántos metros por segundo avanza cada paso sin patinar: lo dice herramientas/perro.py al hacerlo.
+const PISA := {"camina": 1.21, "trota": 2.69, "corre": 5.44}
+const TROTE := 1.9 ## desde qué velocidad trota, y desde cuál galopa
+const GALOPE := 3.9
+const DOBLA := [["pecho", 0.06], ["cuello", 0.08], ["cabeza", 0.05], ["cadera", -0.05], ["cola0", -0.05], ["cola2", -0.06]] ## cuánto tuerce cada hueso al girar
+
 var j: Node
 var pos := Vector2.ZERO
 var mira := Vector2.RIGHT
@@ -27,8 +33,10 @@ var _mimo := 0.0 ## hasta que se lo puede acariciar otra vez
 var _luego := Callable()
 var _clave := "" ## lo que está mostrando
 var _veces := 0
+var _rumbo := 0.0
+var _gira := 0.0 ## para qué lado viene doblando, y cuánto
 
-func pone(juego: Node) -> void: j = juego; carga("perro", ["quieto", "camina", "trota", "corre", "sentado", "torea", "grune", "escarba", "mimo", "huele"], Color(1.12, 1.24, 1.3)); anima("quieto")
+func pone(juego: Node) -> void: j = juego; carga("perro", ["quieto", "camina", "trota", "corre", "sentado", "torea", "grune", "tironea", "escarba", "mimo", "huele"]); anima("quieto")
 func planta(p: Vector2, m: Vector2, que: String) -> void: pos = p; mira = m.normalized(); modo = que; v = 0.0; t = 0.0; _muerde = -1.0; _presa = null; _manda = null; _tiene = false; _pide = ""; position = Vector3(p.x, j.mundo.piso(p.x, p.y), p.y); encara(mira)
 func avanza(dt: float) -> void:
 	if not activo: return
@@ -61,7 +69,17 @@ func avanza(dt: float) -> void:
 				else: v = 0.0; anima("quieto", 1.0, 0.2); mira = mira.slerp((T.pos - pos).normalized(), minf(1.0, dt * 5.0)); if t > 3.6: modo = "sigue"
 			"mimo": _se_deja(dt, T)
 			"sigue": _sigue(dt, T)
-	position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); super.avanza(dt)
+	position = Vector3(pos.x, lerpf(position.y, j.mundo.piso(pos.x, pos.y), minf(1.0, dt * 14.0)), pos.y); encara(mira); _dobla(dt)
+## El lomo se dobla para el lado que gira, la cabeza va primero y la cola compensa. Parado, para darse vuelta da pasos.
+func _dobla(dt: float) -> void:
+	var w := angle_difference(_rumbo, mira.angle()) / maxf(dt, 0.001); _rumbo = mira.angle(); _gira = lerpf(_gira, clampf(w, -6.0, 6.0), minf(1.0, dt * 9.0)); super.avanza(dt)
+	if absf(_gira) < 0.05: return
+	for q: Array in DOBLA:
+		var i := esq.find_bone(q[0]); var b := esq.get_bone_global_pose(esq.get_bone_parent(i)).basis.orthonormalized()
+		esq.set_bone_pose_rotation(i, (b.inverse() * Basis(Vector3.UP, -_gira * q[1]) * b).get_rotation_quaternion() * esq.get_bone_pose_rotation(i))
+func anima(que: String, vel := 1.0, funde := 0.12, desde := false) -> void:
+	if que == "quieto" and absf(_gira) > (0.5 if ahora == "camina" else 1.0): super.anima("camina", clampf(absf(_gira) * 0.4, 0.6, 1.3), 0.15)
+	else: super.anima(que, vel, funde, desde)
 func a(que: String, p: Vector2) -> void: modo = que; _a = p; t = 0.0
 
 ## Lo tienen en el medio: se da vuelta para un lado y para el otro. De a uno se le tiran: a dos los saca de un tarascón, y el tercero lo voltea.
@@ -88,7 +106,7 @@ func _tironea(dt: float, T: Iso5Tomero) -> void:
 	if not is_instance_valid(z) or not z.vivo() or _manda_t <= 0.0 or not z.estado in ["mordido", "agarra"]:
 		_tiene = false; _manda = null; _espera = Iso5Ajustes.PERRO_CADA; if is_instance_valid(z) and z.vivo() and z.estado == "mordido": z.pega(Iso5Ajustes.PERRO_MUERDE * 1.6, (z.pos - pos).normalized(), true)
 		return
-	var d := (z.pos - pos).normalized(); mira = d; pos = j.mundo.saca(z.pos - d * 0.85, 0.24); anima("grune", 1.6, 0.1); if z.estado == "agarra": T.zafa += dt * lerpf(0.4, 0.6, confianza())
+	var d := (z.pos - pos).normalized(); mira = d; pos = j.mundo.saca(z.pos - d * 0.95, 0.24); anima("tironea", 1.0, 0.1); if z.estado == "agarra": T.zafa += dt * lerpf(0.4, 0.6, confianza())
 
 # ---------- lo que le piden ----------
 func confianza() -> float: return j._hechos.get("confianza", 0.0)
@@ -134,7 +152,7 @@ func acaricia(que := Callable()) -> void: _mimo = Iso5Ajustes.PERRO_MIMO; _luego
 func _se_deja(dt: float, T: Iso5Tomero) -> void:
 	if _a == Vector2.ZERO: # todavía no llegó
 		if T.estado != "libre" or T.v.length() > 0.3: modo = "sigue"; _mimo = 0.0; if j.historia.quieta() and _luego.is_valid(): _luego.call()
-		var q: Vector2 = T.pos + T.mira * 0.98
+		var q: Vector2 = T.pos + T.mira * 1.1
 		if pos.distance_to(q) < 0.32 or t > 3.0: _a = q; t = 0.0; T.agachado = false; T.hacer("acaricia", 2.6); j.son.toca("perro-grune", 0.25, pos, 0.4)
 		else: _corre(q, dt, 1.6)
 		return
@@ -164,7 +182,7 @@ func _acompania(dt: float, T: Iso5Tomero) -> void:
 func _corre(q: Vector2, dt: float, vel: float) -> bool:
 	if pos.distance_to(q) < 0.3: v = 0.0; return true
 	var d: Vector2 = j.mundo.camino(pos, q, self) - pos; v = move_toward(v, vel, dt * 9.0); var h := d.normalized(); mira = Vector2.from_angle(rotate_toward(mira.angle(), h.angle(), dt * 9.0)); pos = j.mundo.saca(pos + h * minf(v * dt, d.length()), 0.24)
-	if v > 3.4: anima("corre", v / 5.0, 0.1)
-	elif v > 1.7: anima("trota", v / 2.4, 0.1)
-	else: anima("camina", v / 0.95, 0.12)
+	if v > GALOPE: anima("corre", v / PISA.corre, 0.14)
+	elif v > TROTE: anima("trota", v / PISA.trota, 0.16)
+	else: anima("camina", v / PISA.camina, 0.16)
 	return false
