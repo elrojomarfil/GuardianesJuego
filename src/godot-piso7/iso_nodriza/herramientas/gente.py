@@ -19,22 +19,15 @@ def plasma():
     [m.tubo((-.1, s * .8, .4), (-.25, s * .55, 5.4), .26, .18, 'arma', '6a5c50', 'arma', m=5) for s in (-1, 1)]; m.huevo((-.95, 0, 1.6), (.5, .5, 1.7), 'arma', '58f0ff', 'arma', 6); m.huevo((-.3, 0, 6.7), (.5, .5, .5), 'arma', '58f0ff', 'arma', 5); return m
 def con_membrana(): # la membrana la cubre del cuello a los tobillos
     F = {**J.F, 'top': '8c9c9e', 'bot': '7e8e92', 'pie': J.F['piel']}; m = V.cuerpo(F); H, c = J.C['hombro'], J.C['cadera']; q = np.array((.5, 0, J.C['cab'] + 3.)); B = lambda p, r, k, n=7: m.huevo(q + np.array(p, float), r, 'cabeza', k, 'cabeza', n)
-    B((-.9, 0, 1.6), (3.5, 3.5, 3.4), J.PELO); B((-.5, 0, 3.6), (3., 2.9, 1.9), J.PELO); [B((2.5, y, 3.), (1.2, 1.1, 1.), J.PELO2 if y else J.PELO, 6) for y in (-1.5, 0, 1.5)]; [B((.2, s * 2.9, 1.2), (1.5, .8, 1.7), J.PELO2, 6) for s in (-1, 1)]; B((3.3, 0, -1.9), (.6, .9, .4), '7a3434', 5)
-    r = np.random.default_rng(3)
-    for h, n, l, g in (('cola1', 15, 4.6, 2.3), ('cola2', 13, 4.8, 2.1)):
-        for i in range(n): t = (i + .5) / n; w = i * 2.4; R = g * (.75 + .35 * math.sin(math.pi * t)); m.huevo((-l * t, math.cos(w) * R * .6, math.sin(w) * R * .6), r.uniform(1.25, 1.9), h, (J.PELO, J.PELO2, J.PELO)[i % 3], 'cabeza', 6)
+    J.K.peina(m, J.C, None)
     [m.tubo((.1, 0, z), (.1, 0, z + .8), 3.7, 3.7, 'pecho' if z > c + 6 else 'lomo', 'a8b6b6', 'torso', False, 1.12) for z in (c + 3., c + 6.6, H - 3.2)]
     for l, s in (('c', -1), ('l', 1)): m.tubo((-2.4, 0, H - 2.), (0, s * J.C['ancho_h'], H + .6), .8, .8, 'pecho', '9cacae', 'torso', m=6); m.tubo((0, s * J.C['ancho_c'], J.C['rodilla'] + 1.), (0, s * J.C['ancho_c'], J.C['rodilla'] + 2.), 2.35, 2.35, 'muslo' + l, 'a8b6b6', 'pierna' + l, False)
     return m
 TRAJE, TRAJE2, OSCURO, NARANJA, LUZ = 'd6dbe0', 'aab4bf', '262c3a', 'e0622e', '7ef4ff'
 def con_traje():
-    """El traje de viajera (pedido de Cris, 31/12/2026): claro y ajustado, con placas, el aro del cuello para el casco, la espalda con el aire y unas líneas de luz celeste. La colita queda afuera."""
+    """El traje de viajera (pedido de Cris, 31/12/2026): claro y ajustado, con placas, el aro del cuello para el casco, la espalda con el aire y unas líneas de luz celeste. La cola queda afuera."""
     m = V.cuerpo({**J.F, 'top': TRAJE, 'bot': TRAJE, 'pie': OSCURO}); H, c, Y = J.C['hombro'], J.C['cadera'], J.C['ancho_h']; q = np.array((.5, 0, J.C['cab'] + 3.)); B = lambda p, r, k, n=7: m.huevo(q + np.array(p, float), r, 'cabeza', k, 'cabeza', n)
-    B((-.9, 0, 1.6), (3.5, 3.5, 3.4), J.PELO); B((-.5, 0, 3.6), (3., 2.9, 1.9), J.PELO); [B((2.5, y, 3.), (1.2, 1.1, 1.), J.PELO2 if y else J.PELO, 6) for y in (-1.5, 0, 1.5)]; [B((.2, s * 2.9, 1.2), (1.5, .8, 1.7), J.PELO2, 6) for s in (-1, 1)]; B((3.3, 0, -1.9), (.6, .9, .4), '7a3434', 5)
-    r = np.random.default_rng(3)
-    for h, n, l, g in (('cola1', 15, 4.6, 2.3), ('cola2', 13, 4.8, 2.1)):
-        for i in range(n): t = (i + .5) / n; w = i * 2.4; R = g * (.75 + .35 * math.sin(math.pi * t)); m.huevo((-l * t, math.cos(w) * R * .6, math.sin(w) * R * .6), r.uniform(1.25, 1.9), h, (J.PELO, J.PELO2, J.PELO)[i % 3], 'cabeza', 6)
-    m.tubo((.4, 0, 0), (-.6, 0, 0), 1.5, 1.6, 'cola1', NARANJA, 'cabeza')
+    J.K.peina(m, J.C, NARANJA)
     # los auriculares con su luz
     m.tubo(q + (-.1, 0, 3.3), q + (.1, 0, 4.), 3.6, 3.3, 'cabeza', TRAJE2, 'cabeza', False, .97, m=16)
     for s in (-1, 1): m.tubo(q + (.2, s * 2.9, .2), q + (.2, s * 3.9, .2), 1.25, 1.1, 'cabeza', OSCURO, 'cabeza', m=8); B((.2, s * 4., .2), (.6, .3, .6), LUZ, 5)
@@ -55,11 +48,11 @@ def con_traje():
 def prende(ob):
     """Lo que es LUZ se marca con el alfa del color: el shader lo deja encendido."""
     col = ob.data.color_attributes['Color']; c = np.zeros(len(col.data) * 4, 'f4'); col.data.foreach_get('color_srgb', c); c = c.reshape(-1, 4); k = np.array([int(LUZ[i:i + 2], 16) / 255 for i in (0, 2, 4)]); c[np.abs(c[:, :3] - k).max(1) < .02, 3] = .5; col.data.foreach_set('color_srgb', c.ravel())
-def hace(nombre, cuerpo, armas):
-    V.COL.clear(); cuerpo = cuerpo(); armas = [(n, f()) for n, f in armas]; pasa.limpia(); O = J.huesos(D); ar = pasa.esqueleto('josefa', [*O, 'cola1', 'cola2'])
+def hace(nombre, cuerpo, armas, espalda=0.):
+    V.COL.clear(); cuerpo = cuerpo(); armas = [(n, f()) for n, f in armas]; pasa.limpia(); O = J.huesos(D); ar = pasa.esqueleto('josefa', [*O, *J.K.HUESOS])
     for n, m in [('cuerpo', cuerpo)] + armas: prende(pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M]))
     sirven = ('quieto0', 'camina0', 'corre0', 'apunta', 'apunta_adelante', 'apunta_atras', 'apunta_costado', 'tira', 'golpe', 'empuja', 'toma0', 'golpeada', 'susto', 'agarrada', 'muere')
-    for n, (d, fps, rep, vel, f) in {**{k: J.ANIM[k] for k in sirven}, **NUEVAS}.items(): k = round(d * fps); pasa.anima(ar, n, J.con_cola([J.huesos(f(i / k * (1 if rep else d))) for i in range(k + 1)], k / d, rep, vel), k / d)
-    d, fps, _, f = G5.SIGILO['ahorca']; k = round(d * fps); pasa.anima(ar, 'ahorca', J.con_cola([J.huesos(f(i / k * d)) for i in range(k + 1)], k / d, 0, 0.), k / d)
+    for n, (d, fps, rep, vel, f) in {**{k: J.ANIM[k] for k in sirven}, **NUEVAS}.items(): k = round(d * fps); pasa.anima(ar, n, J.con_cola([J.huesos(f(i / k * (1 if rep else d))) for i in range(k + 1)], k / d, rep, vel, agua=n in ('flota', 'pelea'), espalda=espalda), k / d)
+    d, fps, _, f = G5.SIGILO['ahorca']; k = round(d * fps); pasa.anima(ar, 'ahorca', J.con_cola([J.huesos(f(i / k * d)) for i in range(k + 1)], k / d, 0, 0., espalda=espalda), k / d)
     pasa.guarda(nombre)
-hace('josefa-tubo', con_membrana, []); hace('josefa', con_traje, [('plasma', plasma)])
+hace('josefa-tubo', con_membrana, []); hace('josefa', con_traje, [('plasma', plasma)], 2.6)

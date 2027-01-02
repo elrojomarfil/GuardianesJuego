@@ -2,7 +2,7 @@ class_name IsoECuerpo
 extends Node3D
 ## Alguien con esqueleto: carga el modelo, lleva la animación y, si hace falta, tuerce el torso hacia donde apunta sin mover las piernas.
 
-const ARRIBA := ["lomo", "pecho", "cabeza", "brazoc", "brazol", "antec", "antel", "manoc", "manol", "arma", "linterna", "cola1", "cola2"]
+const ARRIBA := ["lomo", "pecho", "cabeza", "brazoc", "brazol", "antec", "antel", "manoc", "manol", "arma", "linterna", "cola1", "cola2", "cola3", "cola4"]
 static var mat: ShaderMaterial ## lo crea el juego, para que reciba la luz
 
 var ap: AnimationPlayer
