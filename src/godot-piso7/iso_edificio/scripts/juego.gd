@@ -186,6 +186,7 @@ func se_ve(p: Vector2) -> bool: return mundo.corta(josefa.pos, p, 2.3) > 0.95
 ## Un toque o una tecla cualquiera: pasa el título, el diálogo o el final. Devuelve si se usó.
 func toco(donde := Vector2(-1, -1)) -> bool:
 	if pausado: _pausa(false); return true
+	if historia.cine.tapa(): historia.cine.toca(); return true
 	if titulo > 0.0:
 		if _arranco or _negro > 0.6: return true
 		var o := opciones(); if donde.x >= 0.0: elegido = -1; for i in o.size(): if o[i].grow(3).has_point(donde): elegido = i
@@ -247,12 +248,13 @@ func _apunta() -> Vector2:
 
 func _process(dt: float) -> void:
 	if pausado: hud.queue_redraw(); return
+	if historia.cine.tapa(): return
 	if adentro and _por_guardar and _muerto <= 0.0: _por_guardar = false; guardo.emit(estado())
 	if adentro and acaba >= 1.0 and not _aviso: _aviso = true; termino.emit(lleva())
 	dt = minf(dt, 0.05); _calidad(dt); if Vector2(get_tree().root.size) != _medida: _mide_pantalla()
 	for q in _tiempos.duplicate(): q[0] -= dt; if q[0] <= 0.0: _tiempos.erase(q); q[1].call()
 	if titulo > 0.0:
-		_negro = move_toward(_negro, 0.0, dt * 0.8); if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: empieza_en(DESDE[elegido][1])
+		_negro = move_toward(_negro, 0.0, dt * 0.8); if _arranco: titulo -= dt * 1.4; if titulo <= 0.0: historia._presentado = false; empieza_en(DESDE[elegido][1])
 	elif _muerto > 0.0:
 		_muerto += dt; _negro = clampf((_muerto - 1.8) / 1.2, 0, 1); if _muerto > 3.4: _empieza(); dice("c3Reinicio", false)
 	elif acaba > 0.0: acaba = minf(1.0, acaba + dt * 0.45); _negro = clampf(acaba * 1.6, 0.0, 1.0)

@@ -10,6 +10,7 @@ func _init() -> void:
 	RenderingServer.render_loop_enabled = "video" in a; seed(7); j = load("res://iso_edificio/juego.tscn").instantiate(); root.add_child(j); if j.get_script() == null or not "titulo" in j: print("FALLA: no compila"); quit(1); return
 	await pasa(1.6); if a[0] == "titulo": await foto("titulo"); quit(); return
 	await toque(KEY_E); await pasa(1.6); ve("empieza", j.titulo <= 0.0)
+	j.historia._presentado = a[0] != "cine" # en las demás, Ramírez sale del baño
 	await call(a[0]); print(a[0], ": ", "BIEN" if fallas == 0 else "%d FALLAS" % fallas); quit()
 func ve(que: String, bien: bool) -> void: print("  ", "ok   " if bien else "FALLA ", que); if not bien: fallas += 1
 func pasa(s: float) -> void: for i in int(s * (30.0 if "video" in OS.get_cmdline_user_args() else 60.0)): await process_frame
@@ -83,6 +84,17 @@ func final() -> void: await ir(Vector2(11.3, 4.0), 0.6, true, 25.0); await usa("
 func todo() -> void: await pieza(); await depto(); await pasillo(); await sietea(); await pelea(); await final(); await pasa(1.0); dijo("c3Piso6") # el 6 sigue en "seis", que corre aparte
 func desde(k: int) -> void: j.empieza_en(k); await pasa(1.2)
 func ramirez() -> void: await desde(4); await pelea(); await final()
+## La cinemática de Ramírez: arranca al salir de la pieza, el juego queda quieto, se puede saltear, no se repite, y él se tira del techo.
+func cine() -> void:
+	await desde(4); var C: IsoECinematica = j.historia.cine; var R: IsoERamirez = j.ramirez; await calla(); ve("en la pieza no arranca", C.fase == "no"); await ir(Vector2(17.6, 4.4), 0.4, false, 3.0); ve("arranca al salir", C.tapa() and j.mundo.puertas.bano7a.abierta)
+	var p: Vector2 = j.josefa.pos; hacia(Vector2.DOWN); await pasa(0.6); suelta(); ve("el juego queda quieto", p == j.josefa.pos and R.estado == "fuera"); ve("se lee lo del baño: " + C._letra.text, C._letra.visible and j._hechos.has("c3BanoAbierto")); await foto("k-dice")
+	await toque(KEY_E); await foto("k-saltea"); ve("un toque no la saltea", C.fase == "anda"); await pasa(3.5); ve("y se le pasa", C._pide <= 0.0); j._pausa(true); var t0 := C.t; await pasa(1.0); ve("con la pausa se frena", C.t == t0 and not C.visible); j._pausa(false)
+	while C.tapa() and C.t < 11.5: await process_frame
+	ve("sisea", C._siseo); await foto("k-techo"); while C.tapa() and C.t < 14.0: await process_frame
+	ve("grita", C._grito != null); await foto("k-grita"); while C.fase == "anda": await process_frame
+	ve("vuelve con él arriba", R.estado == "acecha" and not j.historia.quieta() and j.historia.paso == "pelea"); ve("música de la pelea", j.son._suena.ends_with("ramirez.mp3")); await pasa(0.9); await foto("k-vuelve"); await pasa(0.45); await foto("k-cae"); await pasa(0.3); ve("cae: " + R.estado, R.estado in ["cae", "descoloca", "piso"] and j.josefa.vida == IsoEAjustes.VIDAS); ve("no tapa nada", C.fase == "no" and not C.visible); await lucha(); ve("murió Ramírez", j.historia.paso == "muerto")
+	j._empieza(); await pasa(1.2); await calla(); await ir(Vector2(17.6, 4.4), 0.4, false, 3.0); await pasa(0.8); ve("al reintentar no se repite", not C.tapa()); dijo("c3BanoAbierto")
+	j.historia._presentado = false; await desde(4); await calla(); await ir(Vector2(17.6, 4.4), 0.4, false, 3.0); await pasa(0.6); await toque(KEY_E); await toque(KEY_E); ve("dos toques la saltean", not C.tapa() and R.estado == "acecha"); await pasa(1.0); ve("y queda el juego", C.fase == "no"); j.josefa._hiere(9); await pasa(5.0); ve("si pierde, sigue", j.josefa.vida > 0 and not C.tapa())
 func torpes() -> void: torpe = true; for s in 4: seed(s); visto = {"ataca": 1, "agarra": 1, "encima": 1, "acecha": 1, "duda": 1, "descoloca": 1, "rendido": 1, "techo": 1, "empujado": 1}; tiros = 100; await desde(4); await calla(); await ir(Vector2(17.6, 4.4)); await pasa(0.8); await calla(); await pasa(1.1); await lucha(); print("    semilla ", s, " vida ", j.josefa.vida, " tiros ", tiros - 100, " R ", j.ramirez.vida, " ", visto.keys().slice(9)); await pasa(0.5); j.vuelve_al_menu() if j.has_method("vuelve_al_menu") else null; await pasa(5.0)
 func medio() -> void: await desde(1); await calla(); await depto(); await pasillo(); await sietea()
 func dedo(i: int, p: Vector2, si: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = si; Input.parse_input_event(e)
