@@ -31,7 +31,7 @@ def uniforme(m, c, k, vivo, correa, gala, morrion=True):
     if morrion: q = np.array((.3, 0, c['cab'] + 5.)); m.tubo(q, q + (.2, 0, 5.2), 3.5, 4.1, 'cabeza', gala, 'cabeza', True, 1., m=16); m.tubo(q + (0, 0, .1), q + (0, 0, 1.), 3.65, 3.65, 'cabeza', vivo, 'cabeza', False, 1., m=16); m.tubo(q + (2.6, 0, .2), q + (4.6, 0, -.2), 2.6, 2.2, 'cabeza', gala, 'cabeza', True, .3); m.huevo(q + (3.8, 0, 3.), (.5, 1., 1.2), 'cabeza', 'd8b050', 'cabeza', 6); m.huevo(q + (3.4, 0, 6.6), (.8, .8, 1.6), 'cabeza', vivo, 'cabeza', 6)
     return m
 def andes():
-    """Josefa con el uniforme: la casaca azul encima de su propio cuerpo, sin morrión y con la misma colita."""
+    """Josefa con el uniforme: la casaca azul encima de su propio cuerpo, sin morrión y con la misma cola."""
     a = J.F.copy(); J.F.update(top='2c4478', bot='d8d0bc', pie='1c1816'); m = V.cuerpo(J.F); J.F.clear(); J.F.update(a); k = m.F.__len__(); viejo = V.cuerpo; V.cuerpo = lambda f: m; caja, tubo = m.caja, m.tubo
     C = J.C; salta = [False]
     m.caja = lambda c, *q: None if q[2] in ('4a6e96', '5e5238', '6a4426', 'c84a3e') else caja(c, *q); m.tubo = lambda *q, **w: None if q[5] in ('4a6e96', '3c5c80', '5a3a22') else tubo(*q, **w)
@@ -71,17 +71,17 @@ SOL = {'quieto': (2., 10, 1, V.respira(FU)), 'corre': (.6, 24, 1, lambda t, f=V.
     'dolor': (.45, 24, 0, cl([(0, FU), (.08, {'x': -2.6, 'inc': -14, 'cab': -18}), (.2, {'x': -3.6, 'inc': 10, 'lomo': 18, 'z': -2.4}), (.45, {**FU, 'x': 0})])), 'cae': (1.1, 24, 0, cl([(0, FU), (.12, {'x': -2., 'inc': -12, 'cab': -20, 'dos': 0}), (.42, {'z': -10., 'inc': 6, 'lomo': 20, 'pcx': -8., 'pca': 76, 'plx': -9., 'pla': 80, 'dos': 0}), (.78, {**G.A.BOCA, 'b': 0, 'bl': -60, 'dos': 0}), (1.1, {**G.A.BOCA, 'b': 0, 'bl': -60, 'dos': 0})]))}
 TIENE = {**BANCO, 'inc': 4, 'mcx': 8.6, 'mcz': -5.4, 'mcy': -1.4, 'cc': 34, 'b': 58, 'bl': 0, 'cab': 8}
 EM = {**N, 'z': -4.2, 'inc': 3, 'lomo': 6, 'cab': 10, 'pcx': 9., 'pcz': 5., 'plx': 9., 'plz': 5., 'pcy': .2, 'ply': .2, 'mcx': 5.6, 'mcz': -6., 'mlx': 5.6, 'mlz': -6., 'mcy': -.6, 'mly': -.6, 'cc': 24, 'cl': 24, 'pca': 20, 'pla': 20}
-def hace(nombre, c, mallas, ANIM, colita=False):
-    pasa.limpia(); hu = J.huesos if colita else lambda p: P.huesos(c, p)[0]; O = hu({**N, 'lb': -8.} if colita else N); ar = pasa.esqueleto(nombre, [*O] + (['cola1', 'cola2'] if colita else []))
+def hace(nombre, c, mallas, ANIM, colita=False, agua=False):
+    pasa.limpia(); hu = J.huesos if colita else lambda p: P.huesos(c, p)[0]; O = hu({**N, 'lb': -8.} if colita else N); ar = pasa.esqueleto(nombre, [*O] + (J.K.HUESOS if colita else []))
     for n, m in mallas: pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M])
     for n, a in ANIM.items():
-        d, fps, rep, f = a[0], a[1], a[2], a[-1]; k = round(d * fps); L = [hu(f(i / k * (1 if rep else d))) for i in range(k + 1)]; pasa.anima(ar, n, J.con_cola(L, k / d, rep, a[3] if len(a) > 4 else 0) if colita else L, k / d)
+        d, fps, rep, f = a[0], a[1], a[2], a[-1]; k = round(d * fps); L = [hu(f(i / k * (1 if rep else d))) for i in range(k + 1)]; pasa.anima(ar, n, J.con_cola(L, k / d, rep, a[3] if len(a) > 4 else 0, agua=agua) if colita else L, k / d)
     pasa.guarda(nombre)
 def todas(*q): return {n: J.ANIM[n] for n in q} | JOS
 CUALES = {
     'josefa': lambda: hace('josefa', J.C, [('cuerpo', J.cuerpo()), ('hoja', hoja())], todas('quieto0', 'camina0', 'corre0', 'toma0', 'susto'), True),
     'andes': lambda: hace('andes', J.C, [('cuerpo', andes()), ('asta', asta())], todas('quieto0', 'camina0', 'corre0', 'golpeada', 'muere'), True),
-    'tubo_josefa': lambda: hace('tubo_josefa', J.C, [('cuerpo', tubo_())], {n: JOS[n] for n in ('flota', 'ahoga')}, True),
+    'tubo_josefa': lambda: hace('tubo_josefa', J.C, [('cuerpo', tubo_())], {n: JOS[n] for n in ('flota', 'ahoga')}, True, True),
     'futre': lambda: hace('futre', FUT['med'], [('cuerpo', futre()), ('galera', galera()), ('planilla', planilla())], {'sentado': (3., 8, 1, V.respira({**BANCO, 'mlx': 7.6, 'mlz': -6.6, 'mcx': 8.4, 'mcz': -8.6, 'b': 90}, .15)), 'lee': (3., 10, 1, lambda t: {**BANCO, 'mlx': 7.8, 'mlz': -4.6 + .2 * S(t), 'cab': 20 + 2 * S(t, 2), 'cabg': -6 + 5 * S(t), 'mcx': 8.4, 'mcz': -8.6, 'b': 90}), 'mira': (3., 8, 1, V.respira({**BANCO, 'mlx': 7.6, 'mlz': -6.6, 'cabg': 0, 'cab': -4, 'lomo': 0, 'mcx': 8.4, 'mcz': -8.6, 'b': 90}, .1))}),
     'clara': lambda: hace('clara_mesa', CLA['med'], [('cuerpo', V.cuerpo(CLA))], {'sentada': (3., 8, 1, V.respira({**BANCO, 'inc': 2, 'mcx': 6.4, 'mcz': -5.6, 'mlx': 6.4, 'mlz': -5.6, 'cab': 8}, .12)), 'a_la_nena': (3., 8, 1, V.respira({**BANCO, 'inc': 4, 'mcx': 6.4, 'mcz': -5.6, 'mlx': 7.4, 'mlz': -5.4, 'mly': 3.6, 'cabg': -46, 'tor': -12, 'cab': 8}, .12))}),
     'hombre0': lambda: hace('hombre0', HO[0]['med'], [('cuerpo', hombre(0)), ('hoja', hoja())], {'sentado': (3., 8, 1, V.respira(TIENE, .1)), 'muestra': (3., 8, 1, V.respira({**TIENE, 'mcx': 11., 'mcz': -3.8, 'inc': 9, 'b': 66}, .1))}),

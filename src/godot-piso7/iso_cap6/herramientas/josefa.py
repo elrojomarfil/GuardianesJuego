@@ -1,20 +1,14 @@
-"""Josefa en 3D: morocha, colita alta de rulos con vincha mostaza, aros, remera borravino, cargo, la camisa de jean atada a la cintura y zapatillas blancas. Los huesos son los de la
-pelea del juego, más dos de la colita, que se calcula como un resorte: por eso se mueve sola con cada paso.   python herramientas/josefa.py"""
+"""Josefa en 3D: cola alta, larga y lisa con vincha mostaza (herramientas/pelo_josefa.py, el mismo en todos sus modelos), remera borravino, cargo, la camisa de jean atada a la cintura y zapatillas blancas. Los huesos son los de la
+pelea del juego, más cuatro de la cola, que se calcula como una soga: por eso se mueve sola con cada paso.   python herramientas/josefa.py"""
 import math
 import numpy as np
-import gente as G, vecinos as V
+import gente as G, vecinos as V, pelo_josefa as K
 from vecinos import P, A, pasa, S, N
-NIEVE = 'e6e0d4'; PELO, PELO2, VIN = '2c1a14', '4a2c20', 'd8a032'
-F = dict(piel='8a5638', top='8a2c42', bot='6e6244', pie=NIEVE, pelo=PELO, med=P.medidas(.98, ancho_h=3.2, brazo=6., ante=6.1))
-C = F['med']; COLA = np.array((-2.3, 0, C['cab'] + 6.4))
+NIEVE = 'e6e0d4'
+F = dict(piel=K.PIEL, top='8a2c42', bot='6e6244', pie=NIEVE, pelo=K.PELO, med=P.medidas(.98, ancho_h=3.2, brazo=6., ante=6.1))
+C = F['med']
 def cuerpo():
-    m = V.cuerpo(F); H, c = C['hombro'], C['cadera']; q = np.array((.5, 0, C['cab'] + 3.)); B = lambda p, r, k, n=7, h='cabeza': m.huevo(q + np.array(p, float), r, h, k, 'cabeza', n)
-    B((-.9, 0, 1.6), (3.5, 3.5, 3.4), PELO); B((-.5, 0, 3.6), (3., 2.9, 1.9), PELO); [B((2.5, y, 3.), (1.2, 1.1, 1.), PELO2 if y else PELO, 6) for y in (-1.5, 0, 1.5)]; [B((.2, s * 2.9, 1.2), (1.5, .8, 1.7), PELO2, 6) for s in (-1, 1)]
-    m.tubo(q + (-.1, 0, 3.3), q + (.3, 0, 4.1), 3.6, 3.2, 'cabeza', VIN, 'cabeza', False, .97, m=16); [m.tubo(q + (.5, s * 3., -1.6), q + (.5, s * 3.25, -1.6), .85, .85, 'cabeza', 'e8b83c', 'cabeza', True, 1., m=7) for s in (-1, 1)]; B((3.3, 0, -1.9), (.6, .9, .4), '7a3434', 5)
-    r = np.random.default_rng(3) # los rulos de la colita
-    for h, n, l, g in (('cola1', 15, 4.6, 2.3), ('cola2', 13, 4.8, 2.1)):
-        for i in range(n): t = (i + .5) / n; w = i * 2.4; R = g * (.75 + .35 * math.sin(math.pi * t)); m.huevo((-l * t, math.cos(w) * R * .6, math.sin(w) * R * .6), r.uniform(1.25, 1.9), h, (PELO, PELO2, PELO)[i % 3], 'cabeza', 6)
-    m.tubo((.4, 0, 0), (-.6, 0, 0), 1.5, 1.6, 'cola1', VIN, 'cabeza')
+    m = V.cuerpo(F); H, c = C['hombro'], C['cadera']; K.peina(m, C)
     # la camisa atada, los bolsillos y la bandolera
     m.tubo((0, 0, c + 1.5), (0, 0, c + 3.2), 3.75, 3.6, 'pelvis', '4a6e96', 'torso', False, 1.1); m.caja((-3.3, 0, c - 2.2), (.6, 2.9, 3.6), 'pelvis', '4a6e96', 'torso'); [m.tubo((3.2, s * .6, c + 2.), (3.5, s * 1.9, c - 1.8), .8, .5, 'pelvis', '3c5c80', 'torso', m=6) for s in (-1, 1)]
     for l, s in (('c', -1), ('l', 1)): m.caja((0, s * (C['ancho_c'] + 1.9), c - 5.2), (1.7, .5, 1.6), 'muslo' + l, '5e5238', 'pierna' + l); m.caja((2.2, s * C['ancho_c'], 1.5), (1.1, 1.2, .5), 'pie' + l, 'c84a3e', 'pierna' + l)
@@ -26,20 +20,7 @@ def barreta(): m = V.M(); m.tubo((0, 0, -3.), (0, 0, 13.), .5, .5, 'arma', '4a54
 def linterna(): m = V.M(); m.tubo((-1.8, 0, 0), (2., 0, 0), .75, .8, 'linterna', 'c83a2e', 'arma'); m.tubo((1.8, 0, 0), (3.2, 0, 0), .9, 1.3, 'linterna', '3a3a40', 'arma'); m.huevo((3.2, 0, 0), (.4, 1.15, 1.15), 'linterna', 'fff8e0', 'arma', 6); return m
 def huesos(p):
     p = {**p}; lb, lbl = p.pop('lb', -8.), p.pop('lbl', 0.); O = P.huesos(C, p)[0]; f = (O['manol'] @ np.array((0, C['ancho_h'], C['hombro'] - C['brazo'] - C['ante'] - .8, 1.)))[:3]; T = np.eye(4); T[:3, :3] = P.rot('z', -lbl) @ P.rot('y', -lb); T[:3, 3] = f + T[:3, 0] * 1.2; O['linterna'] = T; return O
-def con_cola(L, fps, rep, vel=0.):
-    """La colita: dos tramos que quieren quedar atrás y caídos, con inercia. vel: a cuántos píxeles por segundo va."""
-    n = len(L); vuelta = 3 if rep else 1; p1 = p2 = None; v1 = v2 = np.zeros(3); sub = 6; dt = 1 / fps / sub; g = np.array((-.10 * vel - 14., 0, -52.))
-    Hs = [O['cabeza'] for O in L]; at = lambda M: (M @ np.array((*COLA, 1.)))[:3]
-    for w in range(vuelta):
-        for i in range(n if w == vuelta - 1 or not rep else n - 1):
-            a = at(Hs[i]); b = at(Hs[i - 1 if i else (n - 2 if rep else 0)]); R = Hs[i][:3, :3]; q1 = a + R @ (-4.0, 0, 1.6); 
-            if p1 is None: p1 = q1; p2 = a + R @ (-7., 0, -2.)
-            for k in range(sub):
-                o = b + (a - b) * (k + 1) / sub; e = o + R @ (-4.2, 0, 1.0); v1 = v1 + ((e - p1) * 260 + g - v1 * 9) * dt; p1 = p1 + v1 * dt; d = p1 - o; p1 = o + d / np.linalg.norm(d) * 4.4
-                e2 = p1 + (p1 - o) * .55 + np.array((-1., 0, -2.6)); v2 = v2 + ((e2 - p2) * 130 + g - v2 * 7) * dt; p2 = p2 + v2 * dt; d = p2 - p1; p2 = p1 + d / np.linalg.norm(d) * 4.6
-            if w == vuelta - 1:
-                for h, u, z in (('cola1', a, p1), ('cola2', p1, p2)): x = u - z; x = x / np.linalg.norm(x); y = np.cross((0, 0, 1.), x); y = y / max(np.linalg.norm(y), 1e-6); T = np.eye(4); T[:3, :3] = np.stack([x, y, np.cross(x, y)], 1); T[:3, 3] = u; L[i][h] = T
-    return L
+def con_cola(L, fps, rep, vel=0., **q): return K.con_cola(L, C, fps, rep, vel, **q)
 D = {**N, 'inc': 1, 'lomo': 2, 'mcx': 1., 'mcz': -11., 'mcy': 1.5, 'mlx': 1., 'mlz': -11., 'mly': 1.5, 'cc': 14, 'cl': 14, 'pcx': -.8, 'plx': 1., 'b': -80, 'bl': 0, 'lb': -70.}
 L = {**D, 'mlx': 6.4, 'mlz': -5.6, 'mly': .2, 'cl': 22, 'lb': -10., 'lomo': 4, 'z': -.4, 'mcx': 1.6, 'mcz': -10.6, 'b': -66} # la linterna adelante, la otra mano baja
 ALU = {**L, 'mlx': 8.6, 'mlz': -1.4, 'mly': -.8, 'giro': -10, 'tor': -8, 'cabg': 16, 'inc': 4, 'pcx': -3.4, 'plx': 3.4, 'z': -1.}
@@ -85,7 +66,7 @@ def ahorca():
     e = iu.spec_from_file_location('gente5_iso', os.path.join(G.AQUI, '../../iso_cap5/herramientas/gente5.py')); m = iu.module_from_spec(e); e.loader.exec_module(m); return m.SIGILO['ahorca']
 if __name__ == '__main__':
     d_, fps_, _, f_ = ahorca(); ANIM['ahorca'] = (d_, fps_, 0, 0, lambda t: {'lb': -60., **f_(t)})
-    V.COL.clear(); pasa.limpia(); O = huesos(D); ar = pasa.esqueleto('josefa', [*O, 'cola1', 'cola2'])
+    V.COL.clear(); pasa.limpia(); O = huesos(D); ar = pasa.esqueleto('josefa', [*O, *K.HUESOS])
     for n, m in (('cuerpo', cuerpo()), ('pistola', pistola()), ('revolver', revolver()), ('barreta', barreta()), ('linterna', linterna())): pasa.cuerpo(n, ar, np.concatenate(m.V), m.F, m.H, [V.COL[i] for i in m.M])
     for n, (d, fps, rep, vel, f) in ANIM.items(): k = round(d * fps); pasa.anima(ar, n, con_cola([huesos(f(i / k * (1 if rep else d))) for i in range(k + 1)], k / d, rep, vel), k / d)
     pasa.guarda('josefa')
