@@ -8,11 +8,17 @@ class aparte:
     def __init__(s, semilla, gasta=0, medio=None): s.d = (semilla, gasta, medio) # medio: la mitad del último dado, si sobró
     def __enter__(s): s.antes = R.bit_generator.state; R.bit_generator.state = np.random.default_rng(s.d[0]).bit_generator.state
     def __exit__(s, *_): R.bit_generator.state = s.antes; s.d[1] and R.bit_generator.advance(s.d[1]); R.bit_generator.state = {**R.bit_generator.state, **({'has_uint32': 1, 'uinteger': s.d[2]} if s.d[2] else {})}
+class descarta:
+    """Lo que se arma acá adentro no queda: ya no va en la cuadra, pero gasta sus dados, para que lo de alrededor salga idéntico."""
+    def __enter__(s): s.n = {k: len(l) for k, l in PIEZAS.items()}, [len(l) for l in (CHOCA, LUCES, ARBOLES, AUTOS)]
+    def __exit__(s, *_):
+        for k, l in PIEZAS.items(): del l[s.n[0].get(k, 0):]
+        for l, n in zip((CHOCA, LUCES, ARBOLES, AUTOS), s.n[1]): del l[n:]
 def hueco(x, y, w, a, luz_=False, corrida=.0):
     """La ventana del hotel: apaisada, marco blanco, dos hojas y a veces la cortina."""
     caja(x, y, .03, w + .14, a + .14, .1, 'blanco', lados='tfdip'); caja(x, y + .07, .05, w, a, .08, 'luzc' if luz_ else 'noche', lados='f'); caja(x, y + .07, .08, .06, a, .06, 'blanco', lados='f')
     if corrida: caja(x - w / 2 + corrida / 2, y + .07, .07, corrida, a, .07, 'tela', lados='f')
-LETRAS.update(U='1001 1001 1001 1001 1001 0110'.split(), Y='101 101 101 010 010 010'.split())
+LETRAS.update(D='1110 1001 1001 1001 1001 1110'.split(), U='1001 1001 1001 1001 1001 0110'.split(), Y='101 101 101 010 010 010'.split())
 def hotel(w=21., f=15., pisos_=9):
     """El hotel, de las fotos de enero de 2025: pisos de laja gris clara en franjas lisas, cada una un poco más salida abajo; ventanas chicas y apaisadas. La planta baja, toda de vidrio
     y metida para adentro en las dos calles, con una columna redonda en la esquina y las letras sueltas sobre la viga."""
@@ -95,3 +101,95 @@ def porton(w=6.1, f=10.):
     """El paredón ocre con el portón verde de lanzas, antes del ex Banco Hipotecario."""
     en('frente'); [caja(x, 0, -.15, a, 3.7, .3, 'rev_ocre', tapa='cemento') for x, a in ((.5, 1.), (w - .7, 1.4))]; q = (w - 2.4); c = 1. + q / 2; caja(c, 0, -.12, q, 2.2, .1, 'verde'); [caja(1.04 + i * q / 14, 0, -.05, .05, 2.3 + 1.1 * math.sin(math.pi * i / 14), .06, 'hierro', lados='fd') for i in range(15)]; caja(c, 2.2, -.06, q, .08, .1, 'hierro'); choca(w / 2, -.2, w, .5)
     en('techos'); caja(w / 2, 0, -f + 2.5, w, 3.2, 5., 'rev_ocre', tapa='chapa')
+def buci(w=22., f=22., pisos_=18, base=16.6):
+    """La torre del Edificio Buci, atrás de su frente de ladrillo. El lugar y el ancho son los del mapa de alturas por satélite (Google Open Buildings 2.5D); la cantidad de pisos sale de
+    comparar esa altura con la de edificios conocidos del Centro, y las ventanas son una propuesta: no hay fotos libres de esta cuadra."""
+    P = 3.; n0 = int(base // P); alto = pisos_ * P; en('techos'); caja(w / 2, 0, -f / 2, w, alto, f, 'ladrillo', tapa='membrana'); caja(w / 2, alto, -.12, w, .9, .24, 'ladrillo', tapa='cemento'); [caja(x, alto, -f / 2, .24, .9, f, 'ladrillo', tapa='cemento') for x in (.12, w - .12)]
+    caja(w / 2, alto, -f / 2, 7., 3.4, 6., 'hormigon', tapa='membrana'); tanque(w / 2, alto + 3.4, -f / 2, 1.1)
+    for p in range(n0, pisos_):
+        y = p * P
+        for g, n in ((0, 5), (1, 4)): # las dos caras que da a la calle y al sur
+            with (con(0, 0, 0) if g == 0 else con(0, -f, -90)):
+                caja(w / 2, y - .1, .06, w, .24, .14, 'hormigon', tapa='cemento', lados='tfp')
+                for i in range(n): x = (i + .5) * w / n; caja(x, y + .9, .03, 2.4, 1.5, .08, 'luzc' if R.random() < .03 else 'noche', lados='f'); R.random() < .5 and caja(x - .6, y + .9, .05, 1.2, azar(.5, 1.5), .08, 'telao', lados='f'); caja(x, y + .8, .08, 2.6, .1, .16, 'cemento', lados='tf')
+    choca(w / 2, -f / 2, w, f)
+# ---------- España al 1100, de Espejo a Sarmiento: los frentes del oeste, mirando las fotos de Panoramax de enero de 2025 (carteles inventados) ----------
+def obra_social(w=9.4, f=15., pisos_=6):
+    """El mismo edificio del mercadito, que sigue: los balcones de caño metidos, un entrepiso con ventanas y aires, y abajo el local blanco con la persiana pintada."""
+    PB, P = 3.5, 2.9; alto = 4.2 + pisos_ * P; en('techos'); caja(w / 2, 6.9, -f / 2 - 1.1, w, alto - 6.9, f - 2.2, 'rev_crema', tapa='membrana'); caja(w / 2, alto, -2.3, w, .7, .24, 'rev_crema', tapa='cemento'); terraza(w, alto, f); caja(w / 2, 6.7, -1.1, w, .2, 2.4, 'marron', tapa='membrana')
+    for p in range(1, pisos_):
+        y = 4.2 + p * P
+        for c in (w * .25, w * .75): caja(c, y + .05, -2.16, 3.2, 2.1, .08, 'noche', lados='f'); caja(c + azar(-.8, .8), y + .05, -2.1, 1.2, 2.1, .06, 'telao', lados='f'); caja(c, y - .14, -1.3, 4.3, .2, 1.9, 'crema', tapa='cementoo'); [caja(c, y + h, -.4, 4.3, .05, .05, 'blanco') for h in (.45, .92)]; [caja(c - 2.1 + i * .7, y + .06, -.4, .05, .9, .05, 'blanco', lados='fd') for i in range(7)]
+    en('frente'); caja(w / 2, 0, -f / 2, w, 6.7, f, 'rev_crema', lados='fbdi'); [(caja(x, 4.7, .03, 1.9, 1.25, .08, 'noche', lados='f'), caja(x - .5, 4.7, .06, .8, 1.25, .06, 'tela', lados='f'), caja(x, 4.6, .08, 2.1, .1, .2, 'cemento')) for x in (1.5, 4.6, 7.9)]; aire(3., 5.1, .05); aire(6.3, 5.1, .05); caja(w / 2, 6.45, .2, w, .25, .5, 'marron')
+    persiana(w - 2.6, 3.8, 2.6); vidriera(3.2, 4.4, 2.3, .3); [caja(x, 0, .08, .34, PB, .2, 'rev_blanco') for x in (.2, 5.6, w - .2)]; cartel('OBRA SOCIAL', w / 2 - .3, 3.05, w - .8, .9, 'e4e4de', '2c5f96', 19, z=.34)
+    tubo((w - .7, 4.1, .1), (w - .7, 5.6, 1.1), .03, .03, 'blanco', 4); caja(w - .7, 4.5, .95, .04, .9, .55, 'celeste', lados='di'); choca(w / 2, -f / 2, w, f)
+def rosado(w=23.6, f=16., pisos_=8):
+    """El grande de ladrillo rosado: planta baja de sillares crema con la puerta en arco, balaustrada encima, y los balcones crema arriba. Abajo, un café y una agencia de viajes."""
+    PB, P = 5., 3.; alto = PB + pisos_ * P; en('techos'); caja(w / 2, PB, -f / 2 - .5, w, alto - PB, f - 1., 'ladrillo', tapa='membranar'); caja(w / 2, alto, -.6, w, .8, .3, 'rev_crema', tapa='cemento'); [caja(x, alto, -f / 2, .24, .8, f, 'ladrillo', tapa='cemento') for x in (.12, w - .12)]; terraza(w, alto, f)
+    for p in range(pisos_):
+        y = PB + p * P
+        for i in range(6):
+            x = (i + .5) * w / 6; bal = i in (1, 4); L = 2.2 if bal else 1.3; a, y0 = (2.2, y + .1) if bal else (1.6, y + .8); caja(x, y0 - .08, -.99, L + .34, a + .2, .1, 'crema', lados='tfdip'); caja(x, y0, -.95, L, a, .08, 'luzc' if R.random() < .04 else 'noche', lados='f'); R.random() < .6 and caja(x, y0 + a * .45, -.92, L, a * .55, .06, elige(['marron', 'telao', 'pajao']), lados='f')
+            if bal: caja(x, y - .1, -.55, 3.2, .18, 1., 'crema', tapa='cementoo'); caja(x, y + .08, -.1, 3.2, .8, .12, 'rev_crema', tapa='cemento'); [caja(x + s * 1.54, y + .08, -.5, .12, .8, .9, 'rev_crema') for s in (-1, 1)]; R.random() < .5 and bola((x + azar(-1, 1), y + .95, -.2), (.4, .26, .22), 'verde', 4, 7)
+    en('frente'); caja(w / 2, 0, -f / 2, w, PB, f, 'rev_crema', lados='fbdi', tapa='cemento'); [caja(w / 2, h, .02, w, .035, .06, 'marmolo', lados='f') for h in (.55, 1.1, 3.65, 4.05)]; caja(w / 2, PB - .22, .14, w, .26, .5, 'crema', tapa='cemento')
+    for a, b in ((.4, 9.6), (13.2, 19.4)): [tubo((x, PB + .04, .1), (x, PB + .62, .1), .09, .07, 'crema', 5) for x in np.arange(a + .3, b, .42)]; caja((a + b) / 2, PB + .62, .1, b - a, .14, .3, 'crema', tapa='cemento'); [caja(x, PB + .04, .1, .4, .8, .4, 'crema', tapa='cemento') for x in (a, b)]
+    X = 11.4; caja(X, 0, .03, 2.1, 2.9, .1, 'noche', lados='f'); n = 9; Q = [(X + math.cos(math.pi * i / n) * 1.05, 2.9 + math.sin(math.pi * i / n) * .75) for i in range(n + 1)]; cara([(a, b, .085) for a, b in Q], 'noche') # la puerta en arco
+    for i in range(n): (a, b), (c, d) = Q[i], Q[i + 1]; g = lambda u, v: (X + (u - X) * 1.28, 2.9 + (v - 2.9) * 1.36); cara([(a, b, .2), (*g(a, b), .2), (*g(c, d), .2), (c, d, .2)][::-1], 'marmol'); cara([(*g(a, b), .2), (*g(a, b), .0), (*g(c, d), .0), (*g(c, d), .2)], 'marmolo')
+    [caja(X + s * 1.2, 0, .1, .3, 2.9, .24, 'marmol') for s in (-1, 1)]; [caja(X + s * .35, .1, .1, .06, 2.7, .06, 'marron', lados='fd') for s in (-3, -1, 1, 3)]; caja(X, 2.86, .11, 2.1, .1, .08, 'marron'); luz(X, 2.5, 1., 'ffcf90', 1.2, 6.5, 'titila', .6)
+    caja(4.9, .5, .0, 7.6, 2.9, .1, 'marron'); vidriera(4.9, 7.2, 2.2, .7); cartel('CAFÉ', 4.9, 2.95, 7.2, .5, '2a2018', 'e8d8b0', 13, z=.14); caja(17.4, .0, .0, 8.2, 3.5, .1, 'marmolt'); vidriera(15.6, 3.8, 2.4, .2); persiana(19.4, 3.2, 2.6); cartel('VIAJES Y TURISMO', 17.4, 2.85, 8., .85, '2a6a9c', 'f0f0ec', 18, z=.34); choca(w / 2, -f / 2, w, f); LUGAR['cafe'] = [*W(4.9, 1.6)]
+def playa(w=15.6, f=34.):
+    """La playa de estacionamiento: los muros cortos de franjas amarillas y negras, las mallas verdes de sombra y la medianera clara del fondo."""
+    en('fijo')
+    for a, b in ((.3, 5.4), (9.4, w - .2)): # los muros de la entrada
+        c, L = (a + b) / 2, b - a; caja(c, 0, -.5, L, 1.25, .25, 'amarillo', tapa='cementoo'); n = int(L / .5); [cara([(x, .0, -.37), (x + .25, .0, -.37), (min(x + .75, b), 1.25, -.37), (min(x + .5, b), 1.25, -.37)], 'negro') for x in (a + i * .5 for i in range(n - 1))]; choca(c, -.5, L, .3, alto=1.25)
+        [caja(c, 1.3 + h, -.5, L, .05, .05, 'fierroc') for h in (.1, .5, .9)]; [caja(a + i * L / 5, 1.25, -.5, .05, 1.05, .05, 'fierroc', lados='fd') for i in range(6)]
+    caja(6.2, 0, -1.6, 1.5, 2.3, 1.6, 'rev_blanco', tapa='chapa'); caja(6.2, 1., -.78, 1., .9, .06, 'noche', lados='f'); choca(6.2, -1.6, 1.5, 1.6, alto=2.3) # la casilla
+    en('techos')
+    for x, z in ((4., -8.), (11.4, -7.), (4., -17.), (11.4, -16.), (4., -26.), (11.4, -25.)): # cada malla: cuatro caños y la tela en punta
+        R_ = 3.4; h = 3.2; E = [(x + a * R_, h + azar(-.2, .2), z + b * R_) for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))]; top = (x, 4.7, z)
+        for i in range(4): cara([E[i], E[(i + 1) % 4], top], 'verde'); tubo(E[i], E[(i + 1) % 4], .05, .05, 'hierro', 4)
+        tubo((x, 0, z), top, .1, .07, 'hierro', 6); redondo(x, z, .2)
+    en('frente'); caja(.1, 0, -f / 2 - 1, .2, 5., f - 2, 'rev_ocre', tapa='cemento'); choca(.1, -f / 2, .3, f); choca(w - .1, -f / 2 - 1, .3, f - 2); caja(w / 2, 0, -f, w, 5., .3, 'rev_crema', tapa='cemento'); choca(w / 2, -f, w, .4); en('fijo')
+    for q, x, z, g in (('corola', 3., -9., 96), ('toro', 11.6, -8., 84), ('fitito', 3.4, -18., 90), ('doce', 11.2, -18., 274)): auto(q, x, z, g)
+def franjas(w, h=1.1, f=.25):
+    """Un muro corto de playa de estacionamiento, con las franjas amarillas y negras en la cara de adelante."""
+    caja(w / 2, 0, 0, w, h, f, 'amarillo', tapa='cementoo'); [cara([(x, .0, f / 2 + .01), (x + .25, .0, f / 2 + .01), (x + .75, h, f / 2 + .01), (x + .5, h, f / 2 + .01)], 'negro') for x in np.arange(0, w - .7, .5)]; choca(w / 2, 0, w, f + .1, alto=h)
+def sarmiento(w=29., f=16.):
+    """La esquina de Sarmiento: dos pisos de revoque gris con el alero ancho; la farmacia de cartel violeta, un local de turismo cerrado y otro con la vereda pintada."""
+    H = 7.; en('techos'); caja(w / 2, 3.6, -f / 2, w, H - 3.6, f, 'rev_gris', tapa='membrana'); caja(w / 2, H, -f / 2 + .5, w + .6, .9, f + 1., 'cemento', tapa='membrana'); terraza(w, H + .9, f)
+    en('frente'); caja(w / 2, 0, -f / 2, w, 3.6, f, 'rev_gris', lados='fbdi'); en('techos')
+    for x, L in ((3.4, 3.2), (12.6, 4.2), (19., 4.), (26., 3.6)): caja(x, 4.5, .03, L, 1.9, .08, 'noche', lados='f'); [caja(x + s * L / 2, 4.45, .06, .1, 2., .12, 'fierroc') for s in (-1, 0, 1)]; caja(x, 4.4, .08, L + .2, .1, .2, 'cemento')
+    aire(28.2, 4.5, .05); en('frente'); [caja(x, 0, .06, .4, 3.6, .2, 'cemento') for x in (.2, 7.4, 15.4, 21.4, w - .2)]
+    vidriera(26.9, 3., 2.4, .2); persiana(23.3, 3.2, 2.6); cartel('FARMACIA', 25.2, 3.05, 7.2, .9, '6a3478', 'f0e8f0', 19, z=.34); persiana(18.4, 5., 2.7); cartel('EXCURSIONES', 18.4, 3.05, 5.6, .85, '5a8a96', 'f0f0e8', 16, z=.34)
+    vidriera(3.8, 5.4, 2.5, .3); cartel('SEGUROS', 3.8, 3.05, 6.6, .95, 'c0502c', 'f4ece4', 19, z=.34); puerta(10., 1.2, 2.4, 'fierro'); persiana(13., 3.4, 2.6); luz(25., 3., 1.5, 'c8a0ff', .8, 6., 'titila', .6); choca(w / 2, -f / 2, w, f)
+    with con(0, 0, -90): [(caja(-3 - i * 4.4, .3, .04, 3.4, 2.5, .08, 'vidriera', lados='f'), caja(-3 - i * 4.4, 4.5, .04, 3., 1.8, .08, 'noche', lados='f')) for i in range(3)]
+def pintado(t, x, z, q):
+    """Una palabra pintada en el piso, que se lee desde la calle. q: el lado de cada cuadrito."""
+    for c in t:
+        for j, f in enumerate(LETRAS[c]): [caja(x + (i + .5) * q, .013, z + (j + .5) * q * 1.3, q, .004, q * 1.3, 'blanco', lados='t') for i, b in enumerate(f) if b == '1']
+        x += (len(LETRAS[c][0]) + 1) * q
+def estacion():
+    """La estación de servicio de Necochea y Patricias Mendocinas, al lado de la basílica, de la foto que pasó Cris (2/1/2027): el techo blanco de borde azul sobre columnas cuadradas, que se corre hasta el local del fondo;
+    el cartel alto de la esquina, la playa pintada, los postes amarillos y el paredón blanco con la puerta, pegado a la iglesia. La marca es inventada. x: de Patricias hacia la iglesia; z: negativo hacia el fondo."""
+    en('frente'); W0, W1 = 19.8, 24.9; caja((W0 + W1) / 2, 0, -7.7, W1 - W0, 3.6, 15.4, 'rev_blanco', tapa='membrana'); caja((W0 + W1) / 2, 3.6, -.1, W1 - W0, .14, .3, 'cemento'); choca((W0 + W1) / 2, -7.7, W1 - W0, 15.4, alto=3.6) # el paredón de la puerta
+    caja(22., 0, .0, 1.7, 2.7, .12, 'fierroc'); caja(22., 0, .02, 1.2, 2.5, .12, 'noche', lados='f'); caja(W0 - .1, 0, -21., .3, 3.6, 11.4, 'rev_blanco', tapa='cemento'); choca(W0 - .1, -21., .4, 11.4)
+    # el local del fondo
+    en('techos'); caja(11.6, 3.2, -23.9, 16.2, .9, 5.6, 'blanco', tapa='membrana'); en('frente'); caja(11.6, 0, -23.9, 16.2, 3.2, 5.6, 'rev_blanco', lados='fbdi')
+    with con(0, -21.1): vidriera(8.4, 8.6, 2.5, .25, True); vidriera(16.6, 5., 2.5, .25); puerta(13.4, 1.1, 2.4, 'azul'); cartel('PARADOR', 11.6, 3.3, 5.4, .66, '1c4a9a', 'f4f4f0', 17, True, z=.1); luz(8.4, 2.6, 1.6, 'd8e8ff', 1.1, 7., 'titila', .5)
+    choca(11.6, -23.9, 16.2, 5.6)
+    en('techos') # el techo: un cuerpo sobre los surtidores y otro corrido hacia el local
+    for x0, x1, z0, z1 in ((1.2, 12.4, -16.4, -4.4), (12.4, 19.2, -21.2, -12.)):
+        x, z = (x0 + x1) / 2, (z0 + z1) / 2; caja(x, 4.8, z, x1 - x0, 1., z1 - z0, 'blanco', tapa='membrana'); [caja(x, 5.5, a, x1 - x0 + .1, .36, .1, 'azul', tapa='azul') for a in (z0, z1)]; [caja(a, 5.5, z, .1, .36, z1 - z0 + .1, 'azul', tapa='azul') for a in (x0, x1)]; caja(x, 4.78, z, x1 - x0 - 1., .05, .3, 'luzc', lados='p')
+    with con(0, -4.4): cartel('NAFTA', 8.6, 4.95, 3.4, .95, '1c3f8c', 'f4f4f0', 20, True, z=.2)
+    en('fijo')
+    for x in (4., 9.6): # las dos islas
+        caja(x, 0, -10.4, 1.3, .18, 8.4, 'cementoo', tapa='cemento'); choca(x, -10.4, 1.3, 8.4, alto=1.6); [caja(x, .18, z, .8, 4.65, .8, 'blanco') for z in (-6.9, -13.9)]; [caja(x, 1.1, z + .42, .7, 1.5, .05, 'azul', lados='f') for z in (-6.9, -13.9)]
+        for z in (-8.8, -12.): caja(x, .18, z, .8, 1.7, .55, 'telao', tapa='azul'); [caja(x + s * .41, 1.15, z, .03, .45, .4, 'noche') for s in (-1, 1)]; caja(x, .9, z + .28, .6, .6, .03, 'azul', lados='f'); tubo((x + .43, 1.4, z + .2), (x + .6, .5, z + .24), .03, .03, 'goma', 4); tubo((x + .6, .5, z + .24), (x + .42, .95, z - .1), .03, .03, 'goma', 4)
+    caja(16.2, 0, -12.6, .8, 4.8, .8, 'blanco'); choca(16.2, -12.6, .8, .8)
+    caja(1.4, 0, -.9, 2.3, .5, .9, 'cementoo', tapa='cemento'); caja(1.4, .5, -.9, 2.1, 4.9, .5, 'oscuro', tapa='azul'); choca(1.4, -.9, 2.3, .9)
+    with con(0, -.66): cartel('NAFTA', 1.4, 4.2, 2., 1., '1c3f8c', 'f4f4f0', 15, True, z=.06) # el cartel alto
+    [caja(1.4, 1.5 + i * .6, -.63, 1.6, .2, .03, 'blanco', lados='f') for i in range(4)]
+    luz(6.8, 4.5, -7., 'dfeaff', 1.9, 11., 'titila', .5)
+    for x in (16.2, 17.6, 19., 20.6, 23.4): tubo((x, 0, 2.2), (x, .85, 2.2), .1, .1, 'amarillo', 7); redondo(x, 2.2, .12, .9)
+    en('suelo'); [caja(4.4 + i * 1.15, .012, -1.4, .55, .004, 2.6, 'linea', lados='t') for i in range(13)]; pintado('ENTRADA', 4.2, 1.1, .2); pintado('ENTRADA', 12., 1.1, .2)
+    LUGAR['estacion'] = [*W(14., -4.)]

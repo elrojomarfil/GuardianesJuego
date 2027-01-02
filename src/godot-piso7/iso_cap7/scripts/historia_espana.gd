@@ -11,7 +11,7 @@ const HAY13 := [["poseido", Vector2(-9, -146)], ["mujer", Vector2(-14, -155)]]
 const DOBLAN := 44.0 ## la z en que doblan: siguen por la otra cuadra y aparecen frente a la iglesia
 const LUZ := Vector2(1.3, -52.0) ## donde se lleva a Josefa, visto desde acá
 const PUERTA := Vector2(-91.0, -134.46) ## la de los vecinos, en Necochea
-const CASA := Rect2(-99.9, -143.6, 11.8, 9.0) ## su casa, pegada a la iglesia
+const CASA := Rect2(-93.2, -150.0, 5.1, 15.4) ## lo que hay atrás de esa puerta: el paredón blanco entre la estación de servicio y la iglesia
 const DE_ATRAS := [Vector2(-60, -123), Vector2(-58, -118), Vector2(-62, -128), Vector2(-94, -114), Vector2(-70, -113), Vector2(-96, -127), Vector2(-66, -131)]
 var vecino: Iso7Gente5
 var vecina: Iso7Gente5
@@ -37,12 +37,9 @@ func _puerta() -> void:
 	st.generate_normals(); _malla(n, st.commit()); _hoja = Node3D.new(); _hoja.position = Vector3(-0.58, 0.1, 0.04); n.add_child(_hoja); var s2 := SurfaceTool.new(); s2.begin(Mesh.PRIMITIVE_TRIANGLES)
 	Iso7Adentro.caja(s2, Transform3D(Basis.IDENTITY, Vector3(0.58, 1.17, 0)), Vector3(1.16, 2.34, 0.07), Color("5a3422")); for y0 in [0.62, 1.72]: Iso7Adentro.caja(s2, Transform3D(Basis.IDENTITY, Vector3(0.58, y0, 0.04)), Vector3(0.8, 0.8, 0.03), Color("6e4430"))
 	Iso7Adentro.caja(s2, Transform3D(Basis.IDENTITY, Vector3(1.04, 1.12, 0.06)), Vector3(0.07, 0.07, 0.07), Color("d8b058")); s2.generate_normals(); _malla(_hoja, s2.commit()); _zaguan = OmniLight3D.new(); _zaguan.light_color = Color("ffc070"); _zaguan.omni_range = 5.5; _zaguan.position = Vector3(0, 1.6, 0.6); _zaguan.light_energy = 0.0; n.add_child(_zaguan)
+## El paredón blanco, al lado de la estación de servicio, lo dibuja iso_cap6 (`estacion`, en cuadra.py); acá solo se choca.
 func _frente() -> void:
-	var y: float = j.mundo.piso(PUERTA.x, PUERTA.y + 0.8); var m := CASA.get_center(); j.mundo._suma({"c": m, "m": CASA.size / 2, "r": 0.0, "x": Vector2.RIGHT, "y": Vector2.DOWN, "alto": 4.8, "tipo": "casa"})
-	_plano("vecinos-frente", Vector2(CASA.size.x, 4.8), Vector3(m.x, y + 2.4, CASA.end.y), Vector3.ZERO); _plano("vecinos-techo", CASA.size, Vector3(m.x, y + 4.3, m.y), Vector3(-90, 0, 0))
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); for q in [[Vector3(m.x, 4.84, CASA.end.y - 0.12), Vector3(CASA.size.x, 0.16, 0.44)], [Vector3(CASA.position.x + 0.12, 4.5, m.y), Vector3(0.24, 0.5, CASA.size.y)], [Vector3(CASA.end.x - 0.12, 2.35, m.y), Vector3(0.24, 4.7, CASA.size.y)]]: Iso7Adentro.caja(st, Transform3D(Basis.IDENTITY, q[0] + Vector3(0, y, 0)), q[1], Color("bca888"))
-	st.generate_normals(); _malla(j.mundo, st.commit())
-func _plano(cual: String, t: Vector2, p: Vector3, giro: Vector3) -> void: var n := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = t; n.mesh = q; n.position = p; n.rotation_degrees = giro; var k := StandardMaterial3D.new(); k.albedo_texture = load("res://iso_cap7/arte/%s.png" % cual); k.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; k.roughness = 1.0; k.metallic_specular = 0.0; k.cull_mode = BaseMaterial3D.CULL_DISABLED; n.material_override = k; j.mundo.add_child(n)
+	var m := CASA.get_center(); j.mundo._suma({"c": m, "m": CASA.size / 2, "r": 0.0, "x": Vector2.RIGHT, "y": Vector2.DOWN, "alto": 4.8, "tipo": "casa"})
 ## Se abre la puerta y la luz les da de frente: los que están encima reculan y queda un hueco para entrar.
 func _los_encandila() -> void: for z in j.poseidos: if z.vivo() and not z.manso() and z.pos.distance_to(PUERTA) < 11.0: z.suelta((z.pos - PUERTA).normalized())
 func _malla(p: Node3D, m: Mesh) -> void: var n := MeshInstance3D.new(); n.mesh = m; n.material_override = Iso5Cuerpo._mat; n.set_instance_shader_parameter("tinte", Color.WHITE); n.set_instance_shader_parameter("golpe", 0.0); p.add_child(n)

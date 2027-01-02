@@ -35,6 +35,11 @@ def solo_pared(que, x, z, giro, *a, s=S, **k):
     try: F.grupo('_'); que(0, *a, **k)
     finally: ES.bloque = bl; ES.__dict__.update(antes)
     _entrega(x, z, giro, s, (0, 124), 'frentes')
+class aparte:
+    """Los frentes que se pintan acá adentro tiran sus propios dados: los de después salen iguales que antes."""
+    def __init__(s, semilla): s.d = semilla
+    def __enter__(s): s.antes = F.R.bit_generator.state; F.R.bit_generator.state = np.random.default_rng(s.d).bit_generator.state
+    def __exit__(s, *_): F.R.bit_generator.state = s.antes
 ES.planta = lambda *a, **k: None # las plantas de allá son figuras planas: acá van con hojas de verdad
 def atlas(nombre): alto = F.LADO; Image.fromarray(F.AT, 'RGBA').save(f'{Z.RAIZ}/arte/{nombre}.png', optimize=True); print(nombre, 'hasta la fila', int(F._alto.max()), 'de', alto)
 def nuevo(semilla, lado=2048): F.LADO = lado; F.AT = np.zeros((lado, lado, 4), 'u1'); F._alto = np.zeros(lado, int); F.nuevo(semilla)

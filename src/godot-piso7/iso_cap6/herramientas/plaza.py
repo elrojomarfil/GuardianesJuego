@@ -3,6 +3,7 @@
 Estimados: dónde está cada árbol y cuántos bancos hay. Los frentes de Necochea tienen el ancho de verdad de cada edificio, pero el dibujo es inventado."""
 import ciudad as C
 from ciudad import *
+from cuadra import aparte, descarta
 from shapely.ops import nearest_points
 from monumento import monumento, RADIO
 CX, CZ = 57.6, -60.3 # el monumento
@@ -105,25 +106,56 @@ def chapa_(x, z, t, g):
     with con(x, z, g): en('fijo'); tubo((0, 0, 0), (0, 2.9, 0), .05, .05, 'fierroc', 5); cartel(t, 0, 2.6, 2.3, .42, '2450a0', 'f0f0f0', 11, z=.06)
 
 # ---------- lo que la rodea ----------
+def arco(x, y, w, a, z=.06, k='noche', marco='marmolo'):
+    """Una ventana alta con medio punto: y, el alféizar; a, hasta donde empieza la curva."""
+    r, n = w / 2, 10; Q = [(x + math.cos(math.pi * i / n) * r, y + a + math.sin(math.pi * i / n) * r) for i in range(n + 1)]; cara([(x - r, y, z), (x + r, y, z), *[(u, v, z) for u, v in Q]], k)
+    for i in range(n): (u, v), (p, q) = Q[i], Q[i + 1]; g = lambda u, v: (x + (u - x) * 1.24, y + a + (v - y - a) * 1.24); cara([(u, v, z + .1), (p, q, z + .1), (*g(p, q), z + .1), (*g(u, v), z + .1)][::-1], marco); cara([(*g(u, v), z + .1), (*g(u, v), 0), (*g(p, q), 0), (*g(p, q), z + .1)], marco)
+    [caja(x + s * r * 1.12, y, z, r * .24, a, .2, marco) for s in (-1, 1)]; caja(x, y + a - .04, z + .03, w, .1, .08, 'fierroc', lados='ft'); [caja(x + s * w / 6, y, z + .03, .07, a, .07, 'fierroc', lados='fd') for s in (-1, 1)]
 def banco_n(w):
-    """El banco grande de Necochea y 9 de Julio: columnas altas sobre un zócalo de piedra."""
-    cuerpo(w, 15.5, 'rev_crema', 22, zocalo='marmolo', borde='marmolo'); caja(w / 2, 0, .2, w, 1.5, .5, 'trave'); caja(w / 2, 11.6, .35, w, .7, .9, 'marmolo'); n = 9
+    """El banco antiguo de Necochea y 9 de Julio, de la foto: ventanales de medio punto entre columnas, sobre un zócalo de piedra, y una cornisa gruesa."""
+    cuerpo(w, 15.5, 'rev_crema', 22, zocalo='marmolo', borde='marmolo'); caja(w / 2, 0, .2, w, 1.5, .5, 'trave'); caja(w / 2, 11.6, .35, w, .7, .9, 'marmolo'); caja(w / 2, 12.3, .5, w, .22, 1.2, 'marmolt', tapa='cemento'); [caja(.3 + i * .62, 12.02, .86, .26, .28, .22, 'marmolt', lados='fd') for i in range(int((w - .4) / .62))]; n = 9
     for i in range(n + 1): x = .9 + i * (w - 1.8) / n; tubo((x, 1.5, .35), (x, 11.6, .35), .52, .44, 'marmolt', 10); caja(x, 1.5, .35, 1.3, .3, .9, 'marmolo'); caja(x, 11.2, .35, 1.3, .4, .9, 'marmolo')
     for i in range(n):
         x = .9 + (i + .5) * (w - 1.8) / n
-        if i == n // 2: puerta(x, 2., 3.4, 'marron'); ventana(x, 5.4, 1.7, 4.4, False, 'marmolo')
-        else: ventana(x, 2.4, 1.6, 2.9, False, 'marmolo', True); ventana(x, 6.4, 1.6, 3.6, i == 6, 'marmolo')
-        ventana(x, 12.7, 1.3, 1.6, False, 'marmolo')
+        if i == n // 2: puerta(x, 2., 3.4, 'marron'); arco(x, 5.2, 2.1, 3.9)
+        else: arco(x, 2.3, 2.1, 6.4)
+        caja(x, 10.2, .1, .5, .8, .3, 'marmolt') # la clave del arco
+        ventana(x, 12.9, 1.3, 1.5, False, 'marmolo')
     cartel('BANCO', w / 2, 11.66, 5., .6, '6c5c40', 'f4e8c8', 15, z=.86); luz(w / 2, 3.2, 1.8, 'ffd090', 1.7, 9., 'fija', .7)
 def seguros(w): cuerpo(w, 15.8, 'rev_gris', 18, zocalo='granegro'); pisos(w, 4.4, 3, 5, vw=2.4, va=1.9, prendidas=.1); [caja(i * w / 5, 0, .1, .4, 15.6, .4, 'marmolo') for i in range(1, 5)]; vidriera(5., 7., 2.6); puerta(10.4, 1.8, 2.8, 'fierro'); persiana(15.4, 6., 2.9); cartel('SEGUROS', w / 2, 3.4, 8., .8, '24406a', 'f0f0e8', 17)
 def cafe_p(w): cuerpo(w, 14.8, 'rev_ocre', 16); pisos(w, 4.4, 3, 4, balcones=True, prendidas=.25); vidriera(4.4, 6.4, 2.5, .4); vidriera(12.4, 5., 2.5, .4); puerta(8.8, 1.4, 2.5, 'marron'); toldo(4.4, 6.8, 3.1, 1.6, 'verde', 'crema'); cartel('CAFÉ', 12.4, 3.2, 4., .8, '2a1a16', 'f0c878', 17, True); luz(8.8, 2.6, 1.4, 'ffb868', 1.4, 7., 'titila', .7); mesita(3., 2.6, 1); mesita(6., 2.5, 0)
 def departamentos(w): cuerpo(w, 25.6, 'rev_blanco', 17); pisos(w, 4., 7, 4, balcones=2, prendidas=.14); puerta(w / 2, 1.8, 2.7, 'fierro'); vidriera(2.8, 4.2, 2.5); vidriera(w - 2.8, 4.2, 2.5); marquesina(w / 2, w - .4, 3.2, 1.2)
+def vidriado(w):
+    """Al lado del banco, de la foto: dos pisos de ventanales entre vigas de metal oscuro, abajo con columnas de bronce, y el edificio claro más arriba, metido para adentro."""
+    en('techos'); caja(w / 2, 0, -9.5, w, 25.6, 15., 'rev_blanco', tapa='membrana'); terraza(w, 25.6, 17); en('frente'); caja(w / 2, 0, -1.1, w, 8., 1.9, 'marmolt', tapa='membrana', lados='bdit'); choca(w / 2, -8.5, w, 17)
+    with con(0, -2.): [(caja(x, 9.2 + p * 3., .03, 1.9, 1.5, .08, 'luzc' if (p, i) == (1, 2) else 'noche', lados='f'), caja(x, 9.1 + p * 3., .08, 2.1, .1, .2, 'cemento')) for p in range(5) for i, x in enumerate((1.9, 5.4, 8.9, 12.4))]
+    caja(w / 2, 3.3, .1, w, .9, .5, 'fierro', tapa='oscuro'); caja(w / 2, 7.1, .1, w, 1.1, .5, 'fierro', tapa='oscuro'); n = 4; L = w / n
+    for i in range(n):
+        x = (i + .5) * L; caja(x, 4.2, -.1, L - .5, 2.9, .08, 'noche', lados='f'); caja(x, 4.2, -.04, .08, 2.9, .08, 'fierroc', lados='fd'); R.random() < .7 and caja(x + azar(-.8, .8), 4.2, -.07, 1.1, 2.9, .06, 'telao', lados='f')
+        if i: vidriera(x, L - .7, 2.9, .2)
+    [caja(i * L if 0 < i < n else .18 if i == 0 else w - .18, 4.2, .05, .36, 2.9, .4, 'fierro') for i in range(n + 1)]; [caja(i * L if 0 < i < n else .18 if i == 0 else w - .18, 0, .05, .4, 3.3, .36, 'marron') for i in range(n + 1)]
+    caja(L / 2, 0, -.1, L - .5, 3.3, .08, 'oscuro', lados='f'); puerta(L / 2, 1.9, 2.8, 'fierro'); marquesina(L / 2, L, 3.3, 1.5, 'fierro'); aire(L * 1.9, 4.2, .3); aire(L * 2.9, 4.2, .3); cartel('FINANCIERA', L * 2.5, 3.44, 5., .62, '2c6a68', 'eef0ea', 15, z=.37); luz(L * 2.5, 2.6, 1.5, 'c0f0e8', .8, 6., 'titila', .5)
+def playa_g(x0, z0, x1, z1):
+    """Enfrente de la plaza, sobre Gutiérrez, de la foto: una playa de estacionamiento con techos de chapa sobre caños amarillos, y los carteles de publicidad a la calle. Se ve de atrás, así que va baja."""
+    w = x1 - x0
+    with con(x0, z0): en('sur'); franjas_(w)
+    en('sur')
+    for a in (x0 + 7., x0 + 20.):
+        caja(a, 2.7, z0 + 13., 7.6, .12, 17., 'fierroc', tapa='chapa', incl=0); [(tubo((a + s * 3.5, 0, z0 + q), (a + s * 3.5, 2.7, z0 + q), .09, .09, 'amarillo', 6), redondo(a + s * 3.5, z0 + q, .14)) for s in (-1, 1) for q in (5.4, 13., 20.6)]
+    for a, k in ((x0 + 4.5, 'azul'), (x0 + 10.5, 'pajao'), (x0 + 24., 'azul')): [tubo((a + s * 1.8, 0, z0 + .8), (a + s * 1.8, 2., z0 + .8), .07, .07, 'hierro', 5) for s in (-1, 1)]; caja(a, 1.5, z0 + .8, 5., 1.9, .12, k); caja(a, 1.5, z0 + .89, 5., 1.9, .04, 'fierroc', lados='f')
+    for q, x, z, g in (('toro', x0 + 13.6, z0 + 8., 92), ('corola', x0 + 13.4, z0 + 17., 268), ('doce', x0 + 26., z0 + 11., 90), ('fitito', x0 + 1.9, z0 + 15., 88)): auto(q, x, z, g)
+    esquina_sur((x0, z0 + 25, x1, z1), 3.4, 'rev_celeste', 'membranar')
+def franjas_(w): from cuadra import franjas; con_ = con(w, 0, 180); con_.__enter__(); franjas(w - 7.); con_.__exit__(None, None, None); choca(3.5, 0, 7., .3, alto=1.2); tubo((.2, 1., 0), (7., 1., 0), .06, .06, 'amarillo', 5); caja(.3, 0, 0, .3, 1.1, .3, 'rojo')
 def torre_i(w): cuerpo(w, 17.6, 'marmolt', 18, zocalo='granegro'); pisos(w, 4.6, 4, 3, vw=2.4, va=2.); vidriera(w * .62, w * .62, 2.9, .3, True); puerta(1.8, 1.6, 2.8, 'fierro'); cartel('CASA DE CAMBIO', w / 2, 3.6, w - 1.4, .8, '7a2a20', 'f4e8d0', 13); luz(w * .6, 2.4, 1.4, 'dff0ff', 1.2, 7., 'titila', .6)
 def alrededor():
     """Necochea, de España a 9 de Julio, con cada frente a su ancho; y lo de las otras dos calles, bajo, para no tapar la plaza."""
     N = C.CALLES['necochea'][0][0][1]; z = N - 9.9
     with con(32.5, z): en('frente'); torre_i(11.2)
     with con(43.8, z): en('frente'); cafe_p(16.)
-    with con(59.9, z): en('frente'); departamentos(14.3)
+    with descarta(), con(59.9, z): en('frente'); departamentos(14.3) # inventado: en la foto es otro
+    with aparte(1501), con(59.9, z): vidriado(14.3)
+    en('frente')
     with con(74.4, z): en('frente'); banco_n(36.)
-    for q in ((52, 10, 80, 60, 3.4, 'rev_celeste'), (82.5, 10, 107, 64, 3.6, 'rev_blanco'), (128.6, 6, 146, 60, 3.4, 'rev_ocre'), (129.6, -59, 146, -11, 3.8, 'rev_crema'), (130.4, -110, 146, -65, 3.6, 'rev_gris'), (130.8, -184, 146, -132, 3.6, 'rev_verde')): esquina_sur(q[:4], q[4], q[5], 'membranar' if q[5] in ('rev_celeste', 'rev_crema') else 'membrana')
+    with descarta(): esquina_sur((52, 10, 80, 60), 3.4, 'rev_celeste', 'membranar')
+    with aparte(1502): playa_g(52, 10, 80, 60)
+    for q in ((82.5, 10, 107, 64, 3.6, 'rev_blanco'), (128.6, 6, 146, 60, 3.4, 'rev_ocre'), (129.6, -59, 146, -11, 3.8, 'rev_crema'), (130.4, -110, 146, -65, 3.6, 'rev_gris'), (130.8, -184, 146, -132, 3.6, 'rev_verde')): esquina_sur(q[:4], q[4], q[5], 'membranar' if q[5] in ('rev_celeste', 'rev_crema') else 'membrana')
