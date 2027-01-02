@@ -1,8 +1,8 @@
-"""El pelo de Josefa, el mismo en todos sus modelos en 3D (pedidos de Cris, 2/1/2027): estirado hacia una cola alta, larga y lisa que le cae por la espalda, con la vincha y la gomita mostaza y sin aros, como en la cinemática de Ramírez.
+"""El pelo de Josefa, el mismo en todos sus modelos en 3D (pedidos de Cris, 2/1/2027): estirado hacia una cola alta, larga y lisa que le cae por la espalda, sin vincha ni aros y con la gomita oscura, como en la cinemática de Ramírez.
 Lo usan iso_edificio/herramientas/josefa.py e iso_cap6/herramientas/josefa.py y, por ellos, el sueño (iso_sueno) y la nave (iso_nodriza). Las medidas, en píxeles del juego (26 por metro)."""
 import math
 import numpy as np
-PIEL = 'a0694a'; PELO, PELO2, MECHON, MOSTAZA = '2c1a14', '432720', '5a382a', 'd8a032'
+PIEL = 'a0694a'; PELO, PELO2, MECHON, GOMITA = '2c1a14', '432720', '5a382a', '1a1216'
 HUESOS = ['cola1', 'cola2', 'cola3', 'cola4']
 TRAMO = 4.1; LARGO = TRAMO * 4; PARTES = 2 # cada hueso son dos tramitos de la cuenta
 ANCHO = ([0, .05, .2, .4, .65, .85, 1.], [.95, 1.3, 2.1, 2.35, 2.05, 1.45, .4]) # medio ancho según lo que se aleja de la gomita
@@ -18,12 +18,11 @@ def _mechon(m, y, z, ancho, grueso, largo, color, n=10, k=12):
         for j in range(n): w = 2 * math.pi * j / n; V.append((-x, y * abre + math.cos(w) * ancho * abre * pu, z * abre + math.sin(w) * grueso * abre * pu)); H.append(_pesos(x))
     F = [(i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n) for i in range(k - 1) for j in range(n)] + [tuple(range(n)), tuple(range((k - 1) * n, k * n))[::-1]]
     m.mete(np.array(V), F, H, color, 'cabeza')
-def peina(m, c, gomita=MOSTAZA, vincha=MOSTAZA):
-    """El casco de pelo, el flequillo, la vincha, la gomita, la cola y la boca. gomita o vincha en None: no lleva."""
+def peina(m, c, gomita=GOMITA):
+    """El casco de pelo, el flequillo, la gomita, la cola y la boca. gomita en None: no lleva."""
     q = np.array((.5, 0, c['cab'] + 3.)); B = lambda p, r, k, n=8: m.huevo(q + np.array(p, float), r, 'cabeza', k, 'cabeza', n)
     B((-.8, 0, 1.5), (3.45, 3.35, 3.3), PELO, 10); B((-.6, 0, 3.3), (3., 2.8, 1.7), PELO, 9); B((-2.3, 0, 3.1), (1.7, 1.9, 1.5), PELO) # estirado, sube hasta la gomita
     B((2.35, 0, 2.95), (1.25, 2.35, .85), PELO); [B((2.1, s * 2.15, 2.1), (.9, .65, 1.2), PELO2, 6) for s in (-1, 1)]; [B((1.1, s * 2.85, .1), (.65, .4, 2.1), PELO2, 6) for s in (-1, 1)]; B((3.3, 0, -1.9), (.6, .9, .4), '7a3434', 5)
-    if vincha: m.tubo(q + (.45, 0, 3.15), q + (.6, 0, 3.65), 3.4, 3.2, 'cabeza', vincha, 'cabeza', False, .97, m=16)
     for y, z, a, g, l, k in ((0, 0, 2.0, 1.25, .96, PELO), (-1.05, .5, .85, .95, .9, PELO2), (1.05, .5, .85, .95, 1., PELO2), (.1, .95, .7, .6, .93, MECHON), (-.55, .75, .5, .7, 1., PELO), (.65, .8, .5, .65, .86, PELO)): _mechon(m, y, z, a, g, l * LARGO, k)
     if gomita: m.tubo((.1, 0, 0), (-.5, 0, 0), 1., 1.05, 'cola1', gomita, 'cabeza')
 def con_cola(L, c, fps, rep, vel=0., agua=False, espalda=0.):

@@ -19,7 +19,7 @@ def plasma():
     [m.tubo((-.1, s * .8, .4), (-.25, s * .55, 5.4), .26, .18, 'arma', '6a5c50', 'arma', m=5) for s in (-1, 1)]; m.huevo((-.95, 0, 1.6), (.5, .5, 1.7), 'arma', '58f0ff', 'arma', 6); m.huevo((-.3, 0, 6.7), (.5, .5, .5), 'arma', '58f0ff', 'arma', 5); return m
 def con_membrana(): # la membrana la cubre del cuello a los tobillos
     F = {**J.F, 'top': '8c9c9e', 'bot': '7e8e92', 'pie': J.F['piel']}; m = V.cuerpo(F); H, c = J.C['hombro'], J.C['cadera']; q = np.array((.5, 0, J.C['cab'] + 3.)); B = lambda p, r, k, n=7: m.huevo(q + np.array(p, float), r, 'cabeza', k, 'cabeza', n)
-    J.K.peina(m, J.C, None, None)
+    J.K.peina(m, J.C, None)
     [m.tubo((.1, 0, z), (.1, 0, z + .8), 3.7, 3.7, 'pecho' if z > c + 6 else 'lomo', 'a8b6b6', 'torso', False, 1.12) for z in (c + 3., c + 6.6, H - 3.2)]
     for l, s in (('c', -1), ('l', 1)): m.tubo((-2.4, 0, H - 2.), (0, s * J.C['ancho_h'], H + .6), .8, .8, 'pecho', '9cacae', 'torso', m=6); m.tubo((0, s * J.C['ancho_c'], J.C['rodilla'] + 1.), (0, s * J.C['ancho_c'], J.C['rodilla'] + 2.), 2.35, 2.35, 'muslo' + l, 'a8b6b6', 'pierna' + l, False)
     return m
@@ -27,7 +27,7 @@ TRAJE, TRAJE2, OSCURO, NARANJA, LUZ = 'd6dbe0', 'aab4bf', '262c3a', 'e0622e', '7
 def con_traje():
     """El traje de viajera (pedido de Cris, 31/12/2026): claro y ajustado, con placas, el aro del cuello para el casco, la espalda con el aire y unas líneas de luz celeste. La cola queda afuera."""
     m = V.cuerpo({**J.F, 'top': TRAJE, 'bot': TRAJE, 'pie': OSCURO}); H, c, Y = J.C['hombro'], J.C['cadera'], J.C['ancho_h']; q = np.array((.5, 0, J.C['cab'] + 3.)); B = lambda p, r, k, n=7: m.huevo(q + np.array(p, float), r, 'cabeza', k, 'cabeza', n)
-    J.K.peina(m, J.C, NARANJA, None)
+    J.K.peina(m, J.C, NARANJA)
     # los auriculares con su luz
     m.tubo(q + (-.1, 0, 3.3), q + (.1, 0, 4.), 3.6, 3.3, 'cabeza', TRAJE2, 'cabeza', False, .97, m=16)
     for s in (-1, 1): m.tubo(q + (.2, s * 2.9, .2), q + (.2, s * 3.9, .2), 1.25, 1.1, 'cabeza', OSCURO, 'cabeza', m=8); B((.2, s * 4., .2), (.6, .3, .6), LUZ, 5)

@@ -1,4 +1,4 @@
-"""Josefa en 3D: cola alta, larga y lisa con vincha mostaza (herramientas/pelo_josefa.py, el mismo en todos sus modelos), remera borravino, cargo, la camisa de jean atada a la cintura y zapatillas blancas. Los huesos son los de la
+"""Josefa en 3D: cola alta, larga y lisa (herramientas/pelo_josefa.py, el mismo en todos sus modelos), remera borravino, cargo, la camisa de jean atada a la cintura y zapatillas blancas. Los huesos son los de la
 pelea del juego, más cuatro de la cola, que se calcula como una soga: por eso se mueve sola con cada paso.   python herramientas/josefa.py"""
 import math
 import numpy as np
