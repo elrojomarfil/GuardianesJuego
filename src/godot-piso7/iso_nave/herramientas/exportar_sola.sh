@@ -7,6 +7,7 @@ cp -r "$A/iso_nave" "$A/iso_sigilo" "$A/sonidos" "$A/fuentes" .; cp -r "$A/iso_c
 for m in poseido mujer gordo viejita auto-clasico auto-doce auto-furgon auto-fitito auto-corola; do cp "$A/iso_cap5/modelos/$m.glb" "$A/iso_cap5/modelos/$m.glb.import" iso_cap5/modelos/; done
 for m in $(grep -rhoE 'res://musica/[a-z0-9-]+\.(mp3|ogg)' "$A/iso_nave/scripts" | sed 's|.*/||' | sort -u); do cp "$A/musica/$m" "$A/musica/$m.import" musica/; done
 mkdir -p scripts; cp "$A"/scripts/dos_capas.gd* scripts/ # las piernas aparte de los brazos, las usan todos
+cp -r "$A/iso_pintadas" .; rm -rf iso_pintadas/herramientas # las pintadas de las paredes: las carga el mundo.gd de cada calle
 cp -r "$A/.godot/imported" .godot/; cp iso_nave/herramientas/sola-project.cfg project.godot; cp iso_nave/herramientas/sola-presets.cfg export_presets.cfg
 "${GODOT:-godot}" --headless --path . --import > ../import.log 2>&1; "${GODOT:-godot}" --headless --path . --export-release Web ../web/index.html > ../export.log 2>&1 || { tail -20 ../export.log; exit 1; }
 cd ../web; mv index.pck datos.wasm
