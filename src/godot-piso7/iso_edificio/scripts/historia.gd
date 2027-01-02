@@ -15,12 +15,14 @@ var _verde := 0.0
 var seis := IsoESeis.new()
 var cinco := IsoECinco.new()
 var cero := IsoECero.new()
+var cine := IsoECinematica.new()
+var _presentado := false ## la cinemática de Ramírez se pasa una vez por partida
 
-func quieta() -> bool: return _quieta or j.bajada.auto() or j.hud.pizarra or j.hud.cuadro != "" or j.hud.titula()
+func quieta() -> bool: return _quieta or cine.tapa() or j.bajada.auto() or j.hud.pizarra or j.hud.cuadro != "" or j.hud.titula()
 func L(cuarto: String, x: float, y: float, z: float, r: float, texto: String, que: Callable, cuando := Callable()) -> void: _lugares.append({"c": cuarto, "p": Vector3(x, y, z), "r": r, "t": texto, "f": que, "si": cuando})
 func dos(a: String, b: String) -> Callable: return func() -> void: j.dice(b if oscuro else a, false)
 func arma(juego: Node) -> void:
-	j = juego; seis.arma(self); cinco.arma(self); cero.arma(self); var os := func() -> bool: return oscuro
+	j = juego; seis.arma(self); cinco.arma(self); cero.arma(self); j.add_child(cine); cine.arma(j); var os := func() -> bool: return oscuro
 	# la pieza de Josefa
 	L("pieza", 2.0, 1.5, .1, 1.35, "VENTANA", _ventana); L("pieza", 3.4, .95, .5, 1.05, "TELE", dos("c3TelePre", "c3TelePost")); L("pieza", .2, 2.1, 2.6, .95, "LUCECITAS", dos("c3GuirPre", "c3GuirPost"))
 	L("pieza", 1.5, .75, .45, .95, "MESA DE LUZ", _cajon); L("pieza", 1.75, .9, .3, .62, "VELADOR", func() -> void: j.son.toca("clic", .8); dos("c3VeladorPre", "c3VeladorPost").call()); L("pieza", 1.0, .6, 1.95, .8, "CELULAR", dos("c3CeluPre", "c3CeluPost")); L("pieza", .8, .6, 1.1, .85, "CAMA", _di("c3Cama"))
@@ -96,6 +98,12 @@ func vuelve_al_7() -> void: j.mundo.pone("piso7"); j.quienes(); j.mundo.abre("es
 ## Lo que se puede agarrar se ve hasta que lo agarra.
 func piezas() -> void: for n: String in j.mundo.piezas: if n.begins_with("c_"): j.mundo.piezas[n].visible = not tiene.has(n.trim_prefix("c_"))
 func _sale() -> void: paso = "pelea"; j.nervios = 1.0; j.son.toca("portazo", 1.0); j.son.toca("golpe-musica", .8); j.son.musica("res://musica/ramirez.mp3", .55); j.ramirez.sale(); j.sacude(4.0); j.hud.cartel("¡RAMÍREZ!")
+## La cinemática: sale de la pieza con la pistola, el baño ya está abierto y él está en el techo. Devuelve si la pasa; si no, sale del baño como siempre.
+func _presenta() -> bool:
+	if _presentado or not cine.hay(): return false
+	_presentado = true; paso = "bano"; abre("bano7a", 1.0); j._hechos["c3BanoAbierto"] = true; cine.empieza(_cae); return true
+func _cae() -> void:
+	paso = "pelea"; j.nervios = 1.0; j.son.toca("golpe-musica", .8); j.son.musica("res://musica/ramirez.mp3", .55); j.josefa.pos = Vector2(17.62, 4.1); j.josefa.mira = Vector2(0.05, 1.0).normalized(); j.josefa.v = Vector2.ZERO; j.ramirez.se_tira(Vector2(17.66, 5.55)); j.sacude(4.0); j.hud.cartel("¡RAMÍREZ!")
 func murio() -> void: paso = "muerto"; j.son.musica("res://musica/miedo.mp3", .5); j.despues(1.6, func() -> void: j.dice("c3VigiMuerto"); _guardar())
 
 func avanza(dt: float) -> void:
@@ -109,7 +117,7 @@ func avanza(dt: float) -> void:
 			if c == "living7a" and J.pos.x > 12.5: j.dice("c3Entra7A")
 			if c == "cuarto7a": j.dice("c3DeptoVigi")
 			_golpe -= dt; if _golpe < 0.0: _golpe = randf_range(3.0, 6.0); var m: Vector2 = j.mundo.puertas.bano7a.medio; j.son.toca("golpe", .95, m); j.mundo.puertas.bano7a["tiembla"] = 2.4; if J.pos.distance_to(m) < 4.0: j.sacude(.7); j.chispas.salta(Vector3(m.x, 2.0, m.y + .12), 3, Color(.8, .76, .66, .02), .5, Vector3.DOWN, 1.0, 1.2, 5.0)
-			if tiene.has("pistola") and c == "living7a" and not j.hud.hablando() and J.estado == "libre":
+			if tiene.has("pistola") and c == "living7a" and not j.hud.hablando() and J.estado == "libre" and not _presenta():
 				paso = "bano"; abre("bano7a", 1.0); j.despues(.5, func() -> void: j.dice("c3BanoAbierto"); j.al_callar(j.despues.bind(.5, _sale)))
 	if paso == "seis": seis.avanza(dt, c)
 	elif paso == "cinco":
@@ -136,7 +144,7 @@ func luces() -> Array:
 
 ## Deja todo como tiene que estar para empezar desde un momento.
 func acomoda(p: String, con: Dictionary, los_del_6: Array, los_del_5: Array, los_del_1 := [], donde := "") -> void:
-	j.bajada.corta(); var va := p; if p in ["seis", "cinco", "bajada", "cero"]: p = "muerto"
+	cine.corta(); j.bajada.corta(); var va := p; if p in ["seis", "cinco", "bajada", "cero"]: p = "muerto"
 	j.mundo.pone("piso7"); paso = p; tiene = con.duplicate(); _t = 0.0; _quieta = false; _golpe = 3.0; oscuro = p != "pieza"; j.mundo.luces(not oscuro); j.mundo.ventanas(1.0 if p != "apagon" else 0.0); var a := {"pieza": [], "apagon": [], "depto": ["pieza"], "pasillo": ["pieza", "7b"], "7a": ["pieza", "7b", "7a"], "muerto": ["pieza", "7b", "7a", "cuarto7a", "bano7a"]}
 	for n in j.mundo.puertas: j.mundo.abre(n, n in a.get(p, []) or n == "cuarto7a" and tiene.has("pistola"), true)
 	piezas(); seis.puebla(los_del_6); cinco.puebla(los_del_5); cero.puebla(los_del_1)
