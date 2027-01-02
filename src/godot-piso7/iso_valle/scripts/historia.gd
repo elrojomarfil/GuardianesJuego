@@ -48,7 +48,8 @@ func saltea() -> void:
 func arranca(cual: int) -> void:
 	if j.titulo > 0.0: return
 	if cual == 1: j.hud.capitulo("CAPÍTULO 1", ["UN GRITO", "EN LA NOCHE"])
-	j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): tema())
+	j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("grito-ahogado" if cual == 1 else "ente-grita-lejos", 1.0)); # el 1 empieza con el grito como debajo del agua, el del sueño de Josefa
+	j.despues(4.6, func(): if not ente.despierto(): tema())
 	if cual == 1: j.hud.mira("cielo-a", "cielo-a-luz", 6.4); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
 	elif cual == 11: j.despues(1.0, j.ayuda_escopeta)
 	if cual in [2, 21]: _titulo_dos(cual == 21)

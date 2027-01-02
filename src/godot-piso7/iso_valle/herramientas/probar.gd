@@ -148,7 +148,7 @@ func cine() -> void:
 ## Qué música suena en cada momento.
 func suena(n: String) -> void: ve("suena %s" % n, j.son._suena == "res://musica/%s" % n and j.son._musica.playing and j.son._musica.stream.get_length() > 20.0)
 func musica() -> void:
-	j.empieza_en(1); j.titulo = 0.0; j.historia.arranca(1); await pasa(5.0); suena("valle.ogg"); var E = j.historia.ente; E._pone("quieto"); j.historia.desperto(); await pasa(2.0); suena("titiritero.ogg")
+	j.empieza_en(1); j.titulo = 0.0; j.historia.arranca(1); await pasa(1.2); ve("empieza con el grito debajo del agua", j.son._voces.any(func(v): return v.playing and v.stream.resource_path.ends_with("grito-ahogado.ogg"))); await pasa(3.8); suena("valle.ogg"); var E = j.historia.ente; E._pone("quieto"); j.historia.desperto(); await pasa(2.0); suena("titiritero.ogg")
 	j.intentos = 1; j.historia.otra_vez(); await pasa(0.3); suena("valle.ogg"); var g: Dictionary = JSON.parse_string(JSON.stringify(j.estado())); ve("lo guardado es del 1", int(g.va) == 1)
 	j.historia.pasa_al_dos(); j.historia.tema(); await pasa(0.3); suena("galpon.ogg"); j.historia.arranca(22); await pasa(0.5); suena("alba.ogg"); print("    largos ", load("res://musica/valle.ogg").get_length(), " ", load("res://musica/titiritero.ogg").get_length())
 func agua() -> void: ## la crecida, sin pelear
