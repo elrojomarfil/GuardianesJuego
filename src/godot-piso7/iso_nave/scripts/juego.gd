@@ -179,6 +179,7 @@ func pausar() -> void: if titulo <= 0.0 and _muerto <= 0.0: _pausa(true)
 func _pausa(si: bool) -> void: pausado = si; controles.nada(); AudioServer.set_bus_mute(0, si)
 func toco(donde := Vector2(-1, -1)) -> bool:
 	if pausado: _pausa(false); return true
+	if historia.cine.tapa(): historia.cine.toca(); return true
 	if titulo > 0.0:
 		if _arranco or _negro > 0.6: return true
 		var o := opciones(); if donde.x >= 0.0: elegido = -1; for i in o.size(): if o[i].grow(3).has_point(donde): elegido = i
