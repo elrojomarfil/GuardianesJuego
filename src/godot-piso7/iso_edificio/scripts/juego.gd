@@ -100,7 +100,7 @@ func opciones() -> Array: var s := Vector2(get_tree().root.size); var e: float =
 func empieza_en(cual: int) -> void: _guarda = historia.desde(cual); _empieza()
 func _empieza() -> void:
 	_tiempos.clear(); _callar.clear(); _destellos.clear(); hud._dice = []; hud._cartel_t = 0.0; hud._ayuda_t = 0.0; apuntando = false; acaba = 0.0; guia = null; mirada = null; nervios = 0.0; var g := _guarda; var J := josefa; _hechos = g.dichos.duplicate()
-	J.pos = g.pos; J.mira = (g.mira as Vector2).normalized(); J.v = Vector2.ZERO; J.vida = g.vida; J.linterna = g.linterna; J.bateria = g.bateria; J.pilas = g.pilas; J.pistola = g.pistola; J.cargada = g.cargada; J.balas = g.balas; J.botiquin = g.botiquin; J.barreta = g.tiene.has("barreta"); escalera.fase = 0; hud.pizarra = false; hud.cuadro = ""; hud._cap_t = 99.0; espe.quien = null; espe.vida = g.get("espe", IsoEAjustes.E_VIDA); J.estado = "libre"; J.agachado = false; J.ahora = ""; J._agarra = null; J.position = Vector3(J.pos.x, 0, J.pos.y)
+	J.pos = g.pos; J.mira = (g.mira as Vector2).normalized(); J.v = Vector2.ZERO; J.agachado = false; J.vida = g.vida; J.linterna = g.linterna; J.bateria = g.bateria; J.pilas = g.pilas; J.pistola = g.pistola; J.cargada = g.cargada; J.balas = g.balas; J.botiquin = g.botiquin; J.barreta = g.tiene.has("barreta"); escalera.fase = 0; hud.pizarra = false; hud.cuadro = ""; hud._cap_t = 99.0; espe.quien = null; espe.vida = g.get("espe", IsoEAjustes.E_VIDA); J.estado = "libre"; J.agachado = false; J.ahora = ""; J._agarra = null; J.position = Vector3(J.pos.x, 0, J.pos.y)
 	J.revolver = g.get("revolver", false); J.con_revolver = g.get("con_revolver", false); J.tambor = g.get("tambor", 0); J.balas38 = g.get("balas38", 0); mundo.estorbos = []; historia.acomoda(g.paso, g.tiene, g.get("seis", []), g.get("cinco", []), g.get("cero", []), g.get("donde", "")); espe.venir(); quienes(); mundo.olvida(); mundo.ahi = ""; mundo.baja_ya(J.pos); mundo.baja_ya(J.pos); if g.paso == "bajada": bajada.entra(g.get("bajada", {}))
 	_muerto = 0.0; _negro = 1.0; foco = J.position + Vector3(0, 0.8, 0); _mide_pantalla()
 ## Quiénes hay en este piso. Los de los otros no se mueven ni se dibujan.
@@ -169,7 +169,7 @@ func como_se_hace() -> String:
 	return "%s: AGACHARTE. TAPÁS LA LINTERNA Y HACÉS MENOS RUIDO. SI NO TE VIO, ACERCATE POR LA ESPALDA Y MATALO CON %s" % (["B", "A"] if controles.palanca else ["C", "E"])
 func _mide_luz(dt: float) -> void:
 	_luz_t -= dt; if _luz_t > 0.0: return
-	_luz_t = IsoSAjustes.LUZ_CADA; var o := josefa.pos; var l := IsoEAjustes.LUZ_NADA + (IsoEAjustes.LUZ_TAPADA if josefa.agachado or josefa.ahorcando() else IsoEAjustes.LUZ_LINTERNA) * (1.0 if josefa.linterna else 0.0) + IsoEAjustes.LUZ_LUNA * mundo.luna(o)
+	_luz_t = IsoSAjustes.LUZ_CADA; var o := josefa.pos; var l := IsoEAjustes.LUZ_NADA + (IsoEAjustes.LUZ_TAPADA if josefa.tapa() else IsoEAjustes.LUZ_LINTERNA) * (1.0 if josefa.linterna else 0.0) + IsoEAjustes.LUZ_LUNA * mundo.luna(o)
 	for q in historia.luces(): if (q[3] as Rect2).has_point(o): l += (q[2] as Color).get_luminance() * IsoEAjustes.LUZ_CHICA * pow(maxf(0.0, 1.0 - Vector2(q[0].x, q[0].z).distance_to(o) / q[1]), 2.0)
 	for q in _destellos: if Vector2(q[0].x, q[0].z).distance_to(o) < q[2] * 0.7: l += 0.8
 	luz_de_tomero = clampf(l, 0.0, 1.0)
@@ -266,7 +266,7 @@ func _process(dt: float) -> void:
 	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and not historia.quieta(); var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and josefa.linterna and controles.apunta != Vector2.ZERO else Vector2.ZERO
 	if guia != null: q = ((guia as Vector2) - josefa.pos).limit_length(1.0)
 	if bajada.suya() and _muerto <= 0.0: bajada.mueve(q, controles.corre, al, dt)
-	elif escalera.fase != 2: josefa.mueve(q, controles.corre and guia == null, al, dt)
+	elif escalera.fase != 2: josefa.mueve(q, controles.corre and not josefa.agachado and guia == null, al, dt)
 	josefa.avanza(dt)
 	for z in enemigos: z.avanza(dt)
 	if escalera.fase != 2 and not bajada.suya(): espe.avanza(dt)

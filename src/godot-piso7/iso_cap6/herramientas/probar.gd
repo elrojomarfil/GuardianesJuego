@@ -216,3 +216,15 @@ func aprieta(n: String) -> bool:
 func dedos_sigilo() -> void:
 	await empieza(10); j._hechos.merge({"c6Acequia": true, "sigilo": true}); var J: Iso6Josefa = j.josefa; J.pos = Vector2(1.0, 24.0); j.historia.espe.pos = Vector2(1, 25.5); await dedo(Vector2(640, 60), true); await dedo(Vector2(640, 60), false); await pasa(0.4); J.vida = 3; ve("AGACHAR", await aprieta("agacha")); await pasa(0.6); ve("agachada", J.agachado); await foto("gd1")
 	var z := cual(0); J.pos = j.mundo.saca(z.pos - z.mira * 0.85, 0.2); J.mira = z.mira; await pasa(0.12); await foto("gd2"); var b: int = J.cargada; ve("el grande dice ATACAR", j.controles.botones()[0][3] == "ATACAR"); await aprieta("tira"); await pasa(0.3); ve("ahorca y no tira", J.ahorcando() and J.cargada == b); await aprieta("tira"); await pasa(1.5); await aprieta("tira"); await pasa(0.5); ve("cae, y no salió ningún tiro", not z.vivo() and J.cargada == b); ve("CURARSE", await aprieta("cura") and J.vida > 3)
+## Agacharse como Tomero (pedido de Cris, 2/1/2027): correr no la levanta, y después de apuntar, recargar, golpear o un manotazo sigue agachada.
+func agacharse() -> void:
+	await empieza(10); j._hechos.merge({"c6Acequia": true, "sigilo": true, "cruzo": true}); j.poseidos.clear(); var J: Iso6Josefa = j.josefa; J.pos = Vector2(1.0, 24.0); j.historia.espe.pos = Vector2(1.0, 27.0); await pasa(0.3)
+	await toque(KEY_C); await pasa(0.3); ve("se agacha", J.agachado); tecla(KEY_SHIFT, true); var mayor := 0.0
+	for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: hacia(d); for i in 20: await process_frame; mayor = maxf(mayor, J.v.length())
+	ve("apretar correr no la levanta (%.2f m/s, %s)" % [mayor, J.ahora], J.agachado and mayor > 0.5 and mayor < 1.0 and J.ahora.begins_with("agachado")); await foto("ag-corre"); suelta(); await pasa(0.2)
+	mueve_raton(j.en_pantalla(J.position + Vector3(3, 0, 0))); abajo["der"] = true; clic(MOUSE_BUTTON_RIGHT, true); await pasa(0.5); ve("apunta parada: " + J.ahora, J.apunta and not J.ahora.begins_with("agachado")); await foto("ag-apunta"); await baja(); await pasa(0.3); ve("y vuelve a agacharse", J.agachado and J.ahora.begins_with("agachado"))
+	J.cargada = 1; await toque(KEY_R); ve("recarga", J.estado == "recarga"); hacia(Vector2(1, 0)); await pasa(0.5); ve("recarga a paso de agachada (%.2f m/s)" % J.v.length(), J.v.length() < 1.0); await foto("ag-recarga"); suelta(); await pasa(3.0); ve("sigue agachada", J.agachado and J.estado == "libre")
+	await toque(KEY_SPACE); await pasa(0.9); ve("empuja y vuelve", J.agachado and J.ahora.begins_with("agachado")); J._pone("dolor", "golpeada"); await pasa(0.7); ve("le pegan y vuelve", J.agachado and J.ahora.begins_with("agachado"))
+	await toque(KEY_C); await pasa(0.3); ve("la levanta el botón", not J.agachado); tecla(KEY_SHIFT, true); mayor = 0.0
+	for d in [Vector2(1, 0), Vector2(-1, 0)]: hacia(d); for i in 30: await process_frame; mayor = maxf(mayor, J.v.length())
+	ve("y ahí sí corre (%.1f m/s)" % mayor, mayor > 2.0); suelta()

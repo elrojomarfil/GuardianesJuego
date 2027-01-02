@@ -105,7 +105,8 @@ func suelto() -> void:
 func lo_soltaron(z: Iso6Poseido) -> void: if z == _agarra: _agarra = null; _pone("libre"); _intocable = 0.6
 
 # ---------- el sigilo ----------
-func agacha() -> void: if agachado or estado == "libre" and j.se_puede_agachar(): agachado = not agachado
+## Como Tomero: queda agachada hasta que se lo pidan de nuevo. Al apuntar, golpear o zafarse se para un momento y después vuelve sola.
+func agacha() -> void: if agachado or j.se_puede_agachar(): agachado = not agachado
 func de_espaldas() -> IsoSPoseido: return IsoSTomero.a_mano(j.poseidos, pos, mira) if estado == "libre" else null
 func ahorca() -> void:
 	var z := de_espaldas(); if z == null: return
@@ -120,7 +121,7 @@ func _gira(q: Vector2, al: Vector2, dt: float) -> void:
 ## quiere: hacia dónde camina (0 a 1 de largo, en el suelo). al: hacia dónde apunta, o cero.
 func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	t += dt; _espera -= dt; _intocable -= dt
-	var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre"; if apunta or corre and quiere.length() > 0.1 or not estado in ["libre", "hace"] or not j.se_puede_agachar(): agachado = false
+	var vel := 0.0; var q := quiere; apunta = al != Vector2.ZERO and estado == "libre"; if not j.se_puede_agachar(): agachado = false
 	match estado:
 		"libre":
 			vel = (Iso6Ajustes.TROTA if corre else Iso6Ajustes.APUNTANDO) if apunta else Iso6Ajustes.AGACHADA if agachado else Iso6Ajustes.CORRE if corre else Iso6Ajustes.CAMINA
@@ -132,7 +133,7 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 		"empuja":
 			vel = 0.3; if t > 0.18 and not _hecho: _hecho = true; _alcanza(Iso6Ajustes.EMPUJON_LEJOS, func(z: Iso6Poseido, d: Vector2) -> void: if z.parado() and not z.manso(): z.suelta(d); j.son.toca("golpe", 0.5))
 			if t > 0.54: estado = "libre"
-		"recarga": vel = Iso6Ajustes.CAMINA; _gira(q, al, dt); _iba = minf(t, Iso6Ajustes.RECARGA * 0.7); if t > Iso6Ajustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
+		"recarga": vel = Iso6Ajustes.AGACHADA if agachado else Iso6Ajustes.CAMINA; _gira(q, al, dt); _iba = minf(t, Iso6Ajustes.RECARGA * 0.7); if t > Iso6Ajustes.RECARGA: _iba = 0.0; _pone_balas(mini(caben() - quedan(), sueltas())); j.son.toca("amartilla", 0.7); estado = "libre"
 		"dolor": if t > 0.42: estado = "libre"
 		"agarrado":
 			zafa = maxf(0.0, zafa - dt * 0.22); _muerde -= dt; mira = (_agarra.pos - pos).normalized()
@@ -142,12 +143,12 @@ func mueve(quiere: Vector2, corre: bool, al: Vector2, dt: float) -> void:
 	_empuje = _empuje.move_toward(Vector2.ZERO, dt * 16.0); var va_ := antes.distance_to(pos) / maxf(dt, 0.0001)
 	if estado != "hace": for z: Iso6Poseido in j.poseidos: if z.parado() and z != _agarra: var e := pos - z.pos; var l := e.length(); var m := 0.23 + z.ancho; if l < m and l > 0.01: pos += e / l * (m - l) * 0.5
 	if estado == "libre" and (t > 0.3 or ahora != "tira"):
-		if agachado: anima("agachado_camina" if va_ > 0.12 else "agachado", maxf(0.5, va_ / 0.85) if va_ > 0.12 else 1.0, 0.18)
+		if agachado and not apunta: anima("agachado_camina" if va_ > 0.12 else "agachado", maxf(0.5, va_ / 0.85) if va_ > 0.12 else 1.0, 0.18)
 		elif va_ < 0.15: anima("apunta" if apunta else "quieto0", 1.0, 0.14)
 		elif apunta: anima("apunta", 1.0, 0.14)
 		elif va_ > 2.5: anima("corre0", va_ / 3.5, 0.12)
 		else: anima("camina0", va_ / 1.4, 0.12)
-	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, false, PASOS)
+	if estado == "recarga" or estado == "libre" and (ahora == "tira" or apunta and ahora == "apunta"): piernas().anda(v, va_, mira, agachado and estado == "recarga", PASOS)
 	elif capas: capas.suelta(estado == "libre" and va_ >= 0.15)
 	_paso += va_ * dt; if _paso > (1.05 if va_ > DosCapas.CORRE else 0.64): _paso = 0.0; j.son.toca("paso-corre" if va_ > 2.5 else "paso-camina", (0.5 if va_ > 2.5 else 0.38) * (0.45 if agachado else 1.0))
 	if va_ > 0.2: j.ruido(pos, (Iso6Ajustes.RUIDO_CORRE if va_ > 2.5 else Iso6Ajustes.RUIDO_AGACHADA if agachado else Iso6Ajustes.RUIDO_CAMINA) * (1.0 - Iso6Ajustes.LLUVIA_TAPA * j.historia.llueve()), dt) # la lluvia tapa los pasos
