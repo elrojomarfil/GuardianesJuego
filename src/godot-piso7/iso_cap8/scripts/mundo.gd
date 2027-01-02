@@ -41,4 +41,4 @@ func _ciudad() -> void:
 					if abre > 0.0: m.set_shader_parameter("recorta", 1.0); m.set_shader_parameter("abre", abre); recortan.append(m)
 			o.set_surface_override_material(i, hechos[k])
 		if fam == "suelo": o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_autos()
+	_autos(); Pintadas.pone(self, suf, recortan)

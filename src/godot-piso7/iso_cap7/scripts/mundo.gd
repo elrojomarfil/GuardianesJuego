@@ -56,7 +56,7 @@ func _ciudad() -> void:
 		if fam == "fondo": lejanos.append(o); o.visible = false
 		if fam in ["suelo", "fondo"]: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if objetos.has("calesita"): _calesita()
-	_autos()
+	_autos(); Pintadas.pone(self, suf, recortan)
 func _autos() -> void:
 	var mc := _material("cuerpo"); var hechosa := {}
 	for a in mapa.autos:
