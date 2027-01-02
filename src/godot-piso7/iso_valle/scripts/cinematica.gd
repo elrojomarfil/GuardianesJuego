@@ -8,6 +8,8 @@ const MUSICA := "res://musica/cinematica.ogg"
 const IMAGEN := 18.17 ## segundos de imagen
 const GRITA := 15.63 ## cuándo grita
 const DURA := 23.0 ## la música entera: acá arranca la de la pelea
+const BAJA := 0.25 ## cuánto queda de la música mientras grita, para que el grito se oiga igual que en el juego (pedido de Cris, 2027-01-02)
+const CALLA := 3.0 ## cuánto dura baja; después vuelve de a poco, hasta que arranca la de la pelea
 const ENTRA := 0.35 ## lo que tarda en irse a negro
 const SALE := 0.8 ## y en volver
 const SALTEA := 3.0 ## cuánto espera el segundo toque
@@ -47,7 +49,7 @@ func _process(dt: float) -> void:
 	if fase == "no": return
 	_video.paused = j.pausado; j.son._musica.stream_paused = j.pausado; if _grito: _grito.stream_paused = j.pausado
 	visible = not j.pausado; if j.pausado: return
-	t += dt
+	t += dt; if fase in ["anda", "cola"] and j.son._suena == MUSICA: j.son.pone_musica(IsoVAjustes.MUSICA_PELEA * baja(t))
 	match fase:
 		"entra":
 			_negro.color.a = minf(1.0, t / ENTRA)
@@ -60,6 +62,8 @@ func _process(dt: float) -> void:
 			_negro.color.a = maxf(0.0, _negro.color.a - dt / SALE)
 			if t >= DURA: fase = "no"; visible = false; _pelea()
 
+## Cuánto de la música se oye en cada momento.
+static func baja(cuando: float) -> float: return lerpf(lerpf(1.0, BAJA, smoothstep(GRITA - 0.25, GRITA, cuando)), 1.0, smoothstep(GRITA + CALLA, DURA - 0.5, cuando))
 ## El video entra entero, con franjas negras donde sobre.
 func _acomoda() -> void:
 	var s := Vector2(get_tree().root.size); var w := minf(s.x, s.y * ANCHO); _video.size = Vector2(w, w / ANCHO); _video.position = (s - _video.size) / 2.0

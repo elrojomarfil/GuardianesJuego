@@ -63,6 +63,7 @@ var _con_musica := true
 ## El botón de la música de la página: solo la calla, y sigue por donde iba.
 func con_musica(si: bool) -> void: _con_musica = si; _musica.volume_linear = _vol if si else 0.0
 var _vol := 0.0
+func pone_musica(vol: float) -> void: _vol = vol; con_musica(_con_musica)
 func musica(ruta: String, vol: float) -> void:
 	if ruta == _suena: return
 	_suena = ruta; if ruta == "": _musica.stop(); return
