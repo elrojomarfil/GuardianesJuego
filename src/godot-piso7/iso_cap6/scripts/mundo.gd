@@ -2,6 +2,7 @@ class_name Iso6Mundo
 extends Node3D
 ## La Alem de noche: la calle, los frentes, los árboles, las luces, y contra qué se choca. Todo sale de datos/, arte/ y modelos/ciudad.glb (herramientas/ciudad.py).
 
+const Pintadas := preload("res://iso_pintadas/scripts/pintadas.gd")
 var mapa: Dictionary
 var suf := "" ## qué calle es: "-espana", Av. España y la plaza San Martín (herramientas/avenida.py). Van con ese nombre sus datos y sus dibujos
 var x0 := 0.0; var z0 := 0.0; var ancho := 0.0; var fondo := 0.0; var pm := 4.0
@@ -217,7 +218,7 @@ func _ciudad() -> void:
 		if fam == "fondo": lejanos.append(o); o.visible = false
 		if fam in ["suelo", "fondo"]: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if objetos.has("calesita"): _calesita()
-	_autos()
+	_autos(); Pintadas.pone(self, suf, recortan)
 func _calesita() -> void:
 	cales = Node3D.new(); add_child(cales); cales.position = lugar("calesita"); for n in ["calesita", "calesita_techo"]: objetos[n].reparent(cales, false)
 	for n in ["reloj_min", "reloj_hora"]: objetos[n].position = lugar("reloj") + Vector3(0.02, 0, 0); objetos[n].rotation.y = deg_to_rad(mapa.lugares.suelas_giro)

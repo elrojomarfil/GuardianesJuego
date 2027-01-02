@@ -8,6 +8,7 @@ cp -r "$A/iso_sigilo" .; mkdir -p iso_cap5/arte; cp -r "$A/iso_cap5/scripts" "$A
 rm -rf iso_valle/datos/vuelo iso_valle/herramientas iso_valle/modelos/avioneta* iso_valle/modelos/estadio* iso_valle/juego.tscn
 for m in basilica horda; do cp "$A/musica/$m.mp3" "$A/musica/$m.mp3.import" musica/; done
 mkdir -p scripts; cp "$A"/scripts/dos_capas.gd* scripts/ # las piernas aparte de los brazos, las usan todos
+cp -r "$A/iso_pintadas" .; rm -rf iso_pintadas/herramientas # las pintadas de las paredes: las carga el mundo.gd de cada calle
 cp -r "$A/.godot/imported" .godot/; cp iso_sueno/herramientas/sola-project.cfg project.godot; cp iso_sueno/herramientas/sola-presets.cfg export_presets.cfg
 "${GODOT:-godot}" --headless --path . --import > ../import.log 2>&1; "${GODOT:-godot}" --headless --path . --export-release Web ../web/index.html > ../export.log 2>&1 || { tail -20 ../export.log; exit 1; }
 cd ../web; mv index.pck datos.wasm
