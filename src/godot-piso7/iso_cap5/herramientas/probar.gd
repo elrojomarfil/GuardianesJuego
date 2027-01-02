@@ -399,10 +399,17 @@ func campamento() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://iso-cama.cfg")); await empieza_(30); var H = j.historia; ve("arranca con la vista del estadio", H._vuela >= 0.0); await foto("k-vista"); await toque(KEY_E); ve("se saltea y habla", await espera(func(): return H._vuela < 0.0, 6.0)); await pasa(1.0); await espera(func(): return not j.hud.hablando(), 6.0)
 	ve("lugar seguro", H.segura()); var c: int = j.tomero.cargada; clic(MOUSE_BUTTON_LEFT, true); await pasa(0.3); clic(MOUSE_BUTTON_LEFT, false); await pasa(0.3); ve("no se puede tirar", j.tomero.cargada == c)
 	await foto("k-llega"); await ir(H.enfermera.pos, 0, 3.0, 30.0); await contesta(1); ve("lleva la lona", await va_(1, 30.0) and j.tomero.carga_); await foto("k-rollo"); await a_la_carpa(); await al_auto()
+## Lleva la lona al armazón desde cualquier lado: con tocar los caños tiene que alcanzar.
+func lona() -> void:
+	await empieza_(30); var H = j.historia; await toque(KEY_E); await espera(func(): return H._vuela < 0.0, 6.0); await pasa(1.0); await espera(func(): return not j.hud.hablando(), 6.0)
+	var c: Vector2 = j.mundo.lugar2("armazon") - Vector2(0, 4.8)
+	j.tomero.pos = Vector2(-28, -14); H.va = 1; H.acomoda(1); await pasa(1.0); ve("marca adónde va", H.destino()[1] == "DEJAR LA LONA"); await foto("lona-lejos"); j.controles.dedos = true; await pasa(0.2); await foto("lona-celu"); j.controles.dedos = false; H.va = 0
+	for q in [["frente", Vector2(0, 7), Vector2(0, 3.7)], ["esquina", Vector2(5, 7), Vector2(4.6, 3.7)], ["oeste", Vector2(-8, 0), Vector2(-5.4, 0)], ["este", Vector2(8, 0), Vector2(5.4, 0)], ["atrás", Vector2(0, -5), Vector2(0, -3.7)]]:
+		j.tomero.pos = j.mundo.saca(c + q[1], 0.3); H.va = 1; H.acomoda(1); await pasa(0.4); ve("%s: la lleva" % q[0], H.va == 1 and j.tomero.carga_); await foto("lona-" + q[0]); await ir(c + q[2], 0, 0.35, 12.0); ve("%s: la deja (%s)" % [q[0], j.tomero.pos - c], await va_(2, 8.0))
 ## Desde que tiene la lona hasta la carpa grande.
 func a_la_carpa() -> void:
 	var H = j.historia; var M = j.mundo; await ir(M.lugar2("armazon"), 0, 2.0, 40.0); ve("arma la carpa", await va_(2)); ve("suelta la lona", not j.tomero.carga_ and M.objetos.lona.visible); await foto("k-lona")
-	await ir(M.lugar2("camilla") + Vector2(-1.6, 0), 0, 0.7, 40.0); await espera(func(): return j.accion_texto() == "LEVANTAR", 14.0); print("    ", H.voluntaria.pos, H.voluntaria._va, j.tomero.pos, H._quieta, H.voluntaria.estado); await usa("LEVANTAR"); ve("agarra la camilla", await va_(3)); await ir(M.lugar2("carpa") + Vector2(-5, 3), 0, 1.0, 40.0); await foto("k-camilla")
+	await ir(M.lugar2("camilla") + Vector2(-1.6, 0), 0, 0.7, 40.0); await espera(func(): return j.accion_texto() == "LEVANTAR", 14.0); print("    ", H.voluntaria.pos, H.voluntaria._va, j.tomero.pos, H._quieta, H.voluntaria.estado); await usa("LEVANTAR"); ve("agarra la camilla", await va_(3)); await foto("k-camilla-va"); await ir(M.lugar2("carpa") + Vector2(-5, 3), 0, 1.0, 40.0); await foto("k-camilla")
 	await ir(M.lugar2("carpa"), 0, 1.5, 30.0); ve("la entran", await va_(4)); ve("el paciente queda en el catre", M.objetos.paciente.visible and not j.tomero.carga_); await foto("k-adentro")
 	await ir(H.medica.pos, 0, 2.2, 20.0); ve("la médica", await va_(8))
 func al_auto() -> void:

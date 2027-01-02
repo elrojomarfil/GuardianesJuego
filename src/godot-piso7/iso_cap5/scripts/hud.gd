@@ -112,6 +112,7 @@ func _draw() -> void:
 		for i in l.size(): if n > 0: _texto(Vector2(x, y + (i + 1) * 11 * e), l[i].left(n), Color("f2e6cc"), false); n -= l[i].length()
 	if not j.historia.quieta() and j.acaba <= 0.0: _signos(); if j._paso_zoom > 0.5: _vienen()
 	if j.controles.dedos and not titula(): _tactil()
+	if not hablando() and j.acaba <= 0.0 and j.historia.has_method("destino"): _adonde(j.historia.destino())
 	if size.y > size.x * 1.1: _texto(Vector2(size.x / 2, size.y * 0.1), "GIRÁ EL TELÉFONO", Color("ffe0a0"))
 	if jefe >= 0.0: _barra_jefe()
 	if foto_que.is_valid(): _dibuja_foto()
@@ -202,6 +203,15 @@ func _vienen() -> void:
 		var p: Vector2 = j.en_pantalla(z.position + Vector3(0, 1.0, 0)); if Rect2(Vector2.ZERO, size).grow(-4 * e).has_point(p): continue
 		var d := (p - size / 2).normalized(); var m := size / 2 - Vector2(17, 17) * e; var q := size / 2 + d * minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.y), 0.001)); var n := d.orthogonal() * 3.6 * e
 		draw_colored_polygon(PackedVector2Array([q + d * 13 * e, q + n * 1.4, q - n * 1.4]), Color(0.08, 0.04, 0.05, 0.7)); draw_colored_polygon(PackedVector2Array([q + d * 10 * e, q + n * 0.9, q - n * 0.9]), TINTA["?" if z.signo() == "?" else "!"]); _signo("?" if z.signo() == "?" else "!", q - d * 14 * e + Vector2(0, 5 * e), maxf(1.0, e - 1.0))
+## Adónde va lo que lleva: una flecha que sube y baja sobre el lugar, con qué se hace ahí; si no se ve, la flecha va en el borde de la pantalla.
+func _adonde(l: Array) -> void:
+	if l.is_empty(): return
+	var p: Vector2 = j.en_pantalla(l[0]); var d := Vector2.DOWN; var k := Color("ffe0a0"); var borde := Vector2(24, 40) * e
+	if Rect2(borde, size - borde * 2.0).has_point(p): p.y -= (6.0 + roundf(2.0 * sin(j.mundo.reloj * 4.0))) * e; var w := _ancho(l[1]) * e / 2; _texto(Vector2(clampf(p.x, w + 8 * e, size.x - w - 8 * e), p.y - 31 * e), l[1], k)
+	else:
+		d = (p - size / 2).normalized(); var m := size / 2 - borde; p = size / 2 + d * minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.y), 0.001))
+		var w := _ancho(l[1]) * e / 2; var t := p - d * 26 * e; _texto(Vector2(clampf(t.x, w + 8 * e, size.x - w - 8 * e), t.y - 6 * e - (12 * e if absf(d.y) < 0.5 else 0.0)), l[1], k)
+	var n := d.orthogonal(); draw_colored_polygon(PackedVector2Array([p + d * 3 * e, p - d * 16 * e + n * 8 * e, p - d * 16 * e - n * 8 * e]), Color(0.08, 0.04, 0.05, 0.75)); draw_colored_polygon(PackedVector2Array([p, p - d * 14 * e + n * 5.5 * e, p - d * 14 * e - n * 5.5 * e]), k)
 func _tactil() -> void:
 	if j.historia.vuelo() != null or j.historia._chocando: return
 	var k: Iso5Controles = j.controles; var r := k.radio(); var c := k._izq0 if k._izq >= 0 else k.lugar_palanca(); _aro(c, r, 0.05); _aro(c + ((k._izq1 - k._izq0).limit_length(r) if k._izq >= 0 else Vector2.ZERO), r * 0.42, 0.22)
