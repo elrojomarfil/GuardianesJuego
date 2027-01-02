@@ -180,7 +180,9 @@ var espejado := 1.0
 func espeja(e: float) -> void: espejado = e; der = cam.basis.x * e; final.set_shader_parameter("espejo", e)
 
 # ---------- de la pantalla al suelo ----------
-func en_pantalla(p: Vector3) -> Vector2: var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(der), -d.dot(cam.basis.y)) * ppm * escala
+func en_pantalla(p: Vector3) -> Vector2:
+	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE: return Vector2(-999, -999) if cam.is_position_behind(p) else get_tree().root.size / 2.0 + (cam.unproject_position(p) - vp.size / 2.0) * escala
+	var d := p - foco; return get_tree().root.size / 2.0 + Vector2(d.dot(der), -d.dot(cam.basis.y)) * ppm * escala
 ## Una dirección de la pantalla, en el suelo: arriba es para el fondo, y las diagonales van adonde se ven.
 func al_suelo(d: Vector2) -> Vector2:
 	var x := Vector2(der.x, der.z); var f := Vector2(-cam.basis.z.x, -cam.basis.z.z).normalized(); return (x * d.x + f * (-d.y / sin(deg_to_rad(-IsoVAjustes.ANGULO)))).normalized() * d.length()
@@ -345,6 +347,8 @@ func _camara(dt: float, al: Vector2) -> void:
 	var en := Vector2(Vector3(mas.x, 0, mas.y).dot(der), Vector3(mas.x, 0, mas.y).dot(cam.basis.y)) * IsoVAjustes.PPM * escala / (_pantalla * Vector2(0.36, 0.37)); if en.length() > 1.0: mas /= en.length() # sin que Tomero se salga de la pantalla
 	var a := Vector3(tomero.pos.x + mas.x, mundo.alto(tomero.pos.x, tomero.pos.y) + 0.8, tomero.pos.y + mas.y); if historia.mira_a != null and titulo <= 0.0: a = historia.mira_a
 	foco = foco.lerp(a, 1.0 - exp(-dt * (9.0 if historia.mira_a != null else 4.5))); _tiembla = move_toward(_tiembla, 0.0, dt * 14.0)
+	if historia.vuelo.activo:
+		historia.vuelo.encuadra(cam, foco, _tiembla); final.set_shader_parameter("corre", Vector2.ZERO); final.set_shader_parameter("centro", foco); final.set_shader_parameter("negro", _negro); final.set_shader_parameter("dolor", 0.0); final.set_shader_parameter("adentro", 0.0); return
 	var ve := foco + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * _tiembla / ppm; var x := ve.dot(cam.basis.x) * ppm; var y := ve.dot(cam.basis.y) * ppm; var fx := floorf(x); var fy := floorf(y)
 	cam.position = ve - cam.basis.x * ((x - fx) / ppm) - cam.basis.y * ((y - fy) / ppm) + cam.basis.z * (42.0 if ppm > 10.0 else 110.0); cam.far = 90.0 if ppm > 10.0 else 230.0
 	final.set_shader_parameter("corre", Vector2(x - fx, -(y - fy))); final.set_shader_parameter("centro", ve); _dolor = move_toward(_dolor, 0.12 if tomero.vida <= 2 and tomero.vida > 0 else 0.0, dt * 0.8); final.set_shader_parameter("dolor", _dolor); final.set_shader_parameter("negro", _negro); final.set_shader_parameter("adentro", _techo.values().max())

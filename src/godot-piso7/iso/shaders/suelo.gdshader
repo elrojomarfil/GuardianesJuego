@@ -27,7 +27,7 @@ void fragment() {
 	vec3 t = texture(tierra, p / 256.0).rgb;
 	vec3 b = texture(barro, p / 128.0).rgb;
 	float manchas = texture(mapa, fract(mundo.xz / 41.0)).g;
-	v = mix(v, v * vec3(1.28, 1.08, 0.72), smoothstep(0.35, 0.7, manchas + n2 * 0.3) * 0.75); // pasto que se está secando
+	v = mix(v, v * vec3(1.24, 1.06, 0.76), smoothstep(0.45, 0.8, manchas + n2 * 0.3) * 0.5); // manchones donde no llega el riego
 	v *= mix(1.0, 0.72, m.g); // abajo del pasto alto hay sombra
 	float k = m.r + n * 0.55 + n2 * 0.5;
 	vec3 c = k > 0.5 ? t : v;

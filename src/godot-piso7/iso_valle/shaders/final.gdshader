@@ -25,6 +25,7 @@ uniform float negro = 0.0;
 uniform float nube = 0.0; // el vuelo: la nube que se cruza entre un lugar y el otro
 uniform float velo = 0.0; // y las que pasan, flojas
 uniform vec3 color_nube : source_color = vec3(0.4, 0.45, 0.6);
+uniform vec3 astro = vec3(0.0); // el vuelo al sur: dónde está el sol (en partes de la pantalla) y cuánto encandila
 uniform float dolor = 0.0;
 uniform float adentro = 0.0;
 uniform int pasos = 6;
@@ -64,6 +65,12 @@ void fragment() {
 	float fuerza = (1.0 - adentro * 0.7);
 	c = mix(c, color_bruma, bruma * (0.5 + lejos) * (1.0 - luz) * fuerza);
 	c += color_sol * pow(luz, 1.4) * rayos * (0.42 + 0.75 * lejos) * fuerza;
+	if (astro.z > 0.001) { // el resplandor tapa de a poco lo que se le cruza, y se abre en rayos
+		vec2 w = (u - astro.xy) * vec2(tam.x / tam.y, 1.0); float d = length(w), an = atan(w.y, w.x);
+		float r = 0.55 + 0.45 * sin(an * 9.0 + TIME * 0.07 + 1.6 * sin(an * 4.0 - TIME * 0.05));
+		c += vec3(1.0, 0.56, 0.24) * astro.z * (0.34 * exp(-d * 9.0) + 0.16 * r * exp(-d * 2.6));
+	}
+	c = min(c, vec3(1.0)); // pasado de blanco, la curva de abajo se da vuelta y el sol salía verde
 	c = mix(c, c * c * (3.0 - 2.0 * c), 0.35);
 	c *= 1.0 - 0.38 * pow(length((UV - 0.5) * vec2(1.05, 1.15)), 2.4) * 2.2;
 	c = mix(c, vec3(0.45, 0.02, 0.02), dolor * smoothstep(0.25, 0.75, length(UV - 0.5)));
