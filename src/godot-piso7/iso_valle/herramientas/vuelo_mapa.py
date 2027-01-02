@@ -29,7 +29,7 @@ VENTANAS = {
     's1': (*corre(-69.1326, -33.3541, 150, 40, 90), 150, 822), # las fincas al sur
     's2': (*corre(-69.008, -33.535, 200, -140, 900), 200, 822), # la Ruta 40 y el arroyo Guiñazú
     's3': (*corre(-69.012, -33.556, 195, 150, -640), 195, 1000)} # la entrada a Tunuyán: la huella está en los lotes de al lado de la ruta
-MONTE, VINIA, LABRADO, FRUTAL, PASTO, PATIO, ASFALTO, TIERRA, AGUA, RIPIO, VEREDA, CANCHA_, RAYA, LOSA, CAL = range(15)
+MONTE, VINIA, LABRADO, FRUTAL, PASTO, PATIO, ASFALTO, TIERRA, AGUA, RIPIO, VEREDA, CANCHA_, RAYA, LOSA, AZUL = range(15)
 USO = {'vineyard': VINIA, 'farmland': LABRADO, 'orchard': FRUTAL, 'park': PASTO, 'grass': PASTO, 'pitch': PASTO, 'meadow': PASTO, 'garden': PASTO, 'golf_course': PASTO, 'recreation_ground': PASTO, 'residential': PATIO, 'farmyard': PATIO, 'industrial': PATIO, 'commercial': LOSA, 'retail': LOSA, 'school': PATIO, 'construction': PATIO, 'stadium': LOSA}
 ANCHO = {'motorway': 11, 'trunk': 10, 'primary': 10, 'secondary': 9, 'tertiary': 8, 'residential': 7, 'living_street': 5.5, 'unclassified': 6, 'service': 4, 'track': 3.4, 'unknown': 4}
 CASA = [(214, 204, 186), (196, 172, 140), (222, 196, 160), (178, 126, 98), (232, 228, 218), (170, 160, 150), (202, 150, 118), (190, 200, 196)]; TECHO = [(150, 150, 152), (176, 176, 178), (132, 126, 122), (168, 92, 66), (150, 80, 58), (190, 192, 196), (120, 124, 132)]; AUTO = [(200, 200, 204), (150, 40, 36), (60, 74, 110), (40, 42, 48), (226, 222, 212), (120, 128, 120)]
@@ -53,7 +53,7 @@ def ventana(nom):
     V = []
     def cara(P, n, k, uv): # dos triángulos; x, y, z
         for i in (0, 1, 2, 0, 2, 3): V.extend((*P[i], *n, *k, *uv[i]))
-    def bloque(g, h, muro, techo, y0=0., liso=0.):
+    def bloque(g, h, muro, techo, y0=0., liso=0., chapa=0.):
         g = g.simplify(.35); q = list(g.exterior.coords)[:-1]; q = q if g.exterior.is_ccw else q[::-1]
         for (x0, u0), (x1, u1) in zip(q, q[1:] + q[:1]):
             l = math.hypot(x1 - x0, u1 - u0)
@@ -62,7 +62,7 @@ def ventana(nom):
         for t in constrained_delaunay_triangles(g).geoms:
             t = list(t.exterior.coords)[:3]
             if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1]) < 0: t = t[::-1]
-            for x, u in t: V.extend((x, h, -u, 0, 1, 0, *techo, 0., x, u))
+            for x, u in t: V.extend((x, h, -u, 0, 1, 0, *techo, chapa, x, u))
     def rgb(k, f=1.): return tuple(min(1., v / 255 * f) for v in k)
     # ---------- lotes ----------
     lotes = sorted(((r, g) for r, g in capa('land_use') if r['class'] in USO), key=lambda q: -q[1].area)
@@ -87,9 +87,9 @@ def ventana(nom):
                     if l > 60 and R.random() < .4 and max(abs(e0[0]), abs(e1[0])) < W - 1: arboles += [(e0[0] + (e1[0] - e0[0]) * k / l, e0[1] + (e1[1] - e0[1]) * k / l, 1, R.uniform(.8, 1.1)) for k in np.arange(4, l - 4, 2.7) if R.random() < .92]
     # ---------- agua ----------
     for r, g in capa('water'):
-        if 'Poly' in g.geom_type: pinta(g, AGUA); continue
+        if 'Poly' in g.geom_type: pinta(g.buffer(2.5), AZUL, 0, 20) if r['class'] == 'swimming_pool' else None; pinta(g, AZUL if r['class'] == 'swimming_pool' else AGUA, 0, 200); continue
         k = r['class']; rio = k == 'river' or 'Seco' in ((r['names'] or {}).get('primary') or ''); n = (r['names'] or {}).get('primary') or ''; w = 26 if 'Mendoza' in n else 8 if k == 'river' else 6 if rio or k == 'canal' else 2.4
-        if 'Mendoza' in n: pinta(g.buffer(95), RIPIO, 0, 40); [pinta(affinity.translate(g, R.uniform(-60, 60), R.uniform(-55, 55)).buffer(5), AGUA) for _ in range(3)]
+        if 'Mendoza' in n: pinta(g.buffer(95), RIPIO, 0, 40); [pinta(affinity.translate(g, R.uniform(-60, 60), R.uniform(-55, 55)).buffer(R.uniform(1.5, 5)), AGUA) for _ in range(5)]
         elif k in ('river', 'stream'): pinta(g.buffer(w * .5 + 4), RIPIO, 0, 40)
         elif k == 'canal' and nom == 'n3': pinta(g.buffer(w * .5 + 1.5), LOSA)
         pinta(g.buffer(w * .5), AGUA)
@@ -117,23 +117,33 @@ def ventana(nom):
                 caja = lambda a, b, dx=0: affinity.translate(affinity.rotate(box(-a / 2 + dx, -b / 2, a / 2 + dx, b / 2), an, origin=(0, 0)), X, U)
                 bloque(caja(4.2, 1.7), .95, kk, kk, .25, 1.); bloque(caja(2.1, 1.5, -.2), 1.5, (.08, .09, .12), kk, .95, 1.)
     # ---------- casas ----------
-    est = box(-75, 1070 - 95, 65, 1070 + 95) if ciudad else None; n = 0
+    est = box(-75, 1070 - 79, 78, 1070 + 95) if ciudad else None; n = 0; PILETA = next((g for r, g in capa('water') if r['class'] == 'swimming_pool' and g.area > 900), Point(9999, 0))
     huella = box(-9, 640, 9, 640 + 165) if nom == 's3' else None
     for r, g in capa('building'):
         for p in getattr(g, 'geoms', [g]):
             if p.geom_type != 'Polygon' or p.area < 12 or not p.intersects(B) or (est is not None and p.intersects(est)) or (huella is not None and p.intersects(huella.buffer(22))): continue
-            pisos = r['num_floors'] or 0; h = pisos * 3. if pisos else 3.1 + R.random() * .8 if p.area < 260 else R.choice((4.5, 6.2, 6.8)) if p.area < 1500 else 7.5; h += .5; k = rgb(R.choice(CASA), R.uniform(.85, 1.05)); t = rgb(R.choice(TECHO if p.area < 260 else TECHO[:3] + TECHO[5:]), R.uniform(.85, 1.1)); bloque(p, h, k, t); n += 1
+            if ciudad and p.intersects(box(2, 860, 24, 1000)): continue # por ahí entra el avión, bajito
+            if ciudad and p.intersects(PILETA): continue # el mapa la trae también como si fuera un techo
+            pisos = r['num_floors'] or 0; h = pisos * 3. if pisos else 3.1 + R.random() * .8 if p.area < 260 else R.choice((4.5, 6.2, 6.8)) if p.area < 1500 else 7.5; h += .5; k = rgb(R.choice(CASA), R.uniform(.85, 1.05)); t = rgb(R.choice(TECHO if p.area < 260 else TECHO[:3] + TECHO[5:]), R.uniform(.85, 1.1)); club = ciudad and p.within(box(-150, 920, -76, 1040)); k, t = (rgb((236, 240, 246)), rgb((206, 212, 220))) if club else (k, t); bloque(p, h, k, t, chapa=.1 if p.area > 500 else 0.); n += 1
+            if club: bloque(p.buffer(.15), h * .36, rgb((38, 72, 190)), rgb((38, 72, 190)), 0., 1.) # la sede del club, blanca con el zócalo azul
+            if p.area < 420 and R.random() < .4: q = p.representative_point(); t = rgb(R.choice(((206, 212, 218), (74, 88, 112), (182, 178, 170)))); bloque(box(q.x - .65, q.y - .65, q.x + .65, q.y + .65), h + 1.9, t, t, h + .3, 1.) # el tanque de agua
             pinta(p.buffer(.8), PATIO, 0, 90); D['t'].polygon(T(p.exterior.coords), fill=LOSA)
-    if ciudad: pinta(est, LOSA); pinta(box(-37.5, 1070 - 58, 37.5, 1070 + 58), CANCHA_)
+    if ciudad: # las canchas del club, azules, como en la foto
+        for r, g in capa('land_use'):
+            if r['class'] == 'pitch' and g.centroid.x < -76 and 900 < g.centroid.y < 1060:
+                pinta(g, AZUL, 0, 90); q = g.minimum_rotated_rectangle; c0 = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(q.exterior.coords, q.exterior.coords[1:])]; D['t'].line(T(q.buffer(-2).exterior.coords), fill=AZUL * 1, width=1); [D[k].line(T(l), fill=f, width=1) for k, f in (('v', 20),) for l in (q.buffer(-2).exterior.coords, c0[0::2] if math.dist(c0[0], c0[2]) < math.dist(c0[1], c0[3]) else c0[1::2])]
+    if ciudad: pinta(est, LOSA); pinta(box(-37.5, 1070 - 58, 37.5, 1070 + 58), CANCHA_); [pinta(LineString([(z, 1070 + x) for x, z in P]).buffer(w), TIERRA, 0, 30) for P, w in ( # por donde pasan los del campamento, pelado: lo mismo que en iso_cap5/herramientas/gambarte.py
+        ([(-42, -14), (-30, -16), (-14, -19), (1, -17), (11.4, -18), (22, -16.5), (36, -14), (45, -15), (52, -30)], 1.5), ([(-33, -17), (-33, -25)], 1.), ([(33, -15), (32.4, -25)], 1.), ([(-30, -15), (-18, -6), (6, -10), (14, -10), (28, -5), (44, -9)], .9), ([(7, -7.7), (9, -7.7)], 2.4))]
     if huella is not None:
         pinta(huella.buffer(16), MONTE, 0, 30); pinta(huella, TIERRA, 0, 7); hileras[:] = [q for q in hileras if not LineString([q[:2], q[2:]]).intersects(huella.buffer(14))]
     pistas = [box(-9, -ATRAS, 9, 60)] if nom in ('n1', 's1') else []; [pinta(p, TIERRA, 0, 7) for p in pistas]
     # ---------- patios y monte ----------
     for _ in range(int((L + MAS + ATRAS) * 2 * W / 26)):
         x, u = R.uniform(-W, W), R.uniform(-ATRAS, L + MAS); t = tipo(x, u)
+        if t == RIPIO and R.random() < .12: arboles.append((x, u, 3, R.uniform(.5, 1.1)))
         if t == MONTE: q = R.random(); arboles.append((x, u, 3 if q < .93 else 0, R.uniform(.6, 1.3) * (.7 if q >= .93 else 1)))
         elif t in (PATIO, PASTO) and R.random() < .22: arboles.append((x, u, R.choice((0, 0, 2, 2, 3)), R.uniform(.7, 1.1)))
-    libre = [q for q in (est, huella.buffer(14) if huella is not None else None, *[p.buffer(12) for p in pistas]) if q is not None]; malos = (ASFALTO, AGUA, RAYA, LOSA, CANCHA_)
+    libre = [q for q in (est, huella.buffer(14) if huella is not None else None, *[p.buffer(12) for p in pistas]) if q is not None]; malos = (ASFALTO, AGUA, RAYA, LOSA, CANCHA_, AZUL)
     arboles = [q for q in arboles if abs(q[0]) < W and -ATRAS < q[1] < L + MAS and tipo(q[0], q[1]) not in malos and not any(z.contains(Point(q[0], q[1])) for z in libre)]; hileras = [q for q in hileras if not any(z.intersects(LineString([q[:2], q[2:]])) for z in libre)]
     # ---------- a los archivos ----------
     Image.merge('RGB', [im['t'].point([i * 16 for i in range(256)]), im['g'], im['v']]).save(f'{RAIZ}/datos/vuelo/{nom}.png', optimize=True)
@@ -143,4 +153,4 @@ def ventana(nom):
     open(f'{RAIZ}/datos/vuelo/{nom}.bin', 'wb').write(np.array([len(v), len(h), len(t)], '<i4').tobytes() + v8.tobytes() + np.round(h * 20).astype('<i2').tobytes() + np.stack([np.round(t[:, 0] * 20), np.round(t[:, 1] * 20), t[:, 2], np.round(t[:, 3] * 100)], 1).astype('<i2').tobytes())
     print(nom, f'{lat:.5f}, {lon:.5f}', n, 'casas', len(v) // 3, 'triángulos', len(h), 'hileras', len(t), 'árboles', os.path.getsize(f'{RAIZ}/datos/vuelo/{nom}.bin') // 1024, 'KB')
 os.makedirs(f'{RAIZ}/datos/vuelo', exist_ok=True)
-if __name__ == '__main__': [ventana(k) for k in VENTANAS]
+if __name__ == '__main__': [ventana(k) for k in ([a for a in sys.argv[1:] if a in VENTANAS] or VENTANAS)]

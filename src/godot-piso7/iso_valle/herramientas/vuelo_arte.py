@@ -1,9 +1,9 @@
-"""Los árboles vistos desde el avión (arte/vuelo-arboles.png: r y g son para dónde mira cada hoja, b el tono) y el estadio sin el campamento, que todavía no existe (modelos/estadio.glb).
+"""Los árboles vistos desde el avión (arte/vuelo-arboles.png: r y g son para dónde mira cada hoja, b el tono) y el estadio con el campamento del Cap. 5 (antes iba sin él), que ya existe (modelos/estadio.glb).
    python3 herramientas/vuelo_arte.py [gambarte.glb]     gambarte.glb es el de la muestra del Cap. 5 (herramientas/gambarte.py de esa rama)"""
 import math, os, sys
 import numpy as np
 from PIL import Image
-RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); PPM = 6.; AN, AL = 64, 80; A = math.radians(48); S, C = math.sin(A), math.cos(A)
+RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); PPM = 6.; AN, AL = 64, 80; A = math.radians(12); S, C = math.sin(A), math.cos(A)
 # cada árbol, en metros: bolas de hojas (x, y, z hacia la cámara, radio)
 def morera(r): return [(math.cos(a) * d * 2.5, 4.1 + y * 1.7, math.sin(a) * d * 2.5, r.uniform(.7, 1.15)) for a, d, y in ((r.uniform(0, math.tau), math.sqrt(r.uniform(0, 1)), r.uniform(-.6, 1)) for _ in range(46))], 3.6
 def alamo(r): return [(math.cos(a) * w * .75, 1.4 + k * 12.6, math.sin(a) * w * .75, .28 + w * .5) for a, k, w in ((r.uniform(0, math.tau), k, math.sin(math.pi * k ** .55) * .9 + .1) for k in r.uniform(0, 1, 70))], 1.5
@@ -36,11 +36,15 @@ if len(sys.argv) > 1:
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=sys.argv[1])
     for o in list(bpy.data.objects):
-        n = o.name; si = n in ('platea', 'codo', 'este', 'fijo_1_0', 'fijo_1_2', 'fijo_6_0', 'fijo_6_2', 'fijo_0_2') or n.startswith('sur_') or n.startswith('suelo_')
+        n = o.name; si = n in ('platea', 'codo', 'este', 'carpa', 'carpa_techo', 'armazon') or n.startswith(('sur_', 'suelo_', 'fijo_', 'frente_', 'techos_')) # la lona de la que falta armar la pone Tomero en el Cap. 5
         if si and n.startswith('suelo_'): # del suelo, solo las rayas de cal
             m = o.data; k = [i for i, s in enumerate(m.materials) if s.name.startswith('lisos')]; mal = [p.index for p in m.polygons if p.material_index not in k]
             import bmesh
             b = bmesh.new(); b.from_mesh(m); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in mal], context='FACES'); si = len(b.faces) > 0; b.to_mesh(m); b.free()
+        if si and n.startswith('fijo_'): # los arcos y los conos del Cap. 5 no van: por ahí se baja (en Blender, y es el norte)
+            import bmesh
+            m = o.data; b = bmesh.new(); b.from_mesh(m); C = [(f, o.matrix_world @ f.calc_center_median()) for f in b.faces]
+            bmesh.ops.delete(b, geom=[f for f, c in C if 51 < abs(c.x) < 55.5 and abs(c.y) < 4.2 or -41 < c.x < -30 and -7 < c.y < -3], context='FACES'); si = len(b.faces) > 0; b.to_mesh(m); b.free()
         if not si: bpy.data.objects.remove(o)
     l = [o for o in bpy.data.objects if o.type == 'MESH']; [o.select_set(True) for o in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.join(); l = bpy.context.view_layer.objects.active; l.name = 'estadio'; print(len(l.data.polygons), [m.name for m in l.data.materials])
     bpy.ops.export_scene.gltf(filepath=f'{RAIZ}/modelos/estadio.glb', export_format='GLB', use_selection=True, export_image_format='NONE', export_materials='EXPORT')

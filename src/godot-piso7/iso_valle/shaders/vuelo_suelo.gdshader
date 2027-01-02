@@ -39,8 +39,9 @@ void fragment() {
 	else if (t == 9) { c = rampa(vec3(0.240, 0.215, 0.185), vec3(0.330, 0.300, 0.260), vec3(0.430, 0.400, 0.350), g * 0.5 + n * 0.55); }
 	else if (t == 10) { c = rampa(vec3(0.270, 0.245, 0.215), vec3(0.330, 0.300, 0.265), vec3(0.390, 0.360, 0.320), n); if (fract(p.x * 0.5) < 0.09 || fract(p.y * 0.5) < 0.09) c *= 0.86; }
 	else if (t == 13) c = rampa(vec3(0.250, 0.245, 0.235), vec3(0.310, 0.300, 0.290), vec3(0.370, 0.360, 0.345), g * 0.6 + n * 0.4);
+	else if (t == 14) { float o = r1(floor(p * 2.0 + vec2(TIME * 1.1, TIME * 0.7))); c = lote > 0.5 ? mix(vec3(0.050, 0.250, 0.360), vec3(0.130, 0.420, 0.520), step(0.55, o)) : lote > 0.2 ? vec3(0.050, 0.130, 0.330) * (0.9 + 0.2 * n) : vec3(0.48, 0.50, 0.52); } // las piletas, las canchas azules del club y lo blanco
 	else if (t == 11) { c = texture(cancha, p * 6.0 / 256.0).rgb; c *= mod(floor((p.y - medio) / 5.5), 2.0) < 0.5 ? 1.22 : 0.95; }
 	ALBEDO = c * (t == 11 ? 0.72 : t == 1 ? 1.8 : 1.5);
 	ROUGHNESS = 1.0;
-	if (t == 8) EMISSION = c * 0.25;
+	if (t == 8 || (t == 14 && lote > 0.5)) EMISSION = c * 0.25;
 }

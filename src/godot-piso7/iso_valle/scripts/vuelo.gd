@@ -15,10 +15,19 @@ const TECHO := 40.0
 const SUELO := 178.0
 const BAJO := 136.0
 const TRAMO := {"N": [1003.0, 1003.0], "S": [817.0, 817.0]} ## metros de cada lugar, antes de la nube
+const SOBRE_LA_POPULAR := Vector2(-13.5, 45.0) ## ángulo y distancia al llegar a la cancha: con el ángulo del viaje se metía adentro de la tribuna sur
+const CARPAS := 13.0 ## cuánto se corre la bajada para el sur, por el campamento
 const HUELLA := {"N": Vector2(1020.0, 1118.0), "S": Vector2(642.0, 803.0)} ## dónde se puede tocar, en el último
 const URGENTES := ["fuego", "bajo", "humo", "lento", "llego"]
 const W := 150.0
 const ATRAS := 130.0
+## La cámara, solo en los vuelos (pedido de Cris, 02/01/2027): baja, para que se vean el cielo, las nubes, la montaña y la Ciudad. Por cada lugar: para dónde mira (90 es justo al costado; menos, adelante), cuánto para abajo, cuánto abre y qué tan lejos está, y cuánto más adelante del avión apunta.
+## En la cancha mira un poco para atrás: así, del otro lado de la platea, quedan la cordillera y la Ciudad, como en las fotos de Cris.
+const CAMARA := {"N": [[66.0, -9.0, 46.0, 50.0, 9.0], [66.0, -9.0, 46.0, 50.0, 9.0], [102.0, -9.5, 46.0, 50.0, 13.0]], "S": [[70.0, -8.0, 46.0, 50.0, 9.0], [70.0, -8.0, 46.0, 50.0, 9.0], [78.0, -8.5, 46.0, 50.0, 11.0]]}
+const SIERRA := [520.0, 620.0, 760.0] ## qué parte de la cordillera se ve desde cada lugar: en 1920 se termina y se repite al revés
+const CELDA := 300.0 ## lo de lejos viene en cuadrados de este lado (herramientas/vuelo_lejos.py)
+const LEJOS := 4600.0
+const LADOS := {"n3": [3900.0, 300.0, 2400.0, 2700.0], "": [3300.0, 300.0, 900.0, 4200.0]} ## hasta dónde llega el mapa de lejos: izquierda, derecha, atrás, adelante
 const TRAMOS_DE := 90.0 ## cada cuánto se corta el paisaje, para no dibujar lo que no se ve
 
 var j: Node
@@ -52,6 +61,7 @@ var _nube := 0.0
 var _lugar: Node3D
 var _mat := {}
 var _estadio: Node3D
+var _luz: OmniLight3D
 var _arbol: ArrayMesh
 var _aves: MultiMesh
 var _bandada: Array = []
@@ -60,14 +70,16 @@ var _termino := false
 var _humos: Array = []
 
 func arma(juego: Node) -> void:
-	j = juego; add_child(avioneta); avioneta.arma(j); visible = false; var l := OmniLight3D.new(); l.position = Vector3(0, 7, 0); l.omni_range = 11.0; l.light_energy = 3.0; l.light_color = Color("c8d4ff"); avioneta.add_child(l) # para que no se pierda de noche
+	j = juego; add_child(avioneta); avioneta.arma(j); for o: MeshInstance3D in avioneta.find_children("*", "MeshInstance3D", true, false): if o.material_override is ShaderMaterial: o.material_override.set_shader_parameter("vuela", true)
+	visible = false; var l := OmniLight3D.new(); l.position = Vector3(6, 6, 2); l.omni_range = 14.0; l.light_energy = 4.5; l.light_color = Color("c8d4ff"); avioneta.add_child(l); _luz = l # para que no se pierda de noche
 	var ru := load("res://iso_valle/arte/ruido.png")
-	for q in [["suelo", {"ruido": ru, "cancha": load("res://iso_valle/arte/cancha.png")}], ["casa", {"ruido": ru}], ["hilera", {"ruido": ru}], ["arbol", {"dibujo": load("res://iso_valle/arte/vuelo-arboles.png")}], ["ave", {}]]:
+	for q in [["suelo", {"ruido": ru, "cancha": load("res://iso_valle/arte/cancha.png")}], ["casa", {"ruido": ru}], ["hilera", {"ruido": ru}], ["arbol", {"dibujo": load("res://iso_valle/arte/vuelo-arboles.png")}], ["ave", {}], ["caja", {}], ["lejos", {"ruido": ru}], ["cielo", {"uNubes": Tormenta.NUBES}]]:
 		var m := ShaderMaterial.new(); m.shader = load("res://iso_valle/shaders/vuelo_%s.gdshader" % q[0]); _mat[q[0]] = m; for k in q[1]: m.set_shader_parameter(k, q[1][k])
 	_arbol = ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); var w := 32.0 / PPM; var b := -8.0 / PPM; var h := 72.0 / PPM
 	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-w, b, 0), Vector3(w, b, 0), Vector3(w, h, 0), Vector3(-w, h, 0)]); a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]); a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK]); a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3]); _arbol.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	var al := ArrayMesh.new(); a = []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, -0.35), Vector3(-0.75, 0, 0.1), Vector3(0, 0, 0.3), Vector3(0, 0, -0.35), Vector3(0.75, 0, 0.1), Vector3(0, 0, 0.3)]); al.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	_aves = MultiMesh.new(); _aves.transform_format = MultiMesh.TRANSFORM_3D; _aves.use_custom_data = true; _aves.mesh = al; _aves.instance_count = 40; var o := MultiMeshInstance3D.new(); o.multimesh = _aves; o.material_override = _mat.ave; o.custom_aabb = AABB(Vector3(-200, 0, -1500), Vector3(400, 60, 1800)); add_child(o)
+	Tormenta.pone_sierra(_mat.cielo, 0.0); var c := MeshInstance3D.new(); var cu := QuadMesh.new(); cu.size = Vector2.ONE; c.mesh = cu; c.material_override = _mat.cielo; c.custom_aabb = AABB(Vector3(-9000, -900, -9000), Vector3(18000, 1800, 18000)); _mat.cielo.render_priority = -10; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(c)
 	for i in 40: _aves.set_instance_custom_data(i, Color(randf(), 0, 0)); _aves.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
 
 # ---------- el paisaje ----------
@@ -104,19 +116,38 @@ func _pone_lugar(k: int) -> void:
 	for q in n:
 		if T[q].is_empty(): continue
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _arbol; mm.instance_count = T[q].size() / 20; mm.buffer = T[q]; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = _mat.arbol; o.custom_aabb = AABB(Vector3(-W - 6, -2, ATRAS - (q + 1) * TRAMOS_DE - 6), Vector3(2 * W + 12, 18, TRAMOS_DE + 12)); _lugar.add_child(o)
+	_pone_lejos(nom, lados)
 	if nom == "n3": _pone_estadio(); _humos = [Vector3(-62, 6, -330), Vector3(48, 6, -610), Vector3(70, 5, -860)]
 	elif nom == "n2": _humos = [Vector3(-86, 5, -120)]
 	elif nom == "s2": _humos = [Vector3(-60, 5, -200)]
 	if k == 2: _conos()
-## La cancha: las tribunas son las de la muestra del Cap. 5, sin el campamento. Se llega por la punta del codo, con la platea a la izquierda.
+## Lo que sigue hasta el horizonte: el suelo, las casas y los árboles, ya listos en datos/vuelo/*-lejos.
+func _pone_lejos(nom: String, cerca: Vector2) -> void:
+	var q: Array = LADOS.get(nom, LADOS[""]); var s := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(q[0] + q[1], q[2] + q[3]); s.mesh = p; s.position = Vector3((q[1] - q[0]) / 2.0, -0.35, (q[2] - q[3]) / 2.0); s.material_override = _mat.lejos; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _lugar.add_child(s)
+	_mat.lejos.set_shader_parameter("mapa", load("res://iso_valle/datos/vuelo/%s-lejos.png" % nom)); _mat.lejos.set_shader_parameter("cerca", Vector4(-W + 1.0, W - 1.0, ATRAS - cerca.y + 1.0, ATRAS - 1.0))
+	var d := FileAccess.get_file_as_bytes("res://iso_valle/datos/vuelo/%s-lejos.bin" % nom).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP); var i := 0; var listas := []
+	for k in 2:
+		var l := []; var n := d.decode_s32(i); i += 16
+		for c in n: l.append([d.decode_s32(i), d.decode_s32(i + 4), d.decode_s32(i + 8), d.decode_s32(i + 12)]); i += 16
+		listas.append(l)
+	var caja := BoxMesh.new(); caja.size = Vector3.ONE; var am := caja.surface_get_arrays(0); var v: PackedVector3Array = am[Mesh.ARRAY_VERTEX]; for g in v.size(): v[g].y += 0.5
+	am[Mesh.ARRAY_VERTEX] = v; var mc := ArrayMesh.new(); mc.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, am)
+	for k in 2:
+		var total := 0; for c: Array in listas[k]: total += c[3]
+		for c: Array in listas[k]:
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = mc if k == 0 else _arbol; mm.instance_count = c[3]; mm.buffer = d.slice(i + c[2] * 80, i + (c[2] + c[3]) * 80).to_float32_array()
+			var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = _mat.caja if k == 0 else _mat.arbol; o.custom_aabb = AABB(Vector3(c[0] * CELDA - 30, -2, -(c[1] + 1) * CELDA - 30), Vector3(CELDA + 60, 60 if k == 0 else 20, CELDA + 60)); _lugar.add_child(o)
+			if c[0] * CELDA < -450.0 or absf(c[1] * CELDA - 500.0) > 1000.0: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		i += total * 80
+## La cancha: las tribunas y el campamento son los del Cap. 5. Se llega por la punta del codo, con la platea a la izquierda.
 func _pone_estadio() -> void:
 	var e: Node3D = load("res://iso_valle/modelos/estadio.glb").instantiate(); e.position = Vector3(0, 0, -1070.0); e.rotation.y = PI / 2.0; _lugar.add_child(e)
 	for o: MeshInstance3D in e.find_children("*", "MeshInstance3D"):
 		for i in o.mesh.get_surface_count():
-			var n: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); var m := ShaderMaterial.new(); m.shader = load("res://iso_valle/shaders/mundo.gdshader"); m.set_shader_parameter("dibujo", load("res://iso_valle/arte/%s.png" % {"lisos": "lisos-estadio", "prende": "lisos-estadio"}.get(n, n))); m.set_shader_parameter("brilla", 0.06 if n in ["butaca", "carteles"] else 0.0); o.set_surface_override_material(i, m)
+			var n: String = o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); var m := ShaderMaterial.new(); m.shader = load("res://iso_valle/shaders/mundo.gdshader"); m.set_shader_parameter("dibujo", load("res://iso_valle/arte/%s.png" % {"lisos": "lisos-estadio", "prende": "lisos-estadio"}.get(n, n))); m.set_shader_parameter("brilla", 0.7 if n == "prende" else 0.06 if n in ["butaca", "carteles"] else 0.0); o.set_surface_override_material(i, m)
 func _conos() -> void:
 	var h: Vector2 = HUELLA[destino]; var m := StandardMaterial3D.new(); m.albedo_color = Color("ff6a20"); m.emission_enabled = true; m.emission = Color("ff5a10"); m.emission_energy_multiplier = 0.5; var c := CylinderMesh.new(); c.top_radius = 0.08; c.bottom_radius = 0.42; c.height = 1.0; c.radial_segments = 6; c.material = m
-	var n := 9; for i in n: for s in [-1, 1]: var o := MeshInstance3D.new(); o.mesh = c; o.position = Vector3(s * 9.5, 0.5, -lerpf(h.x, h.y, float(i) / (n - 1))); _lugar.add_child(o)
+	var n := 9; for i in n: for s in [-1, 1]: var o := MeshInstance3D.new(); o.mesh = c; o.position = Vector3((CARPAS if destino == "N" else 0.0) + s * 9.5, 0.5, -lerpf(h.x, h.y, float(i) / (n - 1))); _lugar.add_child(o)
 
 # ---------- empezar y terminar ----------
 func empieza(lado: int, desde := 0.0) -> void:
@@ -127,13 +158,13 @@ func _de_nuevo(desde: float) -> void: dist = desde; y = 56.0; v = 65.0; vy = 0.0
 func corta() -> void:
 	if not activo: return
 	activo = false; visible = false; if _lugar: _lugar.queue_free(); _lugar = null
-	cual = -1; _nube = 0.0; j.final.set_shader_parameter("nube", 0.0); j.final.set_shader_parameter("velo", 0.0); j.ppm = IsoVAjustes.PPM; j.mundo._hora = -1.0; _mundo(true); j._mide_pantalla()
+	cual = -1; _nube = 0.0; j.final.set_shader_parameter("nube", 0.0); j.final.set_shader_parameter("velo", 0.0); j.ppm = IsoVAjustes.PPM; _sin_aire(); j.gira(); j.mundo._hora = -1.0; _mundo(true); j._mide_pantalla()
 ## Mientras se vuela, el valle no se dibuja: queda su luz.
 func _mundo(si: bool) -> void:
 	for n in j.mundo.get_children(): if n is Node3D and not n is DirectionalLight3D: if si: n.visible = n.get_meta("se_ve", true)
 	else: n.set_meta("se_ve", n.visible); n.visible = false
 	j.espeja(IsoVAjustes.ESPEJO if si else 1.0); j.tomero.visible = si and j.tomero.visible; j.historia.pista.visible = si; j.historia.ente.visible = si; for z in j.poseidos: z.visible = si
-	j.mundo.sol.directional_shadow_max_distance = 78.0 if si else 230.0; j.final.set_shader_parameter("ppm", IsoVAjustes.PPM if si else PPM); j.final.set_shader_parameter("sol", load("res://iso_valle/arte/sol.png") if si else _gris()); j.chispas.custom_aabb = AABB(Vector3(-210, -5, -110), Vector3(420, 40, 220)) if si else AABB(Vector3(-200, -5, -1500), Vector3(400, 80, 1800))
+	j.mundo.sol.directional_shadow_max_distance = 78.0 if si else 330.0; j.final.set_shader_parameter("ppm", IsoVAjustes.PPM if si else PPM); j.final.set_shader_parameter("sol", load("res://iso_valle/arte/sol.png") if si else _gris()); j.chispas.custom_aabb = AABB(Vector3(-210, -5, -110), Vector3(420, 40, 220)) if si else AABB(Vector3(-200, -5, -1500), Vector3(400, 80, 1800))
 func _gris() -> Texture2D: var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(Color(0.42, 0.42, 0.42)); return ImageTexture.create_from_image(im)
 
 # ---------- lo que piensa ----------
@@ -152,8 +183,23 @@ func alba() -> float: return clampf(dist / largo(), 0.0, 1.0)
 func alto() -> float: return maxf(0.0, (SUELO - y) * ALTO_M)
 func _en_cual(d: float) -> int: var m := d * M; return 0 if m < _base(1) else 1 if m < _base(2) else 2
 func _u() -> float: return dist * M - _base(cual) ## metros desde el principio de este lugar
-func _donde() -> Vector3: return Vector3(sin(_t * 0.5) * 0.8 if fin == 0.0 else 0.0, alto(), -_u())
-func _mira() -> Vector3: var p := _donde(); return Vector3(p.x, p.y * 0.62, p.z - 9.0 - 9.0 * (v - VEL.x) / (VEL.y - VEL.x))
+func _donde() -> Vector3: return Vector3(_lado() + (sin(_t * 0.5) * 0.8 if fin == 0.0 else 0.0), alto(), -_u())
+## En la cancha se baja por la mitad sur: la del norte la ocupan las carpas.
+func _lado() -> float: return CARPAS if destino == "N" and cual == 2 else 0.0
+func _mira() -> Vector3: var p := _donde(); var c := camara(); return Vector3(p.x, 3.0 + p.y * 0.8, p.z - c[4] + 7.0 * (v - VEL.x) / (VEL.y - VEL.x))
+func camara() -> Array:
+	var c: Array = CAMARA[destino][maxi(cual, 0)]
+	if destino != "N" or cual != 2: return c
+	var k := smoothstep(pista().x - 160.0 / M, pista().x - 30.0 / M, dist); c = c.duplicate(); c[1] = lerpf(c[1], SOBRE_LA_POPULAR.x, k); c[3] = lerpf(c[3], SOBRE_LA_POPULAR.y, k); return c
+## Pone la cámara del vuelo: con perspectiva, para que haya horizonte.
+func encuadra(cam: Camera3D, foco: Vector3, tiembla: float) -> void:
+	var c := camara(); cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = c[2]; cam.near = 2.0; cam.far = LEJOS; cam.rotation_degrees = Vector3(c[1], c[0], 0.0)
+	cam.position = foco + cam.basis.z * c[3] + (cam.basis.x * randf_range(-1, 1) + cam.basis.y * randf_range(-1, 1)) * tiembla * 0.12
+	var t := Vector2(j.vp.size); var hor := t.y * 0.5 * (1.0 - tan(deg_to_rad(-c[1])) / tan(deg_to_rad(c[2] * 0.5))); var a := alba(); var norte := destino == "N"; var m: ShaderMaterial = _mat.cielo; var px := dist * 0.9
+	var astro := Vector4(floorf(t.x * 0.24 - dist * 0.012), 30.0, 0.0, 0.0) if norte else Vector4(floorf(t.x * 0.60), floorf(hor + 13.0 - 58.0 * smoothstep(0.45, 1.0, a)), 0.0, 0.0)
+	var nubes := [[0.6, 0.012, hor - 62.0, 330.0, 5.0], [1.2, 0.05, hor - 24.0, 400.0, 14.0], [2.0, 0.09, hor - 88.0, 430.0, 31.0]] if norte else [[0.6, 0.012, hor - 30.0, 300.0, 7.0], [1.2, 0.03, hor - 64.0, 340.0, 19.0], [2.0, 0.06, hor - 98.0, 400.0, 28.0]]
+	for q in [["uR", t], ["uT", _t], ["uHor", hor], ["uAlba", a], ["uSur", 0.0 if norte else 1.0], ["uDist", px], ["uDesde", SIERRA[maxi(cual, 0)]], ["uAstro", astro], ["uBan", Tormenta.bancos(_t, px, nubes)]]: m.set_shader_parameter(q[0], q[1])
+	j.final.set_shader_parameter("astro", Vector3((astro.x + 0.5) / t.x, (astro.y + 0.5) / t.y, 0.0 if norte else smoothstep(0.4, 0.8, a)))
 func avisa_huella() -> bool: return cual == 2 and dist > pista().x - 900.0
 ## El aire de cada tramo, fijo para que se pueda aprender: -1 una bajada fría de la cordillera, 1 una térmica que levanta pero calienta.
 func aire(d: float) -> int:
@@ -175,8 +221,17 @@ func avanza(dt: float) -> void:
 	var sube := IsoVAvioneta.PARADA if fin > 0.0 and v < 25.0 else clampf(-vy * 0.006, -0.34, 0.26) if fuego == 0.0 else clampf(-vy * 0.006, -0.8, 0.2)
 	avioneta.cabeceo = lerpf(avioneta.cabeceo, sube, minf(1.0, dt * (1.6 if fin > 0.0 else 4.0))); avioneta.alabeo = lerpf(avioneta.alabeo, 0.0 if fin > 0.0 else sin(_t * 1.1) * 0.07 + (sin(fuego * 7.0) * 0.5 if fuego > 0.0 else 0.0), minf(1.0, dt * 3.0)); avioneta.position = _donde() + Vector3(0, sin(_t * 1.7) * 0.25 if fin == 0.0 else 0.0, 0); avioneta.avanza(dt, 0.0); avioneta.basis = Basis(Vector3.UP, PI / 2.0 + (sin(_t * 0.6) * 0.03 if fin == 0.0 else 0.0)) * avioneta.basis
 	_mueve_aves(dt); for p: Vector3 in _humos: if absf(p.z + _u()) < 130.0 and randf() < 0.45: j.chispas.salta(p + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)), 1, Color("35323a"), 3.0, Vector3(0.5, 1.2, -0.2), 3.2, 16.0, -0.6)
-	var a := smoothstep(0.22, 0.80, alba()); j.mundo.hora(a); j.mundo.sol.light_energy = lerpf(1.5, 1.4, a); j.mundo.ambiente.ambient_light_energy = lerpf(1.05, 0.8, a); _mat.casa.set_shader_parameter("noche", 1.0 - a); j.final.set_shader_parameter("nube", _nube); j.final.set_shader_parameter("velo", 0.55 if fin == 0.0 else 0.0); j.final.set_shader_parameter("color_nube", Color("5a6a98").lerp(Color("ffd0b4"), a))
+	var a := smoothstep(0.22, 0.80, alba()); _luz.light_energy = lerpf(4.5, 1.2 if destino == "N" else 5.5, a); j.mundo.hora(a); j.mundo.sol.light_energy = lerpf(1.5, 1.4, a); j.mundo.ambiente.ambient_light_energy = lerpf(1.05, 0.8, a); _mat.casa.set_shader_parameter("noche", 1.0 - a); j.final.set_shader_parameter("nube", _nube); j.final.set_shader_parameter("velo", 0.16 if fin == 0.0 else 0.0); j.final.set_shader_parameter("color_nube", Color("5a6a98").lerp(Color("ffd0b4"), a)); _aire(a)
 	j.mundo.portal.light_energy *= 0.35; j.historia.mira_a = _mira(); _letreros()
+## El aire del vuelo: lo lejano se va al color del horizonte. Al sur el sol sale adelante, sobre el llano del este.
+const HORIZONTE := {"N": [Color8(27, 42, 62), Color8(186, 122, 142), Color8(206, 190, 198)], "S": [Color8(18, 27, 44), Color8(190, 92, 78), Color8(226, 156, 92)]}
+func _aire(a: float) -> void:
+	var l: Array = HORIZONTE[destino]; var t := alba() * 2.0; var h: Color = (l[0] as Color).lerp(l[1], smoothstep(0.0, 1.0, t)) if t < 1.0 else (l[1] as Color).lerp(l[2], smoothstep(0.0, 1.0, t - 1.0)); var e: Environment = j.mundo.ambiente
+	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_light_color = h; e.fog_density = 0.00055 if destino == "N" else 0.00055; e.fog_sky_affect = 0.0; e.fog_sun_scatter = 0.0; e.fog_light_energy = 1.0
+	j.final.set_shader_parameter("rayos", 0.06); j.final.set_shader_parameter("bruma", 0.05); j.final.set_shader_parameter("borde", 0.25); _mat.caja.set_shader_parameter("noche", 1.0 - a)
+	if destino == "N": j.mundo.sol.light_color = (j.mundo.sol.light_color if a < 1.0 else IsoVAjustes.HORAS[1].sol as Color).lerp(Color("fff0da"), smoothstep(0.66, 0.9, alba())) # a la cancha se llega ya de mañana
+	else: j.mundo.sol.light_color = Color("a4c2ff").lerp(Color("ffb078"), a); j.mundo.sol.basis = Basis.looking_at(Vector3(-0.55, -0.85, 0.35).lerp(Vector3(0.86, -0.34, 0.42), smoothstep(0.35, 0.6, alba())).normalized())
+func _sin_aire() -> void: j.mundo.ambiente.fog_enabled = false; j.final.set_shader_parameter("borde", 1.0); j.final.set_shader_parameter("astro", Vector3.ZERO); j.cam.projection = Camera3D.PROJECTION_ORTHOGONAL; j.cam.near = 1.0; j.cam.h_offset = 0.0
 func _vuela(dt: float) -> float:
 	var p: Vector2 = j.controles.mueve; aletas = j.controles.sostiene_aletas(); var ix := signf(p.x) if absf(p.x) > 0.3 else 0.0; var iy := signf(p.y) if absf(p.y) > 0.3 else 0.0
 	_punto = maxf(_punto, floorf(alba() * 3.0) / 3.0 * largo())
