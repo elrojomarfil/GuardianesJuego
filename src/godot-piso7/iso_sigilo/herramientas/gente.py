@@ -36,6 +36,13 @@ SIGUE = {**A.ENCIMA, 'cc': 14, 'cl': 10}
 RAUDO = {**A.ENCIMA, 'inc': 22, 'lomo': 18, 'cab': -36, 'z': -2.2, 'mcx': 9.5, 'mcz': -2., 'mlx': 8., 'mlz': -4.4, 'cc': 24, 'cl': 30}
 HINCADO = {**PZ, 'z': -10.8, 'x': 0, 'inc': 26, 'lomo': 44, 'cab': 18, 'cabl': 0, 'giro': 0, 'pcx': -8., 'pca': 78, 'pcz': 0, 'plx': -9.4, 'pla': 82, 'plz': 0, 'pcy': 1.4, 'ply': 1.4, 'mcx': 3., 'mcz': -11., 'mlx': 3.6, 'mlz': -11., 'mcy': .4, 'mly': .4, 'cc': 14, 'cl': 14}
 C = lambda l: (lambda t: A.curva(l, t))
+def cajon(alto, sale):
+    """Acostado boca abajo adentro de un cajón de la morgue, con la cabeza para afuera. El origen queda debajo de la cadera; alto: cuánto más arriba de ese origen está la bandeja, para que los brazos puedan colgar. atras: cuánto queda la cabeza metida en lo oscuro, así primero se ven solo los brazos."""
+    E = {**P.NEUTRA, 'x': 0, 'z': -16.5 + alto, 'inc': 86, 'lomo': -10, 'cab': -10, 'pcx': -20., 'plx': -20., 'pcz': alto, 'plz': alto, 'pca': 84, 'pla': 84, 'cc': 34, 'cl': 34}
+    def b(l, adelante, abajo, afuera): return {f'm{l}x': abajo, f'm{l}z': adelante, f'm{l}y': afuera}
+    if sale: # apoya las dos manos, saca la cabeza, mira, y se arrastra de dos tirones
+        q = C([(0, {**E, **b('c', 12., 2., 1.), **b('l', 7.5, 8., 2.)}), (.22, {**b('c', 6.5, 9., 2.5), **b('l', 6.5, 9., 2.5)}), (.5, {'lomo': -22, 'cab': -30, 'cabl': 14}), (.72, {'lomo': -34, 'cab': -46, 'cabl': -10, **b('c', 3., 9.5, 4.)}), (.95, {'lomo': -24, 'cabl': 8, **b('c', 10., 5., 2.), **b('l', 3., 9.5, 4.)}), (1.2, {'lomo': -30, 'cab': -40, **b('c', 6., 9.5, 2.5)}), (1.5, {'lomo': -18, 'cab': -30, 'cabl': 0, **b('c', 9., 7., 2.), **b('l', 10., 6., 3.)})]); return lambda t: {**q(t), 'atras': float(np.interp(t, (.16, .5), (17., 0.)))}
+    q = C([(0, {**E, **b('c', 12., 2., 1.), **b('l', 7.5, 8., 2.)}), (.3, b('c', 9., -7., 1.)), (.48, b('c', 6.5, 9.5, 1.5)), (.9, {**b('c', 6.5, 9.5, 1.5), **b('l', 12., 0., 5.)}), (1.3, {**b('c', 7., 9., 1.5), **b('l', 9.5, -5., 7.)}), (1.5, b('l', 6., 9.5, 4.)), (1.9, {**b('c', 12., 1., 6.), **b('l', 6.5, 9.5, 3.)}), (2.3, {**b('c', 11., -2., -4.), **b('l', 7., 9., 1.)}), (2.65, {**b('c', 10.5, 4., 5.), **b('l', 11., 3., 4.)}), (3., {**E, **b('c', 12., 2., 1.), **b('l', 7.5, 8., 2.)})]); return lambda t: {**q(t), 'atras': 17.}
 def mira_lados(t):
     k = lambda a, b: suave(min(1, max(0, (t - a) / (b - a)))); cab = 46 * k(0, .12) - 92 * k(.38, .54) + 46 * k(.84, 1.); cu = 20 * k(.06, .22) - 42 * k(.46, .66) + 22 * k(.88, 1.)
     return {**PZ, 'cab': -14, 'cabg': cab - cu * .5, 'tor': cu, 'lad': cu * .12, 'lomo': 22 + 2 * S(t, 2), 'cabl': 8 * S(t, 1, .2), 'mcx': 4.4 + cu * .05, 'mlx': 6. - cu * .05}
@@ -64,17 +71,21 @@ Z = {
     'golpea': (1.15, 22, C([(0, {**SIGUE, 'pcx': 3.4, 'plx': -5., 'mcx': 9.4, 'mcz': -1.6, 'mlx': 9.4, 'mlz': -1.2}), (.2, {'x': -1., 'inc': 0, 'lomo': 8, 'tor': 24, 'mcx': 3., 'mcz': 9., 'cc': 40, 'cab': -26}), (.36, {'x': 1.6, 'z': -2.6, 'inc': 22, 'lomo': 26, 'tor': -14, 'mcx': 10.4, 'mcz': -.6, 'cc': 10, 'cab': -10, 'cabl': 12}), (.46, {'x': 1.2, 'inc': 19}), (.72, {'x': -1., 'inc': 0, 'lomo': 8, 'tor': -26, 'mlx': 3.6, 'mlz': 9., 'cl': 40, 'cab': -26, 'cabl': 0}), (.88, {'x': 1.8, 'z': -2.8, 'inc': 23, 'lomo': 27, 'tor': 12, 'mlx': 10.6, 'mlz': -.4, 'cl': 10, 'cab': -10, 'cabl': -12}), (.98, {'x': 1.2, 'inc': 18}), (1.15, {**SIGUE, 'x': 0, 'tor': 0, 'pcx': 3.4, 'plx': -5., 'mcx': 9.4, 'mcz': -1.6, 'mlx': 9.4, 'mlz': -1.2})]), 2),
     # lo vio: se sacude, se infla y le salen los brazos
     'alerta': (.85, 24, C([(0, PZ), (.1, {'x': -1., 'inc': -4, 'lomo': 6, 'cab': -34, 'cabl': -8, 'mcx': 1., 'mcz': -10., 'mlx': 2., 'mlz': -9.4, 'mcy': 3, 'mly': 3}), (.26, {'x': -1.6, 'inc': -9, 'lomo': -4, 'cab': -30, 'mcx': 1., 'mcz': -7.4, 'mcy': 5, 'mlx': 1.6, 'mlz': -6.6, 'mly': 5, 'cc': 34, 'cl': 34, 'z': -.6, 'cabl': 10}), (.42, {'cabl': -10, 'inc': -8}), (.54, {'cabl': 8, 'x': -1.4}), (.85, {**SIGUE, 'x': 0, 'pcx': 5., 'plx': -4.6})]), 0),
+    # los cajones de la morgue: los brazos que tantean, y después salir. Los de abajo de todo (cajon0) casi no tienen adónde colgar
+    'cajon': (3., 16, cajon(9., False), 2), 'cajon0': (3., 16, cajon(2., False), 2), 'cajon_sale': (1.5, 20, cajon(9., True), 0), 'cajon0_sale': (1.5, 20, cajon(2., True), 0),
     # lo agarran del cuello de atrás: manotea, patalea y se afloja
     'atrapado': (2., 20, C([(0, PZ), (.12, {'x': -2., 'inc': -14, 'lomo': -8, 'cab': -30, 'cabl': 0, 'mcx': 6., 'mcz': -3., 'mlx': 7., 'mlz': -2., 'cc': 40, 'cl': 40}), (.3, {'x': -2.6, 'z': -2.4, 'inc': -17, 'lomo': 0, 'mcx': 3.4, 'mcz': 1.8, 'mlx': 3.4, 'mlz': 2., 'mcy': -.6, 'mly': -.6, 'cc': 60, 'cl': 60, 'pcx': 5., 'pcz': 2., 'plx': 0, 'pla': 0}), (.48, {'pcx': 1., 'pcz': 0, 'plx': 7., 'plz': 4., 'pla': -20, 'lad': 7, 'cabl': 14}), (.66, {'pcx': 7., 'pcz': 4.4, 'pca': -20, 'plx': 1., 'plz': 0, 'lad': -7, 'cabl': -10, 'mcz': 2.6}), (.84, {'pcx': 2., 'pcz': 0, 'plx': 6., 'plz': 3., 'lad': 6}), (1.04, {'z': -4., 'plx': 5., 'plz': 0, 'pcx': 6., 'lad': -4, 'mcz': .6, 'cabl': 8}), (1.3, {'z': -6.6, 'inc': -20, 'lomo': 12, 'cab': 0, 'pcx': 7.5, 'plx': 6., 'mcx': 3., 'mcz': -6., 'mlx': 3., 'mlz': -5., 'lad': 0, 'cc': 20, 'cl': 20}), (1.65, {'z': -12., 'x': -4., 'inc': -30, 'lomo': 26, 'cab': 26, 'cabl': 16, 'pcx': 9., 'pca': -34, 'plx': 8., 'pla': -30, 'mcx': 1.6, 'mcz': -10., 'mlx': 1.6, 'mlz': -10., 'mcy': 2, 'mly': 2}), (2., {'z': -14.6, 'x': -5., 'inc': -40, 'cab': 30})]), 0),
 }
 def cuadros(d, fps, f, rep):
     k = round(d * fps); return [f(i / k if rep == 1 else i / k * d) for i in range(k + 1)], k / d
+def huesos(c, p):
+    O = P.huesos(c, {k: v for k, v in p.items() if k != 'atras'})[0]; O['cabeza'][0, 3] -= p.get('atras', 0); return O
 def hace(quien):
     pasa.limpia(); c = P.CUERPOS[quien]; ar = pasa.esqueleto(quien, list(P.huesos(c, P.NEUTRA)[0])); m = P.cuerpo(quien); pasa.cuerpo('cuerpo', ar, np.concatenate(m.V), m.F, m.H, [G.color(q) for q in m.M])
     for n in G.POSEIDO:
         if n == 'camina': continue
         fps, d, cl = A.Z[n]; k = round(d * fps); pasa.anima(ar, n, [P.huesos(c, A.curva(cl, i / fps))[0] for i in range(k + 1)], fps)
-    for n, (d, fps, f, rep) in Z.items(): q, v = cuadros(d, fps, f, rep); pasa.anima(ar, n, [P.huesos(c, p)[0] for p in q], v)
+    for n, (d, fps, f, rep) in Z.items(): q, v = cuadros(d, fps, f, rep); pasa.anima(ar, n, [huesos(c, p) for p in q], v)
     pasa.guarda(quien)
 
 def datos():

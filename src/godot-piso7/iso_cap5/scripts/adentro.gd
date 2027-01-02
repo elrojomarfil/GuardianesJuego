@@ -11,6 +11,7 @@ var mat_memoria: ShaderMaterial
 var piezas := {} ## nombre: MeshInstance3D
 var muros := []
 var puertas := {} ## nombre: {nodo, bis, cierra, largo, hacia, va (0 a 1), abierta, medio, muro}
+var cajones := [] ## las puertas de la morgue que se abren: nodo, x, y, z, fila, va (0 a 1), abierto
 var cuartos := {}
 var ahi := "" ## el cuarto donde está Tomero
 var _planta: Image
@@ -27,6 +28,7 @@ func arma(_b: Basis) -> void:
 	for p in datos.puertas:
 		var h: bool = p.eje == "h"; var s: float = p.b if p.fin else p.a; var o: float = p.a if p.fin else p.b; var bis := Vector2(s, p.l) if h else Vector2(p.l, s); var pun := Vector2(o, p.l) if h else Vector2(p.l, o); var hacia := Vector2(0, p.abre) if h else Vector2(p.abre, 0)
 		var n: MeshInstance3D = piezas["p_" + p.id]; n.position = Vector3(bis.x, 0, bis.y); puertas[p.id] = {"nodo": n, "bis": bis, "cierra": (pun - bis).normalized(), "largo": pun.distance_to(bis), "hacia": hacia, "va": 0.0, "abierta": false, "medio": (bis + pun) / 2.0, "muro": muros.filter(func(m): return m.id == p.muro)[0]}
+	for q in datos.cajones: q["nodo"] = piezas[q.pieza]; q.nodo.position = Vector3(q.x - 0.45, q.y, q.z); q["va"] = 0.0; q["abierto"] = false; cajones.append(q)
 	_sv_alcance = _tira(Vector2i(2048, 4), "alcance", SubViewport.CLEAR_MODE_ALWAYS); mat_alcance = _sv_alcance.get_child(0).material; mat_alcance.set_shader_parameter("planta", tex)
 	_sv_memoria = _tira(Vector2i(500, 320), "memoria", SubViewport.CLEAR_MODE_NEVER); mat_memoria = _sv_memoria.get_child(0).material; todos.append(mat_memoria); olvida()
 	_astar.region = Rect2i(0, 0, 200, 128); _astar.cell_size = Vector2(0.25, 0.25); _astar.offset = Vector2(0.125, 0.125); _astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; _astar.update()
@@ -106,7 +108,12 @@ func cuarto(p: Vector2) -> String:
 # ---------- puertas y paredes ----------
 func _hoja(q: Dictionary) -> Vector2: return (q.cierra as Vector2).rotated(q.cierra.angle_to(q.hacia) * 1.08 * smoothstep(0.0, 1.0, q.va)) # abre un poco más que derecho
 func abre(n: String, si := true, ya := false) -> void: puertas[n].abierta = si; if ya: puertas[n].va = 1.0 if si else 0.0
+## Los cajones se abren de un golpe y rebotan.
+func abre_cajon(i: int, si := true, ya := false) -> void: cajones[i].abierto = si; cajones[i].va = 1.0 if ya and si else 0.0
+func _cajones(dt: float) -> void:
+	for q in cajones: q.va = move_toward(q.va, 1.0 if q.abierto else 0.0, dt / 0.55); var k: float = q.va; q.nodo.rotation.y = -(1.95 * (1.0 - pow(1.0 - k, 3.0)) - 0.35 * sin(k * PI) * k) + sin(reloj * 55.0) * 0.03 * q.get("tiembla", 0.0); q["tiembla"] = move_toward(q.get("tiembla", 0.0), 0.0, dt * 4.0)
 func avanza(dt: float, ojo: Vector2) -> void:
+	_cajones(dt)
 	reloj += dt; var h := PackedVector4Array()
 	for q in puertas.values():
 		q.va = move_toward(q.va, 1.0 if q.abierta else 0.0, dt / 0.45); var d := _hoja(q); q.nodo.rotation.y = atan2(-d.y, d.x) + sin(reloj * 60.0) * 0.012 * q.get("tiembla", 0.0); q["tiembla"] = move_toward(q.get("tiembla", 0.0), 0.0, dt * 5.0); h.append(Vector4(q.bis.x, q.bis.y, q.bis.x + d.x * q.largo, q.bis.y + d.y * q.largo))
