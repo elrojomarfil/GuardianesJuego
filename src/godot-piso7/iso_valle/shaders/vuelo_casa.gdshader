@@ -3,9 +3,9 @@ render_mode specular_disabled, cull_disabled;
 // Las casas y los autos vistos desde el avión: el color va en los vértices; con alfa 1, las paredes llevan puertas y ventanas; con 0, es un techo.
 uniform sampler2D ruido : filter_nearest, repeat_enable;
 uniform float noche = 1.0;
-varying float sube;
+varying vec3 normal; // hacia afuera: sin esto, a las caras dadas vuelta (los techos) no les pegaba el sol
 #include "luz.gdshaderinc"
-void vertex() { sube = NORMAL.y; }
+void vertex() { normal = (MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; }
 float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void fragment() {
 	vec3 c = pow(COLOR.rgb, vec3(2.2)) * 0.62;
@@ -22,8 +22,10 @@ void fragment() {
 		c *= 0.8 + 0.2 * smoothstep(0.0, 0.7, UV.y);
 	} else if (COLOR.a < 0.2) {
 		if (COLOR.r > COLOR.b * 1.4) c *= mod(floor(UV.x * 3.0), 2.0) < 0.5 ? 1.0 : 0.8; // tejas
+		else if (COLOR.a > 0.05) { c *= mod(floor(UV.x * 1.4), 2.0) < 0.5 ? 1.0 : 0.86; if (mod(floor(UV.x * 0.16), 3.0) < 0.5 && fract(UV.y / 9.0) < 0.5) c *= 1.35; } // el galpón: chapa acanalada, con sus tragaluces
 		else if (texture(ruido, floor(UV * 0.7) / 256.0 + 0.4).r > 0.68) c *= 0.78;
 	}
+	NORMAL = normalize(normal);
 	ALBEDO = c * 1.35;
 	ROUGHNESS = 1.0;
 }

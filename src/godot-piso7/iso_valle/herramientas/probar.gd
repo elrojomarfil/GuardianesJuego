@@ -1,10 +1,11 @@
 extends SceneTree
 # Juega sola, con teclas, mouse y dedos de verdad: godot --path . --fixed-fps 60 -s herramientas/probar.gd -- caso [carpeta]
-# Casos: cine (la cinemática del Ente), uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos, musica, sigilo, sigilo_pega, sigilo_dos (Cap. 2). SEMILLA=número cambia el azar
+# Casos: inicial (la del comienzo), cine (la cinemática del Ente), uno (el Cap. 1 hasta la cuarta compuerta), ente (la pelea entera), agarres, vidas, dedos, musica, sigilo, sigilo_pega, sigilo_dos (Cap. 2). SEMILLA=número cambia el azar
 var j: Node
 var dir := "/tmp/f"
 var abajo := {}
 var fallas := 0
+var ve_inicial := false ## si no, desde(0) la saltea
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); if a.size() > 1: dir = a[1]
@@ -50,7 +51,7 @@ func _process(_d: float) -> bool:
 	return false
 var ult := 0.0
 func nada() -> void: for i in 24: if j.hud.hablando(): await toque(KEY_E); await pasa(0.15)
-func desde(k: int) -> void: raton = j.opciones()[k].get_center(); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(1.6); ve("empieza", j.titulo <= 0.0)
+func desde(k: int) -> void: raton = j.opciones()[k].get_center(); clic(MOUSE_BUTTON_LEFT, true); await pasa(0.05); clic(MOUSE_BUTTON_LEFT, false); await pasa(1.6); ve("empieza", j.titulo <= 0.0); if j.historia.inicial.tapa() and not ve_inicial: j.historia.inicial.toca(); j.historia.inicial.toca()
 func apunta_y_tira(z) -> void:
 	mueve_raton(j.en_pantalla(z.position + Vector3(0, 1.1, 0))); if not abajo.get("der", false): abajo["der"] = true; clic(MOUSE_BUTTON_RIGHT, true)
 	await pasa(0.45)
@@ -135,20 +136,33 @@ func vidas() -> void:
 	for i in 3:
 		j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero.hiere(3); await pasa(1.4); await foto("v-cae"); await pasa(3.0); ve("intentos %d, en %s, Ente %.0f" % [j.intentos, j.tomero.pos, E.vida], j._muerto <= 0.0 and (E.vida == v if i < 2 else E.modo == "dormido" and j.intentos == 3 and not j.tiene.escopeta))
 	await pasa(1.0); await foto("v-otra")
+func grito() -> bool: return j.son._voces.any(func(v): return v.playing and v.stream.resource_path.ends_with("grito-ahogado.ogg"))
+## La cinemática del comienzo: sale al elegir el Cap. 1, sin grito ni cartel; al terminar se ve el juego, con los dos. No sale al reintentar ni al seguir una partida.
+func inicial() -> void:
+	ve_inicial = true; await desde(0); var C = j.historia.inicial; var p: Vector2 = j.tomero.pos; ve("arranca con el Cap. 1", C.tapa()); suena("valle.ogg"); tecla(KEY_A, true); await pasa(4.0); tecla(KEY_A, false); ve("el juego queda quieto", p == j.tomero.pos); await foto("i-anda")
+	await toque(KEY_E); ve("un toque no la saltea", C.tapa()); await pasa(0.2); await foto("i-saltea"); await pasa(3.5); ve("y se le pasa", C._pide <= 0.0); j._pausa(true); var t0: float = C.t; await pasa(1.0); ve("con la pausa se frena", C.t == t0 and not C.visible); j._pausa(false)
+	while C.t < 36.0 and C.tapa(): await process_frame
+	ve("todavía sin grito ni cartel", C.tapa() and not grito() and j.hud._cap_t > 5.4); await foto("i-fin"); var m: float = j.son._musica.get_playback_position()
+	while C.tapa(): await process_frame
+	ve("termina a los %.2f s" % (C.IMAGEN), true); await pasa(0.5); await foto("i-funde"); await pasa(0.7); ve("grita, con el juego a la vista", grito() and C.fase == "no" and not C.visible and j._negro == 0.0); ve("el cartel", j.hud._cap_t < 2.0); suena("valle.ogg"); ve("la música no volvió a empezar", j.son._musica.get_playback_position() >= m); await foto("i-juego")
+	await pasa(5.5); ve("habla", j.hud.hablando()); await nada(); var g: Dictionary = JSON.parse_string(JSON.stringify(j.estado())); j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero.hiere(3); await pasa(6.0); ve("al reintentar no se repite", not C.tapa())
+	j.adentro = true; j.trae = {"capitulo": 1, "sigue": g}; j.son._voces.all(func(v): v.stop(); return true); j._entra(); await pasa(1.5); ve("al seguir la partida, tampoco", not C.tapa() and not grito() and j.hud._cap_t > 5.4)
+	j.trae = {"capitulo": 1}; j._entra(); await pasa(1.0); ve("con NUEVA PARTIDA sale", C.tapa()); await toque(KEY_E); await toque(KEY_E); ve("dos toques la saltean", not C.tapa()); await pasa(1.3); ve("y va el grito", grito() and C.fase == "no")
 ## La cinemática del Ente: entra al verlo, el juego queda quieto, la música de la pelea arranca cuando termina, no se repite y se puede saltear.
 func cine() -> void:
 	await desde(1); await nada(); var C = j.historia.cine; var E = j.historia.ente; await pasa(5.0); ve("lejos no arranca", C.fase == "no" and E.modo == "dormido"); await ir(Vector2(-25.0, 29), 0, 0.5, 9.0)
 	ve("arranca al verlo, a %.1f m" % j.tomero.pos.distance_to(E.pos), C.tapa()); var p: Vector2 = j.tomero.pos; await pasa(5.0); suelta(); ve("el juego queda quieto", p == j.tomero.pos and E.t < 0.1); suena("cinematica.ogg"); await foto("k-anda")
 	await toque(KEY_E); await foto("k-saltea"); ve("un toque no la saltea", C.fase == "anda"); await pasa(4.0); ve("y se le pasa", C._pide <= 0.0); j._pausa(true); var t0: float = C.t; await pasa(2.0); ve("con la pausa se frena", C.t == t0 and not C.visible); j._pausa(false)
 	while C.tapa() and C.t < 16.0: await process_frame
-	ve("grita", C._grito != null); while C.fase == "anda": await process_frame
-	ve("vuelve al juego", not j.historia.quieta() and E.modo == "quieto"); await pasa(1.2); await foto("k-vuelve"); ve("sigue la música de la cinemática", j.son._suena.ends_with("cinematica.ogg")); await pasa(3.0); ve("no atacó todavía", E.modo == "quieto"); await pasa(0.8); suena("titiritero.ogg"); ve("ya no tapa nada", C.fase == "no" and not C.visible)
+	await pasa(0.5); ve("grita, con la música abajo", C._grito != null and j.son._vol < 0.2); while C.fase == "anda": await process_frame
+	ve("vuelve al juego", not j.historia.quieta() and E.modo == "quieto"); await pasa(1.2); await foto("k-vuelve"); ve("sigue la música de la cinemática", j.son._suena.ends_with("cinematica.ogg")); await pasa(3.0); ve("no atacó todavía", E.modo == "quieto"); ve("la música volvió", j.son._vol > 0.6); await pasa(0.8); suena("titiritero.ogg"); ve("ya no tapa nada", C.fase == "no" and not C.visible)
 	j.tomero.vida = 1; j.tomero._intocable = 0.0; j.tomero.hiere(3); await pasa(6.0); ve("al reintentar no se repite", not C.tapa() and E.despierto())
 	j.titulo = 1.0; j.elegido = 1; j._arranco = true; await pasa(3.0); await nada(); j.tomero.pos = Vector2(-25, 29); await pasa(1.0); ve("desde el menú, otra vez", C.fase == "anda"); await toque(KEY_E); await toque(KEY_E); ve("dos toques la saltean", not C.tapa()); suena("titiritero.ogg"); await pasa(1.0); ve("y queda el juego", C.fase == "no" and E.despierto()); await foto("k-pelea")
 ## Qué música suena en cada momento.
 func suena(n: String) -> void: ve("suena %s" % n, j.son._suena == "res://musica/%s" % n and j.son._musica.playing and j.son._musica.stream.get_length() > 20.0)
 func musica() -> void:
-	j.empieza_en(1); j.titulo = 0.0; j.historia.arranca(1); await pasa(1.2); ve("empieza con el grito debajo del agua", j.son._voces.any(func(v): return v.playing and v.stream.resource_path.ends_with("grito-ahogado.ogg"))); await pasa(3.8); suena("valle.ogg"); var E = j.historia.ente; E._pone("quieto"); j.historia.desperto(); await pasa(2.0); suena("titiritero.ogg")
+	j.empieza_en(1); j.titulo = 0.0; j.historia.arranca(1); suena("valle.ogg"); for i in 2: j.historia.inicial.toca()
+	await pasa(1.2); ve("empieza con el grito debajo del agua", j.son._voces.any(func(v): return v.playing and v.stream.resource_path.ends_with("grito-ahogado.ogg"))); await pasa(3.8); suena("valle.ogg"); var E = j.historia.ente; E._pone("quieto"); j.historia.desperto(); await pasa(2.0); suena("titiritero.ogg")
 	j.intentos = 1; j.historia.otra_vez(); await pasa(0.3); suena("valle.ogg"); var g: Dictionary = JSON.parse_string(JSON.stringify(j.estado())); ve("lo guardado es del 1", int(g.va) == 1)
 	j.historia.pasa_al_dos(); j.historia.tema(); await pasa(0.3); suena("galpon.ogg"); j.historia.arranca(22); await pasa(0.5); suena("alba.ogg"); print("    largos ", load("res://musica/valle.ogg").get_length(), " ", load("res://musica/titiritero.ogg").get_length())
 func agua() -> void: ## la crecida, sin pelear
@@ -219,7 +233,7 @@ func _vuelo(k: int, s: String) -> void:
 		if int(t / 9.0) > f: f = int(t / 9.0); await foto("v%s-%02d" % [s, f]); print("    %d s  lugar %d  %d m  %d m de alto  %d°  %s" % [t, q.cual + 1, q._u(), q.alto(), q.temp, q.linea])
 		if q._sigue >= 0.0 and q._nube > 0.45 and q._nube < 0.52: await foto("v%s-nube%d" % [s, q.cual])
 	suelta(); ve("aterriza a los %d s, el motor llegó a %d°" % [t, tope], q.fin > 0.0); for l in salen: print("      ", l)
-	await foto("v%s-toca" % s); await pasa(3.5); await foto("v%s-para" % s); await pasa(5.0); await foto("v%s-fin" % s); ve("termina el capítulo", j.acaba > 0.9); await toque(KEY_ENTER); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and not q.activo and j.ppm == 26.0); await pasa(1.0); await foto("v%s-menu" % s)
+	await foto("v%s-toca" % s); await pasa(3.5); await foto("v%s-para" % s); await pasa(8.0); await foto("v%s-fin" % s); ve("termina el capítulo", j.acaba > 0.9); await toque(KEY_ENTER); await pasa(0.5); ve("vuelve al menú", j.titulo > 0.0 and not q.activo and j.ppm == 26.0); await pasa(1.0); await foto("v%s-menu" % s)
 func dedosvuelo() -> void: ## volar con el teléfono
 	j.controles.dedos = true; j.titulo = 0.0; j.empieza_en(22); await pasa(1.5); var q: IsoVVuelo = j.historia.vuelo; var y0: float = q.y; var c: Vector2 = j.controles.lugar_palanca(); dedo(1, c, true); corre_dedo(1, c + Vector2(60, -90)); await pasa(0.8); ve("sube y acelera", q.y < y0 and q.v > 80.0); var b: Array = j.controles.botones()[0]; dedo(5, b[1], true); await pasa(0.4); ve("abre las aletas", q.aletas); await foto("d-vuela"); dedo(5, b[1], false); dedo(1, c, false); await pasa(0.2); ve("las cierra", not q.aletas)
 # ---------- el sigilo ----------

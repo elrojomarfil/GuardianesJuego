@@ -339,7 +339,7 @@ func _process(dt: float) -> void:
 	controles.lee(dt); var libre := titulo <= 0.0 and _muerto <= 0.0 and acaba <= 0.0 and not _fundiendo and not historia.quieta(); var q := al_suelo(controles.mueve) if libre else Vector2.ZERO; var al := _apunta() if libre and controles.apunta != Vector2.ZERO else Vector2.ZERO
 	if historia.guia != null: q = (mundo.camino(josefa.pos, historia.guia, josefa) - josefa.pos).limit_length(1.0)
 	if josefa.v.length() > 0.8: rumbo = rumbo.slerp(josefa.v.normalized(), minf(1.0, dt * 1.6)) if rumbo.dot(josefa.v.normalized()) > -0.95 else josefa.v.normalized()
-	josefa.mueve(q, (controles.corre if historia.guia == null else historia.apurada), al, dt); josefa.avanza(dt);
+	josefa.mueve(q, (controles.corre and not josefa.agachado if historia.guia == null else historia.apurada), al, dt); josefa.avanza(dt);
 	for o in historia.amigos: o.avanza(dt)
 	if not historia._quieta: for z in poseidos: z.avanza(dt)
 	if lejos and not historia.pasea: _ralo = (_ralo + 1) % 3; vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _ralo == 0 else SubViewport.UPDATE_DISABLED # la cámara está quieta: de lejos se dibuja uno de cada tres, que es lo que pesa

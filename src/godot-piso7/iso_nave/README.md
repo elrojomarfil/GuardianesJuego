@@ -10,7 +10,7 @@ Se abre con `godot --path src/godot-piso7 iso_nave/juego.tscn`. Usa los scripts,
 | La subida | 900 a 305 | Se maneja; la luz va del atardecer a la noche con el camino (`HORAS` en `mundo.gd`) |
 | Hasta acá llegamos | 305 a 283 | Alud: la camioneta se clava y bajan todos |
 | A pie | 283 a 33 | Congelados que se levantan, refugio con el farol (206), dron (187 a 118), viento blanco (112 a 40) |
-| El filo | menos de 33 | Se ve la nave en la montaña |
+| El filo | menos de 33 | La cinemática (`scripts/cinematica.gd`, `video/llegada.ogv`) y la nave estacionada en el valle (`herramientas/valle.py`) |
 
 - Números para ajustar: `scripts/ajustes.gd`. Diálogos: `datos/dialogos.json`.
 - Píxeles: tecla O, el botón de cuadraditos o el menú. Arranca con píxeles: lo eligió Cris el 31/12/2026, "le da continuidad al estilo".
@@ -23,7 +23,7 @@ Se abre con `godot --path src/godot-piso7 iso_nave/juego.tscn`. Usa los scripts,
 - **Voluntarios** (a pie): van armados y deciden solos, como en el Cap. 5 ("Los voluntarios", en `iso_sigilo/README.md`). Acá los pone `scripts/voluntario.gd`: en el viento blanco ven menos de la mitad (`VEN_ELLOS`), con Tomero agachado no tiran si hay alguno bajo la nieve cerca, y el pibe sigue llevando el farol. Los modelos salen de `gente.py` con las armas de `iso_sigilo/herramientas/voluntarios.py`; los usan también la camioneta y el escuadrón del Cap. 11, que esconden las armas nuevas. Propuesta nuestra, sin confirmar.
 - Terreno inventado (160 x 900 m); no es una quebrada real.
 - Prueba que se juega sola: `godot --path . --fixed-fps 30 -s iso_nave/herramientas/probar.gd -- PARTE CARPETA [lisa] [dedos]`,
-  con PARTE = menu, sube, noche, alud, pie, dron, quieto, viento, muere, filo, sigilo, sigilo_blanco o foto0 a foto6, o foto7 (la tormenta, cuadro por cuadro).
+  con PARTE = menu, sube, noche, alud, pie, dron, quieto, viento, muere, filo, cine, sigilo, sigilo_blanco o foto0 a foto6, o foto7 (la tormenta, cuadro por cuadro).
 - Web: `sh iso_nave/herramientas/exportar_sola.sh carpeta` deja la muestra sola en `carpeta/web`.
 
 Propuesta nuestra, sin confirmar: Tomero protagonista, los diálogos, el alud, el farol, el dron y los congelados.

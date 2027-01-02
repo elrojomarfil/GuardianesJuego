@@ -11,6 +11,7 @@ PARTES = {
     'camino': ['musica/camino', 'musica/ente'],
     'musica1': ['musica/valle', 'musica/titiritero', 'musica/cinematica'], # el Cap. 1
     'musica2': ['musica/galpon', 'musica/alba'], # el Cap. 2, que sigue al 1 sin volver al menú
+    'musica9': ['musica/llegada', 'musica/filo'], # la cinemática de la nave y lo que hablan después
     'ramirez': ['musica/ramirez'],
     'comun': ['poseidos', 'zombies3d'], # de acá a cap8, lo que se ve con ?costado
     'zombies': ['zombies3db'], # Nélida, los del 5 B y el encargado, que después aparecen en otros lados
@@ -80,7 +81,7 @@ def de_iso(archivos):
     for nombre, b, _ in archivos:
         m = re.match(r'(\w+)/(arte|modelos|datos|sonidos|video)/', nombre)
         if m and m[1] in ISO:
-            van[nombre] = 'morgue' if m[1] == 'iso_cap5' and m[2] == 'video' else m[1]
+            van[nombre] = {'iso_cap5': 'morgue', 'iso_nave': 'musica9'}.get(m[1], m[1]) if m[2] == 'video' else m[1]
             if nombre.endswith('.import'):
                 van.update(dict.fromkeys(re.findall(r'"res://(\.godot/imported/[^"]+)"', b.decode()), m[1]))
     return van

@@ -25,7 +25,18 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import capitulos as C  # noqa: E402
 from capitulos import SR, RNG, OUT, TOMERO, RESPUESTA, hz, lp, hp, bp, env, curva, fftconvolve  # noqa: E402
-from miedo import NAMES, drone, metal, scrape, thump, dist_bass, clank, riser, tape_piano  # noqa: E402
+from miedo import NAMES, drone, scrape, thump, dist_bass, riser, tape_piano  # noqa: E402
+import miedo  # noqa: E402
+
+FIERROS = [1.0]    # la cinemática los calla: a Cris las cajitas, campanas y chapas le sonaron a xilofón, a caricatura (2027-01-02)
+
+
+def metal(*a, **k):
+    return miedo.metal(*a, **k) * FIERROS[0]
+
+
+def clank(*a, **k):
+    return miedo.clank(*a, **k) * FIERROS[0]
 
 BANCO = '/usr/share/sounds/sf2/FluidR3_GM.sf2'
 AZAR = RNG.bit_generator.state    # cada pieza arranca del mismo azar: así la pelea sale igual sola o desde la cinemática
@@ -364,32 +375,34 @@ def titiritero(guardar=True):
 # ======================= la cinemática =======================
 def cinematica():
     """Segundos de los planos (hilo de la cinemática, 2027-01-01): 2,8 se frena; 6,5 los pies no tocan el suelo; 8,5 levanta la cabeza; 11,6 tiembla
-    el párpado; 12-12,25 se abre; 12,5 la pupila lo encuentra; 13,75-15,5 se levanta; 15,63 grito (va aparte); 18,17 corte a negro; 23 pelea."""
+    el párpado; 12-12,25 se abre; 12,5 la pupila lo encuentra; 13,75-15,5 se levanta; 15,63 grito (va aparte); 18,17 corte a negro; 23 pelea.
+    Sin nada que tintinee ni que imite un efecto: graves, cuerdas que se rozan y coro. El único efecto es el grito del Ente."""
+    FIERROS[0] = 0.0
     pelea, g = titiritero(False) # al mismo volumen que la pelea, para que el empalme no salte
     corte = 23 - 2 * COMPAS
     m = Obra(23, 5)
     b = Banda(m)
-    chelo, piano, cajita, agudas, pizz, tam = m.parte(CHELO, 3.4, -.15), m.parte(PIANO, 3.5, -.2, 3000), m.parte(CAJITA, 5, .3, 5200), m.parte(TREMOLO, 1.8, .2, 5600), m.parte(PIZZ, 2.6, -.4), m.parte(TIMBAL, 1.7)
+    chelo, piano, hondo, agudas, tam = m.parte(CHELO, 3.4, -.15), m.parte(PIANO, 3.5, -.2, 900), m.parte(CONTRABAJO, 1.35, .1, 2200), m.parte(TREMOLO, 1.8, .2, 3800), m.parte(TIMBAL, 1.7)
     m.put(drone(hz('D2'), corte - .2, .26), 0)
     # 0-4: llega. Su melodía, dos notas, y se corta con él
     piano.notas(.1, ['D1', 'D2'], 4, 64, 0)
     chelo.nota(.55, 'D3', 1.15, 74, 0)
     chelo.nota(1.7, 'A3', 1.25, 80, 0)
     roce(m, 2.6, 6, ['A5', 'Bb5'], .1, .3)
-    # 4-7,25: la cajita deletrea el motivo; la última nota cae cuando se ven los pies
-    for t, n, v in ((4.1, 'D5', 70), (4.9, 'Eb5', 66), (5.7, 'A5', 72), (6.5, 'G#5', 84)):
-        cajita.nota(t, n, 2, v, 0)
-    piano.notas(6.5, ['G#1', 'D2'], 2.2, 76, 0)
-    m.put(lp(metal(83, 1.1, 5), 1800), 6.5, -.5)
+    # 4-7,25: el motivo, en el fondo, con el arco; la última nota cae cuando se ven los pies y se queda
+    for x, n, du, v in ((4.1, 'D2', .85, 78), (4.9, 'Eb2', .85, 78), (5.7, 'A2', .85, 84), (6.5, 'G#2', 2.0, 96)):
+        hondo.nota(x, n, du, v, 0)
+        hondo.nota(x, midi(n) - 12, du, v, 0)
+    roce(m, 6.3, 2.3, ['G#3', 'A3', 'D4'], .3, -.3)
     # 7,25-8,5: aire que se junta, y el golpe
     agudas.crece(7.2, 8.44, 4, 105)
     agudas.notas(7.2, ['C#4', 'D4', 'G#4', 'A4'], 1.24, 86, 0)
-    b.hachazo(8.5, ['D3', 'Eb3', 'G#3', 'A4', 'Bb4', 'E5', 'F5', 'B5'], 124, .22)
-    piano.notas(8.5, ['C1', 'C#1', 'D1', 'G1', 'G#1'], 3, 118, 0)
-    m.put(C.bombo(1.1), 8.5)
-    m.put(metal(61, 2.0, 5), 8.5, .2)
-    b.timbal.nota(8.5, 'D2', 1, 120, 0)
-    b.trombon.notas(8.5, ['D2', 'Eb2', 'G#2'], .5, 112, 0)
+    m.put(C.bombo(1.1), 8.5) # un golpe sordo y las cuerdas abajo, apretadas, que no se van
+    b.timbal.nota(8.5, 'D2', 1, 112, 0)
+    b.tuba.nota(8.5, 'D1', 1.4, 104, 0)
+    hondo.crece(8.5, 8.6, 127, 127)
+    hondo.notas(8.5, ['D1', 'Eb1', 'G#1', 'D2', 'Eb2'], 1.6, 110, 0)
+    chelo.notas(8.5, ['G#2', 'A2', 'Eb3'], 1.3, 92, 0)
     # 9,75-12: los cordones. Ocho cuerdas trepan cada una por su lado y los pizzicatos se apuran
     for i in range(8):
         p = m.parte(CUERDAS if i % 2 else TREMOLO, .95, (-.8, .8, -.5, .5, -.25, .25, 0, .65)[i], 4800)
@@ -398,19 +411,9 @@ def cinematica():
         p.dobla(t0, 12.2, 0, 15 + i * 1.1, 1.0 + .12 * i)
         p.crece(t0, 12.2, 14, 118)
         p.nota(t0, 50 + i, 12.24 - t0, 92, 0)
-    t, paso = 9.9, .36
-    for i in range(40):
-        if t > 12.1:
-            break
-        pizz.nota(t, 50 + i + int(RNG.integers(0, 4)), .2, 50 + 2 * i)
-        t, paso = t + paso, max(.055, paso * .87)
-    for i in range(7): # el párpado
-        cajita.nota(11.6 + i * .055, ('G#5', 'A5')[i % 2], .15, 50 + 5 * i, 0)
     # 12,25: se corta todo. 12,5: lo encontró
-    b.trombon.notas(12.5, ['D2', 'G#2', 'D3'], .85, 104, 0)
     b.tuba.nota(12.5, 'D1', .85, 104, 0)
-    b.campana.nota(12.5, 'D4', 3, 100, 0)
-    b.campana.nota(12.5, 'G#3', 3, 70, 0)
+    hondo.notas(12.5, ['D1', 'G#1', 'D2'], .85, 108, 0)
     m.put(C.bombo(.7), 12.5)
     # 13,33-18,17: se levanta. El motivo entero, ya en el paso de la pelea; el sol sostenido llega con el grito y le deja el medio libre
     t0 = corte - 2 * COMPAS

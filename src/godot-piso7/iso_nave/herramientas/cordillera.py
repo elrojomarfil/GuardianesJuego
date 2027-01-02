@@ -1,12 +1,12 @@
 """El camino a la nave: el terreno nevado con la ruta, el alud y la subida a pie, y las cosas que hay (álamos pelados, pinos, postes de luz, rocas, el refugio).
-Deja datos/alturas.bin y datos/mapa.json, datos/suelo.bin y modelos/*.glb.   python herramientas/cordillera.py [terreno] [cosas] [vista]
+Deja datos/alturas.bin y datos/mapa.json, datos/suelo.bin y modelos/*.glb.   python herramientas/cordillera.py [terreno] [cosas]     (lo que se ve desde el filo: valle.py)
 Medidas en metros y ejes de Godot: x de 0 a 160, y arriba, z de 900 (abajo, donde empieza) a 0 (el filo). La montaña queda a la izquierda (x chico) y la quebrada a la derecha."""
 import json, math, os, sys, zlib
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 from PIL import Image
 AQUI = os.path.dirname(os.path.abspath(__file__)); RAIZ = os.path.join(AQUI, '..')
-QUE = sys.argv[1:] or ['terreno', 'cosas', 'vista']
+QUE = sys.argv[1:] or ['terreno', 'cosas']
 ANCHO, LARGO, C = 160., 900., .5 # metros y tamaño del cuadro
 NX, NZ = int(ANCHO / C) + 1, int(LARGO / C) + 1
 R = np.random.default_rng(1997); azar = lambda a, b: float(R.uniform(a, b))
@@ -173,14 +173,9 @@ def exporta(ruta, L, liso=None):
         col.data.foreach_set('color', c.ravel()); me.materials.append(mat); o = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(o)
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=ruta, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_vertex_color='ACTIVE', export_image_format='NONE'); print(os.path.basename(ruta), os.path.getsize(ruta) // 1024, 'KB', {n: len(m.F) for n, m in L.items()})
 
-def vista():
-    """Lo que se ve desde el filo: el Tupungato de verdad (modelos/relieve/andes.png), en una malla. Un punto cada 160 m, en unidades de 100 m."""
-    A = np.asarray(Image.open(f'{RAIZ}/../modelos/relieve/andes.png')).astype('f4') * 5; i, j = TUPUNGATO; r = 110; Q = A[i - r:i + r + 1, j - r:j + r + 1][::2, ::2]; n = Q.shape[0]; m = M(); m.V = [((b - n // 2) * 1.6, float(Q[a, b]) / 100, (a - n // 2) * 1.6) for a in range(n) for b in range(n)]; m.F = [(a * n + b, (a + 1) * n + b, (a + 1) * n + b + 1, a * n + b + 1) for a in range(n - 1) for b in range(n - 1)]; m.K = [(1, 1, 1, 1)] * len(m.F); exporta(f'{RAIZ}/modelos/tupungato.glb', {'tupungato': m}, 'tup')
-TUPUNGATO = (1536, 631)
 if __name__ == '__main__':
     x, z, H, d, ruta, peña = terreno(); _H[0] = H; print('terreno', H.shape, H.min().round(1), H.max().round(1)); P, choca, A, postes, rieles, refu = reparte(); escribe(H, d, ruta, peña)
     if 'cosas' in QUE:
         exporta(f'{RAIZ}/modelos/cosas.glb', {**{f'alamo{k}': alamo(k) for k in range(3)}, **{f'pino{k}': pino(k) for k in range(3)}, **{f'roca{k}': roca(k) for k in range(3)}, **{f'bloque{k}': bloque(k) for k in range(2)}, 'caido': caido(), 'poste': poste(), 'estaca': estaca(), 'refugio': refugio(), 'ermita': ermita(), 'cartel': cartel()})
         exporta(f'{RAIZ}/modelos/tendido.glb', {f'tramo{k}': m for k, m in tendido(postes, rieles).items()})
-    if 'vista' in QUE and TUPUNGATO[0]: vista()
     zz = np.arange(0, 901, 2); json.dump({'ancho': ANCHO, 'largo': LARGO, 'cuadro': C, 'nx': NX, 'nz': NZ, 'cosas': P, 'choca': choca, 'autos': A, 'refugio': refu, 'eje': [[round(float(eje(q)), 2), round(float(medio(q)), 2)] for q in zz]}, open(f'{RAIZ}/datos/mapa.json', 'w')); print(len(P), 'cosas,', len(choca), 'choques')
