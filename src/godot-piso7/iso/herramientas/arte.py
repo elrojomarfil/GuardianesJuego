@@ -25,7 +25,7 @@ def rayas(a, n, largo, ancho, r, dx=0, cruza=True):
 
 # ---------- suelos ----------
 def pasto():
-    n = 256; r = rampa('5a5a2c 666631 727038 7e7a3e 8a8446 989050'); a = tonos(ruido(n, (22, .9), (5, .5), (.7, .75)), r); rayas(a, 5200, (2, 5), 1, rampa('525228 60602e 7e7a3e 8f8848 a09a58'), 1); rayas(a, 260, (1, 2), 1, rampa('c8b868 b8a85a d8cc84')); guarda('pasto', a)
+    n = 256; r = rampa('44562a 4e6430 5a7236 687e3c 788a44 8c964e'); a = tonos(ruido(n, (22, .9), (5, .5), (.7, .75)), r); rayas(a, 5200, (2, 5), 1, rampa('3e5226 4a602c 687e3c 7a8c46 929c56'), 1); rayas(a, 260, (1, 2), 1, rampa('a8b45c 98a850 c0c070')); guarda('pasto', a)
 def tierra():
     n = 256; r = rampa('655238 715d40 7d6847 88724f 937c58 9f8863'); a = tonos(ruido(n, (26, .9), (6, .6), (.8, .5)), r); d = [(R.integers(n), R.integers(n)) for _ in range(420)]
     for x, y in d: # piedritas, con su sombra

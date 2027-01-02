@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 from shapely import from_wkb, affinity, constrained_delaunay_triangles
 from shapely.geometry import box, Point, LineString
 from shapely.strtree import STRtree
+import vuelo_verde
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); TMP = '/tmp/v'; KY = 110900; PX = 2; W = 150; ATRAS, MAS = 130, 220
 CAJA = (-69.22, -33.62, -68.80, -32.89); CAPAS = [('transportation', 'segment'), ('base', 'water'), ('base', 'land_use'), ('buildings', 'building')]
 def bajar():
@@ -49,6 +50,7 @@ def ventana(nom):
             if p.geom_type != 'Polygon': continue
             for k, w in (('t', t), ('g', ang), ('v', v)): D[k].polygon(T(p.exterior.coords), fill=w)
     def tipo(x, u): i, j = int((x + W) * PX), int(AL - (u + ATRAS) * PX); return im['t'].getpixel((i, j)) if 0 <= i < AN and 0 <= j < AL else -1
+    uco = nom in ('n1', 's1', 's2', 's3'); verde = vuelo_verde.lugar(lon, lat, rumbo) if uco else None # en el valle, lo verde sale de la foto satelital
     casas, techos, hileras, arboles = [], [], [], [] # caras de colores; hileras (x0, u0, x1, u1); árboles (x, u, tipo, tamaño)
     V = []
     def cara(P, n, k, uv): # dos triángulos; x, y, z
@@ -67,7 +69,9 @@ def ventana(nom):
     # ---------- lotes ----------
     lotes = sorted(((r, g) for r, g in capa('land_use') if r['class'] in USO), key=lambda q: -q[1].area)
     for r, g in lotes:
-        t = USO[r['class']]; q = list(g.minimum_rotated_rectangle.exterior.coords); e = max(zip(q, q[1:]), key=lambda e: math.dist(*e)); ang = math.degrees(math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0])) % 180; v = R.randrange(1, 255); pinta(g, t, int(ang / 180 * 255), v); g = g.intersection(B)
+        t = USO[r['class']]; q = list(g.minimum_rotated_rectangle.exterior.coords); e = max(zip(q, q[1:]), key=lambda e: math.dist(*e)); ang = math.degrees(math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0])) % 180; v = R.randrange(1, 255)
+        if uco and t == LABRADO: q_ = g.intersection(B); q_ = [(q_ if not q_.is_empty else g).representative_point()]; m_ = float(np.mean(verde([a.x + i * 12 for a in q_ for i in (-2, 0, 2) for j in (-2, 0, 2)], [a.y + j * 12 for a in q_ for i in (-2, 0, 2) for j in (-2, 0, 2)]))); v = 200 if m_ > .22 else 110 # cada lote, de un color: el verde que tiene en la foto
+        pinta(g, t, int(ang / 180 * 255), v); g = g.intersection(B)
         if t in (VINIA, FRUTAL):
             paso = 2.6 if t == VINIA else 5.; gi = affinity.rotate(g.buffer(-3), -ang, origin=(0, 0)); x0, y0, x1, y1 = gi.bounds if not gi.is_empty else (0, 0, 0, 0); ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang)); vuelve = lambda x, y: (x * ca - y * sa, x * sa + y * ca)
             for y in np.arange(y0 + paso / 2, y1, paso):
@@ -109,6 +113,9 @@ def ventana(nom):
             for q in np.arange(5, g.length - 4, 9.5):
                 p, p1 = g.interpolate(q), g.interpolate(q + 1); n = (-(p1.y - p.y), p1.x - p.x)
                 for l in (-1, 1): w = l * (ANCHO[k] / 2 + 1.4); R.random() < (.85 if ciudad or nom == 's3' else .4) and arboles.append((p.x + n[0] * w, p.y + n[1] * w, 0, R.uniform(.75, 1.15)))
+        if nom[0] == 's' and k not in ('motorway', 'trunk') and g.length > 60: # los callejones, con sus alamedas
+            tt = R.choice((1, 1, 0)); qq = np.arange(3, g.length - 3, 3.1 if tt == 1 else 8.); pp = [(g.interpolate(q), g.interpolate(q + 1)) for q in qq]; ve = verde([a.x for a, _ in pp], [a.y for a, _ in pp]); w = ANCHO[k] / 2 + 2.6; l = R.choice((-1, 1))
+            arboles += [(a.x - (b.y - a.y) * w * l, a.y + (b.x - a.x) * w * l, tt, R.uniform(.85, 1.2)) for (a, b), v in zip(pp, ve) if v > .3 and R.random() < .9]
         if k not in ('track', 'service', 'unknown'):
             for q in np.arange(R.uniform(5, 50), g.length - 4, 45 if ciudad else 70): # los autos que quedaron
                 if R.random() > .55: continue
@@ -135,15 +142,28 @@ def ventana(nom):
     if ciudad: pinta(est, LOSA); pinta(box(-37.5, 1070 - 58, 37.5, 1070 + 58), CANCHA_); [pinta(LineString([(z, 1070 + x) for x, z in P]).buffer(w), TIERRA, 0, 30) for P, w in ( # por donde pasan los del campamento, pelado: lo mismo que en iso_cap5/herramientas/gambarte.py
         ([(-42, -14), (-30, -16), (-14, -19), (1, -17), (11.4, -18), (22, -16.5), (36, -14), (45, -15), (52, -30)], 1.5), ([(-33, -17), (-33, -25)], 1.), ([(33, -15), (32.4, -25)], 1.), ([(-30, -15), (-18, -6), (6, -10), (14, -10), (28, -5), (44, -9)], .9), ([(7, -7.7), (9, -7.7)], 2.4))]
     if huella is not None:
-        pinta(huella.buffer(16), MONTE, 0, 30); pinta(huella, TIERRA, 0, 7); hileras[:] = [q for q in hileras if not LineString([q[:2], q[2:]]).intersects(huella.buffer(14))]
+        pinta(huella.buffer(16), MONTE, 0, 90); pinta(LineString([(7, 470), (2, 560), (0, 640), (0, 805), (-3, 900), (4, 1010), (0, 1230)]).buffer(2.4), TIERRA, 0, 12)
+        pinta(box(-7.5, 636, 7.5, 809), TIERRA, 0, 12); [pinta(Point(l * R.uniform(5.5, 8.6), u).buffer(R.uniform(1.2, 3.4)), TIERRA, 0, 12) for u in np.arange(632, 813, 1.6) for l in (-1, 1)] # un callejón de finca que ahí se ensancha, con los bordes comidos
+        hileras[:] = [q for q in hileras if not LineString([q[:2], q[2:]]).intersects(huella.buffer(14))]
     pistas = [box(-9, -ATRAS, 9, 60)] if nom in ('n1', 's1') else []; [pinta(p, TIERRA, 0, 7) for p in pistas]
+    if uco: # qué tan verde está cada medio metro: el pasto entre las jarillas, y lo sembrado de cada lote
+        ta, va = np.array(im['t']), np.array(im['v']).astype(int); X, U = np.meshgrid((np.arange(0, AN, 4) + 2) / PX - W, (AL - np.arange(0, AL, 4) - 2) / PX - ATRAS); ve = np.array(Image.fromarray((verde(X, U) * 255).astype('u1')).resize((AN, AL), Image.BILINEAR)).astype(int)
+        if nom == 's3': ve = np.minimum(255, ve * 7 // 5 + 25) # alrededor de la huella, un poco más verde que en la foto
+        if huella is not None: q = Image.new('L', (AN, AL), 0); ImageDraw.Draw(q).polygon(T(huella.buffer(1).exterior.coords), fill=1); ve = np.where(np.array(q) > 0, ve * 6 // 10, ve)
+        va = np.where(ta == MONTE, np.maximum(ve, 1), va); im['v'] = Image.fromarray(va.astype('u1')); VE = ve
     # ---------- patios y monte ----------
     for _ in range(int((L + MAS + ATRAS) * 2 * W / 26)):
         x, u = R.uniform(-W, W), R.uniform(-ATRAS, L + MAS); t = tipo(x, u)
         if t == RIPIO and R.random() < .12: arboles.append((x, u, 3, R.uniform(.5, 1.1)))
+        if uco and t in (MONTE, PASTO, PATIO):
+            g = VE[min(AL - 1, max(0, int(AL - (u + ATRAS) * PX))), min(AN - 1, int((x + W) * PX))] / 255
+            if g > .8 and R.random() < .30: arboles.append((x, u, R.choice((0, 0, 1, 2)), R.uniform(.8, 1.3))); continue
+            if g > .45: R.random() < .12 and arboles.append((x, u, R.choice((0, 2, 2, 3)), R.uniform(.6, 1.1))); continue
+            if t == MONTE and R.random() < g * 1.1: continue
         if t == MONTE: q = R.random(); arboles.append((x, u, 3 if q < .93 else 0, R.uniform(.6, 1.3) * (.7 if q >= .93 else 1)))
         elif t in (PATIO, PASTO) and R.random() < .22: arboles.append((x, u, R.choice((0, 0, 2, 2, 3)), R.uniform(.7, 1.1)))
     libre = [q for q in (est, huella.buffer(14) if huella is not None else None, *[p.buffer(12) for p in pistas]) if q is not None]; malos = (ASFALTO, AGUA, RAYA, LOSA, CANCHA_, AZUL)
+    if nom == 's3': arboles = [q for q in arboles if not (-12 < q[0] < 75 and 470 < q[1] < 880 and (q[2] != 3 or q[3] > .9))] # que no tapen el aterrizaje
     arboles = [q for q in arboles if abs(q[0]) < W and -ATRAS < q[1] < L + MAS and tipo(q[0], q[1]) not in malos and not any(z.contains(Point(q[0], q[1])) for z in libre)]; hileras = [q for q in hileras if not any(z.intersects(LineString([q[:2], q[2:]])) for z in libre)]
     # ---------- a los archivos ----------
     Image.merge('RGB', [im['t'].point([i * 16 for i in range(256)]), im['g'], im['v']]).save(f'{RAIZ}/datos/vuelo/{nom}.png', optimize=True)
