@@ -79,6 +79,9 @@ func _del_uno_al_dos(con_mapa: bool) -> Node:
 			break
 		await espera(1)
 	var i := await _abierta(1)
+	bien(i.historia.inicial.tapa() and i.hud._cap[0] == "", "empieza con la cinemática, sin el cartel")
+	i.historia.inicial.toca()
+	i.historia.inicial.toca()
 	await _con_titulo(1)
 	await _lo_guardado(1)
 	i.tiene.escopeta = true

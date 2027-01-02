@@ -113,7 +113,7 @@ func _entra() -> void:
 			if int(trae.get("cartuchos", 0)) > 0: tomero.cartuchos = maxi(0, int(trae.cartuchos) - tomero.cargada)
 			botiquines = maxi(1, int(trae.get("botiquines", 1)))
 	else:
-		empieza_en(n); _tiempos.clear(); hud._dice = []; hud.vista = null; hud._cap_t = 99.0; _hechos.clear(); _muertos.clear()
+		empieza_en(n); historia.inicial.corta(); _tiempos.clear(); hud._dice = []; hud.vista = null; hud._cap_t = 99.0; _hechos.clear(); _muertos.clear()
 		for k in s.hechos: _hechos[str(k)] = true
 		for k in s.muertos: _muertos[int(k)] = true
 		for k in tiene: tiene[k] = bool(s.tiene.get(k, false))

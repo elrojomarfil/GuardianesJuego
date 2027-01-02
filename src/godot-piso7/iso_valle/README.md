@@ -4,7 +4,8 @@ Es lo que se juega: Cris dio el OK para publicarlo el 2026-12-30. El de costado 
 
 ## Probarlo
 - Desde `src/godot-piso7/`: `godot --path . iso_valle/juego.tscn` lo abre solo, con un menú para empezar en cada parte.
-- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: uno, ente, agarres, cine, vidas, dedos, agua, sigilo; Cap. 2: llegada, dos, sigilo_dos, lleno, norte, sur, cruza, dedosvuelo).
+- La cinemática del comienzo (`scripts/inicial.gd`, `video/inicial.ogv`): sale con NUEVA PARTIDA y al elegir el Cap. 1; no al reintentar ni al seguir una partida. Dos toques la saltean. El video no trae sonido ni letras: suena `valle`, y el cartel y el grito van al volver, con el juego a la vista.
+- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: inicial, uno, ente, agarres, cine, vidas, dedos, agua, sigilo; Cap. 2: llegada, dos, sigilo_dos, lleno, norte, sur, cruza, dedosvuelo).
 - Fotos: `herramientas/foto.gd`.
 
 ## Cómo se arma

@@ -1,4 +1,4 @@
-"""Los sonidos que no había: el silbato y la marcha del tren, el cañón, el zumbido del blanco, los pasos descalzos y el grito ahogado en el tubo (que sale de sonidos/ente-grita-lejos.ogg: si ese cambia, volver a correrlo).   python herramientas/sonidos.py"""
+"""Los sonidos que no había: el silbato y la marcha del tren, el cañón, el zumbido del blanco, los pasos descalzos y el grito ahogado en el tubo (va en src/godot-piso7/sonidos porque también empieza el Cap. 1; sale de sonidos/ente-grita-lejos.ogg: si ese cambia, volver a correrlo).   python herramientas/sonidos.py"""
 import os, subprocess, tempfile, wave
 import numpy as np
 from scipy import signal
@@ -30,4 +30,4 @@ def descalzo(k): t = T(.16); return pasa(r.normal(size=len(t)), 180 + 40 * k, 90
 def ladrillos(): x = np.zeros(int(1.5 * F)); [x.__iadd__(np.roll(np.pad(pasa(r.normal(size=int(.22 * F)), 90, 1500) * np.exp(-T(.22) * 26) * a, (0, len(x) - int(.22 * F))), int(d * F))) for d, a in zip(r.uniform(0, 1.2, 16), r.uniform(.3, 1., 16))]; return x
 if __name__ == '__main__':
     os.makedirs(SALE, exist_ok=True); guarda('silbato', silbato()); guarda('marcha', marcha(), .7); guarda('canion', canion(), .9); guarda('zumbido', zumbido(), .5); guarda('ladrillos', ladrillos()); [guarda(f'descalzo-{k}', descalzo(k)) for k in range(3)]
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{AQUI}/../../sonidos/ente-grita-lejos.ogg', '-af', 'lowpass=f=420,lowpass=f=700,aecho=0.8:0.7:60|130:0.4|0.25,volume=1.6', '-c:a', 'libvorbis', '-q:a', '3', f'{SALE}/grito-ahogado.ogg'], check=True); print(sorted(os.listdir(SALE)))
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{AQUI}/../../sonidos/ente-grita-lejos.ogg', '-af', 'lowpass=f=420,lowpass=f=700,aecho=0.8:0.7:60|130:0.4|0.25,volume=1.6', '-c:a', 'libvorbis', '-q:a', '3', f'{AQUI}/../../sonidos/grito-ahogado.ogg'], check=True); print(sorted(os.listdir(SALE)))

@@ -16,7 +16,7 @@ Se abre con `godot --path . res://iso_sueno/juego.tscn`. El menú arranca en cua
 
 - `scripts/juego.gd` lleva las escenas y los cortes; cada escena extiende `SuEscena`. Los números que se ajustan están en `scripts/ajustes.gd`, los diálogos en `datos/dialogos.json`.
 - El dibujo de Espe (`scripts/dibujo.gd`) está en metros y sale de las medidas de la casa de `iso_valle`: si cambia la casa o la cámara de `e_casa.gd`, hay que volver a sacarlas.
-- El grito es `sonidos/ente-grita-lejos.ogg`, el mismo con el que empieza el Cap. 1.
+- El grito es `sonidos/ente-grita-lejos.ogg`. Ahogado, adentro del tubo (`sonidos/grito-ahogado.ogg`), es el mismo con el que empieza el Cap. 1 (pedido de Cris, 02/01/2027).
 - Usa de otras carpetas: `iso_valle` (el valle, la casa y Tomero), `iso_cap6` (controles, letras y sonidos), `iso_edificio/arte/capas.png`, `sonidos/`, `musica/` y `fuentes/`.
 
 ## Qué es real y qué es inventado

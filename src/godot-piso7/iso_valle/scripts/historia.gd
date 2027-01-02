@@ -24,7 +24,7 @@ var bidones := 0 ## los que ya sacó del galpón
 var refuerzos := false
 var _tirado: Node3D ## el bidón que se le cayó
 
-func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoVPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoVEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2])); cine = IsoVCinematica.new(); j.add_child(cine); cine.arma(j); llegada = IsoVLlegada.new(); j.add_child(llegada); llegada.arma(j)
+func arma(juego: Node) -> void: j = juego; cabina.j = j; pista = IsoVPista.new(); j.vp.add_child(pista); pista.arma(j); pista.despego.connect(_vuela); j.vp.add_child(vuelo); vuelo.arma(j); ente = IsoVEnte.new(); j.vp.add_child(ente); var p: Array = j.mundo.mapa.lugares.ente; ente.arma(j, Vector2(p[0], p[2])); cine = IsoVCinematica.new(); j.add_child(cine); cine.arma(j); llegada = IsoVLlegada.new(); j.add_child(llegada); llegada.arma(j); inicial = IsoVInicial.new(); j.add_child(inicial); inicial.arma(j)
 ## La música de andar: el Cap. 1 tiene la suya; el 2, una variación.
 func tema() -> void:
 	if va == 1: j.son.musica("res://musica/valle.ogg", IsoVAjustes.MUSICA_VALLE)
@@ -36,7 +36,7 @@ func lugar(n: String) -> Vector3: var p: Array = j.mundo.mapa.lugares[n]; return
 func _visto(o: String, si: bool) -> void: if j.mundo.objetos.has(o): j.mundo.objetos[o].visible = si
 
 func de_cero() -> void:
-	cine.corta(); llegada.corta(); vuelo.corta(); _del_viaje(); abiertas = 0; vueltas = 0; tomado = {}; _segura = 0; _avisos = {}; _fin_t = -1.0; _baja_ola = false; _meta = 122.3; j.mundo.llega = 122.3; j.mundo.ola = 0.0; j.mundo.corre_el_agua(); ente.revive()
+	cine.corta(); llegada.corta(); inicial.corta(); vuelo.corta(); _del_viaje(); abiertas = 0; vueltas = 0; tomado = {}; _segura = 0; _avisos = {}; _fin_t = -1.0; _baja_ola = false; _meta = 122.3; j.mundo.llega = 122.3; j.mundo.ola = 0.0; j.mundo.corre_el_agua(); ente.revive()
 	for c in j.mundo.compuertas: c.abre = 0.0
 	for o in ["escopeta", "mochila", "mapa", "botiquin", "caja", "campera", "carta", "cartuchos"]: _visto(o, true)
 	_visto("pala", true)
@@ -47,12 +47,15 @@ func saltea() -> void:
 	_segura = 3; for k in ["casaTomero", "casaVecino", "cerrada"]: j._hechos[k] = true
 func arranca(cual: int) -> void:
 	if j.titulo > 0.0: return
-	if cual == 1: j.hud.capitulo("CAPÍTULO 1", ["UN GRITO", "EN LA NOCHE"])
-	j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): tema())
-	if cual == 1: j.hud.mira("cielo-a", "cielo-a-luz", 6.4); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
-	elif cual == 11: j.despues(1.0, j.ayuda_escopeta)
+	if cual == 1: # la cinemática con la música del camino, y recién al volver el cartel y el grito, ya con el juego a la vista
+		tema(); if inicial.hay(): inicial.empieza(_abre)
+		else: _abre()
+	else: j.son.musica("", 0.0); j.despues(0.9, func(): j.son.toca("ente-grita-lejos", 1.0)); j.despues(4.6, func(): if not ente.despierto(): tema())
+	if cual == 11: j.despues(1.0, j.ayuda_escopeta)
 	if cual in [2, 21]: _titulo_dos(cual == 21)
 	if cual in [22, 23]: j._tiempos.clear(); j.hud._cap_t = 99.0; j.son.musica("res://musica/alba.ogg", IsoVAjustes.MUSICA_VUELO); vuelo.empieza(1 if cual == 22 else -1); mira_a = vuelo._mira()
+## El comienzo del Cap. 1: el grito es el del sueño de Josefa, como debajo del agua.
+func _abre() -> void: j.hud.capitulo("CAPÍTULO 1", ["UN GRITO", "EN LA NOCHE"]); j.despues(0.6, func(): j.son.toca("grito-ahogado", 1.0)); j.despues(6.0, func(): j.dice("intro")); j.despues(6.6, j._primera)
 ## Sigue desde lo guardado (estado() de juego.gd).
 func sigue_desde(s: Dictionary) -> void:
 	if int(s.va) == 2: pasa_al_dos(); cargados = int(s.cargados); bidones = cargados; refuerzos = s.refuerzos; for i in bidones: _visto("bidon%d" % i, false)
@@ -135,9 +138,10 @@ func encuadra() -> Vector2:
 ## La cinemática: una vez por partida, la primera vez que lo ve. Devuelve si la pasa.
 var cine: IsoVCinematica
 var llegada: IsoVLlegada ## la del avión llegando al Gambarte (Cap. 2)
-## Mientras una de las dos tapa, el juego está quieto; un toque le va a ella.
-func tapa() -> bool: return cine.tapa() or llegada.tapa()
-func toca_cine() -> void: (llegada if llegada.tapa() else cine).toca()
+var inicial: IsoVInicial ## la del comienzo del Cap. 1
+## Mientras una de las tres tapa, el juego está quieto; un toque le va a ella.
+func tapa() -> bool: return cine.tapa() or llegada.tapa() or inicial.tapa()
+func toca_cine() -> void: (llegada if llegada.tapa() else inicial if inicial.tapa() else cine).toca()
 var _presentado := false
 func lo_ve() -> bool: return va == 1 and not _presentado and cine.hay() and j.tomero.estado == "libre" and not j.hud.hablando() and not quieta()
 func presenta() -> bool:
