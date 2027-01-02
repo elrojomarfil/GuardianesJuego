@@ -28,6 +28,7 @@ const SIERRA := [520.0, 620.0, 760.0] ## qué parte de la cordillera se ve desde
 const CELDA := 300.0 ## lo de lejos viene en cuadrados de este lado (herramientas/vuelo_lejos.py)
 const LEJOS := 4600.0
 const LADOS := {"n3": [3900.0, 300.0, 2400.0, 2700.0], "": [3300.0, 300.0, 900.0, 4200.0]} ## hasta dónde llega el mapa de lejos: izquierda, derecha, atrás, adelante
+const SIGUE := Vector3(420.0, 112.0, 62.0) ## después de la cinemática: a cuánto de la huella se sigue, a qué altura y a qué velocidad
 const TRAMOS_DE := 90.0 ## cada cuánto se corta el paisaje, para no dibujar lo que no se ve
 
 var j: Node
@@ -67,6 +68,7 @@ var _aves: MultiMesh
 var _bandada: Array = []
 var _prox := 5.0
 var _termino := false
+var _visto := false ## la cinemática de la llegada, una vez por viaje
 var _humos: Array = []
 
 func arma(juego: Node) -> void:
@@ -151,7 +153,7 @@ func _conos() -> void:
 
 # ---------- empezar y terminar ----------
 func empieza(lado: int, desde := 0.0) -> void:
-	destino = "N" if lado > 0 else "S"; activo = true; visible = true; _dicho = {}; _linea = []; _cola = []; _punto = desde; _termino = false; _t = 0.0; cual = -1; linea = ""
+	destino = "N" if lado > 0 else "S"; activo = true; visible = true; _dicho = {}; _linea = []; _cola = []; _punto = desde; _termino = false; _visto = false; _t = 0.0; cual = -1; linea = ""
 	_de_nuevo(desde); _pone_lugar(_en_cual(dist)); _mundo(false); j.ppm = PPM; j._mide_pantalla(); j.foco = _mira(); if desde == 0.0: _di("salida")
 	j.hud.ayuda("Palanca: volar. Arriba trepa, abajo pica, a la derecha acelera. ALETAS enfría el motor." if j.controles.dedos else "W y S: subir y bajar. D acelera, A frena. ESPACIO: aletas del capó, enfrían el motor.", 8.0)
 func _de_nuevo(desde: float) -> void: dist = desde; y = 56.0; v = 65.0; vy = 0.0; temp = 30.0; humo = false; bajo = 0.0; fuego = 0.0; estalla = 0.0; fin = 0.0; _sigue = -1.0; _bandada = []; _prox = 4.0; avioneta.visible = true; avioneta.piloto(true); avioneta.vueltas = 56.0; avioneta.cabeceo = 0.0; avioneta.alabeo = 0.0
@@ -251,12 +253,18 @@ func _vuela(dt: float) -> float:
 	if _sigue < 0.0 and cual < 2 and dist * M > _base(cual + 1) - v * M * 0.67: _sigue = (_base(cual + 1) + 0.5) / M
 	if alba() > (0.42 if destino == "N" else 0.62): _di("medio")
 	if alba() > 0.84: _di("cerca")
-	if avisa_huella(): _di("aterriza")
+	if avisa_huella(): _di("aterriza"); _presenta()
 	if y >= SUELO and _sigue < 0.0: _toca()
 	if fin == 0.0 and fuego == 0.0 and dist > h.y + 130.0 and _sigue < 0.0: _sigue = h.x - 1500.0; for k in ["aterriza", "otraVuelta"]: _dicho.erase(k) # se pasó: da la vuelta
 	if fin == 0.0 and _sigue > 0.0 and cual == 2: _di("otraVuelta"); y = minf(y, BAJO - 20.0)
 	if temp > 75.0 and randf() < (temp - 70.0) / (12.0 if humo else 40.0) * dt * 60.0: j.chispas.salta(avioneta.position + Vector3(0, 1.2, -1.5), 1, Color("6a6a74") if humo else Color("8c8c94"), 2.0, Vector3(0.1, 0.3, -v * M * 0.2), 1.3 if humo else 0.8, 12.0 if humo else 7.0, -1.0)
 	return 0.3 + 0.15 * sin(_t * 9.0) if humo else 0.45 + 0.45 * xs + (0.1 if iy < 0.0 else 0.0)
+## La cinemática de la llegada al Gambarte. Al volver, el avión ya está en la última.
+func _presenta() -> void:
+	if destino != "N" or _visto or _sigue >= 0.0 or not j.historia.llegada.hay(): return
+	_visto = true; j.historia.llegada.empieza(_sigue_en_la_ultima)
+func _sigue_en_la_ultima() -> void:
+	dist = maxf(dist, pista().x - SIGUE.x); y = SIGUE.y; v = SIGUE.z; vy = 0.0; bajo = 0.0; temp = minf(temp, 60.0); humo = false; _bandada = []; _nube = 0.0; avioneta.position = _donde(); j.foco = _mira()
 func _toca() -> void:
 	var h := pista(); var adentro := cual == 2 and dist > h.x - 6.0 and dist < h.y
 	if adentro and vy < TOQUE and v < ATERRIZA: y = SUELO; vy = 0.0; fin = 0.01; _di("llego"); j.son.toca("golpe", 0.6); j.sacude(1.5); _tierra(14)

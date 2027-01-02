@@ -4,7 +4,7 @@ Es lo que se juega: Cris dio el OK para publicarlo el 2026-12-30. El de costado 
 
 ## Probarlo
 - Desde `src/godot-piso7/`: `godot --path . iso_valle/juego.tscn` lo abre solo, con un menú para empezar en cada parte.
-- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: uno, ente, agarres, cine, vidas, dedos, agua, sigilo; Cap. 2: dos, sigilo_dos, lleno, norte, sur, cruza, dedosvuelo).
+- Pruebas que juegan solas, con teclas y dedos: `godot --path . --fixed-fps 60 -s iso_valle/herramientas/probar.gd -- caso carpeta` (Cap. 1: uno, ente, agarres, cine, vidas, dedos, agua, sigilo; Cap. 2: llegada, dos, sigilo_dos, lleno, norte, sur, cruza, dedosvuelo).
 - Fotos: `herramientas/foto.gd`.
 
 ## Cómo se arma
@@ -41,6 +41,8 @@ Los números del vuelo son los del juego publicado (velocidad, calor, altura, ai
 - Lo de lejos, hasta el horizonte: `herramientas/vuelo_lejos.py` escribe `datos/vuelo/*-lejos.png` (el suelo) y `*-lejos.bin` (casas y árboles) con el mismo mapa. Estimado: las torres del Centro y su altura, las parcelas y los álamos donde el mapa no trae nada.
 - Del club son reales la forma y el lugar de la pileta, las canchas y la sede; los colores salen de las fotos.
 - `python3 herramientas/vuelo_mapa.py n3` rehace un solo lugar. Después, importar.
+
+**La cinemática de la llegada** (pedido de Cris, 2027-01-02) es `scripts/llegada.gd`, con `video/gambarte.ogv`. En el vuelo al norte arranca cuando se ve la cancha (`_presenta()` en `vuelo.gd`) y al terminar el avión ya está en la última (`SIGUE`). Se ve una vez por viaje y dos toques la saltean. El video no tiene sonido: la música es `alba.ogg`, desde los 94,6 s, para que terminen juntas.
 
 ## Propuestas nuestras, sin confirmar
 Las casas se caminan desde arriba (antes en primera persona); seis corazones y tres vidas; rastros en el piso que avisan los ataques del Ente (rojo: agacharse o salir; verde: barre el piso); trompadas hasta agarrar la escopeta; tres medias vueltas por compuerta tocando el botón; el ojo del Ente saca 3,6 y se cierra 2,3 s. En el Cap. 2: la nube que une los lugares del vuelo; los arcos de la cancha no están, para que entre el avión; si uno se pasa de la huella, da otra vuelta solo.
